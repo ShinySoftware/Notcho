@@ -26,6 +26,9 @@ public static class MauiProgram
         NotchSurfaceHandler.Register(builder);
 
         builder.Services.AddCalendarStore();
+        // The Contacts tab: Shiny.Contacts reads the Contacts framework. Windows and Linux register no store,
+        // and have no Contacts tab.
+        builder.Services.AddContactStore();
         builder.Services.AddAudioServices();
         // The teleprompter follows your voice, when that's turned on in Settings.
         builder.Services.AddSpeechToText();

@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notcho</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Notcho Notcho Man! Notcho piles your MacBook's camera notch high with music, weather, sports scores, the news, your RSS feeds, timers, files, notes and more. We got all the fixins, one hover away.">
+<meta name="description" content="Notcho Notcho Man! Notcho piles your MacBook's camera notch high with music, weather, sports scores, stocks, the news, your RSS and social feeds, your code's issues and CI builds, contacts, timers, files, notes and more. We got all the fixins, one hover away.">
 <meta name="theme-color" content="#140a05">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Notcho: Notcho Notcho Man. We got all the fixins.">
-<meta property="og:description" content="Music, weather, sports scores, the news, timers, files, notes and your calendar, piled high in your MacBook's camera notch. One hover away.">
+<meta property="og:description" content="Music, weather, sports scores, stocks, the news, your social feeds, CI builds, timers, files, notes and your calendar, piled high in your MacBook's camera notch. One hover away.">
 <meta property="og:url" content="https://shinysoftware.github.io/Notcho/">
 <meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
 <meta property="og:image:width" content="1200">
@@ -132,7 +132,7 @@
       <p class="eyebrow reveal"><span class="pulse-dot"></span>For MacBooks with a camera notch · macOS 14+</p>
       <h1 class="hero-title" id="heroTitle">Notcho Notcho <em>Man!</em></h1>
       <p class="slogan reveal">We got all the <span class="fixins">“fixins”</span>.</p>
-      <p class="hero-sub reveal">Notcho piles the black strip around your camera high with what's playing, the weather, your teams' scores, the news, timers, files, notes, your calendar and more, one hover away. The notch at the top of this page is the real recipe. Go on, take a bite.</p>
+      <p class="hero-sub reveal">Notcho piles the black strip around your camera high with what's playing, the weather, your teams' scores, your stocks, the news, your social feeds, your pull requests and builds, timers, files, notes, your calendar and more, one hover away. The notch at the top of this page is the real recipe. Go on, take a bite.</p>
       <div class="hero-ctas reveal">
         <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -169,7 +169,7 @@
   <section class="features" id="features">
     <div class="wrap">
       <div class="section-head reveal">
-        <p class="eyebrow">Eighteen fixins, one hover</p>
+        <p class="eyebrow">Twenty-two fixins, one hover</p>
         <h2>Everything you glance at,<br><em>piled under the camera.</em></h2>
         <p class="lede">Each card opens that tab in the notch above, so you can taste it here instead of reading the menu. Don't like jalapeños? Turn off the tabs you don't use in Settings and the rest spread out.</p>
       </div>
@@ -266,10 +266,34 @@
           <p>The blogs, podcasts and sites you follow. Paste a feed, or just the site's address, and Notcho finds the feed.</p>
           <button class="try" type="button" data-open-tab="rss">See your feeds <span>↑</span></button>
         </article>
+        <article class="card small tilt reveal" data-tab="social">
+          <span class="badge" style="--c:#1185FE" data-ic="messages-square"></span>
+          <h3>Social</h3>
+          <p>Posts from the Bluesky and X accounts you follow, filed under categories of your own: Tech, Friends, whatever you like. Bluesky needs no account; X needs your own API token.</p>
+          <button class="try" type="button" data-open-tab="social">Scroll the feed <span>↑</span></button>
+        </article>
+        <article class="card small tilt reveal" data-tab="code">
+          <span class="badge" style="--c:#BF5AF2" data-ic="code"></span>
+          <h3>Code</h3>
+          <p>Open issues, pull requests and CI builds from GitHub, GitLab, Azure DevOps and Gitea / Forgejo. Green checks, red crosses, and the one that's still running.</p>
+          <button class="try" type="button" data-open-tab="code">Check the builds <span>↑</span></button>
+        </article>
+        <article class="card small tilt reveal" data-tab="stocks">
+          <span class="badge" style="--c:#30D158" data-ic="trending-up"></span>
+          <h3>Stocks</h3>
+          <p>The symbols you pick, each with today's line against yesterday's close and the change in green or red. Stocks, funds, indexes, currencies and crypto.</p>
+          <button class="try" type="button" data-open-tab="stocks">See the market <span>↑</span></button>
+        </article>
+        <article class="card small tilt reveal" data-tab="contacts">
+          <span class="badge" style="--c:#0A84FF" data-ic="contact"></span>
+          <h3>Contacts</h3>
+          <p>Your favourites and everyone else, a letter at a time. Open someone to call, message, email or copy, right from the notch. On the Mac.</p>
+          <button class="try" type="button" data-open-tab="contacts">Find a friend <span>↑</span></button>
+        </article>
         <article class="card small tilt reveal">
           <span class="badge" style="--c:#64D2FF" data-ic="hard-drive-download"></span>
           <h3>Backup &amp; restore</h3>
-          <p>Save your settings to a file wherever you like, and restore them on any Mac. Every backup is checked before anything changes. Settings is tidied into categories, with the logo pinned on top.</p>
+          <p>Save your settings to a file wherever you like, and restore them on any Mac. Every backup is checked before anything changes. Settings is tidied into categories, with the logo pinned on top, and links straight to the pages where each account and token is made.</p>
         </article>
         <article class="card small tilt reveal" data-tab="tasks">
           <span class="badge" style="--c:#30D158" data-ic="list-checks"></span>

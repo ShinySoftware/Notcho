@@ -35,6 +35,7 @@ public sealed class Notches
     readonly WeatherService weather;
     readonly SportsService sports;
     readonly TasksService tasks;
+    readonly ContactsService contacts;
     readonly ICaptureTab? capture;
     readonly bool hasMirror;
     readonly List<NotchController> notches = [];
@@ -62,6 +63,7 @@ public sealed class Notches
         WeatherService weather,
         SportsService sports,
         TasksService tasks,
+        ContactsService contacts,
         IEnumerable<MirrorSupport> mirror,
         IEnumerable<ICaptureTab> captures)
     {
@@ -79,6 +81,7 @@ public sealed class Notches
         this.weather = weather;
         this.sports = sports;
         this.tasks = tasks;
+        this.contacts = contacts;
         this.hasMirror = mirror.Any();
         this.capture = captures.FirstOrDefault();
     }
@@ -96,7 +99,7 @@ public sealed class Notches
     }
 
     /// <summary>The tabs this platform has, with the capture tool's own name on the Capture tab.</summary>
-    public IReadOnlyList<NotchTabInfo> AvailableTabs => NotchController.Available(this.capture, this.hasMirror);
+    public IReadOnlyList<NotchTabInfo> AvailableTabs => NotchController.Available(this.capture, this.hasMirror, this.contacts.IsSupported);
 
     /// <summary>The displays connected now, the primary first.</summary>
     public IReadOnlyList<NotchDisplay> Displays => this.factory.GetDisplays();

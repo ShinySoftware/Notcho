@@ -8,8 +8,11 @@ public enum NotchTab
     Media,
     Weather,
     Sports,
+    Stocks,
     News,
     Rss,
+    Social,
+    Code,
     Tray,
     Stats,
     Processes,
@@ -19,6 +22,7 @@ public enum NotchTab
     Tasks,
     Clipboard,
     Calendar,
+    Contacts,
     Timer,
     Awake,
     Calculator,
@@ -34,8 +38,11 @@ public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
         new(NotchTab.Media, "music.note", "Now Playing"),
         new(NotchTab.Weather, "cloud.sun.fill", "Weather"),
         new(NotchTab.Sports, "sportscourt.fill", "Sports"),
+        new(NotchTab.Stocks, "chart.line.uptrend.xyaxis", "Stocks"),
         new(NotchTab.News, "newspaper.fill", "News"),
         new(NotchTab.Rss, "dot.radiowaves.up.forward", "RSS"),
+        new(NotchTab.Social, "bubble.left.and.bubble.right.fill", "Social"),
+        new(NotchTab.Code, "chevron.left.forwardslash.chevron.right", "Code"),
         new(NotchTab.Tray, "tray.and.arrow.down.fill", "File Tray"),
         new(NotchTab.Stats, "cpu", "System"),
         new(NotchTab.Processes, "list.bullet.rectangle", "Processes"),
@@ -45,6 +52,7 @@ public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
         new(NotchTab.Tasks, "checklist", "Tasks"),
         new(NotchTab.Clipboard, "doc.on.clipboard", "Clipboard"),
         new(NotchTab.Calendar, "calendar", "Calendar"),
+        new(NotchTab.Contacts, "person.crop.circle", "Contacts"),
         new(NotchTab.Timer, "timer", "Timer"),
         new(NotchTab.Awake, "cup.and.saucer.fill", "Keep Awake"),
         new(NotchTab.Calculator, "plus.forwardslash.minus", "Calculator"),
@@ -145,21 +153,23 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         // Buttons share the room across the panel, less the selected tab's name: the more there are, the
         // less padding each gets. The symbols stay full size.
         var count = tabs.Count + 2;
+        // With nearly every tab on, full-size symbols no longer fit across, so they come down a little.
+        var size = count > 21 ? TabSymbol - 2 : TabSymbol;
         var name = tabs.FirstOrDefault(t => t.Tab == selected)?.Name;
         var nameWidth = name != null ? Math.Ceiling(Ui.Platform.TextWidth(name, TabText, bold: true)) + TabTextGap : 0;
-        var inset = Math.Clamp(Math.Floor(((width - Ui.PanelPadding - nameWidth) / count - Ui.SymbolBox(TabSymbol)) / 2), 1, 6);
+        var inset = Math.Clamp(Math.Floor(((width - Ui.PanelPadding - nameWidth) / count - Ui.SymbolBox(size)) / 2), 1, 6);
 
         // The pin only changes colour, since it's a switch, not a place. The others are secondary grey, not
         // tertiary: on black, tertiary was too faint to find.
         View Tab(string symbol, Action tapped, bool on, string hint, Color? onColor = null)
-            => Ui.SymbolButton(symbol, tapped, TabSymbol, on ? onColor ?? Ui.Text : Ui.Secondary, hint, padding: new Thickness(inset, 4));
+            => Ui.SymbolButton(symbol, tapped, size, on ? onColor ?? Ui.Text : Ui.Secondary, hint, padding: new Thickness(inset, 4));
 
         // The selected tab sits on a pill with its name beside the symbol, so the strip says where you are.
         View Selected(NotchTabInfo t)
         {
             var label = Ui.Label(t.Name, TabText, bold: true);
             label.VerticalOptions = LayoutOptions.Center;
-            var row = new HorizontalStackLayout { Spacing = TabTextGap, Children = { Ui.Symbol(t.Symbol, TabSymbol, Ui.Text), label } };
+            var row = new HorizontalStackLayout { Spacing = TabTextGap, Children = { Ui.Symbol(t.Symbol, size, Ui.Text), label } };
             var pill = new Border
             {
                 AutomationId = t.Name,
@@ -173,7 +183,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             return pill.Pressable(() => this.select(t.Tab));
         }
 
-        // No spacing: up to eighteen buttons have to fit across (twenty, with every tab on).
+        // No spacing: up to twenty-two buttons have to fit across (twenty-four, with every tab on).
         var left = new HorizontalStackLayout { Spacing = 0, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center };
         foreach (var t in tabs)
         {

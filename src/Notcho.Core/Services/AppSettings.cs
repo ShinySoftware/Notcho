@@ -475,6 +475,65 @@ public sealed class AppSettings
         set => this.Set(nameof(this.RssFilter), value ?? "", notify: false);
     }
 
+    /// <summary>
+    /// The Social tab's accounts. Stored as "network|handle|category" strings, in the order they were added.
+    /// </summary>
+    public IReadOnlyList<SocialAccount> SocialAccounts
+    {
+        get => (this.List(nameof(this.SocialAccounts)) ?? [])
+            .Select(s => s.Split('|', 3))
+            .Where(p => p.Length == 3 && Enum.TryParse<SocialNetwork>(p[0], out _))
+            .Select(p => new SocialAccount(Enum.Parse<SocialNetwork>(p[0]), p[1], p[2]))
+            .ToList();
+        set => this.Set(nameof(this.SocialAccounts), value.Select(a => String.Join('|', a.Network, a.Handle.Replace("|", ""), a.Category.Replace("|", " "))).ToArray());
+    }
+
+    /// <summary>The Social tab's chip: a category, or "all".</summary>
+    public string? SocialFilter
+    {
+        get => this.Text(nameof(this.SocialFilter));
+        set => this.Set(nameof(this.SocialFilter), value ?? "", notify: false);
+    }
+
+    /// <summary>The Code tab's accounts. Stored as "provider|host|name|scope" strings, in the order they were added.</summary>
+    public IReadOnlyList<CodeAccount> CodeAccounts
+    {
+        get => (this.List(nameof(this.CodeAccounts)) ?? [])
+            .Select(s => s.Split('|'))
+            .Where(p => p.Length == 4 && Enum.TryParse<CodeProvider>(p[0], out _))
+            .Select(p => new CodeAccount(Enum.Parse<CodeProvider>(p[0]), p[1], p[2], p[3]))
+            .ToList();
+        set => this.Set(nameof(this.CodeAccounts), value.DistinctBy(a => a.Key).Select(a => String.Join('|', a.Provider, a.Host, a.Name, a.Scope)).ToArray());
+    }
+
+    /// <summary>The Code tab's chip: an account's key, or "all".</summary>
+    public string? CodeFilter
+    {
+        get => this.Text(nameof(this.CodeFilter));
+        set => this.Set(nameof(this.CodeFilter), value ?? "", notify: false);
+    }
+
+    /// <summary>What the Code tab lists: a <c>CodeView</c> name.</summary>
+    public string CodeView
+    {
+        get => this.Text(nameof(this.CodeView)) ?? nameof(Services.CodeView.PullRequests);
+        set => this.Set(nameof(this.CodeView), value, notify: false);
+    }
+
+    /// <summary>The Stocks tab's symbols, as Yahoo Finance writes them ("AAPL", "SHOP.TO", "^GSPC"), in order.</summary>
+    public IReadOnlyList<string> StockSymbols
+    {
+        get => this.List(nameof(this.StockSymbols)) ?? StocksService.Defaults;
+        set => this.Set(nameof(this.StockSymbols), value.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+    }
+
+    /// <summary>Contacts starred on the Contacts tab, by the device's contact id.</summary>
+    public IReadOnlyList<string> ContactFavourites
+    {
+        get => this.List(nameof(this.ContactFavourites)) ?? [];
+        set => this.Set(nameof(this.ContactFavourites), value.Distinct().ToArray(), notify: false);
+    }
+
     /// <summary>Open at login has been set up on a first launch. It only happens once.</summary>
     public bool LoginItemSetUp
     {
@@ -508,7 +567,9 @@ public sealed class AppSettings
         nameof(Tasks), nameof(ClipboardHistory), nameof(CalculatorTape), nameof(TrayFiles),
         nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(WeatherSelected),
         nameof(SportsFilter), nameof(SportsPinnedGame), nameof(NewsFilter), nameof(RssFilter),
-        nameof(MirrorCamera), nameof(VoiceNoteInput)
+        nameof(MirrorCamera), nameof(VoiceNoteInput), nameof(SocialFilter), nameof(CodeFilter),
+        // Ids only this computer's contacts know.
+        nameof(ContactFavourites)
     ];
 
     /// <summary>What a key is stored as, learnt as each setting is read (see <see cref="StoredKinds"/>).</summary>

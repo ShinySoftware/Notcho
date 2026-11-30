@@ -61,6 +61,7 @@
     <ItemGroup>
         <PackageReference Include="Shiny.Audio" />
         <PackageReference Include="Shiny.Calendar" />
+        <PackageReference Include="Shiny.Contacts" />
         <PackageReference Include="Shiny.Core" />
         <PackageReference Include="Shiny.Extensions.Stores" />
         <PackageReference Include="Shiny.Gps" />

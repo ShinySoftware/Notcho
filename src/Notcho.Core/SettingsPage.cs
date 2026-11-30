@@ -26,7 +26,7 @@ namespace Notcho;
 /// the AppKit head.
 /// </remarks>
 [Transient]
-public sealed class SettingsPage : ContentPage
+public sealed partial class SettingsPage : ContentPage
 {
     // Kept across rebuilds of the page (see Rebuild): the AppKit head never realises rows added to a page
     // that is already on screen, so a changed list is a fresh page, and the search must survive that.
@@ -52,7 +52,7 @@ public sealed class SettingsPage : ContentPage
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, TimeProvider time)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, TimeProvider time)
     {
         this.updates = updates;
         this.notches = notch;
@@ -97,8 +97,8 @@ public sealed class SettingsPage : ContentPage
                 if (UpdateSection(updates) is { } update)
                     sections.Add(update);
                 sections.Add(GeneralSection(startup, shell));
-                if (calendar.IsSupported)
-                    sections.Add(this.PermissionsSection(calendar));
+                if (calendar.IsSupported || contacts.IsSupported)
+                    sections.Add(this.PermissionsSection(calendar, contacts));
                 sections.Add(this.BackupSection(settings, dialogs, time));
                 break;
             case SettingsCategory.Notch:
@@ -136,6 +136,17 @@ public sealed class SettingsPage : ContentPage
                 sections.Add(NewsNetworksSection(settings, news));
                 sections.Add(NewsCategoriesSection(settings, news));
                 sections.Add(this.RssSection(rss));
+                break;
+            case SettingsCategory.Social:
+                sections.Add(this.SocialAccountsSection(social));
+                sections.Add(this.XTokenSection(social, secrets));
+                break;
+            case SettingsCategory.Code:
+                sections.Add(this.CodeAccountsSection(code));
+                sections.Add(this.CodeTokensSection(code));
+                break;
+            case SettingsCategory.Stocks:
+                sections.Add(this.StocksSection(stocks));
                 break;
             default:
                 sections.Add(AboutSection(shell, updates));
@@ -1108,26 +1119,50 @@ public sealed class SettingsPage : ContentPage
         }
     }
 
-    TableSection PermissionsSection(CalendarService calendar)
+    TableSection PermissionsSection(CalendarService calendar, ContactsService contacts)
     {
         var section = Section("Permissions", "Now Playing asks once for permission to talk to Music and Spotify, the first time either is open.");
 
-        section.Cells.Add(new LabelCell
+        if (calendar.IsSupported)
         {
-            Title = "Calendar",
-            IconSource = Ui.SymbolSource("calendar", 16, Ui.Red),
-            IsSelectable = false,
-            ValueText = calendar.IsAuthorized ? "Allowed" : calendar.IsDenied ? "Turned off" : "Not asked yet",
-            Description = calendar.IsDenied ? "Allow it in your system's privacy settings." : ""
-        });
-
-        if (!calendar.IsAuthorized && !calendar.IsDenied)
-        {
-            section.Cells.Add(Button("Allow calendar access", async () =>
+            section.Cells.Add(new LabelCell
             {
-                await calendar.RequestAccessAsync();
-                this.Rebuild();
-            }));
+                Title = "Calendar",
+                IconSource = Ui.SymbolSource("calendar", 16, Ui.Red),
+                IsSelectable = false,
+                ValueText = calendar.IsAuthorized ? "Allowed" : calendar.IsDenied ? "Turned off" : "Not asked yet",
+                Description = calendar.IsDenied ? "Allow it in your system's privacy settings." : ""
+            });
+
+            if (!calendar.IsAuthorized && !calendar.IsDenied)
+            {
+                section.Cells.Add(Button("Allow calendar access", async () =>
+                {
+                    await calendar.RequestAccessAsync();
+                    this.Rebuild();
+                }));
+            }
+        }
+
+        if (contacts.IsSupported)
+        {
+            section.Cells.Add(new LabelCell
+            {
+                Title = "Contacts",
+                IconSource = Ui.SymbolSource("person.crop.circle", 16, Ui.Blue),
+                IsSelectable = false,
+                ValueText = contacts.IsAuthorized ? "Allowed" : contacts.IsDenied ? "Turned off" : "Not asked yet",
+                Description = contacts.IsDenied ? "Allow it in your system's privacy settings." : ""
+            });
+
+            if (!contacts.IsAuthorized && !contacts.IsDenied)
+            {
+                section.Cells.Add(Button("Allow contacts access", async () =>
+                {
+                    await contacts.RequestAccessAsync();
+                    this.Rebuild();
+                }));
+            }
         }
         return section;
     }
@@ -1364,13 +1399,20 @@ public sealed class SettingsPage : ContentPage
             }
         }.At(column: 1));
 
-        var chips = new HorizontalStackLayout { Spacing = 6 };
-        foreach (var info in CategoryInfo)
+        // Two rows of chips: ten words don't fit across the window, and a sideways scroller measured short
+        // on the AppKit head (see below).
+        var chips = new VerticalStackLayout { Spacing = 6 };
+        foreach (var line in CategoryInfo.Chunk(CategoriesPerRow))
         {
-            var next = info.Category;
-            var name = next == SettingsCategory.General && updatePending ? info.Name + " •" : info.Name;
-            // Its AutomationId is its text (see Ui.Chip), which UI tests find it by.
-            chips.Children.Add(Ui.Chip(name, () => this.ShowCategory(next), next == category));
+            var row = new HorizontalStackLayout { Spacing = 6 };
+            foreach (var info in line)
+            {
+                var next = info.Category;
+                var name = next == SettingsCategory.General && updatePending ? info.Name + " •" : info.Name;
+                // Its AutomationId is its text (see Ui.Chip), which UI tests find it by.
+                row.Children.Add(Ui.Chip(name, () => this.ShowCategory(next), next == category));
+            }
+            chips.Children.Add(row);
         }
 
         return new VerticalStackLayout
@@ -1381,8 +1423,8 @@ public sealed class SettingsPage : ContentPage
             Children =
             {
                 top,
-                // A plain row, not a sideways scroller: on the AppKit head that measured short and the
-                // table drew over the chips. Seven words fit across the window.
+                // Plain rows, not a sideways scroller: on the AppKit head that measured short and the
+                // table drew over the chips.
                 chips,
                 new BoxView { HeightRequest = 1, Color = Ui.Separator, Margin = new Thickness(-20, 2, -20, 0) }
             }
@@ -1397,8 +1439,14 @@ public sealed class SettingsPage : ContentPage
         (SettingsCategory.Weather, "Weather"),
         (SettingsCategory.Sports, "Sports"),
         (SettingsCategory.News, "News"),
+        (SettingsCategory.Social, "Social"),
+        (SettingsCategory.Code, "Code"),
+        (SettingsCategory.Stocks, "Stocks"),
         (SettingsCategory.About, "About")
     ];
+
+    /// <summary>Category chips in a row under the header; the rest go on a second row.</summary>
+    const int CategoriesPerRow = 6;
 
     static TableSection Section(string title, string? footer)
     {
@@ -1536,5 +1584,8 @@ enum SettingsCategory
     Weather,
     Sports,
     News,
+    Social,
+    Code,
+    Stocks,
     About
 }

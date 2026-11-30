@@ -68,6 +68,12 @@ public sealed class NotchController : IDisposable
     readonly SportsService sports;
     readonly NewsService news;
     readonly RssService rss;
+    readonly SocialService social;
+    readonly CodeService code;
+    readonly StocksService stocks;
+    readonly ContactsService contacts;
+    readonly ContactSearch contactSearch;
+    readonly RemoteImages images;
     readonly VoiceNotesService notes;
     readonly TasksService tasks;
     readonly TaskEntry taskEntry;
@@ -132,6 +138,12 @@ public sealed class NotchController : IDisposable
         SportsService sports,
         NewsService news,
         RssService rss,
+        SocialService social,
+        CodeService code,
+        StocksService stocks,
+        ContactsService contacts,
+        ContactSearch contactSearch,
+        RemoteImages images,
         VoiceNotesService notes,
         TasksService tasks,
         TaskEntry taskEntry,
@@ -163,6 +175,12 @@ public sealed class NotchController : IDisposable
         this.sports = sports;
         this.news = news;
         this.rss = rss;
+        this.social = social;
+        this.code = code;
+        this.stocks = stocks;
+        this.contacts = contacts;
+        this.contactSearch = contactSearch;
+        this.images = images;
         this.notes = notes;
         this.tasks = tasks;
         this.taskEntry = taskEntry;
@@ -185,14 +203,15 @@ public sealed class NotchController : IDisposable
     public string? DisplayId => this.notch.DisplayId;
 
     /// <summary>The tabs this platform has, with the capture tool's own name on the Capture tab.</summary>
-    public IReadOnlyList<NotchTabInfo> AvailableTabs => Available(this.capture, this.hasMirror);
+    public IReadOnlyList<NotchTabInfo> AvailableTabs => Available(this.capture, this.hasMirror, this.contacts.IsSupported);
 
-    /// <summary>The tabs a platform with this capture tool, and a camera or not, has.</summary>
-    public static IReadOnlyList<NotchTabInfo> Available(ICaptureTab? capture, bool hasMirror) => NotchTabInfo.All
+    /// <summary>The tabs a platform with this capture tool, a camera or not, and contacts or not, has.</summary>
+    public static IReadOnlyList<NotchTabInfo> Available(ICaptureTab? capture, bool hasMirror, bool hasContacts) => NotchTabInfo.All
         .Where(t => t.Tab switch
         {
             NotchTab.Capture => capture is { IsAvailable: true },
             NotchTab.Mirror => hasMirror,
+            NotchTab.Contacts => hasContacts,
             _ => true
         })
         .Select(t => t.Tab == NotchTab.Capture ? t with { Name = capture!.Name } : t)
@@ -312,6 +331,10 @@ public sealed class NotchController : IDisposable
         this.On<EventHandler>(h => this.weather.Changed += h, h => this.weather.Changed -= h, (_, _) => this.Rebuild(NotchTab.Weather));
         this.On<EventHandler>(h => this.news.Changed += h, h => this.news.Changed -= h, (_, _) => this.Rebuild(NotchTab.News));
         this.On<EventHandler>(h => this.rss.Changed += h, h => this.rss.Changed -= h, (_, _) => this.Rebuild(NotchTab.Rss));
+        this.On<EventHandler>(h => this.social.Changed += h, h => this.social.Changed -= h, (_, _) => this.Rebuild(NotchTab.Social));
+        this.On<EventHandler>(h => this.code.Changed += h, h => this.code.Changed -= h, (_, _) => this.Rebuild(NotchTab.Code));
+        this.On<EventHandler>(h => this.stocks.Changed += h, h => this.stocks.Changed -= h, (_, _) => this.Rebuild(NotchTab.Stocks));
+        this.On<EventHandler>(h => this.contacts.Changed += h, h => this.contacts.Changed -= h, (_, _) => this.Rebuild(NotchTab.Contacts));
         this.On<EventHandler>(h => this.sports.Changed += h, h => this.sports.Changed -= h, (_, _) =>
         {
             this.Rebuild(NotchTab.Sports);
@@ -611,6 +634,18 @@ public sealed class NotchController : IDisposable
             _ = this.news.RefreshAsync();
         if (tab == NotchTab.Rss)
             _ = this.rss.RefreshAsync();
+        if (tab == NotchTab.Social)
+            _ = this.social.RefreshAsync();
+        if (tab == NotchTab.Code)
+            _ = this.code.RefreshAsync();
+        if (tab == NotchTab.Stocks)
+            _ = this.stocks.RefreshAsync();
+        // Back to the list, off any search; the contacts are read the first time, and again once changed.
+        if (tab == NotchTab.Contacts)
+        {
+            this.contacts.Reset();
+            _ = this.contacts.LoadAsync();
+        }
         if (tab == NotchTab.Sports)
         {
             this.sports.Reset();
@@ -873,6 +908,10 @@ public sealed class NotchController : IDisposable
             NotchTab.Sports => new SportsTab(this.sports, () => this.OpenSettings?.Invoke()),
             NotchTab.News => new FeedTab(this.news, "News", "newspaper.fill", Ui.Red, "Pick your news networks and the categories you want, like World, Politics or Sports.", () => this.OpenSettings?.Invoke(), this.time),
             NotchTab.Rss => new FeedTab(this.rss, "RSS", "dot.radiowaves.up.forward", Ui.Orange, "Add the feeds you follow: a blog, a podcast, a site's news. Paste a feed's address or just the site's.", () => this.OpenSettings?.Invoke(), this.time),
+            NotchTab.Social => new SocialTab(this.social, this.images, () => this.OpenSettings?.Invoke(), this.time),
+            NotchTab.Code => new CodeTab(this.code, this.images, () => this.OpenSettings?.Invoke(), this.time),
+            NotchTab.Stocks => new StocksTab(this.stocks, () => this.OpenSettings?.Invoke()),
+            NotchTab.Contacts => new ContactsTab(this.contacts, this.contactSearch.Show),
             NotchTab.Tray => this.BuildTray(),
             NotchTab.Stats => new StatsTab(this.stats),
             NotchTab.Processes => new ProcessesTab(this.processes),
@@ -1006,6 +1045,13 @@ public sealed class NotchController : IDisposable
             _ = this.news.RefreshAsync();
         if (this.mode == Mode.Panel && this.tab == NotchTab.Rss)
             _ = this.rss.RefreshAsync();
+        // Posts, issues, builds and prices the same way, each service deciding what's stale.
+        if (this.mode == Mode.Panel && this.tab == NotchTab.Social)
+            _ = this.social.RefreshAsync();
+        if (this.mode == Mode.Panel && this.tab == NotchTab.Code)
+            _ = this.code.RefreshAsync();
+        if (this.mode == Mode.Panel && this.tab == NotchTab.Stocks)
+            _ = this.stocks.RefreshAsync();
 
         // Scores refresh themselves when stale; only asked while they show, or a game is picked for the
         // closed notch. Every 20 seconds while one is on (see PollSports); the minute is plenty otherwise.

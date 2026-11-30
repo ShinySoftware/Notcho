@@ -1,0 +1,56 @@
+using Microsoft.Extensions.DependencyInjection;
+using Shiny;
+using Shiny.Extensions.Stores;
+
+namespace Notcho.Services;
+
+/// <summary>
+/// Access tokens, kept on Shiny's secure store (the Keychain on macOS, DPAPI on Windows) rather than with
+/// the rest of the settings - so they never go into a settings backup either.
+/// </summary>
+[Singleton]
+public sealed class Secrets
+{
+    readonly IKeyValueStore store;
+
+    public Secrets([FromKeyedServices(StoreKeys.Secure)] IKeyValueStore store) => this.store = store;
+
+    /// <summary>A token changed. The argument is its name.</summary>
+    public event EventHandler<string>? Changed;
+
+    /// <summary>The access token for a code provider's server (see <see cref="CodeAccount.Host"/>); null for none.</summary>
+    public string? CodeToken(CodeProvider provider, string host) => this.Get(CodeTokenKey(provider, host));
+
+    public void SetCodeToken(CodeProvider provider, string host, string? token) => this.Set(CodeTokenKey(provider, host), token);
+
+    public static string CodeTokenKey(CodeProvider provider, string host) => $"CodeToken|{provider}|{host.ToLowerInvariant()}";
+
+    /// <summary>An X API bearer token. X has no free way to read posts, so without one there's no X.</summary>
+    public string? XBearerToken
+    {
+        get => this.Get(nameof(this.XBearerToken));
+        set => this.Set(nameof(this.XBearerToken), value);
+    }
+
+    string? Get(string key)
+    {
+        try
+        {
+            return this.store.Get<string?>(key, null) is { Length: > 0 } value ? value : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    void Set(string key, string? value)
+    {
+        var trimmed = value?.Trim();
+        if (String.IsNullOrEmpty(trimmed))
+            this.store.Remove(key);
+        else
+            this.store.Set(key, trimmed);
+        this.Changed?.Invoke(this, key);
+    }
+}

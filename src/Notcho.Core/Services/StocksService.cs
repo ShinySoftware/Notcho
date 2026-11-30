@@ -1,0 +1,237 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using Shiny;
+
+namespace Notcho.Services;
+
+/// <summary>A symbol's price now, against the last close, and the day so far for its sparkline.</summary>
+/// <param name="Points">Today's prices every five minutes, oldest first.</param>
+/// <param name="MarketOpen">Its exchange is in its regular session now.</param>
+public sealed record StockQuote(
+    string Symbol,
+    string Name,
+    string? Currency,
+    string? Exchange,
+    double Price,
+    double PreviousClose,
+    IReadOnlyList<double> Points,
+    bool MarketOpen,
+    DateTime FetchedUtc
+)
+{
+    public double Change => this.Price - this.PreviousClose;
+
+    public double ChangePercent => this.PreviousClose == 0 ? 0 : this.Change / this.PreviousClose * 100;
+}
+
+/// <summary>
+/// Prices for the symbols you add, from Yahoo Finance's chart data, which needs no key. Stocks, ETFs,
+/// indexes (^GSPC), currencies (CAD=X) and crypto (BTC-USD), on any exchange Yahoo carries (SHOP.TO).
+/// </summary>
+/// <remarks>
+/// Each symbol is fetched again after a minute while its market is open, and after fifteen while it's
+/// closed, only while the tab shows.
+/// </remarks>
+[Singleton]
+public sealed class StocksService
+{
+    /// <summary>Shown until changed in Settings: the three big U.S. indexes.</summary>
+    public static readonly IReadOnlyList<string> Defaults = ["^GSPC", "^DJI", "^IXIC"];
+
+    static readonly TimeSpan OpenStale = TimeSpan.FromMinutes(1);
+    static readonly TimeSpan ClosedStale = TimeSpan.FromMinutes(15);
+    static readonly TimeSpan FailedRetry = TimeSpan.FromMinutes(1);
+    const string Chart = "https://query1.finance.yahoo.com/v8/finance/chart/";
+    const string Search = "https://query2.finance.yahoo.com/v1/finance/search";
+
+    readonly AppSettings settings;
+    readonly TimeProvider time;
+    readonly HttpClient http;
+    readonly Dictionary<string, StockQuote> quotes = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>When a symbol last failed, so it's tried again after a minute rather than at once.</summary>
+    readonly Dictionary<string, DateTime> failures = new(StringComparer.OrdinalIgnoreCase);
+    bool refreshing;
+    bool refreshQueued;
+
+    public StocksService(AppSettings settings, TimeProvider time)
+    {
+        this.settings = settings;
+        this.time = time;
+        this.http = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(15) };
+        // Yahoo turns away requests that don't look like a browser.
+        this.http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Notcho/1.0");
+
+        settings.Changed += (_, key) =>
+        {
+            if (key != nameof(AppSettings.StockSymbols))
+                return;
+            this.Raise();
+            _ = this.RefreshAsync();
+        };
+    }
+
+    DateTime UtcNow => this.time.GetUtcNow().UtcDateTime;
+
+    /// <summary>New prices arrived, or the symbols changed.</summary>
+    public event EventHandler? Changed;
+
+    public IReadOnlyList<string> Symbols => this.settings.StockSymbols;
+
+    /// <summary>The symbol's last quote; null before its first answer.</summary>
+    public StockQuote? Get(string symbol) => this.quotes.GetValueOrDefault(symbol);
+
+    /// <summary>The symbol couldn't be read, last time it was asked for.</summary>
+    public bool Failed(string symbol) => this.failures.ContainsKey(symbol);
+
+    /// <summary>Fetches every stale symbol at once; raises <see cref="Changed"/> once at the end when any changed.</summary>
+    public async Task RefreshAsync()
+    {
+        if (this.refreshing)
+        {
+            this.refreshQueued = true;
+            return;
+        }
+
+        this.refreshing = true;
+        var changed = false;
+        try
+        {
+            do
+            {
+                this.refreshQueued = false;
+                var stale = this.Symbols.Where(this.IsStale).ToList();
+                var results = await Task.WhenAll(stale.Select(this.RefreshAsync)).ConfigureAwait(true);
+                changed |= results.Any(r => r);
+            }
+            while (this.refreshQueued);
+        }
+        finally
+        {
+            this.refreshing = false;
+        }
+
+        if (changed)
+            this.Raise();
+    }
+
+    bool IsStale(string symbol)
+    {
+        if (this.failures.TryGetValue(symbol, out var failedAt))
+            return this.UtcNow - failedAt >= FailedRetry;
+        var quote = this.quotes.GetValueOrDefault(symbol);
+        return quote == null || this.UtcNow - quote.FetchedUtc >= (quote.MarketOpen ? OpenStale : ClosedStale);
+    }
+
+    async Task<bool> RefreshAsync(string symbol)
+    {
+        var fresh = await this.FetchAsync(symbol).ConfigureAwait(true);
+        if (fresh == null)
+        {
+            var first = !this.failures.ContainsKey(symbol);
+            this.failures[symbol] = this.UtcNow;
+            return first;
+        }
+
+        this.failures.Remove(symbol);
+        var old = this.quotes.GetValueOrDefault(symbol);
+        this.quotes[symbol] = fresh;
+        return old == null || old.Price != fresh.Price || old.Points.Count != fresh.Points.Count || old.MarketOpen != fresh.MarketOpen;
+    }
+
+    async Task<StockQuote?> FetchAsync(string symbol)
+    {
+        try
+        {
+            var text = await this.http.GetStringAsync($"{Chart}{Uri.EscapeDataString(symbol)}?range=1d&interval=5m").ConfigureAwait(true);
+            var result = JsonNode.Parse(text)?["chart"]?["result"]?[0];
+            var meta = result?["meta"];
+            if (meta == null || Num(meta["regularMarketPrice"]) is not { } price)
+                return null;
+
+            var previous = Num(meta["previousClose"]) ?? Num(meta["chartPreviousClose"]) ?? price;
+            var points = (result!["indicators"]?["quote"]?[0]?["close"] as JsonArray ?? [])
+                .Select(Num)
+                .OfType<double>()
+                .ToList();
+
+            var regular = meta["currentTradingPeriod"]?["regular"];
+            var now = this.time.GetUtcNow().ToUnixTimeSeconds();
+            var open = Num(regular?["start"]) is { } start && Num(regular?["end"]) is { } end && now >= start && now < end;
+
+            return new StockQuote(
+                Str(meta["symbol"]) ?? symbol,
+                Str(meta["shortName"]) ?? Str(meta["longName"]) ?? symbol,
+                Str(meta["currency"]),
+                Str(meta["fullExchangeName"]) ?? Str(meta["exchangeName"]),
+                price,
+                previous,
+                points,
+                open,
+                this.UtcNow
+            );
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Adds a symbol - typed as a symbol ("shop.to"), or as a name ("shopify"), which is looked up and its
+    /// best match added. Null when added; otherwise why not.
+    /// </summary>
+    public async Task<string?> AddAsync(string typed)
+    {
+        var text = typed.Trim();
+        if (text.Length == 0)
+            return "Type a symbol or a company first.";
+
+        var quote = await this.FetchAsync(text.ToUpperInvariant()).ConfigureAwait(true);
+        if (quote == null && await this.LookUpAsync(text).ConfigureAwait(true) is { } found)
+            quote = await this.FetchAsync(found).ConfigureAwait(true);
+        if (quote == null)
+            return $"Couldn't find a symbol for \"{text}\". Try its symbol as Yahoo Finance writes it, e.g. SHOP.TO.";
+
+        if (this.Symbols.Any(s => String.Equals(s, quote.Symbol, StringComparison.OrdinalIgnoreCase)))
+            return $"{quote.Symbol} is already here.";
+        this.quotes[quote.Symbol] = quote;
+        this.settings.StockSymbols = [.. this.Symbols, quote.Symbol];
+        return null;
+    }
+
+    /// <summary>The best symbol for a name, from Yahoo's search; null when it finds none.</summary>
+    async Task<string?> LookUpAsync(string text)
+    {
+        try
+        {
+            var json = await this.http.GetStringAsync($"{Search}?q={Uri.EscapeDataString(text)}&quotesCount=5&newsCount=0").ConfigureAwait(true);
+            return (JsonNode.Parse(json)?["quotes"] as JsonArray ?? [])
+                .Select(q => Str(q?["symbol"]))
+                .FirstOrDefault(s => s != null);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public void Remove(string symbol) => this.settings.StockSymbols = this.Symbols.Where(s => !String.Equals(s, symbol, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    /// <summary>Moves a symbol one place up the list (or down, with a negative step).</summary>
+    public void Move(string symbol, int step)
+    {
+        var symbols = this.Symbols.ToList();
+        var from = symbols.FindIndex(s => String.Equals(s, symbol, StringComparison.OrdinalIgnoreCase));
+        var to = from - step;
+        if (from < 0 || to < 0 || to >= symbols.Count)
+            return;
+        (symbols[from], symbols[to]) = (symbols[to], symbols[from]);
+        this.settings.StockSymbols = symbols;
+    }
+
+    void Raise() => this.Changed?.Invoke(this, EventArgs.Empty);
+
+    static string? Str(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var s) ? s : null;
+
+    static double? Num(JsonNode? node) => node is JsonValue value && value.TryGetValue<double>(out var d) ? d : null;
+}

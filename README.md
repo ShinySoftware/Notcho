@@ -91,6 +91,22 @@ CNN stopped updating its own RSS feeds in 2023, so its headlines come through a 
 ### RSS
 Any feeds you follow: a blog, a podcast, a site's news. Add them in Settings ▸ News by pasting the feed's address, or just the site's (`daringfireball.net` works): Notcho finds the feed a site advertises. With more than one feed there's an **All** chip, then a chip per feed. RSS 2.0, RSS 1.0 and Atom feeds all work. Clicking a story opens it in your browser.
 
+### Social
+Posts from the Bluesky and X accounts you follow, filed under categories of your own (Tech, Friends, News…). Add accounts in Settings ▸ Social: pick the network, type the handle (`@someone`, `someone.bsky.social`, or the profile's address) and a category. Each category is a chip, after **All**. Every post shows who wrote it, how long ago, the text, and its replies, reposts and likes; a click opens it on the network's site. Bluesky's public API needs no account. X has no free way to read posts, so X accounts need a bearer token from an X developer account on a plan that allows reading, kept in your Keychain and never in a backup. LinkedIn has no API for reading feeds, so it isn't offered. Settings links to Bluesky's search and to the X Developer Portal, where the token is made.
+
+### Code
+Your repositories on GitHub, GitLab (gitlab.com or your own server), Azure DevOps and Gitea / Forgejo (Codeberg or your own). Add accounts in Settings ▸ Code: a GitHub user or organisation, a GitLab group or project, an Azure DevOps organisation/project, or a Gitea user or organisation. A chip per account (after **All**), and **Issues / PRs / Builds** beside them:
+- **Issues** and **PRs**: the open ones, most recently updated first, with the repository and number, the author, comments and labels. Azure DevOps' issues are its open work items.
+- **Builds**: CI history, newest first - GitHub Actions, GitLab pipelines, Azure Pipelines and Gitea / Forgejo Actions - each with its status (succeeded, failed, running, queued, cancelled), branch, how long it took and who started it. For a user or organisation, the runs come from its six most recently active repositories. While a run is going it's checked every minute.
+
+Tokens are optional except for Azure DevOps, which reads nothing without one; they're kept in your Keychain and never in a backup. Each server's token row has a link that opens the page where you make one, with the scopes filled in on GitHub and GitLab.
+
+### Stocks
+A row per symbol: today's line against yesterday's close, the price and the day's change in green or red. Add symbols in Settings ▸ Stocks (which links to Yahoo Finance's symbol lookup) by symbol as Yahoo Finance writes it (`AAPL`, `SHOP.TO`, `^GSPC`, `BTC-USD`, `CAD=X`) or by a company's name, and put them in order. The S&P 500, Dow and Nasdaq until you change them. A click opens the symbol on Yahoo Finance.
+
+### Contacts (macOS)
+Your contacts, through Shiny.Contacts: favourites and a chip per letter, and a search typed into the popup (by name, company, email or number). A contact opens on its numbers, emails and addresses, each a click from a call, a message, an email, a map or the clipboard. Star the people you reach most. Shiny.Contacts has no Windows or Linux implementation, so the tab is macOS only.
+
 ### File Tray
 Drop files onto the notch to shelve them. Copy them back out (⌘V in Finder pastes them), AirDrop them, reveal or open them, or clear the tray. Files that move or are deleted drop off on their own. Photos from the mirror and voice notes can be put here too.
 
@@ -179,7 +195,7 @@ On a display without a camera notch you can move the notch along the top edge. T
 ### And
 - **Pin** (⦿) keeps the panel open.
 - **Open at login** is turned on the first time the app runs, and after that it's yours to change in Settings. If macOS asks you to approve it in System Settings ▸ General ▸ Login Items, Settings says so and opens that page. If you turn it off there later, Settings shows that too, rather than a switch that's lying.
-- **Settings** (⚙ in the panel) is split into categories, a chip each under the Notcho logo, which stays at the top while the settings below it scroll: **General** (open at login, permissions, backup and restore, and any update waiting), **Notch** (its size, its colours, how long to hover before it opens, which displays it's on, and where it sits on a display without a camera notch), **Tabs** (which tabs show, the teleprompter, calculator and Keep Awake options), **Weather** (places and units), **Sports** (leagues and teams), **News** (networks, categories and RSS feeds) and **About**. Turn off the tabs you don't use and the rest spread out across the strip.
+- **Settings** (⚙ in the panel) is split into categories, a chip each under the Notcho logo, which stays at the top while the settings below it scroll: **General** (open at login, permissions, backup and restore, and any update waiting), **Notch** (its size, its colours, how long to hover before it opens, which displays it's on, and where it sits on a display without a camera notch), **Tabs** (which tabs show, the teleprompter, calculator and Keep Awake options), **Weather** (places and units), **Sports** (leagues and teams), **News** (networks, categories and RSS feeds), **Social** (accounts, categories and an X token), **Code** (accounts and tokens), **Stocks** (symbols) and **About**. Turn off the tabs you don't use and the rest spread out across the strip.
 - **Backup & Restore** (Settings ▸ General): **Back Up to File…** saves your settings to a JSON file wherever you choose, and **Restore from File…** puts them back from one, on this computer or another. A backup carries a SHA-256 checksum of its settings, and a restore checks the whole file before changing anything: that it's a Notcho backup, in a format this version reads, that the checksum matches, and that every setting holds the kind of value it should. A file that fails any of that is turned away with the reason, and nothing changes. Settings from a newer version of Notcho are left out and counted. Tasks, clipboard history, the calculator's tape and the tray's files aren't included.
 - It's an agent app (`LSUIElement`) with no Dock or menu-bar icon. To get back to Settings when the notch isn't handy, open Notcho again (from Finder, Spotlight or Launchpad) while it's running. Quit it from Settings ▸ General.
 
@@ -207,7 +223,7 @@ dotnet build -c Release
 open src/Notcho/bin/Release/net11.0-macos/osx-arm64/Notcho.app
 ```
 
-Debug builds accept `--open <Media|Weather|Sports|News|Rss|Tray|Stats|Capture|Mirror|Notes|Tasks|Clipboard|Calendar|Timer|Awake|Calculator|Prompter>` to start with the panel pinned open on a tab, which makes the UI drivable without a mouse. They skip the update check when given it: a debug build is always behind the latest release, and the update window opening would fold the panel away.
+Debug builds accept `--open <Media|Weather|Sports|Stocks|News|Rss|Social|Code|Tray|Stats|Capture|Mirror|Notes|Tasks|Clipboard|Calendar|Contacts|Timer|Awake|Calculator|Prompter>` to start with the panel pinned open on a tab, which makes the UI drivable without a mouse. They skip the update check when given it: a debug build is always behind the latest release, and the update window opening would fold the panel away.
 
 ```bash
 src/Notcho/bin/Debug/net11.0-macos/osx-arm64/Notcho.app/Contents/MacOS/Notcho --open Weather
@@ -228,6 +244,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | [Microsoft.Maui.Platforms.MacOS.Essentials](https://github.com/dotnet/maui-labs) | 0.1.0-preview.16 | MAUI Essentials for the AppKit head |
 | [Shiny.Core](https://www.nuget.org/packages/Shiny.Core) | 7.2.0 | `IAppStartupInstaller`: open at login (an `SMAppService` login item), with the approval and turned-off states |
 | [Shiny.Calendar](https://www.nuget.org/packages/Shiny.Calendar) | 7.2.0 | The Calendar tab and the meeting peek: calendars and today's and tomorrow's events, with permissions through Shiny.Core |
+| [Shiny.Contacts](https://www.nuget.org/packages/Shiny.Contacts) | 7.2.0 | The Contacts tab on macOS: contacts, thumbnails and change notifications from the Contacts framework, with permissions through Shiny.Core |
 | [Shiny.Maui.Controls](https://www.nuget.org/packages/Shiny.Maui.Controls) | 3.0.0 | `NotchView`, the surface that morphs to fit its content; `MotionIconView` for the music bars; `TableView` for Settings |
 | [Shiny.Maui.Controls.Desktop](https://www.nuget.org/packages/Shiny.Maui.Controls.Desktop) | 3.0.1 | `INotchWindowService` (the notch window, hover tracking, camera cut-out size, one per display, dragging), window-level file drop, and the quick entry window tasks are typed into |
 | [Shiny.Maui.Controls.Camera](https://www.nuget.org/packages/Shiny.Maui.Controls.Camera) | 3.0.0 | `CameraView` for the mirror: preview, looks, camera choice and photos |
@@ -236,7 +253,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | [Shiny.Gps](https://www.nuget.org/packages/Shiny.Gps) | 7.2.0 | The weather's "where I am": `IGpsManager` for the fix (CoreLocation on macOS) and `IGeocoder` to name it (MapKit on macOS 26+, OpenStreetMap Nominatim on Windows and Linux) |
 | [Shiny.Gps.Linux](https://www.nuget.org/packages/Shiny.Gps.Linux) | 7.2.0 | The GTK head's `IGpsManager`, over GeoClue |
 | [Shiny.Hosting.Maui](https://www.nuget.org/packages/Shiny.Hosting.Maui) | 7.2.0 | `UseShiny()`: Shiny's host, stores and startup tasks |
-| [Shiny.Extensions.Stores](https://www.nuget.org/packages/Shiny.Extensions.Stores) | 6.0.2 | Settings, on NSUserDefaults (a settings file on other platforms) |
+| [Shiny.Extensions.Stores](https://www.nuget.org/packages/Shiny.Extensions.Stores) | 6.0.2 | Settings, on NSUserDefaults (a settings file on other platforms); access tokens on the secure store (the Keychain on macOS, DPAPI on Windows) |
 | [Shiny.Extensions.DependencyInjection](https://www.nuget.org/packages/Shiny.Extensions.DependencyInjection) | 6.0.2 | `[Singleton]`-attributed services, registered by a source generator |
 | [Microsoft.Maui.DevFlow.Agent](https://github.com/dotnet/maui-labs) | 0.1.0-preview.16 | Debug builds only: UI inspection and automation |
 
@@ -250,8 +267,13 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | DisplayServices (private) | Built-in display brightness; there is no public API on Apple silicon |
 | IOKit, mach `host_statistics`, `sysctl`, `getifaddrs` | GPU utilisation, disk bytes, CPU and memory, network bytes |
 | EventKit | Calendar events |
+| Contacts (`CNContactStore`, through Shiny.Contacts) | The Contacts tab |
 | [Open-Meteo](https://open-meteo.com) | Forecasts and city search: free, no API key |
 | [ESPN](https://www.espn.com) | Scores, schedules, box scores, standings and team logos, from its public site API: free, no key |
+| [Yahoo Finance](https://finance.yahoo.com) | Stock, fund, index, currency and crypto prices and symbol search, from its chart data: free, no key |
+| [Bluesky](https://bsky.app) | Posts and profiles from its public AppView API: free, no account |
+| [X API v2](https://developer.x.com) | X posts, with your own bearer token on a plan that allows reading |
+| GitHub, GitLab, Azure DevOps, Gitea / Forgejo REST APIs | Open issues, pull requests and CI runs (GitHub Actions, GitLab pipelines, Azure Pipelines, Gitea Actions) |
 | [OpenStreetMap Nominatim](https://nominatim.org) | The name of where you are on Windows and Linux, through Shiny.Gps's geocoder. © OpenStreetMap contributors |
 
 ## Permissions
@@ -263,6 +285,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | Calendar | Calendars, full access | From the Calendar tab or Settings. |
 | Mirror | Camera | The first time the Mirror tab opens. |
 | Voice Notes | Microphone | The first time you record. |
+| Contacts | Contacts | From the Contacts tab or Settings ▸ General. macOS only. |
 | Everything else | nothing | |
 
 ## How it works
@@ -276,10 +299,13 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 - **Weather** comes from Open-Meteo, which converts units server-side, so switching °C/°F refetches. Forecasts are cached for 20 minutes per place.
 - **News and RSS** read each feed with `System.Xml.Linq`, matching elements by local name so RSS 2.0, RSS 1.0 and Atom all parse the same way, and strip the feeds' HTML down to plain lines. A feed is cached for ten minutes (a minute after a failure); only the chosen chip's feeds are fetched, when the tab opens and on the minute while it shows. A feed's first answer shows as soon as it arrives rather than waiting on the slowest network; after that, the tab rebuilds once per refresh, and only when a feed actually brought new stories.
 - **Sports** comes from ESPN's public site API. Each kind of data is cached for as long as it can go stale: a game that's on is fetched again every 20 seconds (while the tab shows it, or it's the game picked for the closed notch), a finished day once an hour, standings every half hour. A refresh rebuilds the tab only when a score or a status actually changed, so a quiet minute doesn't lose your scroll position. Logos are fetched at 96 px through ESPN's image service, kept on disk, and set on their images in place as they arrive.
+- **Social, Code and Stocks** fetch only the chosen chip's accounts, when the tab opens and on the minute while it shows, each once its answer has gone stale: Bluesky posts after five minutes and X posts after fifteen (every X read counts against your plan); issues and pull requests after five minutes; CI runs after two with a token, every minute while one is running, and ten for GitHub without a token, since that's 60 calls an hour and runs take one per repository; a stock after a minute while its market is open and fifteen while it's closed. A failure keeps what was showing and says why under the list. Each provider is a `CodeSource` over its REST API; GitHub's issues come from its search API, the others' from their group, project or owner endpoints, and an Azure DevOps project's issues are its open work items, found with a WIQL query.
+- **Tokens** (GitHub, GitLab, Azure DevOps, Gitea and X) are kept on Shiny's secure store, apart from the settings, so they never go into a backup and are never shown again once saved. One is kept per server, and for Azure DevOps per organisation, since that's what its tokens belong to.
+- **Contacts** are read once through Shiny.Contacts, thumbnails only, and kept until the Contacts framework says they changed. The search is typed into the quick entry popup, like tasks, since the notch can't take the keyboard.
 - **Colours and glass** are painted by each head's own Border handler (`NotchSurfaceHandler`). The AppKit and GTK backends paint a Border's solid colour but leave a gradient clear, so the Mac draws gradients as a `CAGradientLayer` and Linux as a CSS `linear-gradient`. On the Mac, frosted glass is an `NSVisualEffectView` behind the Border's content, blurring behind the window, cut to the notch's shape with a mask image.
 - **Settings shows and hides rows in place.** A switch or choice that brings rows with it (the two width sliders, the hover delay, the colour pickers) changes them without rebuilding the page, so the window doesn't flash or lose its place. Every such row is drawn when the page opens and hidden right after if it isn't wanted, since the AppKit head won't draw a row first shown on a page already on screen.
-- **Text entry** lives in Settings, an ordinary window, and in the quick entry popup for tasks. The notch window is borderless and can never take keyboard focus.
-- **One codebase, three desktops.** `Notcho.Core` holds the views, the controller, Settings and the services; each head (`Notcho` for macOS, `Notcho.Windows`, `Notcho.Linux`) implements a handful of `Platform` interfaces (volume, brightness, system counters, now playing, files, location, icons) and registers them with Shiny's DI source generator. macshot's Capture tab is the one feature only the Mac has.
+- **Text entry** lives in Settings, an ordinary window, and in the quick entry popup for tasks, events and the contacts search. The notch window is borderless and can never take keyboard focus.
+- **One codebase, three desktops.** `Notcho.Core` holds the views, the controller, Settings and the services; each head (`Notcho` for macOS, `Notcho.Windows`, `Notcho.Linux`) implements a handful of `Platform` interfaces (volume, brightness, system counters, now playing, files, location, icons) and registers them with Shiny's DI source generator. macshot's Capture tab and the Contacts tab (Shiny.Contacts has no Windows or Linux implementation) are the features only the Mac has.
 
 ## Known limits
 
@@ -290,6 +316,8 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 - Open at login registers the app wherever it is when you switch it on. Move it to `/Applications` first, or the login item points at the old location.
 - The Processes tab lists only your own processes: other users' and the system's can't be read (or quit) without elevation. Network per process is macOS only (through `nettop`); Windows and Linux keep no per-process network counters an app can read. On Windows the disk column is all of a process's I/O, as Task Manager counts it.
 - News headlines come from each network's public RSS feeds, which they can move or stop at any time (CNN's stopped in 2023; CTV moved its in 2025). A feed that stops answering shows as couldn't-load rather than going quietly empty.
+- Stock prices come from Yahoo Finance's chart data, which Yahoo doesn't document and which may be delayed. Bluesky posts come from its public AppView API; X posts need your own API token and plan. LinkedIn has no API for reading feeds, so it isn't offered.
+- CI runs for a user or organisation come from its six most recently active repositories, not all of them. Gitea's Actions API is newer than the rest (1.22 and up, and Forgejo's own), so older servers show issues and pull requests but no builds.
 - Sports data comes from ESPN's public site API, which ESPN doesn't document or promise to keep as it is. If it changes, the Sports tab shows that it couldn't load rather than wrong scores.
 - Files can't be dragged *out* of the tray yet (the AppKit head has no drag source). Use Copy, then paste in Finder.
 
@@ -303,6 +331,7 @@ Notcho is a showcase for **[Shiny .NET](https://www.shinylib.net)**, the free, M
 | **Shiny.Maui.Controls.Desktop** | `INotchWindowService` (the borderless notch window, hover tracking and the camera cut-out's size), and file drop onto the tray | [Desktop controls](https://www.shinylib.net/controls/) | [shinyorg/controls](https://github.com/shinyorg/controls) |
 | **Shiny.Core** | Hosting and DI, platform permissions, and `IAppStartupInstaller` for open at login | [Core](https://www.shinylib.net/client/core/) | [shinyorg/shiny](https://github.com/shinyorg/shiny) |
 | **Shiny.Calendar** | Every calendar you have, and the events in the Calendar tab and the "meeting soon" peek | [Calendar](https://www.shinylib.net/client/calendarstore/) | [shinyorg/shiny](https://github.com/shinyorg/shiny) |
+| **Shiny.Contacts** | Your contacts in the Contacts tab, kept current as they change | [Contacts](https://www.shinylib.net/client/contactstore/) | [shinyorg/shiny](https://github.com/shinyorg/shiny) |
 
 Notcho also runs on **[.NET MAUI for macOS (AppKit)](https://github.com/dotnet/maui-labs)**, the native AppKit backend for .NET MAUI (not Mac Catalyst). Shiny also maintains community MAUI backends for macOS and Apple TV in [mauiplatforms](https://github.com/shinyorg/mauiplatforms).
 

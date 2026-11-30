@@ -1,4 +1,4 @@
-/* Notcho, the browser copy. Peek, panel and HUD modes, eighteen tabs, the controls bar,
+/* Notcho, the browser copy. Peek, panel and HUD modes, twenty-two tabs, the controls bar,
    the quick entry popup and Settings, plus the site's own animations at the bottom. */
 (() => {
   'use strict';
@@ -67,8 +67,11 @@
     { id: 'media', icon: 'music', name: 'Now Playing', c: '#FF375F', side: 'l' },
     { id: 'weather', icon: 'cloud-sun', name: 'Weather', c: '#64D2FF', side: 'l' },
     { id: 'sports', icon: 'trophy', name: 'Sports', c: '#30D158', side: 'l' },
+    { id: 'stocks', icon: 'trending-up', name: 'Stocks', c: '#30D158', side: 'l' },
     { id: 'news', icon: 'newspaper', name: 'News', c: '#FF453A', side: 'l' },
     { id: 'rss', icon: 'rss', name: 'RSS', c: '#FF9F0A', side: 'l' },
+    { id: 'social', icon: 'messages-square', name: 'Social', c: '#1185FE', side: 'l' },
+    { id: 'code', icon: 'code', name: 'Code', c: '#BF5AF2', side: 'l' },
     { id: 'tray', icon: 'inbox', name: 'File Tray', c: '#30D158', side: 'l' },
     { id: 'stats', icon: 'cpu', name: 'System', c: '#BF5AF2', side: 'l' },
     { id: 'processes', icon: 'layers', name: 'Processes', c: '#5E5CE6', side: 'l' },
@@ -78,6 +81,7 @@
     { id: 'tasks', icon: 'list-checks', name: 'Tasks', c: '#30D158', side: 'r' },
     { id: 'clipboard', icon: 'clipboard-list', name: 'Clipboard', c: '#64D2FF', side: 'r' },
     { id: 'calendar', icon: 'calendar-days', name: 'Calendar', c: '#FF453A', side: 'r' },
+    { id: 'contacts', icon: 'contact', name: 'Contacts', c: '#0A84FF', side: 'r' },
     { id: 'timer', icon: 'timer', name: 'Timer', c: '#FF9F0A', side: 'r' },
     { id: 'awake', icon: 'coffee', name: 'Keep Awake', c: '#FFD60A', side: 'r' },
     { id: 'calculator', icon: 'calculator', name: 'Calculator', c: '#FF9F0A', side: 'r' },
@@ -427,6 +431,154 @@
       const rows = RSS_STORIES.filter(([f]) => RS.filter === 'all' || RS.filter === f)
         .map(([f, t, sum, m]) => feedRow(RSS_FEEDS.find(x => x[0] === f)[1], '#ff9f0a', t, sum, m)).join('');
       return `<div class="row" style="gap:6px;margin-bottom:10px">${chips}</div><div class="n-card nw-list">${rows}</div>${feedFoot}`;
+    }
+  };
+
+  // ======================================================================
+  //  SOCIAL
+  // ======================================================================
+  // Bluesky and X accounts, filed under categories of your own. Made-up accounts, like everything here.
+  const SO_POSTS = [
+    ['Tech', 'bsky', 'Salsa Labs', 'salsa.dev', 'Shipped: the notch now shows your CI builds. Green checkmarks taste better than they look.', 8, [12, 30, 214], '#1185FE'],
+    ['Friends', 'bsky', 'Carmen Queso', 'carmen.bsky.social', 'Made the seven-layer dip. Ate the seven layers. Regret nothing.', 41, [4, 2, 58], '#FF9F0A'],
+    ['Tech', 'x', 'Jalapeño Weekly', 'jalapenoweekly', 'Hot take: the best widget is the one you never have to open. Hover and go.', 95, [33, 120, 870], '#8E8E93', 'Salsa Labs'],
+    ['Friends', 'bsky', 'Diego Nacho', 'diego.bsky.social', 'Who left one chip in the bag? Show yourself.', 180, [21, 6, 140], '#30D158'],
+    ['Tech', 'bsky', 'Guac Ops', 'guac.ops', 'Postmortem: the avocado shortage was a caching bug. It was always a caching bug.', 420, [9, 44, 380], '#BF5AF2']
+  ];
+  const SO = { filter: 'all' };
+  const socialView = {
+    html() {
+      const chips = [['all', 'All'], ['Tech', 'Tech'], ['Friends', 'Friends']].map(([id, l]) => feedChip('soFilter', SO.filter, id, l)).join('');
+      const rows = SO_POSTS.filter(p => SO.filter === 'all' || p[0] === SO.filter).map(([, net, who, handle, text, m, [re, rp, lk], c, by]) =>
+        `<div class="list-row so-row"><span class="so-av" style="--c:${c}">${esc(who[0])}</span><div class="grow">
+          ${by ? `<div class="so-by">${ic('repeat-2')}Reposted by ${esc(by)}</div>` : ''}
+          <div class="so-meta"><b>${esc(who)}</b><span>@${esc(handle)} · ${ago(min(m))}${net === 'x' ? ' · X' : ''}</span></div>
+          <div class="so-text">${esc(text)}</div>
+          <div class="so-stats"><span>${ic('message-circle')}${re}</span><span>${ic('repeat-2')}${rp}</span><span>${ic('heart')}${lk}</span></div></div></div>`).join('');
+      return `<div class="row" style="gap:6px;margin-bottom:10px">${chips}</div><div class="n-card nw-list">${rows}</div>
+        <p class="n-ter" style="margin:8px 2px 0;font-size:12px">In the app, a click opens the post. Bluesky needs no account; X needs your own API token.</p>`;
+    }
+  };
+
+  // ======================================================================
+  //  CODE
+  // ======================================================================
+  // GitHub, GitLab, Azure DevOps and Gitea accounts: open issues, pull requests and CI builds.
+  const CD_ITEMS = {
+    issues: [
+      ['shinysalsa', 'GitHub', 'shinysalsa/dip', '#212', 'Queso solidifies when left in the notch overnight', 'carmen', 25, 4, [['bug', '#F85149']]],
+      ['nacho-group', 'GitLab', 'nacho-group/chips', '#87', 'Corner chips should be sorted first', 'diego', 180, 2, [['enhancement', '#6E49CB']]],
+      ['shinysalsa', 'GitHub', 'shinysalsa/hat', '#14', 'Sombrero brim clips the menu bar on small screens', 'guac', 1440, 7, [['ui', '#0A84FF']]]
+    ],
+    prs: [
+      ['shinysalsa', 'GitHub', 'shinysalsa/dip', '#218', 'Keep the queso warm with a background job', 'salsa', 12, 3, [['feature', '#3FB950']]],
+      ['nacho-group', 'GitLab', 'nacho-group/chips', '!42', 'Draft: extra-crunchy mode', 'diego', 95, 0, [], true],
+      ['shinysalsa', 'GitHub', 'shinysalsa/hat', '#16', 'Fold the brim when the notch is closed', 'carmen', 300, 5, []]
+    ]
+  };
+  const CD_BUILDS = [
+    ['shinysalsa', 'GitHub', 'shinysalsa/dip', 'main', 'Build', 'Keep the queso warm', 'running', 3, null, 'salsa'],
+    ['shinysalsa', 'GitHub', 'shinysalsa/hat', 'main', 'Release', 'v2.1.0', 'ok', 40, '6m 12s', 'carmen'],
+    ['nacho-group', 'GitLab', 'nacho-group/chips', 'extra-crunchy', 'Pipeline', '#1182 · merge request', 'fail', 96, '2m 48s', 'diego'],
+    ['shinysalsa', 'GitHub', 'shinysalsa/dip', 'main', 'Build', 'Fix the cheese pull', 'ok', 200, '4m 03s', 'guac'],
+    ['nacho-group', 'GitLab', 'nacho-group/chips', 'main', 'Pipeline', '#1181 · push', 'cancel', 420, '0m 37s', 'diego']
+  ];
+  const CD = { filter: 'all', view: 'prs' };
+  const CD_STATE = { ok: ['circle-check', '#3FB950', 'Succeeded'], fail: ['circle-x', '#F85149', 'Failed'], running: ['refresh-cw', '#D29922', 'Running'], cancel: ['circle-minus', '#8B949E', 'Cancelled'] };
+  const codeView = {
+    html() {
+      const chips = [['all', 'All'], ['shinysalsa', 'shinysalsa'], ['nacho-group', 'nacho-group']].map(([id, l]) => feedChip('cdFilter', CD.filter, id, l)).join('');
+      const views = [['issues', 'Issues'], ['prs', 'PRs'], ['builds', 'Builds']].map(([id, l]) => `<button class="sp-chip cd-view${CD.view === id ? ' on' : ''}" type="button" data-act="cdView" data-id="${id}">${l}</button>`).join('');
+      const mine = r => CD.filter === 'all' || r[0] === CD.filter;
+      const rows = CD.view === 'builds'
+        ? CD_BUILDS.filter(mine).map(([, prov, repo, branch, name, title, st, m, took, who]) => {
+            const [icon, c, word] = CD_STATE[st];
+            return `<div class="list-row cd-row"><span class="cd-ic" style="color:${c}">${ic(icon)}</span><div class="grow">
+              <div class="nw-meta"><b style="color:var(--n-purple,#BF5AF2)">${prov}</b><b>${esc(repo)}</b><span style="color:#64D2FF">${esc(branch)}</span><span>${ago(min(m))}</span></div>
+              <div class="nw-title">${esc(name)} · ${esc(title)}</div>
+              <div class="nw-sum" style="color:${st === 'fail' ? c : ''}">${[word, took, who].filter(Boolean).join(' · ')}</div></div></div>`;
+          }).join('')
+        : CD_ITEMS[CD.view].filter(mine).map(([, prov, repo, num, title, who, m, comments, labels, draft]) => `<div class="list-row cd-row">
+            <span class="cd-ic" style="color:${draft ? '#8B949E' : '#3FB950'}">${ic(CD.view === 'prs' ? 'git-pull-request' : 'circle-dot')}</span><div class="grow">
+            <div class="nw-meta"><b style="color:var(--n-purple,#BF5AF2)">${prov}</b><b>${esc(repo)} ${esc(num)}</b><span>${ago(min(m))}</span>${draft ? '<b style="color:#8B949E">Draft</b>' : ''}</div>
+            <div class="nw-title">${esc(title)}</div>
+            <div class="nw-meta">${esc(who)}${comments ? `<span class="cd-c">${ic('message-circle')}${comments}</span>` : ''}${labels.map(([l, c]) => `<span class="cd-label" style="--c:${c}">${esc(l)}</span>`).join('')}</div></div></div>`).join('');
+      return `<div class="row" style="gap:6px;margin-bottom:10px;justify-content:space-between"><span class="row" style="gap:6px">${chips}</span><span class="row" style="gap:4px">${views}</span></div>
+        <div class="n-card nw-list">${rows}</div>
+        <p class="n-ter" style="margin:8px 2px 0;font-size:12px">GitHub, GitLab, Azure DevOps and Gitea / Forgejo. In the app, a click opens it in your browser.</p>`;
+    }
+  };
+
+  // ======================================================================
+  //  STOCKS
+  // ======================================================================
+  const STOCKS = [
+    ['S&P 500', 'S&P 500 Index', 7349.43, 0.71],
+    ['NACH', 'Nacho Holdings Inc.', 142.18, 2.36],
+    ['SLSA', 'Salsa Systems Corp.', 58.4, -1.12],
+    ['QSO.TO', 'Queso Canada Ltd.', 31.07, 0.18]
+  ];
+  // A day's line for each, wandering from yesterday's close to where it is now.
+  function stockLine(change, seed) {
+    const r = seeded(seed * 97 + 13), pts = [];
+    let v = 0;
+    for (let i = 0; i < 40; i++) { v += (r() - .5) * 1.2 + change / 40; pts.push(v); }
+    const lo = Math.min(0, ...pts), hi = Math.max(0, ...pts), span = hi - lo || 1;
+    const y = p => (30 - (p - lo) / span * 26 - 2).toFixed(1);
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${(i / 39 * 140).toFixed(1)},${y(p)}`).join(' ');
+    const c = change >= 0 ? '#30D158' : '#FF453A';
+    return `<svg class="st-line" viewBox="0 0 140 32" preserveAspectRatio="none"><line x1="0" x2="140" y1="${y(0)}" y2="${y(0)}" stroke="rgba(235,235,245,.3)" stroke-dasharray="2 3"/><path d="${d} L140,32 L0,32 Z" fill="${c}" opacity=".18"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  }
+  const stocksView = {
+    html() {
+      const rows = STOCKS.map(([sym, name, price, pct], i) => {
+        const up = pct >= 0, c = up ? '#30D158' : '#FF453A';
+        const chg = price * pct / 100;
+        return `<div class="list-row st-row"><div class="grow"><b class="st-sym">${esc(sym)}</b><div class="n-sec ell" style="font-size:12px">${esc(name)}</div></div>
+          ${stockLine(pct, i + 1)}
+          <div class="st-price"><b>${price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b><span style="--c:${c}">${up ? '+' : ''}${chg.toFixed(2)} (${up ? '+' : ''}${pct.toFixed(2)}%)</span></div></div>`;
+      }).join('');
+      return `<div class="row" style="gap:6px;margin-bottom:10px">${ic('trending-up', 'st-ic')}<b style="color:#30D158;font-size:13px">Markets open</b><span class="n-ter" style="font-size:12px">Prices from Yahoo Finance, may be delayed</span></div>
+        <div class="n-card nw-list">${rows}</div>
+        <p class="n-ter" style="margin:8px 2px 0;font-size:12px">Add stocks, funds, indexes, currencies or crypto by symbol or by name. In the app, a click opens Yahoo Finance.</p>`;
+    }
+  };
+
+  // ======================================================================
+  //  CONTACTS
+  // ======================================================================
+  const CONTACTS = [
+    { id: 'c1', n: 'Carmen Queso', co: 'Queso Canada', fav: true, c: '#FF9F0A', ph: [['mobile', '+1 416 555 0142']], em: [['work', 'carmen@queso.example']] },
+    { id: 'c2', n: 'Diego Nacho', co: 'Chip Logistics', fav: true, c: '#30D158', ph: [['mobile', '+1 514 555 0117']], em: [['home', 'diego@chips.example']] },
+    { id: 'c3', n: 'Guadalupe Guac', co: 'Guac Ops', c: '#BF5AF2', ph: [['work', '+1 604 555 0199']], em: [['work', 'lupe@guac.example']] },
+    { id: 'c4', n: 'Jalapeño Jones', co: 'Jalapeño Weekly', c: '#FF453A', ph: [['mobile', '+1 312 555 0163']], em: [] },
+    { id: 'c5', n: 'Salvador Salsa', co: 'Salsa Labs', fav: true, c: '#0A84FF', ph: [['mobile', '+1 212 555 0108'], ['work', '+1 212 555 0190']], em: [['work', 'sal@salsa.example']] }
+  ];
+  const CT = { filter: 'fav', open: null };
+  const ctLast = p => p.n.split(' ').slice(-1)[0];
+  const ctAv = (p, z = 30) => `<span class="ct-av" style="--c:${p.c};--z:${z}px">${esc(p.n.split(' ').map(w => w[0]).join(''))}</span>`;
+  const contactsView = {
+    html() {
+      const p = CONTACTS.find(x => x.id === CT.open);
+      if (p) {
+        const act = (icon, label, what) => `<button class="n-icon ct-btn" type="button" data-act="ctDo" data-what="${what}" aria-label="${label}" title="${label}">${ic(icon)}</button>`;
+        const rows = [
+          ...p.ph.map(([k, v]) => `<div class="list-row ct-detail"><div class="grow"><div class="n-cap">${k}</div><div>${esc(v)}</div></div>${act('phone', 'Call', 'call ' + v)}${act('message-circle', 'Message', 'message ' + v)}${act('copy', 'Copy', 'copy ' + v)}</div>`),
+          ...p.em.map(([k, v]) => `<div class="list-row ct-detail"><div class="grow"><div class="n-cap">${k}</div><div>${esc(v)}</div></div>${act('mail', 'Email', 'email ' + v)}${act('copy', 'Copy', 'copy ' + v)}</div>`)
+        ].join('');
+        return `<div class="row" style="gap:10px;margin-bottom:10px"><button class="n-icon" type="button" data-act="ctBack" aria-label="Back to contacts">${ic('chevron-left')}</button>${ctAv(p, 44)}
+          <div class="grow"><b style="font-size:16px">${esc(p.n)}</b><div class="n-sec" style="font-size:12px">${esc(p.co)}</div></div>
+          <button class="n-icon" type="button" data-act="ctFav" data-id="${p.id}" aria-label="Favourite" style="color:${p.fav ? '#FFD60A' : ''}">${ic('star')}</button></div>
+          <div class="n-card nw-list">${rows}</div>`;
+      }
+      const letters = [...new Set(CONTACTS.map(x => ctLast(x)[0]))].sort();
+      const chips = [CONTACTS.some(x => x.fav) ? `<button class="sp-chip${CT.filter === 'fav' ? ' on' : ''}" type="button" data-act="ctFilter" data-id="fav" style="${CT.filter === 'fav' ? 'background:#FFD60A' : 'color:#FFD60A'}">${ic('star')}Favourites</button>` : '',
+        ...letters.map(l => feedChip('ctFilter', CT.filter, l, l))].join('');
+      const shown = CONTACTS.filter(x => CT.filter === 'fav' ? x.fav : ctLast(x)[0] === CT.filter);
+      const rows = shown.map(x => `<button class="list-row ct-row" type="button" data-act="ctOpen" data-id="${x.id}">${ctAv(x)}<span class="grow" style="text-align:left"><b>${esc(x.n)}</b><span class="n-sec" style="display:block;font-size:12px">${esc(x.co)}</span></span><span style="color:${x.fav ? '#FFD60A' : 'var(--n-ter)'}">${ic('star')}</span></button>`).join('');
+      return `<div class="row" style="gap:6px;margin-bottom:10px;justify-content:space-between"><span class="row" style="gap:6px">${chips}</span><button class="n-icon" type="button" data-act="ctSearch" aria-label="Search contacts">${ic('search')}</button></div>
+        <div class="n-card nw-list">${rows || '<div class="n-sec" style="padding:8px">No one here.</div>'}</div>
+        <p class="n-ter" style="margin:8px 2px 0;font-size:12px">On your Mac, from the Contacts app. Nothing leaves your Mac.</p>`;
     }
   };
 
@@ -1191,8 +1343,8 @@
   };
 
   const VIEWS = {
-    media: mediaView, weather: weatherView, sports: sportsView, news: newsView, rss: rssView, tray: trayView, stats: statsView, processes: procView, capture: captureView,
-    mirror: mirrorView, notes: notesView, tasks: tasksView, clipboard: clipView, calendar: calView, timer: timerView,
+    media: mediaView, weather: weatherView, sports: sportsView, stocks: stocksView, news: newsView, rss: rssView, social: socialView, code: codeView, tray: trayView, stats: statsView, processes: procView, capture: captureView,
+    mirror: mirrorView, notes: notesView, tasks: tasksView, clipboard: clipView, calendar: calView, contacts: contactsView, timer: timerView,
     awake: awakeView, calculator: calcView, prompter: prompterView
   };
 
@@ -1255,7 +1407,7 @@
     if (S.hidden.includes(S.tab)) S.tab = (visibleTabs()[0] || TABS[0]).id;
     // As in the app: one strip, and the open tab carries its name.
     const btn = t => `<button class="tab${S.tab === t.id ? ' on' : ''}" type="button" data-act="tab" data-id="${t.id}" title="${t.name}" aria-label="${t.name}">${ic(t.icon)}${S.tab === t.id ? `<span>${t.name}</span>` : ''}</button>`;
-    L.panel.innerHTML = `<div class="tabs"><div class="grp">${visibleTabs().map(btn).join('')}</div>
+    L.panel.innerHTML = `<div class="tabs${visibleTabs().length > 19 ? ' crowded' : ''}"><div class="grp">${visibleTabs().map(btn).join('')}</div>
       <div class="grp">
         <button class="tab pin${S.pinned ? ' on' : ''}" type="button" data-act="pin" title="Keep open" aria-label="Keep the panel open" aria-pressed="${S.pinned}">${ic('pin')}</button>
         <button class="tab" type="button" data-act="settings" title="Settings" aria-label="Settings">${ic('settings')}</button></div></div>
@@ -1384,6 +1536,20 @@
     spFilter: b => { SP.filter = b.dataset.id; refresh(); },
     nwFilter: b => { NW.filter = b.dataset.id; refresh(); },
     rsFilter: b => { RS.filter = b.dataset.id; refresh(); },
+    soFilter: b => { SO.filter = b.dataset.id; refresh(); },
+    cdFilter: b => { CD.filter = b.dataset.id; refresh(); },
+    cdView: b => { CD.view = b.dataset.id; refresh(); },
+    ctFilter: b => { CT.filter = b.dataset.id; refresh(); },
+    ctOpen: b => { CT.open = b.dataset.id; refresh(); },
+    ctBack: () => { CT.open = null; refresh(); },
+    ctFav: b => { const p = CONTACTS.find(x => x.id === b.dataset.id); p.fav = !p.fav; refresh(); },
+    ctSearch: () => toast('In the app, the search is typed into a popup: the notch never takes the keyboard', { icon: 'search' }),
+    ctDo: b => {
+      const [what, ...rest] = b.dataset.what.split(' ');
+      const value = rest.join(' ');
+      if (what === 'copy') { copyText(value); toast(`Copied ${value}`, { icon: 'copy' }); return; }
+      toast({ call: `On your Mac this calls ${value} with FaceTime`, message: `On your Mac this opens Messages to ${value}`, email: `On your Mac this starts an email to ${value}` }[what], { icon: { call: 'phone', message: 'message-circle', email: 'mail' }[what] });
+    },
     spPage: b => { SP.page = b.dataset.id; refresh(); },
     spGame: b => { SP.game = Number(b.dataset.id); SP.page = 'game'; refresh(); },
     spBack: () => { SP.page = 'scores'; refresh(); },

@@ -27,5 +27,7 @@
     <string>Notcho shows your upcoming events in the notch.</string>
     <key>NSCalendarsUsageDescription</key>
     <string>Notcho shows your upcoming events in the notch.</string>
+    <key>NSContactsUsageDescription</key>
+    <string>Notcho lets you look up your contacts in the notch and call, message or email them.</string>
 </dict>
 </plist>
