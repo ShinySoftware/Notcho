@@ -37,13 +37,20 @@
 
     <Target Name="PublishDeckWeb" BeforeTargets="BeforeBuild" Inputs="@(DeckWebInputs)" Outputs="$(DeckWebZip)" Condition="'$(SkipDeckWeb)' != 'true'">
         <RemoveDir Directories="$(DeckWebPublishDir)" />
+        <!-- A configuration of its own, so the web app and Notcho.Deck.Contracts build into bin/DeckWeb and
+             obj/DeckWeb: in Release they'd be built a second time into the folders the main build is writing
+             at that moment, and the two collide (files locked, "used by another process"). Optimized like
+             Release. Restored on its own: Contracts was already restored with the rest. -->
+        <PropertyGroup>
+            <_DeckWebProperties>Configuration=DeckWeb;Optimize=true;DebugType=none;DebugSymbols=false;DebuggerSupport=false</_DeckWebProperties>
+        </PropertyGroup>
         <MSBuild Projects="$(DeckWebProject)"
                  Targets="Restore"
-                 Properties="Configuration=Release;MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+                 Properties="$(_DeckWebProperties);RestoreRecursive=false;MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
                  RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;Platform;PublishDir;OutputPath" />
         <MSBuild Projects="$(DeckWebProject)"
                  Targets="Publish"
-                 Properties="Configuration=Release;PublishDir=$(DeckWebPublishDir)"
+                 Properties="$(_DeckWebProperties);PublishDir=$(DeckWebPublishDir)"
                  RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;Platform;OutputPath" />
         <!-- Browsers only accept Brotli over HTTPS, and the deck is plain HTTP on the local network: the .br
              copies would never be served. Source maps aren't needed on a phone. -->
