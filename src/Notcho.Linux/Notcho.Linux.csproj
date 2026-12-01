@@ -32,6 +32,8 @@
         <PackageReference Include="Microsoft.Maui.Platforms.Linux.Gtk4.Essentials" />
         <!-- MPRIS, logind and GeoClue are all D-Bus. -->
         <PackageReference Include="Tmds.DBus.Protocol" />
+        <!-- SkiaSharp (the image converter) ships no Linux native library of its own. -->
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
     </ItemGroup>
 
     <ItemGroup Condition="'$(Configuration)' == 'Debug'">

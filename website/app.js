@@ -86,6 +86,8 @@
     { id: 'timer', icon: 'timer', name: 'Timer', c: '#FF9F0A', side: 'r' },
     { id: 'awake', icon: 'coffee', name: 'Keep Awake', c: '#FFD60A', side: 'r' },
     { id: 'calculator', icon: 'calculator', name: 'Calculator', c: '#FF9F0A', side: 'r' },
+    { id: 'units', icon: 'ruler', name: 'Units', c: '#64D2FF', side: 'r' },
+    { id: 'converter', icon: 'refresh-cw', name: 'Converter', c: '#BF5AF2', side: 'r' },
     { id: 'prompter', icon: 'align-left', name: 'Teleprompter', c: '#FFD60A', side: 'r' }
   ];
   let CAM_W = 180, WING_W = 104;
@@ -590,7 +592,8 @@
     { id: 'd1', name: 'Q4 report.pdf', ext: 'PDF', c: '#ff453a' },
     { id: 'd2', name: 'Lake photo.jpg', ext: 'JPG', c: '#0a84ff', thumb: 'linear-gradient(170deg,#fcd34d,#f97316 40%,#1e3a8a 41%,#0c4a6e)' },
     { id: 'd3', name: 'Keynote.key', ext: 'KEY', c: '#ff9f0a' },
-    { id: 'd4', name: 'Assets.zip', ext: 'ZIP', c: '#8e8e93' }
+    { id: 'd4', name: 'Assets.zip', ext: 'ZIP', c: '#8e8e93' },
+    { id: 'd5', name: 'Trailer.mov', ext: 'MOV', c: '#bf5af2', thumb: 'linear-gradient(135deg,#1e1b4b,#7c3aed 55%,#f472b6)' }
   ];
   const T = { files: [{ id: uid(), name: 'Release notes.txt', ext: 'TXT', c: '#64d2ff' }] };
   function middleEllipsis(s, n = 14) { return s.length <= n ? s : s.slice(0, 6) + '…' + s.slice(-6); }
@@ -609,7 +612,7 @@
       const tiles = T.files.map(f => `<div class="tile" title="${esc(f.name)}">
           ${f.thumb ? `<span class="fthumb" style="background:${f.thumb.startsWith('data:') || f.thumb.startsWith('blob:') ? `url(${f.thumb})` : f.thumb};background-size:cover"></span>` : `<span class="ftype" style="box-shadow:inset 0 -12px 0 -2px ${f.c}">${esc(f.ext)}</span>`}
           <span class="fname">${esc(middleEllipsis(f.name))}</span>
-          <span class="facts"><button class="n-icon" type="button" data-act="tCopy" data-id="${f.id}" aria-label="Copy">${ic('copy')}</button><button class="n-icon" type="button" data-act="tReveal" data-id="${f.id}" aria-label="Reveal">${ic('search')}</button><button class="n-icon" type="button" data-act="tRemove" data-id="${f.id}" aria-label="Remove">${ic('x')}</button></span>
+          <span class="facts"><button class="n-icon" type="button" data-act="tCopy" data-id="${f.id}" aria-label="Copy">${ic('copy')}</button><button class="n-icon" type="button" data-act="tReveal" data-id="${f.id}" aria-label="Reveal">${ic('search')}</button><button class="n-icon" type="button" data-act="tConvert" data-id="${f.id}" aria-label="Convert">${ic('refresh-cw')}</button><button class="n-icon" type="button" data-act="tRemove" data-id="${f.id}" aria-label="Remove">${ic('x')}</button></span>
         </div>`).join('');
       const body = T.files.length ? `<div class="tray-grid">${tiles}</div>` :
         `<div class="drop-zone"><div>${ic('arrow-down-to-line')}<div>Drop files here to shelve them</div><div class="n-ter" style="font-size:11px;margin-top:4px">Try one from the desktop below, or from your own computer</div></div></div>`;
@@ -1343,6 +1346,177 @@
     unmount() { cancelAnimationFrame(PR.raf); }
   };
 
+  // ======================================================================
+  //  UNITS (new in 2.1): a number typed once, shown in every unit
+  // ======================================================================
+  // Factors to the first-listed base unit; temperature has its own sums.
+  const UQ = [
+    { n: 'Length', i: 'ruler', d: 2, u: [['Millimeters', 'mm', .001], ['Centimeters', 'cm', .01], ['Meters', 'm', 1], ['Kilometers', 'km', 1000], ['Inches', 'in', .0254], ['Feet', 'ft', .3048], ['Yards', 'yd', .9144], ['Miles', 'mi', 1609.344]] },
+    { n: 'Mass', i: 'weight', d: 2, u: [['Grams', 'g', .001], ['Kilograms', 'kg', 1], ['Tonnes', 't', 1000], ['Ounces', 'oz', .028349523125], ['Pounds', 'lb', .45359237], ['Stone', 'st', 6.35029318]] },
+    { n: 'Temperature', i: 'thermometer', d: 0, u: [['Celsius', '°C'], ['Fahrenheit', '°F'], ['Kelvins', 'K']] },
+    { n: 'Volume', i: 'droplet', d: 1, u: [['Milliliters', 'ml', .001], ['Liters', 'l', 1], ['US cups', 'cup', .2365882365], ['US ounces', 'fl oz', .0295735295625], ['US gallons', 'gal', 3.785411784], ['Imperial gallons', 'gal (UK)', 4.54609]] },
+    { n: 'Speed', i: 'gauge', d: 1, u: [['Meters per second', 'm/s', 1], ['Kilometers per hour', 'km/h', 1 / 3.6], ['Miles per hour', 'mph', .44704], ['Knots', 'kn', 1852 / 3600]] },
+    { n: 'Data', i: 'hard-drive', d: 3, u: [['Bits', 'b', .125], ['Bytes', 'B', 1], ['Kilobytes', 'KB', 1e3], ['Megabytes', 'MB', 1e6], ['Gigabytes', 'GB', 1e9], ['Terabytes', 'TB', 1e12], ['Mebibytes', 'MiB', 1048576], ['Gibibytes', 'GiB', 1073741824]] },
+    { n: 'Time', i: 'clock', d: 3, u: [['Seconds', 's', 1], ['Minutes', 'min', 60], ['Hours', 'h', 3600], ['Days', 'd', 86400], ['Weeks', 'wk', 604800], ['Years', 'yr', 31536000]] },
+    { n: 'Area', i: 'square-dashed', d: 1, u: [['Square meters', 'm²', 1], ['Hectares', 'ha', 1e4], ['Square kilometers', 'km²', 1e6], ['Square feet', 'ft²', .09290304], ['Acres', 'ac', 4046.8564224], ['Square miles', 'mi²', 2589988.110336]] }
+  ];
+  const UN = { q: 0, from: UQ[0].d, input: '1', fresh: true };
+  const toK = (v, u) => u === 0 ? v + 273.15 : u === 1 ? (v - 32) * 5 / 9 + 273.15 : v;
+  const fromK = (k, u) => u === 0 ? k - 273.15 : u === 1 ? (k - 273.15) * 9 / 5 + 32 : k;
+  function unConvert(to) {
+    const q = UQ[UN.q], v = parseFloat(UN.input) || 0;
+    if (q.n === 'Temperature') return fromK(toK(v, UN.from), to);
+    return v * q.u[UN.from][2] / q.u[to][2];
+  }
+  function unFormat(x) {
+    if (!Number.isFinite(x)) return '—';
+    const a = Math.abs(x);
+    if (a && (a >= 1e12 || a < 1e-6)) return x.toExponential(4).replace('e+', 'E+').replace('e-', 'E-');
+    return Number(x.toPrecision(7)).toLocaleString('en-US', { maximumFractionDigits: 10 });
+  }
+  function unShowInput() {
+    const [w, f] = UN.input.split('.');
+    const neg = w.startsWith('-');
+    const whole = Number(neg ? w.slice(1) : w).toLocaleString('en-US');
+    return (neg ? '-' : '') + whole + (f !== undefined ? '.' + f : '');
+  }
+  function unKey(k) {
+    if (k === 'AC') { UN.input = '0'; UN.fresh = true; }
+    else if (k === '⌫') { UN.input = UN.fresh || UN.input.length <= 1 || /^-.$/.test(UN.input) ? '0' : UN.input.slice(0, -1); UN.fresh = false; }
+    else if (k === '±') { UN.input = UN.input.startsWith('-') ? UN.input.slice(1) : UN.input === '0' ? '0' : '-' + UN.input; UN.fresh = false; }
+    else if (k === '.') { if (UN.fresh) UN.input = '0.'; else if (!UN.input.includes('.')) UN.input += '.'; UN.fresh = false; }
+    else {
+      const neg = UN.input.startsWith('-') && !UN.fresh;
+      let d = UN.fresh ? '0' : neg ? UN.input.slice(1) : UN.input;
+      if (d.replace(/\D/g, '').length >= 15) return;
+      d = d === '0' ? k : d + k;
+      UN.input = neg ? '-' + d : d;
+      UN.fresh = false;
+    }
+    unDraw();
+  }
+  // Keys redraw the numbers in place, as the app does.
+  function unDraw() {
+    const v = $('#unVal');
+    if (!v) return;
+    v.textContent = unShowInput();
+    $$('[data-un-to]').forEach(el => { el.textContent = unFormat(unConvert(+el.dataset.unTo)); });
+  }
+  const unitsView = {
+    html() {
+      const q = UQ[UN.q];
+      const quantities = UQ.map((x, i) => `<button class="un-q${i === UN.q ? ' on' : ''}" type="button" data-act="unQ" data-i="${i}">${ic(x.i)}${x.n}</button>`).join('');
+      const rows = q.u.map((u, i) => i === UN.from ? '' : `<div class="un-row" role="button" tabindex="0" data-act="unFrom" data-i="${i}"><span class="grow">${u[0]}</span><b data-un-to="${i}">${unFormat(unConvert(i))}</b><span class="n-ter un-ab">${u[1]}</span><button class="n-icon" type="button" data-act="unCopy" data-i="${i}" aria-label="Copy in ${u[0]}">${ic('copy')}</button></div>`).join('');
+      const key = (k, cls = '') => `<button class="ck ${cls}" type="button" data-act="unKey" data-k="${k}">${k}</button>`;
+      return `<div class="units">
+        <div class="n-card un-qs">${quantities}</div>
+        <div class="un-mid"><div class="n-card un-display"><div class="un-from">${q.u[UN.from][0]}</div><div class="un-val" id="unVal">${unShowInput()}</div></div>
+          <div class="n-card un-list">${rows}</div></div>
+        <div class="un-keys">${key('AC', 'fn')}${key('⌫', 'fn')}${key('±', 'fn')}${key('7')}${key('8')}${key('9')}${key('4')}${key('5')}${key('6')}${key('1')}${key('2')}${key('3')}${key('0')}${key('.')}<button class="ck un-cp" type="button" data-act="unCopy" data-i="${UN.from}" aria-label="Copy">${ic('copy')}</button></div>
+      </div>`;
+    }
+  };
+
+  // ======================================================================
+  //  CONVERTER (new in 2.1): drop a file, pick what it becomes
+  // ======================================================================
+  // A real picture dropped from your computer really is converted, by the browser's canvas, and saved where you
+  // say. Everything else plays along: the app does the real work with Shiny's conversion libraries.
+  const CK = {
+    image: { ext: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic', 'avif'], to: ['JPEG', 'PNG', 'WebP', 'GIF', 'BMP', 'ICO', 'HEIC'], c: '#0a84ff' },
+    doc: { ext: ['pdf', 'docx', 'xlsx', 'csv', 'html', 'htm', 'md', 'txt'], to: ['Word', 'Excel', 'CSV', 'HTML', 'PDF', 'Markdown', 'Text'], c: '#ff453a' },
+    movie: { ext: ['mov', 'mp4', 'm4v', 'mkv', 'avi', 'webm'], to: ['MP4', 'MOV', 'M4V', 'MKV', 'AVI', 'WebM'], c: '#bf5af2' }
+  };
+  const NAMES = { jpg: 'JPEG', jpeg: 'JPEG', png: 'PNG', webp: 'WebP', gif: 'GIF', bmp: 'BMP', heic: 'HEIC', avif: 'AVIF', pdf: 'PDF', docx: 'Word', xlsx: 'Excel', csv: 'CSV', html: 'HTML', htm: 'HTML', md: 'Markdown', txt: 'Text', mov: 'MOV', mp4: 'MP4', m4v: 'M4V', mkv: 'MKV', avi: 'AVI', webm: 'WebM' };
+  const EXT = { JPEG: 'jpg', PNG: 'png', WebP: 'webp', GIF: 'gif', BMP: 'bmp', ICO: 'ico', HEIC: 'heic', Word: 'docx', Excel: 'xlsx', CSV: 'csv', HTML: 'html', PDF: 'pdf', Markdown: 'md', Text: 'txt', MP4: 'mp4', MOV: 'mov', M4V: 'm4v', MKV: 'mkv', AVI: 'avi', WebM: 'webm' };
+  const MIME = { JPEG: 'image/jpeg', PNG: 'image/png', WebP: 'image/webp' };
+  const SIZES = ['Original size', '2048 px', '1280 px', '640 px'];
+  const MSIZES = ['Original size', '1080p', '720p', '480p'];
+  const CV = { items: [], timer: 0 };
+  const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  function addToConverter(f) {
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    const kind = Object.keys(CK).find(k => CK[k].ext.includes(ext));
+    const from = NAMES[ext];
+    // A real picture only offers what a browser's canvas can write.
+    const can = t => t !== from && (kind !== 'image' || !f.file || MIME[t]);
+    const targets = kind ? CK[kind].to.filter(can) : [];
+    const it = { id: uid(), name: f.name, kind, from, targets, target: targets[0], size: 0, state: kind && targets.length ? 'ready' : 'unsupported', p: 0, file: f.file, url: null, origin: f.origin,
+      details: f.details || (f.file ? kb(f.file.size) : kind === 'movie' ? '2:14 · 1920 × 1080 · 182 MB' : kind === 'image' ? '4032 × 3024 · 3.1 MB' : '240 KB') };
+    CV.items.unshift(it);
+    if (it.file && kind === 'image') createImageBitmap(it.file).then(b => { it.details = `${b.width} × ${b.height} · ${kb(it.file.size)}`; it.bmp = b; refresh(); }).catch(() => { it.state = 'unsupported'; refresh(); });
+    if (S.mode === 'panel' && S.tab === 'converter') refresh();
+  }
+  async function cvRun(it) {
+    if (!it || it.state === 'converting' || it.state === 'unsupported') return;
+    it.state = 'converting'; it.p = 0; it.t0 = performance.now();
+    refresh();
+    const base = it.name.replace(/\.[^.]+$/, '');
+    it.out = `${base}.${EXT[it.target]}`;
+    if (it.file && it.kind === 'image' && it.bmp) {
+      try {
+        const edge = [0, 2048, 1280, 640][it.size];
+        const s = edge ? Math.min(1, edge / Math.max(it.bmp.width, it.bmp.height)) : 1;
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(it.bmp.width * s); cv.height = Math.round(it.bmp.height * s);
+        const g = cv.getContext('2d');
+        if (it.target === 'JPEG') { g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); }
+        g.drawImage(it.bmp, 0, 0, cv.width, cv.height);
+        const blob = await new Promise(r => cv.toBlob(r, MIME[it.target], .88));
+        it.url = URL.createObjectURL(blob);
+        it.details = `${cv.width} × ${cv.height} · ${kb(blob.size)}`;
+        it.state = 'done';
+      } catch { it.state = 'failed'; }
+      refresh();
+      return;
+    }
+    // Pretend: a movie takes a few seconds and says how far along it is; the rest is quick.
+    const ms = it.kind === 'movie' ? 6500 : 900;
+    const tick = () => {
+      if (it.state !== 'converting') return;
+      it.p = Math.min(1, (performance.now() - it.t0) / ms);
+      const bar = $(`#cvb_${it.id}`), txt = $(`#cvt_${it.id}`);
+      if (bar) bar.style.width = (it.p * 100).toFixed(1) + '%';
+      if (txt) txt.textContent = cvStatus(it);
+      if (it.p >= 1) { it.state = 'done'; refresh(); confettiPop(); return; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  const confettiPop = () => { if (CV.items.every(i => i.state !== 'converting')) toast('Converted. Extra cheese, no extra waiting.', { icon: 'sparkles' }); };
+  function cvStatus(it) {
+    if (it.state === 'converting') {
+      if (it.kind !== 'movie') return `Converting to ${it.target}…`;
+      const el = (performance.now() - it.t0) / 1000, left = it.p > .03 ? Math.max(1, Math.ceil(el * (1 - it.p) / it.p)) : 0;
+      return `Converting to ${it.target} · ${Math.round(it.p * 100)}%${left && el > 1 ? ` · about ${left}s left` : ''}`;
+    }
+    if (it.state === 'done') return `Saved as ${it.out}`;
+    if (it.state === 'failed') return 'Couldn’t convert it. Try another format.';
+    if (it.state === 'unsupported') return `${it.details} · nothing here converts this kind of file`;
+    return `${it.from} · ${it.details}`;
+  }
+  const converterView = {
+    html() {
+      if (!CV.items.length) return `<div class="drop-zone cv-drop"><div>${ic('refresh-cw')}<div>Drop files on the notch to convert them</div>
+        <div class="n-ter" style="font-size:11px;margin-top:4px">A picture, a document or a movie: try one from the desktop below. A real picture from your computer really converts.</div></div></div>`;
+      const rows = CV.items.map(it => {
+        const chips = it.state === 'converting' || it.state === 'unsupported' ? '' : `<div class="cv-chips"><span class="n-ter">to</span>${it.targets.map(t => `<button class="cv-chip${t === it.target ? ' on' : ''}" type="button" data-act="cvTo" data-id="${it.id}" data-t="${t}">${t}</button>`).join('')}${it.kind === 'image' || it.kind === 'movie' ? `<span class="n-ter">·</span><button class="cv-chip${it.size ? ' size' : ''}" type="button" data-act="cvSize" data-id="${it.id}">${ic('maximize-2')}${(it.kind === 'movie' ? MSIZES : SIZES)[it.size]}</button>` : ''}</div>`;
+        const bar = it.state === 'converting' ? `<div class="cv-bar${it.kind === 'movie' ? '' : ' busy'}"><i id="cvb_${it.id}" style="width:${it.kind === 'movie' ? it.p * 100 : 30}%"></i></div>` : '';
+        const acts = it.state === 'ready' || it.state === 'failed' ? `<button class="n-btn cv-go" type="button" data-act="cvGo" data-id="${it.id}">${it.state === 'failed' ? 'Try again' : 'Convert'}</button>`
+          : it.state === 'done' ? (it.url ? `<a class="n-icon" href="${it.url}" download="${esc(it.out)}" aria-label="Save ${esc(it.out)}" title="Save it">${ic('download')}</a>` : `<button class="n-icon" type="button" data-act="cvOpen" data-id="${it.id}" aria-label="Open">${ic('external-link')}</button>`) + `<button class="n-icon" type="button" data-act="cvReveal" data-id="${it.id}" aria-label="Reveal">${ic('folder')}</button><button class="n-icon" type="button" data-act="cvTray" data-id="${it.id}" aria-label="Add to the tray" style="color:#64d2ff">${ic('inbox')}</button>`
+          : it.state === 'converting' ? `<span class="cv-spin">${ic('loader')}</span>` : '';
+        const tone = { converting: 'cv-busy', done: 'cv-ok', failed: 'cv-bad', unsupported: 'cv-warn' }[it.state] || 'n-sec';
+        return `<div class="n-card cv-row"><span class="ftype" style="--c:${it.kind ? CK[it.kind].c : '#8e8e93'}"><span>${esc((it.name.split('.').pop() || '').slice(0, 4).toUpperCase())}</span></span>
+          <div class="grow cv-info"><b>${esc(it.name)}</b><div class="${tone} cv-st" id="cvt_${it.id}">${esc(cvStatus(it))}</div>${bar}${chips}</div>
+          <div class="cv-acts">${acts}${it.state !== 'converting' ? `<button class="n-icon" type="button" data-act="cvRemove" data-id="${it.id}" aria-label="Remove">${ic('x')}</button>` : ''}</div></div>`;
+      }).join('');
+      const ready = CV.items.filter(i => i.state === 'ready').length;
+      return `<div class="cv-list">${rows}</div><div class="tray-foot"><span class="n-sec grow">${CV.items.length} file${CV.items.length === 1 ? '' : 's'} · drop more on the notch</span>
+        ${ready > 1 ? `<button class="n-btn cv-go" type="button" data-act="cvAll">${ic('refresh-cw')}Convert all ${ready}</button>` : ''}
+        <button class="n-btn red" type="button" data-act="cvClear">${ic('trash-2')}Clear</button></div>`;
+    }
+  };
+
 
   // ======================================================================
   //  NOTCHODECK (new in 2.0): keys that drive the rest of this copy
@@ -1401,7 +1575,7 @@
   const VIEWS = {
     media: mediaView, deck: deckView, weather: weatherView, sports: sportsView, stocks: stocksView, news: newsView, rss: rssView, social: socialView, code: codeView, tray: trayView, stats: statsView, processes: procView, capture: captureView,
     mirror: mirrorView, notes: notesView, tasks: tasksView, clipboard: clipView, calendar: calView, contacts: contactsView, timer: timerView,
-    awake: awakeView, calculator: calcView, prompter: prompterView
+    awake: awakeView, calculator: calcView, units: unitsView, converter: converterView, prompter: prompterView
   };
 
   // ======================================================================
@@ -1709,6 +1883,20 @@
     awDisplay: () => { AW.display = !AW.display; store.set('awDisplay', AW.display); awLock(); refresh(); },
     ck: b => calcKey(b.dataset.k),
     cCopy: () => { const raw = CA.cur; copyText(raw); addClip(raw); toast(`Copied ${raw}`, { icon: 'copy' }); },
+    unQ: b => { UN.q = +b.dataset.i; UN.from = UQ[UN.q].d; UN.input = '1'; UN.fresh = true; refresh(); },
+    unFrom: b => { const v = unConvert(+b.dataset.i); UN.from = +b.dataset.i; UN.input = Number.isFinite(v) ? String(Number(v.toPrecision(10))) : '0'; UN.fresh = true; refresh(); },
+    unKey: b => unKey(b.dataset.k),
+    unCopy: b => { const u = UQ[UN.q].u[+b.dataset.i], t = `${unFormat(unConvert(+b.dataset.i))} ${u[1]}`; copyText(t); addClip(t); toast(`Copied ${t}`, { icon: 'copy' }); },
+    cvTo: b => { const it = CV.items.find(i => i.id === b.dataset.id); it.target = b.dataset.t; if (it.state === 'done' || it.state === 'failed') it.state = 'ready'; refresh(); },
+    cvSize: b => { const it = CV.items.find(i => i.id === b.dataset.id); it.size = (it.size + 1) % 4; if (it.state === 'done') it.state = 'ready'; refresh(); },
+    cvGo: b => cvRun(CV.items.find(i => i.id === b.dataset.id)),
+    cvAll: () => CV.items.filter(i => i.state === 'ready').forEach(cvRun),
+    cvOpen: b => { const it = CV.items.find(i => i.id === b.dataset.id); toast(`Opened “${it.out}”`, { icon: 'external-link' }); },
+    cvReveal: b => { const it = CV.items.find(i => i.id === b.dataset.id); toast(`Revealed “${it.out}” in Finder`, { icon: 'folder' }); },
+    cvTray: b => { const it = CV.items.find(i => i.id === b.dataset.id); const ext = it.out.split('.').pop().toUpperCase(); addToTray({ name: it.out, ext, c: CK[it.kind].c }); },
+    cvRemove: b => { const it = CV.items.find(i => i.id === b.dataset.id); CV.items = CV.items.filter(i => i !== it); if (it.origin) restoreDesk(it); refresh(); },
+    cvClear: () => { CV.items.filter(i => i.state !== 'converting').forEach(i => i.origin && restoreDesk(i)); CV.items = CV.items.filter(i => i.state === 'converting'); refresh(); },
+    tConvert: b => { const f = T.files.find(x => x.id === b.dataset.id); addToConverter({ name: f.name }); openTab('converter'); },
     cHist: b => { CA.cur = CA.hist[+b.dataset.i].v; CA.fresh = true; refresh(); },
     prPlay: () => prPlay(),
     prTop: () => { PR.y = 0; refresh(); },
@@ -1832,13 +2020,18 @@
 
   // ---------- drops: real files, and the desktop's files ----------
   const isFileDrag = e => Array.from(e.dataTransfer?.types || []).includes('Files');
-  notch.addEventListener('dragenter', e => { if (!isFileDrag(e)) return; e.preventDefault(); notch.classList.add('dropping'); if (S.tab !== 'tray' || S.mode !== 'panel') openTab('tray'); });
+  notch.addEventListener('dragenter', e => { if (!isFileDrag(e)) return; e.preventDefault(); notch.classList.add('dropping'); if (S.mode === 'panel' && (S.tab === 'tray' || S.tab === 'converter')) return; openTab('tray'); });
   notch.addEventListener('dragover', e => { if (isFileDrag(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
   notch.addEventListener('dragleave', e => { if (!notch.contains(e.relatedTarget)) notch.classList.remove('dropping'); });
   notch.addEventListener('drop', e => {
     e.preventDefault();
     notch.classList.remove('dropping');
     const files = Array.from(e.dataTransfer.files || []);
+    if (S.mode === 'panel' && S.tab === 'converter') {
+      files.forEach(f => addToConverter({ name: f.name, file: f }));
+      if (files.length) toast(`${files.length} file${files.length === 1 ? '' : 's'} to convert`, { icon: 'refresh-cw' });
+      return;
+    }
     files.forEach(f => {
       const ext = (f.name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
       addToTray({ name: f.name, ext, c: '#64d2ff', thumb: f.type.startsWith('image/') ? URL.createObjectURL(f) : null }, true);
@@ -1857,6 +2050,12 @@
     el.classList.add('gone');
     addToTray({ name: f.name, ext: f.ext, c: f.c, thumb: f.thumb, origin: f.id }, true);
     toast(`Shelved “${f.name}” in the tray`, { icon: 'inbox' });
+  }
+  function convertDesk(el) {
+    const f = DESK.find(d => d.id === el.dataset.id);
+    el.classList.add('gone');
+    addToConverter({ name: f.name, origin: f.id });
+    toast(`“${f.name}” is ready to convert`, { icon: 'refresh-cw' });
   }
   function nearNotch(x, y, pad) {
     const r = notch.getBoundingClientRect();
@@ -1884,7 +2083,7 @@
       ghost.style.left = ev.clientX - off.x + 'px';
       ghost.style.top = ev.clientY - off.y + 'px';
       const near = nearNotch(ev.clientX, ev.clientY, 140);
-      if (near && (S.mode !== 'panel' || S.tab !== 'tray')) openTab('tray');
+      if (near && (S.mode !== 'panel' || (S.tab !== 'tray' && S.tab !== 'converter'))) openTab('tray');
       notch.classList.toggle('dropping', nearNotch(ev.clientX, ev.clientY, 30));
     };
     const up = ev => {
@@ -1897,7 +2096,7 @@
       if (hit) {
         const nr = notch.getBoundingClientRect();
         ghost.animate([{ transform: 'scale(1.1) rotate(-4deg)' }, { transform: `translate(${nr.left + nr.width / 2 - ev.clientX}px, ${nr.top + 60 - ev.clientY}px) scale(.2)`, opacity: 0 }], { duration: 350, easing: 'cubic-bezier(.5,0,.75,0)' }).onfinish = () => ghost.remove();
-        shelveDesk(el);
+        if (S.tab === 'converter') convertDesk(el); else shelveDesk(el);
         return;
       }
       if (!moved) { ghost.remove(); return; }
@@ -2047,6 +2246,8 @@
       ['media', 'Now Playing', 'Apple Music and Spotify, on a card tinted with the artwork\'s colour.'],
       ['stats', 'System', 'CPU, GPU and memory rings, the last 24 seconds of CPU, and network and disk rates.'],
       ['processes', 'Processes', 'Your busiest processes. Sort by any column; the cross force quits after asking once.'],
+      ['converter', 'Converter', 'New in 2.1: drop a picture, a document or a movie on the notch and pick what it becomes.'],
+      ['units', 'Units', 'New in 2.1: type a number once and see it in every unit.'],
       ['calculator', 'Calculator', 'Clicked, not typed, with × and ÷ before + and −, in decimals.'],
       ['timer', 'Timer', 'Presets from 1 to 45 minutes. The countdown shows in the peek.'],
       ['teleprompter', 'Teleprompter', 'Your script scrolls right under the lens.'],

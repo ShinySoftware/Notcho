@@ -56,6 +56,21 @@ public static class DevFlowActions
                 return $"{w.Title}: maui {w.Width}x{w.Height} frame {native?.Frame.Height} layout {native?.ContentLayoutRect.Height} card y={card?.Y} h={card?.Height}";
             })));
 
+    [DevFlowAction("convert-files", Description = "Adds files to the Converter tab, as a drop on the notch would, and opens it")]
+    public static Task<string> ConvertFiles([Description("Full paths of the files to add")] string[] paths)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var converter = Services.GetRequiredService<Services.ConverterService>();
+            converter.Add(paths);
+            Services.GetRequiredService<Notches>().OpenPinned(NotchTab.Converter);
+            return String.Join(" | ", converter.Items.Select(i => $"{i.Name}: {i.State} {i.Format} -> {String.Join(",", i.Targets.Select(t => t.Name))}"));
+        });
+
+    [DevFlowAction("converter-state", Description = "Each file on the Converter tab: its state, format, targets and output")]
+    public static Task<string> ConverterState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => String.Join(" | ", Services.GetRequiredService<Services.ConverterService>().Items
+            .Select(i => $"{i.Name}: {i.State} {i.Format} [{i.Details}] -> {String.Join(",", i.Targets.Select(t => t.Name))} target={i.Target?.Name} out={i.OutputPath} err={i.Error}")));
+
     [DevFlowAction("deck-edit", Description = "Puts the notch's Deck tab in or out of edit mode")]
     public static Task DeckEdit([Description("True for edit mode")] bool editing = true)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<DeckService>().SetNotchEditing(editing));

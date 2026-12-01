@@ -27,6 +27,8 @@ public enum NotchTab
     Timer,
     Awake,
     Calculator,
+    Units,
+    Converter,
     Prompter
 }
 
@@ -58,6 +60,8 @@ public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
         new(NotchTab.Timer, "timer", "Timer"),
         new(NotchTab.Awake, "cup.and.saucer.fill", "Keep Awake"),
         new(NotchTab.Calculator, "plus.forwardslash.minus", "Calculator"),
+        new(NotchTab.Units, "ruler", "Units"),
+        new(NotchTab.Converter, "arrow.triangle.2.circlepath", "Converter"),
         new(NotchTab.Prompter, "text.alignleft", "Teleprompter")
     ];
 }

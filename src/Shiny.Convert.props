@@ -1,0 +1,23 @@
+<Project>
+    <!-- Shared by the three libraries copied from shinyorg/conversions (MIT, see each folder's LICENSE):
+         Shiny.ImageConvert, Shiny.DocumentConvert and Shiny.MovieConvert. Their own build targets .NET 10 and
+         mobile; here they build for Notcho: net11.0 for every head, and net11.0-macos too when building on a
+         Mac, where the Apple code (ImageIO for HEIC/AVIF, AVFoundation for movies) compiles. Only on a Mac, so
+         the Windows and Linux builds never need the macOS workload. Their Android code isn't copied. -->
+    <PropertyGroup>
+        <TargetFrameworks>net11.0</TargetFrameworks>
+        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX'))">net11.0;net11.0-macos</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'macos'">14.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'macos'">
+        <DefineConstants>$(DefineConstants);APPLE;PLATFORM</DefineConstants>
+    </PropertyGroup>
+
+    <!-- Platform code lives in Platforms/Apple and compiles only for macOS. -->
+    <ItemGroup>
+        <Compile Remove="Platforms\**\*.cs" />
+        <Compile Include="Platforms\Apple\**\*.cs" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'macos'" />
+    </ItemGroup>
+</Project>

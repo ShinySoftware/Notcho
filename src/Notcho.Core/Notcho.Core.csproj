@@ -31,11 +31,15 @@
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
         <PackageReference Include="Shiny.Maui.Controls.Markdown" />
         <PackageReference Include="Shiny.Speech" />
+        <PackageReference Include="UnitsNet" />
     </ItemGroup>
 
     <ItemGroup>
         <!-- The deck: its model (Contracts) and the server that takes it to phones on the local network. -->
         <ProjectReference Include="../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
+        <ProjectReference Include="../Shiny.ImageConvert/Shiny.ImageConvert.csproj" />
+        <ProjectReference Include="../Shiny.DocumentConvert/Shiny.DocumentConvert.csproj" />
+        <ProjectReference Include="../Shiny.MovieConvert/Shiny.MovieConvert.csproj" />
     </ItemGroup>
 
     <ItemGroup>

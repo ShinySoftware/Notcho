@@ -81,6 +81,8 @@ public sealed class NotchController : IDisposable
     readonly EventEntry eventEntry;
     readonly ClipboardService clipboard;
     readonly CalculatorService calculator;
+    readonly ConverterService converter;
+    readonly UnitsService units;
     readonly bool hasMirror;
     readonly ICameraControls? cameraControls;
     readonly ICaptureTab? capture;
@@ -107,7 +109,10 @@ public sealed class NotchController : IDisposable
     string? neckKey;
     bool dragging;
     /// <summary>The drag carries an app the platform can trust, so the tray shows a target for that too.</summary>
-    bool draggingApp;
+    /// <summary>Files are being dragged over the notch, and the tray offers these targets.</summary>
+    TrayDrag? drag;
+    /// <summary>Files are being dragged onto the Converter tab, which was showing: they go there.</summary>
+    bool draggingToConverter;
     bool pinnedByUser;
     /// <summary>The last song seen, so a new one can be told from a play/pause or a refresh.</summary>
     string? lastTrackKey;
@@ -161,6 +166,8 @@ public sealed class NotchController : IDisposable
         EventEntry eventEntry,
         ClipboardService clipboard,
         CalculatorService calculator,
+        ConverterService converter,
+        UnitsService units,
         IEnumerable<MirrorSupport> mirror,
         IEnumerable<ICameraControls> cameraControls,
         IEnumerable<ICaptureTab> captures,
@@ -202,6 +209,8 @@ public sealed class NotchController : IDisposable
         this.eventEntry = eventEntry;
         this.clipboard = clipboard;
         this.calculator = calculator;
+        this.converter = converter;
+        this.units = units;
         this.hasMirror = mirror.Any();
         this.cameraControls = cameraControls.FirstOrDefault();
         this.capture = captures.FirstOrDefault();
@@ -269,12 +278,20 @@ public sealed class NotchController : IDisposable
             if (!IsNotchWindow(e.Window))
                 return;
             this.dragging = true;
-            this.draggingApp = e.Files.Any(f => f.FullPath is { } path && this.tray.Actions.CanRemoveQuarantine(path));
+            // Onto the Converter tab while it shows: it takes them. Otherwise the tray, which offers the converter too.
+            if (this.mode == Mode.Panel && this.tab == NotchTab.Converter)
+            {
+                this.draggingToConverter = true;
+                return;
+            }
+            var app = e.Files.Any(f => f.FullPath is { } path && this.tray.Actions.CanRemoveQuarantine(path));
+            var convert = this.ShownTabs.Any(t => t.Tab == NotchTab.Converter);
+            this.drag = app || convert ? new TrayDrag(convert, app) : null;
             this.Open(NotchTab.Tray);
         });
         this.On<EventHandler<FileDragEventArgs>>(h => this.fileDrop.DragOver += h, h => this.fileDrop.DragOver -= h, (_, e) =>
         {
-            if (this.draggingApp && IsNotchWindow(e.Window))
+            if (this.drag != null && IsNotchWindow(e.Window))
                 this.LiveTray?.DragMoved(e.Position);
         });
         this.On<EventHandler<FileDragEventArgs>>(h => this.fileDrop.DragLeave += h, h => this.fileDrop.DragLeave -= h, (_, e) =>
@@ -282,7 +299,8 @@ public sealed class NotchController : IDisposable
             if (!IsNotchWindow(e.Window))
                 return;
             this.dragging = false;
-            this.EndAppDrag();
+            this.draggingToConverter = false;
+            this.EndDrag();
             this.ScheduleClose();
         });
         this.On<EventHandler<FileDropEventArgs>>(h => this.fileDrop.Dropped += h, h => this.fileDrop.Dropped -= h, (_, e) =>
@@ -291,10 +309,20 @@ public sealed class NotchController : IDisposable
                 return;
             this.dragging = false;
             var paths = e.Files.Select(f => f.FullPath).OfType<string>().ToList();
+            var target = this.draggingToConverter
+                ? DropTargetKind.Convert
+                : this.drag != null ? this.LiveTray?.TargetAt(e.Position) ?? DropTargetKind.Tray : DropTargetKind.Tray;
+            this.drag = null;
+            this.draggingToConverter = false;
+            if (target == DropTargetKind.Convert)
+            {
+                this.converter.Add(paths);
+                this.Open(NotchTab.Converter);
+                this.ScheduleClose();
+                return;
+            }
             // Dropped on the trust target: the apps are trusted, not kept. Anything else in the drag still goes in the tray.
-            var trust = this.draggingApp && this.LiveTray?.IsOverTrust(e.Position) == true;
-            this.draggingApp = false;
-            var apps = trust ? paths.Where(this.tray.Actions.CanRemoveQuarantine).ToList() : [];
+            var apps = target == DropTargetKind.Trust ? paths.Where(this.tray.Actions.CanRemoveQuarantine).ToList() : [];
             this.tray.Add(paths.Except(apps));
             foreach (var app in apps)
                 _ = this.tray.RemoveQuarantineAsync(app);
@@ -380,6 +408,8 @@ public sealed class NotchController : IDisposable
         this.On<EventHandler>(h => this.tasks.Changed += h, h => this.tasks.Changed -= h, (_, _) => this.Rebuild(NotchTab.Tasks));
         this.On<EventHandler>(h => this.clipboard.Changed += h, h => this.clipboard.Changed -= h, (_, _) => this.Rebuild(NotchTab.Clipboard));
         this.On<EventHandler>(h => this.calculator.Changed += h, h => this.calculator.Changed -= h, (_, _) => this.Rebuild(NotchTab.Calculator));
+        this.On<EventHandler>(h => this.converter.Changed += h, h => this.converter.Changed -= h, (_, _) => this.Rebuild(NotchTab.Converter));
+        this.On<EventHandler>(h => this.units.Changed += h, h => this.units.Changed -= h, (_, _) => this.Rebuild(NotchTab.Units));
         // Typing a task holds the panel open behind the popup; done typing, it closes as usual.
         // One popup serves both (see EntryWindow), so this hears either closing.
         this.On<EventHandler>(h => this.taskEntry.Closed += h, h => this.taskEntry.Closed -= h, (_, _) => this.ScheduleClose());
@@ -1000,7 +1030,7 @@ public sealed class NotchController : IDisposable
         view.Loaded += OnLoaded;
     }
 
-    View BuildBody() => this.tabs.Build(this.tab, new TabHost(() => this.OpenSettings?.Invoke(), () => _ = this.RenderAsync(), this.FoldAway, this.draggingApp));
+    View BuildBody() => this.tabs.Build(this.tab, new TabHost(() => this.OpenSettings?.Invoke(), () => _ = this.RenderAsync(), this.FoldAway, this.drag));
 
     /// <summary>
     /// What the open panel hangs from: the closed notch as it is, so opening never widens what's in the
@@ -1022,12 +1052,12 @@ public sealed class NotchController : IDisposable
 
     TrayTab? LiveTray => (this.live as PanelView)?.Body as TrayTab;
 
-    /// <summary>An app drag that left without dropping: back to the plain tray.</summary>
-    void EndAppDrag()
+    /// <summary>A drag that left without dropping: back to the plain tray.</summary>
+    void EndDrag()
     {
-        if (!this.draggingApp)
+        if (this.drag == null)
             return;
-        this.draggingApp = false;
+        this.drag = null;
         this.Rebuild(NotchTab.Tray);
     }
 

@@ -3,11 +3,26 @@ using Notcho.Services;
 
 namespace Notcho.Views;
 
+/// <summary>Where files dragged over the notch can go.</summary>
+public enum DropTargetKind
+{
+    Tray,
+    /// <summary>The Converter tab.</summary>
+    Convert,
+    /// <summary>Trust the apps (see <see cref="Platform.IFileActions.RemoveQuarantineAsync"/>).</summary>
+    Trust
+}
+
+/// <summary>A drag over the notch: which targets it's offered besides the tray.</summary>
+/// <param name="Convert">The Converter tab is shown, so the files can go there.</param>
+/// <param name="App">An app is in the drag, so it can be trusted.</param>
+public sealed record TrayDrag(bool Convert, bool App);
+
 /// <summary>The shelf: a drop target when empty, otherwise the files as tiles with their actions.</summary>
 /// <remarks>
-/// While an app is being dragged in, a second target slides in beside the tray's to trust the app (see
-/// <see cref="Platform.IFileActions.RemoveQuarantineAsync"/>). The drop lands on the window as a whole, so
-/// the controller asks <see cref="IsOverTrust"/> where it fell.
+/// While files are being dragged in, targets slide in beside the tray's: Convert (the Converter tab) and,
+/// for an app, one to trust it. The drop lands on the window as a whole, so the controller asks
+/// <see cref="TargetAt"/> where it fell.
 /// </remarks>
 sealed class TrayTab : VerticalStackLayout
 {
@@ -15,10 +30,9 @@ sealed class TrayTab : VerticalStackLayout
     const int MaxShown = 12;
     const double DropHeight = 112;
 
-    readonly Border? trayTarget;
-    readonly Border? trustTarget;
+    readonly List<(DropTargetKind Kind, Border Target, Color Tint)> targets = [];
 
-    public TrayTab(FileTrayService tray, bool appDrag = false)
+    public TrayTab(FileTrayService tray, TrayDrag? drag = null)
     {
         this.Spacing = 10;
         var files = tray.Files;
@@ -26,23 +40,33 @@ sealed class TrayTab : VerticalStackLayout
         if (tray.Notice is { } notice)
             this.Children.Add(Notice(tray, notice));
 
-        if (appDrag)
+        if (drag is { Convert: true } or { App: true })
         {
-            this.trayTarget = DropTarget("tray.and.arrow.down.fill", Ui.Teal, "Add to the tray", "keep it here to open or copy");
-            this.trustTarget = DropTarget("checkmark.shield.fill", Ui.Green, "Remove Quarantine", "trust it, so macOS lets it open");
-            this.trustTarget.Opacity = 0;
-            this.trustTarget.TranslationX = 40;
-            this.trustTarget.Loaded += (_, _) =>
+            this.targets.Add((DropTargetKind.Tray, DropTarget("tray.and.arrow.down.fill", Ui.Teal, "Add to the tray", "keep it here to open or copy"), Ui.Teal));
+            if (drag.Convert)
+                this.targets.Add((DropTargetKind.Convert, DropTarget("arrow.triangle.2.circlepath", Ui.Purple, "Convert", "to another image, document or movie format"), Ui.Purple));
+            if (drag.App)
+                this.targets.Add((DropTargetKind.Trust, DropTarget("checkmark.shield.fill", Ui.Green, "Remove Quarantine", "trust it, so macOS lets it open"), Ui.Green));
+
+            var row = new Grid { ColumnSpacing = 10 };
+            for (var i = 0; i < this.targets.Count; i++)
             {
-                _ = this.trustTarget.FadeToAsync(1, 220, Easing.CubicOut);
-                _ = this.trustTarget.TranslateToAsync(0, 0, 220, Easing.CubicOut);
-            };
-            this.Children.Add(new Grid
+                row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                row.Children.Add(this.targets[i].Target.At(column: i));
+            }
+            // The others slide in beside the tray's.
+            foreach (var (_, target, _) in this.targets.Skip(1))
             {
-                ColumnSpacing = 10,
-                ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
-                Children = { this.trayTarget.At(column: 0), this.trustTarget.At(column: 1) }
-            });
+                target.Opacity = 0;
+                target.TranslationX = 40;
+                target.Loaded += (_, _) =>
+                {
+                    _ = target.FadeToAsync(1, 220, Easing.CubicOut);
+                    _ = target.TranslateToAsync(0, 0, 220, Easing.CubicOut);
+                };
+            }
+            this.Children.Add(row);
+            this.DragMoved(new Point(-1, -1));
             return;
         }
 
@@ -104,18 +128,19 @@ sealed class TrayTab : VerticalStackLayout
         this.Children.Add(actions);
     }
 
-    /// <summary>The drag is over the trust target, at <paramref name="point"/> in the window. False when there is none.</summary>
-    public bool IsOverTrust(Point point)
-        => this.trustTarget != null && WindowBounds(this.trustTarget).Contains(point);
+    /// <summary>The target at <paramref name="point"/> in the window: the tray's when it's over none.</summary>
+    public DropTargetKind TargetAt(Point point)
+    {
+        var over = this.targets.Where(t => WindowBounds(t.Target).Contains(point)).Select(t => (DropTargetKind?)t.Kind).FirstOrDefault();
+        return over ?? DropTargetKind.Tray;
+    }
 
     /// <summary>Lights up the target the drag is over.</summary>
     public void DragMoved(Point point)
     {
-        if (this.trayTarget == null || this.trustTarget == null)
-            return;
-        var trust = this.IsOverTrust(point);
-        Light(this.trustTarget, Ui.Green, trust);
-        Light(this.trayTarget, Ui.Teal, !trust);
+        var over = this.TargetAt(point);
+        foreach (var (kind, target, tint) in this.targets)
+            Light(target, tint, kind == over);
     }
 
     static void Light(Border target, Color tint, bool on)

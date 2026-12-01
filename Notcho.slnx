@@ -16,6 +16,9 @@
     <Project Path="src/Notcho/Notcho.csproj" />
     <Project Path="src/Notcho.Linux/Notcho.Linux.csproj" />
     <Project Path="src/Notcho.Windows/Notcho.Windows.csproj" />
+    <Project Path="src/Shiny.DocumentConvert/Shiny.DocumentConvert.csproj" />
+    <Project Path="src/Shiny.ImageConvert/Shiny.ImageConvert.csproj" />
+    <Project Path="src/Shiny.MovieConvert/Shiny.MovieConvert.csproj" />
     <Folder Name="/tests/">
         <Project Path="tests/Notcho.Deck.Tests/Notcho.Deck.Tests.csproj" />
     </Folder>

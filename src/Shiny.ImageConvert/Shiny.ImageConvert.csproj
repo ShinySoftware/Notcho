@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- JPEG / PNG / WebP / GIF / BMP / ICO / HEIC / AVIF conversion and resizing. From shinyorg/conversions. -->
+    <Import Project="../Shiny.Convert.props" />
+    <PropertyGroup>
+        <RootNamespace>Shiny.ImageConvert</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="MetadataExtractor" />
+    </ItemGroup>
+</Project>

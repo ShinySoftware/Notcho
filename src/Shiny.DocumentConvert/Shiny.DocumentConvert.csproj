@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Word / Excel / CSV / HTML / PDF / Markdown / text conversion. From shinyorg/conversions. -->
+    <Import Project="../Shiny.Convert.props" />
+    <PropertyGroup>
+        <RootNamespace>Shiny.DocumentConvert</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="DocumentFormat.OpenXml" />
+        <PackageReference Include="PdfPig" />
+        <PackageReference Include="PeachPDF" />
+        <PackageReference Include="AngleSharp" />
+    </ItemGroup>
+</Project>

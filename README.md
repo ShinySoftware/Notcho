@@ -10,6 +10,8 @@ A macOS app that turns the MacBook camera notch into a live panel. It's built wi
 
 Hover the notch to open it, and move away to let it fold back into the camera. Apple silicon only.
 
+> **New in 2.1: Converter and Units.** Drop a picture, a document or a movie on the notch and turn it into another format: PNG to JPEG, Markdown to Word, MOV to MP4, with the progress as it goes. And a unit converter, clicked rather than typed, for lengths, weights, temperatures, data sizes and ten more. [Converter](#converter) · [Units](#units).
+>
 > **New in 2.0: NotchoDeck.** A Stream Deck-style grid of keys and dials in the notch, and on your phone. Press a key to play/pause, mute, start a timer, open an app or a website, or run a whole sequence of them. Turn on **Remote**, scan the QR code with your phone, and the same deck is in your hand. [More below](#notchodeck).
 
 **[Try it in your browser at shinysoftware.github.io/Notcho](https://shinysoftware.github.io/Notcho/)**: the product website has a working copy of the notch at the top of the page.
@@ -135,7 +137,7 @@ A row per symbol: today's line against yesterday's close, the price and the day'
 Your contacts, through Shiny.Contacts: favourites and a chip per letter, and a search typed into the popup (by name, company, email or number). A contact opens on its numbers, emails and addresses, each a click from a call, a message, an email, a map or the clipboard. Star the people you reach most. Shiny.Contacts has no Windows or Linux implementation, so the tab is macOS only.
 
 ### File Tray
-Drop files onto the notch to shelve them. Copy them back out (⌘V in Finder pastes them), AirDrop them, reveal or open them, or clear the tray. Files that move or are deleted drop off on their own. Photos from the mirror and voice notes can be put here too.
+Drop files onto the notch to shelve them (or onto **Convert**, beside the tray as you drag, to send them to the Converter). Copy them back out (⌘V in Finder pastes them), AirDrop them, reveal or open them, or clear the tray. Files that move or are deleted drop off on their own. Photos from the mirror and voice notes can be put here too.
 
 <img src="docs/screenshots/tray.png" width="668" alt="File Tray tab" />
 
@@ -192,6 +194,22 @@ A pocket calculator, clicked rather than typed: × and ÷ go before + and −, a
 
 <img src="docs/screenshots/calculator.png" width="668" alt="Calculator tab" />
 
+### Units
+New in 2.1. Unit conversion, with [UnitsNet](https://github.com/angularsen/UnitsNet) doing the arithmetic: length, mass, temperature, volume, area, speed, time, data, energy, power, pressure, angle, fuel economy and frequency, each with its everyday units rather than all of UnitsNet's thousands. Type a number on the keypad (the notch never takes the keyboard) and it shows in every other unit at once. Click a result to carry on from there in that unit, and copy any of them with its abbreviation. The quantity, unit and number are remembered.
+
+<img src="docs/screenshots/units.png" width="668" alt="Units tab: Length chosen, 50 meters typed, shown as millimeters, centimeters, kilometers, inches and feet beside a keypad" />
+
+### Converter
+New in 2.1. Drop files on the notch and pick **Convert** (or drop them on the Converter tab while it's open). Notcho works out what each file really is from its contents, not just its name, and offers every format this computer can turn it into:
+
+- **Pictures:** JPEG, PNG, WebP, GIF, BMP, ICO, HEIC and AVIF, with a size to scale down to (2048, 1280 or 640 px). HEIC and AVIF use macOS's own ImageIO.
+- **Documents:** Word, Excel, CSV, HTML, PDF, Markdown and plain text, each into the others it makes sense as.
+- **Movies:** MP4, MOV, M4V, MKV, AVI and WebM, at the original size, 1080p, 720p or 480p, or as a smaller copy in the same format. macOS converts MP4, MOV and M4V with AVFoundation; MKV, AVI and WebM need [ffmpeg](https://ffmpeg.org) installed (`brew install ffmpeg`).
+
+The converted file is saved beside the original (or in Downloads, if that folder can't be written to), and never over anything: a name that's taken becomes `name (2)`. Movies show how far along they are and roughly how long is left. Done, a file can be opened, revealed in Finder or put in the File Tray.
+
+<img src="docs/screenshots/converter.png" width="668" alt="Converter tab: a movie 86% of the way to MP4, a Markdown file ready to become Word, and a photo saved as JPEG" />
+
 ### Teleprompter
 Your script scrolls right under the camera, so you read while looking at the lens. There's play/pause, nudge, speed and text size, and the notch stays open while it runs. Edit the script in Settings, and make the teleprompter wider or taller there too.
 
@@ -222,7 +240,7 @@ On a display without a camera notch you can move the notch along the top edge. T
 ### And
 - **Pin** (⦿) keeps the panel open.
 - **Open at login** is turned on the first time the app runs, and after that it's yours to change in Settings. If macOS asks you to approve it in System Settings ▸ General ▸ Login Items, Settings says so and opens that page. If you turn it off there later, Settings shows that too, rather than a switch that's lying.
-- **Settings** (⚙ in the panel) is split into categories, a chip each under the Notcho logo, which stays at the top while the settings below it scroll: **General** (open at login, permissions, backup and restore, and any update waiting), **Notch** (its size, its colours, how long to hover before it opens, which displays it's on, and where it sits on a display without a camera notch), **Tabs** (which tabs show, the teleprompter, calculator and Keep Awake options), **Deck** (NotchoDeck's editor, Remote, HTTPS and the paired phones), **Weather** (places and units), **Sports** (leagues and teams), **News** (networks, categories and RSS feeds), **Social** (accounts, categories and an X token), **Code** (accounts and tokens), **Stocks** (symbols) and **About**. Turn off the tabs you don't use and the rest spread out across the strip.
+- **Settings** (⚙ in the panel) is split into categories, a chip each under the Notcho logo, which stays at the top while the settings below it scroll: **General** (open at login, permissions, backup and restore, and any update waiting), **Notch** (its size, its colours, how long to hover before it opens, which displays it's on, and where it sits on a display without a camera notch), **Tabs** (which tabs show, including Units and Converter, the teleprompter, calculator and Keep Awake options), **Deck** (NotchoDeck's editor, Remote, HTTPS and the paired phones), **Weather** (places and units), **Sports** (leagues and teams), **News** (networks, categories and RSS feeds), **Social** (accounts, categories and an X token), **Code** (accounts and tokens), **Stocks** (symbols) and **About**. Turn off the tabs you don't use and the rest spread out across the strip.
 - **Backup & Restore** (Settings ▸ General): **Back Up to File…** saves your settings to a JSON file wherever you choose, and **Restore from File…** puts them back from one, on this computer or another. A backup carries a SHA-256 checksum of its settings, and a restore checks the whole file before changing anything: that it's a Notcho backup, in a format this version reads, that the checksum matches, and that every setting holds the kind of value it should. A file that fails any of that is turned away with the reason, and nothing changes. Settings from a newer version of Notcho are left out and counted. Tasks, clipboard history, the calculator's tape and the tray's files aren't included.
 - It's an agent app (`LSUIElement`) with no Dock or menu-bar icon. To get back to Settings when the notch isn't handy, open Notcho again (from Finder, Spotlight or Launchpad) while it's running. Quit it from Settings ▸ General.
 
@@ -250,7 +268,7 @@ dotnet build -c Release
 open src/Notcho/bin/Release/net11.0-macos/osx-arm64/Notcho.app
 ```
 
-Debug builds accept `--open <Media|Deck|Weather|Sports|Stocks|News|Rss|Social|Code|Tray|Stats|Capture|Mirror|Notes|Tasks|Clipboard|Calendar|Contacts|Timer|Awake|Calculator|Prompter>` to start with the panel pinned open on a tab, which makes the UI drivable without a mouse. They skip the update check when given it: a debug build is always behind the latest release, and the update window opening would fold the panel away.
+Debug builds accept `--open <Media|Deck|Weather|Sports|Stocks|News|Rss|Social|Code|Tray|Stats|Capture|Mirror|Notes|Tasks|Clipboard|Calendar|Contacts|Timer|Awake|Calculator|Units|Converter|Prompter>` to start with the panel pinned open on a tab, which makes the UI drivable without a mouse. They skip the update check when given it: a debug build is always behind the latest release, and the update window opening would fold the panel away.
 
 ```bash
 src/Notcho/bin/Debug/net11.0-macos/osx-arm64/Notcho.app/Contents/MacOS/Notcho --open Weather
@@ -291,13 +309,23 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | [Shiny.Blazor.Controls](https://www.nuget.org/packages/Shiny.Blazor.Controls) | 3.0.1 | NotchoDeck's phone app: Motion Icons, the dials' `Slider`, the pairing `SecurityPin`, the splash screen, dialogs and toasts |
 | [Shiny.Maui.Controls.Barcodes](https://www.nuget.org/packages/Shiny.Maui.Controls.Barcodes) | 3.0.1 | The pairing QR code in the Deck tab |
 | [Microsoft.AspNetCore.Components.WebAssembly](https://www.nuget.org/packages/Microsoft.AspNetCore.Components.WebAssembly) | 11.0.0 | NotchoDeck's phone app runs as Blazor WebAssembly in the phone's browser |
+| [UnitsNet](https://www.nuget.org/packages/UnitsNet) | 5.75.1 | The Units tab's conversions and unit abbreviations |
+| Shiny.ImageConvert, Shiny.DocumentConvert, Shiny.MovieConvert | in `src/` | The Converter tab. Copied in from Shiny's conversion libraries (MIT) and built with Notcho; see below |
+| [SkiaSharp](https://www.nuget.org/packages/SkiaSharp) | 4.155.0 | Shiny.ImageConvert's decoding, resizing and encoding |
+| [MetadataExtractor](https://www.nuget.org/packages/MetadataExtractor) | 2.9.3 | Shiny.ImageConvert's EXIF reading, so pictures come out the right way up |
+| [DocumentFormat.OpenXml](https://www.nuget.org/packages/DocumentFormat.OpenXml) | 3.5.1 | Shiny.DocumentConvert's Word and Excel files |
+| [PdfPig](https://www.nuget.org/packages/PdfPig) | 0.1.16 | Shiny.DocumentConvert reading PDFs |
+| [PeachPDF](https://www.nuget.org/packages/PeachPDF) | 0.9.26 | Shiny.DocumentConvert writing PDFs |
+| [AngleSharp](https://www.nuget.org/packages/AngleSharp) | 1.10.1 | Shiny.DocumentConvert's HTML |
 | [Shiny.Extensions.DependencyInjection](https://www.nuget.org/packages/Shiny.Extensions.DependencyInjection) | 6.0.2 | `[Singleton]`-attributed services, registered by a source generator |
 | [Microsoft.Maui.DevFlow.Agent](https://github.com/dotnet/maui-labs) | 0.1.0-preview.16 | Debug builds only: UI inspection and automation |
 
 | Apple framework / service | Used for |
 |---|---|
 | AppKit (`NSAppleScript`, `NSWorkspace`, `NSPasteboard`, `NSSharingService`) | Now Playing in Music and Spotify; the file tray's copy, reveal, open and AirDrop |
-| AVFoundation | The mirror's camera and voice notes' microphone |
+| AVFoundation | The mirror's camera and voice notes' microphone; converting movies |
+| ImageIO | Converting HEIC and AVIF pictures |
+| [ffmpeg](https://ffmpeg.org) (if installed) | Converting MKV, AVI and WebM movies; on Windows and Linux, every movie |
 | IOKit USB (UVC) | A USB webcam's own brightness |
 | IOKit power management (`IOPMAssertionCreateWithName`) | Keep Awake: the same "prevent idle sleep" assertions `caffeinate` takes, listed in `pmset -g assertions` |
 | CoreAudio / AudioToolbox | Output volume and mute |
@@ -345,6 +373,8 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 - **Settings shows and hides rows in place.** A switch or choice that brings rows with it (the two width sliders, the hover delay, the colour pickers) changes them without rebuilding the page, so the window doesn't flash or lose its place. Every such row is drawn when the page opens and hidden right after if it isn't wanted, since the AppKit head won't draw a row first shown on a page already on screen.
 - **Text entry** lives in Settings, an ordinary window, and in the quick entry popup for tasks, events and the contacts search. The notch window is borderless and can never take keyboard focus.
 - **NotchoDeck** is four projects. `Notcho.Deck.Contracts` holds the layout model, the one rule that turns a key's three faces into what's drawn (`KeyFaces.Resolve`, used for the notch and the phone alike), layout editing (move, swap, folders, resizing without losing a key) and the wire format. `Notcho.Deck.Server` serves it with Shiny.Net.HttpServer, knows nothing of MAUI, and talks to the deck through `IDeckHost`: the API, pairing, device tokens, the event stream, coalescing a dial drag into a few changes, and the embedded phone app. `Notcho.Deck.Web` is the Blazor WebAssembly phone app. In Core, `DeckCatalog` turns Notcho's services into key and dial actions, and `DeckService` owns the layout, runs presses on the main thread and tells the notch and the phones what changed. The phone app's files are served with `no-cache` and ETags, so an updated Notcho never leaves a phone running old files; and since browsers only give `crypto.subtle` to secure pages, which .NET's WebAssembly runtime insists on, the page supplies the one SHA-256 it needs over plain HTTP.
+- **The Converter** is built on three of Shiny's conversion libraries, copied into `src/` (`Shiny.ImageConvert`, `Shiny.DocumentConvert`, `Shiny.MovieConvert`, MIT licensed) and built for Notcho by `src/Shiny.Convert.props`: `net11.0` for every head, plus `net11.0-macos` on a Mac so their Apple code (ImageIO, AVFoundation) compiles in. `ConverterService` sniffs each file (pictures by their header, documents by their contents, movies by their container) and asks each library what it can write on this computer, so a format is only offered when it'll work. Conversions run one at a time, off the main thread, into memory or a temporary file first, so a failed conversion leaves nothing half-written behind.
+- **Units** keeps the number as typed, digits and all, so a trailing point or zero survives, and converts with `UnitConverter`. Typing redraws the numbers in place; only a new quantity or unit rebuilds the tab.
 - **One codebase, three desktops.** `Notcho.Core` holds the views, the controller, Settings and the services; each head (`Notcho` for macOS, `Notcho.Windows`, `Notcho.Linux`) implements a handful of `Platform` interfaces (volume, brightness, system counters, now playing, files, location, icons) and registers them with Shiny's DI source generator. macshot's Capture tab and the Contacts tab (Shiny.Contacts has no Windows or Linux implementation) are the features only the Mac has.
 
 ## Known limits
@@ -361,6 +391,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 - Sports data comes from ESPN's public site API, which ESPN doesn't document or promise to keep as it is. If it changes, the Sports tab shows that it couldn't load rather than wrong scores.
 - Files can't be dragged *out* of the tray yet (the AppKit head has no drag source). Use Copy, then paste in Finder.
 - NotchoDeck on the notch shows a key's Pressed face while it runs rather than while it's held (the AppKit head reports no press-down), and a key marked "ask before running" arms on the first click and runs on the second, since the notch can't show a dialog. The phone does both properly.
+- The Converter turns one file into one file: it doesn't merge, split or batch-rename, and a document's look (fonts, columns, page layout) is simplified on the way between formats. Movies other than MP4, MOV and M4V need ffmpeg installed, and so do all movies on Windows and Linux.
 - NotchoDeck's dials don't follow the scroll wheel yet, and Remote doesn't advertise itself over Bonjour (the computer's own `.local` name works).
 - With HTTPS on, a new certificate (made when the computer is renamed, near expiry, or by hand) has to be trusted on each phone again. In debug builds, macOS asks for Keychain access again after every rebuild, because a debug build is signed anew each time.
 

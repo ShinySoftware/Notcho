@@ -445,7 +445,7 @@ public sealed partial class SettingsPage
             section.Cells.Add(new CustomCell
             {
                 Title = $"Step {index + 1}: {action?.Name ?? step.ActionId}",
-                Description = action == null ? "Not in this version of Notcho" : null,
+                Description = action == null ? "Not in this version of Notcho" : "",
                 IsSelectable = false,
                 CustomContent = tools
             });

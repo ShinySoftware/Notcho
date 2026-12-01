@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- MP4 / MOV / M4V / MKV / AVI / WebM transcoding: AVFoundation on macOS, an installed ffmpeg elsewhere.
+         From shinyorg/conversions. -->
+    <Import Project="../Shiny.Convert.props" />
+    <PropertyGroup>
+        <RootNamespace>Shiny.MovieConvert</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+    </ItemGroup>
+</Project>

@@ -148,7 +148,21 @@ static class SymbolNames
         ["tray.and.arrow.down.fill"] = ["folder-download-symbolic", "document-save-symbolic"],
         ["xmark"] = ["window-close-symbolic"],
         ["photo"] = ["image-x-generic-symbolic"],
-        ["thermometer.medium"] = ["temperature-symbolic", "weather-severe-alert-symbolic"]
+        ["thermometer.medium"] = ["temperature-symbolic", "weather-severe-alert-symbolic"],
+        // The Units and Converter tabs.
+        ["ruler"] = ["view-continuous-symbolic", "format-justify-fill-symbolic"],
+        ["scalemass.fill"] = ["weight-symbolic", "emblem-system-symbolic"],
+        ["drop.fill"] = ["weather-showers-symbolic"],
+        ["square.dashed"] = ["view-grid-symbolic", "image-crop-symbolic"],
+        ["clock.fill"] = ["alarm-symbolic", "appointment-soon-symbolic"],
+        ["bolt.fill"] = ["battery-full-charging-symbolic", "weather-storm-symbolic"],
+        ["powerplug.fill"] = ["ac-adapter-symbolic", "battery-full-charging-symbolic"],
+        ["gauge.with.dots.needle.50percent"] = ["power-profile-balanced-symbolic", "preferences-system-time-symbolic"],
+        ["angle"] = ["object-rotate-right-symbolic"],
+        ["fuelpump.fill"] = ["battery-good-symbolic"],
+        ["waveform.path"] = ["audio-x-generic-symbolic"],
+        ["arrow.up.forward.app"] = ["document-open-symbolic"],
+        ["arrow.up.left.and.arrow.down.right"] = ["view-fullscreen-symbolic"]
     };
 
     /// <summary>The weather codes' symbols, by their freedesktop weather icon (the colour and the symbolic one).</summary>

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notcho</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Notcho 2.0: Notcho Notcho Man! Now with NotchoDeck, a Stream Deck-style deck of keys and dials in your notch and on your phone. Plus music, weather, sports scores, stocks, the news, your feeds, CI builds, timers, files, notes and more, piled high in your MacBook's camera notch.">
+<meta name="description" content="Notcho 2.1: Notcho Notcho Man! New: drop a file on the notch to convert it, and a unit converter. Plus NotchoDeck, a Stream Deck-style deck of keys and dials in your notch and on your phone. Plus music, weather, sports scores, stocks, the news, your feeds, CI builds, timers, files, notes and more, piled high in your MacBook's camera notch.">
 <meta name="theme-color" content="#140a05">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Notcho 2.0: now with NotchoDeck. We got all the fixins.">
+<meta property="og:title" content="Notcho 2.1: a file converter and a unit converter in your notch. We got all the fixins.">
 <meta property="og:description" content="NotchoDeck puts a deck of pressable keys and dials in your notch and on your phone. Plus music, weather, scores, stocks, news, feeds, CI builds, timers, files, notes and your calendar, one hover away.">
 <meta property="og:url" content="https://shinysoftware.github.io/Notcho/">
 <meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
@@ -23,8 +23,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Lilita+One&family=Monoton&family=Pacifico&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=2.0.0">
-<link rel="stylesheet" href="deck.css?v=2.0.0">
+<link rel="stylesheet" href="styles.css?v=2.1.0">
+<link rel="stylesheet" href="deck.css?v=2.1.0">
 </head>
 <body>
 
@@ -127,16 +127,16 @@
     </div>
 
     <div class="hero-inner">
-      <a class="v2-sticker" href="#deck" aria-label="New in 2.0: NotchoDeck"><span>New!<b>Notcho<br>Deck</b>in 2.0</span></a>
+      <a class="v2-sticker" href="#converter" aria-label="New in 2.1: Converter and Units"><span>New!<b>Convert<br>it all</b>in 2.1</span></a>
       <button class="hat" id="hat" type="button" aria-label="Make it rain nachos">
         <img src="assets/icon.svg" alt="Notcho logo: a nacho hat piled with cheese and jalapeños" width="168" height="168">
         <span class="hat-tip">click me</span>
       </button>
-      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 2.0 · Now with NotchoDeck · macOS 14+</p>
+      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 2.1 · Converter and Units · macOS 14+</p>
       <h1 class="hero-title" id="heroTitle">Notcho Notcho <em>Man!</em></h1>
-      <p class="reveal" aria-hidden="true" style="margin:4px 0 14px;line-height:1"><i class="neon-two">2.0</i></p>
+      <p class="reveal" aria-hidden="true" style="margin:4px 0 14px;line-height:1"><i class="neon-two">2.1</i></p>
       <p class="slogan reveal">We got all the <span class="fixins">“fixins”</span>.</p>
-      <p class="hero-sub reveal"><b>New: NotchoDeck</b> puts a deck of big, pressable keys and dials in your notch, and on your phone. And as always, Notcho piles the black strip around your camera high with what's playing, the weather, your teams' scores, your stocks, the news, your social feeds, your pull requests and builds, timers, files, notes, your calendar and more, one hover away. The notch at the top of this page is the real recipe. Go on, take a bite.</p>
+      <p class="hero-sub reveal"><b>New in 2.1:</b> drop a picture, a document or a movie on the notch and turn it into something else (PNG to JPEG, Markdown to Word, MOV to MP4), and convert any unit without leaving what you're doing. <b>NotchoDeck</b> still puts a deck of big, pressable keys and dials in your notch, and on your phone. And as always, Notcho piles the black strip around your camera high with what's playing, the weather, your teams' scores, your stocks, the news, your social feeds, your pull requests and builds, timers, files, notes, your calendar and more, one hover away. The notch at the top of this page is the real recipe. Go on, take a bite.</p>
       <div class="hero-ctas reveal">
         <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -160,7 +160,7 @@
         <button class="key" type="button" data-key="vol-up" aria-label="Volume up"><span class="key-ic" data-ic="volume-2"></span><small>F12</small></button>
       </div>
     </div>
-    <p class="desk-tip reveal">Drag a file from the desktop onto the notch to shelve it. Copy any text on this page and it lands in the Clipboard tab.</p>
+    <p class="desk-tip reveal">Drag a file from the desktop onto the notch to shelve it, or open the Converter tab first and drop it there to convert it. Copy any text on this page and it lands in the Clipboard tab.</p>
   </section>
 
   <div class="drip" aria-hidden="true"><svg viewBox="0 0 1200 90" preserveAspectRatio="none"><path d="M0 0 H1200 V14 Q1196 17 1190 21 L1190 51 A8 8 0 0 1 1175 51 L1175 21 Q1170 17 1166 14 Q1162 11 1152 15 L1152 45 A7 7 0 0 1 1138 45 L1138 15 Q1128 11 1124 14 Q1120 12 1106 16 L1106 22 A9 9 0 0 1 1087 22 L1087 16 Q1073 12 1069 14 Q1065 14 1054 18 L1054 48 A10 10 0 0 1 1034 48 L1034 18 Q1023 14 1019 14 Q995 19 971 14 Q967 11 964 15 L964 45 A9 9 0 0 1 947 45 L947 15 Q944 11 940 14 Q914 22 888 14 Q884 17 875 21 L875 27 A10 10 0 0 1 854 27 L854 21 Q846 17 842 14 Q838 17 834 21 L834 51 A10 10 0 0 1 814 51 L814 21 Q810 17 806 14 Q802 17 790 21 L790 39 A9 9 0 0 1 773 39 L773 21 Q760 17 756 14 Q736 22 715 14 Q700 20 686 14 Q682 15 677 19 L677 63 A9 9 0 0 1 660 63 L660 19 Q655 15 651 14 Q647 15 643 19 L643 49 A10 10 0 0 1 622 49 L622 19 Q619 15 615 14 Q611 17 602 21 L602 39 A9 9 0 0 1 583 39 L583 21 Q574 17 570 14 Q546 22 521 14 Q517 16 501 20 L501 64 A10 10 0 0 1 482 64 L482 20 Q466 16 462 14 Q458 15 454 19 L454 49 A11 11 0 0 1 432 49 L432 19 Q429 15 425 14 Q399 21 374 14 Q370 11 353 15 L353 21 A8 8 0 0 1 336 21 L336 15 Q319 11 315 14 Q311 17 294 21 L294 39 A7 7 0 0 1 280 39 L280 21 Q264 17 260 14 Q240 18 220 14 Q216 11 210 15 L210 33 A10 10 0 0 1 189 33 L189 15 Q183 11 179 14 Q156 20 132 14 Q128 18 120 22 L120 52 A11 11 0 0 1 99 52 L99 22 Q90 18 86 14 Q65 20 43 14 Q39 18 38 22 L38 52 A9 9 0 0 1 20 52 L20 22 Q19 18 15 14 Q7 21 0 14 Z"/></svg></div>
@@ -240,12 +240,24 @@
   <section class="features" id="features">
     <div class="wrap">
       <div class="section-head reveal">
-        <p class="eyebrow">Twenty-three fixins, one hover</p>
+        <p class="eyebrow">Twenty-five fixins, one hover</p>
         <h2>Everything you glance at,<br><em>piled under the camera.</em></h2>
         <p class="lede">Each card opens that tab in the notch above, so you can taste it here instead of reading the menu. Don't like jalapeños? Turn off the tabs you don't use in Settings and the rest spread out.</p>
       </div>
 
       <div class="bento" id="bento">
+        <article class="card small tilt reveal" data-tab="converter" id="converter">
+          <span class="badge" style="--c:#BF5AF2" data-ic="refresh-cw"></span>
+          <h3>Converter <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 2.1</span></h3>
+          <p>Drop a picture, a document or a movie on the notch. Notcho works out what it really is and offers every format it can become: JPEG, PNG, WebP and HEIC; Word, Excel, PDF and Markdown; MP4, MOV and WebM. Movies show how long is left. Drop a real picture on this page and it really converts.</p>
+          <button class="try" type="button" data-open-tab="converter">Convert something <span>↑</span></button>
+        </article>
+        <article class="card small tilt reveal" data-tab="units">
+          <span class="badge" style="--c:#64D2FF" data-ic="ruler"></span>
+          <h3>Units <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 2.1</span></h3>
+          <p>Type a number once and see it in every unit: lengths, weights, temperatures, volumes, speeds, data sizes, energy, pressure and more, fourteen kinds in all. Click a result to keep going from there.</p>
+          <button class="try" type="button" data-open-tab="units">Convert a unit <span>↑</span></button>
+        </article>
         <article class="card small tilt reveal" data-tab="deck">
           <span class="badge" style="--c:#FFC93C" data-ic="layout-grid"></span>
           <h3>NotchoDeck <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW</span></h3>
@@ -560,6 +572,9 @@
           <li><b>Shiny.Gps</b><span>Where you are and what it's called, for the weather: CoreLocation on the Mac, Windows location services, GeoClue on Linux</span></li>
           <li><b>Shiny.Net.HttpServer</b><span>NotchoDeck's Remote: the phone app and its API on your Wi-Fi, live updates and optional HTTPS, inside the app</span></li>
           <li><b>Shiny.Blazor.Controls</b><span>NotchoDeck on your phone: animated Motion Icons, sliders, the pairing code, dialogs and toasts</span></li>
+          <li><b>Shiny.ImageConvert</b><span>The Converter's pictures: JPEG, PNG, WebP, GIF, BMP, ICO, HEIC and AVIF, resized and the right way up</span></li>
+          <li><b>Shiny.DocumentConvert</b><span>The Converter's documents: Word, Excel, CSV, HTML, PDF, Markdown and text</span></li>
+          <li><b>Shiny.MovieConvert</b><span>The Converter's movies: MP4, MOV, M4V, MKV, AVI and WebM, with progress as it goes</span></li>
         </ul>
       </div>
     </div>
@@ -570,9 +585,9 @@
     <div class="wrap closer-inner reveal">
       <img class="closer-icon" src="assets/icon.svg" alt="Notcho logo, the nacho hat" width="160" height="160">
       <h2>Your notch is <em>hungry.</em></h2>
-      <p class="lede" style="margin:0 auto 10px;max-width:520px">Version 2.0 comes with buttons. Lots of buttons.</p>
+      <p class="lede" style="margin:0 auto 10px;max-width:520px">Version 2.1 converts. Files, units, the lot. And the buttons are still here.</p>
       <p class="slogan">Notcho Notcho Man. We got all the <span class="fixins">“fixins”</span>.</p>
-      <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">Download Notcho 2.0</a>
+      <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">Download Notcho 2.1</a>
     </div>
   </section>
 </main>
@@ -632,7 +647,7 @@
 <div class="rain" id="rain" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-<script src="app.js?v=2.0.0"></script>
-<script src="deck.js?v=2.0.0"></script>
+<script src="app.js?v=2.1.0"></script>
+<script src="deck.js?v=2.1.0"></script>
 </body>
 </html>

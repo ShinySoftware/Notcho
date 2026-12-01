@@ -1,0 +1,275 @@
+using Microsoft.Maui.Controls.Shapes;
+using Notcho.Services;
+
+namespace Notcho.Views;
+
+/// <summary>
+/// Files to convert, one row each: what it is, the formats it can become, a size for pictures and movies,
+/// and how its conversion is going. Files dropped on the notch land here (or in the tray, which offers the
+/// converter too). Built again whenever anything changes.
+/// </summary>
+sealed class ConverterTab : VerticalStackLayout
+{
+    const int MaxShown = 4;
+    const double DropHeight = 112;
+    const double RowHeight = 62;
+
+    public ConverterTab(ConverterService converter, FileTrayService tray)
+    {
+        this.Spacing = 10;
+        var items = converter.Items;
+
+        if (items.Count == 0)
+        {
+            this.Children.Add(Empty(converter));
+            return;
+        }
+
+        var rows = new VerticalStackLayout { Spacing = 8 };
+        foreach (var item in items)
+            rows.Children.Add(Row(converter, tray, item));
+        // A long list scrolls rather than growing the notch down the screen.
+        this.Children.Add(items.Count > MaxShown
+            ? new ScrollView { Content = rows, HeightRequest = MaxShown * (RowHeight + 8) }
+            : rows);
+
+        var ready = items.Count(i => i.State == ConvertState.Ready);
+        var working = items.Count(i => i.State == ConvertState.Converting);
+        var buttons = new HorizontalStackLayout { Spacing = 6 };
+        if (ready > 1)
+            buttons.Children.Add(Ui.Chip($"Convert all {ready}", () => _ = converter.ConvertAllAsync(), selected: true, tint: Ui.Purple, symbol: "arrow.triangle.2.circlepath"));
+        var done = items.Where(i => i.OutputPath != null).Select(i => i.OutputPath!).ToList();
+        if (done.Count > 0)
+            buttons.Children.Add(Ui.Chip("Reveal", () => tray.Actions.Reveal(done), symbol: "folder.fill"));
+        buttons.Children.Add(Ui.Chip("Clear", converter.Clear, tint: Ui.Red, symbol: "trash.fill"));
+
+        var count = items.Count == 1 ? "1 file" : $"{items.Count} files";
+        this.Children.Add(new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                Ui.Label(working > 0 ? $"{count} · converting" : $"{count} · drop more on the notch", 11, color: Ui.Secondary).At(column: 0),
+                buttons.At(column: 1)
+            }
+        });
+    }
+
+    static View Empty(ConverterService converter)
+    {
+        var reads = new VerticalStackLayout
+        {
+            Spacing = 2,
+            Children =
+            {
+                Ui.Label($"Pictures: {converter.ReadsImages}", 10, color: Ui.Tertiary).Centered(),
+                Ui.Label($"Documents: {converter.ReadsDocuments}", 10, color: Ui.Tertiary).Centered(),
+                Ui.Label($"Movies: {converter.ReadsMovies}", 10, color: Ui.Tertiary).Centered()
+            }
+        };
+        var symbol = Ui.Symbol("arrow.triangle.2.circlepath", 24, Ui.Purple);
+        symbol.HorizontalOptions = LayoutOptions.Center;
+        return new Border
+        {
+            Stroke = Ui.Separator,
+            StrokeThickness = 1.5,
+            StrokeDashArray = [5, 4],
+            StrokeShape = new RoundRectangle { CornerRadius = Ui.CardRadius },
+            BackgroundColor = Ui.Surface.WithAlpha(0.5f),
+            MinimumHeightRequest = DropHeight,
+            Padding = new Thickness(12, 14),
+            Content = new VerticalStackLayout
+            {
+                Spacing = 6,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    symbol,
+                    Ui.Label("Drop files on the notch to convert them", 13, bold: true).Centered(),
+                    Ui.Label("a picture, a document or a movie: Notcho works out what it is and what it can become", 11, color: Ui.Secondary).Centered(),
+                    reads
+                }
+            }
+        };
+    }
+
+    static View Row(ConverterService converter, FileTrayService tray, ConvertItem item)
+    {
+        var png = Ui.Platform.FileIcon(item.Path, 64);
+        var icon = new Image
+        {
+            Source = png == null ? null : ImageSource.FromStream(() => new MemoryStream(png)),
+            WidthRequest = 36,
+            HeightRequest = 36,
+            Aspect = Aspect.AspectFit,
+            VerticalOptions = LayoutOptions.Start
+        };
+
+        var name = Ui.Label(item.Name, 13, bold: true);
+        name.LineBreakMode = LineBreakMode.MiddleTruncation;
+        name.MaxLines = 1;
+
+        var info = new VerticalStackLayout { Spacing = 4, Children = { name, Status(converter, item) } };
+        if (item.State == ConvertState.Converting)
+            info.Children.Add(ProgressBar(item));
+        var choices = Choices(converter, item);
+        if (choices != null)
+            info.Children.Add(choices);
+
+        var grid = new Grid
+        {
+            ColumnSpacing = 10,
+            ColumnDefinitions = [new ColumnDefinition(36), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                icon.At(column: 0),
+                info.At(column: 1),
+                Actions(converter, tray, item).At(column: 2)
+            }
+        };
+        return Ui.Card(grid, new Thickness(10, 8));
+    }
+
+    /// <summary>What it is, or how the conversion went.</summary>
+    static View Status(ConverterService converter, ConvertItem item)
+    {
+        var (text, color) = item.State switch
+        {
+            ConvertState.Reading => ("Looking at it…", Ui.Secondary),
+            ConvertState.Converting when item.Started == null => ($"Waiting to convert to {item.Target?.Name}", Ui.Secondary),
+            ConvertState.Converting => ($"Converting to {item.Target?.Name}{Progress(item, converter.Now)}", Ui.Purple),
+            ConvertState.Done => ($"Saved as {System.IO.Path.GetFileName(item.OutputPath)}", Ui.Green),
+            ConvertState.Failed => ($"Couldn't convert it: {item.Error}", Ui.Red),
+            ConvertState.Unsupported => (Join(item.Format, item.Details ?? "Nothing here converts this kind of file"), Ui.Orange),
+            _ => (Join(item.Format, item.Details), Ui.Secondary)
+        };
+        var label = Ui.Label(text, 11, color: color);
+        label.LineBreakMode = LineBreakMode.TailTruncation;
+        label.MaxLines = 1;
+        return label;
+    }
+
+    /// <summary>" · 42% · about 1:10 left", as much as is known.</summary>
+    static string Progress(ConvertItem item, DateTimeOffset now)
+    {
+        if (item.Progress is not { } p)
+            return "…";
+        var left = item.Remaining(now) is { } r
+            ? r.TotalMinutes >= 1 ? $" · about {(int)r.TotalMinutes}:{r.Seconds:00} left" : $" · about {Math.Max(1, (int)Math.Ceiling(r.TotalSeconds))}s left"
+            : "";
+        return $" · {p:P0}{left}";
+    }
+
+    /// <summary>
+    /// A thin bar under the status: filled as far as a movie has got, or a segment sliding back and forth
+    /// while a picture or document converts (they don't say how far along they are).
+    /// </summary>
+    static View ProgressBar(ConvertItem item)
+    {
+        const double height = 4;
+        var track = new Grid { HeightRequest = height, Margin = new Thickness(0, 2, 0, 0) };
+        track.Children.Add(new Border { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = height / 2 }, BackgroundColor = Ui.Separator });
+
+        if (item.Progress is { } p)
+        {
+            var done = Math.Clamp(p, 0, 1);
+            var fill = new Grid { ColumnDefinitions = [new ColumnDefinition(new GridLength(Math.Max(done, 0.001), GridUnitType.Star)), new ColumnDefinition(new GridLength(Math.Max(1 - done, 0.001), GridUnitType.Star))] };
+            fill.Children.Add(new Border { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = height / 2 }, BackgroundColor = Ui.Purple }.At(column: 0));
+            track.Children.Add(fill);
+            return track;
+        }
+
+        var segment = new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = height / 2 },
+            BackgroundColor = Ui.Purple,
+            WidthRequest = 60,
+            HorizontalOptions = LayoutOptions.Start
+        };
+        track.Children.Add(segment);
+        var running = true;
+        track.Unloaded += (_, _) => running = false;
+        track.Loaded += async (_, _) =>
+        {
+            while (running && track.Width > segment.WidthRequest)
+            {
+                await segment.TranslateToAsync(track.Width - segment.WidthRequest, 0, 700, Easing.CubicInOut);
+                if (running)
+                    await segment.TranslateToAsync(0, 0, 700, Easing.CubicInOut);
+            }
+        };
+        return track;
+    }
+
+    static string Join(string? format, string? details) => String.Join(" · ", new[] { format, details }.Where(s => !String.IsNullOrEmpty(s)));
+
+    /// <summary>The formats it can become, and its size: chips, the chosen ones filled.</summary>
+    static View? Choices(ConverterService converter, ConvertItem item)
+    {
+        if (item.Targets.Count == 0 || item.State is ConvertState.Reading or ConvertState.Unsupported or ConvertState.Converting)
+            return null;
+
+        var row = new HorizontalStackLayout { Spacing = 5 };
+        row.Children.Add(Ui.Label("to", 11, color: Ui.Tertiary));
+        foreach (var target in item.Targets)
+            row.Children.Add(Small(target.Name, item.Target == target, Ui.Purple, () => converter.Choose(item.Id, target)));
+
+        if (item.CanResize)
+        {
+            // One chip that steps through the sizes, rather than four more.
+            var next = (ConvertSize)(((int)item.Size + 1) % Enum.GetValues<ConvertSize>().Length);
+            row.Children.Add(Ui.Label("·", 11, color: Ui.Tertiary));
+            row.Children.Add(Small(ConverterService.SizeName(item.Size, item.Kind), item.Size != ConvertSize.Original, Ui.Teal, () => converter.Choose(item.Id, next), "arrow.up.left.and.arrow.down.right"));
+        }
+        foreach (var label in row.Children.OfType<Label>())
+            label.VerticalOptions = LayoutOptions.Center;
+        return row;
+    }
+
+    /// <summary>A chip a size down from <see cref="Ui.Chip"/>: rows carry several.</summary>
+    static View Small(string text, bool selected, Color tint, Action tapped, string? symbol = null)
+    {
+        var ink = selected ? Colors.Black : Ui.Text;
+        var content = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
+        if (symbol != null)
+            content.Children.Add(Ui.Symbol(symbol, 9, ink));
+        content.Children.Add(new Label { Text = text, FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalTextAlignment = TextAlignment.Center });
+        return new Border
+        {
+            AutomationId = text,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            BackgroundColor = selected ? tint : Ui.Separator,
+            HeightRequest = 20,
+            Padding = new Thickness(8, 0),
+            Content = content
+        }.Pressable(tapped);
+    }
+
+    static View Actions(ConverterService converter, FileTrayService tray, ConvertItem item)
+    {
+        var stack = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
+        switch (item.State)
+        {
+            case ConvertState.Ready:
+            case ConvertState.Failed:
+                stack.Children.Add(Ui.Chip(item.State == ConvertState.Failed ? "Try again" : "Convert", () => _ = converter.ConvertAsync(item.Id), selected: true, tint: Ui.Purple));
+                break;
+
+            case ConvertState.Converting:
+            case ConvertState.Reading:
+                stack.Children.Add(new ActivityIndicator { IsRunning = true, Color = Ui.Purple, WidthRequest = 18, HeightRequest = 18 });
+                break;
+
+            case ConvertState.Done when item.OutputPath is { } output:
+                stack.Children.Add(Ui.SymbolButton("arrow.up.forward.app", () => tray.Actions.Open(output), 13, Ui.Text, "Open"));
+                stack.Children.Add(Ui.SymbolButton("folder.fill", () => tray.Actions.Reveal([output]), 13, Ui.Text, "Reveal"));
+                stack.Children.Add(Ui.SymbolButton("tray.and.arrow.down.fill", () => tray.Add([output]), 13, Ui.Teal, "Add to the tray"));
+                break;
+        }
+        if (item.State != ConvertState.Converting)
+            stack.Children.Add(Ui.SymbolButton("xmark", () => converter.Remove(item.Id), 11, Ui.Tertiary, "Remove"));
+        return stack;
+    }
+}

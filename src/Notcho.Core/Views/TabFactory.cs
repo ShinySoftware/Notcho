@@ -12,8 +12,8 @@ namespace Notcho.Views;
 /// <param name="OpenSettings">Opens Settings, from a tab's "Add ... in Settings".</param>
 /// <param name="Rebuild">Builds the tab again (the Calendar tab, on a new day picked).</param>
 /// <param name="FoldAway">Folds the notch's panel away (the Capture tab, before a capture); nothing on the desktop.</param>
-/// <param name="DraggingApp">An app is being dragged over the notch, so the tray offers to trust it.</param>
-public sealed record TabHost(Action OpenSettings, Action Rebuild, Action FoldAway, bool DraggingApp = false);
+/// <param name="Drag">Files are being dragged over the notch: the tray offers its other targets.</param>
+public sealed record TabHost(Action OpenSettings, Action Rebuild, Action FoldAway, TrayDrag? Drag = null);
 
 /// <summary>
 /// Builds a tab's body, says when it should be built again, and refreshes what it shows from the network:
@@ -47,6 +47,8 @@ public sealed class TabFactory
     readonly EventEntry eventEntry;
     readonly ClipboardService clipboard;
     readonly CalculatorService calculator;
+    readonly ConverterService converter;
+    readonly UnitsService units;
     readonly DeckService deck;
     readonly DeckRemote remote;
     readonly ICameraControls? cameraControls;
@@ -80,6 +82,8 @@ public sealed class TabFactory
         EventEntry eventEntry,
         ClipboardService clipboard,
         CalculatorService calculator,
+        ConverterService converter,
+        UnitsService units,
         DeckService deck,
         DeckRemote remote,
         IEnumerable<ICameraControls> cameraControls,
@@ -112,6 +116,8 @@ public sealed class TabFactory
         this.eventEntry = eventEntry;
         this.clipboard = clipboard;
         this.calculator = calculator;
+        this.converter = converter;
+        this.units = units;
         this.deck = deck;
         this.remote = remote;
         this.cameraControls = cameraControls.FirstOrDefault();
@@ -125,7 +131,7 @@ public sealed class TabFactory
     /// dropped on the notch), capture (it folds the notch away first), the mirror (the camera behind the
     /// notch) and the teleprompter (read beside the camera).
     /// </summary>
-    public static bool CanBeWidget(NotchTab tab) => tab is not (NotchTab.Tray or NotchTab.Capture or NotchTab.Mirror or NotchTab.Prompter or NotchTab.Deck);
+    public static bool CanBeWidget(NotchTab tab) => tab is not (NotchTab.Tray or NotchTab.Converter or NotchTab.Capture or NotchTab.Mirror or NotchTab.Prompter or NotchTab.Deck);
 
     public View Build(NotchTab tab, TabHost host) => tab switch
     {
@@ -139,7 +145,7 @@ public sealed class TabFactory
         NotchTab.Code => new CodeTab(this.code, this.images, host.OpenSettings, this.time),
         NotchTab.Stocks => new StocksTab(this.stocks, host.OpenSettings),
         NotchTab.Contacts => new ContactsTab(this.contacts, this.contactSearch.Show),
-        NotchTab.Tray => this.BuildTray(host.DraggingApp),
+        NotchTab.Tray => this.BuildTray(host.Drag),
         NotchTab.Stats => new StatsTab(this.stats),
         NotchTab.Processes => new ProcessesTab(this.processes),
         NotchTab.Calendar => new CalendarTab(this.calendar, this.time, this.shell, host.Rebuild, this.eventEntry.Show),
@@ -151,13 +157,15 @@ public sealed class TabFactory
         NotchTab.Tasks => new TasksTab(this.tasks, this.taskEntry.Show),
         NotchTab.Clipboard => new ClipboardTab(this.clipboard, this.time),
         NotchTab.Calculator => new CalculatorTab(this.calculator, this.settings),
+        NotchTab.Units => new UnitsTab(this.units),
+        NotchTab.Converter => new ConverterTab(this.converter, this.tray),
         _ => new PrompterTab(this.prompter, host.OpenSettings)
     };
 
-    TrayTab BuildTray(bool draggingApp)
+    TrayTab BuildTray(TrayDrag? drag)
     {
         this.tray.Prune();
-        return new TrayTab(this.tray, draggingApp);
+        return new TrayTab(this.tray, drag);
     }
 
     /// <summary>
@@ -209,6 +217,8 @@ public sealed class TabFactory
             case NotchTab.Notes: On(h => this.notes.Changed += h, h => this.notes.Changed -= h); break;
             case NotchTab.Tasks: On(h => this.tasks.Changed += h, h => this.tasks.Changed -= h); break;
             case NotchTab.Clipboard: On(h => this.clipboard.Changed += h, h => this.clipboard.Changed -= h); break;
+            case NotchTab.Units: On(h => this.units.Changed += h, h => this.units.Changed -= h); break;
+            case NotchTab.Converter: On(h => this.converter.Changed += h, h => this.converter.Changed -= h); break;
             case NotchTab.Calculator:
                 On(h => this.calculator.Changed += h, h => this.calculator.Changed -= h);
                 OnSettings(nameof(AppSettings.CalculatorGroupDigits), nameof(AppSettings.CalculatorShowTape));
