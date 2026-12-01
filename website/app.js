@@ -1,4 +1,4 @@
-/* Notcho, the browser copy. Peek, panel and HUD modes, twenty-two tabs, the controls bar,
+/* Notcho, the browser copy. Peek, panel and HUD modes, twenty-three tabs (NotchoDeck's new in 2.0), the controls bar,
    the quick entry popup and Settings, plus the site's own animations at the bottom. */
 (() => {
   'use strict';
@@ -65,6 +65,7 @@
   // ---------- state ----------
   const TABS = [
     { id: 'media', icon: 'music', name: 'Now Playing', c: '#FF375F', side: 'l' },
+    { id: 'deck', icon: 'layout-grid', name: 'NotchoDeck', c: '#FFC93C', side: 'l' },
     { id: 'weather', icon: 'cloud-sun', name: 'Weather', c: '#64D2FF', side: 'l' },
     { id: 'sports', icon: 'trophy', name: 'Sports', c: '#30D158', side: 'l' },
     { id: 'stocks', icon: 'trending-up', name: 'Stocks', c: '#30D158', side: 'l' },
@@ -1342,8 +1343,63 @@
     unmount() { cancelAnimationFrame(PR.raf); }
   };
 
+
+  // ======================================================================
+  //  NOTCHODECK (new in 2.0): keys that drive the rest of this copy
+  // ======================================================================
+  const ND = { remote: false, code: '', volumeBefore: 55, ticker: 0 };
+  const ndQr = () => {
+    const n = 21, cells = [];
+    let seed = 11;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const finder = (x, y) => x < 7 && y < 7 || x >= n - 7 && y < 7 || x < 7 && y >= n - 7;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!finder(x, y) && rand() > .5) cells.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`);
+    const fp = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+    return `<svg viewBox="-1 -1 ${n + 2} ${n + 2}" shape-rendering="crispEdges"><rect x="-1" y="-1" width="${n + 2}" height="${n + 2}" fill="#fff"/><g fill="#000">${fp(0, 0)}${fp(n - 7, 0)}${fp(0, n - 7)}${cells.join('')}</g></svg>`;
+  };
+  // What each key looks like now, and what it does. Active keys glow in their colour, as in the app.
+  const NDK = [
+    () => ({ i: 'skip-back', l: 'Previous', run: () => A.mPrev() }),
+    () => ({ i: M.playing ? 'pause' : 'play', l: M.playing ? 'Pause' : 'Play', on: M.playing, ink: '#30D158', run: () => A.mPlay() }),
+    () => ({ i: 'skip-forward', l: 'Next', run: () => A.mNext() }),
+    () => ({ i: 'volume-1', l: 'Quieter', run: () => pressKey('vol-down') }),
+    () => ({ i: 'volume-2', l: 'Louder', run: () => pressKey('vol-up') }),
+    () => ({ i: S.volume === 0 ? 'volume-x' : 'volume-2', l: S.volume === 0 ? 'Muted' : 'Mute', on: S.volume === 0, bg: S.volume === 0 ? '#FF453A' : '#5E5CE6', run: () => { if (S.volume === 0) setVolume(ND.volumeBefore || 55); else { ND.volumeBefore = S.volume; setVolume(0); } renderControls(); } }),
+    () => ({ i: 'coffee', l: AW.on ? 'Awake' : 'Keep awake', on: AW.on, ink: '#FFD60A', run: () => A.awToggle() }),
+    () => ({ i: 'hourglass', l: TM.running ? mss(Math.ceil(timeLeft())) : '5 min', on: TM.running, ink: '#FF9F0A', run: () => TM.running ? A.tmCancel() : startTimer(300) }),
+    () => ({ i: 'sun', l: 'Brighter', run: () => pressKey('bright-up') }),
+    () => ({ i: 'party-popper', l: 'Fiesta', bg: '#FF9F0A', ink: '#1a0d05', run: () => nachoRain() }),
+    () => ({ i: 'globe', l: 'shinylib.net', bg: '#0A84FF', run: () => toast('On your Mac, this opens shinylib.net', { icon: 'globe' }) }),
+    () => ({ i: 'rocket', l: 'Spotify', bg: '#1DB954', ink: '#06210f', run: () => toast('On your Mac, this opens Spotify', { icon: 'rocket' }) }),
+    () => ({ i: 'layers', l: 'Stand-up', bg: '#C62A1F', run: () => ndStandUp() }),
+    () => ({ i: 'zap', l: 'Focus', ink: '#FFD60A', run: () => toast('Ran your “Focus” Shortcut', { icon: 'zap' }) }),
+    () => ({ i: 'folder', l: 'More', run: () => { const d = document.getElementById('deck'); if (d) d.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); } })
+  ];
+  // A multi action: pause the music, start a 15-minute timer, keep awake. Three steps, one key.
+  function ndStandUp() {
+    if (M.playing) A.mPlay();
+    startTimer(15 * 60);
+    if (!AW.on) awStart(0);
+    toast('Stand-up: paused the music, 15-minute timer, keeping awake. 3 steps, 1 key.', { icon: 'layers' });
+  }
+  const deckView = {
+    html() {
+      const keys = NDK.map((k, n) => {
+        const f = k();
+        return `<button class="dkk${f.on ? ' active' : ''}" type="button" data-act="nd" data-k="${n}" style="--bg:${f.bg || '#1C1C1E'};--ink:${'on' in f ? (f.on ? f.ink || '#fff' : '#fff') : f.ink || '#fff'}" aria-label="${esc(f.l)}"><span class="dkk-ic">${ic(f.i)}</span><span class="dkk-l">${esc(f.l)}</span></button>`;
+      }).join('');
+      const pair = ND.remote ? `<div class="nd-pair"><div class="dk-qrcard">${ndQr()}</div><div><b>Use this deck on your phone</b><p>Scan with the phone's camera, or open <span style="color:var(--n-teal)">http://192.168.0.42:47800</span> and enter the code.</p><div class="nd-code">${ND.code.slice(0, 3)} ${ND.code.slice(3)}</div><p>On your Mac, that's real. Here, scroll down for the phone.</p></div></div>` : '';
+      return `<div class="nd"><div class="nd-bar"><div class="n-cap">NotchoDeck</div><div class="grp">
+          <button class="n-btn" type="button" data-act="ndEdit">${ic('square-pen')}Edit</button>
+          <button class="n-btn${ND.remote ? ' yellow' : ''}" type="button" data-act="ndRemote">${ic('radio')}Remote</button></div></div>
+        ${pair}<div class="dk-bezel"><div class="dk-keys">${keys}</div></div></div>`;
+    },
+    mount() { clearInterval(ND.ticker); ND.ticker = setInterval(() => { if (S.tab === 'deck' && S.mode === 'panel') refresh(); }, 1000); },
+    unmount() { clearInterval(ND.ticker); }
+  };
+
   const VIEWS = {
-    media: mediaView, weather: weatherView, sports: sportsView, stocks: stocksView, news: newsView, rss: rssView, social: socialView, code: codeView, tray: trayView, stats: statsView, processes: procView, capture: captureView,
+    media: mediaView, deck: deckView, weather: weatherView, sports: sportsView, stocks: stocksView, news: newsView, rss: rssView, social: socialView, code: codeView, tray: trayView, stats: statsView, processes: procView, capture: captureView,
     mirror: mirrorView, notes: notesView, tasks: tasksView, clipboard: clipView, calendar: calView, contacts: contactsView, timer: timerView,
     awake: awakeView, calculator: calcView, prompter: prompterView
   };
@@ -1577,6 +1633,13 @@
       toast(`Force quit ${p.n}`, { icon: 'x' });
     },
     cap: b => capture(b.dataset.k),
+    nd: b => {
+      b.classList.add('pressed');
+      const f = NDK[+b.dataset.k]();
+      setTimeout(() => { f.run(); refresh(); }, 140);
+    },
+    ndEdit: () => toast('On your Mac, Edit lets you drag keys around. Try Wiggle mode in the NotchoDeck section below.', { icon: 'move' }),
+    ndRemote: () => { ND.remote = !ND.remote; ND.code = String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); refresh(); renderPeek(); },
     mrCam: () => startCamera(),
     mrLook: b => {
       MR.look = (MR.look + +b.dataset.d + LOOKS.length) % LOOKS.length;
@@ -1979,6 +2042,7 @@
 
   function gallery() {
     const SHOTS = [
+      ['deck', 'NotchoDeck', 'New in 2.0: keys and dials in the notch. Turn on Remote and the same deck is on your phone.'],
       ['weather', 'Weather', 'The conditions now, the next twelve hours and the week, from where you are or any city you add.'],
       ['media', 'Now Playing', 'Apple Music and Spotify, on a card tinted with the artwork\'s colour.'],
       ['stats', 'System', 'CPU, GPU and memory rings, the last 24 seconds of CPU, and network and disk rates.'],
@@ -2089,6 +2153,27 @@
     $('#hat').addEventListener('click', nachoRain);
     $('#rainBtn').addEventListener('click', nachoRain);
   }
+
+  // For the NotchoDeck section (deck.js): the same notch, pressed from further down the page.
+  window.notcho = {
+    toast,
+    rain: () => nachoRain(),
+    act: name => { if (A[name]) { A[name](); if (S.mode === 'panel') refresh(); } },
+    volume: () => S.volume,
+    setVolume: v => { setVolume(v); renderControls(); }
+  };
+
+  // ↑ ↑ ↓ ↓ ← → ← → B A: fiesta mode.
+  const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  let konami = 0;
+  addEventListener('keydown', e => {
+    konami = e.key === KONAMI[konami] ? konami + 1 : (e.key === KONAMI[0] ? 1 : 0);
+    if (konami < KONAMI.length) return;
+    konami = 0;
+    document.body.classList.toggle('disco');
+    toast(document.body.classList.contains('disco') ? 'FIESTA MODE 🪅' : 'Fiesta over. For now.', { icon: 'party-popper' });
+    nachoRain();
+  });
 
   function boot() {
     fillIcons();

@@ -5,7 +5,7 @@ using Notcho.Platform;
 
 namespace Notcho.MacOS;
 
-/// <summary>NSSavePanel and NSOpenPanel, limited to JSON files.</summary>
+/// <summary>NSSavePanel and NSOpenPanel: JSON files for backups, anything for a deck key.</summary>
 [Singleton]
 sealed class MacFileDialogs : IFileDialogs
 {
@@ -27,6 +27,18 @@ sealed class MacFileDialogs : IFileDialogs
         panel.CanChooseFiles = true;
         panel.CanChooseDirectories = false;
         panel.AllowsMultipleSelection = false;
+        return Task.FromResult(Run(panel) ? panel.Url?.Path : null);
+    }
+
+    public Task<string?> PickAnyAsync(string title)
+    {
+        var panel = NSOpenPanel.OpenPanel;
+        panel.Title = title;
+        panel.CanChooseFiles = true;
+        panel.CanChooseDirectories = false;
+        panel.AllowsMultipleSelection = false;
+        // Apps are bundles: offered as one item, not opened up as folders.
+        panel.TreatsFilePackagesAsDirectories = false;
         return Task.FromResult(Run(panel) ? panel.Url?.Path : null);
     }
 

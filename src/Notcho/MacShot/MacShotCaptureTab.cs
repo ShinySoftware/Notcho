@@ -38,6 +38,8 @@ sealed class MacShotCaptureTab : ICaptureTab
     // Watching for a recording to start or end, so Stop comes and goes with it.
     public void Tick() => this.macshot.CheckRecording();
 
+    public bool IsRecording => this.macshot.IsRecording;
+
     /// <summary>
     /// Every action folds the panel away first, pinned or not: a capture would have it in the shot, and
     /// macshot's own windows (editor, history, settings) open where it was.

@@ -1,0 +1,162 @@
+using System.Runtime.InteropServices;
+using Microsoft.UI.Input;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Shiny;
+using Notcho.Platform;
+using MauiWindow = Microsoft.Maui.Controls.Window;
+using MauiView = Microsoft.Maui.Controls.View;
+using WinUIWindow = Microsoft.UI.Xaml.Window;
+
+namespace Notcho.Windows;
+
+/// <summary>
+/// Desktop widgets on Windows: a window with no title bar or frame, acrylic behind the card, rounded by
+/// DWM, out of the taskbar and Alt+Tab, and held at the bottom of the window stack, so every app window
+/// covers it, clicked or not. The header is a caption region, so Windows drags the window by it.
+/// </summary>
+[Singleton]
+sealed partial class WindowsDesktopWidgetWindows : IDesktopWidgetWindows
+{
+    const uint WM_WINDOWPOSCHANGING = 0x0046;
+    const uint SWP_NOSIZE = 0x0001;
+    const uint SWP_NOMOVE = 0x0002;
+    const uint SWP_NOZORDER = 0x0004;
+    const uint SWP_NOACTIVATE = 0x0010;
+    const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    const int DWMWCP_ROUND = 2;
+    static readonly IntPtr HWND_BOTTOM = new(1);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct WindowPos
+    {
+        public IntPtr Hwnd;
+        public IntPtr HwndInsertAfter;
+        public int X;
+        public int Y;
+        public int Cx;
+        public int Cy;
+        public uint Flags;
+    }
+
+    delegate IntPtr SubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data);
+
+    [DllImport("comctl32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool SetWindowSubclass(IntPtr hwnd, SubclassProc proc, UIntPtr id, UIntPtr data);
+
+    [DllImport("comctl32.dll")]
+    static extern IntPtr DefSubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForWindow(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForSystem();
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>Kept for as long as the app runs: Windows calls it for every widget's window messages.</summary>
+    static readonly SubclassProc KeepAtBottom = OnMessage;
+
+    public void Configure(MauiWindow window, MauiView dragHandle)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+
+        var app = native.AppWindow;
+        if (app.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.SetBorderAndTitleBar(false, false);
+            presenter.IsResizable = false;
+            presenter.IsMaximizable = false;
+            presenter.IsMinimizable = false;
+        }
+        app.IsShownInSwitchers = false;
+        native.SystemBackdrop = new Microsoft.UI.Xaml.Media.DesktopAcrylicBackdrop();
+
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(native);
+        var round = DWMWCP_ROUND;
+        _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
+        SetWindowSubclass(hwnd, KeepAtBottom, UIntPtr.Zero, UIntPtr.Zero);
+        SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+
+        void UpdateCaption() => SetCaption(native, dragHandle);
+        dragHandle.SizeChanged += (_, _) => UpdateCaption();
+        window.SizeChanged += (_, _) => UpdateCaption();
+        UpdateCaption();
+    }
+
+    /// <summary>Whatever else moves the window in the stack (a click on it, Show Desktop), it goes back to the bottom.</summary>
+    static IntPtr OnMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
+    {
+        if (message == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero)
+        {
+            var pos = Marshal.PtrToStructure<WindowPos>(lParam);
+            if ((pos.Flags & SWP_NOZORDER) == 0)
+            {
+                pos.HwndInsertAfter = HWND_BOTTOM;
+                Marshal.StructureToPtr(pos, lParam, false);
+            }
+        }
+        return DefSubclassProc(hwnd, message, wParam, lParam);
+    }
+
+    /// <summary>Makes the header a caption region, in the window's physical pixels, so it drags the window.</summary>
+    static void SetCaption(WinUIWindow native, MauiView handle)
+    {
+        if (handle.Handler?.PlatformView is not FrameworkElement element || element.XamlRoot == null || native.Content is not UIElement root)
+            return;
+
+        var scale = element.XamlRoot.RasterizationScale;
+        var origin = element.TransformToVisual(root).TransformPoint(new global::Windows.Foundation.Point(0, 0));
+        var rect = new global::Windows.Graphics.RectInt32(
+            (int)Math.Round(origin.X * scale),
+            (int)Math.Round(origin.Y * scale),
+            (int)Math.Round(element.ActualWidth * scale),
+            (int)Math.Round(element.ActualHeight * scale));
+        InputNonClientPointerSource.GetForWindowId(native.AppWindow.Id).SetRegionRects(NonClientRegionKind.Caption, [rect]);
+    }
+
+    static double Scale(WinUIWindow native) => GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(native)) / 96d;
+
+    public Point? GetPosition(MauiWindow window)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return null;
+        var scale = Scale(native);
+        var at = native.AppWindow.Position;
+        return new Point(at.X / scale, at.Y / scale);
+    }
+
+    public void SetPosition(MauiWindow window, Point topLeft)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+        var scale = Scale(native);
+        native.AppWindow.Move(new global::Windows.Graphics.PointInt32((int)Math.Round(topLeft.X * scale), (int)Math.Round(topLeft.Y * scale)));
+    }
+
+    public void SetSize(MauiWindow window, Size size)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+        var scale = Scale(native);
+        native.AppWindow.Resize(new global::Windows.Graphics.SizeInt32((int)Math.Ceiling(size.Width * scale), (int)Math.Ceiling(size.Height * scale)));
+    }
+
+    public Rect WorkArea
+    {
+        get
+        {
+            var area = DisplayArea.Primary.WorkArea;
+            var scale = GetDpiForSystem() / 96d;
+            return new Rect(area.X / scale, area.Y / scale, area.Width / scale, area.Height / scale);
+        }
+    }
+}

@@ -12,6 +12,9 @@ public interface ICaptureTab
     /// <summary>The tool is installed, so the tab has something to drive.</summary>
     bool IsAvailable { get; }
 
+    /// <summary>A screen recording is under way, as of the last <see cref="Tick"/>.</summary>
+    bool IsRecording { get; }
+
     /// <summary>Something the tab shows changed (a new capture, a recording starting); rebuild it.</summary>
     event EventHandler? Changed;
 

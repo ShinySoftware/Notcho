@@ -1,0 +1,116 @@
+using System.Text.Json.Serialization;
+
+namespace Notcho.Deck;
+
+// What goes between Notcho and the phone. The phone draws what it's sent: every face comes already
+// resolved (see KeyFaces.Resolve), so the two can't disagree on how a key looks.
+
+/// <summary>The whole deck as the phone draws it.</summary>
+/// <param name="Revision">Changes whenever the layout does.</param>
+public sealed record DeckView(int Columns, int Rows, int DialCount, string RootId, IReadOnlyList<FolderView> Folders, string ComputerName, long Revision);
+
+public sealed record FolderView(string Id, string Name, string? ParentId, IReadOnlyList<KeyView?> Keys, IReadOnlyList<DialView?> Dials);
+
+public enum KeyKind
+{
+    Action,
+    Folder,
+    Back
+}
+
+/// <summary>A key, with every face it can show.</summary>
+/// <param name="Active">Null for a stateless action, which is never Active.</param>
+/// <param name="ActivePressed">The Pressed face when pressed while Active.</param>
+/// <param name="Enabled">False while it can't run (a script key with scripts off, an action this computer lacks).</param>
+/// <param name="LabelOverride">A live label over whichever face shows (a timer's time left).</param>
+public sealed record KeyView(
+    string Id,
+    KeyKind Kind,
+    string? FolderId,
+    ResolvedFace Inactive,
+    ResolvedFace? Active,
+    ResolvedFace Pressed,
+    ResolvedFace? ActivePressed,
+    bool IsActive,
+    bool Enabled,
+    bool Confirm,
+    string? LabelOverride,
+    string Name);
+
+/// <summary>A dial, with its faces and its value.</summary>
+/// <param name="Value">Null when it can't be read (nothing playing): the slider disables.</param>
+/// <param name="Display">The value as text ("62%", "1:24 / 3:40").</param>
+public sealed record DialView(
+    string Id,
+    ResolvedFace Inactive,
+    ResolvedFace? Active,
+    ResolvedFace Pressed,
+    ResolvedFace? ActivePressed,
+    bool IsActive,
+    bool Enabled,
+    bool HasPress,
+    double Minimum,
+    double Maximum,
+    double Step,
+    double? Value,
+    string Display,
+    string TrackColor,
+    string Name);
+
+/// <summary>A key or dial changed state (event <see cref="DeckEvents.State"/>).</summary>
+public sealed record StateEvent(string Id, bool IsActive, bool Enabled, string? LabelOverride);
+
+/// <summary>A dial's value or range changed (event <see cref="DeckEvents.Dial"/>).</summary>
+/// <param name="Source">The device that turned it, so that device can ignore its own echo; null when it changed on the computer.</param>
+public sealed record DialEvent(string Id, double Minimum, double Maximum, double? Value, string Display, bool Enabled, string? Source);
+
+public sealed record PairRequest(string Code, string DeviceName);
+
+/// <param name="Token">Sent as "Authorization: Bearer …" from now on.</param>
+public sealed record PairResponse(string Token, string DeviceId, string ComputerName);
+
+public sealed record DialRequest(double Value);
+
+public sealed record ErrorResponse(string Error);
+
+/// <summary>A key image, base64, for the phone to show as a data URL.</summary>
+public sealed record ImageResponse(string ContentType, string Data);
+
+/// <summary>The server-sent event names.</summary>
+public static class DeckEvents
+{
+    public const string State = "state";
+    public const string Dial = "dial";
+    public const string Layout = "layout";
+    public const string Revoked = "revoked";
+    public const string Hello = "hello";
+}
+
+/// <summary>The routes, so the server and the phone share them.</summary>
+public static class DeckRoutes
+{
+    public const string Pair = "/api/pair";
+    public const string Deck = "/api/deck";
+    public const string Events = "/api/events";
+    public const string PressPrefix = "/api/press/";
+    public const string DialPrefix = "/api/dial/";
+    public const string ImagePrefix = "/api/images/";
+
+    public static string Press(string keyId) => PressPrefix + Uri.EscapeDataString(keyId);
+
+    public static string Dial(string dialId) => DialPrefix + Uri.EscapeDataString(dialId);
+
+    public static string Image(string imageId) => ImagePrefix + Uri.EscapeDataString(imageId);
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(DeckView))]
+[JsonSerializable(typeof(StateEvent))]
+[JsonSerializable(typeof(DialEvent))]
+[JsonSerializable(typeof(PairRequest))]
+[JsonSerializable(typeof(PairResponse))]
+[JsonSerializable(typeof(DialRequest))]
+[JsonSerializable(typeof(ErrorResponse))]
+[JsonSerializable(typeof(ImageResponse))]
+[JsonSerializable(typeof(DeckLayout))]
+public sealed partial class DeckJson : JsonSerializerContext;

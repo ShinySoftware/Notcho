@@ -1,0 +1,201 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using Microsoft.AspNetCore.Components.WebAssembly.Http;
+using Microsoft.JSInterop;
+
+namespace Notcho.Deck.Web.Services;
+
+/// <summary>The device token was refused: this phone isn't paired (any more).</summary>
+public sealed class NotPairedException() : Exception("This device isn't paired.");
+
+/// <summary>Talks to Notcho: pairing, the deck, presses, dials, images, and the stream of changes.</summary>
+public sealed class DeckClient(HttpClient http, IJSRuntime js)
+{
+    const string TokenKey = "notcho.deck.token";
+    const string DeviceKey = "notcho.deck.device";
+
+    readonly Dictionary<string, string> images = new();
+
+    public string? Token { get; private set; }
+
+    public string? DeviceId { get; private set; }
+
+    public bool IsPaired => this.Token != null;
+
+    public async Task LoadAsync()
+    {
+        this.Token = await js.InvokeAsync<string?>("notchoDeck.getItem", TokenKey);
+        this.DeviceId = await js.InvokeAsync<string?>("notchoDeck.getItem", DeviceKey);
+    }
+
+    public async Task ForgetAsync()
+    {
+        this.Token = null;
+        this.DeviceId = null;
+        this.images.Clear();
+        await js.InvokeVoidAsync("notchoDeck.setItem", TokenKey, null);
+        await js.InvokeVoidAsync("notchoDeck.setItem", DeviceKey, null);
+    }
+
+    /// <returns>Null when paired; otherwise why not, to show.</returns>
+    public async Task<string?> PairAsync(string code, string deviceName)
+    {
+        try
+        {
+            using var response = await http.PostAsJsonAsync(DeckRoutes.Pair, new PairRequest(code, deviceName), DeckJson.Default.PairRequest);
+            if (!response.IsSuccessStatusCode)
+                return await ErrorAsync(response);
+
+            var paired = await response.Content.ReadFromJsonAsync(DeckJson.Default.PairResponse);
+            if (paired == null)
+                return "Notcho answered with something unexpected.";
+            this.Token = paired.Token;
+            this.DeviceId = paired.DeviceId;
+            await js.InvokeVoidAsync("notchoDeck.setItem", TokenKey, paired.Token);
+            await js.InvokeVoidAsync("notchoDeck.setItem", DeviceKey, paired.DeviceId);
+            return null;
+        }
+        catch (HttpRequestException)
+        {
+            return "Can't reach Notcho. Check this phone is on the same Wi-Fi and Remote is on.";
+        }
+    }
+
+    public async Task<DeckView> GetDeckAsync(CancellationToken cancellationToken = default)
+    {
+        using var request = this.Request(HttpMethod.Get, DeckRoutes.Deck);
+        using var response = await http.SendAsync(request, cancellationToken);
+        await ThrowIfUnauthorized(response);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync(DeckJson.Default.DeckView, cancellationToken) ?? throw new InvalidOperationException("No deck.");
+    }
+
+    /// <returns>Null when it ran; otherwise why not.</returns>
+    public async Task<string?> PressAsync(string id)
+    {
+        try
+        {
+            using var request = this.Request(HttpMethod.Post, DeckRoutes.Press(id));
+            using var response = await http.SendAsync(request);
+            await ThrowIfUnauthorized(response);
+            return response.IsSuccessStatusCode ? null : await ErrorAsync(response);
+        }
+        catch (HttpRequestException)
+        {
+            return "Can't reach Notcho.";
+        }
+    }
+
+    public async Task<string?> SetDialAsync(string id, double value)
+    {
+        try
+        {
+            using var request = this.Request(HttpMethod.Post, DeckRoutes.Dial(id));
+            request.Content = JsonContent.Create(new DialRequest(value), DeckJson.Default.DialRequest);
+            using var response = await http.SendAsync(request);
+            await ThrowIfUnauthorized(response);
+            return response.IsSuccessStatusCode ? null : await ErrorAsync(response);
+        }
+        catch (HttpRequestException)
+        {
+            return "Can't reach Notcho.";
+        }
+    }
+
+    /// <summary>A key image as a data URL, fetched once (images need the token, which an img tag can't send).</summary>
+    public async Task<string?> ImageAsync(string imageId)
+    {
+        if (this.images.TryGetValue(imageId, out var cached))
+            return cached;
+        try
+        {
+            using var request = this.Request(HttpMethod.Get, DeckRoutes.Image(imageId));
+            using var response = await http.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+                return null;
+            var image = await response.Content.ReadFromJsonAsync(DeckJson.Default.ImageResponse);
+            if (image == null)
+                return null;
+            var url = $"data:{image.ContentType};base64,{image.Data}";
+            this.images[imageId] = url;
+            return url;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Reads the stream of changes until it ends or is cancelled, handing each event over. Throws
+    /// <see cref="NotPairedException"/> when the token is refused.
+    /// </summary>
+    public async Task ListenAsync(Func<string, string, Task> onEvent, CancellationToken cancellationToken)
+    {
+        using var request = this.Request(HttpMethod.Get, DeckRoutes.Events);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
+        request.SetBrowserResponseStreamingEnabled(true);
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        await ThrowIfUnauthorized(response);
+        response.EnsureSuccessStatusCode();
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        var name = "message";
+        var data = new StringBuilder();
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var line = await reader.ReadLineAsync(cancellationToken);
+            if (line == null)
+                return;
+
+            if (line.Length == 0)
+            {
+                if (data.Length > 0)
+                    await onEvent(name, data.ToString());
+                name = "message";
+                data.Clear();
+            }
+            else if (line.StartsWith("event:", StringComparison.Ordinal))
+            {
+                name = line[6..].Trim();
+            }
+            else if (line.StartsWith("data:", StringComparison.Ordinal))
+            {
+                if (data.Length > 0)
+                    data.Append('\n');
+                data.Append(line[5..].TrimStart());
+            }
+        }
+    }
+
+    HttpRequestMessage Request(HttpMethod method, string path)
+    {
+        var request = new HttpRequestMessage(method, path);
+        if (this.Token != null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", this.Token);
+        return request;
+    }
+
+    static async Task ThrowIfUnauthorized(HttpResponseMessage response)
+    {
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+            throw new NotPairedException();
+        await Task.CompletedTask;
+    }
+
+    static async Task<string> ErrorAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var error = await response.Content.ReadFromJsonAsync(DeckJson.Default.ErrorResponse);
+            return error?.Error ?? $"Notcho said {(int)response.StatusCode}.";
+        }
+        catch
+        {
+            return $"Notcho said {(int)response.StatusCode}.";
+        }
+    }
+}

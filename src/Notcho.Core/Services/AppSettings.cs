@@ -209,7 +209,7 @@ public sealed class AppSettings
     /// </summary>
     public IReadOnlyList<string> PeekItems
     {
-        get => this.List(nameof(this.PeekItems)) ?? ["Music", "Weather"];
+        get => this.List(nameof(this.PeekItems)) ?? ["Music", "Weather", "VoiceRecording", "ScreenRecording", "Teleprompter"];
         set => this.Set(nameof(this.PeekItems), value.Distinct().ToArray());
     }
 
@@ -270,6 +270,32 @@ public sealed class AppSettings
         // Before tabs could be hidden, only the macshot tab could be turned off, under its own switch.
         get => this.List(nameof(this.HiddenTabs)) ?? (this.Bool(LegacyShowMacShotTab, true) ? [] : ["Capture"]);
         set => this.Set(nameof(this.HiddenTabs), value.Distinct().ToArray());
+    }
+
+    /// <summary>
+    /// Tabs shown as widgets on the desktop, by name, independently of whether the notch shows them too.
+    /// None unless turned on in Settings.
+    /// </summary>
+    public IReadOnlyList<string> DesktopWidgets
+    {
+        get => this.List(nameof(this.DesktopWidgets)) ?? [];
+        set => this.Set(nameof(this.DesktopWidgets), value.Distinct().ToArray());
+    }
+
+    /// <summary>
+    /// Where each desktop widget was left: its top left on the screen, in points from the top left of the
+    /// primary display. Stored as "Tab|x|y".
+    /// </summary>
+    public IReadOnlyDictionary<string, Point> WidgetPositions
+    {
+        get => (this.List(nameof(this.WidgetPositions)) ?? [])
+            .Select(s => s.Split('|'))
+            .Where(p => p.Length == 3
+                && System.Double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out _)
+                && System.Double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+            .DistinctBy(p => p[0])
+            .ToDictionary(p => p[0], p => new Point(System.Double.Parse(p[1], CultureInfo.InvariantCulture), System.Double.Parse(p[2], CultureInfo.InvariantCulture)));
+        set => this.Set(nameof(this.WidgetPositions), value.Select(kv => String.Create(CultureInfo.InvariantCulture, $"{kv.Key}|{Math.Round(kv.Value.X)}|{Math.Round(kv.Value.Y)}")).ToArray(), notify: false);
     }
 
     const string LegacyShowMacShotTab = "ShowMacShotTab";
@@ -516,8 +542,22 @@ public sealed class AppSettings
     /// <summary>What the Code tab lists: a <c>CodeView</c> name.</summary>
     public string CodeView
     {
-        get => this.Text(nameof(this.CodeView)) ?? nameof(Services.CodeView.PullRequests);
+        get => this.Text(nameof(this.CodeView)) ?? nameof(Services.CodeView.Inbox);
         set => this.Set(nameof(this.CodeView), value, notify: false);
+    }
+
+    /// <summary>The Code tab's inbox filter: an <c>InboxFilter</c> name.</summary>
+    public string CodeInboxFilter
+    {
+        get => this.Text(nameof(this.CodeInboxFilter)) ?? nameof(InboxFilter.All);
+        set => this.Set(nameof(this.CodeInboxFilter), value, notify: false);
+    }
+
+    /// <summary>The Code tab's inbox groups its notifications under their repository, as GitHub's can.</summary>
+    public bool CodeInboxGrouped
+    {
+        get => this.Bool(nameof(this.CodeInboxGrouped), true);
+        set => this.Set(nameof(this.CodeInboxGrouped), value, notify: false);
     }
 
     /// <summary>The Stocks tab's symbols, as Yahoo Finance writes them ("AAPL", "SHOP.TO", "^GSPC"), in order.</summary>
@@ -548,6 +588,74 @@ public sealed class AppSettings
         set => this.Set(nameof(this.SkippedUpdate), value ?? "", notify: false);
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // The deck
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>The deck's keys, dials and folders, as JSON (see <c>DeckLayout</c>). Null until it's first changed.</summary>
+    public string? DeckLayout
+    {
+        get => this.Text(nameof(this.DeckLayout));
+        set => this.Set(nameof(this.DeckLayout), value);
+    }
+
+    /// <summary>
+    /// Keys may run scripts and Shortcuts. Off unless turned on, and never restored from a backup: a backup
+    /// opened on another computer shouldn't arm scripts there.
+    /// </summary>
+    public bool DeckScriptsEnabled
+    {
+        get => this.Bool(nameof(this.DeckScriptsEnabled), false);
+        set => this.Set(nameof(this.DeckScriptsEnabled), value);
+    }
+
+    /// <summary>Turn Remote on when Notcho starts. Off unless asked for.</summary>
+    public bool DeckRemoteAtLaunch
+    {
+        get => this.Bool(nameof(this.DeckRemoteAtLaunch), false);
+        set => this.Set(nameof(this.DeckRemoteAtLaunch), value);
+    }
+
+    /// <summary>Minutes Remote stays on with no phone connected before it turns itself off; 0 never.</summary>
+    public double DeckRemoteAutoOff
+    {
+        get => this.Double(nameof(this.DeckRemoteAutoOff), 60);
+        set => this.Set(nameof(this.DeckRemoteAutoOff), Math.Max(0, Math.Round(value)));
+    }
+
+    /// <summary>The notch asks Allow / Deny for each new phone, as well as it giving the right code.</summary>
+    public bool DeckAskBeforePairing
+    {
+        get => this.Bool(nameof(this.DeckAskBeforePairing), false);
+        set => this.Set(nameof(this.DeckAskBeforePairing), value);
+    }
+
+    /// <summary>
+    /// Remote serves over HTTPS, with a certificate of this computer's own. Off unless turned on: phones warn
+    /// about the certificate until each one is told to trust it.
+    /// </summary>
+    public bool DeckUseHttps
+    {
+        get => this.Bool(nameof(this.DeckUseHttps), false);
+        set => this.Set(nameof(this.DeckUseHttps), value);
+    }
+
+    public const int DefaultDeckPort = 47800;
+
+    /// <summary>The port Remote listens on. A fixed one keeps a phone's bookmark working.</summary>
+    public double DeckPort
+    {
+        get => this.Double(nameof(this.DeckPort), DefaultDeckPort);
+        set => this.Set(nameof(this.DeckPort), Math.Clamp(Math.Round(value), 1024, 65535));
+    }
+
+    /// <summary>The paired phones (names and when), as JSON; their token hashes are in <see cref="Secrets"/>.</summary>
+    public string? DeckDevices
+    {
+        get => this.Text(nameof(this.DeckDevices));
+        set => this.Set(nameof(this.DeckDevices), value, notify: false);
+    }
+
     public string LastTab
     {
         get => this.Text(nameof(this.LastTab)) ?? "Media";
@@ -569,7 +677,11 @@ public sealed class AppSettings
         nameof(SportsFilter), nameof(SportsPinnedGame), nameof(NewsFilter), nameof(RssFilter),
         nameof(MirrorCamera), nameof(VoiceNoteInput), nameof(SocialFilter), nameof(CodeFilter),
         // Ids only this computer's contacts know.
-        nameof(ContactFavourites)
+        nameof(ContactFavourites),
+        // Places on this computer's displays.
+        nameof(WidgetPositions),
+        // Phones paired with this computer; and scripts, which a backup must never turn on elsewhere.
+        nameof(DeckDevices), nameof(DeckScriptsEnabled)
     ];
 
     /// <summary>What a key is stored as, learnt as each setting is read (see <see cref="StoredKinds"/>).</summary>

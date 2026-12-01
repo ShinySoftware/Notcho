@@ -4,6 +4,7 @@ using Shiny.Maui.Controls.Desktop.FileDrop;
 using Shiny.Maui.Controls.Desktop.Notch;
 using Notcho.Platform;
 using Notcho.Services;
+using Notcho.Services.Deck;
 using Notcho.Views;
 
 namespace Notcho;
@@ -83,6 +84,16 @@ public sealed class NotchController : IDisposable
     readonly bool hasMirror;
     readonly ICameraControls? cameraControls;
     readonly ICaptureTab? capture;
+    readonly TabFactory tabs;
+    readonly DeckService deck;
+    readonly DeckRemote remote;
+    readonly IBatteryReader? battery;
+    /// <summary>The battery as last read, and when: read at most every <see cref="BatteryReadEvery"/>.</summary>
+    (BatteryReading? Reading, DateTimeOffset At) lastBattery = (null, DateTimeOffset.MinValue);
+    static readonly TimeSpan BatteryReadEvery = TimeSpan.FromSeconds(30);
+    /// <summary>How often the capture tool is asked whether it's recording, while the closed notch shows that.</summary>
+    static readonly TimeSpan ScreenRecordingPollEvery = TimeSpan.FromSeconds(3);
+    bool screenRecordingPolling;
     readonly IPlatformShell shell;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
@@ -153,6 +164,10 @@ public sealed class NotchController : IDisposable
         IEnumerable<MirrorSupport> mirror,
         IEnumerable<ICameraControls> cameraControls,
         IEnumerable<ICaptureTab> captures,
+        IEnumerable<IBatteryReader> batteries,
+        TabFactory tabs,
+        DeckService deck,
+        DeckRemote remote,
         IPlatformShell shell,
         IDispatcher dispatcher,
         TimeProvider time)
@@ -190,6 +205,10 @@ public sealed class NotchController : IDisposable
         this.hasMirror = mirror.Any();
         this.cameraControls = cameraControls.FirstOrDefault();
         this.capture = captures.FirstOrDefault();
+        this.battery = batteries.FirstOrDefault();
+        this.tabs = tabs;
+        this.deck = deck;
+        this.remote = remote;
         this.shell = shell;
         this.dispatcher = dispatcher;
         this.time = time;
@@ -230,7 +249,7 @@ public sealed class NotchController : IDisposable
     }
 
     /// <summary>The notch should stay open even when the pointer leaves.</summary>
-    bool IsPinned => this.pinnedByUser || this.dragging || this.prompter.IsRunning || this.prompter.IsListening || this.notes.IsRecording || this.taskEntry.IsOpen || this.eventEntry.IsOpen;
+    bool IsPinned => this.pinnedByUser || this.dragging || this.prompter.IsRunning || this.prompter.IsListening || this.notes.IsRecording || this.taskEntry.IsOpen || this.eventEntry.IsOpen || this.deck.NotchEditing || this.remote.PendingPairing != null;
 
     public async Task StartAsync()
     {
@@ -308,6 +327,22 @@ public sealed class NotchController : IDisposable
             // The cup comes and goes in the neck too, which a rebuild of the tab it's on leaves alone.
             this.RefreshNeck();
             this.ScheduleTick();
+        });
+        this.On<EventHandler>(h => this.deck.LayoutChanged += h, h => this.deck.LayoutChanged -= h, (_, _) =>
+        {
+            this.Rebuild(NotchTab.Deck);
+            if (!this.deck.NotchEditing)
+                this.ScheduleClose();
+        });
+        this.On<EventHandler>(h => this.remote.Changed += h, h => this.remote.Changed -= h, (_, _) =>
+        {
+            // A phone wanting to pair opens the deck, so the Allow / Deny can be answered.
+            if (this.remote.PendingPairing != null && !(this.mode == Mode.Panel && this.tab == NotchTab.Deck))
+                this.Open(NotchTab.Deck);
+            else
+                this.Rebuild(NotchTab.Deck);
+            // The antenna in the closed notch.
+            this.RefreshNeck();
         });
         this.On<EventHandler>(h => this.calendar.Changed += h, h => this.calendar.Changed -= h, (_, _) => this.Rebuild(NotchTab.Calendar));
         this.On<EventHandler>(h => this.tray.Changed += h, h => this.tray.Changed -= h, (_, _) => this.Rebuild(NotchTab.Tray));
@@ -392,11 +427,20 @@ public sealed class NotchController : IDisposable
             else if (key is nameof(AppSettings.NotchLeftWidth) or nameof(AppSettings.NotchRightWidth) or nameof(AppSettings.NotchWidthsLocked) or nameof(AppSettings.NotchExtraHeight) or nameof(AppSettings.StandInCameraHeight) or nameof(AppSettings.StandInMinWidth))
                 this.PreviewSize();
             // The panel picks the change up on closing.
-            else if (key is nameof(AppSettings.PeekItems) or nameof(AppSettings.PeekMusicButtons) or nameof(AppSettings.ClickToOpen) or nameof(AppSettings.AwakeShowInPeek) && this.mode == Mode.Peek)
-                _ = this.RenderAsync();
+            else if (key is nameof(AppSettings.PeekItems) or nameof(AppSettings.PeekMusicButtons) or nameof(AppSettings.ClickToOpen) or nameof(AppSettings.AwakeShowInPeek))
+            {
+                if (key is nameof(AppSettings.PeekItems))
+                {
+                    this.PollScreenRecording();
+                    this.RefreshPeekSources();
+                }
+                if (this.mode == Mode.Peek)
+                    _ = this.RenderAsync();
+            }
         });
 
         this.ScheduleTick();
+        this.PollScreenRecording();
 
         this.notch.HorizontalPosition = this.settings.NotchPosition(this.DisplayId);
         this.UpdateDraggable();
@@ -763,7 +807,7 @@ public sealed class NotchController : IDisposable
     };
 
     /// <summary>Everything the closed notch is built from.</summary>
-    string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{String.Join(',', this.PeekButtons.Order())}|{this.PeekAwake}|{this.media.Current?.TrackKey}|{this.media.Current?.IsPlaying}|{this.media.Artwork?.Length}|{this.countdown.IsActive}|{this.countdown.IsPaused}|{this.calendar.StartingWithin(TimeSpan.FromMinutes(15))?.Title}|{this.weather.Selected?.Temperature:0}|{this.weather.Selected?.Code}|{this.sports.PeekKey}";
+    string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{String.Join(',', this.PeekButtons.Order())}|{this.PeekAwake}|{this.media.Current?.TrackKey}|{this.media.Current?.IsPlaying}|{this.media.Artwork?.Length}|{this.countdown.IsActive}|{this.countdown.IsPaused}|{this.calendar.StartingWithin(TimeSpan.FromMinutes(15))?.Title}|{this.weather.Selected?.Temperature:0}|{this.weather.Selected?.Code}|{this.sports.PeekKey}|{this.PeekStatus(PeekItemInfo.Shown(this.settings.PeekItems)).Key}";
 
     /// <summary>
     /// Renders the current state. One render at a time: asking during one queues another, which renders
@@ -857,7 +901,64 @@ public sealed class NotchController : IDisposable
         // An empty peek vanishes into a real camera notch; the stand-in has to stay drawn.
         var keepEmpty = this.previewingSize || !this.HasHardwareCutout;
         var items = PeekItemInfo.Shown(this.settings.PeekItems);
-        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, items, this.PeekButtons, this.OnMusicButtonPressed, this.PeekAwake, this.media, this.countdown, this.calendar, this.weather, this.sports, this.stats, this.time);
+        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, items, this.PeekButtons, this.OnMusicButtonPressed, this.PeekAwake, this.PeekStatus(items), this.media, this.countdown, this.calendar, this.weather, this.sports, this.stats, this.time);
+    }
+
+    /// <summary>The rest of what the closed notch shows, read from the services for the items turned on.</summary>
+    PeekStatus PeekStatus(IReadOnlySet<PeekItem> items)
+    {
+        int? deckRemote = this.remote.IsOn ? this.remote.ConnectedCount : null;
+        if (items.Count == 0)
+            return deckRemote == null ? Views.PeekStatus.None : new PeekStatus(DeckRemote: deckRemote);
+
+        var (build, going) = items.Contains(PeekItem.Builds) ? this.code.BuildSummary : (null, 0);
+        var symbol = this.stocks.Symbols.FirstOrDefault();
+        return new PeekStatus(
+            Recording: items.Contains(PeekItem.VoiceRecording) && this.notes.IsRecording ? () => this.notes.Elapsed : null,
+            ScreenRecording: items.Contains(PeekItem.ScreenRecording) && this.capture?.IsRecording == true,
+            Prompting: items.Contains(PeekItem.Teleprompter) && (this.prompter.IsRunning || this.prompter.IsListening),
+            Build: build,
+            BuildsGoing: going,
+            Unread: items.Contains(PeekItem.Inbox) ? this.code.UnreadCount : 0,
+            Tasks: items.Contains(PeekItem.Tasks) ? this.tasks.Remaining : 0,
+            TrayFiles: items.Contains(PeekItem.Tray) ? this.tray.Files.Count : 0,
+            Stock: items.Contains(PeekItem.Stock) && symbol != null ? this.stocks.Get(symbol) : null,
+            Muted: items.Contains(PeekItem.Mute) && this.controls.IsMuted,
+            Battery: items.Contains(PeekItem.Battery) ? this.ReadBattery() : null,
+            DeckRemote: deckRemote
+        );
+    }
+
+    BatteryReading? ReadBattery()
+    {
+        if (this.battery == null)
+            return null;
+        var now = this.time.GetUtcNow();
+        if (now - this.lastBattery.At >= BatteryReadEvery)
+            this.lastBattery = (this.battery.Read(), now);
+        return this.lastBattery.Reading;
+    }
+
+    /// <summary>
+    /// Every few seconds while the closed notch shows the screen recording, asks the capture tool whether
+    /// it's recording; its Changed event then rebuilds the notch. Ends itself once the item is turned off.
+    /// </summary>
+    void PollScreenRecording()
+    {
+        if (this.screenRecordingPolling || this.capture == null || this.disposed || !this.settings.PeekItems.Contains(nameof(PeekItem.ScreenRecording)))
+            return;
+
+        this.screenRecordingPolling = true;
+        this.dispatcher.DispatchDelayed(ScreenRecordingPollEvery, () =>
+        {
+            this.screenRecordingPolling = false;
+            if (this.disposed)
+                return;
+            // The Capture tab ticks it itself while it shows.
+            if (!(this.mode == Mode.Panel && this.tab == NotchTab.Capture))
+                this.capture.Tick();
+            this.PollScreenRecording();
+        });
     }
 
     /// <summary>
@@ -899,34 +1000,7 @@ public sealed class NotchController : IDisposable
         view.Loaded += OnLoaded;
     }
 
-    View BuildBody()
-    {
-        return this.tab switch
-        {
-            NotchTab.Media => new MediaTab(this.media),
-            NotchTab.Weather => new WeatherTab(this.weather, () => this.OpenSettings?.Invoke()),
-            NotchTab.Sports => new SportsTab(this.sports, () => this.OpenSettings?.Invoke()),
-            NotchTab.News => new FeedTab(this.news, "News", "newspaper.fill", Ui.Red, "Pick your news networks and the categories you want, like World, Politics or Sports.", () => this.OpenSettings?.Invoke(), this.time),
-            NotchTab.Rss => new FeedTab(this.rss, "RSS", "dot.radiowaves.up.forward", Ui.Orange, "Add the feeds you follow: a blog, a podcast, a site's news. Paste a feed's address or just the site's.", () => this.OpenSettings?.Invoke(), this.time),
-            NotchTab.Social => new SocialTab(this.social, this.images, () => this.OpenSettings?.Invoke(), this.time),
-            NotchTab.Code => new CodeTab(this.code, this.images, () => this.OpenSettings?.Invoke(), this.time),
-            NotchTab.Stocks => new StocksTab(this.stocks, () => this.OpenSettings?.Invoke()),
-            NotchTab.Contacts => new ContactsTab(this.contacts, this.contactSearch.Show),
-            NotchTab.Tray => this.BuildTray(),
-            NotchTab.Stats => new StatsTab(this.stats),
-            NotchTab.Processes => new ProcessesTab(this.processes),
-            NotchTab.Calendar => new CalendarTab(this.calendar, this.time, this.shell, () => _ = this.RenderAsync(), this.eventEntry.Show),
-            NotchTab.Timer => new TimerTab(this.countdown),
-            NotchTab.Awake => new KeepAwakeTab(this.awake, this.settings),
-            NotchTab.Capture when this.capture != null => this.capture.Build(this.FoldAway),
-            NotchTab.Mirror => new MirrorTab(this.settings, this.tray, this.cameraControls),
-            NotchTab.Notes => new NotesTab(this.notes, this.tray),
-            NotchTab.Tasks => new TasksTab(this.tasks, this.taskEntry.Show),
-            NotchTab.Clipboard => new ClipboardTab(this.clipboard, this.time),
-            NotchTab.Calculator => new CalculatorTab(this.calculator, this.settings),
-            _ => new PrompterTab(this.prompter, () => this.OpenSettings?.Invoke())
-        };
-    }
+    View BuildBody() => this.tabs.Build(this.tab, new TabHost(() => this.OpenSettings?.Invoke(), () => _ = this.RenderAsync(), this.FoldAway, this.draggingApp));
 
     /// <summary>
     /// What the open panel hangs from: the closed notch as it is, so opening never widens what's in the
@@ -944,12 +1018,6 @@ public sealed class NotchController : IDisposable
         var camera = new Border { StrokeThickness = 0, WidthRequest = Math.Max(this.Cutout.Width, 8), HeightRequest = this.PeekHeight };
         Ui.Paint(camera, Ui.OpenFill.TopOnly());
         return camera;
-    }
-
-    TrayTab BuildTray()
-    {
-        this.tray.Prune();
-        return new TrayTab(this.tray, this.draggingApp);
     }
 
     TrayTab? LiveTray => (this.live as PanelView)?.Body as TrayTab;
@@ -1000,8 +1068,8 @@ public sealed class NotchController : IDisposable
     /// </summary>
     bool NeedsSeconds =>
         this.countdown.IsRunning ||
-        (this.mode == Mode.Peek && this.live is PeekView { ShowsReadings: true }) ||
-        (this.mode == Mode.Panel && this.live is PanelView { Neck: PeekView { ShowsReadings: true } }) ||
+        (this.mode == Mode.Peek && this.live is PeekView { TicksEverySecond: true }) ||
+        (this.mode == Mode.Panel && this.live is PanelView { Neck: PeekView { TicksEverySecond: true } }) ||
         (this.mode == Mode.Panel && this.tab switch
         {
             NotchTab.Media => this.media.Current?.IsPlaying == true,
@@ -1011,6 +1079,8 @@ public sealed class NotchController : IDisposable
             NotchTab.Capture => true,
             NotchTab.Notes => this.notes.IsRecording,
             NotchTab.Awake => this.awake.IsActive && !this.awake.IsIndefinite,
+            // Keys show a timer's countdown and a track's position; the pairing code counts down.
+            NotchTab.Deck => true,
             _ => false
         });
 
@@ -1046,12 +1116,10 @@ public sealed class NotchController : IDisposable
         if (this.mode == Mode.Panel && this.tab == NotchTab.Rss)
             _ = this.rss.RefreshAsync();
         // Posts, issues, builds and prices the same way, each service deciding what's stale.
-        if (this.mode == Mode.Panel && this.tab == NotchTab.Social)
-            _ = this.social.RefreshAsync();
-        if (this.mode == Mode.Panel && this.tab == NotchTab.Code)
-            _ = this.code.RefreshAsync();
-        if (this.mode == Mode.Panel && this.tab == NotchTab.Stocks)
-            _ = this.stocks.RefreshAsync();
+        if (this.mode == Mode.Panel && this.tab is NotchTab.Social or NotchTab.Code or NotchTab.Stocks)
+            this.tabs.Refresh(this.tab);
+
+        this.RefreshPeekSources();
 
         // Scores refresh themselves when stale; only asked while they show, or a game is picked for the
         // closed notch. Every 20 seconds while one is on (see PollSports); the minute is plenty otherwise.
@@ -1070,6 +1138,19 @@ public sealed class NotchController : IDisposable
     }
 
     bool SportsShowing => this.mode == Mode.Panel && this.tab == NotchTab.Sports;
+
+    /// <summary>
+    /// Notifications, CI runs and the first stock for the closed notch, whatever tab is open, while their
+    /// items are on. The services decide what's stale, so asking every minute fetches no more than they allow.
+    /// </summary>
+    void RefreshPeekSources()
+    {
+        var items = PeekItemInfo.Shown(this.settings.PeekItems);
+        if (items.Contains(PeekItem.Inbox) || items.Contains(PeekItem.Builds))
+            _ = this.code.RefreshForPeekAsync(items.Contains(PeekItem.Inbox), items.Contains(PeekItem.Builds));
+        if (items.Contains(PeekItem.Stock) && !(this.mode == Mode.Panel && this.tab == NotchTab.Stocks))
+            _ = this.stocks.RefreshAsync();
+    }
 
     /// <summary>
     /// Every 20 seconds while a game is on - the one picked for the closed notch, or one on the Sports tab

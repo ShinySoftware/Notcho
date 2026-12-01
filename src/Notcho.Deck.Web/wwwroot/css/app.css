@@ -1,0 +1,328 @@
+/* The deck on a phone: the same black bezel, square keys and dial tiles as the notch (see DeckStyle). */
+
+:root {
+    color-scheme: dark;
+    --bezel: #000000;
+    --key: #1C1C1E;
+    --empty: #0D0D0E;
+    --text: #FFFFFF;
+    --secondary: rgba(235, 235, 245, 0.6);
+    --success: #30D158;
+    --failure: #FF453A;
+    --gap: 10px;
+    --pad: 14px;
+    --bar: 44px;
+}
+
+html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bezel);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    overscroll-behavior: none;
+}
+
+#app {
+    min-height: 100%;
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* Pairing and waiting                                                                          */
+/* ------------------------------------------------------------------------------------------- */
+
+.pair, .waiting {
+    min-height: 100dvh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px 16px;
+    text-align: center;
+}
+
+.pair-icon {
+    width: 88px;
+    height: 88px;
+}
+
+.pair h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.pair-help, .waiting p {
+    margin: 0 0 8px;
+    max-width: 340px;
+    color: var(--secondary);
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.pair-status {
+    color: var(--secondary);
+}
+
+.pair-error {
+    color: var(--failure);
+    max-width: 340px;
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* The deck                                                                                     */
+/* ------------------------------------------------------------------------------------------- */
+
+.deck {
+    --rows-total: calc(var(--rows) + var(--dial-rows));
+    /* Square keys as big as fit: limited by the width, or by the height left under the bar. */
+    --size: min(
+        calc((100vw - 2 * var(--pad) - env(safe-area-inset-left) - env(safe-area-inset-right) - (var(--cols) - 1) * var(--gap)) / var(--cols)),
+        calc((100dvh - var(--bar) - 2 * var(--pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - (var(--rows-total) - 1) * var(--gap)) / var(--rows-total)),
+        140px);
+    min-height: 100dvh;
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    display: flex;
+    flex-direction: column;
+}
+
+.bar {
+    height: var(--bar);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 var(--pad);
+    font-size: 15px;
+}
+
+.bar-back {
+    border: 0;
+    background: #2C2C2E;
+    color: var(--text);
+    font-size: 22px;
+    line-height: 1;
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+}
+
+.bar-title {
+    flex: 1;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bar-status {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 12px;
+}
+
+.bar-status.on {
+    background: rgba(48, 209, 88, 0.18);
+    color: var(--success);
+}
+
+.bar-status.off {
+    background: rgba(255, 159, 10, 0.18);
+    color: #FF9F0A;
+}
+
+.bezel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--gap);
+    padding: var(--pad);
+}
+
+.keys {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), var(--size));
+    grid-auto-rows: var(--size);
+    gap: var(--gap);
+}
+
+.key {
+    position: relative;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    width: var(--size);
+    height: var(--size);
+    border-radius: calc(var(--size) * 0.14);
+    background: var(--key);
+    color: var(--text);
+    /* A physical key: a faint highlight along the top edge, shading at the bottom. */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -2px 6px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.6);
+    transition: transform 90ms ease-out, background-color 150ms ease, box-shadow 150ms ease;
+    touch-action: manipulation;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.key.empty {
+    background: var(--empty);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+    cursor: default;
+}
+
+.key.pressed {
+    transform: scale(0.94);
+}
+
+.key.ran {
+    box-shadow: inset 0 0 0 2px var(--success);
+}
+
+.key.failed {
+    box-shadow: inset 0 0 0 2px var(--failure);
+    animation: shake 280ms;
+}
+
+.key.disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.key-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--size) * 0.05);
+    padding: calc(var(--size) * 0.08);
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.key-icon, .key-icon svg {
+    width: calc(var(--size) * 0.42);
+    height: calc(var(--size) * 0.42);
+    display: block;
+}
+
+.key-face.no-label .key-icon, .key-face.no-label .key-icon svg {
+    width: calc(var(--size) * 0.5);
+    height: calc(var(--size) * 0.5);
+}
+
+.key-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.key-label {
+    position: relative;
+    max-width: 100%;
+    font-size: clamp(9px, calc(var(--size) * 0.15), 14px);
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.key-lock {
+    position: absolute;
+    right: 6px;
+    top: 4px;
+    font-size: 10px;
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* Dials                                                                                        */
+/* ------------------------------------------------------------------------------------------- */
+
+.dials {
+    display: grid;
+    grid-template-columns: repeat(var(--dial-count), 1fr);
+    gap: var(--gap);
+    width: calc(var(--cols) * var(--size) + (var(--cols) - 1) * var(--gap));
+}
+
+.dial {
+    height: var(--size);
+    min-height: 64px;
+    box-sizing: border-box;
+    border-radius: calc(var(--size) * 0.14);
+    background: var(--key);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -2px 6px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 10px 6px;
+    transition: transform 90ms ease-out, background-color 150ms ease;
+    overflow: hidden;
+}
+
+.dial.empty {
+    background: var(--empty);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.dial.pressed {
+    transform: scale(0.97);
+}
+
+.dial.disabled {
+    opacity: 0.45;
+}
+
+.dial-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    touch-action: none;
+    cursor: ew-resize;
+}
+
+.dial-icon .key-icon, .dial-icon .key-icon svg, .dial-icon .key-image {
+    position: static;
+    width: 22px;
+    height: 22px;
+}
+
+.dial-label {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dial-value {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--secondary);
+}
+
+.dial-track {
+    padding: 0 2px;
+}
+
+@keyframes shake {
+    0%, 100% { translate: 0; }
+    25% { translate: -4px; }
+    75% { translate: 4px; }
+}

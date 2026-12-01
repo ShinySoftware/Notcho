@@ -1,0 +1,101 @@
+@inject DeckClient Client
+
+<button class="key @(this.pressing ? "pressed" : "") @(this.flash) @(this.Enabled ? "" : "disabled")"
+        style="background-color:@this.Face.BackgroundColor"
+        aria-label="@this.Key.Name"
+        @onpointerdown="this.OnDown" @onpointerup="this.OnUp" @onpointercancel="this.OnCancel" @onpointerleave="this.OnCancel"
+        @oncontextmenu:preventDefault="true">
+    <span class="key-face @(this.Label == null ? "no-label" : "")">
+        @if (this.imageUrl != null)
+        {
+            <img class="key-image" src="@this.imageUrl" alt="" draggable="false" />
+        }
+        else if (this.Face.Icon != null)
+        {
+            <MotionIcon @ref="this.icon" Icon="@this.Face.Icon" Color="@this.Face.IconColor" Size="24" Trigger="MotionTrigger.Manual" CssClass="key-icon" />
+        }
+        @if (this.Label != null)
+        {
+            <span class="key-label">@this.Label</span>
+        }
+    </span>
+    @if (!this.Enabled)
+    {
+        <span class="key-lock">🔒</span>
+    }
+</button>
+
+@code {
+    [Parameter, EditorRequired] public KeyView Key { get; set; } = null!;
+
+    [Parameter] public bool IsActive { get; set; }
+
+    [Parameter] public bool Enabled { get; set; } = true;
+
+    [Parameter] public string? LabelOverride { get; set; }
+
+    /// <summary>Runs the key: true when it ran, false when it failed, null when nothing ran (cancelled, a folder opened).</summary>
+    [Parameter, EditorRequired] public Func<KeyView, Task<bool?>> Press { get; set; } = null!;
+
+    MotionIcon? icon;
+    bool pressing;
+    bool down;
+    string flash = "";
+    string? imageUrl;
+    string? loadedImage;
+
+    ResolvedFace Face => this.pressing
+        ? (this.IsActive ? this.Key.ActivePressed ?? this.Key.Pressed : this.Key.Pressed)
+        : (this.IsActive ? this.Key.Active ?? this.Key.Inactive : this.Key.Inactive);
+
+    string? Label => this.LabelOverride ?? this.Face.Label;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var image = this.Face.Image;
+        if (image == this.loadedImage)
+            return;
+        this.loadedImage = image;
+        this.imageUrl = image == null ? null : await Client.ImageAsync(image);
+    }
+
+    void OnDown(PointerEventArgs e)
+    {
+        if (!this.Enabled || this.pressing)
+            return;
+        this.down = true;
+        this.pressing = true;
+        _ = this.OnParametersSetAsync();
+    }
+
+    void OnCancel(PointerEventArgs e)
+    {
+        if (!this.down)
+            return;
+        this.down = false;
+        this.pressing = false;
+    }
+
+    async Task OnUp(PointerEventArgs e)
+    {
+        if (!this.down)
+            return;
+        this.down = false;
+        this.icon?.Play();
+
+        var shownSince = DateTime.UtcNow;
+        var ran = await this.Press(this.Key);
+        // Long enough to see, however quick the computer was.
+        var left = TimeSpan.FromMilliseconds(DeckStyle.MinPressedMs) - (DateTime.UtcNow - shownSince);
+        if (left > TimeSpan.Zero)
+            await Task.Delay(left);
+        this.pressing = false;
+        this.flash = ran switch { true => "ran", false => "failed", null => "" };
+        StateHasChanged();
+        if (ran == null)
+            return;
+        await Task.Delay(450);
+        this.flash = "";
+        StateHasChanged();
+    }
+}

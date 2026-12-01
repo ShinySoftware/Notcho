@@ -13,12 +13,14 @@ public sealed class App : Application
     readonly Notches notch;
     readonly IPlatformShell shell;
     readonly Services.UpdateService updates;
+    readonly Services.DesktopWidgets widgets;
     Window? settingsWindow;
     Window? updateWindow;
     bool started;
 
-    public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates)
+    public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates, Services.DesktopWidgets widgets)
     {
+        this.widgets = widgets;
         this.services = services;
         this.notch = notch;
         this.shell = shell;
@@ -28,6 +30,7 @@ public sealed class App : Application
         Views.Ui.Platform = ui;
         Services.NotchFill.GlassOpacity = ui.CanFrost ? 0.3f : 0.8f;
         this.notch.OpenSettings = this.ShowSettings;
+        this.widgets.OpenSettings = this.ShowSettings;
         this.UserAppTheme = AppTheme.Dark;
     }
 
@@ -47,17 +50,16 @@ public sealed class App : Application
                 return;
             this.started = true;
             await this.notch.StartAsync();
+            this.widgets.Start(this.notch.AvailableTabs);
             _ = this.SetUpLoginItemOnceAsync();
 #if DEBUG
+            // No update check on startup: a debug build is always out of date, so it would offer to replace
+            // itself with the latest release every launch. Settings can still check by hand.
             // --open <Tab>: start with the panel pinned open on a tab, for driving the UI without a mouse.
-            // No update check then: a debug build is always out of date, and the update window opening
-            // folds the panel away (see NotchController.FoldAway).
             var args = Environment.GetCommandLineArgs();
             var i = Array.IndexOf(args, "--open");
             if (i >= 0 && i + 1 < args.Length && Enum.TryParse<Views.NotchTab>(args[i + 1], true, out var tab))
                 this.notch.OpenPinned(tab);
-            else
-                this.updates.Start();
 #else
             this.updates.Start();
 #endif

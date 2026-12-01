@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Serves the deck to phones on the local network: the HTTP API, pairing and device tokens, the live
+         event stream, and the phone app itself (Notcho.Deck.Web, published and embedded below). No MAUI:
+         it talks to whatever owns the deck through IDeckHost, so it can be tested on its own. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho.Deck.Server</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Shiny.Net.HttpServer" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Notcho.Deck.Tests" />
+    </ItemGroup>
+
+    <!-- The phone app: Notcho.Deck.Web published and zipped (with its .gz copies), then embedded as
+         Notcho.Deck.zip. Only when the web project's sources changed, so ordinary builds stay quick. Built
+         through the MSBuild task rather than a nested `dotnet publish`, with the calling head's TFM and RID
+         taken off: a Blazor WebAssembly app publishes for the browser whatever builds it. -->
+    <PropertyGroup>
+        <DeckWebProject>$(MSBuildThisFileDirectory)../Notcho.Deck.Web/Notcho.Deck.Web.csproj</DeckWebProject>
+        <DeckWebPublishDir>$(MSBuildThisFileDirectory)obj/deckweb/publish/</DeckWebPublishDir>
+        <DeckWebZip>$(MSBuildThisFileDirectory)obj/deckweb/Notcho.Deck.zip</DeckWebZip>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <DeckWebInputs Include="$(MSBuildThisFileDirectory)../Notcho.Deck.Web/**/*" Exclude="$(MSBuildThisFileDirectory)../Notcho.Deck.Web/bin/**;$(MSBuildThisFileDirectory)../Notcho.Deck.Web/obj/**" />
+        <DeckWebInputs Include="$(MSBuildThisFileDirectory)../Notcho.Deck.Contracts/**/*.cs" Exclude="$(MSBuildThisFileDirectory)../Notcho.Deck.Contracts/obj/**;$(MSBuildThisFileDirectory)../Notcho.Deck.Contracts/bin/**" />
+    </ItemGroup>
+
+    <Target Name="PublishDeckWeb" BeforeTargets="BeforeBuild" Inputs="@(DeckWebInputs)" Outputs="$(DeckWebZip)" Condition="'$(SkipDeckWeb)' != 'true'">
+        <RemoveDir Directories="$(DeckWebPublishDir)" />
+        <MSBuild Projects="$(DeckWebProject)"
+                 Targets="Restore"
+                 Properties="Configuration=Release;MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+                 RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;Platform;PublishDir;OutputPath" />
+        <MSBuild Projects="$(DeckWebProject)"
+                 Targets="Publish"
+                 Properties="Configuration=Release;PublishDir=$(DeckWebPublishDir)"
+                 RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;Platform;OutputPath" />
+        <!-- Browsers only accept Brotli over HTTPS, and the deck is plain HTTP on the local network: the .br
+             copies would never be served. Source maps aren't needed on a phone. -->
+        <ItemGroup>
+            <DeckWebFiles Include="$(DeckWebPublishDir)wwwroot/**/*" Exclude="$(DeckWebPublishDir)wwwroot/**/*.br;$(DeckWebPublishDir)wwwroot/**/*.map;$(DeckWebPublishDir)wwwroot/**/*.map.gz" />
+        </ItemGroup>
+        <RemoveDir Directories="$(DeckWebPublishDir)zip" />
+        <Copy SourceFiles="@(DeckWebFiles)" DestinationFiles="@(DeckWebFiles->'$(DeckWebPublishDir)zip/%(RecursiveDir)%(Filename)%(Extension)')" />
+        <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(DeckWebZip)'))" />
+        <ZipDirectory SourceDirectory="$(DeckWebPublishDir)zip" DestinationFile="$(DeckWebZip)" Overwrite="true" />
+    </Target>
+
+    <ItemGroup>
+        <EmbeddedResource Include="$(DeckWebZip)" LogicalName="Notcho.Deck.zip" Condition="Exists('$(DeckWebZip)') Or '$(SkipDeckWeb)' != 'true'" />
+    </ItemGroup>
+</Project>

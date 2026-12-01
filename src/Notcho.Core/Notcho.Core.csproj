@@ -27,9 +27,15 @@
         <PackageReference Include="Shiny.Maui.Controls" />
         <PackageReference Include="Shiny.Maui.Controls.Camera" />
         <PackageReference Include="Shiny.Maui.Controls.Analysis.Barcode" />
+        <PackageReference Include="Shiny.Maui.Controls.Barcodes" />
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
         <PackageReference Include="Shiny.Maui.Controls.Markdown" />
         <PackageReference Include="Shiny.Speech" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The deck: its model (Contracts) and the server that takes it to phones on the local network. -->
+        <ProjectReference Include="../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
     </ItemGroup>
 
     <ItemGroup>

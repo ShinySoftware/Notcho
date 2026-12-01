@@ -1,0 +1,319 @@
+using Shiny;
+using Microsoft.Maui.Controls.Shapes;
+using Notcho.Platform;
+using Notcho.Views;
+
+namespace Notcho.Services;
+
+/// <summary>
+/// The tabs shown on the desktop: a window each, turned on in Settings independently of the notch, so a
+/// tab can be in the notch, on the desktop, both or neither. Each is the tab's own body on a card of the
+/// open notch's colour, with a header to drag it by, built again whenever what it shows changes, and left
+/// where it was put.
+/// </summary>
+/// <remarks>
+/// Without an <see cref="IDesktopWidgetWindows"/> for the platform there are no widgets, and Settings
+/// doesn't offer them.
+/// </remarks>
+[Singleton]
+public sealed class DesktopWidgets
+{
+    /// <summary>The widgets sample by the second (a clock, the System tab) and refresh feeds by the minute.</summary>
+    static readonly TimeSpan TickEvery = TimeSpan.FromSeconds(1);
+    const int RefreshEveryTicks = 60;
+    /// <summary>Where the first widget goes with no place saved, in from the work area's top left, and how far each next one steps.</summary>
+    const double Inset = 40;
+    const double Cascade = 32;
+
+    readonly AppSettings settings;
+    readonly TabFactory tabs;
+    readonly IDesktopWidgetWindows? windows;
+    readonly IDispatcher dispatcher;
+    readonly Dictionary<NotchTab, Widget> open = new();
+    IDispatcherTimer? timer;
+    int ticks;
+    bool started;
+
+    public DesktopWidgets(AppSettings settings, TabFactory tabs, IEnumerable<IDesktopWidgetWindows> windows, IDispatcher dispatcher)
+    {
+        this.settings = settings;
+        this.tabs = tabs;
+        this.windows = windows.FirstOrDefault();
+        this.dispatcher = dispatcher;
+    }
+
+    /// <summary>The platform can put widgets on the desktop.</summary>
+    public bool IsSupported => this.windows != null;
+
+    /// <summary>Opens Settings, from a widget's gear or a tab's "Add ... in Settings". Set by the app.</summary>
+    public Action? OpenSettings { get; set; }
+
+    /// <summary>Opens the widgets turned on in Settings, and follows Settings from then on.</summary>
+    public void Start(IReadOnlyList<NotchTabInfo> available)
+    {
+        if (this.started || this.windows == null)
+            return;
+        this.started = true;
+        this.Available = available;
+
+        this.settings.Changed += (_, key) =>
+        {
+            if (key == nameof(AppSettings.DesktopWidgets))
+                this.Reconcile();
+        };
+        this.Reconcile();
+    }
+
+    /// <summary>The tabs this platform has; only those that can be widgets are opened.</summary>
+    IReadOnlyList<NotchTabInfo> Available { get; set; } = [];
+
+    /// <summary>Opens the widgets turned on and closes the ones turned off.</summary>
+    void Reconcile()
+    {
+        var wanted = this.Available
+            .Where(t => TabFactory.CanBeWidget(t.Tab) && this.settings.DesktopWidgets.Contains(t.Tab.ToString()))
+            .ToList();
+
+        foreach (var gone in this.open.Keys.Where(t => wanted.All(w => w.Tab != t)).ToList())
+            this.Close(gone);
+        foreach (var info in wanted.Where(w => !this.open.ContainsKey(w.Tab)))
+            this.Open(info);
+
+        this.UpdateTimer();
+    }
+
+    void Open(NotchTabInfo info)
+    {
+        var widget = new Widget(info, this);
+        this.open[info.Tab] = widget;
+        widget.Show();
+    }
+
+    void Close(NotchTab tab)
+    {
+        if (!this.open.Remove(tab, out var widget))
+            return;
+        this.SavePosition(widget);
+        widget.Dispose();
+    }
+
+    /// <summary>Takes a widget off the desktop from its own close button: the same as turning it off in Settings.</summary>
+    void TurnOff(NotchTab tab) => this.settings.DesktopWidgets = this.settings.DesktopWidgets.Where(t => t != tab.ToString()).ToList();
+
+    void UpdateTimer()
+    {
+        if (this.open.Count == 0)
+        {
+            this.timer?.Stop();
+            return;
+        }
+        if (this.timer == null)
+        {
+            this.timer = this.dispatcher.CreateTimer();
+            this.timer.Interval = TickEvery;
+            this.timer.Tick += (_, _) => this.Tick();
+        }
+        if (!this.timer.IsRunning)
+            this.timer.Start();
+    }
+
+    void Tick()
+    {
+        var refresh = this.ticks++ % RefreshEveryTicks == 0;
+        foreach (var widget in this.open.Values)
+        {
+            widget.Tick();
+            if (refresh)
+                this.tabs.Refresh(widget.Tab);
+            this.SavePosition(widget);
+        }
+    }
+
+    /// <summary>Remembers where a widget is, when it has moved: dragged there by its header.</summary>
+    void SavePosition(Widget widget)
+    {
+        if (this.windows?.GetPosition(widget.Window) is not { } at)
+            return;
+        var key = widget.Tab.ToString();
+        var saved = this.settings.WidgetPositions;
+        if (saved.TryGetValue(key, out var was) && Math.Abs(was.X - at.X) < 1 && Math.Abs(was.Y - at.Y) < 1)
+            return;
+        var positions = saved.ToDictionary(kv => kv.Key, kv => kv.Value);
+        positions[key] = at;
+        this.settings.WidgetPositions = positions;
+    }
+
+    /// <summary>Where a widget opens: where it was left, or stepped down from the work area's top left.</summary>
+    Point PlaceFor(NotchTab tab)
+    {
+        if (this.settings.WidgetPositions.TryGetValue(tab.ToString(), out var saved))
+            return saved;
+        var area = this.windows!.WorkArea;
+        var step = Cascade * (this.open.Count - 1);
+        return new Point(area.X + Inset + step, area.Y + Inset + step);
+    }
+
+    /// <summary>One widget: its window, the tab's body in it, and what rebuilds it.</summary>
+    sealed class Widget : IDisposable
+    {
+        const double CardRadius = 22;
+        const double HeaderSymbol = 13;
+
+        readonly DesktopWidgets owner;
+        readonly NotchTabInfo info;
+        readonly Border card;
+        readonly Grid layout;
+        readonly IDisposable watch;
+        View body;
+        bool rebuildQueued;
+        bool disposed;
+
+        public Widget(NotchTabInfo info, DesktopWidgets owner)
+        {
+            this.owner = owner;
+            this.info = info;
+
+            var handle = this.Header(out var buttons);
+            var header = new Grid
+            {
+                ColumnSpacing = 6,
+                ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+                Children = { handle.At(column: 0), buttons.At(column: 1) }
+            };
+
+            this.body = this.Build();
+            this.layout = new Grid
+            {
+                RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
+                RowSpacing = 8,
+                Children = { header.At(row: 0), this.body.At(row: 1) }
+            };
+            this.card = new Border
+            {
+                StrokeThickness = 0,
+                StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
+                WidthRequest = Ui.PanelWidth,
+                Padding = new Thickness(Ui.PanelPadding / 2, 10, Ui.PanelPadding / 2, 16),
+                VerticalOptions = LayoutOptions.Start,
+                Content = this.layout
+            };
+            Ui.Paint(this.card, Ui.OpenFill);
+
+            // A stack lays the card out at its own height, whatever the window's, so the window can follow it.
+            // No room kept for a title bar: the window has none to show, though AppKit still reports one.
+            var page = new ContentPage
+            {
+                BackgroundColor = Colors.Transparent,
+                Padding = 0,
+                SafeAreaEdges = SafeAreaEdges.None,
+                Content = new VerticalStackLayout { SafeAreaEdges = SafeAreaEdges.None, Children = { this.card } }
+            };
+            this.Window = new Window(page)
+            {
+                Title = $"Notcho {info.Name}",
+                Width = Ui.PanelWidth,
+                Height = 200
+            };
+            this.card.SizeChanged += (_, _) => this.Fit();
+            this.Window.HandlerChanged += (_, _) =>
+            {
+                if (this.Window.Handler?.PlatformView == null || this.disposed)
+                    return;
+                owner.windows!.Configure(this.Window, handle);
+                owner.windows.SetPosition(this.Window, owner.PlaceFor(info.Tab));
+                this.Fit();
+                // Again once the first layout has happened: before it the card has no height, and nothing
+                // else would size the window if the card's size never changes after that.
+                owner.dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), this.Fit);
+                owner.dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(600), this.Fit);
+            };
+            this.watch = owner.tabs.Watch(info.Tab, this.QueueRebuild);
+        }
+
+        public NotchTab Tab => this.info.Tab;
+
+        public Window Window { get; }
+
+        public void Show() => Application.Current?.OpenWindow(this.Window);
+
+        public void Tick() => (this.body as ILiveView)?.Tick();
+
+        /// <summary>The tab icon and name: what the widget is dragged by.</summary>
+        View Header(out View buttons)
+        {
+            var title = Ui.Label(this.info.Name, 12, bold: true, color: Ui.Secondary);
+            title.VerticalOptions = LayoutOptions.Center;
+            var handle = new HorizontalStackLayout
+            {
+                Spacing = 6,
+                BackgroundColor = Colors.Transparent,
+                VerticalOptions = LayoutOptions.Center,
+                Children = { Ui.Symbol(this.info.Symbol, HeaderSymbol, Ui.Secondary), title }
+            };
+
+            buttons = new HorizontalStackLayout
+            {
+                Spacing = 2,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    Ui.SymbolButton("gearshape.fill", () => this.owner.OpenSettings?.Invoke(), 11, Ui.Tertiary, "Settings", padding: new Thickness(5)),
+                    Ui.SymbolButton("xmark", () => this.owner.TurnOff(this.info.Tab), 10, Ui.Tertiary, "Take off the desktop", padding: new Thickness(5))
+                }
+            };
+            // The whole width of the header is dragged by, not just the words in it.
+            return new Grid { BackgroundColor = Colors.Transparent, Children = { handle } };
+        }
+
+        View Build() => this.owner.tabs.Build(this.info.Tab, new TabHost(() => this.owner.OpenSettings?.Invoke(), this.QueueRebuild, () => { }));
+
+        /// <summary>Builds the body again once the current burst of changes is done.</summary>
+        void QueueRebuild()
+        {
+            if (this.rebuildQueued || this.disposed)
+                return;
+            this.rebuildQueued = true;
+            this.owner.dispatcher.Dispatch(() =>
+            {
+                this.rebuildQueued = false;
+                if (this.disposed)
+                    return;
+                var old = this.body;
+                this.body = this.Build();
+                this.layout.Children.Remove(old);
+                this.layout.Children.Add(this.body.At(row: 1));
+                (old as IDisposable)?.Dispose();
+                // A taller (or shorter) body: the card's laid-out size can't say, as it follows the window.
+                this.owner.dispatcher.Dispatch(this.Fit);
+            });
+        }
+
+        /// <summary>Sizes the window to the card.</summary>
+        void Fit()
+        {
+            if (this.disposed || this.Window.Handler?.PlatformView == null)
+                return;
+            // The card's own height, measured: laid out, it's only ever as tall as the window already is, so
+            // sizing the window to that would never let it grow.
+            var height = this.card.Measure(Ui.PanelWidth, double.PositiveInfinity).Height;
+            if (height <= 0)
+                return;
+            // Down to the card's bottom edge, wherever it starts: AppKit keeps room for the hidden title bar
+            // above the page whatever the page asks (see-through), so the window is that much taller.
+            var top = Math.Max(Math.Max(0, this.card.Y), this.owner.windows!.TopInset(this.Window));
+            var size = new Size(Ui.PanelWidth, Math.Ceiling(top + height));
+            if (Math.Abs(this.Window.Height - size.Height) >= 1)
+                this.owner.windows.SetSize(this.Window, size);
+        }
+
+        public void Dispose()
+        {
+            if (this.disposed)
+                return;
+            this.disposed = true;
+            this.watch.Dispose();
+            (this.body as IDisposable)?.Dispose();
+            Application.Current?.CloseWindow(this.Window);
+        }
+    }
+}

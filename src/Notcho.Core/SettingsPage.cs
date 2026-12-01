@@ -1,6 +1,7 @@
 using Shiny;
 using Notcho.Platform;
 using Notcho.Services;
+using Notcho.Services.Deck;
 using Notcho.Views;
 using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
 using CommandCell = Shiny.Maui.Controls.Cells.CommandCell;
@@ -52,7 +53,7 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, TimeProvider time)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time)
     {
         this.updates = updates;
         this.notches = notch;
@@ -112,10 +113,12 @@ public sealed partial class SettingsPage : ContentPage
                 sections.Add(this.FillSection(settings, closed: true));
                 sections.Add(this.FillSection(settings, closed: false));
                 sections.Add(StandInSection(settings));
-                sections.Add(PeekSection(settings));
+                sections.Add(PeekSection(settings, notch.AvailableTabs.Any(t => t.Tab == NotchTab.Capture)));
                 break;
             case SettingsCategory.Tabs:
                 sections.Add(TabsSection(settings, notch.AvailableTabs));
+                if (widgets.IsSupported)
+                    sections.Add(WidgetsSection(settings, notch.AvailableTabs));
                 sections.Add(this.TeleprompterSection(settings, prompter));
                 sections.Add(CalculatorSection(settings, calculator));
                 sections.Add(KeepAwakeSection(settings));
@@ -147,6 +150,9 @@ public sealed partial class SettingsPage : ContentPage
                 break;
             case SettingsCategory.Stocks:
                 sections.Add(this.StocksSection(stocks));
+                break;
+            case SettingsCategory.Deck:
+                this.AddDeckSections(sections, deck, remote, settings, dialogs, launcher);
                 break;
             default:
                 sections.Add(AboutSection(shell, updates));
@@ -547,10 +553,11 @@ public sealed partial class SettingsPage : ContentPage
     /// A switch for everything the closed notch can show. Nothing needs the page rebuilt: the notch picks
     /// each change up as it's made.
     /// </summary>
-    static TableSection PeekSection(AppSettings settings)
+    /// <param name="hasCapture">There's a capture tool, so a screen recording can be shown.</param>
+    static TableSection PeekSection(AppSettings settings, bool hasCapture)
     {
-        var section = Section("Closed Notch", "What shows beside the camera when the notch is closed. A countdown, or a meeting about to start, shows whatever you pick here. System readings update every second while they show.");
-        foreach (var info in PeekItemInfo.All)
+        var section = Section("Closed Notch", "What shows beside the camera when the notch is closed. A countdown, or a meeting about to start, shows whatever you pick here. System readings update every second while they show. Recordings, the teleprompter and the counts show only while there's something to show.");
+        foreach (var info in PeekItemInfo.All.Where(i => hasCapture || i.Item != PeekItem.ScreenRecording))
         {
             var name = info.Item.ToString();
             var cell = Switch(info.Name, info.Symbol, info.Color, settings.PeekItems.Contains(name), on =>
@@ -560,8 +567,15 @@ public sealed partial class SettingsPage : ContentPage
                     items.Add(name);
                 settings.PeekItems = items;
             });
-            if (info.Item == PeekItem.Sports)
-                cell.Description = "Pick it with Show on notch on the game's page in the Sports tab. It shows while the game is on, every 20 seconds, and comes off when it's over.";
+            cell.Description = info.Item switch
+            {
+                PeekItem.Sports => "Pick it with Show on notch on the game's page in the Sports tab. It shows while the game is on, every 20 seconds, and comes off when it's over.",
+                PeekItem.Builds => "The latest runs across your Code accounts: running, failed or passed. Fetched every couple of minutes while it's on.",
+                PeekItem.Inbox => "Across every Code inbox you have a token for: GitHub, GitLab to-dos and Gitea.",
+                PeekItem.Stock => "The first symbol on the Stocks tab, and how it's moved today.",
+                PeekItem.Battery => "Nothing shows on a computer without one.",
+                _ => cell.Description
+            };
             section.Cells.Add(cell);
         }
         return section;
@@ -571,9 +585,34 @@ public sealed partial class SettingsPage : ContentPage
     /// A switch for every tab this platform has. The strip spreads whatever is left across the room beside
     /// the camera. The last tab on can't be turned off: an empty strip would leave nothing to open.
     /// </summary>
+    /// <summary>
+    /// A switch for every tab that can be a desktop widget, apart from whether the notch shows it: a tab can
+    /// be in the notch, on the desktop, both or neither.
+    /// </summary>
+    static TableSection WidgetsSection(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs)
+    {
+        var section = Section("Desktop Widgets", "Put a tab on the desktop, behind your windows, on every desktop. Drag one by its header to move it; it stays where you leave it. Its card takes the open notch's colour.");
+        foreach (var t in tabs.Where(t => TabFactory.CanBeWidget(t.Tab)))
+        {
+            var name = t.Tab.ToString();
+            var cell = NewSwitchCell(t.Name, Ui.SymbolSource(t.Symbol, 16, Ui.Teal), settings.DesktopWidgets.Contains(name));
+            cell.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != SwitchCell.OnProperty.PropertyName)
+                    return;
+                var widgets = settings.DesktopWidgets.Where(w => w != name).ToList();
+                if (cell.On)
+                    widgets.Add(name);
+                settings.DesktopWidgets = widgets;
+            };
+            section.Cells.Add(cell);
+        }
+        return section;
+    }
+
     static TableSection TabsSection(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs)
     {
-        var section = Section("Tabs", "Turn off the tabs you don't use. The rest spread out to fill the strip.");
+        var section = Section("Tabs in the Notch", "Turn off the tabs you don't use in the notch. The rest spread out to fill the strip. A tab can be on the desktop as well, or instead (below).");
         foreach (var t in tabs)
         {
             var name = t.Tab.ToString();
@@ -1436,6 +1475,7 @@ public sealed partial class SettingsPage : ContentPage
         (SettingsCategory.General, "General"),
         (SettingsCategory.Notch, "Notch"),
         (SettingsCategory.Tabs, "Tabs"),
+        (SettingsCategory.Deck, "Deck"),
         (SettingsCategory.Weather, "Weather"),
         (SettingsCategory.Sports, "Sports"),
         (SettingsCategory.News, "News"),
@@ -1581,6 +1621,7 @@ enum SettingsCategory
     General,
     Notch,
     Tabs,
+    Deck,
     Weather,
     Sports,
     News,

@@ -66,6 +66,31 @@ public abstract class CodeSource(HttpClient http)
     /// <summary>The account for what was typed, once the provider says it exists; or why not.</summary>
     public abstract Task<(CodeAccount? Account, string? Error)> ResolveAsync(string host, string typed, string? token);
 
+    /// <summary>Has a notifications inbox (or to-do list) for the token's owner.</summary>
+    public virtual bool HasInbox => false;
+
+    /// <summary>
+    /// Keeps read notifications in the inbox, so reading one and being done with it differ (GitHub). Elsewhere
+    /// everything listed is waiting on you, and done is the only way out.
+    /// </summary>
+    public virtual bool KeepsRead => false;
+
+    /// <summary>The token's owner's notifications, most recently updated first.</summary>
+    public virtual Task<CodePage<CodeNotification>> InboxAsync(string host, string token)
+        => Task.FromResult(CodePage<CodeNotification>.Failed("There's no notifications inbox here."));
+
+    /// <summary>Marks a notification read, leaving it in the inbox. Null when done; otherwise why not.</summary>
+    public virtual Task<string?> MarkReadAsync(string host, string id, string token) => this.MarkDoneAsync(host, id, token);
+
+    /// <summary>Takes a notification out of the inbox. Null when done; otherwise why not.</summary>
+    public virtual Task<string?> MarkDoneAsync(string host, string id, string token) => Task.FromResult<string?>("There's no notifications inbox here.");
+
+    /// <summary>Why a change to a notification was turned down, worded for the change rather than a read.</summary>
+    protected static string? ChangeError(string? error, HttpResponseMessage? response)
+        => error == null ? null : response?.StatusCode == HttpStatusCode.Forbidden
+            ? "The token isn't allowed to change notifications. It may need more scopes: see Settings > Code."
+            : error;
+
     /// <summary>How many of an account's repositories have their runs fetched, most recently active first.</summary>
     protected const int BuildRepos = 6;
     protected const int RunsPerRepo = 6;
@@ -75,11 +100,15 @@ public abstract class CodeSource(HttpClient http)
     protected abstract void Authorize(HttpRequestMessage request, string token);
 
     /// <summary>A GET (or a POST with a JSON body), as JSON; or why it couldn't be had.</summary>
-    protected async Task<(JsonNode? Root, string? Error, HttpResponseMessage? Response)> SendAsync(string url, string? token, string? json = null)
+    protected Task<(JsonNode? Root, string? Error, HttpResponseMessage? Response)> SendAsync(string url, string? token, string? json = null)
+        => this.SendAsync(json == null ? HttpMethod.Get : HttpMethod.Post, url, token, json);
+
+    /// <summary>A request of any kind, its answer as JSON (null when it has no body); or why it couldn't be had.</summary>
+    protected async Task<(JsonNode? Root, string? Error, HttpResponseMessage? Response)> SendAsync(HttpMethod method, string url, string? token, string? json = null)
     {
         try
         {
-            using var request = new HttpRequestMessage(json == null ? HttpMethod.Get : HttpMethod.Post, url);
+            using var request = new HttpRequestMessage(method, url);
             request.Headers.Accept.ParseAdd("application/json");
             if (json != null)
                 request.Content = new StringContent(json, Encoding.UTF8, "application/json");
@@ -90,7 +119,7 @@ public abstract class CodeSource(HttpClient http)
             if (!response.IsSuccessStatusCode)
                 return (null, this.Explain(response.StatusCode, token != null), response);
             var text = await response.Content.ReadAsStringAsync().ConfigureAwait(true);
-            return (JsonNode.Parse(text), null, response);
+            return (text.Trim().Length == 0 ? null : JsonNode.Parse(text), null, response);
         }
         catch
         {
@@ -164,9 +193,9 @@ sealed class GitHubSource(HttpClient http) : CodeSource(http)
 {
     const string Api = "https://api.github.com/";
 
-    public override string TokenPage(string host) => "https://github.com/settings/tokens/new?description=Notcho&scopes=repo,read:org";
+    public override string TokenPage(string host) => "https://github.com/settings/tokens/new?description=Notcho&scopes=repo,read:org,notifications";
 
-    public override string TokenHint => "A classic personal access token with repo and read:org (the button fills those in). Optional for public repositories: it raises the rate limit and brings in private ones.";
+    public override string TokenHint => "A classic personal access token with repo, read:org and notifications (the button fills those in). Optional for public repositories: it raises the rate limit and brings in private ones. The Inbox needs one.";
 
     protected override void Authorize(HttpRequestMessage request, string token)
     {
@@ -272,6 +301,109 @@ sealed class GitHubSource(HttpClient http) : CodeSource(http)
         var scope = Str(root?["type"]) == "Organization" ? "org" : "user";
         return (new CodeAccount(CodeProvider.GitHub, "github.com", Str(root?["login"]) ?? login, scope), null);
     }
+
+    public override bool HasInbox => true;
+
+    public override bool KeepsRead => true;
+
+    public override async Task<CodePage<CodeNotification>> InboxAsync(string host, string token)
+    {
+        // all=true brings in the read ones too, as the web inbox shows them; done ones are gone.
+        var (root, error, _) = await this.SendAsync($"{Api}notifications?all=true&per_page={MaxItems}", token).ConfigureAwait(true);
+        if (error != null)
+            return CodePage<CodeNotification>.Failed(error);
+
+        var items = Array(root).Select(ParseNotification).OfType<CodeNotification>().ToList();
+        return new CodePage<CodeNotification>(items, items.Count);
+    }
+
+    static CodeNotification? ParseNotification(JsonNode thread)
+    {
+        var id = Str(thread["id"]);
+        var title = Str(thread["subject"]?["title"]);
+        var repo = Str(thread["repository"]?["full_name"]);
+        if (id == null || title == null || repo == null)
+            return null;
+
+        var type = Str(thread["subject"]?["type"]);
+        var api = Str(thread["subject"]?["url"]);
+        var subject = type switch
+        {
+            "Issue" => NotificationSubject.Issue,
+            "PullRequest" => NotificationSubject.PullRequest,
+            "Release" => NotificationSubject.Release,
+            "Discussion" => NotificationSubject.Discussion,
+            "Commit" => NotificationSubject.Commit,
+            "CheckSuite" or "WorkflowRun" => NotificationSubject.Build,
+            "RepositoryVulnerabilityAlert" or "RepositoryDependabotAlertsThread" or "SecurityAdvisory" => NotificationSubject.Alert,
+            _ => NotificationSubject.Other
+        };
+        var number = subject is NotificationSubject.Issue or NotificationSubject.PullRequest && api != null && Int32.TryParse(api.Split('/')[^1], out var n) ? $"#{n}" : null;
+
+        return new CodeNotification(
+            CodeProvider.GitHub,
+            "github.com",
+            id,
+            title,
+            WebLink(subject, api, repo),
+            repo,
+            number,
+            subject,
+            Reason(Str(thread["reason"])),
+            Bool(thread["unread"]),
+            Date(thread["updated_at"]) ?? DateTimeOffset.MinValue
+        );
+    }
+
+    /// <summary>
+    /// The page a notification is about. Its subject comes as an API address, which for issues, pull requests
+    /// and commits maps straight onto the web; the rest go to the repository's page for that kind of thing.
+    /// </summary>
+    internal static string WebLink(NotificationSubject subject, string? api, string repo)
+    {
+        var web = $"https://github.com/{repo}";
+        var path = api != null && api.StartsWith($"{Api}repos/{repo}/", StringComparison.OrdinalIgnoreCase) ? api[$"{Api}repos/{repo}/".Length..] : null;
+        return subject switch
+        {
+            NotificationSubject.Issue when path != null => $"{web}/{path}",
+            NotificationSubject.PullRequest when path != null => $"{web}/{path.Replace("pulls/", "pull/")}",
+            NotificationSubject.Commit when path != null => $"{web}/{path.Replace("commits/", "commit/")}",
+            NotificationSubject.Release => $"{web}/releases",
+            NotificationSubject.Discussion => $"{web}/discussions",
+            NotificationSubject.Build => $"{web}/actions",
+            NotificationSubject.Alert => $"{web}/security",
+            _ => web
+        };
+    }
+
+    static NotificationReason Reason(string? reason) => reason switch
+    {
+        "review_requested" or "approval_requested" => NotificationReason.ReviewRequested,
+        "mention" => NotificationReason.Mentioned,
+        "team_mention" => NotificationReason.TeamMentioned,
+        "assign" => NotificationReason.Assigned,
+        "author" => NotificationReason.Author,
+        "comment" => NotificationReason.Comment,
+        "state_change" => NotificationReason.StateChange,
+        "ci_activity" => NotificationReason.CiActivity,
+        "subscribed" => NotificationReason.Subscribed,
+        "manual" => NotificationReason.Manual,
+        "invitation" or "member_feature_requested" => NotificationReason.Invitation,
+        "security_alert" or "security_advisory_credit" => NotificationReason.SecurityAlert,
+        _ => NotificationReason.Other
+    };
+
+    public override async Task<string?> MarkReadAsync(string host, string id, string token)
+    {
+        var (_, error, response) = await this.SendAsync(HttpMethod.Patch, $"{Api}notifications/threads/{Uri.EscapeDataString(id)}", token).ConfigureAwait(true);
+        return ChangeError(error, response);
+    }
+
+    public override async Task<string?> MarkDoneAsync(string host, string id, string token)
+    {
+        var (_, error, response) = await this.SendAsync(HttpMethod.Delete, $"{Api}notifications/threads/{Uri.EscapeDataString(id)}", token).ConfigureAwait(true);
+        return ChangeError(error, response);
+    }
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -286,7 +418,7 @@ sealed class GitLabSource(HttpClient http) : CodeSource(http)
 {
     public override string TokenPage(string host) => $"https://{host}/-/user_settings/personal_access_tokens?name=Notcho&scopes=read_api";
 
-    public override string TokenHint => "A personal access token with read_api (the button fills that in). Optional for public groups and projects.";
+    public override string TokenHint => "A personal access token with read_api (the button fills that in). Optional for public groups and projects. The Inbox lists your to-dos with one; marking them done needs api instead.";
 
     protected override void Authorize(HttpRequestMessage request, string token) => request.Headers.Add("PRIVATE-TOKEN", token);
 
@@ -402,6 +534,73 @@ sealed class GitLabSource(HttpClient http) : CodeSource(http)
         return (null, error == null || error.StartsWith("Not found", StringComparison.Ordinal)
             ? $"{host} has no group or project at {path}. A personal namespace isn't a group: add its projects one by one."
             : error);
+    }
+
+    public override bool HasInbox => true;
+
+    public override async Task<CodePage<CodeNotification>> InboxAsync(string host, string token)
+    {
+        var (root, error, response) = await this.SendAsync($"{Api(host)}todos?state=pending&per_page={MaxItems}", token).ConfigureAwait(true);
+        if (error != null)
+            return CodePage<CodeNotification>.Failed(error);
+
+        var items = Array(root).Select(t => ParseTodo(host, t)).OfType<CodeNotification>().ToList();
+        return new CodePage<CodeNotification>(items, TotalHeader(response, "X-Total") ?? items.Count);
+    }
+
+    static CodeNotification? ParseTodo(string host, JsonNode todo)
+    {
+        var id = todo["id"]?.ToString();
+        var link = Str(todo["target_url"]);
+        if (id == null || link == null)
+            return null;
+
+        var type = Str(todo["target_type"]);
+        var subject = type switch
+        {
+            "Issue" or "WorkItem" => NotificationSubject.Issue,
+            "MergeRequest" => NotificationSubject.PullRequest,
+            "Commit" => NotificationSubject.Commit,
+            "AlertManagement::Alert" or "Vulnerability" => NotificationSubject.Alert,
+            _ => NotificationSubject.Other
+        };
+        var iid = Int(todo["target"]?["iid"]);
+        var number = iid > 0 && subject is NotificationSubject.Issue or NotificationSubject.PullRequest ? (subject == NotificationSubject.PullRequest ? "!" : "#") + iid : null;
+        var action = Str(todo["action_name"]);
+        var reason = action switch
+        {
+            "review_requested" or "approval_required" => NotificationReason.ReviewRequested,
+            "mentioned" or "directly_addressed" => NotificationReason.Mentioned,
+            "assigned" => NotificationReason.Assigned,
+            "build_failed" => NotificationReason.CiActivity,
+            "unmergeable" or "merge_train_removed" => NotificationReason.StateChange,
+            "review_submitted" => NotificationReason.Comment,
+            "marked" => NotificationReason.Manual,
+            "member_access_requested" => NotificationReason.Invitation,
+            _ => NotificationReason.Other
+        };
+        if (action == "build_failed")
+            subject = NotificationSubject.Build;
+
+        return new CodeNotification(
+            CodeProvider.GitLab,
+            host,
+            id,
+            Str(todo["target"]?["title"]) ?? Str(todo["body"]) ?? "To-do",
+            link,
+            Str(todo["project"]?["path_with_namespace"]) ?? Str(todo["group"]?["full_path"]) ?? "",
+            number,
+            subject,
+            reason,
+            true,
+            Date(todo["updated_at"]) ?? Date(todo["created_at"]) ?? DateTimeOffset.MinValue
+        );
+    }
+
+    public override async Task<string?> MarkDoneAsync(string host, string id, string token)
+    {
+        var (_, error, response) = await this.SendAsync(HttpMethod.Post, $"{Api(host)}todos/{Uri.EscapeDataString(id)}/mark_as_done", token).ConfigureAwait(true);
+        return ChangeError(error, response);
     }
 }
 
@@ -585,7 +784,7 @@ sealed class GiteaSource(HttpClient http) : CodeSource(http)
 {
     public override string TokenPage(string host) => $"https://{host}/user/settings/applications";
 
-    public override string TokenHint => "An access token with read access to issues and repositories. Optional for public repositories.";
+    public override string TokenHint => "An access token with read access to issues and repositories, and read and write to notifications for the Inbox. Optional for public repositories.";
 
     protected override void Authorize(HttpRequestMessage request, string token) => request.Headers.Authorization = new AuthenticationHeaderValue("token", token);
 
@@ -661,5 +860,54 @@ sealed class GiteaSource(HttpClient http) : CodeSource(http)
             return (new CodeAccount(CodeProvider.Gitea, host, login, "user"), null);
 
         return (null, error == null || error.StartsWith("Not found", StringComparison.Ordinal) ? $"{host} has no user or organisation called {name}." : error);
+    }
+
+    public override bool HasInbox => true;
+
+    public override async Task<CodePage<CodeNotification>> InboxAsync(string host, string token)
+    {
+        // Unread and pinned, as Gitea's own inbox lists them; reading one is being done with it.
+        var (root, error, response) = await this.SendAsync($"{Api(host)}notifications?status-types=unread&status-types=pinned&limit={MaxItems}", token).ConfigureAwait(true);
+        if (error != null)
+            return CodePage<CodeNotification>.Failed(error);
+
+        var items = Array(root).Select(t =>
+        {
+            var id = t["id"]?.ToString();
+            var title = Str(t["subject"]?["title"]);
+            var repo = Str(t["repository"]?["full_name"]) ?? "";
+            if (id == null || title == null)
+                return null;
+
+            var subject = Str(t["subject"]?["type"]) switch
+            {
+                "Issue" => NotificationSubject.Issue,
+                "Pull" => NotificationSubject.PullRequest,
+                "Commit" => NotificationSubject.Commit,
+                _ => NotificationSubject.Other
+            };
+            var api = Str(t["subject"]?["url"]);
+            var number = subject is NotificationSubject.Issue or NotificationSubject.PullRequest && api != null && Int32.TryParse(api.Split('/')[^1], out var n) ? $"#{n}" : null;
+            return new CodeNotification(
+                CodeProvider.Gitea,
+                host,
+                id,
+                title,
+                Str(t["subject"]?["latest_comment_html_url"]) ?? Str(t["subject"]?["html_url"]) ?? Str(t["repository"]?["html_url"]) ?? $"https://{host}/notifications",
+                repo,
+                number,
+                subject,
+                NotificationReason.Other,
+                Bool(t["unread"]),
+                Date(t["updated_at"]) ?? DateTimeOffset.MinValue
+            );
+        }).OfType<CodeNotification>().ToList();
+        return new CodePage<CodeNotification>(items, TotalHeader(response, "X-Total-Count") ?? items.Count);
+    }
+
+    public override async Task<string?> MarkDoneAsync(string host, string id, string token)
+    {
+        var (_, error, response) = await this.SendAsync(HttpMethod.Patch, $"{Api(host)}notifications/threads/{Uri.EscapeDataString(id)}?to-status=read", token).ConfigureAwait(true);
+        return ChangeError(error, response);
     }
 }

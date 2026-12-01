@@ -23,7 +23,13 @@ sealed class WindowsFileDialogs : IFileDialogs
     public Task<string?> OpenAsync(string title)
         => Task.FromResult(Show(title, "", save: false));
 
-    static string? Show(string title, string initialName, bool save)
+    public Task<string?> PickAnyAsync(string title)
+        => Task.FromResult(Show(title, "", save: false, AnyFilter, null));
+
+    const string JsonFilter = "JSON files (*.json)\0*.json\0All files (*.*)\0*.*\0\0";
+    const string AnyFilter = "Programs and scripts (*.exe;*.lnk;*.ps1;*.bat;*.cmd)\0*.exe;*.lnk;*.ps1;*.bat;*.cmd\0All files (*.*)\0*.*\0\0";
+
+    static string? Show(string title, string initialName, bool save, string filter = JsonFilter, string? defaultExtension = "json")
     {
         var buffer = Marshal.AllocHGlobal(MaxPath * 2);
         try
@@ -34,11 +40,11 @@ sealed class WindowsFileDialogs : IFileDialogs
             {
                 StructSize = Marshal.SizeOf<OpenFileName>(),
                 Owner = GetActiveWindow(),
-                Filter = "JSON files (*.json)\0*.json\0All files (*.*)\0*.*\0\0",
+                Filter = filter,
                 File = buffer,
                 MaxFile = MaxPath,
                 Title = title,
-                DefaultExtension = "json",
+                DefaultExtension = defaultExtension!,
                 Flags = OfnNoChangeDir | OfnPathMustExist | (save ? OfnOverwritePrompt : OfnFileMustExist)
             };
             var chosen = save ? GetSaveFileName(ref dialog) : GetOpenFileName(ref dialog);

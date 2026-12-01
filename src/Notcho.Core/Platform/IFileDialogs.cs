@@ -9,4 +9,10 @@ public interface IFileDialogs
 
     /// <summary>Asks for a JSON file to open. The chosen path, or null when cancelled.</summary>
     Task<string?> OpenAsync(string title);
+
+    /// <summary>
+    /// Asks for any file, or an app (on macOS an app is a bundle the panel offers as one item), for a deck
+    /// key to open or run. The chosen path, or null when cancelled.
+    /// </summary>
+    Task<string?> PickAnyAsync(string title);
 }

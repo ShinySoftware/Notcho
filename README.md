@@ -10,6 +10,8 @@ A macOS app that turns the MacBook camera notch into a live panel. It's built wi
 
 Hover the notch to open it, and move away to let it fold back into the camera. Apple silicon only.
 
+> **New in 2.0: NotchoDeck.** A Stream Deck-style grid of keys and dials in the notch, and on your phone. Press a key to play/pause, mute, start a timer, open an app or a website, or run a whole sequence of them. Turn on **Remote**, scan the QR code with your phone, and the same deck is in your hand. [More below](#notchodeck).
+
 **[Try it in your browser at shinysoftware.github.io/Notcho](https://shinysoftware.github.io/Notcho/)**: the product website has a working copy of the notch at the top of the page.
 
 The notch itself is shared code (`Notcho.Core`) over a small set of platform interfaces. The macOS app is the main one; Windows and Linux heads build from the same code, ship with each release, and are still being tested.
@@ -54,6 +56,30 @@ Builds are on the [Releases](https://github.com/ShinySoftware/Notcho/releases) p
 
 ## Features
 
+### NotchoDeck
+
+<img src="docs/screenshots/deck.png" width="640" alt="NotchoDeck in the notch: a 5 by 3 grid of keys for media, volume, mute, keep awake, a timer, voice notes, the teleprompter and brightness, with Edit and Remote buttons" />
+
+New in 2.0. The **NotchoDeck** tab is a deck of square keys (3 × 2, 5 × 3 or 8 × 4) with up to four dials under them, in the notch, and on any phone or tablet on the same Wi-Fi.
+
+**Keys.** Each key runs one action:
+- **Notcho's own controls:** play/pause, next, previous, volume up and down, mute, brightness, keep awake (on/off or for a time), a timer (start, add time, pause, cancel), the teleprompter (play, from the top, faster, slower, follow my voice), record a voice note, and open any tab on the notch.
+- **Your own:** open a website, open an app or a file (the key wears the app's icon), run a macOS Shortcut, or run a script (zsh on the Mac, PowerShell or batch on Windows, sh on Linux).
+- **Multi action:** one key that runs several of the above in order, with a pause after any step you like. Every step is checked before anything runs, so a step that can't run never leaves the others half done.
+- **Folders:** a key that opens another page of keys. Folders nest, and each one's first key is Back.
+
+**Three faces.** Every key and dial has an **Inactive**, **Active** and **Pressed** look, each with its own icon (from Shiny's animated Motion Icons, or a picture or app icon), icon colour, background colour and label. Active shows while the action is on: playing, muted, keeping awake, a timer running, a script still running. Leave a face unset and it falls back sensibly (Active borrows the action's "on" icon and colour, Pressed lightens whatever it was pressed from), so a deck looks good before you touch a colour. A timer key counts down on its own label.
+
+**Dials.** Volume, brightness, a track's position, a timer's length, how long to keep awake, and the teleprompter's speed and text size. Drag the slider (or swipe across the dial on a phone); press it to mute, play/pause, start the timer, or anything else you pick. A dial follows the computer: change the volume with the keys and the dial moves too.
+
+**Arranging.** Click **Edit** on the Deck tab to drag keys onto other slots (or click one, then where it goes). Hold a key over a folder to drop it inside. Settings ▸ Deck has the full editor: grid size and dial count, every key's action and settings, the icon picker, colours for each face, and Move, ← →, Into folder and Up a level for arranging without dragging.
+
+**On your phone (Remote).** Turn on **Remote** in the Deck tab and scan the QR code with your phone's camera, or open the address on the card and type the 6-digit code. The phone pairs once and remembers; there's nothing to install. The same deck shows on the phone, presses run on the computer, and keys and dials stay in sync both ways. Add it to your home screen for a full-screen deck.
+- **Only your keys run.** A phone can press the keys and turn the dials on your deck, by id, and nothing else. What a key does, and everything it runs with, comes from the computer. Scripts and Shortcuts are off until you turn them on in Settings ▸ Deck (a restored backup never turns them on).
+- **Pairing:** a new code every time Remote turns on, every five minutes and after each pairing, single use, rate-limited, and **Ask before a new phone pairs** puts an Allow / Deny in the notch. Paired phones are listed in Settings ▸ Deck, where you can remove any of them. Only a SHA-256 of each phone's token is kept, in the Keychain.
+- **Local network only.** Remote listens on your local network (port 47800 unless you change it), turns itself off after an hour with no phone connected (or whenever you like), and an antenna in the closed notch shows whenever it's on.
+- **HTTPS (optional).** Settings ▸ Deck ▸ **Use HTTPS** serves the deck over HTTPS with a certificate made for your computer and kept in the Keychain. Plain HTTP on port 47800 then redirects to HTTPS on 47801. Phones warn about the certificate until you trust it: get it from `http://<your computer>:47800/notcho-deck.cer`, then on an iPhone install it (Settings ▸ Profile Downloaded) and turn on full trust (Settings ▸ General ▸ About ▸ Certificate Trust Settings); on Android, install it as a CA certificate. The computer's `.local` name keeps working when its address changes.
+
 ### Peek
 
 While collapsed, the notch shows a "wing" either side of the camera. From the left edge round to the right:
@@ -62,6 +88,7 @@ While collapsed, the notch shows a "wing" either side of the camera. From the le
 - any system readings you've turned on (CPU, GPU, memory, network, disk);
 - a game's live score, with both logos: turn on **Score of a picked game** in Settings, then pick the game with **Show on notch** on its page in the Sports tab. It shows while the game is on and comes off when it's over;
 - a cup while Keep Awake is on;
+- an antenna while NotchoDeck's Remote is on, green once a phone is connected;
 - last, at the right edge: a running timer, a meeting starting in the next 15 minutes, or the weather where you are, in that order.
 
 They're split across the camera so the two wings come out as even as they can, so one side never gets crowded while the other sits empty. With nothing to show, the notch disappears into the camera housing.
@@ -195,7 +222,7 @@ On a display without a camera notch you can move the notch along the top edge. T
 ### And
 - **Pin** (⦿) keeps the panel open.
 - **Open at login** is turned on the first time the app runs, and after that it's yours to change in Settings. If macOS asks you to approve it in System Settings ▸ General ▸ Login Items, Settings says so and opens that page. If you turn it off there later, Settings shows that too, rather than a switch that's lying.
-- **Settings** (⚙ in the panel) is split into categories, a chip each under the Notcho logo, which stays at the top while the settings below it scroll: **General** (open at login, permissions, backup and restore, and any update waiting), **Notch** (its size, its colours, how long to hover before it opens, which displays it's on, and where it sits on a display without a camera notch), **Tabs** (which tabs show, the teleprompter, calculator and Keep Awake options), **Weather** (places and units), **Sports** (leagues and teams), **News** (networks, categories and RSS feeds), **Social** (accounts, categories and an X token), **Code** (accounts and tokens), **Stocks** (symbols) and **About**. Turn off the tabs you don't use and the rest spread out across the strip.
+- **Settings** (⚙ in the panel) is split into categories, a chip each under the Notcho logo, which stays at the top while the settings below it scroll: **General** (open at login, permissions, backup and restore, and any update waiting), **Notch** (its size, its colours, how long to hover before it opens, which displays it's on, and where it sits on a display without a camera notch), **Tabs** (which tabs show, the teleprompter, calculator and Keep Awake options), **Deck** (NotchoDeck's editor, Remote, HTTPS and the paired phones), **Weather** (places and units), **Sports** (leagues and teams), **News** (networks, categories and RSS feeds), **Social** (accounts, categories and an X token), **Code** (accounts and tokens), **Stocks** (symbols) and **About**. Turn off the tabs you don't use and the rest spread out across the strip.
 - **Backup & Restore** (Settings ▸ General): **Back Up to File…** saves your settings to a JSON file wherever you choose, and **Restore from File…** puts them back from one, on this computer or another. A backup carries a SHA-256 checksum of its settings, and a restore checks the whole file before changing anything: that it's a Notcho backup, in a format this version reads, that the checksum matches, and that every setting holds the kind of value it should. A file that fails any of that is turned away with the reason, and nothing changes. Settings from a newer version of Notcho are left out and counted. Tasks, clipboard history, the calculator's tape and the tray's files aren't included.
 - It's an agent app (`LSUIElement`) with no Dock or menu-bar icon. To get back to Settings when the notch isn't handy, open Notcho again (from Finder, Spotlight or Launchpad) while it's running. Quit it from Settings ▸ General.
 
@@ -223,10 +250,16 @@ dotnet build -c Release
 open src/Notcho/bin/Release/net11.0-macos/osx-arm64/Notcho.app
 ```
 
-Debug builds accept `--open <Media|Weather|Sports|Stocks|News|Rss|Social|Code|Tray|Stats|Capture|Mirror|Notes|Tasks|Clipboard|Calendar|Contacts|Timer|Awake|Calculator|Prompter>` to start with the panel pinned open on a tab, which makes the UI drivable without a mouse. They skip the update check when given it: a debug build is always behind the latest release, and the update window opening would fold the panel away.
+Debug builds accept `--open <Media|Deck|Weather|Sports|Stocks|News|Rss|Social|Code|Tray|Stats|Capture|Mirror|Notes|Tasks|Clipboard|Calendar|Contacts|Timer|Awake|Calculator|Prompter>` to start with the panel pinned open on a tab, which makes the UI drivable without a mouse. They skip the update check when given it: a debug build is always behind the latest release, and the update window opening would fold the panel away.
 
 ```bash
 src/Notcho/bin/Debug/net11.0-macos/osx-arm64/Notcho.app/Contents/MacOS/Notcho --open Weather
+```
+
+NotchoDeck's phone app is a Blazor WebAssembly project (`src/Notcho.Deck.Web`). `Notcho.Deck.Server` publishes it, zips it and embeds it whenever its sources change, so an ordinary `dotnet build` includes it; no wasm-tools workload is needed. Its tests (the layout editor, the face rule, pairing, the HTTP API, HTTPS and the event stream) run with:
+
+```bash
+dotnet test tests/Notcho.Deck.Tests
 ```
 
 The icon's source is `src/Notcho/Resources/AppIcon/appicon.svg`. After editing it, re-render the PNG the build uses:
@@ -254,6 +287,10 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | [Shiny.Gps.Linux](https://www.nuget.org/packages/Shiny.Gps.Linux) | 7.2.0 | The GTK head's `IGpsManager`, over GeoClue |
 | [Shiny.Hosting.Maui](https://www.nuget.org/packages/Shiny.Hosting.Maui) | 7.2.0 | `UseShiny()`: Shiny's host, stores and startup tasks |
 | [Shiny.Extensions.Stores](https://www.nuget.org/packages/Shiny.Extensions.Stores) | 6.0.2 | Settings, on NSUserDefaults (a settings file on other platforms); access tokens on the secure store (the Keychain on macOS, DPAPI on Windows) |
+| [Shiny.Net.HttpServer](https://www.nuget.org/packages/Shiny.Net.HttpServer) | 3.2.0 | NotchoDeck's Remote: serving the phone app and its API on the local network, the live event stream (SSE), host filtering, security headers and HTTPS |
+| [Shiny.Blazor.Controls](https://www.nuget.org/packages/Shiny.Blazor.Controls) | 3.0.1 | NotchoDeck's phone app: Motion Icons, the dials' `Slider`, the pairing `SecurityPin`, the splash screen, dialogs and toasts |
+| [Shiny.Maui.Controls.Barcodes](https://www.nuget.org/packages/Shiny.Maui.Controls.Barcodes) | 3.0.1 | The pairing QR code in the Deck tab |
+| [Microsoft.AspNetCore.Components.WebAssembly](https://www.nuget.org/packages/Microsoft.AspNetCore.Components.WebAssembly) | 11.0.0 | NotchoDeck's phone app runs as Blazor WebAssembly in the phone's browser |
 | [Shiny.Extensions.DependencyInjection](https://www.nuget.org/packages/Shiny.Extensions.DependencyInjection) | 6.0.2 | `[Singleton]`-attributed services, registered by a source generator |
 | [Microsoft.Maui.DevFlow.Agent](https://github.com/dotnet/maui-labs) | 0.1.0-preview.16 | Debug builds only: UI inspection and automation |
 
@@ -286,6 +323,8 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | Mirror | Camera | The first time the Mirror tab opens. |
 | Voice Notes | Microphone | The first time you record. |
 | Contacts | Contacts | From the Contacts tab or Settings ▸ General. macOS only. |
+| NotchoDeck Remote | Incoming network connections | Only with the macOS firewall on, the first time Remote turns on. Remote is off until you turn it on. |
+| NotchoDeck keys that run Shortcuts or scripts | nothing, but off by default | Turn on **Allow scripts and Shortcuts** in Settings ▸ Deck first. |
 | Everything else | nothing | |
 
 ## How it works
@@ -305,6 +344,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 - **Colours and glass** are painted by each head's own Border handler (`NotchSurfaceHandler`). The AppKit and GTK backends paint a Border's solid colour but leave a gradient clear, so the Mac draws gradients as a `CAGradientLayer` and Linux as a CSS `linear-gradient`. On the Mac, frosted glass is an `NSVisualEffectView` behind the Border's content, blurring behind the window, cut to the notch's shape with a mask image.
 - **Settings shows and hides rows in place.** A switch or choice that brings rows with it (the two width sliders, the hover delay, the colour pickers) changes them without rebuilding the page, so the window doesn't flash or lose its place. Every such row is drawn when the page opens and hidden right after if it isn't wanted, since the AppKit head won't draw a row first shown on a page already on screen.
 - **Text entry** lives in Settings, an ordinary window, and in the quick entry popup for tasks, events and the contacts search. The notch window is borderless and can never take keyboard focus.
+- **NotchoDeck** is four projects. `Notcho.Deck.Contracts` holds the layout model, the one rule that turns a key's three faces into what's drawn (`KeyFaces.Resolve`, used for the notch and the phone alike), layout editing (move, swap, folders, resizing without losing a key) and the wire format. `Notcho.Deck.Server` serves it with Shiny.Net.HttpServer, knows nothing of MAUI, and talks to the deck through `IDeckHost`: the API, pairing, device tokens, the event stream, coalescing a dial drag into a few changes, and the embedded phone app. `Notcho.Deck.Web` is the Blazor WebAssembly phone app. In Core, `DeckCatalog` turns Notcho's services into key and dial actions, and `DeckService` owns the layout, runs presses on the main thread and tells the notch and the phones what changed. The phone app's files are served with `no-cache` and ETags, so an updated Notcho never leaves a phone running old files; and since browsers only give `crypto.subtle` to secure pages, which .NET's WebAssembly runtime insists on, the page supplies the one SHA-256 it needs over plain HTTP.
 - **One codebase, three desktops.** `Notcho.Core` holds the views, the controller, Settings and the services; each head (`Notcho` for macOS, `Notcho.Windows`, `Notcho.Linux`) implements a handful of `Platform` interfaces (volume, brightness, system counters, now playing, files, location, icons) and registers them with Shiny's DI source generator. macshot's Capture tab and the Contacts tab (Shiny.Contacts has no Windows or Linux implementation) are the features only the Mac has.
 
 ## Known limits
@@ -320,6 +360,9 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 - CI runs for a user or organisation come from its six most recently active repositories, not all of them. Gitea's Actions API is newer than the rest (1.22 and up, and Forgejo's own), so older servers show issues and pull requests but no builds.
 - Sports data comes from ESPN's public site API, which ESPN doesn't document or promise to keep as it is. If it changes, the Sports tab shows that it couldn't load rather than wrong scores.
 - Files can't be dragged *out* of the tray yet (the AppKit head has no drag source). Use Copy, then paste in Finder.
+- NotchoDeck on the notch shows a key's Pressed face while it runs rather than while it's held (the AppKit head reports no press-down), and a key marked "ask before running" arms on the first click and runs on the second, since the notch can't show a dialog. The phone does both properly.
+- NotchoDeck's dials don't follow the scroll wheel yet, and Remote doesn't advertise itself over Bonjour (the computer's own `.local` name works).
+- With HTTPS on, a new certificate (made when the computer is renamed, near expiry, or by hand) has to be trusted on each phone again. In debug builds, macOS asks for Keychain access again after every rebuild, because a debug build is signed anew each time.
 
 ## Built on Shiny open source
 

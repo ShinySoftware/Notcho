@@ -6,6 +6,7 @@ namespace Notcho.Views;
 public enum NotchTab
 {
     Media,
+    Deck,
     Weather,
     Sports,
     Stocks,
@@ -36,6 +37,7 @@ public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
     public static readonly IReadOnlyList<NotchTabInfo> All =
     [
         new(NotchTab.Media, "music.note", "Now Playing"),
+        new(NotchTab.Deck, "square.grid.2x2.fill", "Deck"),
         new(NotchTab.Weather, "cloud.sun.fill", "Weather"),
         new(NotchTab.Sports, "sportscourt.fill", "Sports"),
         new(NotchTab.Stocks, "chart.line.uptrend.xyaxis", "Stocks"),

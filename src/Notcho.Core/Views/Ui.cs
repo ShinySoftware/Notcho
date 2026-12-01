@@ -123,9 +123,10 @@ static class Ui
     }
 
     /// <summary>A pill button: text, an optional symbol before it, filled when selected.</summary>
-    public static View Chip(string text, Action tapped, bool selected = false, Color? tint = null, string? symbol = null)
+    /// <param name="background">The unselected fill: <see cref="Raised"/> unless it sits on something that colour already.</param>
+    public static View Chip(string text, Action tapped, bool selected = false, Color? tint = null, string? symbol = null, Color? background = null)
     {
-        var fill = selected ? tint ?? Text : Raised;
+        var fill = selected ? tint ?? Text : background ?? Raised;
         var ink = selected ? Colors.Black : tint ?? Text;
 
         var row = new HorizontalStackLayout { Spacing = 5, VerticalOptions = LayoutOptions.Center };

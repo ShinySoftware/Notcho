@@ -140,6 +140,11 @@ static class SymbolGlyphs
 
         // Voice notes and the mirror
         ["qrcode"] = "\uED14",
+        // The deck's settings.
+        ["photo"] = "\uEB9F",
+        ["hand.raised.fill"] = "\uE768",
+        ["terminal.fill"] = "\uE756",
+        ["lock.fill"] = "\uE72E",
         ["arrow.up.right"] = "\uE8A7",
         ["waveform"] = "\uE720",
         ["mic"] = "\uE720",
@@ -181,6 +186,21 @@ static class SymbolGlyphs
         ["xmark"] = "",
         ["power"] = "",
         ["sparkles"] = "",
-        ["shippingbox.fill"] = ""
+        ["shippingbox.fill"] = "",
+        // Code inbox
+        ["checkmark"] = "\uE73E",
+        ["envelope.open.fill"] = "\uE8C3",
+        ["bell.fill"] = "\uEA8F",
+        ["exclamationmark.shield.fill"] = "\uEA18",
+        // Closed notch
+        ["record.circle.fill"] = "\uE7C8",
+        ["arrowtriangle.up.fill"] = "\uEDDB",
+        ["arrowtriangle.down.fill"] = "\uEDDC",
+        ["battery.100percent"] = "\uE85A",
+        ["battery.75percent"] = "\uE857",
+        ["battery.50percent"] = "\uE855",
+        ["battery.25percent"] = "\uE852",
+        ["battery.0percent"] = "\uE850",
+        ["battery.100percent.bolt"] = "\uE865"
     };
 }

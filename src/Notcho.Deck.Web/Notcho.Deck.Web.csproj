@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+    <!-- The deck on a phone: Blazor WebAssembly with Shiny's Blazor controls. Notcho.Deck.Server publishes
+         this, zips it and serves it from inside Notcho, so there is nothing to install on the phone. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho.Deck.Web</RootNamespace>
+        <!-- Trimmed, with no WebAssembly AOT or native relinking: those need the wasm-tools workload on every
+             machine that builds Notcho, and the Windows and Linux releases build without it. (Invariant
+             globalization and time zones would each turn native relinking on.) -->
+        <PublishTrimmed>true</PublishTrimmed>
+        <WasmBuildNative>false</WasmBuildNative>
+        <!-- The server's content security policy allows no inline script, so no import map in index.html. -->
+        <WasmFingerprintAssets>false</WasmFingerprintAssets>
+        <ServiceWorkerAssetsManifest></ServiceWorkerAssetsManifest>
+        <!-- BL0016: every function in js/deck.js catches its own errors, so the calls into it are left unguarded.
+             BL0012: the StateHasChanged calls after an await in a press are what shows the flash. -->
+        <NoWarn>$(NoWarn);BL0016;BL0012</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+        <PackageReference Include="Shiny.Blazor.Controls" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
+    </ItemGroup>
+</Project>

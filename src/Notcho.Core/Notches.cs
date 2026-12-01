@@ -38,6 +38,7 @@ public sealed class Notches
     readonly ContactsService contacts;
     readonly ICaptureTab? capture;
     readonly bool hasMirror;
+    readonly Services.Deck.DeckRemote remote;
     readonly List<NotchController> notches = [];
 
     Action? openSettings;
@@ -64,6 +65,7 @@ public sealed class Notches
         SportsService sports,
         TasksService tasks,
         ContactsService contacts,
+        Services.Deck.DeckRemote remote,
         IEnumerable<MirrorSupport> mirror,
         IEnumerable<ICaptureTab> captures)
     {
@@ -82,6 +84,7 @@ public sealed class Notches
         this.sports = sports;
         this.tasks = tasks;
         this.contacts = contacts;
+        this.remote = remote;
         this.hasMirror = mirror.Any();
         this.capture = captures.FirstOrDefault();
     }
@@ -129,6 +132,7 @@ public sealed class Notches
         this.controls.Start();
         this.clipboard.Start();
         this.awake.StartIfAskedAtLaunch();
+        this.remote.StartIfAskedAtLaunch();
         _ = this.calendar.RefreshAsync();
         _ = this.weather.RefreshAsync();
         _ = this.sports.RefreshAsync();

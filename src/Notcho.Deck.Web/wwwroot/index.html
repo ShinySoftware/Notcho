@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" class="shiny-theme-dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Notcho Deck" />
+    <title>Notcho Deck</title>
+    <base href="/" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="stylesheet" href="_content/Shiny.Blazor.Controls/css/shiny-theme.css" />
+    <link rel="stylesheet" href="_content/Shiny.Blazor.Controls/css/shiny-splash.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="Notcho.Deck.Web.styles.css" />
+</head>
+<body>
+    <div id="app"></div>
+
+    <!-- Outside #app: Blazor clears #app as soon as it starts, long before the deck is ready. -->
+    <div id="shiny-splash" data-shiny-splash data-title="Notcho Deck" data-spinner="ring" data-min-duration="400" data-background="#000000" data-color="#FFFFFF"></div>
+
+    <script src="_content/Shiny.Blazor.Controls/splash.js"></script>
+    <script src="js/deck.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+</html>

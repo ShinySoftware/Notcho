@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- What the deck is, shared by everything that draws or serves it: the layout model, the rule that turns
+         a key's faces into what's drawn, layout editing, the wire format between Notcho and the phone, and
+         the key style. Plain net11.0 with no MAUI, so the Blazor phone app and the tests take it too. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho.Deck</RootNamespace>
+        <IsTrimmable>true</IsTrimmable>
+    </PropertyGroup>
+</Project>

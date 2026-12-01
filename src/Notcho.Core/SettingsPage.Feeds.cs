@@ -103,8 +103,8 @@ public sealed partial class SettingsPage
     {
         var accounts = code.Accounts;
         var section = Section("Code accounts", accounts.Count == 0
-            ? "No accounts yet. Pick where your code lives, type the account and press Return. The Code tab lists its open issues, pull requests and CI builds."
-            : "Each account is a chip on the Code tab, after All, with its open issues, pull requests and CI builds.");
+            ? "No accounts yet. Pick where your code lives, type the account and press Return. The Code tab lists its open issues, pull requests and CI builds, and with a token, your notifications inbox."
+            : "Each account is a chip on the Code tab, after All, with its open issues, pull requests and CI builds. The Inbox needs a token for the server (below).");
 
         foreach (var account in accounts)
         {

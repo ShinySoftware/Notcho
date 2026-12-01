@@ -1,0 +1,183 @@
+@inject DeckClient Client
+@inject IJSRuntime JS
+
+<div class="dial @(this.pressing ? "pressed" : "") @(this.Enabled ? "" : "disabled")" style="background-color:@this.Face.BackgroundColor">
+    <div class="dial-head" @ref="this.head"
+         @onpointerdown="this.OnDown" @onpointermove="this.OnMove" @onpointerup="this.OnUp" @onpointercancel="this.OnCancel"
+         @oncontextmenu:preventDefault="true">
+        <span class="dial-icon">
+            @if (this.imageUrl != null)
+            {
+                <img class="key-image" src="@this.imageUrl" alt="" draggable="false" />
+            }
+            else if (this.Face.Icon != null)
+            {
+                <MotionIcon @ref="this.icon" Icon="@this.Face.Icon" Color="@this.Face.IconColor" Size="24" Trigger="MotionTrigger.Manual" CssClass="key-icon" />
+            }
+        </span>
+        <span class="dial-label">@(this.Face.Label ?? this.Dial.Name)</span>
+        <span class="dial-value">@this.Display</span>
+    </div>
+    <div class="dial-track">
+        <Slider Value="this.value" ValueChanged="this.OnSlide" DragCompleted="this.OnSlideDone"
+                Minimum="this.Minimum" Maximum="this.Maximum" Step="this.Dial.Step"
+                ColdColor="@this.Track" HotColor="@this.Track" TrackHeight="6" ThumbSize="18" ThumbColor="#FFFFFF" ThumbBorderWidth="0"
+                ShowTooltip="false" IsEnabled="this.Enabled" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DialView Dial { get; set; } = null!;
+
+    /// <summary>The latest value Notcho sent, if any since the deck was fetched.</summary>
+    [Parameter] public DialEvent? Live { get; set; }
+
+    [Parameter] public string? DeviceId { get; set; }
+
+    [Parameter] public bool IsActive { get; set; }
+
+    [Parameter] public bool Connected { get; set; }
+
+    [Parameter, EditorRequired] public Func<DialView, double, Task> Turn { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Func<DialView, Task<bool?>> Press { get; set; } = null!;
+
+    /// <summary>Values from Notcho are ignored this long after a local change, so the slider doesn't jump back under the finger.</summary>
+    static readonly TimeSpan EchoWindow = TimeSpan.FromMilliseconds(900);
+
+    /// <summary>The fastest values are sent while dragging.</summary>
+    static readonly TimeSpan SendEvery = TimeSpan.FromMilliseconds(50);
+
+    ElementReference head;
+    MotionIcon? icon;
+    double value;
+    DateTime lastLocal = DateTime.MinValue;
+    double? pending;
+    bool sending;
+    bool pressing;
+    string? imageUrl;
+    string? loadedImage;
+
+    // A drag across the head turns the dial; a tap presses it.
+    long? pointer;
+    double startX;
+    double startValue;
+    double width;
+    bool moved;
+
+    double Minimum => this.Live?.Minimum ?? this.Dial.Minimum;
+
+    double Maximum => Math.Max(this.Live?.Maximum ?? this.Dial.Maximum, this.Minimum + this.Dial.Step);
+
+    bool Enabled => this.Connected && (this.Live?.Enabled ?? this.Dial.Enabled) && (this.Live?.Value ?? this.Dial.Value) != null;
+
+    string Display => this.Live?.Display ?? this.Dial.Display;
+
+    string Track => this.Dial.TrackColor;
+
+    ResolvedFace Face => this.pressing
+        ? (this.IsActive ? this.Dial.ActivePressed ?? this.Dial.Pressed : this.Dial.Pressed)
+        : (this.IsActive ? this.Dial.Active ?? this.Dial.Inactive : this.Dial.Inactive);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var recent = DateTime.UtcNow - this.lastLocal < EchoWindow;
+        var mine = this.Live?.Source != null && this.Live.Source == this.DeviceId;
+        if (!recent && !(mine && this.pointer != null))
+            this.value = this.Live?.Value ?? this.Dial.Value ?? this.Minimum;
+
+        var image = this.Face.Image;
+        if (image != this.loadedImage)
+        {
+            this.loadedImage = image;
+            this.imageUrl = image == null ? null : await Client.ImageAsync(image);
+        }
+    }
+
+    void OnSlide(double next) => this.Queue(next);
+
+    void OnSlideDone(double next) => this.Queue(next);
+
+    /// <summary>Sends the newest value, at most every <see cref="SendEvery"/>; the last one always goes.</summary>
+    void Queue(double next)
+    {
+        this.value = Math.Clamp(next, this.Minimum, this.Maximum);
+        this.lastLocal = DateTime.UtcNow;
+        this.pending = this.value;
+        if (!this.sending)
+            _ = this.SendAsync();
+    }
+
+    async Task SendAsync()
+    {
+        this.sending = true;
+        try
+        {
+            while (this.pending is { } next)
+            {
+                this.pending = null;
+                await this.Turn(this.Dial, next);
+                await Task.Delay(SendEvery);
+            }
+        }
+        finally
+        {
+            this.sending = false;
+        }
+    }
+
+    async Task OnDown(PointerEventArgs e)
+    {
+        if (!this.Enabled)
+            return;
+        this.pointer = e.PointerId;
+        this.startX = e.ClientX;
+        this.startValue = this.value;
+        this.moved = false;
+        this.pressing = this.Dial.HasPress;
+        this.width = await JS.InvokeAsync<double>("notchoDeck.width", this.head);
+        await JS.InvokeVoidAsync("notchoDeck.capture", this.head, e.PointerId);
+    }
+
+    void OnMove(PointerEventArgs e)
+    {
+        if (this.pointer != e.PointerId || this.width <= 0)
+            return;
+        var dx = e.ClientX - this.startX;
+        if (!this.moved && Math.Abs(dx) < 8)
+            return;
+        this.moved = true;
+        this.pressing = false;
+        var range = this.Maximum - this.Minimum;
+        var raw = this.startValue + dx / this.width * range;
+        var step = this.Dial.Step > 0 ? this.Dial.Step : 1;
+        this.Queue(Math.Round((raw - this.Minimum) / step) * step + this.Minimum);
+    }
+
+    void OnCancel(PointerEventArgs e)
+    {
+        this.pointer = null;
+        this.pressing = false;
+    }
+
+    async Task OnUp(PointerEventArgs e)
+    {
+        if (this.pointer != e.PointerId)
+            return;
+        this.pointer = null;
+        if (this.moved || !this.Dial.HasPress)
+        {
+            this.pressing = false;
+            return;
+        }
+
+        this.icon?.Play();
+        var since = DateTime.UtcNow;
+        await this.Press(this.Dial);
+        var left = TimeSpan.FromMilliseconds(DeckStyle.MinPressedMs) - (DateTime.UtcNow - since);
+        if (left > TimeSpan.Zero)
+            await Task.Delay(left);
+        this.pressing = false;
+        StateHasChanged();
+    }
+}

@@ -32,6 +32,23 @@ public sealed class Secrets
         set => this.Set(nameof(this.XBearerToken), value);
     }
 
+    /// <summary>
+    /// The paired deck devices' token hashes, by device id, as one JSON object. Hashes, not tokens: a phone's
+    /// token is never kept, only checked.
+    /// </summary>
+    public string? DeckTokenHashes
+    {
+        get => this.Get(nameof(this.DeckTokenHashes));
+        set => this.Set(nameof(this.DeckTokenHashes), value);
+    }
+
+    /// <summary>Remote's HTTPS certificate with its private key (PKCS#12, base64): one per computer, never backed up.</summary>
+    public string? DeckCertificate
+    {
+        get => this.Get(nameof(this.DeckCertificate));
+        set => this.Set(nameof(this.DeckCertificate), value);
+    }
+
     string? Get(string key)
     {
         try

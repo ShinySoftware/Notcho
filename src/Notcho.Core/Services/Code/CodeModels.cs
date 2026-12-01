@@ -12,6 +12,8 @@ public enum CodeProvider
 /// <summary>What the Code tab lists.</summary>
 public enum CodeView
 {
+    /// <summary>Your notifications, like github.com/notifications: GitHub notifications, GitLab to-dos, Gitea notifications.</summary>
+    Inbox,
     Issues,
     PullRequests,
     Builds
@@ -85,6 +87,85 @@ public sealed record CodeBuild(
     string? Actor,
     string? Title
 );
+
+/// <summary>Why something landed in the inbox, as GitHub names it; GitLab's to-do actions map onto these.</summary>
+public enum NotificationReason
+{
+    ReviewRequested,
+    Mentioned,
+    TeamMentioned,
+    Assigned,
+    Author,
+    Comment,
+    StateChange,
+    CiActivity,
+    Subscribed,
+    Manual,
+    Invitation,
+    SecurityAlert,
+    /// <summary>The server doesn't say (Gitea).</summary>
+    Other
+}
+
+/// <summary>What a notification is about, for its symbol.</summary>
+public enum NotificationSubject
+{
+    Issue,
+    PullRequest,
+    Release,
+    Discussion,
+    Commit,
+    Build,
+    Alert,
+    Other
+}
+
+/// <summary>The Inbox's filter chips, like the left of github.com/notifications.</summary>
+public enum InboxFilter
+{
+    All,
+    Unread,
+    ReviewRequested,
+    Mentioned,
+    Assigned,
+    Participating
+}
+
+/// <summary>A notification thread: a GitHub notification, a GitLab to-do, a Gitea notification.</summary>
+/// <param name="Id">The thread's id on its server, for marking it read or done.</param>
+/// <param name="Repo">"owner/name", or a GitLab project's full path.</param>
+/// <param name="Number">"#12" or "!12" where it's an issue or pull / merge request.</param>
+public sealed record CodeNotification(
+    CodeProvider Provider,
+    string Host,
+    string Id,
+    string Title,
+    string Link,
+    string Repo,
+    string? Number,
+    NotificationSubject Subject,
+    NotificationReason Reason,
+    bool Unread,
+    DateTimeOffset Updated
+)
+{
+    /// <summary>Identifies it across servers.</summary>
+    public string Key => $"{this.Provider}|{this.Host}|{this.Id}";
+
+    /// <summary>You're directly involved, as GitHub's Participating means: not just watching the repository.</summary>
+    public bool Participating => this.Reason is NotificationReason.ReviewRequested or NotificationReason.Mentioned or NotificationReason.TeamMentioned
+        or NotificationReason.Assigned or NotificationReason.Author or NotificationReason.Comment or NotificationReason.StateChange;
+
+    public bool Matches(InboxFilter filter) => filter switch
+    {
+        InboxFilter.Unread => this.Unread,
+        InboxFilter.ReviewRequested => this.Reason == NotificationReason.ReviewRequested,
+        InboxFilter.Mentioned => this.Reason is NotificationReason.Mentioned or NotificationReason.TeamMentioned,
+        InboxFilter.Assigned => this.Reason == NotificationReason.Assigned,
+        InboxFilter.Participating => this.Participating,
+        _ => true
+    };
+}
 
 /// <summary>A page of results, or why there isn't one.</summary>
 public sealed record CodePage<T>(IReadOnlyList<T> Items, int Total, string? Error = null)

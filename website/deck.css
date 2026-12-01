@@ -1,0 +1,439 @@
+/* NotchoDeck: the v2 section, the deck keys (shared with the notch copy's Deck tab), the hero's neon 2.0
+   and the fiesta extras. */
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Keys: the deck's style (DeckStyle in the app): square, near-black, a highlight along the top     */
+/* ---------------------------------------------------------------------------------------------- */
+
+.dkk {
+  --bg: #1c1c1e;
+  --ink: #fff;
+  position: relative;
+  aspect-ratio: 1;
+  border: 0;
+  margin: 0;
+  padding: 6%;
+  border-radius: 14%;
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -3px 8px rgba(0, 0, 0, .45), 0 2px 3px rgba(0, 0, 0, .55);
+  transition: transform 90ms ease-out, background-color 150ms ease, box-shadow 150ms ease;
+  cursor: pointer;
+  font: inherit;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.dkk:hover { filter: brightness(1.12); }
+.dkk:focus-visible { outline: 2px solid var(--cheese); outline-offset: 2px; }
+.dkk.pressed { transform: scale(.94); }
+.dkk.ran { box-shadow: inset 0 0 0 2px #30d158, 0 2px 3px rgba(0, 0, 0, .55); }
+.dkk.armed { box-shadow: inset 0 0 0 2px #ff453a, 0 2px 3px rgba(0, 0, 0, .55); animation: dk-shake .3s; }
+.dkk.active .dkk-ic { filter: drop-shadow(0 0 6px currentColor); }
+.dkk.empty { background: #0d0d0e; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .7); cursor: default; }
+.dkk-ic { width: 42%; height: 42%; display: grid; place-items: center; pointer-events: none; }
+.dkk-ic svg { width: 100%; height: 100%; }
+.dkk-l {
+  font-family: Geist, system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(8px, 13cqw, 13px);
+  line-height: 1.1;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+  pointer-events: none;
+}
+
+.dk-bezel {
+  background: #000;
+  border-radius: 22px;
+  padding: 14px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 30px 60px -20px rgba(0, 0, 0, .8);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dk-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.dk-dials { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dkd {
+  background: #1c1c1e;
+  border-radius: 14px;
+  padding: 10px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), inset 0 -3px 8px rgba(0, 0, 0, .45);
+  color: #fff;
+}
+.dkd-h { display: flex; align-items: center; gap: 6px; font: 600 12px/1 Geist, system-ui, sans-serif; }
+.dkd-h svg { width: 16px; height: 16px; }
+.dkd-h em { margin-left: auto; font-style: normal; color: rgba(235, 235, 245, .6); font-variant-numeric: tabular-nums; }
+.dkd input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--c) var(--v), #3a3a3c var(--v));
+  outline: none;
+  cursor: ew-resize;
+}
+.dkd input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.dkd input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; }
+
+/* ---------------------------------------------------------------------------------------------- */
+/* The section                                                                                    */
+/* ---------------------------------------------------------------------------------------------- */
+
+.deck-sec {
+  position: relative;
+  padding: clamp(80px, 12vw, 150px) 0 clamp(70px, 10vw, 120px);
+  background:
+    radial-gradient(60% 50% at 20% 10%, rgba(255, 201, 60, .14), transparent 70%),
+    radial-gradient(50% 50% at 85% 40%, rgba(46, 196, 182, .14), transparent 70%),
+    radial-gradient(60% 60% at 50% 100%, rgba(255, 90, 78, .12), transparent 70%),
+    var(--ink);
+  overflow: hidden;
+}
+.deck-sec::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 196, 110, .09) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(180deg, transparent, #000 15%, #000 85%, transparent);
+  pointer-events: none;
+}
+.new-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  margin-right: 8px;
+  border-radius: 999px;
+  background: var(--aurora);
+  color: #1a0d05;
+  font-weight: 800;
+  letter-spacing: .06em;
+  animation: dk-glow 2.4s ease-in-out infinite;
+}
+.deck-word {
+  font-family: "Lilita One", var(--display, system-ui);
+  background: var(--aurora);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: .01em;
+}
+
+.dk-stage {
+  position: relative;
+  margin: 48px auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) 110px minmax(0, 300px);
+  align-items: center;
+  gap: 18px;
+  max-width: 1080px;
+}
+
+/* The MacBook: a lid edge with the camera notch, the deck hanging below it like the panel does */
+.dk-mac { position: relative; }
+.dk-lid {
+  height: 30px;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(#2a2a2e, #161618);
+  position: relative;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.dk-lid::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+  width: 150px;
+  height: 22px;
+  background: #000;
+  border-radius: 0 0 14px 14px;
+}
+.dk-lid .dk-cam { position: absolute; left: 50%; top: 7px; translate: -50% 0; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #3a4d6b, #0b0f16); z-index: 1; }
+.dk-mac .dk-bezel { border-radius: 0 0 26px 26px; padding-top: 18px; }
+.dk-caption { margin-top: 12px; text-align: center; color: var(--muted); font-size: 13px; }
+
+/* The Wi-Fi link: a dotted line with packets going back and forth, and the QR card */
+.dk-link {
+  position: relative;
+  height: 100%;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.dk-wire {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 3px dotted rgba(255, 201, 60, .35);
+}
+.dk-stage.paired .dk-wire { border-top-color: rgba(48, 209, 88, .6); }
+.dk-qrcard {
+  position: relative;
+  z-index: 1;
+  background: #fff;
+  border-radius: 14px;
+  padding: 8px;
+  width: 96px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+  overflow: hidden;
+  transition: transform .4s cubic-bezier(.2, .9, .3, 1.4), opacity .4s;
+}
+.dk-qrcard svg { display: block; width: 100%; height: auto; }
+.dk-qrcard.scanning::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 30%;
+  background: linear-gradient(180deg, transparent, rgba(46, 196, 182, .55), transparent);
+  animation: dk-scan 1s linear infinite;
+}
+.dk-stage.paired .dk-qrcard { transform: scale(.82) rotate(-6deg); opacity: .75; }
+.dk-code {
+  position: relative;
+  z-index: 1;
+  font: 700 18px/1 "Geist Mono", ui-monospace, monospace;
+  letter-spacing: .08em;
+  color: var(--cheese);
+  background: var(--night);
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.dk-linklabel { position: relative; z-index: 1; font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; }
+.dk-packet {
+  position: absolute;
+  top: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cheese);
+  box-shadow: 0 0 12px var(--cheese);
+  z-index: 2;
+}
+.dk-packet.to-phone { animation: dk-to-phone .8s ease-in-out forwards; }
+.dk-packet.to-mac { animation: dk-to-mac .8s ease-in-out forwards; }
+
+/* The phone */
+.dk-phone {
+  position: relative;
+  aspect-ratio: 9 / 19.5;
+  max-height: 600px;
+  border-radius: 46px;
+  padding: 12px;
+  background: linear-gradient(145deg, #3b3b40, #18181b);
+  box-shadow: 0 0 0 2px #0a0a0b, 0 40px 80px -30px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .1);
+  transform: rotate(3deg);
+  transition: transform .5s cubic-bezier(.2, .9, .3, 1.2);
+}
+.dk-phone:hover { transform: rotate(0deg) translateY(-6px); }
+.dk-screen {
+  position: relative;
+  height: 100%;
+  border-radius: 36px;
+  background: #000;
+  overflow: hidden;
+  padding: 44px 12px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.dk-island { position: absolute; top: 12px; left: 50%; translate: -50% 0; width: 34%; height: 24px; border-radius: 14px; background: #0a0a0a; z-index: 2; box-shadow: inset 0 0 0 1px #1d1d1f; }
+.dk-statusbar { position: absolute; top: 14px; left: 22px; right: 22px; display: flex; justify-content: space-between; font: 600 11px/1 Geist, system-ui, sans-serif; color: #fff; }
+.dkp-bar { display: flex; align-items: center; justify-content: space-between; color: #fff; font: 600 13px/1 Geist, system-ui, sans-serif; margin: 6px 4px 14px; }
+.dkp-on { font-size: 10px; padding: 4px 8px; border-radius: 10px; background: rgba(48, 209, 88, .2); color: #30d158; }
+.dk-small { padding: 8px; border-radius: 16px; gap: 7px; flex: 1; justify-content: center; }
+.dk-small .dk-keys { gap: 6px; }
+.dk-small .dk-dials { gap: 6px; }
+.dk-small .dkd { padding: 6px 8px; gap: 5px; border-radius: 10px; }
+.dk-small .dkd-h { font-size: 9px; gap: 4px; }
+.dk-small .dkd-h svg { width: 11px; height: 11px; }
+.dk-small .dkk { gap: 4%; padding: 5%; }
+.dk-small .dkk-l { font-size: clamp(6px, 13cqw, 9px); }
+.dkp-pair { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #fff; text-align: center; font-family: Geist, system-ui, sans-serif; }
+.dkp-pair p { margin: 0; font-size: 11px; color: rgba(235, 235, 245, .6); }
+.dkp-logo { width: 54px; height: 54px; border-radius: 14px; background: url(assets/icon.png) center / cover; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
+.dkp-pin { display: flex; gap: 5px; }
+.dkp-pin i { width: 24px; height: 30px; border-radius: 6px; background: #1c1c1e; border: 1px solid #38383a; display: grid; place-items: center; font: 700 15px/1 "Geist Mono", monospace; font-style: normal; transition: border-color .15s, transform .15s; }
+.dkp-pin i.on { border-color: #0a84ff; transform: translateY(-2px); }
+
+/* Wiggle mode: the keys jiggle like a home screen being rearranged */
+.dk-stage.wiggle #dkMacKeys .dkk:not(.empty) { animation: dk-wiggle .32s ease-in-out infinite alternate; cursor: grab; }
+.dk-stage.wiggle #dkMacKeys .dkk:nth-child(2n) { animation-delay: -.16s; }
+.dk-stage.wiggle #dkMacKeys .dkk.lifted { opacity: .25; }
+.dk-stage.wiggle #dkMacKeys .over { box-shadow: inset 0 0 0 3px var(--cheese); }
+.dk-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: scale(1.08) rotate(-4deg); box-shadow: 0 20px 40px rgba(0, 0, 0, .6); }
+
+.dk-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 34px; }
+.dk-tools .btn.on { background: var(--cheese); color: #1a0d05; }
+
+.dk-bit { position: fixed; z-index: 999; font-size: 18px; pointer-events: none; }
+
+/* What it does, in tiles */
+.dk-feats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 64px;
+}
+.dk-feat {
+  background: linear-gradient(180deg, rgba(255, 245, 225, .05), rgba(255, 245, 225, .02));
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  transition: transform .3s cubic-bezier(.2, .9, .3, 1.3), border-color .3s;
+}
+.dk-feat:hover { transform: translateY(-4px) rotate(-.6deg); border-color: rgba(255, 201, 60, .4); }
+.dk-feat .badge { margin-bottom: 12px; }
+.dk-feat h3 { margin: 0 0 6px; font-size: 17px; }
+.dk-feat p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+/* The faces playground */
+.dk-faces {
+  margin: 70px auto 0;
+  max-width: 880px;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 36px;
+  align-items: center;
+  background: rgba(0, 0, 0, .25);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 30px;
+}
+.dk-faces .dkk { width: 160px; justify-self: center; font-size: 15px; cursor: default; }
+.dk-faces .dkk .dkk-l { font-size: 15px; }
+.dk-faces h3 { margin: 0 0 6px; }
+.dk-states { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--night); border: 1px solid var(--line); margin: 6px 0 10px; }
+.dk-states button { border: 0; background: none; color: var(--muted); padding: 7px 14px; border-radius: 999px; font: 600 13px/1 Geist, system-ui, sans-serif; cursor: pointer; }
+.dk-states button.on { background: var(--cheese); color: #1a0d05; }
+.dk-swrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.dk-swrow > span { width: 86px; color: var(--muted); font-size: 13px; }
+.dk-sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .15); background: var(--c); cursor: pointer; padding: 0; transition: transform .15s; }
+.dk-sw:hover { transform: scale(1.2); }
+.dk-sw.on { border-color: var(--cheese); transform: scale(1.15); }
+#dkFaceNote { color: var(--faint); font-size: 13px; min-height: 2.6em; margin: 6px 0 0; }
+
+/* ---------------------------------------------------------------------------------------------- */
+/* The hero's 2.0                                                                                  */
+/* ---------------------------------------------------------------------------------------------- */
+
+.neon-two {
+  display: inline-block;
+  margin-left: .2em;
+  font-family: Monoton, cursive;
+  font-size: clamp(54px, 9vw, 120px);
+  font-style: normal;
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 0 6px #fff, 0 0 14px #ff5a4e, 0 0 28px #ff5a4e, 0 0 50px #ff9f1c;
+  animation: neon-flicker 5s infinite;
+  transform: rotate(-6deg);
+}
+.v2-sticker {
+  position: absolute;
+  right: -18px;
+  top: -6px;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: var(--aurora);
+  color: #1a0d05;
+  font: 800 12px/1.05 Geist, system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  text-decoration: none;
+  box-shadow: 0 10px 30px rgba(255, 90, 78, .45);
+  animation: sticker-spin 14s linear infinite;
+  z-index: 3;
+}
+.v2-sticker b { display: block; font-family: "Lilita One", system-ui; font-size: 15px; letter-spacing: 0; }
+.v2-sticker:hover { animation-play-state: paused; transform: scale(1.08); }
+
+/* Disco, from the deck's Disco key or the secret code */
+body.disco .aurora,
+body.disco .deck-sec { animation: disco-hue 3s linear infinite; }
+body.disco .dkk:not(.empty) { animation: disco-pop .6s ease-in-out infinite alternate; }
+
+/* ---------------------------------------------------------------------------------------------- */
+
+@keyframes dk-shake { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+@keyframes dk-wiggle { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+@keyframes dk-scan { from { top: -30%; } to { top: 100%; } }
+@keyframes dk-to-phone { from { left: 0; } to { left: calc(100% - 12px); } }
+@keyframes dk-to-mac { from { left: calc(100% - 12px); } to { left: 0; } }
+@keyframes dk-glow { 50% { box-shadow: 0 0 18px rgba(255, 159, 28, .7); } }
+@keyframes neon-flicker {
+  0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+  20%, 24%, 55% { opacity: .35; }
+}
+@keyframes sticker-spin { to { transform: rotate(360deg); } }
+@keyframes disco-hue { to { filter: hue-rotate(360deg); } }
+@keyframes disco-pop { to { transform: scale(.96); } }
+
+@media (max-width: 980px) {
+  .dk-stage { grid-template-columns: 1fr; justify-items: center; }
+  .dk-mac { width: 100%; }
+  .dk-link { min-height: 0; flex-direction: row; gap: 14px; padding: 6px 0; }
+  .dk-wire { display: none; }
+  .dk-phone { width: min(300px, 80vw); transform: none; }
+  .dk-feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .dk-bezel { padding: 10px; gap: 8px; border-radius: 16px; }
+  .dk-keys, .dk-dials { gap: 6px; }
+  .dk-mac .dk-bezel { border-radius: 0 0 18px 18px; }
+  .dk-lid::after { width: 90px; }
+  .dk-feats { grid-template-columns: 1fr; }
+  .dk-faces { grid-template-columns: 1fr; padding: 22px; }
+  .v2-sticker { right: -6px; top: -14px; width: 74px; height: 74px; font-size: 10px; }
+  .v2-sticker b { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neon-two, .v2-sticker, .new-pill, .dk-stage.wiggle #dkMacKeys .dkk, body.disco .aurora, body.disco .deck-sec, body.disco .dkk { animation: none !important; }
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* The notch copy's NotchoDeck tab                                                                 */
+/* ---------------------------------------------------------------------------------------------- */
+
+.nd { display: flex; flex-direction: column; gap: 10px; }
+.nd-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nd-bar .grp { display: flex; gap: 6px; }
+.nd .dk-bezel { padding: 10px; border-radius: 16px; box-shadow: 0 0 0 1px #38383a; }
+.nd .dk-keys { gap: 8px; }
+.nd .dkk { max-height: 72px; justify-self: center; width: 100%; }
+.nd-pair {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 14px;
+  align-items: center;
+  background: #1c1c1e;
+  border: 1px solid #38383a;
+  border-radius: 14px;
+  padding: 12px;
+}
+.nd-pair .dk-qrcard { width: 96px; box-shadow: none; }
+.nd-pair b { font-size: 14px; }
+.nd-pair p { margin: 4px 0; font-size: 12px; color: rgba(235, 235, 245, .6); }
+.nd-pair .nd-code { font: 700 22px/1 "Geist Mono", monospace; letter-spacing: .06em; color: #fff; }

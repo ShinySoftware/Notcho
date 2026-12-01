@@ -16,7 +16,17 @@ public enum PeekItem
     NetworkIn,
     NetworkOut,
     DiskRead,
-    DiskWrite
+    DiskWrite,
+    VoiceRecording,
+    ScreenRecording,
+    Teleprompter,
+    Builds,
+    Inbox,
+    Tasks,
+    Tray,
+    Stock,
+    Mute,
+    Battery
 }
 
 /// <summary>A music control on the closed notch, turned on or off in Settings (click to open only).</summary>
@@ -50,7 +60,7 @@ public sealed record PeekMusicButtonInfo(PeekMusicButton Button, string Name, st
 public sealed record PeekItemInfo(PeekItem Item, string Name, string Symbol, Color Color, string? Tag = null)
 {
     /// <summary>A system reading, sampled every second while it shows.</summary>
-    public bool IsReading => this.Item is not (PeekItem.Music or PeekItem.Weather or PeekItem.Sports);
+    public bool IsReading => this.Item is PeekItem.Cpu or PeekItem.Gpu or PeekItem.Memory or PeekItem.NetworkIn or PeekItem.NetworkOut or PeekItem.DiskRead or PeekItem.DiskWrite;
 
     /// <summary>Every item, in Settings' order - and, for the readings, the notch's.</summary>
     public static readonly IReadOnlyList<PeekItemInfo> All =
@@ -64,12 +74,54 @@ public sealed record PeekItemInfo(PeekItem Item, string Name, string Symbol, Col
         new(PeekItem.NetworkIn, "Network in", "arrow.down.circle.fill", Ui.Blue),
         new(PeekItem.NetworkOut, "Network out", "arrow.up.circle.fill", Ui.Pink),
         new(PeekItem.DiskRead, "Disk reads", "arrow.down.doc.fill", Ui.Orange),
-        new(PeekItem.DiskWrite, "Disk writes", "arrow.up.doc.fill", Ui.Yellow)
+        new(PeekItem.DiskWrite, "Disk writes", "arrow.up.doc.fill", Ui.Yellow),
+        new(PeekItem.VoiceRecording, "Voice note recording", "mic.fill", Ui.Red),
+        new(PeekItem.ScreenRecording, "Screen recording", "record.circle.fill", Ui.Red),
+        new(PeekItem.Teleprompter, "Teleprompter running", "text.alignleft", Ui.Orange),
+        new(PeekItem.Builds, "CI build status", "checkmark.circle.fill", Ui.Green),
+        new(PeekItem.Inbox, "Unread notifications", "bell.fill", Ui.Blue),
+        new(PeekItem.Tasks, "Tasks left", "checklist", Ui.Orange),
+        new(PeekItem.Tray, "Files in the tray", "tray.and.arrow.down.fill", Ui.Teal),
+        new(PeekItem.Stock, "Stock ticker", "chart.line.uptrend.xyaxis", Ui.Green),
+        new(PeekItem.Mute, "Muted", "speaker.slash.fill", Ui.Red),
+        new(PeekItem.Battery, "Battery", "battery.75percent", Ui.Green)
     ];
 
     /// <summary>The items turned on, from the names Settings keeps. A name no longer known is skipped.</summary>
     public static IReadOnlySet<PeekItem> Shown(IEnumerable<string> names)
         => names.Select(n => Enum.TryParse<PeekItem>(n, out var item) ? item : (PeekItem?)null).OfType<PeekItem>().ToHashSet();
+}
+
+/// <summary>
+/// The rest of what the closed notch can show, as the notch's controller reads it from the services: each
+/// only where its item is turned on in Settings, and otherwise empty (null, false or 0).
+/// </summary>
+/// <param name="Recording">A voice note is being recorded: its length so far, read again every second.</param>
+/// <param name="Build">The latest CI runs across the Code tab's accounts: running, else how the newest finished.</param>
+/// <param name="BuildsGoing">How many runs are queued or running.</param>
+/// <param name="Stock">The Stocks tab's first symbol.</param>
+public sealed record PeekStatus(
+    Func<TimeSpan>? Recording = null,
+    bool ScreenRecording = false,
+    bool Prompting = false,
+    BuildState? Build = null,
+    int BuildsGoing = 0,
+    int Unread = 0,
+    int Tasks = 0,
+    int TrayFiles = 0,
+    StockQuote? Stock = null,
+    bool Muted = false,
+    BatteryReading? Battery = null,
+    int? DeckRemote = null
+)
+{
+    public static readonly PeekStatus None = new();
+
+    /// <summary>What a rebuild of the closed notch depends on: not the recording's length, which ticks in place.</summary>
+    public string Key => String.Join('|',
+        this.Recording != null, this.ScreenRecording, this.Prompting, this.Build, this.BuildsGoing, this.Unread, this.Tasks, this.TrayFiles,
+        this.Stock?.Symbol, this.Stock?.Price.ToString("0.00"), this.Stock?.ChangePercent.ToString("0.0"),
+        this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote);
 }
 
 /// <summary>
@@ -112,6 +164,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
     readonly bool showWeather;
     readonly Label? right;
     readonly IReadOnlyList<(PeekItem Item, Label Value)> readings;
+    readonly (Label Label, Func<TimeSpan> Elapsed)? recording;
 
     const double ArtworkSize = 22;
     const double BarsWidth = 16;
@@ -124,6 +177,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
     const double MusicButtonSize = 11;
     const double AwakeSymbolSize = 12;
     const double ScoreLogoSize = 16;
+    const double BadgeSymbolSize = 11;
     static readonly Thickness MusicButtonPadding = new(5, 4);
     /// <summary>Kept clear between a wing's content and the camera.</summary>
     const double CameraGap = 6;
@@ -137,8 +191,9 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <summary>The black's bottom corners.</summary>
     public const double CornerRadius = 12;
 
-    PeekView(double cutoutWidth, double leftWidth, double rightWidth, double minWidth, double height, View? left, View? right, Label? rightText, IReadOnlyList<(PeekItem, Label)> readings, bool showWeather, CountdownService countdown, CalendarService calendar, WeatherService weather, SystemStatsService stats, TimeProvider time)
+    PeekView(double cutoutWidth, double leftWidth, double rightWidth, double minWidth, double height, View? left, View? right, Label? rightText, IReadOnlyList<(PeekItem, Label)> readings, (Label, Func<TimeSpan>)? recording, bool showWeather, CountdownService countdown, CalendarService calendar, WeatherService weather, SystemStatsService stats, TimeProvider time)
     {
+        this.recording = recording;
         this.countdown = countdown;
         this.calendar = calendar;
         this.weather = weather;
@@ -210,8 +265,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
         return new Wings(leftInset, rightInset, wing + middle + wing);
     }
 
-    /// <summary>Shows system readings, so it wants ticking every second.</summary>
-    public bool ShowsReadings => this.readings.Count > 0;
+    /// <summary>Shows system readings or a recording's length, so it wants ticking every second.</summary>
+    public bool TicksEverySecond => this.readings.Count > 0 || this.recording != null;
 
     /// <summary>
     /// Null when there is nothing worth peeking at, so the notch can disappear into the camera - unless
@@ -222,7 +277,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <param name="buttons">The music buttons to show while there's a track; empty unless the notch opens on a click.</param>
     /// <param name="pressed">A music button was clicked, before it acts - so the notch can tell it from a click on itself.</param>
     /// <param name="awake">Keeping awake, and Settings wants the cup that says so.</param>
-    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlySet<PeekItem> items, IReadOnlySet<PeekMusicButton> buttons, Action pressed, bool awake, INowPlayingService media, CountdownService countdown, CalendarService calendar, WeatherService weather, SportsService sports, SystemStatsService stats, TimeProvider time)
+    /// <param name="status">The rest of what's turned on in Settings, as it is now.</param>
+    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlySet<PeekItem> items, IReadOnlySet<PeekMusicButton> buttons, Action pressed, bool awake, PeekStatus status, INowPlayingService media, CountdownService countdown, CalendarService calendar, WeatherService weather, SportsService sports, SystemStatsService stats, TimeProvider time)
     {
         // Every part with its width, in order from the left wing's outer edge round to the right wing's.
         var parts = new List<(View View, double Width)>();
@@ -252,6 +308,19 @@ sealed class PeekView : Grid, ILiveView, IWinged
             Add(row, row.Count * (Ui.SymbolBox(MusicButtonSize) + MusicButtonPadding.HorizontalThickness));
         }
 
+        // Something under way, like a Live Activity: recording a voice note or the screen, the teleprompter.
+        (Label, Func<TimeSpan>)? recording = null;
+        if (status.Recording is { } elapsed)
+        {
+            var part = Badge("mic.fill", Ui.Red, VoiceNotesService.Format(elapsed()), Ui.Red, out var width, out var label, widest: "88:88");
+            Add(part, width);
+            recording = (label, elapsed);
+        }
+        if (status.ScreenRecording)
+            Add(Badge("record.circle.fill", Ui.Red, "REC", Ui.Red, out var width), width);
+        if (status.Prompting)
+            Add(Glyph("text.alignleft", Ui.Orange), Ui.SymbolBox(BadgeSymbolSize));
+
         var readings = new List<(PeekItem, Label)>();
         var shownReadings = PeekItemInfo.All.Where(i => i.IsReading && items.Contains(i.Item)).ToList();
         if (shownReadings.Count > 0)
@@ -263,6 +332,24 @@ sealed class PeekView : Grid, ILiveView, IWinged
                 Add(Reading(info, stats.Current, out var value, out var width), width);
                 readings.Add((info.Item, value));
             }
+        }
+
+        if (status.Battery is { } battery)
+        {
+            var low = battery.Percent <= 20 && !battery.OnPower;
+            var ink = battery.Charging ? Ui.Green : low ? Ui.Red : Ui.Text;
+            Add(Badge(BatterySymbol(battery), ink, $"{Math.Clamp(battery.Percent, 0, 100):0}%", low ? Ui.Red : Ui.Text, out var width, widest: "888%"), width);
+        }
+        if (status.Muted)
+            Add(Glyph("speaker.slash.fill", Ui.Secondary), Ui.SymbolBox(BadgeSymbolSize));
+        // The deck is listening for phones: always shown while it is, green once one is connected.
+        if (status.DeckRemote is { } phones)
+            Add(Glyph("dot.radiowaves.up.forward", phones > 0 ? Ui.Green : Ui.Secondary), Ui.SymbolBox(BadgeSymbolSize));
+        if (status.Stock is { } quote)
+        {
+            var up = quote.Change >= 0;
+            var text = $"{quote.Symbol.TrimStart('^')} {(up ? "+" : "")}{quote.ChangePercent:0.0}%";
+            Add(Badge(up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill", up ? Ui.Green : Ui.Red, text, up ? Ui.Green : Ui.Red, out var width), width);
         }
 
         // The game picked on the Sports tab, while it's on: the logos either side of the score, like a Live Activity.
@@ -280,6 +367,27 @@ sealed class PeekView : Grid, ILiveView, IWinged
             Add(live, 2 * ScoreLogoSize + 2 * RightSpacing + Math.Ceiling(TextWidth(text)));
         }
 
+        if (status.Build is { } build)
+        {
+            var (symbol, color) = build switch
+            {
+                BuildState.Running or BuildState.Queued => ("arrow.triangle.2.circlepath", Ui.Yellow),
+                BuildState.Failed => ("xmark.circle.fill", Ui.Red),
+                BuildState.Succeeded => ("checkmark.circle.fill", Ui.Green),
+                _ => ("minus.circle", Ui.Secondary)
+            };
+            if (status.BuildsGoing > 1)
+                Add(Badge(symbol, color, status.BuildsGoing.ToString(), Ui.Text, out var width), width);
+            else
+                Add(Glyph(symbol, color), Ui.SymbolBox(BadgeSymbolSize));
+        }
+        if (status.Unread > 0)
+            Add(Badge("bell.fill", Ui.Blue, Badged(status.Unread), Ui.Text, out var width), width);
+        if (status.Tasks > 0)
+            Add(Badge("checklist", Ui.Orange, Badged(status.Tasks), Ui.Text, out var width), width);
+        if (status.TrayFiles > 0)
+            Add(Badge("tray.and.arrow.down.fill", Ui.Teal, Badged(status.TrayFiles), Ui.Text, out var width), width);
+
         if (awake)
         {
             var cup = Ui.Symbol("cup.and.saucer.fill", AwakeSymbolSize, Ui.Yellow);
@@ -293,13 +401,13 @@ sealed class PeekView : Grid, ILiveView, IWinged
         if (Right(countdown, calendar, weather, showWeather, time) is { } r)
         {
             rightText = Ui.Label(r.Text, RightTextSize, bold: true, color: r.Color);
-            var status = new HorizontalStackLayout
+            var rightPart = new HorizontalStackLayout
             {
                 Spacing = RightSpacing,
                 VerticalOptions = LayoutOptions.Center,
                 Children = { r.Multicolor ? Ui.Symbol(r.Symbol, 12, multicolor: true) : Ui.Symbol(r.Symbol, 11, r.Color), rightText }
             };
-            Add(status, RightTextSize + RightSpacing + TextWidth(r.Text));
+            Add(rightPart, RightTextSize + RightSpacing + TextWidth(r.Text));
         }
 
         if (parts.Count == 0 && !preview)
@@ -313,8 +421,45 @@ sealed class PeekView : Grid, ILiveView, IWinged
         var rightNeeds = right != null ? Math.Ceiling(innerGap + rightContent + EdgeGap) : 0;
 
         var (leftWidth, rightWidth) = Widths(leftWish, rightWish, locked, leftNeeds, rightNeeds);
-        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, right, rightText, readings, showWeather, countdown, calendar, weather, stats, time);
+        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, right, rightText, readings, recording, showWeather, countdown, calendar, weather, stats, time);
     }
+
+    /// <summary>A symbol alone, as a part.</summary>
+    static Image Glyph(string symbol, Color color)
+    {
+        var image = Ui.Symbol(symbol, BadgeSymbolSize, color);
+        image.VerticalOptions = LayoutOptions.Center;
+        return image;
+    }
+
+    static View Badge(string symbol, Color color, string text, Color ink, out double width, string? widest = null)
+        => Badge(symbol, color, text, ink, out width, out _, widest);
+
+    /// <summary>
+    /// A symbol and a short text after it ("3", "85%"). <paramref name="widest"/> is the widest the text can
+    /// grow to while ticking in place, which doesn't rebuild the wing.
+    /// </summary>
+    static View Badge(string symbol, Color color, string text, Color ink, out double width, out Label label, string? widest = null)
+    {
+        var textWidth = Math.Ceiling(TextWidth(widest ?? text));
+        label = Ui.Label(text, RightTextSize, bold: true, color: ink, width: textWidth);
+        label.VerticalOptions = LayoutOptions.Center;
+        width = Ui.SymbolBox(BadgeSymbolSize) + RightSpacing + textWidth;
+        return new HorizontalStackLayout { Spacing = RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { Glyph(symbol, color), label } };
+    }
+
+    /// <summary>A count for a badge: 99+ past 99, so it stays small.</summary>
+    static string Badged(int n) => n > 99 ? "99+" : n.ToString();
+
+    static string BatterySymbol(BatteryReading b) => b switch
+    {
+        { Charging: true } => "battery.100percent.bolt",
+        { Percent: >= 88 } => "battery.100percent",
+        { Percent: >= 63 } => "battery.75percent",
+        { Percent: >= 38 } => "battery.50percent",
+        { Percent: >= 13 } => "battery.25percent",
+        _ => "battery.0percent"
+    };
 
     /// <summary>
     /// How many of the parts go in the left wing, the rest going right: whichever split leaves the wider wing
@@ -453,6 +598,9 @@ sealed class PeekView : Grid, ILiveView, IWinged
 
     public void Tick()
     {
+        if (this.recording is { } recording)
+            recording.Label.Text = VoiceNotesService.Format(recording.Elapsed());
+
         if (this.right != null && Right(this.countdown, this.calendar, this.weather, this.showWeather, this.time) is { } r)
             this.right.Text = r.Text;
 

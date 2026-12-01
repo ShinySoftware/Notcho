@@ -1,0 +1,251 @@
+using Shiny;
+using Notcho.Platform;
+using Notcho.Services;
+using Notcho.Services.Deck;
+
+namespace Notcho.Views;
+
+/// <summary>
+/// What a tab needs from wherever it's shown - the notch's panel, or a desktop widget - beyond the
+/// services it reads.
+/// </summary>
+/// <param name="OpenSettings">Opens Settings, from a tab's "Add ... in Settings".</param>
+/// <param name="Rebuild">Builds the tab again (the Calendar tab, on a new day picked).</param>
+/// <param name="FoldAway">Folds the notch's panel away (the Capture tab, before a capture); nothing on the desktop.</param>
+/// <param name="DraggingApp">An app is being dragged over the notch, so the tray offers to trust it.</param>
+public sealed record TabHost(Action OpenSettings, Action Rebuild, Action FoldAway, bool DraggingApp = false);
+
+/// <summary>
+/// Builds a tab's body, says when it should be built again, and refreshes what it shows from the network:
+/// shared by the notch's panel and the desktop widgets (see <see cref="DesktopWidgets"/>).
+/// </summary>
+[Singleton]
+public sealed class TabFactory
+{
+    readonly AppSettings settings;
+    readonly INowPlayingService media;
+    readonly SystemStatsService stats;
+    readonly ProcessListService processes;
+    readonly CalendarService calendar;
+    readonly CountdownService countdown;
+    readonly KeepAwakeService awake;
+    readonly FileTrayService tray;
+    readonly TeleprompterService prompter;
+    readonly WeatherService weather;
+    readonly SportsService sports;
+    readonly NewsService news;
+    readonly RssService rss;
+    readonly SocialService social;
+    readonly CodeService code;
+    readonly StocksService stocks;
+    readonly ContactsService contacts;
+    readonly ContactSearch contactSearch;
+    readonly RemoteImages images;
+    readonly VoiceNotesService notes;
+    readonly TasksService tasks;
+    readonly TaskEntry taskEntry;
+    readonly EventEntry eventEntry;
+    readonly ClipboardService clipboard;
+    readonly CalculatorService calculator;
+    readonly DeckService deck;
+    readonly DeckRemote remote;
+    readonly ICameraControls? cameraControls;
+    readonly ICaptureTab? capture;
+    readonly IPlatformShell shell;
+    readonly TimeProvider time;
+
+    public TabFactory(
+        AppSettings settings,
+        INowPlayingService media,
+        SystemStatsService stats,
+        ProcessListService processes,
+        CalendarService calendar,
+        CountdownService countdown,
+        KeepAwakeService awake,
+        FileTrayService tray,
+        TeleprompterService prompter,
+        WeatherService weather,
+        SportsService sports,
+        NewsService news,
+        RssService rss,
+        SocialService social,
+        CodeService code,
+        StocksService stocks,
+        ContactsService contacts,
+        ContactSearch contactSearch,
+        RemoteImages images,
+        VoiceNotesService notes,
+        TasksService tasks,
+        TaskEntry taskEntry,
+        EventEntry eventEntry,
+        ClipboardService clipboard,
+        CalculatorService calculator,
+        DeckService deck,
+        DeckRemote remote,
+        IEnumerable<ICameraControls> cameraControls,
+        IEnumerable<ICaptureTab> captures,
+        IPlatformShell shell,
+        TimeProvider time)
+    {
+        this.settings = settings;
+        this.media = media;
+        this.stats = stats;
+        this.processes = processes;
+        this.calendar = calendar;
+        this.countdown = countdown;
+        this.awake = awake;
+        this.tray = tray;
+        this.prompter = prompter;
+        this.weather = weather;
+        this.sports = sports;
+        this.news = news;
+        this.rss = rss;
+        this.social = social;
+        this.code = code;
+        this.stocks = stocks;
+        this.contacts = contacts;
+        this.contactSearch = contactSearch;
+        this.images = images;
+        this.notes = notes;
+        this.tasks = tasks;
+        this.taskEntry = taskEntry;
+        this.eventEntry = eventEntry;
+        this.clipboard = clipboard;
+        this.calculator = calculator;
+        this.deck = deck;
+        this.remote = remote;
+        this.cameraControls = cameraControls.FirstOrDefault();
+        this.capture = captures.FirstOrDefault();
+        this.shell = shell;
+        this.time = time;
+    }
+
+    /// <summary>
+    /// The tabs that can be desktop widgets. Not the ones tied to the notch itself: the tray (files are
+    /// dropped on the notch), capture (it folds the notch away first), the mirror (the camera behind the
+    /// notch) and the teleprompter (read beside the camera).
+    /// </summary>
+    public static bool CanBeWidget(NotchTab tab) => tab is not (NotchTab.Tray or NotchTab.Capture or NotchTab.Mirror or NotchTab.Prompter or NotchTab.Deck);
+
+    public View Build(NotchTab tab, TabHost host) => tab switch
+    {
+        NotchTab.Media => new MediaTab(this.media),
+        NotchTab.Deck => new DeckTab(this.deck, this.remote, host.OpenSettings, host.Rebuild),
+        NotchTab.Weather => new WeatherTab(this.weather, host.OpenSettings),
+        NotchTab.Sports => new SportsTab(this.sports, host.OpenSettings),
+        NotchTab.News => new FeedTab(this.news, "News", "newspaper.fill", Ui.Red, "Pick your news networks and the categories you want, like World, Politics or Sports.", host.OpenSettings, this.time),
+        NotchTab.Rss => new FeedTab(this.rss, "RSS", "dot.radiowaves.up.forward", Ui.Orange, "Add the feeds you follow: a blog, a podcast, a site's news. Paste a feed's address or just the site's.", host.OpenSettings, this.time),
+        NotchTab.Social => new SocialTab(this.social, this.images, host.OpenSettings, this.time),
+        NotchTab.Code => new CodeTab(this.code, this.images, host.OpenSettings, this.time),
+        NotchTab.Stocks => new StocksTab(this.stocks, host.OpenSettings),
+        NotchTab.Contacts => new ContactsTab(this.contacts, this.contactSearch.Show),
+        NotchTab.Tray => this.BuildTray(host.DraggingApp),
+        NotchTab.Stats => new StatsTab(this.stats),
+        NotchTab.Processes => new ProcessesTab(this.processes),
+        NotchTab.Calendar => new CalendarTab(this.calendar, this.time, this.shell, host.Rebuild, this.eventEntry.Show),
+        NotchTab.Timer => new TimerTab(this.countdown),
+        NotchTab.Awake => new KeepAwakeTab(this.awake, this.settings),
+        NotchTab.Capture when this.capture != null => this.capture.Build(host.FoldAway),
+        NotchTab.Mirror => new MirrorTab(this.settings, this.tray, this.cameraControls),
+        NotchTab.Notes => new NotesTab(this.notes, this.tray),
+        NotchTab.Tasks => new TasksTab(this.tasks, this.taskEntry.Show),
+        NotchTab.Clipboard => new ClipboardTab(this.clipboard, this.time),
+        NotchTab.Calculator => new CalculatorTab(this.calculator, this.settings),
+        _ => new PrompterTab(this.prompter, host.OpenSettings)
+    };
+
+    TrayTab BuildTray(bool draggingApp)
+    {
+        this.tray.Prune();
+        return new TrayTab(this.tray, draggingApp);
+    }
+
+    /// <summary>
+    /// Calls <paramref name="changed"/> whenever what the tab shows changes, so it can be built again, until
+    /// disposed. Tabs that sample by the second (System, Processes) tick in place instead.
+    /// </summary>
+    public IDisposable Watch(NotchTab tab, Action changed)
+    {
+        var watch = new Subscriptions();
+        void On(Action<EventHandler> add, Action<EventHandler> remove)
+        {
+            EventHandler handler = (_, _) => changed();
+            add(handler);
+            watch.Add(() => remove(handler));
+        }
+        void OnSettings(params string[] keys)
+        {
+            EventHandler<string> handler = (_, key) =>
+            {
+                if (keys.Contains(key))
+                    changed();
+            };
+            this.settings.Changed += handler;
+            watch.Add(() => this.settings.Changed -= handler);
+        }
+
+        switch (tab)
+        {
+            case NotchTab.Media: On(h => this.media.Changed += h, h => this.media.Changed -= h); break;
+            case NotchTab.Deck:
+                On(h => this.deck.LayoutChanged += h, h => this.deck.LayoutChanged -= h);
+                On(h => this.remote.Changed += h, h => this.remote.Changed -= h);
+                break;
+            case NotchTab.Weather: On(h => this.weather.Changed += h, h => this.weather.Changed -= h); break;
+            case NotchTab.Sports: On(h => this.sports.Changed += h, h => this.sports.Changed -= h); break;
+            case NotchTab.News: On(h => this.news.Changed += h, h => this.news.Changed -= h); break;
+            case NotchTab.Rss: On(h => this.rss.Changed += h, h => this.rss.Changed -= h); break;
+            case NotchTab.Social: On(h => this.social.Changed += h, h => this.social.Changed -= h); break;
+            case NotchTab.Code: On(h => this.code.Changed += h, h => this.code.Changed -= h); break;
+            case NotchTab.Stocks: On(h => this.stocks.Changed += h, h => this.stocks.Changed -= h); break;
+            case NotchTab.Contacts: On(h => this.contacts.Changed += h, h => this.contacts.Changed -= h); break;
+            case NotchTab.Tray: On(h => this.tray.Changed += h, h => this.tray.Changed -= h); break;
+            case NotchTab.Calendar: On(h => this.calendar.Changed += h, h => this.calendar.Changed -= h); break;
+            case NotchTab.Timer: On(h => this.countdown.StateChanged += h, h => this.countdown.StateChanged -= h); break;
+            case NotchTab.Awake:
+                On(h => this.awake.StateChanged += h, h => this.awake.StateChanged -= h);
+                OnSettings(nameof(AppSettings.AwakeKeepDisplayOn));
+                break;
+            case NotchTab.Notes: On(h => this.notes.Changed += h, h => this.notes.Changed -= h); break;
+            case NotchTab.Tasks: On(h => this.tasks.Changed += h, h => this.tasks.Changed -= h); break;
+            case NotchTab.Clipboard: On(h => this.clipboard.Changed += h, h => this.clipboard.Changed -= h); break;
+            case NotchTab.Calculator:
+                On(h => this.calculator.Changed += h, h => this.calculator.Changed -= h);
+                OnSettings(nameof(AppSettings.CalculatorGroupDigits), nameof(AppSettings.CalculatorShowTape));
+                break;
+        }
+        return watch;
+    }
+
+    /// <summary>
+    /// Fetches what the tab shows from the network where it's stale: asked every minute while it shows.
+    /// Each service decides what's stale, so asking more often fetches no more.
+    /// </summary>
+    public void Refresh(NotchTab tab)
+    {
+        switch (tab)
+        {
+            case NotchTab.News: _ = this.news.RefreshAsync(); break;
+            case NotchTab.Rss: _ = this.rss.RefreshAsync(); break;
+            case NotchTab.Social: _ = this.social.RefreshAsync(); break;
+            case NotchTab.Code: _ = this.code.RefreshAsync(); break;
+            case NotchTab.Stocks: _ = this.stocks.RefreshAsync(); break;
+            case NotchTab.Sports: _ = this.sports.RefreshAsync(); break;
+        }
+    }
+
+    /// <summary>Handlers to take off again, all at once.</summary>
+    sealed class Subscriptions : IDisposable
+    {
+        readonly List<Action> undo = [];
+
+        public void Add(Action remove) => this.undo.Add(remove);
+
+        public void Dispose()
+        {
+            foreach (var remove in this.undo)
+                remove();
+            this.undo.Clear();
+        }
+    }
+}
