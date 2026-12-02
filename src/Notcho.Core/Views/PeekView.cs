@@ -185,6 +185,11 @@ sealed class PeekView : Grid, ILiveView, IWinged
     const double AwakeSymbolSize = 12;
     const double ScoreLogoSize = 16;
     const double BadgeSymbolSize = 11;
+    /// <summary>
+    /// Room past a text's measured width: a native label pads its text a little (AppKit's line fragment
+    /// padding), so one sized to the bare measure cuts off its last letter.
+    /// </summary>
+    const double TextSlack = 4;
     static readonly Thickness MusicButtonPadding = new(5, 4);
     /// <summary>Kept clear between a wing's content and the camera.</summary>
     const double CameraGap = 6;
@@ -283,13 +288,14 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <param name="minWidth">The narrowest the notch may be (see <see cref="Lay"/>); 0 around a real camera.</param>
     /// <param name="buttons">The music buttons to show while there's a track; empty unless the notch opens on a click.</param>
     /// <param name="pressed">A music button was clicked, before it acts - so the notch can tell it from a click on itself.</param>
+    /// <param name="partPressed">A part with a tab of its own was clicked (the share's badge opens Share).</param>
     /// <param name="awake">Keeping awake, and Settings wants the cup that says so.</param>
     /// <param name="status">The rest of what's turned on in Settings, as it is now.</param>
-    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlySet<PeekItem> items, IReadOnlySet<PeekMusicButton> buttons, Action pressed, bool awake, PeekStatus status, INowPlayingService media, CountdownService countdown, CalendarService calendar, WeatherService weather, SportsService sports, SystemStatsService stats, TimeProvider time)
+    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlySet<PeekItem> items, IReadOnlySet<PeekMusicButton> buttons, Action pressed, Action<NotchTab> partPressed, bool awake, PeekStatus status, INowPlayingService media, CountdownService countdown, CalendarService calendar, WeatherService weather, SportsService sports, SystemStatsService stats, TimeProvider time)
     {
         // Every part with its width, in order from the left wing's outer edge round to the right wing's.
         var parts = new List<(View View, double Width)>();
-        void Add(View part, double width) => parts.Add((part, width));
+        void Add(View part, double width, NotchTab? tab = null) => parts.Add((tab is { } t ? Opens(part, t, partPressed) : part, width));
 
         if (items.Contains(PeekItem.Music) && media.Current is { } now)
         {
@@ -304,7 +310,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
                     MusicBars.Create(now.TrackKey, now.IsPlaying, media.ArtworkColor ?? Ui.Text, BarsWidth, 14)
                 }
             };
-            Add(music, ArtworkSize + WingSpacing + BarsWidth);
+            Add(music, ArtworkSize + WingSpacing + BarsWidth, NotchTab.Media);
         }
 
         if (buttons.Count > 0 && media.Current is { } track)
@@ -320,13 +326,13 @@ sealed class PeekView : Grid, ILiveView, IWinged
         if (status.Recording is { } elapsed)
         {
             var part = Badge("mic.fill", Ui.Red, VoiceNotesService.Format(elapsed()), Ui.Red, out var width, out var label, widest: "88:88");
-            Add(part, width);
+            Add(part, width, NotchTab.Notes);
             ticking.Add((label, () => VoiceNotesService.Format(elapsed())));
         }
         if (status.ScreenRecording)
-            Add(Badge("record.circle.fill", Ui.Red, "REC", Ui.Red, out var width), width);
+            Add(Badge("record.circle.fill", Ui.Red, "REC", Ui.Red, out var width), width, NotchTab.Capture);
         if (status.Prompting)
-            Add(Glyph("text.alignleft", Ui.Orange), Ui.SymbolBox(BadgeSymbolSize));
+            Add(Glyph("text.alignleft", Ui.Orange), Ui.SymbolBox(BadgeSymbolSize), NotchTab.Prompter);
 
         var readings = new List<(PeekItem, Label)>();
         var shownReadings = PeekItemInfo.All.Where(i => i.IsReading && items.Contains(i.Item)).ToList();
@@ -336,7 +342,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
             stats.Begin();
             foreach (var info in shownReadings)
             {
-                Add(Reading(info, stats.Current, out var value, out var width), width);
+                Add(Reading(info, stats.Current, out var value, out var width), width, NotchTab.Stats);
                 readings.Add((info.Item, value));
             }
         }
@@ -353,24 +359,24 @@ sealed class PeekView : Grid, ILiveView, IWinged
         if (status.Share is { } share && share() is { } glance)
         {
             var (symbol, tint) = ShareLook(glance);
-            Add(Badge(symbol, tint, ShareText(glance), Ui.Text, out var width, out var label, widest: "888.8 MB/s · 88"), width);
+            Add(Badge(symbol, tint, ShareText(glance), Ui.Text, out var width, out var label, widest: "888.8 MB/s · 88"), width, NotchTab.Share);
             ticking.Add((label, () => share() is { } now ? ShareText(now) : ""));
         }
         // The deck is listening for phones: always shown while it is, green once one is connected.
         if (status.DeckRemote is { } phones)
-            Add(Glyph("dot.radiowaves.up.forward", phones > 0 ? Ui.Green : Ui.Secondary), Ui.SymbolBox(BadgeSymbolSize));
+            Add(Glyph("dot.radiowaves.up.forward", phones > 0 ? Ui.Green : Ui.Secondary), Ui.SymbolBox(BadgeSymbolSize), NotchTab.Deck);
         if (status.Stock is { } quote)
         {
             var up = quote.Change >= 0;
             var text = $"{quote.Symbol.TrimStart('^')} {(up ? "+" : "")}{quote.ChangePercent:0.0}%";
-            Add(Badge(up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill", up ? Ui.Green : Ui.Red, text, up ? Ui.Green : Ui.Red, out var width), width);
+            Add(Badge(up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill", up ? Ui.Green : Ui.Red, text, up ? Ui.Green : Ui.Red, out var width), width, NotchTab.Stocks);
         }
 
         // The game picked on the Sports tab, while it's on: the logos either side of the score, like a Live Activity.
         if (items.Contains(PeekItem.Sports) && sports.PinnedGame is { } game)
         {
             var text = $"{game.Away.Score ?? "0"}-{game.Home.Score ?? "0"}";
-            var score = Ui.Label(text, RightTextSize, bold: true);
+            var score = Text(text, RightTextSize, Ui.Text, TextWidth(text));
             score.VerticalOptions = LayoutOptions.Center;
             var live = new HorizontalStackLayout
             {
@@ -378,7 +384,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
                 VerticalOptions = LayoutOptions.Center,
                 Children = { SportsLogo.Create(sports, game.Away.Team.Logo, ScoreLogoSize), score, SportsLogo.Create(sports, game.Home.Team.Logo, ScoreLogoSize) }
             };
-            Add(live, 2 * ScoreLogoSize + 2 * RightSpacing + Math.Ceiling(TextWidth(text)));
+            Add(live, 2 * ScoreLogoSize + 2 * RightSpacing + score.WidthRequest, NotchTab.Sports);
         }
 
         if (status.Build is { } build)
@@ -391,22 +397,22 @@ sealed class PeekView : Grid, ILiveView, IWinged
                 _ => ("minus.circle", Ui.Secondary)
             };
             if (status.BuildsGoing > 1)
-                Add(Badge(symbol, color, status.BuildsGoing.ToString(), Ui.Text, out var width), width);
+                Add(Badge(symbol, color, status.BuildsGoing.ToString(), Ui.Text, out var width), width, NotchTab.Code);
             else
-                Add(Glyph(symbol, color), Ui.SymbolBox(BadgeSymbolSize));
+                Add(Glyph(symbol, color), Ui.SymbolBox(BadgeSymbolSize), NotchTab.Code);
         }
         if (status.Unread > 0)
-            Add(Badge("bell.fill", Ui.Blue, Badged(status.Unread), Ui.Text, out var width), width);
+            Add(Badge("bell.fill", Ui.Blue, Badged(status.Unread), Ui.Text, out var width), width, NotchTab.Code);
         if (status.Tasks > 0)
-            Add(Badge("checklist", Ui.Orange, Badged(status.Tasks), Ui.Text, out var width), width);
+            Add(Badge("checklist", Ui.Orange, Badged(status.Tasks), Ui.Text, out var width), width, NotchTab.Tasks);
         if (status.TrayFiles > 0)
-            Add(Badge("tray.and.arrow.down.fill", Ui.Teal, Badged(status.TrayFiles), Ui.Text, out var width), width);
+            Add(Badge("tray.and.arrow.down.fill", Ui.Teal, Badged(status.TrayFiles), Ui.Text, out var width), width, NotchTab.Tray);
 
         if (awake)
         {
             var cup = Ui.Symbol("cup.and.saucer.fill", AwakeSymbolSize, Ui.Yellow);
             cup.VerticalOptions = LayoutOptions.Center;
-            Add(cup, Ui.SymbolBox(AwakeSymbolSize));
+            Add(cup, Ui.SymbolBox(AwakeSymbolSize), NotchTab.Awake);
         }
 
         // The countdown, a meeting or the weather always ends the right wing, at its outer edge.
@@ -414,14 +420,15 @@ sealed class PeekView : Grid, ILiveView, IWinged
         Label? rightText = null;
         if (Right(countdown, calendar, weather, showWeather, time) is { } r)
         {
-            rightText = Ui.Label(r.Text, RightTextSize, bold: true, color: r.Color);
+            var rightTab = countdown.IsActive ? NotchTab.Timer : r.Symbol == "calendar" ? NotchTab.Calendar : NotchTab.Weather;
+            rightText = Text(r.Text, RightTextSize, r.Color, TextWidth(r.Text));
             var rightPart = new HorizontalStackLayout
             {
                 Spacing = RightSpacing,
                 VerticalOptions = LayoutOptions.Center,
                 Children = { r.Multicolor ? Ui.Symbol(r.Symbol, 12, multicolor: true) : Ui.Symbol(r.Symbol, 11, r.Color), rightText }
             };
-            Add(rightPart, RightTextSize + RightSpacing + TextWidth(r.Text));
+            Add(rightPart, RightTextSize + RightSpacing + rightText.WidthRequest, rightTab);
         }
 
         if (parts.Count == 0 && !preview)
@@ -436,6 +443,24 @@ sealed class PeekView : Grid, ILiveView, IWinged
 
         var (leftWidth, rightWidth) = Widths(leftWish, rightWish, locked, leftNeeds, rightNeeds);
         return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, right, rightText, readings, ticking, showWeather, countdown, calendar, weather, stats, time);
+    }
+
+    /// <summary>
+    /// A part that opens its own tab when clicked. It sits on the notch, whose click opens the last tab;
+    /// the controller decides which click wins, and only acts on it when the notch opens on a click.
+    /// </summary>
+    static Border Opens(View part, NotchTab tab, Action<NotchTab> pressed)
+    {
+        var border = new Border
+        {
+            StrokeThickness = 0,
+            BackgroundColor = Colors.Transparent,
+            Padding = 0,
+            VerticalOptions = LayoutOptions.Center,
+            Content = part
+        };
+        border.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => pressed(tab)) });
+        return border;
     }
 
     /// <summary>A symbol alone, as a part.</summary>
@@ -455,8 +480,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// </summary>
     static View Badge(string symbol, Color color, string text, Color ink, out double width, out Label label, string? widest = null)
     {
-        var textWidth = Math.Ceiling(TextWidth(widest ?? text));
-        label = Ui.Label(text, RightTextSize, bold: true, color: ink, width: textWidth);
+        var textWidth = TextWidth(widest ?? text);
+        label = Text(text, RightTextSize, ink, textWidth);
         label.VerticalOptions = LayoutOptions.Center;
         width = Ui.SymbolBox(BadgeSymbolSize) + RightSpacing + textWidth;
         return new HorizontalStackLayout { Spacing = RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { Glyph(symbol, color), label } };
@@ -571,8 +596,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
         double labelWidth;
         if (info.Tag is { } tag)
         {
-            labelWidth = Math.Ceiling(Ui.Platform.TextWidth(tag, ReadingTagSize, bold: true));
-            label = Ui.Label(tag, ReadingTagSize, bold: true, color: info.Color, width: labelWidth);
+            labelWidth = TextWidth(tag, ReadingTagSize);
+            label = Text(tag, ReadingTagSize, info.Color, labelWidth);
         }
         else
         {
@@ -581,9 +606,9 @@ sealed class PeekView : Grid, ILiveView, IWinged
         }
 
         var widest = info.Tag != null ? "888%" : SystemStatsService.CompactWidest;
-        var valueWidth = Math.Ceiling(Ui.Platform.TextWidth(widest, RightTextSize, bold: true));
-        value = Ui.Label(Value(info.Item, current), RightTextSize, bold: true, width: valueWidth);
-        value.HorizontalTextAlignment = TextAlignment.End;
+        var valueWidth = TextWidth(widest);
+        // Hard by its tag or symbol: the room for a wider value trails after it, not between them.
+        value = Text(Value(info.Item, current), RightTextSize, Ui.Text, valueWidth);
 
         width = labelWidth + ReadingSpacing + valueWidth;
         return new HorizontalStackLayout { Spacing = ReadingSpacing, VerticalOptions = LayoutOptions.Center, Children = { label, value } };
@@ -618,13 +643,22 @@ sealed class PeekView : Grid, ILiveView, IWinged
     }
 
     /// <summary>
-    /// The right wing's text as the platform will draw it. Every digit is measured as an 8, the widest, so a
-    /// countdown ticking in place (which doesn't rebuild the wing) never outgrows the width it was given.
+    /// The room a wing's bold text needs as the platform will draw it, with <see cref="TextSlack"/>. Every
+    /// digit is measured as an 8, the widest, so a text ticking in place (which doesn't rebuild the wing)
+    /// never outgrows the width it was given.
     /// </summary>
-    static double TextWidth(string text)
+    static double TextWidth(string text, double size = RightTextSize)
     {
         var widest = new string(text.Select(c => char.IsAsciiDigit(c) ? '8' : c).ToArray());
-        return Ui.Platform.TextWidth(widest, RightTextSize, bold: true);
+        return Math.Ceiling(Ui.Platform.TextWidth(widest, size, bold: true)) + TextSlack;
+    }
+
+    /// <summary>A wing's bold text at the width it was measured to. Never cut short with an ellipsis.</summary>
+    static Label Text(string text, double size, Color color, double width)
+    {
+        var label = Ui.Label(text, size, bold: true, color: color, width: width);
+        label.LineBreakMode = LineBreakMode.NoWrap;
+        return label;
     }
 
     static (string Symbol, bool Multicolor, string Text, Color Color)? Right(CountdownService countdown, CalendarService calendar, WeatherService weather, bool showWeather, TimeProvider time)

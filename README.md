@@ -290,6 +290,8 @@ What came in each version, newest first. Downloads for every one are on the [rel
 - **Passwords**: random passwords made to your rules, with at least or exactly so many of each kind, characters to leave out, and a copy that clipboard histories skip
 - Who's on your share, on the closed notch
 - Volume and brightness sliders you can turn off, the other taking the whole bar
+- 3.0.1: with click to open, click an icon on the closed notch to open its tab (a reading opens System, the weather opens Weather); anywhere else opens the last tab
+- 3.0.1: the closed notch's readings and badges no longer cut their text short
 
 ### 2.1: Converter and Units
 - **Converter**: drop a picture, a document or a movie on the notch and turn it into another format, with progress as it goes

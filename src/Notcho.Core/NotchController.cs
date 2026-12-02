@@ -138,6 +138,8 @@ public sealed class NotchController : IDisposable
     bool? controlsShowPlay;
     /// <summary>When a music button on the closed notch was last clicked.</summary>
     DateTimeOffset musicButtonPressedAt = DateTimeOffset.MinValue;
+    /// <summary>When a part of the closed notch with a tab of its own (the share's badge) was last clicked.</summary>
+    DateTimeOffset partPressedAt = DateTimeOffset.MinValue;
 
     public NotchController(
         INotchWindowService notch,
@@ -653,11 +655,11 @@ public sealed class NotchController : IDisposable
     }
 
     /// <summary>
-    /// With click to open, a click on the peek (or a HUD) opens the panel. Hovering opens it otherwise.
+    /// With click to open, a click on the peek (or a HUD) opens the panel on the last tab. Hovering opens it otherwise.
     /// </summary>
     /// <remarks>
-    /// The surface's click can also hear a click on a music button inside it, before or after the button does,
-    /// depending on the platform. So it waits a turn of the main loop for the button to speak up first.
+    /// The surface's click can also hear a click on a music button or a part inside it, before or after that
+    /// does, depending on the platform. So it waits a turn of the main loop for the button to speak up first.
     /// </remarks>
     void OnTapped()
     {
@@ -666,12 +668,39 @@ public sealed class NotchController : IDisposable
 
         this.dispatcher.Dispatch(() =>
         {
-            if (this.time.GetUtcNow() - this.musicButtonPressedAt >= ButtonClickGuard && this.mode != Mode.Panel)
+            var now = this.time.GetUtcNow();
+            var pressed = now - this.musicButtonPressedAt < ButtonClickGuard || now - this.partPressedAt < ButtonClickGuard;
+            if (!pressed && this.mode != Mode.Panel)
                 this.Open(this.tab);
         });
     }
 
     void OnMusicButtonPressed() => this.musicButtonPressedAt = this.time.GetUtcNow();
+
+    /// <summary>
+    /// With click to open, a click on a part with a tab of its own opens that tab rather than the last one.
+    /// With that tab turned off, a close cousin opens (Processes for the System readings), else the last tab.
+    /// Hovering to open, the part is just part of the notch.
+    /// </summary>
+    void OnPartPressed(NotchTab tab)
+    {
+        if (!this.OpensOnClick || this.mode == Mode.Panel)
+            return;
+
+        this.partPressedAt = this.time.GetUtcNow();
+        var usable = this.UsableTabs;
+        NotchTab?[] wanted = [tab, Cousin(tab)];
+        var open = wanted.OfType<NotchTab>().Where(t => usable.Any(u => u.Tab == t)).Cast<NotchTab?>().FirstOrDefault();
+        this.Open(open ?? this.tab);
+    }
+
+    /// <summary>The tab nearest another, for a part whose own tab is turned off.</summary>
+    static NotchTab? Cousin(NotchTab tab) => tab switch
+    {
+        NotchTab.Stats => NotchTab.Processes,
+        NotchTab.Processes => NotchTab.Stats,
+        _ => null
+    };
 
     /// <summary>
     /// The notch can be dragged here: its position is unlocked in Settings and there's no camera to hug.
@@ -980,7 +1009,7 @@ public sealed class NotchController : IDisposable
         // An empty peek vanishes into a real camera notch; the stand-in has to stay drawn.
         var keepEmpty = this.previewingSize || !this.HasHardwareCutout;
         var items = PeekItemInfo.Shown(this.settings.PeekItems);
-        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, items, this.PeekButtons, this.OnMusicButtonPressed, this.PeekAwake, this.PeekStatus(items), this.media, this.countdown, this.calendar, this.weather, this.sports, this.stats, this.time);
+        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, items, this.PeekButtons, this.OnMusicButtonPressed, this.OnPartPressed, this.PeekAwake, this.PeekStatus(items), this.media, this.countdown, this.calendar, this.weather, this.sports, this.stats, this.time);
     }
 
     /// <summary>The rest of what the closed notch shows, read from the services for the items turned on.</summary>
