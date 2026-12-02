@@ -1,0 +1,832 @@
+using System.Collections.Concurrent;
+using System.ComponentModel;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Shiny.Net.HttpServer;
+using Shiny.Net.HttpServer.Files;
+using Shiny.Net.HttpServer.Security;
+using Shiny.Net.HttpServer.Ssh;
+using Shiny.Net.HttpServer.Tus;
+
+namespace Notcho.Share.Server;
+
+public sealed class ShareServerOptions
+{
+    public const int DefaultPort = 47900;
+
+    /// <summary>Plain HTTP's port; HTTPS is on the next one up. Taken, the system picks both.</summary>
+    public int Port { get; set; } = DefaultPort;
+
+    /// <summary>Every interface: the share is for other computers and phones.</summary>
+    public IPAddress Address { get; set; } = IPAddress.Any;
+
+    /// <summary>The folder shared. Read on every request, so it can change while the share is up.</summary>
+    public string Folder { get; set; } = "";
+
+    /// <summary>Uploading, making folders and deleting are allowed. Read on every request.</summary>
+    public bool AllowWrite { get; set; }
+
+    /// <summary>Where unfinished uploads are kept until they're whole and moved into the folder. Not inside it.</summary>
+    public string UploadsDirectory { get; set; } = Path.Combine(Path.GetTempPath(), "Notcho Share Uploads");
+
+    /// <summary>Serves the local network over HTTPS with this certificate (plain HTTP then only redirects); HTTP alone when null.</summary>
+    public X509Certificate2? Certificate { get; set; }
+
+    public TimeProvider Time { get; set; } = TimeProvider.System;
+
+    public ILogger Logger { get; set; } = NullLogger.Instance;
+
+    public ILoggerFactory? LoggerFactory { get; set; }
+}
+
+public enum ShareServerStatus
+{
+    Stopped,
+    Starting,
+    Running,
+    Failed
+}
+
+/// <summary>
+/// A folder shared from this computer. Shiny.Net.HttpServer serves a page of its own - an entry page that
+/// asks for the access code when one is set, then the folder: browse, download (ranged, so a browser
+/// resumes a dropped download) and, when writing is allowed, upload over tus (so the page resumes a dropped
+/// upload), make folders and delete. A tunnel gives it a public HTTPS address. What happens is kept in
+/// <see cref="Activity"/> for the notch.
+/// </summary>
+/// <remarks>
+/// <para>
+/// No Basic auth: the access code is typed into the page once, and the session is an HttpOnly, Secure,
+/// SameSite=Strict cookie holding a random token that's only ever compared, never decoded. Codes are tried
+/// at most a few times a minute from one address, and a few dozen times a minute in all. Changing or
+/// turning off the code signs everyone out.
+/// </para>
+/// <para>
+/// Anything that changes the folder needs the <c>X-Notcho-Share</c> header as well as the cookie: a page on
+/// another site can make a browser send the cookie, but can't add a header without asking first (CORS),
+/// and this server never says yes.
+/// </para>
+/// </remarks>
+public sealed class ShareServer : IAsyncDisposable
+{
+    public const string RequestHeader = "X-Notcho-Share";
+    const string SessionCookie = "notcho_share";
+    const string TusPath = "/_/tus";
+    const int CodeTriesPerMinute = 5;
+    const int CodeTriesPerMinuteInAll = 30;
+    const long LargeDownload = 1024 * 1024;
+    const long MaxUpload = 1024L * 1024 * 1024 * 1024;
+    static readonly TimeSpan SessionIdle = TimeSpan.FromHours(12);
+
+    const string ContentSecurityPolicy =
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; " +
+        "font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+
+    readonly ShareServerOptions options;
+    readonly ILogger logger;
+    readonly SemaphoreSlim lifecycle = new(1, 1);
+    readonly Lock gate = new();
+    readonly ConcurrentDictionary<string, DateTimeOffset> sessions = new();
+    readonly Dictionary<string, Queue<DateTimeOffset>> codeTries = new();
+    readonly Queue<DateTimeOffset> allCodeTries = new();
+    HttpServer? server;
+    QuickTunnel? tunnel;
+    TrackingTusStore? store;
+    ITimer? sampler;
+    byte[]? code;
+
+    public ShareServer(ShareServerOptions options)
+    {
+        this.options = options;
+        this.logger = options.Logger;
+        this.Activity = new ShareActivity(options.Time);
+    }
+
+    /// <summary>The status, the addresses or the tunnel changed. Raised on any thread.</summary>
+    public event EventHandler? Changed;
+
+    public ShareActivity Activity { get; }
+
+    public ShareServerStatus Status { get; private set; } = ShareServerStatus.Stopped;
+
+    /// <summary>Why it couldn't start, or stopped on its own.</summary>
+    public string? Error { get; private set; }
+
+    /// <summary>The port the local network uses: HTTPS's while there's a certificate.</summary>
+    public int? Port { get; private set; }
+
+    public bool IsHttps { get; private set; }
+
+    /// <summary>The public address, while the tunnel has one. A free tunnel's address changes when it reconnects.</summary>
+    public string? PublicUrl => this.tunnel?.PublicUrl;
+
+    public QuickTunnelState TunnelState => this.tunnel?.State ?? QuickTunnelState.Stopped;
+
+    public string? TunnelError => this.tunnel?.LastError;
+
+    public bool HasCode
+    {
+        get
+        {
+            lock (this.gate)
+                return this.code != null;
+        }
+    }
+
+    /// <summary>The access code people must type, or null for none. A new one (or none) signs everyone out.</summary>
+    public void SetAccessCode(string? accessCode)
+    {
+        var normalized = Normalize(accessCode);
+        lock (this.gate)
+            this.code = normalized.Length == 0 ? null : Encoding.UTF8.GetBytes(normalized);
+        this.sessions.Clear();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Starting and stopping
+    // ---------------------------------------------------------------------------------------------
+
+    public async Task StartAsync(CancellationToken cancellationToken = default)
+    {
+        await this.lifecycle.WaitAsync(cancellationToken);
+        try
+        {
+            if (this.server != null)
+                return;
+
+            this.SetStatus(ShareServerStatus.Starting, null);
+            this.Activity.Clear();
+            this.sessions.Clear();
+            Directory.CreateDirectory(this.options.UploadsDirectory);
+
+            HttpServer? started = null;
+            Exception? failure = null;
+            int[] ports = this.options.Port == 0 ? [0] : [this.options.Port, 0];
+            foreach (var port in ports)
+            {
+                var attempt = this.Build(port);
+                try
+                {
+                    await attempt.StartAsync(cancellationToken);
+                    started = attempt;
+                    break;
+                }
+                catch (Exception ex) when (ex is SocketException or IOException or InvalidOperationException)
+                {
+                    failure = ex;
+                    this.logger.LogWarning(ex, "The share couldn't listen on port {Port}", port);
+                    await attempt.DisposeAsync();
+                }
+            }
+
+            if (started == null)
+            {
+                this.SetStatus(ShareServerStatus.Failed, $"Couldn't start sharing: {failure?.Message ?? "no port was free"}");
+                return;
+            }
+
+            this.server = started;
+            var https = ReadPort(started.ListenUrls, "https");
+            this.IsHttps = https != null;
+            this.Port = https ?? ReadPort(started.ListenUrls, "http");
+            started.StateTransitioned += this.OnServerState;
+            this.sampler = this.options.Time.CreateTimer(_ => this.Activity.Sample(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+            this.SetStatus(ShareServerStatus.Running, null);
+        }
+        finally
+        {
+            this.lifecycle.Release();
+        }
+    }
+
+    public async Task StopAsync()
+    {
+        await this.lifecycle.WaitAsync();
+        try
+        {
+            await this.StopTunnelCoreAsync();
+            this.sampler?.Dispose();
+            this.sampler = null;
+            var running = this.server;
+            this.server = null;
+            this.store = null;
+            this.Port = null;
+            this.IsHttps = false;
+            this.sessions.Clear();
+            if (running != null)
+            {
+                running.StateTransitioned -= this.OnServerState;
+                await running.StopAsync();
+                await running.DisposeAsync();
+            }
+            this.SetStatus(ShareServerStatus.Stopped, null);
+        }
+        finally
+        {
+            this.lifecycle.Release();
+        }
+    }
+
+    /// <summary>Opens the public address. Null when the tunnel came up without one; <see cref="TunnelError"/> says why.</summary>
+    public async Task<string?> StartTunnelAsync(CancellationToken cancellationToken = default)
+    {
+        await this.lifecycle.WaitAsync(cancellationToken);
+        QuickTunnel tunnel;
+        try
+        {
+            if (this.server is not { } running)
+                return null;
+            if (this.tunnel != null)
+                return this.tunnel.PublicUrl;
+            tunnel = QuickTunnel.For(running, QuickTunnelHost.Pinggy, null!, null!, this.options.LoggerFactory!);
+            tunnel.PropertyChanged += this.OnTunnelChanged;
+            this.tunnel = tunnel;
+        }
+        finally
+        {
+            this.lifecycle.Release();
+        }
+
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            return await tunnel.StartAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            this.logger.LogError(ex, "The share's tunnel couldn't open");
+            return null;
+        }
+        finally
+        {
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public async Task StopTunnelAsync()
+    {
+        await this.lifecycle.WaitAsync();
+        try
+        {
+            await this.StopTunnelCoreAsync();
+        }
+        finally
+        {
+            this.lifecycle.Release();
+        }
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    async Task StopTunnelCoreAsync()
+    {
+        var open = this.tunnel;
+        this.tunnel = null;
+        if (open == null)
+            return;
+        open.PropertyChanged -= this.OnTunnelChanged;
+        try
+        {
+            await open.StopAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "The share's tunnel didn't close cleanly");
+        }
+        await open.DisposeAsync();
+    }
+
+    void OnTunnelChanged(object? sender, PropertyChangedEventArgs e) => this.Changed?.Invoke(this, EventArgs.Empty);
+
+    void OnServerState(object? sender, HttpServerStateChange change)
+    {
+        // A rebind (the network changed) is the stop half of a start; only a real stop is news.
+        if (change.State != HttpServerState.Stopped || change.Reason is HttpServerStateReason.Requested or HttpServerStateReason.Restarting or HttpServerStateReason.NetworkChanged)
+            return;
+        this.logger.LogError(change.Exception, "The share stopped on its own: {Reason}", change.Reason);
+        this.SetStatus(ShareServerStatus.Failed, $"Sharing stopped: {change.Exception?.Message ?? change.Reason.ToString()}");
+    }
+
+    void SetStatus(ShareServerStatus status, string? error)
+    {
+        this.Status = status;
+        this.Error = error;
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public async ValueTask DisposeAsync() => await this.StopAsync();
+
+    static int? ReadPort(IEnumerable<string> urls, string scheme)
+        => urls.Select(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) ? uri : null).FirstOrDefault(u => u?.Scheme == scheme)?.Port;
+
+    // ---------------------------------------------------------------------------------------------
+    // The HTTP server
+    // ---------------------------------------------------------------------------------------------
+
+    HttpServer Build(int port)
+    {
+        var settings = new HttpServerOptions
+        {
+            HideExceptionDetails = true,
+            RebindOnNetworkChange = true
+        };
+        if (this.options.Certificate is { } certificate)
+        {
+            // Plain HTTP stays on the port asked for and only sends browsers to HTTPS on the next one.
+            settings.Listen(this.options.Address, port);
+            settings.Listen(this.options.Address, port == 0 ? 0 : port + 1).Https = new HttpsOptions { Certificate = certificate };
+        }
+        else
+        {
+            settings.Address = this.options.Address;
+            settings.Port = port;
+        }
+        var http = new HttpServer(settings);
+
+        http.UseHostFiltering(o => o.AllowedHosts.Add("*.local"));
+        http.UseSecurityHeaders(o =>
+        {
+            o.ContentSecurityPolicy = ContentSecurityPolicy;
+            o.FrameOptions = "DENY";
+            o.ReferrerPolicy = "no-referrer";
+        });
+        http.Use((Func<HttpContext, RequestDelegate, ValueTask>)this.GateAsync);
+
+        var disk = new DiskTusStore(this.options.UploadsDirectory);
+        this.store = new TrackingTusStore(disk, this.Activity);
+        http.MapTus(TusPath, o =>
+        {
+            o.Store = this.store;
+            o.MaxSize = MaxUpload;
+            o.Expiration = TimeSpan.FromDays(2);
+            o.AllowTermination = true;
+            o.AllowConcatenation = false;
+            o.AllowDeferredLength = false;
+            // Tied to the session that started it, when there's a code: another visitor can't take it over.
+            o.OwnerSelector = ctx => ctx.Items.TryGetValue(SessionCookie, out var session) ? session as string : null;
+            o.OnBeforeCreateAsync = this.OnUploadCreating;
+            o.OnUploadCompleteAsync = this.OnUploadCompleteAsync;
+        });
+        return http;
+    }
+
+    /// <summary>
+    /// In front of everything: HTTPS, the page's own files, the access code, then the folder. tus requests are
+    /// let through to the tus mount once they've passed the same checks.
+    /// </summary>
+    async ValueTask GateAsync(HttpContext ctx, RequestDelegate next)
+    {
+        var path = ctx.Request.Path ?? "/";
+        var method = ctx.Request.Method;
+        var client = ShareActivity.ClientName(ctx.Connection.RemoteIpAddress, ctx.Connection.IsTunneled);
+
+        // The local network is sent to HTTPS. The tunnel is HTTPS at its far end, and loopback never leaves the computer.
+        var local = ctx.Connection.RemoteIpAddress is { } remote && IPAddress.IsLoopback(remote);
+        if (!ctx.Request.IsHttps && !ctx.Connection.IsTunneled && !local && this.IsHttps && this.Port is { } httpsPort)
+        {
+            var host = (ctx.Request.Host ?? "").Split(':')[0];
+            ctx.Response.StatusCode = HttpMethods.IsGet(method) ? 302 : 307;
+            ctx.Response.Headers.Set("Location", $"https://{host}:{httpsPort}{ctx.Request.RawTarget}");
+            ctx.Response.Headers.Set("Cache-Control", "no-store");
+            return;
+        }
+
+        // The page's own files hold nothing of the folder's, so they're served to anyone.
+        if (HttpMethods.IsGet(method) && ShareWeb.Find(path) is { } asset)
+        {
+            ctx.Response.Headers.Set("Cache-Control", "no-cache");
+            await ctx.Response.WriteBytesAsync(asset.Bytes, asset.ContentType, ctx.RequestAborted);
+            return;
+        }
+
+        // Every change needs the page's own header, which a page on another site can't add.
+        var changes = !HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsOptions(method);
+        if (changes && String.IsNullOrEmpty(ctx.Request.Headers.GetFirst(RequestHeader)))
+        {
+            this.Activity.Log(client, ShareRequestKind.Refused, "Missing the page's header", 403);
+            await WriteErrorAsync(ctx, 403, "Not from the share's own page.");
+            return;
+        }
+
+        if (path == "/_/enter" && HttpMethods.IsPost(method))
+        {
+            await this.EnterAsync(ctx, client);
+            return;
+        }
+
+        if (!this.IsSignedIn(ctx))
+        {
+            await this.RefuseAsync(ctx, path, client);
+            return;
+        }
+
+        switch (path)
+        {
+            case "/":
+            case "/index.html":
+                this.Activity.Log(client, ShareRequestKind.Opened, "", 200);
+                await ctx.Response.WriteBytesAsync(ShareWeb.Page.Bytes, ShareWeb.Page.ContentType, ctx.RequestAborted);
+                return;
+
+            case "/_/leave" when HttpMethods.IsPost(method):
+                this.SignOut(ctx);
+                ctx.Response.StatusCode = 204;
+                return;
+
+            case "/_/api/list" when HttpMethods.IsGet(method):
+                await this.ListAsync(ctx, client);
+                return;
+
+            case "/_/dl" when HttpMethods.IsGet(method) || HttpMethods.IsHead(method):
+                await this.DownloadAsync(ctx, client);
+                return;
+
+            case "/_/api/folder" when HttpMethods.IsPost(method):
+                await this.MakeFolderAsync(ctx, client);
+                return;
+
+            case "/_/api/delete" when HttpMethods.IsPost(method):
+                await this.DeleteAsync(ctx, client);
+                return;
+        }
+
+        if (path.StartsWith(TusPath, StringComparison.Ordinal))
+        {
+            if (changes && !this.options.AllowWrite)
+            {
+                this.Activity.Log(client, ShareRequestKind.Refused, "Upload to a read-only share", 403);
+                await WriteErrorAsync(ctx, 403, "This share is read only.");
+                return;
+            }
+            // The store isn't told who's sending: noted here, by upload id, for the notch.
+            var id = path.Length > TusPath.Length + 1 ? path[(TusPath.Length + 1)..] : null;
+            if (id != null && this.store is { } tracking)
+                tracking.NoteClient(id, client);
+            if (HttpMethods.IsPost(method))
+                ctx.Items["client"] = client;
+            await next(ctx);
+            return;
+        }
+
+        await WriteErrorAsync(ctx, 404, "Not found.");
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The access code
+    // ---------------------------------------------------------------------------------------------
+
+    bool IsSignedIn(HttpContext ctx)
+    {
+        if (!this.HasCode)
+            return true;
+        if (!ctx.Request.Cookies.TryGetValue(SessionCookie, out var token) || String.IsNullOrEmpty(token))
+            return false;
+        var now = this.options.Time.GetUtcNow();
+        if (!this.sessions.TryGetValue(token, out var seen) || now - seen > SessionIdle)
+            return false;
+        this.sessions[token] = now;
+        ctx.Items[SessionCookie] = token;
+        return true;
+    }
+
+    async Task RefuseAsync(HttpContext ctx, string path, string client)
+    {
+        // The page and anything else a browser navigates to get the entry page; the page's calls get a 401 to act on.
+        var navigation = HttpMethods.IsGet(ctx.Request.Method) && !path.StartsWith("/_/", StringComparison.Ordinal);
+        if (navigation)
+        {
+            ctx.Response.Headers.Set("Cache-Control", "no-store");
+            await ctx.Response.WriteBytesAsync(ShareWeb.Entry.Bytes, ShareWeb.Entry.ContentType, ctx.RequestAborted);
+            return;
+        }
+        if (!HttpMethods.IsOptions(ctx.Request.Method))
+            this.Activity.Log(client, ShareRequestKind.Refused, "Not signed in", 401);
+        await WriteErrorAsync(ctx, 401, "Enter the access code first.");
+    }
+
+    async Task EnterAsync(HttpContext ctx, string client)
+    {
+        if (!this.HasCode)
+        {
+            ctx.Response.StatusCode = 204;
+            return;
+        }
+
+        var key = client;
+        if (!this.MayTryCode(key))
+        {
+            this.Activity.Log(client, ShareRequestKind.Refused, "Too many code attempts", 429);
+            ctx.Response.Headers.Set("Retry-After", "60");
+            await WriteErrorAsync(ctx, 429, "Too many tries. Wait a minute and try again.");
+            return;
+        }
+
+        var request = await ReadJsonAsync(ctx, ShareJson.Default.ShareEnterRequest);
+        var typed = Encoding.UTF8.GetBytes(Normalize(request?.Code));
+        byte[]? expected;
+        lock (this.gate)
+            expected = this.code;
+        if (expected == null || !CryptographicOperations.FixedTimeEquals(typed, expected))
+        {
+            this.Activity.Log(client, ShareRequestKind.WrongCode, "", 401);
+            await WriteErrorAsync(ctx, 401, "That code isn't right.");
+            return;
+        }
+
+        var token = Base64Url(RandomNumberGenerator.GetBytes(32));
+        this.sessions[token] = this.options.Time.GetUtcNow();
+        ctx.Response.Cookies.Append(SessionCookie, token, new CookieOptions
+        {
+            HttpOnly = true,
+            // Over plain HTTP on loopback a Secure cookie wouldn't come back; everywhere else the browser sees HTTPS.
+            Secure = ctx.Request.IsHttps || ctx.Connection.IsTunneled,
+            SameSite = SameSiteMode.Strict,
+            Path = "/"
+        });
+        this.Activity.Log(client, ShareRequestKind.Entered, "", 204);
+        ctx.Response.StatusCode = 204;
+    }
+
+    void SignOut(HttpContext ctx)
+    {
+        if (ctx.Request.Cookies.TryGetValue(SessionCookie, out var token) && token != null)
+            this.sessions.TryRemove(token, out _);
+        ctx.Response.Cookies.Delete(SessionCookie, new CookieOptions { Path = "/" });
+    }
+
+    /// <summary>A few tries a minute from one address, a few dozen in all (the tunnel's visitors all share one address).</summary>
+    bool MayTryCode(string key)
+    {
+        var now = this.options.Time.GetUtcNow();
+        var minuteAgo = now.AddMinutes(-1);
+        lock (this.gate)
+        {
+            if (!this.codeTries.TryGetValue(key, out var tries))
+            {
+                tries = new Queue<DateTimeOffset>();
+                this.codeTries[key] = tries;
+            }
+            while (tries.Count > 0 && tries.Peek() < minuteAgo)
+                tries.Dequeue();
+            while (this.allCodeTries.Count > 0 && this.allCodeTries.Peek() < minuteAgo)
+                this.allCodeTries.Dequeue();
+            if (tries.Count >= CodeTriesPerMinute || this.allCodeTries.Count >= CodeTriesPerMinuteInAll)
+                return false;
+            tries.Enqueue(now);
+            this.allCodeTries.Enqueue(now);
+            return true;
+        }
+    }
+
+    /// <summary>Codes are compared without dashes, spaces or case, so "k7qm 3xpa" is "K7QM-3XPA".</summary>
+    static string Normalize(string? value)
+        => new string((value ?? "").Where(Char.IsLetterOrDigit).Select(Char.ToUpperInvariant).ToArray());
+
+    static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    // ---------------------------------------------------------------------------------------------
+    // The folder
+    // ---------------------------------------------------------------------------------------------
+
+    string Root => this.options.Folder;
+
+    async Task ListAsync(HttpContext ctx, string client)
+    {
+        var relative = ctx.Request.Query["path"].ToString();
+        var full = SharePaths.Resolve(this.Root, relative);
+        if (full == null || !Directory.Exists(full))
+        {
+            this.Activity.Log(client, ShareRequestKind.Refused, relative, 404);
+            await WriteErrorAsync(ctx, 404, "That folder isn't there.");
+            return;
+        }
+
+        var entries = new DirectoryInfo(full).EnumerateFileSystemInfos()
+            .Where(i => SharePaths.IsListable(this.Root, i))
+            .Select(i => i is FileInfo f
+                ? new ShareEntry(f.Name, false, f.Length, f.LastWriteTimeUtc)
+                : new ShareEntry(i.Name, true, 0, i.LastWriteTimeUtc))
+            .OrderByDescending(e => e.IsFolder)
+            .ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+        var shown = SharePaths.Relative(this.Root, full);
+        this.Activity.Log(client, ShareRequestKind.Browsed, "/" + shown, 200);
+        var listing = new ShareListing(shown, Path.GetFileName(Path.GetFullPath(this.Root).TrimEnd(Path.DirectorySeparatorChar)), this.options.AllowWrite, this.HasCode, entries);
+        ctx.Response.Headers.Set("Cache-Control", "no-store");
+        await WriteJsonAsync(ctx, 200, listing, ShareJson.Default.ShareListing);
+    }
+
+    async Task DownloadAsync(HttpContext ctx, string client)
+    {
+        var relative = ctx.Request.Query["path"].ToString();
+        var full = SharePaths.Resolve(this.Root, relative);
+        var file = full == null ? null : new FileInfo(full);
+        if (file == null || !file.Exists || SharePaths.IsHidden(file))
+        {
+            this.Activity.Log(client, ShareRequestKind.Refused, relative, 404);
+            await WriteErrorAsync(ctx, 404, "That file isn't there.");
+            return;
+        }
+
+        var shown = SharePaths.Relative(this.Root, file.FullName);
+        var length = file.Length;
+        var start = RangeStart(ctx.Request.Headers.GetFirst("Range"), length);
+        var head = HttpMethods.IsHead(ctx.Request.Method);
+        if (!head)
+            this.Activity.Log(client, ShareRequestKind.Downloaded, start > 0 ? $"{shown} (resumed)" : shown, 200);
+
+        // Big files show on the notch with their progress; small ones are only in the list of requests.
+        var transfer = !head && length >= LargeDownload
+            ? this.Activity.Begin(Guid.NewGuid().ToString("N"), ShareTransferDirection.Download, shown, client, length, start)
+            : null;
+        var etag = $"\"{length:x}-{file.LastWriteTimeUtc.Ticks:x}\"";
+        var path = file.FullName;
+        var result = FileDownloadResult.FromOpener(
+            _ =>
+            {
+                Stream opened = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                return ValueTask.FromResult(transfer == null ? opened : new CountingStream(opened, bytes => transfer.Add(bytes, this.Activity.Now)));
+            },
+            length,
+            ContentTypes.For(file.Name),
+            file.Name,
+            etag,
+            file.LastWriteTimeUtc);
+
+        try
+        {
+            await result.ExecuteAsync(ctx);
+            if (transfer != null)
+                this.Activity.Finish(transfer, transfer.Transferred >= length ? ShareTransferState.Done : ShareTransferState.Interrupted);
+        }
+        catch (Exception ex) when (transfer != null && ex is IOException or OperationCanceledException)
+        {
+            this.Activity.Finish(transfer, ShareTransferState.Interrupted);
+        }
+    }
+
+    async Task MakeFolderAsync(HttpContext ctx, string client)
+    {
+        if (!this.options.AllowWrite)
+        {
+            this.Activity.Log(client, ShareRequestKind.Refused, "New folder in a read-only share", 403);
+            await WriteErrorAsync(ctx, 403, "This share is read only.");
+            return;
+        }
+        var request = await ReadJsonAsync(ctx, ShareJson.Default.ShareFolderRequest);
+        var parent = SharePaths.Resolve(this.Root, request?.Path);
+        var name = SharePaths.SafeName(request?.Name);
+        if (parent == null || name == null || !Directory.Exists(parent))
+        {
+            await WriteErrorAsync(ctx, 400, "That isn't a folder name that can be used here.");
+            return;
+        }
+        var made = SharePaths.Unique(parent, name);
+        Directory.CreateDirectory(made);
+        this.Activity.Log(client, ShareRequestKind.FolderCreated, SharePaths.Relative(this.Root, made), 201);
+        ctx.Response.StatusCode = 201;
+    }
+
+    async Task DeleteAsync(HttpContext ctx, string client)
+    {
+        if (!this.options.AllowWrite)
+        {
+            this.Activity.Log(client, ShareRequestKind.Refused, "Delete in a read-only share", 403);
+            await WriteErrorAsync(ctx, 403, "This share is read only.");
+            return;
+        }
+        var request = await ReadJsonAsync(ctx, ShareJson.Default.SharePathRequest);
+        var full = SharePaths.Resolve(this.Root, request?.Path);
+        // The shared folder itself is never deleted, only what's in it.
+        var isRoot = full != null && SharePaths.Relative(this.Root, full).Length == 0;
+        if (full == null || isRoot)
+        {
+            await WriteErrorAsync(ctx, 400, "That can't be deleted.");
+            return;
+        }
+        var shown = SharePaths.Relative(this.Root, full);
+        try
+        {
+            if (Directory.Exists(full))
+                Directory.Delete(full, recursive: true);
+            else if (File.Exists(full))
+                File.Delete(full);
+            else
+            {
+                await WriteErrorAsync(ctx, 404, "That isn't there any more.");
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            this.Activity.Log(client, ShareRequestKind.Refused, $"Couldn't delete {shown}", 409);
+            await WriteErrorAsync(ctx, 409, $"Couldn't delete it: {ex.Message}");
+            return;
+        }
+        this.Activity.Log(client, ShareRequestKind.Deleted, shown, 204);
+        ctx.Response.StatusCode = 204;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Uploads
+    // ---------------------------------------------------------------------------------------------
+
+    ValueTask OnUploadCreating(TusCreateContext ctx)
+    {
+        var client = ctx.HttpContext.Items.TryGetValue("client", out var c) ? c as string ?? "Unknown" : "Unknown";
+        var name = SharePaths.SafeName(Meta.Get(ctx.Metadata, "filename"));
+        var folder = SharePaths.Resolve(this.Root, Meta.Get(ctx.Metadata, "dir"));
+        if (!this.options.AllowWrite)
+            ctx.Reject(403, "This share is read only.");
+        else if (name == null)
+            ctx.Reject(400, "The upload needs a file name.");
+        else if (folder == null || !Directory.Exists(folder))
+            ctx.Reject(400, "That folder isn't there.");
+        else
+            this.Activity.Log(client, ShareRequestKind.UploadStarted, Join(Meta.Get(ctx.Metadata, "dir"), name), 201);
+        return ValueTask.CompletedTask;
+    }
+
+    /// <summary>Whole: moved from the uploads directory into the folder, under a name that's free.</summary>
+    async ValueTask OnUploadCompleteAsync(TusCompleteContext ctx)
+    {
+        var upload = ctx.Upload;
+        var transfer = this.Activity.FindUpload(upload.Id);
+        var client = transfer?.Client ?? "Unknown";
+        var name = SharePaths.SafeName(Meta.Get(upload.Metadata, "filename")) ?? upload.Id;
+        var folder = SharePaths.Resolve(this.Root, Meta.Get(upload.Metadata, "dir"));
+        try
+        {
+            if (folder == null || !Directory.Exists(folder) || this.store == null)
+                throw new IOException("The folder it was going to isn't there any more.");
+            var destination = SharePaths.Unique(folder, name);
+            File.Move(this.store.Disk.GetFilePath(upload.Id), destination);
+            this.Activity.Log(client, ShareRequestKind.Uploaded, SharePaths.Relative(this.Root, destination), 201);
+            if (transfer != null)
+                this.Activity.Finish(transfer, ShareTransferState.Done);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            this.logger.LogError(ex, "An upload couldn't be put in the shared folder");
+            this.Activity.Log(client, ShareRequestKind.Refused, $"Couldn't save {name}", 500);
+            if (transfer != null)
+                this.Activity.Finish(transfer, ShareTransferState.Failed);
+        }
+
+        // Its bookkeeping goes; the file has already moved (or couldn't be kept).
+        try
+        {
+            if (this.store is { } tracking)
+            {
+                tracking.Forget(upload.Id);
+                await tracking.Disk.DeleteAsync(upload.Id, CancellationToken.None);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or TusException)
+        {
+            this.logger.LogDebug(ex, "An upload's leftovers weren't removed");
+        }
+    }
+
+    static string Join(string? directory, string name)
+        => String.IsNullOrWhiteSpace(directory) ? name : $"{directory.Trim('/')}/{name}";
+
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>Where a "bytes=N-" range starts, for showing a resumed download's progress from where it took up.</summary>
+    static long RangeStart(string? range, long length)
+    {
+        if (String.IsNullOrEmpty(range) || !range.StartsWith("bytes=", StringComparison.OrdinalIgnoreCase))
+            return 0;
+        var first = range[6..].Split(',')[0].Split('-')[0].Trim();
+        return Int64.TryParse(first, out var start) && start >= 0 && start < length ? start : 0;
+    }
+
+    static async Task<T?> ReadJsonAsync<T>(HttpContext ctx, JsonTypeInfo<T> type) where T : class
+    {
+        try
+        {
+            return await JsonSerializer.DeserializeAsync(ctx.Request.Body, type, ctx.RequestAborted);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    static ValueTask WriteJsonAsync<T>(HttpContext ctx, int status, T value, JsonTypeInfo<T> type)
+    {
+        ctx.Response.StatusCode = status;
+        return ctx.Response.WriteBytesAsync(JsonSerializer.SerializeToUtf8Bytes(value, type), "application/json; charset=utf-8", ctx.RequestAborted);
+    }
+
+    static ValueTask WriteErrorAsync(HttpContext ctx, int status, string message)
+        => WriteJsonAsync(ctx, status, new ShareError(message), ShareJson.Default.ShareError);
+}

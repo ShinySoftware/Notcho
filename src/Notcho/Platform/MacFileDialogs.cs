@@ -42,6 +42,18 @@ sealed class MacFileDialogs : IFileDialogs
         return Task.FromResult(Run(panel) ? panel.Url?.Path : null);
     }
 
+    public Task<string?> PickFolderAsync(string title)
+    {
+        var panel = NSOpenPanel.OpenPanel;
+        panel.Title = title;
+        panel.Prompt = "Share";
+        panel.CanChooseFiles = false;
+        panel.CanChooseDirectories = true;
+        panel.CanCreateDirectories = true;
+        panel.AllowsMultipleSelection = false;
+        return Task.FromResult(Run(panel) ? panel.Url?.Path : null);
+    }
+
     /// <summary>
     /// Runs the panel modally. Notcho is an agent app with no Dock icon, so it's brought forward first, or
     /// the panel would open behind whatever app was in front.

@@ -26,6 +26,32 @@ sealed class WindowsFileDialogs : IFileDialogs
     public Task<string?> PickAnyAsync(string title)
         => Task.FromResult(Show(title, "", save: false, AnyFilter, null));
 
+    /// <summary>The shell's folder browser, the new style (resizable, with a "Make New Folder" button).</summary>
+    public Task<string?> PickFolderAsync(string title)
+    {
+        var info = new BrowseInfo
+        {
+            Owner = GetActiveWindow(),
+            Title = title,
+            Flags = BifReturnOnlyFileSystemDirectories | BifNewDialogStyle
+        };
+        var list = SHBrowseForFolder(ref info);
+        if (list == IntPtr.Zero)
+            return Task.FromResult<string?>(null);
+        try
+        {
+            var buffer = new char[MaxPath];
+            return Task.FromResult(SHGetPathFromIDListEx(list, buffer, MaxPath, 0) ? new string(buffer).TrimEnd('\0') : null);
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(list);
+        }
+    }
+
+    const int BifReturnOnlyFileSystemDirectories = 0x1;
+    const int BifNewDialogStyle = 0x40;
+
     const string JsonFilter = "JSON files (*.json)\0*.json\0All files (*.*)\0*.*\0\0";
     const string AnyFilter = "Programs and scripts (*.exe;*.lnk;*.ps1;*.bat;*.cmd)\0*.exe;*.lnk;*.ps1;*.bat;*.cmd\0All files (*.*)\0*.*\0\0";
 
@@ -92,4 +118,23 @@ sealed class WindowsFileDialogs : IFileDialogs
 
     [DllImport("user32.dll")]
     static extern IntPtr GetActiveWindow();
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct BrowseInfo
+    {
+        public IntPtr Owner;
+        public IntPtr Root;
+        public IntPtr DisplayName;
+        public string Title;
+        public int Flags;
+        public IntPtr Callback;
+        public IntPtr Parameter;
+        public int Image;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHBrowseForFolderW")]
+    static extern IntPtr SHBrowseForFolder(ref BrowseInfo info);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    static extern bool SHGetPathFromIDListEx(IntPtr list, [Out] char[] path, int length, int options);
 }

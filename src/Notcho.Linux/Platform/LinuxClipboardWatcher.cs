@@ -16,6 +16,8 @@ sealed class LinuxClipboardWatcher : IClipboardWatcher
     const string PasswordHint = "x-kde-passwordManagerHint";
 
     Gdk.Clipboard? clipboard;
+    /// <summary>The secret this app last copied, which isn't reported as a copy.</summary>
+    string? concealedCopy;
 
     public event EventHandler<string>? TextCopied;
 
@@ -40,7 +42,9 @@ sealed class LinuxClipboardWatcher : IClipboardWatcher
                 return;
 
             var text = await board.ReadTextAsync();
-            if (!String.IsNullOrEmpty(text))
+            var secret = text == this.concealedCopy;
+            this.concealedCopy = null;
+            if (!String.IsNullOrEmpty(text) && !secret)
                 this.TextCopied?.Invoke(this, text);
         }
         catch (Exception)
@@ -49,11 +53,14 @@ sealed class LinuxClipboardWatcher : IClipboardWatcher
         }
     }
 
-    public void SetText(string text)
+    public void SetText(string text, bool concealed = false)
     {
         if (Gdk.Display.GetDefault() is not { } display)
             return;
 
+        // GirCore offers no union of providers to carry KDE's hint beside the text, so a secret is
+        // only kept out of this watcher's own history: it's passed over when it comes back.
+        this.concealedCopy = concealed ? text : null;
         var bytes = GLib.Bytes.New(Encoding.UTF8.GetBytes(text));
         display.GetClipboard().SetContent(Gdk.ContentProvider.NewForBytes("text/plain;charset=utf-8", bytes));
     }

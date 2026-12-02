@@ -15,4 +15,7 @@ public interface IFileDialogs
     /// key to open or run. The chosen path, or null when cancelled.
     /// </summary>
     Task<string?> PickAnyAsync(string title);
+
+    /// <summary>Asks for a folder, for the Share tab to share. The chosen path, or null when cancelled.</summary>
+    Task<string?> PickFolderAsync(string title);
 }

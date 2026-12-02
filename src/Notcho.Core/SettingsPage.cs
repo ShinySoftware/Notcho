@@ -116,7 +116,8 @@ public sealed partial class SettingsPage : ContentPage
                 sections.Add(PeekSection(settings, notch.AvailableTabs.Any(t => t.Tab == NotchTab.Capture)));
                 break;
             case SettingsCategory.Tabs:
-                sections.Add(TabsSection(settings, notch.AvailableTabs));
+                foreach (var tabsSection in this.TabsSections(settings, notch.AvailableTabs))
+                    sections.Add(tabsSection);
                 if (widgets.IsSupported)
                     sections.Add(WidgetsSection(settings, notch.AvailableTabs));
                 sections.Add(this.TeleprompterSection(settings, prompter));
@@ -328,6 +329,8 @@ public sealed partial class SettingsPage : ContentPage
         section.Cells.Add(Switch("Show the new song when it changes", "music.note", Ui.Red, settings.ShowTrackChanges, v => settings.ShowTrackChanges = v));
         section.Cells.Add(Switch("Show volume changes", "speaker.wave.2.fill", Ui.Pink, settings.ShowVolumeHud, v => settings.ShowVolumeHud = v));
         section.Cells.Add(Switch("Show brightness changes", "sun.max.fill", Ui.Yellow, settings.ShowBrightnessHud, v => settings.ShowBrightnessHud = v));
+        section.Cells.Add(Switch("Volume slider in the open notch", "speaker.wave.2.fill", Ui.Teal, settings.ShowVolumeSlider, v => settings.ShowVolumeSlider = v));
+        section.Cells.Add(Switch("Brightness slider in the open notch", "sun.max.fill", Ui.Orange, settings.ShowBrightnessSlider, v => settings.ShowBrightnessSlider = v));
         return section;
     }
 
@@ -574,6 +577,7 @@ public sealed partial class SettingsPage : ContentPage
                 PeekItem.Inbox => "Across every Code inbox you have a token for: GitHub, GitLab to-dos and Gitea.",
                 PeekItem.Stock => "The first symbol on the Stocks tab, and how it's moved today.",
                 PeekItem.Battery => "Nothing shows on a computer without one.",
+                PeekItem.Share => "While you're sharing a folder and someone's on it: how many people, and while files are moving, how fast and which way. Someone counts as on it for two minutes after they last did anything.",
                 _ => cell.Description
             };
             section.Cells.Add(cell);
@@ -610,34 +614,132 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    static TableSection TabsSection(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs)
+    /// <summary>
+    /// Where each tab goes: on the strip (a favourite, in the order shown), in All tabs (one click away), or
+    /// off. A section each, so the strip's order reads top to bottom. Any change rebuilds the page.
+    /// </summary>
+    IEnumerable<TableSection> TabsSections(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs)
     {
-        var section = Section("Tabs in the Notch", "Turn off the tabs you don't use in the notch. The rest spread out to fill the strip. A tab can be on the desktop as well, or instead (below).");
-        foreach (var t in tabs)
+        var strip = settings.StripTabs.Where(n => tabs.Any(t => t.Tab.ToString() == n)).ToList();
+        var off = settings.HiddenTabs;
+        var full = strip.Count >= AppSettings.MaxStripTabs;
+        var onStrip = strip.Select(n => tabs.First(t => t.Tab.ToString() == n)).ToList();
+        var inAll = tabs.Where(t => !strip.Contains(t.Tab.ToString()) && !off.Contains(t.Tab.ToString())).ToList();
+        var isOff = tabs.Where(t => off.Contains(t.Tab.ToString())).ToList();
+
+        void Place(NotchTabInfo t, TabPlace place)
         {
             var name = t.Tab.ToString();
-            var cell = NewSwitchCell(t.Name, Ui.SymbolSource(t.Symbol, 16, Ui.Blue), !settings.HiddenTabs.Contains(name));
-            cell.PropertyChanged += (_, e) =>
+            var nowStrip = settings.StripTabs.Where(n => n != name).ToList();
+            var nowOff = settings.HiddenTabs.Where(n => n != name).ToList();
+            if (place == TabPlace.Strip)
+                nowStrip.Add(name);
+            if (place == TabPlace.Off)
             {
-                if (e.PropertyName != SwitchCell.OnProperty.PropertyName)
+                // The last tab that can be opened stays: there has to be something in the notch.
+                if (tabs.All(other => other.Tab == t.Tab || nowOff.Contains(other.Tab.ToString())))
                     return;
-
-                var hidden = settings.HiddenTabs.Where(h => h != name).ToList();
-                if (!cell.On)
-                {
-                    if (tabs.All(other => other.Tab == t.Tab || hidden.Contains(other.Tab.ToString())))
-                    {
-                        // After the click: set now, AppKit finishes the click after and leaves it drawn off.
-                        cell.Dispatcher.Dispatch(() => cell.On = true);
-                        return;
-                    }
-                    hidden.Add(name);
-                }
-                settings.HiddenTabs = hidden;
-            };
-            section.Cells.Add(cell);
+                nowOff.Add(name);
+            }
+            settings.HiddenTabs = nowOff;
+            settings.StripTabs = nowStrip;
+            this.Rebuild();
         }
-        return section;
+
+        void Move(string name, int by)
+        {
+            var order = settings.StripTabs.ToList();
+            var at = order.IndexOf(name);
+            var to = at + by;
+            if (at < 0 || to < 0 || to >= order.Count)
+                return;
+            (order[at], order[to]) = (order[to], order[at]);
+            settings.StripTabs = order;
+            this.Rebuild();
+        }
+
+        CustomCell Row(NotchTabInfo t, TabPlace place, int index)
+        {
+            var name = t.Tab.ToString();
+            var tools = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
+            if (place == TabPlace.Strip)
+            {
+                if (index > 0)
+                    tools.Children.Add(Ui.SymbolButton("chevron.up", () => Move(name, -1), 12, Ui.Secondary, $"Move {t.Name} left", Ui.Separator));
+                if (index < onStrip.Count - 1)
+                    tools.Children.Add(Ui.SymbolButton("chevron.down", () => Move(name, 1), 12, Ui.Secondary, $"Move {t.Name} right", Ui.Separator));
+            }
+            // One segmented control, as in the design: the choice made filled (blue, or grey for Off), the others quiet.
+            var track = new HorizontalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
+            foreach (var (choice, text) in new[] { (TabPlace.Strip, "On the strip"), (TabPlace.All, "All tabs"), (TabPlace.Off, "Off") })
+            {
+                var chosen = choice == place;
+                var label = Ui.Label(text, 12, bold: true, color: chosen ? Ui.Text : Ui.Secondary).Centered();
+                label.VerticalOptions = LayoutOptions.Center;
+                var segment = new Border
+                {
+                    AutomationId = $"{t.Tab}-{choice}",
+                    StrokeThickness = 0,
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
+                    BackgroundColor = chosen ? (choice == TabPlace.Off ? OffSegment : Ui.Blue) : Colors.Transparent,
+                    HeightRequest = 26,
+                    Padding = new Thickness(11, 0),
+                    Content = label
+                };
+                var target = choice;
+                segment.Pressable(() => Place(t, target));
+                // The strip's full: nothing more goes on it until something comes off.
+                if (choice == TabPlace.Strip && place != TabPlace.Strip && full)
+                {
+                    segment.Opacity = 0.35;
+                    segment.InputTransparent = true;
+                }
+                track.Children.Add(segment);
+            }
+            // Rounded by a clip rather than a Border round it: a Border here threw the table's layout off.
+            track.BackgroundColor = Ui.Surface;
+            track.Padding = new Thickness(2);
+            track.SizeChanged += (_, _) => track.Clip = new Microsoft.Maui.Controls.Shapes.RoundRectangleGeometry(new CornerRadius(8), new Rect(0, 0, track.Width, track.Height));
+            tools.Children.Add(track);
+            return new CustomCell
+            {
+                Title = t.Name,
+                Description = "",
+                // Teal symbols for the tabs in use; an off tab, and its name, dimmed.
+                IconSource = Ui.SymbolSource(t.Symbol, 16, place == TabPlace.Off ? Ui.Tertiary : Ui.Teal),
+                TitleColor = place == TabPlace.Off ? Ui.Tertiary : Ui.Text,
+                IsSelectable = false,
+                CustomContent = tools
+            };
+        }
+
+        var stripSection = Section($"On the strip · {onStrip.Count} of {AppSettings.MaxStripTabs}",
+            "Your favourites, full size across the top of the notch, in this order. Everything else is a click away under All tabs, at the end of the strip, where a star puts a tab here too. A tab can be on the desktop as well, or instead (below).");
+        for (var i = 0; i < onStrip.Count; i++)
+            stripSection.Cells.Add(Row(onStrip[i], TabPlace.Strip, i));
+        yield return stripSection;
+
+        var allSection = Section("In All tabs", "One click away. Tabs added in later versions of Notcho arrive here.");
+        foreach (var t in inAll)
+            allSection.Cells.Add(Row(t, TabPlace.All, 0));
+        if (inAll.Count > 0)
+            yield return allSection;
+
+        var offSection = Section("Off", "Hidden everywhere, and not running in the background: an off Clipboard tab doesn't record what you copy.");
+        foreach (var t in isOff)
+            offSection.Cells.Add(Row(t, TabPlace.Off, 0));
+        if (isOff.Count > 0)
+            yield return offSection;
+    }
+
+    /// <summary>Off, when it's the choice made: grey rather than blue, as nothing's in use.</summary>
+    static readonly Color OffSegment = Color.FromArgb("#48484A");
+
+    enum TabPlace
+    {
+        Strip,
+        All,
+        Off
     }
 
     TableSection TeleprompterSection(AppSettings settings, TeleprompterService prompter)

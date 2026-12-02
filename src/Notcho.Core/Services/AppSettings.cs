@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shiny;
 using Shiny.Extensions.Stores;
+using Notcho.Views;
 
 namespace Notcho.Services;
 
@@ -242,6 +243,20 @@ public sealed class AppSettings
         set => this.Set(nameof(this.HoverOpenDelay), Math.Clamp(Math.Round(value), 0, MaxHoverOpenDelay));
     }
 
+    /// <summary>The volume slider shows along the bottom of the open notch. With one slider off, the other takes the whole width.</summary>
+    public bool ShowVolumeSlider
+    {
+        get => this.Bool(nameof(this.ShowVolumeSlider), true);
+        set => this.Set(nameof(this.ShowVolumeSlider), value);
+    }
+
+    /// <summary>The display brightness slider shows along the bottom of the open notch, where the display's brightness can be set.</summary>
+    public bool ShowBrightnessSlider
+    {
+        get => this.Bool(nameof(this.ShowBrightnessSlider), true);
+        set => this.Set(nameof(this.ShowBrightnessSlider), value);
+    }
+
     public bool ShowVolumeHud
     {
         get => this.Bool(nameof(this.ShowVolumeHud), true);
@@ -261,9 +276,43 @@ public sealed class AppSettings
         set => this.Set(nameof(this.ShowTrackChanges), value);
     }
 
+    /// <summary>How many tabs fit on the strip at full size, beside the open tab, All tabs, the pin and Settings.</summary>
+    public const int MaxStripTabs = 14;
+
+    /// <summary>A new install's strip: the tabs most people reach for. Everything else waits in All tabs.</summary>
+    public static readonly IReadOnlyList<string> DefaultStripTabs =
+    [
+        nameof(NotchTab.Media), nameof(NotchTab.Deck), nameof(NotchTab.Weather), nameof(NotchTab.Calendar), nameof(NotchTab.Stats),
+        nameof(NotchTab.Tray), nameof(NotchTab.Calculator), nameof(NotchTab.Timer), nameof(NotchTab.Share), nameof(NotchTab.Passwords)
+    ];
+
     /// <summary>
-    /// Tabs turned off in Settings, by name. Everything else shows (if the platform has it), so a tab
-    /// added in an update shows up on its own.
+    /// The favourites on the strip, by name, in the order they show (at most <see cref="MaxStripTabs"/>).
+    /// A tab that isn't here and isn't <see cref="HiddenTabs">off</see> is in All tabs, one click away;
+    /// a tab added in an update starts there.
+    /// </summary>
+    /// <remarks>
+    /// Never set before (an update from 2.x, or a new install): someone who'd chosen which tabs to show keeps
+    /// those on the strip, in their order, up to the limit, the rest going to All tabs; a new install gets
+    /// <see cref="DefaultStripTabs"/>.
+    /// </remarks>
+    public IReadOnlyList<string> StripTabs
+    {
+        get
+        {
+            if (this.List(nameof(this.StripTabs)) is { } chosen)
+                return chosen;
+            var hidden = this.List(nameof(this.HiddenTabs));
+            if (hidden == null)
+                return DefaultStripTabs;
+            return NotchTabInfo.All.Select(t => t.Tab.ToString()).Where(t => !hidden.Contains(t)).Take(MaxStripTabs).ToList();
+        }
+        set => this.Set(nameof(this.StripTabs), value.Distinct().Take(MaxStripTabs).ToArray());
+    }
+
+    /// <summary>
+    /// Tabs turned off in Settings, by name: hidden from the strip and All tabs alike, and whatever they
+    /// do in the background (the Clipboard tab's recording) stops.
     /// </summary>
     public IReadOnlyList<string> HiddenTabs
     {
@@ -345,6 +394,127 @@ public sealed class AppSettings
     {
         get => this.Text(nameof(this.UnitsValue)) ?? "1";
         set => this.Set(nameof(this.UnitsValue), value, notify: false);
+    }
+
+    /// <summary>The folder the Share tab shares. Empty until one is chosen.</summary>
+    public string ShareFolder
+    {
+        get => this.Text(nameof(this.ShareFolder)) ?? "";
+        set => this.Set(nameof(this.ShareFolder), value, notify: false);
+    }
+
+    /// <summary>People the folder is shared with can upload, make folders and delete, not only download.</summary>
+    public bool ShareAllowWrite
+    {
+        get => this.Bool(nameof(this.ShareAllowWrite), false);
+        set => this.Set(nameof(this.ShareAllowWrite), value, notify: false);
+    }
+
+    /// <summary>The share asks for an access code before showing the folder.</summary>
+    public bool ShareUseCode
+    {
+        get => this.Bool(nameof(this.ShareUseCode), true);
+        set => this.Set(nameof(this.ShareUseCode), value, notify: false);
+    }
+
+    /// <summary>The access code, kept so a code already handed out goes on working. Not backed up.</summary>
+    public string ShareCode
+    {
+        get => this.Text(nameof(this.ShareCode)) ?? "";
+        set => this.Set(nameof(this.ShareCode), value, notify: false);
+    }
+
+    /// <summary>The Passwords tab's options, as last left. The passwords themselves are never kept.</summary>
+    public int PasswordLength
+    {
+        get => (int)this.Double(nameof(this.PasswordLength), 20);
+        set => this.Set(nameof(this.PasswordLength), (double)Math.Clamp(value, PasswordService.MinLength, PasswordService.MaxLength), notify: false);
+    }
+
+    public bool PasswordAvoidLookAlikes
+    {
+        get => this.Bool(nameof(this.PasswordAvoidLookAlikes), false);
+        set => this.Set(nameof(this.PasswordAvoidLookAlikes), value, notify: false);
+    }
+
+    /// <summary>Characters the Passwords tab never uses, whatever kinds are turned on.</summary>
+    public string PasswordExcluded
+    {
+        get => this.Text(nameof(this.PasswordExcluded)) ?? "";
+        set => this.Set(nameof(this.PasswordExcluded), value, notify: false);
+    }
+
+    public bool PasswordUppercase
+    {
+        get => this.Bool(nameof(this.PasswordUppercase), true);
+        set => this.Set(nameof(this.PasswordUppercase), value, notify: false);
+    }
+
+    public bool PasswordLowercase
+    {
+        get => this.Bool(nameof(this.PasswordLowercase), true);
+        set => this.Set(nameof(this.PasswordLowercase), value, notify: false);
+    }
+
+    public bool PasswordDigits
+    {
+        get => this.Bool(nameof(this.PasswordDigits), true);
+        set => this.Set(nameof(this.PasswordDigits), value, notify: false);
+    }
+
+    public bool PasswordSymbols
+    {
+        get => this.Bool(nameof(this.PasswordSymbols), true);
+        set => this.Set(nameof(this.PasswordSymbols), value, notify: false);
+    }
+
+    public int PasswordUppercaseMin
+    {
+        get => (int)this.Double(nameof(this.PasswordUppercaseMin), 1);
+        set => this.Set(nameof(this.PasswordUppercaseMin), (double)Math.Clamp(value, 0, PasswordService.MaxCount), notify: false);
+    }
+
+    public int PasswordLowercaseMin
+    {
+        get => (int)this.Double(nameof(this.PasswordLowercaseMin), 1);
+        set => this.Set(nameof(this.PasswordLowercaseMin), (double)Math.Clamp(value, 0, PasswordService.MaxCount), notify: false);
+    }
+
+    public int PasswordDigitsMin
+    {
+        get => (int)this.Double(nameof(this.PasswordDigitsMin), 1);
+        set => this.Set(nameof(this.PasswordDigitsMin), (double)Math.Clamp(value, 0, PasswordService.MaxCount), notify: false);
+    }
+
+    public int PasswordSymbolsMin
+    {
+        get => (int)this.Double(nameof(this.PasswordSymbolsMin), 1);
+        set => this.Set(nameof(this.PasswordSymbolsMin), (double)Math.Clamp(value, 0, PasswordService.MaxCount), notify: false);
+    }
+
+    // Each kind's count is "exactly" rather than "at least".
+    public bool PasswordUppercaseExact
+    {
+        get => this.Bool(nameof(this.PasswordUppercaseExact), false);
+        set => this.Set(nameof(this.PasswordUppercaseExact), value, notify: false);
+    }
+
+    public bool PasswordLowercaseExact
+    {
+        get => this.Bool(nameof(this.PasswordLowercaseExact), false);
+        set => this.Set(nameof(this.PasswordLowercaseExact), value, notify: false);
+    }
+
+    public bool PasswordDigitsExact
+    {
+        get => this.Bool(nameof(this.PasswordDigitsExact), false);
+        set => this.Set(nameof(this.PasswordDigitsExact), value, notify: false);
+    }
+
+    public bool PasswordSymbolsExact
+    {
+        get => this.Bool(nameof(this.PasswordSymbolsExact), false);
+        set => this.Set(nameof(this.PasswordSymbolsExact), value, notify: false);
     }
 
     /// <summary>The calculator's tape of recent sums shows beside the keypad.</summary>
@@ -700,7 +870,9 @@ public sealed class AppSettings
         // Places on this computer's displays.
         nameof(WidgetPositions),
         // Phones paired with this computer; and scripts, which a backup must never turn on elsewhere.
-        nameof(DeckDevices), nameof(DeckScriptsEnabled)
+        nameof(DeckDevices), nameof(DeckScriptsEnabled),
+        // A folder on this computer, and the code that opens it.
+        nameof(ShareFolder), nameof(ShareCode)
     ];
 
     /// <summary>What a key is stored as, learnt as each setting is read (see <see cref="StoredKinds"/>).</summary>

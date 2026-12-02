@@ -156,6 +156,13 @@ static class SymbolGlyphs
         ["waveform.path"] = "\uE9D9",
         ["arrow.up.forward.app"] = "\uE8A7",
         ["arrow.up.left.and.arrow.down.right"] = "\uE740",
+        // The Passwords tab.
+        ["minus"] = Remove,
+        ["arrow.clockwise"] = "\uE72C",
+        // The Share tab.
+        ["folder.badge.person.crop"] = "\uE72D",
+        // All tabs.
+        ["square.grid.3x3"] = "\uF0E2",
         ["hand.raised.fill"] = "\uE768",
         ["terminal.fill"] = "\uE756",
         ["lock.fill"] = "\uE72E",

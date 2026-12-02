@@ -71,6 +71,16 @@ public static class DevFlowActions
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => String.Join(" | ", Services.GetRequiredService<Services.ConverterService>().Items
             .Select(i => $"{i.Name}: {i.State} {i.Format} [{i.Details}] -> {String.Join(",", i.Targets.Select(t => t.Name))} target={i.Target?.Name} out={i.OutputPath} err={i.Error}")));
 
+    [DevFlowAction("password-exclude", Description = "Sets the characters the Passwords tab leaves out, as the popup would, and returns the password and what's excluded")]
+    public static Task<string> PasswordExclude([Description("Characters to leave out; empty to stop excluding")] string characters = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var passwords = Services.GetRequiredService<Services.PasswordService>();
+            passwords.SetExcluded(characters);
+            var exhausted = String.Join(",", passwords.Rules.Where(r => passwords.IsExhausted(r.Class)).Select(r => r.Class));
+            return $"excluded={passwords.Excluded} password={passwords.Password} length={passwords.Length} exhausted={exhausted}";
+        });
+
     [DevFlowAction("deck-edit", Description = "Puts the notch's Deck tab in or out of edit mode")]
     public static Task DeckEdit([Description("True for edit mode")] bool editing = true)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<DeckService>().SetNotchEditing(editing));

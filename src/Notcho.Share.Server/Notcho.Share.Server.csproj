@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Shares a folder from this computer: a web page to browse, download and upload (resumable both
+         ways, uploads over tus), an optional access code, a public address through a tunnel, and a live
+         record of requests and transfers for the notch to show. No MAUI, so it can be tested on its own. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho.Share.Server</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Shiny.Net.HttpServer" />
+        <PackageReference Include="Shiny.Net.HttpServer.Ssh" />
+        <PackageReference Include="Shiny.Net.HttpServer.Tus" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="Web/**/*" LogicalName="Notcho.Share.Web.%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Notcho.Deck.Tests" />
+    </ItemGroup>
+</Project>

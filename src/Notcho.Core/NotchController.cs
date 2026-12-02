@@ -83,6 +83,8 @@ public sealed class NotchController : IDisposable
     readonly CalculatorService calculator;
     readonly ConverterService converter;
     readonly UnitsService units;
+    readonly PasswordService passwords;
+    readonly ShareService share;
     readonly bool hasMirror;
     readonly ICameraControls? cameraControls;
     readonly ICaptureTab? capture;
@@ -168,6 +170,8 @@ public sealed class NotchController : IDisposable
         CalculatorService calculator,
         ConverterService converter,
         UnitsService units,
+        PasswordService passwords,
+        ShareService share,
         IEnumerable<MirrorSupport> mirror,
         IEnumerable<ICameraControls> cameraControls,
         IEnumerable<ICaptureTab> captures,
@@ -211,6 +215,8 @@ public sealed class NotchController : IDisposable
         this.calculator = calculator;
         this.converter = converter;
         this.units = units;
+        this.passwords = passwords;
+        this.share = share;
         this.hasMirror = mirror.Any();
         this.cameraControls = cameraControls.FirstOrDefault();
         this.capture = captures.FirstOrDefault();
@@ -245,16 +251,45 @@ public sealed class NotchController : IDisposable
         .Select(t => t.Tab == NotchTab.Capture ? t with { Name = capture!.Name } : t)
         .ToList();
 
-    /// <summary>The tabs in the strip: the ones this platform has, less those turned off in Settings.</summary>
-    IReadOnlyList<NotchTabInfo> ShownTabs
+    /// <summary>
+    /// The tabs that can be opened: the ones this platform has, less those turned off in Settings. On the
+    /// strip or in All tabs.
+    /// </summary>
+    IReadOnlyList<NotchTabInfo> UsableTabs
     {
         get
         {
-            var hidden = this.settings.HiddenTabs;
-            var shown = this.AvailableTabs.Where(t => !hidden.Contains(t.Tab.ToString())).ToList();
+            var off = this.settings.HiddenTabs;
+            var usable = this.AvailableTabs.Where(t => !off.Contains(t.Tab.ToString())).ToList();
             // Settings never turns off the last one, but a tab the platform lost (macshot uninstalled) can.
-            return shown.Count > 0 ? shown : [NotchTabInfo.All[0]];
+            return usable.Count > 0 ? usable : [NotchTabInfo.All[0]];
         }
+    }
+
+    /// <summary>The favourites on the strip, in their order: usable ones only. Can be none: All tabs is always there.</summary>
+    IReadOnlyList<NotchTabInfo> StripTabs
+    {
+        get
+        {
+            var usable = this.UsableTabs;
+            return this.settings.StripTabs
+                .Select(name => usable.FirstOrDefault(t => t.Tab.ToString() == name))
+                .OfType<NotchTabInfo>()
+                .ToList();
+        }
+    }
+
+    /// <summary>Puts a tab on the strip, or takes it off (back to All tabs). The strip holds <see cref="AppSettings.MaxStripTabs"/>.</summary>
+    void ToggleStrip(NotchTab tab)
+    {
+        var name = tab.ToString();
+        // Only tabs that can be opened here count towards the limit: a favourite this platform lost doesn't hold a place.
+        var usable = this.UsableTabs.Select(t => t.Tab.ToString()).ToHashSet();
+        var strip = this.settings.StripTabs.Where(usable.Contains).ToList();
+        if (strip.Remove(name))
+            this.settings.StripTabs = strip;
+        else if (strip.Count < AppSettings.MaxStripTabs)
+            this.settings.StripTabs = strip.Append(name).ToList();
     }
 
     /// <summary>The notch should stay open even when the pointer leaves.</summary>
@@ -285,7 +320,7 @@ public sealed class NotchController : IDisposable
                 return;
             }
             var app = e.Files.Any(f => f.FullPath is { } path && this.tray.Actions.CanRemoveQuarantine(path));
-            var convert = this.ShownTabs.Any(t => t.Tab == NotchTab.Converter);
+            var convert = this.UsableTabs.Any(t => t.Tab == NotchTab.Converter);
             this.drag = app || convert ? new TrayDrag(convert, app) : null;
             this.Open(NotchTab.Tray);
         });
@@ -410,6 +445,10 @@ public sealed class NotchController : IDisposable
         this.On<EventHandler>(h => this.calculator.Changed += h, h => this.calculator.Changed -= h, (_, _) => this.Rebuild(NotchTab.Calculator));
         this.On<EventHandler>(h => this.converter.Changed += h, h => this.converter.Changed -= h, (_, _) => this.Rebuild(NotchTab.Converter));
         this.On<EventHandler>(h => this.units.Changed += h, h => this.units.Changed -= h, (_, _) => this.Rebuild(NotchTab.Units));
+        this.On<EventHandler>(h => this.passwords.Changed += h, h => this.passwords.Changed -= h, (_, _) => this.Rebuild(NotchTab.Passwords));
+        this.On<EventHandler>(h => this.share.Changed += h, h => this.share.Changed -= h, (_, _) => this.Rebuild(NotchTab.Share));
+        // Someone arriving on the share shows on the closed notch at once, not at the next minute's tick.
+        this.On<EventHandler>(h => this.share.Activity.Changed += h, h => this.share.Activity.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnShareActivity));
         // Typing a task holds the panel open behind the popup; done typing, it closes as usual.
         // One popup serves both (see EntryWindow), so this hears either closing.
         this.On<EventHandler>(h => this.taskEntry.Closed += h, h => this.taskEntry.Closed -= h, (_, _) => this.ScheduleClose());
@@ -433,6 +472,13 @@ public sealed class NotchController : IDisposable
                 this.Rebuild(NotchTab.Calculator);
             else if (key is nameof(AppSettings.AwakeKeepDisplayOn))
                 this.Rebuild(NotchTab.Awake);
+            // The sliders along the bottom: the controls are built again, with whichever are on.
+            else if (key is nameof(AppSettings.ShowVolumeSlider) or nameof(AppSettings.ShowBrightnessSlider))
+            {
+                this.controlsShowPlay = null;
+                if (this.mode == Mode.Panel)
+                    _ = this.RenderAsync();
+            }
             // A new colour repaints whatever is showing. An open panel is built again whole: its pieces
             // (the neck, the curves either side, the card) each take the colour when they're made.
             else if (key is nameof(AppSettings.ClosedNotchFill) or nameof(AppSettings.OpenNotchFill))
@@ -442,11 +488,11 @@ public sealed class NotchController : IDisposable
                 this.reseat = this.mode == Mode.Panel;
                 _ = this.RenderAsync();
             }
-            // The tab strip changes. Turned off while showing it, the panel moves to Now Playing.
-            else if (key is nameof(AppSettings.HiddenTabs) && this.mode == Mode.Panel)
+            // The strip or what's off changes. Turned off while showing it, the panel moves to the first tab.
+            else if (key is nameof(AppSettings.HiddenTabs) or nameof(AppSettings.StripTabs) && this.mode == Mode.Panel)
             {
-                if (this.ShownTabs.All(t => t.Tab != this.tab))
-                    this.Open(this.ShownTabs[0].Tab);
+                if (this.tab != NotchTab.AllTabs && this.UsableTabs.All(t => t.Tab != this.tab))
+                    this.Open(this.UsableTabs[0].Tab);
                 else
                     _ = this.RenderAsync();
             }
@@ -691,15 +737,18 @@ public sealed class NotchController : IDisposable
 
     void Open(NotchTab tab)
     {
-        // The tab was turned off, or the platform lost it (macshot uninstalled), since it was last open.
-        var shown = this.ShownTabs;
-        if (shown.All(t => t.Tab != tab))
-            tab = shown[0].Tab;
+        // The tab was turned off, or the platform lost it (macshot uninstalled), since it was last open. Any
+        // other tab opens, on the strip or not: one that isn't shows at the end of the strip while it's open.
+        var usable = this.UsableTabs;
+        if (tab != NotchTab.AllTabs && usable.All(t => t.Tab != tab))
+            tab = (this.StripTabs.FirstOrDefault() ?? usable[0]).Tab;
         if (tab == NotchTab.Capture)
             this.capture?.Opened();
         this.tab = tab;
         this.tabBeforePop = null;
-        this.settings.LastTab = tab.ToString();
+        // The launcher is a way to a tab, not one to come back to.
+        if (tab != NotchTab.AllTabs)
+            this.settings.LastTab = tab.ToString();
         if (tab == NotchTab.Weather)
             _ = this.weather.RefreshAsync();
         // Like the calendar, coming back starts on today's scores.
@@ -911,7 +960,7 @@ public sealed class NotchController : IDisposable
                 }
                 else
                 {
-                    var panel = new PanelView(this.BuildNeck(), this.Open, this.TogglePin, () => this.OpenSettings?.Invoke());
+                    var panel = new PanelView(this.BuildNeck(), this.Open, this.ToggleStrip, this.TogglePin, () => this.OpenSettings?.Invoke());
                     this.controlsShowPlay = null;
                     this.ShowIn(panel, body);
                     this.live = panel;
@@ -942,6 +991,7 @@ public sealed class NotchController : IDisposable
             return deckRemote == null ? Views.PeekStatus.None : new PeekStatus(DeckRemote: deckRemote);
 
         var (build, going) = items.Contains(PeekItem.Builds) ? this.code.BuildSummary : (null, 0);
+        var shareGlance = items.Contains(PeekItem.Share) ? this.share.Glance : null;
         var symbol = this.stocks.Symbols.FirstOrDefault();
         return new PeekStatus(
             Recording: items.Contains(PeekItem.VoiceRecording) && this.notes.IsRecording ? () => this.notes.Elapsed : null,
@@ -955,7 +1005,9 @@ public sealed class NotchController : IDisposable
             Stock: items.Contains(PeekItem.Stock) && symbol != null ? this.stocks.Get(symbol) : null,
             Muted: items.Contains(PeekItem.Mute) && this.controls.IsMuted,
             Battery: items.Contains(PeekItem.Battery) ? this.ReadBattery() : null,
-            DeckRemote: deckRemote
+            DeckRemote: deckRemote,
+            Share: shareGlance != null ? () => this.share.Glance : null,
+            ShareShape: shareGlance is { } glance ? $"{glance.People}|{PeekView.ShareLook(glance).Symbol}" : null
         );
     }
 
@@ -1003,15 +1055,19 @@ public sealed class NotchController : IDisposable
 
     /// <summary>
     /// Puts the current tab into a panel. The controls are only built again when the play button comes or
-    /// goes (the Media tab has its own), so a tab switch leaves their sliders alone.
+    /// goes (the Media tab has its own) or a slider is turned on or off, so a tab switch leaves their
+    /// sliders alone.
     /// </summary>
     void ShowIn(PanelView panel, View body)
     {
         var showPlay = this.tab != NotchTab.Media;
-        var controls = showPlay != this.controlsShowPlay ? new ControlsBar(this.media, this.controls, showPlay) : null;
+        var controls = showPlay != this.controlsShowPlay ? new ControlsBar(this.media, this.controls, showPlay, this.settings.ShowVolumeSlider, this.settings.ShowBrightnessSlider) : null;
         this.controlsShowPlay = showPlay;
         var width = this.tab == NotchTab.Prompter ? this.prompter.Width : Ui.PanelWidth;
-        panel.Show(this.tab, this.ShownTabs, body, controls, width, this.pinnedByUser);
+        var strip = this.StripTabs;
+        // Opened from All tabs and not a favourite: it joins the end of the strip while it's showing.
+        var visiting = this.tab != NotchTab.AllTabs && strip.All(t => t.Tab != this.tab) ? this.UsableTabs.FirstOrDefault(t => t.Tab == this.tab) : null;
+        panel.Show(this.tab, strip, visiting, body, controls, width, this.pinnedByUser);
     }
 
     static void WhenLoaded(View view, Action action)
@@ -1030,7 +1086,12 @@ public sealed class NotchController : IDisposable
         view.Loaded += OnLoaded;
     }
 
-    View BuildBody() => this.tabs.Build(this.tab, new TabHost(() => this.OpenSettings?.Invoke(), () => _ = this.RenderAsync(), this.FoldAway, this.drag));
+    View BuildBody() => this.tabs.Build(this.tab, new TabHost(() => this.OpenSettings?.Invoke(), () => _ = this.RenderAsync(), this.FoldAway, this.drag)
+    {
+        Usable = this.UsableTabs,
+        OpenTab = this.Open,
+        ToggleStrip = this.ToggleStrip
+    });
 
     /// <summary>
     /// What the open panel hangs from: the closed notch as it is, so opening never widens what's in the
@@ -1111,6 +1172,8 @@ public sealed class NotchController : IDisposable
             NotchTab.Awake => this.awake.IsActive && !this.awake.IsIndefinite,
             // Keys show a timer's countdown and a track's position; the pairing code counts down.
             NotchTab.Deck => true,
+            // Transfers' progress, speed and time left.
+            NotchTab.Share => true,
             _ => false
         });
 
@@ -1119,6 +1182,17 @@ public sealed class NotchController : IDisposable
     /// it is needed: the next second while something counts seconds, else the next minute. A resting
     /// notch wakes the app once a minute. Re-scheduled whenever what is on screen changes.
     /// </summary>
+    /// <summary>A request on the share: the closed notch is drawn again if what it shows for the share changed.</summary>
+    void OnShareActivity()
+    {
+        if (this.disposed || !this.settings.PeekItems.Contains(nameof(PeekItem.Share)))
+            return;
+        if (this.mode == Mode.Peek && this.Key() != this.shownKey)
+            _ = this.RenderAsync();
+        this.RefreshNeck();
+        this.ScheduleTick();
+    }
+
     void ScheduleTick()
     {
         var token = ++this.tickToken;

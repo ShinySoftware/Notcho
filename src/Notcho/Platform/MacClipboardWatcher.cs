@@ -61,10 +61,12 @@ sealed class MacClipboardWatcher(IDispatcher dispatcher) : IClipboardWatcher
             this.TextCopied?.Invoke(this, text);
     }
 
-    public void SetText(string text)
+    public void SetText(string text, bool concealed = false)
     {
         var board = NSPasteboard.GeneralPasteboard;
         board.ClearContents();
         board.SetStringForType(text, NSPasteboard.NSPasteboardTypeString);
+        if (concealed)
+            board.SetStringForType("", Skipped[0]);
     }
 }

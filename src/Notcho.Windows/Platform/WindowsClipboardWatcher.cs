@@ -2,6 +2,7 @@ using Shiny;
 using Notcho.Platform;
 using Clipboard = global::Windows.ApplicationModel.DataTransfer.Clipboard;
 using DataPackage = global::Windows.ApplicationModel.DataTransfer.DataPackage;
+using ClipboardContentOptions = global::Windows.ApplicationModel.DataTransfer.ClipboardContentOptions;
 using StandardDataFormats = global::Windows.ApplicationModel.DataTransfer.StandardDataFormats;
 
 namespace Notcho.Windows;
@@ -52,13 +53,23 @@ sealed class WindowsClipboardWatcher(IDispatcher dispatcher) : IClipboardWatcher
         }
     }
 
-    public void SetText(string text)
+    public void SetText(string text, bool concealed = false)
     {
         try
         {
             var package = new DataPackage();
             package.SetText(text);
-            Clipboard.SetContent(package);
+            if (concealed)
+            {
+                // Kept out of other clipboard managers (and this one) by the format, and out of Win+V's
+                // history and cloud sync by the options.
+                package.SetData(Skipped[0], "");
+                Clipboard.SetContentWithOptions(package, new ClipboardContentOptions { IsAllowedInHistory = false, IsRoamable = false });
+            }
+            else
+            {
+                Clipboard.SetContent(package);
+            }
             Clipboard.Flush();
         }
         catch (Exception)

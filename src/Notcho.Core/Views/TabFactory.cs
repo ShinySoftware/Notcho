@@ -13,7 +13,17 @@ namespace Notcho.Views;
 /// <param name="Rebuild">Builds the tab again (the Calendar tab, on a new day picked).</param>
 /// <param name="FoldAway">Folds the notch's panel away (the Capture tab, before a capture); nothing on the desktop.</param>
 /// <param name="Drag">Files are being dragged over the notch: the tray offers its other targets.</param>
-public sealed record TabHost(Action OpenSettings, Action Rebuild, Action FoldAway, TrayDrag? Drag = null);
+public sealed record TabHost(Action OpenSettings, Action Rebuild, Action FoldAway, TrayDrag? Drag = null)
+{
+    /// <summary>Every tab that can be opened, for All tabs.</summary>
+    public IReadOnlyList<NotchTabInfo> Usable { get; init; } = [];
+
+    /// <summary>Opens a tab (All tabs' tiles).</summary>
+    public Action<NotchTab> OpenTab { get; init; } = _ => { };
+
+    /// <summary>Puts a tab on the strip or takes it off (All tabs' stars).</summary>
+    public Action<NotchTab> ToggleStrip { get; init; } = _ => { };
+}
 
 /// <summary>
 /// Builds a tab's body, says when it should be built again, and refreshes what it shows from the network:
@@ -49,6 +59,8 @@ public sealed class TabFactory
     readonly CalculatorService calculator;
     readonly ConverterService converter;
     readonly UnitsService units;
+    readonly PasswordService passwords;
+    readonly ShareService share;
     readonly DeckService deck;
     readonly DeckRemote remote;
     readonly ICameraControls? cameraControls;
@@ -84,6 +96,8 @@ public sealed class TabFactory
         CalculatorService calculator,
         ConverterService converter,
         UnitsService units,
+        PasswordService passwords,
+        ShareService share,
         DeckService deck,
         DeckRemote remote,
         IEnumerable<ICameraControls> cameraControls,
@@ -118,6 +132,8 @@ public sealed class TabFactory
         this.calculator = calculator;
         this.converter = converter;
         this.units = units;
+        this.passwords = passwords;
+        this.share = share;
         this.deck = deck;
         this.remote = remote;
         this.cameraControls = cameraControls.FirstOrDefault();
@@ -158,6 +174,9 @@ public sealed class TabFactory
         NotchTab.Clipboard => new ClipboardTab(this.clipboard, this.time),
         NotchTab.Calculator => new CalculatorTab(this.calculator, this.settings),
         NotchTab.Units => new UnitsTab(this.units),
+        NotchTab.Passwords => new PasswordTab(this.passwords),
+        NotchTab.Share => new ShareTab(this.share),
+        NotchTab.AllTabs => new AllTabsView(host.Usable, this.settings.StripTabs.Where(n => host.Usable.Any(t => t.Tab.ToString() == n)).ToList(), host.OpenTab, host.ToggleStrip),
         NotchTab.Converter => new ConverterTab(this.converter, this.tray),
         _ => new PrompterTab(this.prompter, host.OpenSettings)
     };
@@ -218,6 +237,8 @@ public sealed class TabFactory
             case NotchTab.Tasks: On(h => this.tasks.Changed += h, h => this.tasks.Changed -= h); break;
             case NotchTab.Clipboard: On(h => this.clipboard.Changed += h, h => this.clipboard.Changed -= h); break;
             case NotchTab.Units: On(h => this.units.Changed += h, h => this.units.Changed -= h); break;
+            case NotchTab.Passwords: On(h => this.passwords.Changed += h, h => this.passwords.Changed -= h); break;
+            case NotchTab.Share: On(h => this.share.Changed += h, h => this.share.Changed -= h); break;
             case NotchTab.Converter: On(h => this.converter.Changed += h, h => this.converter.Changed -= h); break;
             case NotchTab.Calculator:
                 On(h => this.calculator.Changed += h, h => this.calculator.Changed -= h);

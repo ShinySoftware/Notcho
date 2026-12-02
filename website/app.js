@@ -88,8 +88,36 @@
     { id: 'calculator', icon: 'calculator', name: 'Calculator', c: '#FF9F0A', side: 'r' },
     { id: 'units', icon: 'ruler', name: 'Units', c: '#64D2FF', side: 'r' },
     { id: 'converter', icon: 'refresh-cw', name: 'Converter', c: '#BF5AF2', side: 'r' },
+    { id: 'passwords', icon: 'key-round', name: 'Passwords', c: '#FFD60A', side: 'r' },
+    { id: 'share', icon: 'folder-up', name: 'Share', c: '#0A84FF', side: 'r' },
     { id: 'prompter', icon: 'align-left', name: 'Teleprompter', c: '#FFD60A', side: 'r' }
   ];
+  // New in 3.0: the strip holds your favourites (up to 14, full size); every other tab is in All tabs,
+  // grouped as in the app; Off hides a tab everywhere.
+  const MAX_FAVS = 14;
+  const DEFAULT_FAVS = ['media', 'deck', 'weather', 'calendar', 'stats', 'tray', 'calculator', 'timer', 'share', 'passwords'];
+  const TAB_GROUPS = [
+    ['Now', ['media', 'deck', 'weather', 'calendar', 'sports', 'timer', 'awake']],
+    ['Info', ['stocks', 'news', 'rss', 'social', 'code', 'contacts']],
+    ['Tools', ['calculator', 'units', 'converter', 'passwords', 'prompter']],
+    ['Files', ['tray', 'share', 'clipboard', 'notes', 'tasks']],
+    ['System', ['stats', 'processes', 'capture', 'mirror']]
+  ];
+  const tabById = id => TABS.find(t => t.id === id);
+  function loadTabPrefs() {
+    const known = id => TABS.some(t => t.id === id);
+    const favs = store.get('favs', null);
+    if (Array.isArray(favs)) return { favs: favs.filter(known).slice(0, MAX_FAVS), off: (store.get('off', []) || []).filter(known) };
+    // From 2.x: the tabs that were on become favourites (as many as fit), the ones turned off stay off.
+    const hidden = store.get('hidden', null);
+    if (Array.isArray(hidden) && hidden.length) {
+      const on = TABS.filter(t => !hidden.includes(t.id)).map(t => t.id);
+      return { favs: on.slice(0, MAX_FAVS), off: hidden.filter(known) };
+    }
+    return { favs: DEFAULT_FAVS.slice(), off: [] };
+  }
+  function saveTabPrefs() { store.set('favs', S.favs); store.set('off', S.off); }
+
   let CAM_W = 180, WING_W = 104;
   const fitNotch = () => { const small = innerWidth < 640; CAM_W = small ? 80 : 180; WING_W = small ? 84 : 104; };
   fitNotch();
@@ -101,11 +129,14 @@
     sticky: false,
     volume: 55,
     bright: 100,
-    hidden: store.get('hidden', []),
+    ...loadTabPrefs(),
+    launcher: false,
     hoverDelay: store.get('hoverDelay', 150),
     unit: store.get('unit', 'auto'),
     hudVol: store.get('hudVol', true),
     hudBright: store.get('hudBright', true),
+    ctlVol: store.get('ctlVol', true),
+    ctlBright: store.get('ctlBright', true),
     opened: false
   };
   if (!TABS.some(t => t.id === S.tab)) S.tab = 'media';
@@ -1519,6 +1550,203 @@
 
 
   // ======================================================================
+  //  PASSWORDS (new in 2.2): a random password, exactly to the rules
+  // ======================================================================
+  // Really random: crypto.getRandomValues, with rejection so every character is equally likely.
+  const PWK = [
+    { k: 'u', label: 'A–Z', name: 'Uppercase', chars: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
+    { k: 'l', label: 'a–z', name: 'Lowercase', chars: 'abcdefghijklmnopqrstuvwxyz' },
+    { k: 'd', label: '0–9', name: 'Digits', chars: '0123456789' },
+    { k: 's', label: '!@#', name: 'Symbols', chars: '!@#$%^&*()-_=+[]{};:,.<>/?~' }
+  ];
+  const PW_LOOK = 'IlO01o|';
+  const PW = store.get('pw', null) || { len: 20, look: false, excl: '', kinds: { u: { on: true, n: 1, ex: false }, l: { on: true, n: 1, ex: false }, d: { on: true, n: 1, ex: false }, s: { on: true, n: 1, ex: false } } };
+  PW.picking = false;
+  PW.value = '';
+  const pwSave = () => store.set('pw', { len: PW.len, look: PW.look, excl: PW.excl, kinds: PW.kinds });
+  function pwRand(n) {
+    const lim = Math.floor(0x100000000 / n) * n, a = new Uint32Array(1);
+    do crypto.getRandomValues(a); while (a[0] >= lim);
+    return a[0] % n;
+  }
+  const pwChars = k => [...PWK.find(x => x.k === k).chars].filter(c => !PW.excl.includes(c) && !(PW.look && PW_LOOK.includes(c))).join('');
+  const pwActive = () => PWK.filter(x => PW.kinds[x.k].on && pwChars(x.k).length);
+  const pwFiller = () => pwActive().filter(x => !PW.kinds[x.k].ex);
+  const pwRequired = () => pwActive().reduce((t, x) => t + PW.kinds[x.k].n, 0);
+  const pwFixed = () => !pwFiller().length;
+  const pwLength = () => pwFixed() ? pwRequired() : clamp(PW.len, Math.max(4, pwRequired()), Math.max(128, pwRequired()));
+  function pwGenerate() {
+    const out = [];
+    pwActive().forEach(x => { const src = pwChars(x.k); for (let i = 0; i < PW.kinds[x.k].n; i++) out.push(src[pwRand(src.length)]); });
+    const pool = pwFiller().map(x => pwChars(x.k)).join('');
+    while (pool && out.length < pwLength()) out.push(pool[pwRand(pool.length)]);
+    for (let i = out.length - 1; i > 0; i--) { const j = pwRand(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+    PW.value = out.join('');
+  }
+  function pwBits() {
+    const exact = pwActive().filter(x => PW.kinds[x.k].ex);
+    let bits = exact.reduce((t, x) => t + PW.kinds[x.k].n * Math.log2(Math.max(1, pwChars(x.k).length)), 0);
+    const pool = pwFiller().map(x => pwChars(x.k)).join('').length;
+    const rest = pwLength() - exact.reduce((t, x) => t + PW.kinds[x.k].n, 0);
+    if (pool > 1) bits += rest * Math.log2(pool);
+    return bits;
+  }
+  const pwStrength = b => b < 45 ? ['Weak', .2, '#ff453a'] : b < 64 ? ['Fair', .45, '#ff9f0a'] : b < 90 ? ['Strong', .75, '#ffd60a'] : ['Very strong', 1, '#30d158'];
+  const pwColour = s => s ? [...s].map(c => `<i class="${/[0-9]/.test(c) ? 'pd' : /[A-Za-z]/.test(c) ? '' : 'ps'}">${esc(c)}</i>`).join('') : '<span class="n-ter" style="font-size:13px">Nothing left to make a password from.</span>';
+  function pwSettle() { if (!pwFixed()) PW.len = pwLength(); pwGenerate(); pwSave(); }
+  function pwDraw() {
+    const v = $('#pwVal');
+    if (!v) return;
+    v.innerHTML = pwColour(PW.value);
+    const b = pwBits(), [name, lvl, col] = pwStrength(b);
+    $('#pwMeter').style.cssText = `width:${lvl * 100}%;background:${col}`;
+    $('#pwStr').textContent = `${name} · ${Math.round(b)} bits`;
+    $('#pwLen').textContent = pwLength();
+    const sl = $('#pwSlider');
+    if (sl) { sl.value = Math.min(64, pwLength()); sl.style.setProperty('--v', (Math.min(64, pwLength()) - 4) / 60 * 100 + '%'); }
+    PWK.forEach(x => { const n = $(`#pwN_${x.k}`); if (n) n.textContent = PW.kinds[x.k].n; });
+  }
+  const passwordsView = {
+    html() {
+      if (!PW.value) pwGenerate();
+      if (PW.picking) {
+        const on = new Set(PWK.filter(x => PW.kinds[x.k].on).map(x => x.k));
+        const tiles = PWK.map(x => [...x.chars].map(c => {
+          const out = PW.excl.includes(c), dim = !on.has(x.k) || (PW.look && PW_LOOK.includes(c));
+          return `<button class="pw-tile${out ? ' out' : dim ? ' dim' : ''}" type="button" data-act="pwEx" data-c="${esc(c)}" aria-label="${esc(c)} ${out ? 'excluded' : 'used'}">${esc(c)}</button>`;
+        }).join('')).join('');
+        return `<div class="pw-pick"><div class="row"><b class="grow" style="font-size:13px">${PW.excl ? `Leaving out ${PW.excl.length}: click one to put it back` : 'Click characters to leave them out'}</b>
+          ${PW.excl ? `<button class="n-btn" type="button" data-act="pwExAll">${ic('rotate-ccw')}Put all back</button>` : ''}<button class="n-btn pw-done" type="button" data-act="pwPick">${ic('check')}Done</button></div>
+          <div class="pw-grid">${tiles}</div><div class="n-card pw-prev" id="pwVal">${pwColour(PW.value)}</div></div>`;
+      }
+      const fixed = pwFixed();
+      const kinds = PWK.map(x => {
+        const k = PW.kinds[x.k], gone = k.on && !pwChars(x.k).length, usable = k.on && !gone;
+        return `<div class="pw-row"><button class="pw-chip${k.on ? ' on' : ''}" type="button" data-act="pwKind" data-k="${x.k}">${k.on ? ic('check') : ''}${x.label}</button>
+          ${gone ? '<span class="pw-gone">all excluded</span>' : `<button class="pw-mode${k.ex ? ' ex' : ''}${usable ? '' : ' off'}" type="button" data-act="pwMode" data-k="${x.k}">${k.ex ? 'exactly' : 'at least'}</button>`}
+          <span class="pw-step${usable ? '' : ' off'}"><button class="ck" type="button" data-act="pwN" data-k="${x.k}" data-d="-1" aria-label="Fewer ${x.name}">${ic('minus')}</button><b id="pwN_${x.k}">${k.n}</b><button class="ck" type="button" data-act="pwN" data-k="${x.k}" data-d="1" aria-label="More ${x.name}">${ic('plus')}</button></span></div>`;
+      }).join('');
+      const b = pwBits(), [name, lvl, col] = pwStrength(b), len = pwLength();
+      return `<div class="pw">
+        <div class="pw-left"><div class="n-card pw-screen"><div class="pw-val" id="pwVal">${pwColour(PW.value)}</div></div>
+          <div class="row pw-gauge"><span class="pw-bar grow"><i id="pwMeter" style="width:${lvl * 100}%;background:${col}"></i></span><span class="n-sec" id="pwStr" style="font-size:11px">${name} · ${Math.round(b)} bits</span></div>
+          <div class="pw-btns"><button class="n-btn" type="button" data-act="pwNew">${ic('refresh-cw')}New</button><button class="n-btn pw-copy" type="button" data-act="pwCopy">${ic('copy')}Copy</button></div></div>
+        <div class="pw-opts">
+          <div class="pw-row"><b class="pw-lab">Length</b><input class="slider grow${fixed ? ' off' : ''}" id="pwSlider" type="range" min="4" max="64" value="${Math.min(64, len)}" style="--c:#64d2ff;--v:${(Math.min(64, len) - 4) / 60 * 100}%" aria-label="Length">
+            <span class="pw-step${fixed ? ' off' : ''}"><button class="ck" type="button" data-act="pwLen" data-d="-1" aria-label="Shorter">${ic('minus')}</button><b id="pwLen">${len}</b><button class="ck" type="button" data-act="pwLen" data-d="1" aria-label="Longer">${ic('plus')}</button></span></div>
+          ${kinds}
+          <div class="pw-row"><button class="pw-chip${PW.look ? ' on' : ''}" type="button" data-act="pwLook">${PW.look ? ic('check') : ''}No I l 1 O 0</button>
+            <button class="pw-chip ex${PW.excl ? ' on' : ''}" type="button" data-act="pwPick">${ic('circle-minus')}${PW.excl ? `Excluding ${PW.excl.length}` : 'Exclude…'}</button></div>
+        </div></div>`;
+    },
+    mount(wrap) {
+      const sl = $('#pwSlider', wrap);
+      if (sl) sl.addEventListener('input', () => { if (pwFixed()) return; PW.len = clamp(+sl.value, Math.max(4, pwRequired()), 128); pwSettle(); pwDraw(); });
+    }
+  };
+
+  // ======================================================================
+  //  SHARE (new in 2.2): a folder on this computer, for anyone you give the link
+  // ======================================================================
+  // Plays along: the app serves a real folder with Shiny.Net.HttpServer, uploads resume over tus and the public
+  // link is a real tunnel. Here a couple of visitors drop by once you start.
+  const SHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const shCode = () => { const c = Array.from({ length: 8 }, () => SHA[pwRand(SHA.length)]).join(''); return `${c.slice(0, 4)}-${c.slice(4)}`; };
+  const SH = { on: false, starting: false, folder: 'Holiday photos', write: store.get('shWrite', false), useCode: store.get('shCode', true), code: store.get('shCodeText', '') || shCode(), tunnel: 'off', url: '', reqs: [], xfers: [], iv: 0, script: [] };
+  store.set('shCodeText', SH.code);
+  const shLocal = () => 'https://192.168.1.24:47901/';
+  const shSize = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+  const shLeft = s => s < 60 ? `${Math.max(1, Math.round(s))}s left` : `${Math.round(s / 60)} min left`;
+  function shInvite(url, pub) {
+    return [`I'm sharing a folder with you: "${SH.folder}".`, '', `Open it here: ${url}`,
+      SH.useCode ? `Access code: ${SH.code}` : 'No code needed: the link is all you need.', '',
+      SH.write ? 'You can download files, and upload your own (big uploads pick up where they left off if the connection drops).' : 'You can download anything in it. If a big download stops part way, your browser can resume it.',
+      pub ? 'The link works from anywhere, for as long as I\'m sharing.' : 'The link works on the same network as me (the same Wi-Fi).',
+      ...(pub ? [] : ['Your browser may say the connection isn\'t private the first time. That\'s this computer\'s own certificate, so it\'s fine to continue.'])].join('\n');
+  }
+  const shLog = (who, what, tone = '') => { SH.reqs.unshift({ t: new Date(), who, what, tone, at: Date.now() }); SH.reqs = SH.reqs.slice(0, 40); };
+  function shStart() {
+    SH.starting = true; refresh();
+    setTimeout(() => {
+      SH.starting = false; SH.on = true; SH.reqs = []; SH.xfers = [];
+      const t0 = Date.now(), who = '192.168.1.31';
+      // A visitor enters the code, looks around and downloads; later, on read & write, sends something back.
+      SH.script = [
+        [1500, () => SH.useCode && shLog(who, 'Entered the code', 'ok')],
+        [2200, () => shLog(who, 'Opened the share')],
+        [3000, () => shLog(who, 'Browsed /')],
+        [4200, () => shLog(who, 'Browsed /Lake trip')],
+        [5200, () => { shLog(who, 'Downloaded Lake trip/sunset.mov', 'teal'); SH.xfers.unshift({ id: uid(), up: false, name: 'Lake trip/sunset.mov', who, total: 482e6, done: 0, rate: 38e6, state: 'go' }); }],
+        [9000, () => shLog('192.168.1.40', 'Opened the share')],
+        [14000, () => { if (!SH.write) { shLog('192.168.1.40', 'Refused: upload to a read-only share', 'bad'); return; } shLog('192.168.1.40', 'Uploading Group shot.jpg', 'orange'); SH.xfers.unshift({ id: uid(), up: true, name: 'Group shot.jpg', who: '192.168.1.40', total: 24e6, done: 0, rate: 3.2e6, state: 'go' }); }]
+      ].map(([ms, fn]) => ({ at: t0 + ms, fn }));
+      clearInterval(SH.iv);
+      SH.iv = setInterval(shTick, 500);
+      refresh(); renderPeek();
+      toast('Sharing “Holiday photos”', { icon: 'folder-up' });
+    }, 900);
+  }
+  function shStop() {
+    clearInterval(SH.iv); SH.on = false; SH.tunnel = 'off'; SH.url = ''; SH.script = [];
+    SH.xfers.forEach(x => { if (x.state === 'go') x.state = 'cut'; });
+    refresh(); renderPeek();
+  }
+  function shTick() {
+    const now = Date.now();
+    SH.script.filter(s => !s.ran && s.at <= now).forEach(s => { s.ran = true; s.fn(); if (S.mode === 'panel' && S.tab === 'share') shDrawActivity(true); });
+    SH.xfers.filter(x => x.state === 'go').forEach(x => {
+      x.speed = x.rate * (.85 + Math.random() * .3);
+      x.done = Math.min(x.total, x.done + x.speed / 2);
+      if (x.done >= x.total) { x.state = 'done'; x.speed = 0; if (x.up) shLog(x.who, 'Uploaded Group shot.jpg', 'ok'); }
+    });
+    if (S.mode === 'panel' && S.tab === 'share') shDrawActivity(false);
+  }
+  // Who's on it: anyone seen in the last two minutes, or with a transfer going.
+  function shGlance() {
+    if (!SH.on) return null;
+    const people = new Set([...SH.reqs.filter(r => Date.now() - r.at < 120e3 && r.tone !== 'bad').map(r => r.who), ...SH.xfers.filter(x => x.state === 'go').map(x => x.who)]);
+    if (!people.size) return null;
+    const down = SH.xfers.filter(x => x.state === 'go' && !x.up).reduce((t, x) => t + (x.speed || 0), 0);
+    const up = SH.xfers.filter(x => x.state === 'go' && x.up).reduce((t, x) => t + (x.speed || 0), 0);
+    return { people: people.size, down, up };
+  }
+  function shXfer(x) {
+    const col = x.state === 'done' ? '#30d158' : x.state === 'cut' ? '#ff9f0a' : x.up ? '#ff9f0a' : '#64d2ff', p = x.done / x.total;
+    const st = x.state === 'done' ? 'done' : x.state === 'cut' ? 'stopped part way, can resume' : `${shSize(x.speed || 0)}/s · ${shLeft((x.total - x.done) / Math.max(1, x.speed || x.rate))}`;
+    return `<div class="sh-x"><div class="row"><span style="color:${col}">${ic(x.up ? 'circle-arrow-up' : 'circle-arrow-down')}</span><b class="grow ell">${esc(x.name)}</b><b style="color:${col}">${Math.round(p * 100)}%</b></div>
+      <span class="sh-bar"><i style="width:${p * 100}%;background:${col}"></i></span><div class="n-sec sh-st">${shSize(x.done)} of ${shSize(x.total)} · ${st} · ${esc(x.who)}</div></div>`;
+  }
+  function shDrawActivity(all) {
+    const el = $('#shAct');
+    if (!el) return;
+    const going = SH.xfers.filter(x => x.state === 'go').length;
+    $('#shActT').textContent = going ? `Activity · ${going} transfer${going === 1 ? '' : 's'} going` : SH.reqs.length ? `Activity · ${SH.reqs.length} request${SH.reqs.length === 1 ? '' : 's'}` : 'Activity';
+    $('#shX').innerHTML = SH.xfers.slice(0, 2).map(shXfer).join('');
+    if (!all) return;
+    el.innerHTML = SH.reqs.length ? SH.reqs.map(r => `<div class="sh-r"><span class="n-ter">${clock(r.t)}</span><span class="grow ell sh-${r.tone || 'plain'}">${esc(r.what)}</span><span class="n-ter">${esc(r.who)}</span></div>`).join('')
+      : `<div class="n-ter" style="font-size:12px">${SH.on ? 'Nobody\'s opened the share yet.' : 'Share a folder with phones and computers on this network, or with anyone through a public link.'}</div>`;
+  }
+  const shareView = {
+    html() {
+      const tunnelText = SH.tunnel === 'on' ? SH.url : SH.tunnel === 'opening' ? 'Opening a public link…' : !SH.on ? 'Off' : SH.useCode ? 'Off · anyone on the internet, with the code' : 'Off · anyone on the internet';
+      return `<div class="share">
+        <div class="sh-ctl">
+          <div class="sh-line"><button class="sh-go${SH.on ? ' stop' : ''}" type="button" data-act="shGo" ${SH.starting ? 'disabled' : ''}>${ic(SH.on ? 'square' : 'play')}${SH.on ? 'Stop sharing' : 'Start sharing'}</button>
+            <span class="grow sh-status${SH.on ? ' on' : ''}">${SH.starting ? 'Starting…' : SH.on ? `Sharing · ${SH.write ? 'read & write' : 'read only'} · HTTPS` : 'Not sharing'}</span></div>
+          <div class="sh-line"><span style="color:#0a84ff">${ic('folder')}</span><b class="grow ell">${esc(SH.folder)}</b><button class="n-btn sh-sm" type="button" data-act="shFolder">Choose…</button></div>
+          <div class="sh-line"><button class="sh-chip ro${SH.write ? '' : ' on'}" type="button" data-act="shWrite" data-w="0">${ic('circle-arrow-down')}Read only</button><button class="sh-chip rw${SH.write ? ' on' : ''}" type="button" data-act="shWrite" data-w="1">${ic('circle-arrow-up')}Read &amp; write</button></div>
+          <div class="sh-line"><button class="sh-chip code${SH.useCode ? ' on' : ''}" type="button" data-act="shCodeT">${ic('lock')}${SH.useCode ? 'Code' : 'No code'}</button>
+            ${SH.useCode ? `<b class="grow sh-code">${SH.code}</b><button class="n-icon sh-ib" type="button" data-act="shNewCode" title="New code (signs everyone out)" aria-label="New code">${ic('refresh-cw')}</button>` : '<span class="grow sh-open">Anyone with the address</span>'}</div>
+          <div class="sh-line"><span class="sh-pill">This network</span><span class="grow ell n-sec sh-url">${SH.on ? shLocal() : 'Start sharing to get an address'}</span>${SH.on ? `<button class="n-icon sh-ib" type="button" data-act="shCopy" data-pub="0" title="Copy an invitation" aria-label="Copy an invitation with this network's address">${ic('copy')}</button>` : ''}</div>
+          <div class="sh-line"><button class="sh-chip link${SH.tunnel !== 'off' ? ' on' : ''}" type="button" data-act="shTunnel" ${SH.on ? '' : 'disabled'}>${ic('link')}Public link</button><span class="grow ell n-sec sh-url">${esc(tunnelText)}</span>${SH.tunnel === 'on' ? `<button class="n-icon sh-ib" type="button" data-act="shCopy" data-pub="1" title="Copy an invitation" aria-label="Copy an invitation with the public link">${ic('copy')}</button>` : ''}</div>
+        </div>
+        <div class="n-card sh-act"><b id="shActT" style="font-size:12px">Activity</b><div id="shX"></div><div class="sh-reqs" id="shAct"></div></div>
+      </div>`;
+    },
+    mount() { shDrawActivity(true); }
+  };
+
+  // ======================================================================
   //  NOTCHODECK (new in 2.0): keys that drive the rest of this copy
   // ======================================================================
   const ND = { remote: false, code: '', volumeBefore: 55, ticker: 0 };
@@ -1575,13 +1803,23 @@
   const VIEWS = {
     media: mediaView, deck: deckView, weather: weatherView, sports: sportsView, stocks: stocksView, news: newsView, rss: rssView, social: socialView, code: codeView, tray: trayView, stats: statsView, processes: procView, capture: captureView,
     mirror: mirrorView, notes: notesView, tasks: tasksView, clipboard: clipView, calendar: calView, contacts: contactsView, timer: timerView,
-    awake: awakeView, calculator: calcView, units: unitsView, converter: converterView, prompter: prompterView
+    awake: awakeView, calculator: calcView, units: unitsView, converter: converterView, passwords: passwordsView, share: shareView, prompter: prompterView
   };
 
   // ======================================================================
   //  PEEK / PANEL / HUD
   // ======================================================================
-  const peekParts = () => withCup(peekBase());
+  const peekParts = () => withShare(withCup(peekBase()));
+  // Someone on the share (new in 2.2): how many, and while files move, how fast and which way.
+  function withShare(p) {
+    const g = shGlance();
+    if (!g) return p;
+    const moving = g.down + g.up > 0, speed = moving ? `${shSize(g.down + g.up)}/s` : '';
+    const icon = g.down && !g.up ? 'circle-arrow-down' : g.up && !g.down ? 'circle-arrow-up' : 'folder-up';
+    const col = g.down && !g.up ? 'var(--n-teal)' : g.up && !g.down ? 'var(--n-orange)' : '#0a84ff';
+    const text = moving ? (g.people > 1 ? `${speed} · ${g.people}` : speed) : String(g.people);
+    return { ...p, rk: `${p.rk}|sh${text}`, right: `<span class="ico" style="color:${col}">${ic(icon)}</span><span class="p-sh">${text}</span>${p.right}` };
+  }
   // A cup ahead of whatever ends the right wing, while keeping awake.
   function withCup(p) {
     if (!AW.on) return p;
@@ -1632,24 +1870,81 @@
     hudTimer = setTimeout(() => { if (S.mode === 'hud') setMode('peek'); }, 1500);
   }
 
-  const visibleTabs = () => TABS.filter(t => !S.hidden.includes(t.id));
+  const visibleTabs = () => TABS.filter(t => !S.off.includes(t.id));
   function renderPanel(fresh) {
-    if (S.hidden.includes(S.tab)) S.tab = (visibleTabs()[0] || TABS[0]).id;
-    // As in the app: one strip, and the open tab carries its name.
-    const btn = t => `<button class="tab${S.tab === t.id ? ' on' : ''}" type="button" data-act="tab" data-id="${t.id}" title="${t.name}" aria-label="${t.name}">${ic(t.icon)}${S.tab === t.id ? `<span>${t.name}</span>` : ''}</button>`;
-    L.panel.innerHTML = `<div class="tabs${visibleTabs().length > 19 ? ' crowded' : ''}"><div class="grp">${visibleTabs().map(btn).join('')}</div>
+    if (S.off.includes(S.tab) || !tabById(S.tab)) S.tab = S.favs[0] || (visibleTabs()[0] || TABS[0]).id;
+    const favs = S.favs.map(tabById).filter(Boolean);
+    // As in the app: the favourites, the open one carrying its name; a tab opened from All tabs joins the
+    // end for as long as it's showing; then the All tabs button.
+    const btn = t => {
+      const on = !S.launcher && S.tab === t.id;
+      return `<button class="tab${on ? ' on' : ''}" type="button" data-act="tab" data-id="${t.id}" title="${t.name}" aria-label="${t.name}">${ic(t.icon)}${on ? `<span>${t.name}</span>` : ''}</button>`;
+    };
+    const current = tabById(S.tab);
+    const visiting = !S.launcher && current && !S.favs.includes(S.tab)
+      ? `<span class="tab visit on">${ic(current.icon)}<span>${current.name}</span><button class="visit-star" type="button" data-act="favTab" data-id="${current.id}" title="Put ${current.name} on the strip" aria-label="Put ${current.name} on the strip">${ic('star')}</button></span>`
+      : '';
+    const all = `<button class="tab all${S.launcher ? ' on' : ''}" type="button" data-act="allTabs" title="All tabs" aria-label="All tabs" aria-pressed="${S.launcher}">${ic('grid-2x2')}<span>All tabs</span></button>`;
+    L.panel.innerHTML = `<div class="tabs"><div class="grp"><div class="favs">${favs.map(btn).join('')}</div><span class="strip-sep"></span>${visiting}${all}</div>
       <div class="grp">
         <button class="tab pin${S.pinned ? ' on' : ''}" type="button" data-act="pin" title="Keep open" aria-label="Keep the panel open" aria-pressed="${S.pinned}">${ic('pin')}</button>
         <button class="tab" type="button" data-act="settings" title="Settings" aria-label="Settings">${ic('settings')}</button></div></div>
       <div class="body" id="pBodyWrap"></div><div class="controls" id="pCtl"></div>`;
+    fitTabs();
     renderBody(fresh);
     renderControls();
   }
+  // A safety net, as in the app: favourites rarely need it, but with a long name open and a full strip,
+  // the favourites' buttons share what's left so the pin and gear stay in.
+  function fitTabs() {
+    const bar = L.panel.querySelector('.tabs');
+    if (!bar) return;
+    const [left, right] = bar.querySelectorAll('.grp');
+    const favs = left.querySelector('.favs');
+    const on = favs.querySelector('.tab.on');
+    const others = favs.children.length - (on ? 1 : 0);
+    // The open tab grows into place, so it's measured by its name rather than how wide it is yet.
+    const label = on ? on.querySelector('span') : null;
+    const style = on ? getComputedStyle(on) : null;
+    const onWidth = on ? (label ? label.scrollWidth : 0) + 16 + parseFloat(style.columnGap || 0) + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) : 0;
+    const extras = [...left.children].filter(c => c !== favs).reduce((w, c) => w + c.offsetWidth + 8, 0);
+    const room = bar.clientWidth - right.offsetWidth - extras - onWidth - 6;
+    const width = Math.max(16, Math.min(30, Math.floor(room / Math.max(1, others))));
+    bar.style.setProperty('--tab-w', `${width}px`);
+  }
+  // All tabs: every tab that isn't off, as a tile in its group. A star puts it on the strip.
+  const launcherView = {
+    html() {
+      const n = S.favs.length, full = n >= MAX_FAVS;
+      const tile = id => {
+        const t = tabById(id), fav = S.favs.includes(id);
+        return `<div class="ltile${fav ? ' fav' : ''}"><button class="tile-open" type="button" data-act="openFrom" data-id="${id}" style="--c:${t.c}">${ic(t.icon)}<span>${t.name}</span></button><button class="tile-star${fav ? ' on' : ''}" type="button" data-act="star" data-id="${id}" title="${fav ? 'Take it off the strip' : 'Put it on the strip'}" aria-label="${fav ? `Take ${t.name} off the strip` : `Put ${t.name} on the strip`}" aria-pressed="${fav}">${ic('star')}</button></div>`;
+      };
+      const groups = TAB_GROUPS.map(([name, ids]) => {
+        const shown = ids.filter(id => !S.off.includes(id) && tabById(id));
+        return shown.length ? `<div class="lg"><h4>${name}</h4><div class="lt">${shown.map(tile).join('')}</div></div>` : '';
+      }).join('');
+      const off = S.off.length ? `<p class="launch-off">${S.off.length} tab${S.off.length === 1 ? '' : 's'} turned off in Settings.</p>` : '';
+      return `<div class="launch"><div class="launch-head"><span>Click a tab to open it. The star puts it on the strip.</span><b class="${full ? 'full' : ''}">${full ? `Strip full: ${n} of ${MAX_FAVS}` : `${n} of ${MAX_FAVS} on the strip`}</b></div>${groups}${off}</div>`;
+    }
+  };
+  function toggleFav(id) {
+    if (S.favs.includes(id)) {
+      if (S.favs.length === 1) { toast('Keep at least one tab on the strip', { icon: 'info' }); return; }
+      S.favs = S.favs.filter(f => f !== id);
+    } else {
+      if (S.favs.length >= MAX_FAVS) { toast(`The strip holds ${MAX_FAVS}. Take one off first.`, { icon: 'info' }); return; }
+      S.favs = [...S.favs, id];
+      toast(`${tabById(id).name} is on the strip`, { icon: 'star' });
+    }
+    saveTabPrefs();
+  }
+
   function renderBody(fresh) {
     if (view && view.unmount) view.unmount();
     const wrap = $('#pBodyWrap');
     if (!wrap) return;
-    const v = VIEWS[S.tab];
+    const v = S.launcher ? launcherView : VIEWS[S.tab];
     if (fresh) v.swap = false;
     wrap.innerHTML = `<div class="view${fresh ? '' : ' stay'}">${v.html()}</div>`;
     view = v;
@@ -1657,7 +1952,7 @@
   }
   function refresh(swap) {
     if (S.mode !== 'panel') return;
-    VIEWS[S.tab].swap = !!swap;
+    (S.launcher ? launcherView : VIEWS[S.tab]).swap = !!swap;
     renderBody(false);
   }
   const warm = (v, h0, h1) => `hsl(${h0 + (h1 - h0) * v / 100} 85% 70%)`;
@@ -1665,9 +1960,10 @@
     const el = $('#pCtl');
     if (!el) return;
     const vc = warm(S.volume, 232, 320), bc = warm(S.bright, 48, 26);
+    // Either slider can be turned off in Settings (new in 2.2); the other takes the whole width.
     el.innerHTML = `<button class="n-btn pp" type="button" data-act="mPlay" aria-label="${M.playing ? 'Pause' : 'Play'}">${ic(M.playing ? 'pause' : 'play')}</button>
-      <label class="ctl">${ic(S.volume === 0 ? 'volume-x' : 'volume-1')}<input class="slider" id="ctlVol" type="range" min="0" max="100" value="${S.volume}" style="--c:${vc};--v:${S.volume}%" aria-label="Volume"></label>
-      <label class="ctl">${ic('sun')}<input class="slider" id="ctlBright" type="range" min="10" max="100" value="${S.bright}" style="--c:${bc};--v:${(S.bright - 10) / 90 * 100}%" aria-label="Brightness"></label>`;
+      ${S.ctlVol ? `<label class="ctl">${ic(S.volume === 0 ? 'volume-x' : 'volume-1')}<input class="slider" id="ctlVol" type="range" min="0" max="100" value="${S.volume}" style="--c:${vc};--v:${S.volume}%" aria-label="Volume"></label>` : ''}
+      ${S.ctlBright ? `<label class="ctl">${ic('sun')}<input class="slider" id="ctlBright" type="range" min="10" max="100" value="${S.bright}" style="--c:${bc};--v:${(S.bright - 10) / 90 * 100}%" aria-label="Brightness"></label>` : ''}`;
   }
   function setVolume(v) { S.volume = clamp(Math.round(v), 0, 100); if (N.audio) N.audio.volume = S.volume / 100; }
   function setBright(v) { S.bright = clamp(Math.round(v), 10, 100); $('#dim').style.opacity = ((100 - S.bright) / 90 * .72).toFixed(3); }
@@ -1705,10 +2001,14 @@
     }
   }
   function close() { S.sticky = false; if (S.mode === 'panel') setMode('peek'); }
-  const keepOpen = () => S.pinned || N.rec || PR.running || dragActive || !$('#entry').hidden || TM.done;
+  // Picking from All tabs shrinks the panel out from under the pointer: a moment's grace, so it doesn't fold away.
+  let graceUntil = 0;
+  const keepOpen = () => Date.now() < graceUntil || S.pinned || N.rec || PR.running || dragActive || !$('#entry').hidden || TM.done;
   function openTab(id) {
-    S.hidden = S.hidden.filter(h => h !== id);
-    const changed = S.tab !== id;
+    // Turned off, it comes back into All tabs; a tab that isn't a favourite shows as the visiting pill.
+    if (S.off.includes(id)) { S.off = S.off.filter(h => h !== id); saveTabPrefs(); }
+    const changed = S.tab !== id || S.launcher;
+    S.launcher = false;
     S.tab = id; store.set('tab', id);
     S.sticky = true;
     if (S.mode === 'panel') { if (changed) renderPanel(true); }
@@ -1733,7 +2033,7 @@
   notch.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === notch && S.mode !== 'panel') { e.preventDefault(); S.sticky = true; open(); } });
   document.addEventListener('pointerdown', e => {
     if (S.mode !== 'panel' || keepOpen()) return;
-    if (e.target.closest('#notchWrap, #entry, #settings, #snap, .toasts, [data-open-tab], [data-key], .dfile, .chip')) return;
+    if (e.target.closest('#notchWrap, #entry, #settings, #snap, .toasts, [data-open-tab], [data-open-launcher], [data-key], .dfile, .chip')) return;
     close();
   });
   document.addEventListener('keydown', e => {
@@ -1756,7 +2056,11 @@
 
   // ---------- panel actions ----------
   const A = {
-    tab: b => { if (S.tab === b.dataset.id) return; S.tab = b.dataset.id; store.set('tab', S.tab); renderPanel(true); },
+    tab: b => { if (S.tab === b.dataset.id && !S.launcher) return; S.launcher = false; S.tab = b.dataset.id; store.set('tab', S.tab); renderPanel(true); },
+    allTabs: () => { graceUntil = Date.now() + 1500; S.launcher = !S.launcher; renderPanel(true); },
+    openFrom: b => { graceUntil = Date.now() + 1500; S.launcher = false; S.tab = b.dataset.id; store.set('tab', S.tab); renderPanel(true); },
+    star: b => { toggleFav(b.dataset.id); renderPanel(false); },
+    favTab: b => { toggleFav(b.dataset.id); renderPanel(false); },
     pin: () => { S.pinned = !S.pinned; renderPanel(false); toast(S.pinned ? 'Pinned: the panel stays open' : 'Unpinned', { icon: 'pin' }); },
     settings: () => openSettings(),
     mPlay: () => { M.playing = !M.playing; onMediaChanged(false); },
@@ -1886,6 +2190,28 @@
     unQ: b => { UN.q = +b.dataset.i; UN.from = UQ[UN.q].d; UN.input = '1'; UN.fresh = true; refresh(); },
     unFrom: b => { const v = unConvert(+b.dataset.i); UN.from = +b.dataset.i; UN.input = Number.isFinite(v) ? String(Number(v.toPrecision(10))) : '0'; UN.fresh = true; refresh(); },
     unKey: b => unKey(b.dataset.k),
+    pwNew: () => { pwGenerate(); pwDraw(); },
+    pwCopy: () => { if (!PW.value) return; copyText(PW.value); toast('Copied, marked concealed: clipboard histories leave it out', { icon: 'key-round' }); },
+    pwLen: b => { if (pwFixed()) return; PW.len = clamp(pwLength() + +b.dataset.d, Math.max(4, pwRequired()), 128); pwSettle(); pwDraw(); },
+    pwN: b => { const k = PW.kinds[b.dataset.k]; k.n = clamp(k.n + +b.dataset.d, 0, 64); pwSettle(); if (pwFixed()) refresh(); else pwDraw(); },
+    pwKind: b => { const k = PW.kinds[b.dataset.k]; if (k.on && PWK.filter(x => PW.kinds[x.k].on).length === 1) { toast('Keep at least one kind of character', { icon: 'info' }); return; } k.on = !k.on; pwSettle(); refresh(); },
+    pwMode: b => { const k = PW.kinds[b.dataset.k]; k.ex = !k.ex; pwSettle(); refresh(); },
+    pwLook: () => { PW.look = !PW.look; pwSettle(); refresh(); },
+    pwPick: () => { PW.picking = !PW.picking; refresh(); },
+    pwEx: b => { const c = b.dataset.c; PW.excl = PW.excl.includes(c) ? PW.excl.replace(c, '') : PW.excl + c; pwSettle(); refresh(); },
+    pwExAll: () => { PW.excl = ''; pwSettle(); refresh(); },
+    shGo: () => SH.on ? shStop() : shStart(),
+    shFolder: () => { const names = ['Holiday photos', 'Band practice', 'Client handoff', 'Recipes']; SH.folder = names[(names.indexOf(SH.folder) + 1) % names.length]; refresh(); toast(`Sharing “${SH.folder}”${SH.on ? ' now' : ' when you start'}`, { icon: 'folder' }); },
+    shWrite: b => { SH.write = b.dataset.w === '1'; store.set('shWrite', SH.write); refresh(); },
+    shCodeT: () => { SH.useCode = !SH.useCode; store.set('shCode', SH.useCode); refresh(); },
+    shNewCode: () => { SH.code = shCode(); store.set('shCodeText', SH.code); refresh(); toast('New code. Anyone with the old one has to enter this one.', { icon: 'lock' }); },
+    shTunnel: () => {
+      if (!SH.on) return;
+      if (SH.tunnel !== 'off') { SH.tunnel = 'off'; SH.url = ''; refresh(); return; }
+      SH.tunnel = 'opening'; refresh();
+      setTimeout(() => { if (SH.tunnel !== 'opening') return; SH.tunnel = 'on'; SH.url = `https://${Array.from({ length: 5 }, () => 'abcdefghjkmnpqrstuvwxyz'[pwRand(23)]).join('')}.run.pinggy-free.link`; refresh(); }, 1400);
+    },
+    shCopy: b => { const pub = b.dataset.pub === '1'; copyText(shInvite(pub ? SH.url : shLocal(), pub)); toast('Invitation copied: the address, the code and what they can do', { icon: 'copy' }); },
     unCopy: b => { const u = UQ[UN.q].u[+b.dataset.i], t = `${unFormat(unConvert(+b.dataset.i))} ${u[1]}`; copyText(t); addClip(t); toast(`Copied ${t}`, { icon: 'copy' }); },
     cvTo: b => { const it = CV.items.find(i => i.id === b.dataset.id); it.target = b.dataset.t; if (it.state === 'done' || it.state === 'failed') it.state = 'ready'; refresh(); },
     cvSize: b => { const it = CV.items.find(i => i.id === b.dataset.id); it.size = (it.size + 1) % 4; if (it.state === 'done') it.state = 'ready'; refresh(); },
@@ -1955,16 +2281,28 @@
 
   // ---------- settings window ----------
   function settingsHTML() {
-    const tabRows = TABS.map(t => `<div class="set-row"><label for="st_${t.id}">${ic(t.icon)}${t.name}</label><input class="switch" type="checkbox" id="st_${t.id}" data-set="tab" data-id="${t.id}" ${S.hidden.includes(t.id) ? '' : 'checked'}></div>`).join('');
+    // New in 3.0: on the strip (in order), in All tabs, or off. Favourites first, as they sit on the strip.
+    const where = id => S.favs.includes(id) ? 'strip' : S.off.includes(id) ? 'off' : 'all';
+    const ordered = [...S.favs, ...TABS.map(t => t.id).filter(id => !S.favs.includes(id) && !S.off.includes(id)), ...S.off].map(tabById).filter(Boolean);
+    const tabRows = ordered.map(t => {
+      const w = where(t.id), i = S.favs.indexOf(t.id);
+      const seg = [['strip', 'Strip'], ['all', 'All tabs'], ['off', 'Off']].map(([k, label]) => `<button type="button" data-set="where" data-id="${t.id}" data-w="${k}" class="${w === k ? 'on' : ''}" aria-pressed="${w === k}">${label}</button>`).join('');
+      const move = w === 'strip'
+        ? `<span class="set-move"><button type="button" data-set="move" data-id="${t.id}" data-d="-1" aria-label="Move ${t.name} left" ${i === 0 ? 'disabled' : ''}>${ic('chevron-up')}</button><button type="button" data-set="move" data-id="${t.id}" data-d="1" aria-label="Move ${t.name} right" ${i === S.favs.length - 1 ? 'disabled' : ''}>${ic('chevron-down')}</button></span>`
+        : '';
+      return `<div class="set-row tab-${w}"><span class="set-tab">${ic(t.icon)}${t.name}</span><span class="row">${move}<span class="seg" role="group" aria-label="Where ${t.name} goes">${seg}</span></span></div>`;
+    }).join('');
     const seg = ['auto', 'c', 'f'].map(u => `<button type="button" data-set="unit" data-u="${u}" class="${S.unit === u ? 'on' : ''}">${{ auto: 'Automatic', c: '°C', f: '°F' }[u]}</button>`).join('');
     return `<div class="set-sec"><h5>Notch</h5><div class="set-box">
         <div class="set-row"><span>Hover before opening</span><span class="row"><input class="slider" type="range" id="setDelay" min="0" max="1000" step="50" value="${S.hoverDelay}" style="--v:${S.hoverDelay / 10}%"><b class="tnum" id="setDelayV" style="width:56px;text-align:right">${S.hoverDelay} ms</b></span></div>
         <div class="set-row"><label for="setPin">Keep the panel open (pin)</label><input class="switch" type="checkbox" id="setPin" data-set="pin" ${S.pinned ? 'checked' : ''}></div></div></div>
-      <div class="set-sec"><h5>Tabs</h5><div class="set-box">${tabRows}</div></div>
+      <div class="set-sec"><h5>Tabs <span class="set-count">${S.favs.length} of ${MAX_FAVS} on the strip</span></h5><div class="set-box">${tabRows}</div><p class="set-foot">On the strip: full size, in this order. All tabs: one click away, under the grid button. Off: hidden everywhere.</p></div>
       <div class="set-sec"><h5>Weather</h5><div class="set-box"><div class="set-row"><span>Temperature</span><span class="seg">${seg}</span></div></div></div>
-      <div class="set-sec"><h5>HUD</h5><div class="set-box">
+      <div class="set-sec"><h5>Volume and brightness</h5><div class="set-box">
         <div class="set-row"><label for="setHv">Show volume changes</label><input class="switch" type="checkbox" id="setHv" data-set="hudVol" ${S.hudVol ? 'checked' : ''}></div>
-        <div class="set-row"><label for="setHb">Show brightness changes</label><input class="switch" type="checkbox" id="setHb" data-set="hudBright" ${S.hudBright ? 'checked' : ''}></div></div></div>
+        <div class="set-row"><label for="setHb">Show brightness changes</label><input class="switch" type="checkbox" id="setHb" data-set="hudBright" ${S.hudBright ? 'checked' : ''}></div>
+        <div class="set-row"><label for="setCv">Volume slider in the open notch</label><input class="switch" type="checkbox" id="setCv" data-set="ctlVol" ${S.ctlVol ? 'checked' : ''}></div>
+        <div class="set-row"><label for="setCb">Brightness slider in the open notch</label><input class="switch" type="checkbox" id="setCb" data-set="ctlBright" ${S.ctlBright ? 'checked' : ''}></div></div></div>
       <div class="set-sec"><h5>About</h5><div class="set-box"><div class="set-row"><span>Notcho for the web<br><span class="n-ter" style="font-size:11px">A browser copy. Get the real one for your Mac.</span></span><a class="n-btn white" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener" style="text-decoration:none">Download</a></div></div></div>`;
   }
   function openSettings() {
@@ -1974,18 +2312,40 @@
     const win = $('#settingsWin');
     win.style.left = ''; win.style.top = ''; win.style.transform = '';
   }
-  function afterTabsChanged() { store.set('hidden', S.hidden); if (S.mode === 'panel') renderPanel(false); }
+  function afterTabsChanged() {
+    saveTabPrefs();
+    if (S.mode === 'panel') renderPanel(false);
+    const body = $('#settingsBody'), top = body.scrollTop;
+    body.innerHTML = settingsHTML();
+    body.scrollTop = top;
+  }
+  function setWhere(id, w) {
+    const was = S.favs.includes(id) ? 'strip' : S.off.includes(id) ? 'off' : 'all';
+    if (was === w) return;
+    if (w === 'strip' && S.favs.length >= MAX_FAVS) { toast(`The strip holds ${MAX_FAVS}. Take one off first.`, { icon: 'info' }); return; }
+    if (was === 'strip' && S.favs.length === 1) { toast('Keep at least one tab on the strip', { icon: 'info' }); return; }
+    S.favs = S.favs.filter(f => f !== id);
+    S.off = S.off.filter(f => f !== id);
+    if (w === 'strip') S.favs.push(id);
+    if (w === 'off') S.off.push(id);
+    if (w === 'off' && S.tab === id) S.tab = S.favs[0];
+    afterTabsChanged();
+  }
+  function moveFav(id, d) {
+    const i = S.favs.indexOf(id), j = i + d;
+    if (i < 0 || j < 0 || j >= S.favs.length) return;
+    const next = S.favs.slice();
+    [next[i], next[j]] = [next[j], next[i]];
+    S.favs = next;
+    afterTabsChanged();
+  }
   $('#settingsClose').addEventListener('click', () => { $('#settings').hidden = true; });
   $('#settingsBody').addEventListener('change', e => {
     const el = e.target;
-    if (el.dataset.set === 'tab') {
-      S.hidden = el.checked ? S.hidden.filter(h => h !== el.dataset.id) : [...S.hidden, el.dataset.id];
-      if (!visibleTabs().length) { S.hidden = S.hidden.filter(h => h !== el.dataset.id); el.checked = true; toast('Keep at least one tab', { icon: 'info' }); }
-      afterTabsChanged();
-    }
     if (el.dataset.set === 'pin') { S.pinned = el.checked; if (S.mode === 'panel') renderPanel(false); }
     if (el.dataset.set === 'hudVol') { S.hudVol = el.checked; store.set('hudVol', S.hudVol); }
     if (el.dataset.set === 'hudBright') { S.hudBright = el.checked; store.set('hudBright', S.hudBright); }
+    if (el.dataset.set === 'ctlVol' || el.dataset.set === 'ctlBright') { S[el.dataset.set] = el.checked; store.set(el.dataset.set, el.checked); renderControls(); }
   });
   $('#settingsBody').addEventListener('input', e => {
     if (e.target.id !== 'setDelay') return;
@@ -1994,6 +2354,10 @@
     $('#setDelayV').textContent = S.hoverDelay + ' ms';
   });
   $('#settingsBody').addEventListener('click', e => {
+    const w = e.target.closest('[data-set="where"]');
+    if (w) { setWhere(w.dataset.id, w.dataset.w); return; }
+    const m = e.target.closest('[data-set="move"]');
+    if (m) { moveFav(m.dataset.id, +m.dataset.d); return; }
     const b = e.target.closest('[data-set="unit"]');
     if (!b) return;
     S.unit = b.dataset.u; store.set('unit', S.unit);
@@ -2119,6 +2483,9 @@
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-open-tab]');
     if (o) { e.preventDefault(); openTab(o.dataset.openTab); }
+    // New in 3.0: buttons on the page that open All tabs in the notch.
+    const l = e.target.closest('[data-open-launcher]');
+    if (l) { e.preventDefault(); graceUntil = Date.now() + 1500; S.launcher = true; S.sticky = true; if (S.mode === 'panel') renderPanel(true); else open(); }
     const k = e.target.closest('[data-key]');
     if (k) pressKey(k.dataset.key);
   });
@@ -2246,6 +2613,9 @@
       ['media', 'Now Playing', 'Apple Music and Spotify, on a card tinted with the artwork\'s colour.'],
       ['stats', 'System', 'CPU, GPU and memory rings, the last 24 seconds of CPU, and network and disk rates.'],
       ['processes', 'Processes', 'Your busiest processes. Sort by any column; the cross force quits after asking once.'],
+      ['all-tabs', 'All tabs', 'New in 3.0: a bigger plate. Your favourites on the strip, every other tab a click away.'],
+      ['share', 'Share', 'New in 3.0: share a folder on your network or through a public link, and watch every transfer.'],
+      ['passwords', 'Passwords', 'New in 3.0: random passwords made to your rules, copied without leaving a trace.'],
       ['converter', 'Converter', 'New in 2.1: drop a picture, a document or a movie on the notch and pick what it becomes.'],
       ['units', 'Units', 'New in 2.1: type a number once and see it in every unit.'],
       ['calculator', 'Calculator', 'Clicked, not typed, with × and ÷ before + and −, in decimals.'],

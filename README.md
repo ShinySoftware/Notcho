@@ -10,6 +10,8 @@ A macOS app that turns the MacBook camera notch into a live panel. It's built wi
 
 Hover the notch to open it, and move away to let it fold back into the camera. Apple silicon only.
 
+> **New in 3.0: a bigger plate.** We piled on so many toppings the strip couldn't hold them, so we got a bigger plate. Your favourite tabs sit on the strip at full size, and **All tabs** puts every other one a click away. Plus **Share**: share a folder with phones and computers on your network, or with anyone through a public link, with an optional access code, uploads and downloads that pick up where they left off, and every transfer's speed in the notch. And **Passwords**, a generator with exact rules. [Favourites and All tabs](#favourites-and-all-tabs) · [Share](#share) · [Passwords](#passwords).
+>
 > **New in 2.1: Converter and Units.** Drop a picture, a document or a movie on the notch and turn it into another format: PNG to JPEG, Markdown to Word, MOV to MP4, with the progress as it goes. And a unit converter, clicked rather than typed, for lengths, weights, temperatures, data sizes and ten more. [Converter](#converter) · [Units](#units).
 >
 > **New in 2.0: NotchoDeck.** A Stream Deck-style grid of keys and dials in the notch, and on your phone. Press a key to play/pause, mute, start a timer, open an app or a website, or run a whole sequence of them. Turn on **Remote**, scan the QR code with your phone, and the same deck is in your hand. [More below](#notchodeck).
@@ -58,6 +60,15 @@ Builds are on the [Releases](https://github.com/ShinySoftware/Notcho/releases) p
 
 ## Features
 
+### Favourites and All tabs
+New in 3.0. Notcho had so many tabs the strip had to shrink them to fit, so the strip now holds just your favourites, at full size: up to fourteen, in the order you choose. **All tabs**, at the end of the strip, opens every other tab as a tile in five groups (Now, Info, Tools, Files, System). Click one to open it, or click its star to put it on the strip. The open tab is picked out in light blue. A tab you open that isn't a favourite joins the end of the strip while it's showing, with a star to keep it there.
+
+In Settings ▸ Tabs, each tab is **On the strip**, in **All tabs**, or **Off**. Off hides it everywhere and stops what it does in the background (an off Clipboard tab doesn't record). Tabs added in later versions arrive in All tabs, so the strip never grows on its own. Coming from 2.x, the tabs you had on stay on the strip (the first fourteen, in their order; any more go to All tabs), and the ones you'd turned off stay off.
+
+<img src="docs/screenshots/strip.png" width="668" alt="The strip: favourites at full size, then Share, opened from All tabs, in light blue with a star to keep it, then All tabs, the pin and Settings" />
+
+<img src="docs/screenshots/all-tabs.png" width="668" alt="All tabs: every tab as a tile in five groups, Now, Info, Tools, Files and System, with a star on each; favourites starred, 12 of 14 on the strip" />
+
 ### NotchoDeck
 
 <img src="docs/screenshots/deck.png" width="640" alt="NotchoDeck in the notch: a 5 by 3 grid of keys for media, volume, mute, keep awake, a timer, voice notes, the teleprompter and brightness, with Edit and Remote buttons" />
@@ -91,6 +102,7 @@ While collapsed, the notch shows a "wing" either side of the camera. From the le
 - a game's live score, with both logos: turn on **Score of a picked game** in Settings, then pick the game with **Show on notch** on its page in the Sports tab. It shows while the game is on and comes off when it's over;
 - a cup while Keep Awake is on;
 - an antenna while NotchoDeck's Remote is on, green once a phone is connected;
+- who's on your share (new in 3.0, turn on **Who's on your share**): how many people, and while files are moving, how fast and which way;
 - last, at the right edge: a running timer, a meeting starting in the next 15 minutes, or the weather where you are, in that order.
 
 They're split across the camera so the two wings come out as even as they can, so one side never gets crowded while the other sits empty. With nothing to show, the notch disappears into the camera housing.
@@ -172,7 +184,7 @@ A to-do list. Check a task off and it's struck through, then cleared away a day 
 <img src="docs/screenshots/tasks.png" width="668" alt="Tasks tab" />
 
 ### Clipboard
-What you've copied lately, newest first. Click an entry to put it back on the clipboard, ready to paste. Pin the ones you reuse to keep them at the top and out of reach of Clear; up to 50 others are kept. Copies a password manager marks as concealed are never recorded, and turning the tab off in Settings stops recording altogether.
+What you've copied lately, newest first. Click an entry to put it back on the clipboard, ready to paste. Pin the ones you reuse to keep them at the top and out of reach of Clear; up to 50 others are kept. Copies a password manager marks as concealed are never recorded (nor passwords copied from the Passwords tab), and turning the tab off in Settings stops recording altogether.
 
 <img src="docs/screenshots/clipboard.png" width="668" alt="Clipboard tab" />
 
@@ -210,13 +222,34 @@ The converted file is saved beside the original (or in Downloads, if that folder
 
 <img src="docs/screenshots/converter.png" width="668" alt="Converter tab: a movie 86% of the way to MP4, a Markdown file ready to become Word, and a photo saved as JPEG" />
 
+### Share
+New in 3.0. Share a folder with the phones and computers on your network, or with anyone, anywhere, through a public link. Pick the folder, choose **Read only** or **Read & write**, and press **Start sharing**.
+
+- **A page of its own.** Whoever opens the address gets a clean page (light or dark, to match their device) to browse the folder, download files and, when you allow it, upload, make folders and delete. Drop files anywhere on the page to upload them. Nothing to install, and nothing loaded from anywhere else.
+- **An access code, not a password.** The code is on by default: eight letters and digits, like `K7QM-3XPA`, typed once into the entry page. It's checked in constant time, tried at most five times a minute from one address, and a new code signs everyone out. Turn it off and anyone with the address can open the folder.
+- **Resumes both ways.** Downloads support ranges, so a browser can resume one that stopped. Uploads go over [tus](https://tus.io) in chunks: a dropped connection, a pause, even reloading the page and picking the same file again, and it carries on from the last byte that arrived. Unfinished uploads wait outside the shared folder until they're whole, and an upload never replaces a file: a name that's taken becomes `name (2)`.
+- **Your network, or a public link.** On your network it's served over HTTPS with the same certificate as NotchoDeck's Remote. **Public link** opens a tunnel (pinggy, no account needed) to an HTTPS address anyone can reach, for as long as you're sharing.
+- **See who's there.** The tab shows every transfer with its progress, speed and time left, and every request since sharing started: who opened it, browsed where, downloaded or uploaded what, and who was turned away. Turn on **Who's on your share** in Settings ▸ Notch and the closed notch shows it too.
+- **Copy a ready-made invitation.** The copy button beside each address puts a message on the clipboard with the address, the code (if there is one), what they can do and, on your network, a word about the certificate warning their browser may show the first time.
+
+<img src="docs/screenshots/share.png" width="668" alt="Share tab: sharing Holiday Photos read and write over HTTPS with an access code, a movie uploading at 2.6 MB/s with 10 seconds left, a photo downloaded, and the requests so far" />
+
+<img src="docs/screenshots/share-web-entry.png" width="240" alt="The share's entry page asking for the access code" /> <img src="docs/screenshots/share-web.png" width="420" alt="The share's page in a browser: the Day 1 folder of Holiday Photos with download and delete buttons, New folder and Upload" />
+
+<img src="docs/screenshots/share-peek.png" width="566" alt="The closed notch showing an upload to the share at 2.6 MB/s" />
+
+### Passwords
+New in 3.0. A random password from the system's secure generator, made to your rules: a length from 4 to 128, and for uppercase, lowercase, digits and symbols, each on or off with **at least** or **exactly** so many. Set every kind to exactly and the length follows (exactly 6 digits and nothing else is a PIN). Leave out look-alikes (I l 1 O 0), or click **Exclude…** and click the characters you never want. Digits and symbols are coloured so the password reads back easily, and a strength meter shows how many bits it's worth. **Copy** marks it concealed, so clipboard managers, Notcho's own Clipboard tab included, leave it out. Your rules are remembered; passwords never are.
+
+<img src="docs/screenshots/passwords.png" width="668" alt="Passwords tab: a 21-character password, very strong at 136 bits, with the length and at-least rules for each kind of character" />
+
 ### Teleprompter
 Your script scrolls right under the camera, so you read while looking at the lens. There's play/pause, nudge, speed and text size, and the notch stays open while it runs. Edit the script in Settings, and make the teleprompter wider or taller there too.
 
 <img src="docs/screenshots/teleprompter.png" width="668" alt="Teleprompter tab" />
 
 ### Controls on every tab
-Play/pause, volume and display brightness sit under every tab, and follow the keys and Control Centre. The sliders are Shiny's: their colour warms as the level rises.
+Play/pause, volume and display brightness sit under every tab, and follow the keys and Control Centre. The sliders are Shiny's: their colour warms as the level rises. Either slider can be turned off in Settings ▸ Notch, and the other then takes the whole width.
 
 ### Volume and brightness HUD
 Changes from the keys or Control Centre flash in the notch.
@@ -240,9 +273,87 @@ On a display without a camera notch you can move the notch along the top edge. T
 ### And
 - **Pin** (⦿) keeps the panel open.
 - **Open at login** is turned on the first time the app runs, and after that it's yours to change in Settings. If macOS asks you to approve it in System Settings ▸ General ▸ Login Items, Settings says so and opens that page. If you turn it off there later, Settings shows that too, rather than a switch that's lying.
-- **Settings** (⚙ in the panel) is split into categories, a chip each under the Notcho logo, which stays at the top while the settings below it scroll: **General** (open at login, permissions, backup and restore, and any update waiting), **Notch** (its size, its colours, how long to hover before it opens, which displays it's on, and where it sits on a display without a camera notch), **Tabs** (which tabs show, including Units and Converter, the teleprompter, calculator and Keep Awake options), **Deck** (NotchoDeck's editor, Remote, HTTPS and the paired phones), **Weather** (places and units), **Sports** (leagues and teams), **News** (networks, categories and RSS feeds), **Social** (accounts, categories and an X token), **Code** (accounts and tokens), **Stocks** (symbols) and **About**. Turn off the tabs you don't use and the rest spread out across the strip.
+- **Settings** (⚙ in the panel) is split into categories, a chip each under the Notcho logo, which stays at the top while the settings below it scroll: **General** (open at login, permissions, backup and restore, and any update waiting), **Notch** (its size, its colours, how long to hover before it opens, which displays it's on, which sliders sit under every tab, and where it sits on a display without a camera notch), **Tabs** (which tabs are on the strip, in All tabs or off, and the strip's order, the teleprompter, calculator and Keep Awake options), **Deck** (NotchoDeck's editor, Remote, HTTPS and the paired phones), **Weather** (places and units), **Sports** (leagues and teams), **News** (networks, categories and RSS feeds), **Social** (accounts, categories and an X token), **Code** (accounts and tokens), **Stocks** (symbols) and **About**. Put your favourite tabs on the strip; everything else is a click away under All tabs.
 - **Backup & Restore** (Settings ▸ General): **Back Up to File…** saves your settings to a JSON file wherever you choose, and **Restore from File…** puts them back from one, on this computer or another. A backup carries a SHA-256 checksum of its settings, and a restore checks the whole file before changing anything: that it's a Notcho backup, in a format this version reads, that the checksum matches, and that every setting holds the kind of value it should. A file that fails any of that is turned away with the reason, and nothing changes. Settings from a newer version of Notcho are left out and counted. Tasks, clipboard history, the calculator's tape and the tray's files aren't included.
 - It's an agent app (`LSUIElement`) with no Dock or menu-bar icon. To get back to Settings when the notch isn't handy, open Notcho again (from Finder, Spotlight or Launchpad) while it's running. Quit it from Settings ▸ General.
+
+## Release history
+
+What came in each version, newest first. Downloads for every one are on the [releases page](https://github.com/ShinySoftware/Notcho/releases).
+
+### 3.0: A bigger plate
+- **Favourites + All tabs**: too many toppings, so we got a bigger plate. Your favourite tabs sit on the strip at full size, up to fourteen
+- **All tabs**: every other tab one click away, as tiles in five groups (Now, Info, Tools, Files, System), with a star to put any of them on the strip
+- A tab opened from All tabs joins the end of the strip while it's showing
+- Settings ▸ Tabs: each tab on the strip, in All tabs, or off, with favourites in the order you choose
+- **Share**: share a folder with your network (over HTTPS) or with anyone through a public link, read only or read & write, with an optional access code, a ready-made invitation to copy, and uploads and downloads that pick up where they left off
+- **Passwords**: random passwords made to your rules, with at least or exactly so many of each kind, characters to leave out, and a copy that clipboard histories skip
+- Who's on your share, on the closed notch
+- Volume and brightness sliders you can turn off, the other taking the whole bar
+
+### 2.1: Converter and Units
+- **Converter**: drop a picture, a document or a movie on the notch and turn it into another format, with progress as it goes
+- A Convert target beside the File Tray while you drag
+- **Units**: fourteen kinds of quantity on a keypad, shown in every unit at once
+
+### 2.0: NotchoDeck
+- **NotchoDeck**: a Stream Deck-style deck of keys and dials in the notch, with faces, folders and multi actions
+- **Remote**: the same deck on your phone over Wi-Fi, paired with a QR code, live in both directions, with optional HTTPS
+- Desktop widgets sized to their cards, and your battery on the closed notch
+
+### 1.10: Social, Code, Stocks and Contacts
+- **Social**, **Code** (pull requests, issues and CI builds), **Stocks** and **Contacts** tabs
+- Notches on every display you connect
+
+### 1.9: More than one display
+- The notch on more than one display
+- A notch you can drag along the top of a display without a camera
+
+### 1.8: News, RSS and a tidier Settings
+- **News** and **RSS** tabs
+- Settings split into categories
+- Backup and restore of your settings
+- 1.8.1: Quit moved to Settings ▸ General
+
+### 1.7: Sports
+- **Sports** tab, with a picked game's live score on the closed notch
+
+### 1.6: Weather where you are, everywhere
+- Your location for the weather through Shiny.Gps on every platform
+
+### 1.5: .NET 11
+- Built on .NET 11
+- A new social preview card for the website
+
+### 1.4: Notcho!
+- Shiny Notch becomes **Notcho**, with the nacho fiesta look
+- Colours and gradients for the closed notch and the open panel
+- **Keep Awake** tab
+- 1.4.1: frosted glass for the notch
+- 1.4.2: steadier system readings
+
+### 1.3: Music on the closed notch
+- Optional music buttons on the closed notch
+- Skipping a song keeps it playing, and the closed notch balances its two sides across the camera
+
+### 1.2: Calendar events and a calmer hover
+- Create calendar events
+- A hover delay before the notch opens, and an even close onto uneven sides
+- The closed notch stays above open panels
+
+### 1.1: Processes, Windows and Linux
+- **Processes** tab
+- Windows installers and Linux packages alongside the notarized Mac build
+
+### 1.0: The first release
+- **The peek**: what's playing, system readings and the weather beside the camera, disappearing into it when there's nothing to show
+- **Now Playing** for Apple Music and Spotify, with scrubbing
+- **Weather**, **Calendar**, **Tasks**, **Timer** and **Calculator**
+- **File Tray** for files dropped on the notch, which can also clear an app's quarantine flag
+- **System** stats, **Clipboard** history, **Voice Notes**, **Mirror** and **Capture** (macshot)
+- **Teleprompter** under the camera that follows your voice, sized how you like
+- Play/pause, volume and brightness under every tab, and a HUD for the volume and brightness keys
+- Notch size settings, a stand-in notch on displays without a camera, and automatic updates
 
 ## Website
 
@@ -268,7 +379,7 @@ dotnet build -c Release
 open src/Notcho/bin/Release/net11.0-macos/osx-arm64/Notcho.app
 ```
 
-Debug builds accept `--open <Media|Deck|Weather|Sports|Stocks|News|Rss|Social|Code|Tray|Stats|Capture|Mirror|Notes|Tasks|Clipboard|Calendar|Contacts|Timer|Awake|Calculator|Units|Converter|Prompter>` to start with the panel pinned open on a tab, which makes the UI drivable without a mouse. They skip the update check when given it: a debug build is always behind the latest release, and the update window opening would fold the panel away.
+Debug builds accept `--open <Media|Deck|Weather|Sports|Stocks|News|Rss|Social|Code|Tray|Stats|Capture|Mirror|Notes|Tasks|Clipboard|Calendar|Contacts|Timer|Awake|Calculator|Units|Converter|Passwords|Share|Prompter|AllTabs>` to start with the panel pinned open on a tab, which makes the UI drivable without a mouse. They skip the update check when given it: a debug build is always behind the latest release, and the update window opening would fold the panel away.
 
 ```bash
 src/Notcho/bin/Debug/net11.0-macos/osx-arm64/Notcho.app/Contents/MacOS/Notcho --open Weather
@@ -305,7 +416,9 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | [Shiny.Gps.Linux](https://www.nuget.org/packages/Shiny.Gps.Linux) | 7.2.0 | The GTK head's `IGpsManager`, over GeoClue |
 | [Shiny.Hosting.Maui](https://www.nuget.org/packages/Shiny.Hosting.Maui) | 7.2.0 | `UseShiny()`: Shiny's host, stores and startup tasks |
 | [Shiny.Extensions.Stores](https://www.nuget.org/packages/Shiny.Extensions.Stores) | 6.0.2 | Settings, on NSUserDefaults (a settings file on other platforms); access tokens on the secure store (the Keychain on macOS, DPAPI on Windows) |
-| [Shiny.Net.HttpServer](https://www.nuget.org/packages/Shiny.Net.HttpServer) | 3.2.0 | NotchoDeck's Remote: serving the phone app and its API on the local network, the live event stream (SSE), host filtering, security headers and HTTPS |
+| [Shiny.Net.HttpServer](https://www.nuget.org/packages/Shiny.Net.HttpServer) | 3.2.0 | NotchoDeck's Remote: serving the phone app and its API on the local network, the live event stream (SSE), host filtering, security headers and HTTPS. Share: its page, ranged downloads and HTTPS |
+| [Shiny.Net.HttpServer.Tus](https://www.nuget.org/packages/Shiny.Net.HttpServer.Tus) | 3.2.0 | Share's resumable uploads (tus 1.0.0) |
+| [Shiny.Net.HttpServer.Ssh](https://www.nuget.org/packages/Shiny.Net.HttpServer.Ssh) | 3.2.0 | Share's public link: a quick tunnel to a public HTTPS address, no account needed |
 | [Shiny.Blazor.Controls](https://www.nuget.org/packages/Shiny.Blazor.Controls) | 3.0.1 | NotchoDeck's phone app: Motion Icons, the dials' `Slider`, the pairing `SecurityPin`, the splash screen, dialogs and toasts |
 | [Shiny.Maui.Controls.Barcodes](https://www.nuget.org/packages/Shiny.Maui.Controls.Barcodes) | 3.0.1 | The pairing QR code in the Deck tab |
 | [Microsoft.AspNetCore.Components.WebAssembly](https://www.nuget.org/packages/Microsoft.AspNetCore.Components.WebAssembly) | 11.0.0 | NotchoDeck's phone app runs as Blazor WebAssembly in the phone's browser |
@@ -352,6 +465,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | Voice Notes | Microphone | The first time you record. |
 | Contacts | Contacts | From the Contacts tab or Settings ▸ General. macOS only. |
 | NotchoDeck Remote | Incoming network connections | Only with the macOS firewall on, the first time Remote turns on. Remote is off until you turn it on. |
+| Share | Incoming network connections, and Keychain access | Only with the macOS firewall on, the first time sharing starts. The Keychain holds the HTTPS certificate it shares with Remote. Sharing is off until you start it, and stops when Notcho quits. |
 | NotchoDeck keys that run Shortcuts or scripts | nothing, but off by default | Turn on **Allow scripts and Shortcuts** in Settings ▸ Deck first. |
 | Everything else | nothing | |
 
@@ -375,6 +489,9 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 - **NotchoDeck** is four projects. `Notcho.Deck.Contracts` holds the layout model, the one rule that turns a key's three faces into what's drawn (`KeyFaces.Resolve`, used for the notch and the phone alike), layout editing (move, swap, folders, resizing without losing a key) and the wire format. `Notcho.Deck.Server` serves it with Shiny.Net.HttpServer, knows nothing of MAUI, and talks to the deck through `IDeckHost`: the API, pairing, device tokens, the event stream, coalescing a dial drag into a few changes, and the embedded phone app. `Notcho.Deck.Web` is the Blazor WebAssembly phone app. In Core, `DeckCatalog` turns Notcho's services into key and dial actions, and `DeckService` owns the layout, runs presses on the main thread and tells the notch and the phones what changed. The phone app's files are served with `no-cache` and ETags, so an updated Notcho never leaves a phone running old files; and since browsers only give `crypto.subtle` to secure pages, which .NET's WebAssembly runtime insists on, the page supplies the one SHA-256 it needs over plain HTTP.
 - **The Converter** is built on three of Shiny's conversion libraries, copied into `src/` (`Shiny.ImageConvert`, `Shiny.DocumentConvert`, `Shiny.MovieConvert`, MIT licensed) and built for Notcho by `src/Shiny.Convert.props`: `net11.0` for every head, plus `net11.0-macos` on a Mac so their Apple code (ImageIO, AVFoundation) compiles in. `ConverterService` sniffs each file (pictures by their header, documents by their contents, movies by their container) and asks each library what it can write on this computer, so a format is only offered when it'll work. Conversions run one at a time, off the main thread, into memory or a temporary file first, so a failed conversion leaves nothing half-written behind.
 - **Units** keeps the number as typed, digits and all, so a trailing point or zero survives, and converts with `UnitConverter`. Typing redraws the numbers in place; only a new quantity or unit rebuilds the tab.
+- **Share** is its own project, `Notcho.Share.Server`, which like the deck's server knows nothing of MAUI. One middleware sits in front of everything: it sends the network to HTTPS, serves the page's own files, checks the session, and requires the page's `X-Notcho-Share` header on anything that changes the folder, which a page on another site can't add without asking first (and it's never allowed). Sessions are a random token in an HttpOnly, Secure, SameSite=Strict cookie, kept only in memory. Every path a browser names goes through one resolver that refuses `..`, hidden files and symbolic links that lead outside the folder. Uploads are counted as they're written by wrapping the tus store, downloads by wrapping the file stream the ranged download reads, and speeds are smoothed once a second for the notch.
+- **The strip** holds `StripTabs` (the favourites, in order, at most 14) and `HiddenTabs` (the ones that are off); everything else is in All tabs, which is a pseudo-tab (`NotchTab.AllTabs`) the controller opens like any other but never keeps as the last tab. The strip's buttons share the room left after what has a fixed width (the open tab's pill, a visiting tab and its star, All tabs with its name): All tabs gives up its name before the favourites give up any room, and only past that do the symbols come down.
+- **Passwords** draws every character with `RandomNumberGenerator.GetInt32`: each kind's count first, from its own characters, then the rest of the length from the kinds set to "at least", then a shuffle so the required characters aren't bunched at the front. Strength is the bits each character carries, summed over the password.
 - **One codebase, three desktops.** `Notcho.Core` holds the views, the controller, Settings and the services; each head (`Notcho` for macOS, `Notcho.Windows`, `Notcho.Linux`) implements a handful of `Platform` interfaces (volume, brightness, system counters, now playing, files, location, icons) and registers them with Shiny's DI source generator. macshot's Capture tab and the Contacts tab (Shiny.Contacts has no Windows or Linux implementation) are the features only the Mac has.
 
 ## Known limits
@@ -392,6 +509,8 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 - Files can't be dragged *out* of the tray yet (the AppKit head has no drag source). Use Copy, then paste in Finder.
 - NotchoDeck on the notch shows a key's Pressed face while it runs rather than while it's held (the AppKit head reports no press-down), and a key marked "ask before running" arms on the first click and runs on the second, since the notch can't show a dialog. The phone does both properly.
 - The Converter turns one file into one file: it doesn't merge, split or batch-rename, and a document's look (fonts, columns, page layout) is simplified on the way between formats. Movies other than MP4, MOV and M4V need ffmpeg installed, and so do all movies on Windows and Linux.
+- Share's public link uses pinggy's free tunnels: the address includes your public IP address, changes if the tunnel reconnects, and lasts 60 minutes before it has to be opened again. On your network, browsers warn about the certificate the first time, since it's this computer's own.
+- Share serves one folder at a time. Deleting a folder from the page removes everything in it (after the browser asks). A download's progress in the notch runs a little ahead of what's arrived, because bytes are counted as they're handed to the network.
 - NotchoDeck's dials don't follow the scroll wheel yet, and Remote doesn't advertise itself over Bonjour (the computer's own `.local` name works).
 - With HTTPS on, a new certificate (made when the computer is renamed, near expiry, or by hand) has to be trusted on each phone again. In debug builds, macOS asks for Keychain access again after every rebuild, because a debug build is signed anew each time.
 

@@ -162,7 +162,14 @@ static class SymbolNames
         ["fuelpump.fill"] = ["battery-good-symbolic"],
         ["waveform.path"] = ["audio-x-generic-symbolic"],
         ["arrow.up.forward.app"] = ["document-open-symbolic"],
-        ["arrow.up.left.and.arrow.down.right"] = ["view-fullscreen-symbolic"]
+        ["arrow.up.left.and.arrow.down.right"] = ["view-fullscreen-symbolic"],
+        // The Passwords tab.
+        ["minus"] = ["list-remove-symbolic"],
+        ["arrow.clockwise"] = ["view-refresh-symbolic"],
+        // The Share tab.
+        ["folder.badge.person.crop"] = ["folder-remote-symbolic", "folder-publicshare-symbolic"],
+        // All tabs.
+        ["square.grid.3x3"] = ["view-app-grid-symbolic", "view-grid-symbolic"]
     };
 
     /// <summary>The weather codes' symbols, by their freedesktop weather icon (the colour and the symbolic one).</summary>

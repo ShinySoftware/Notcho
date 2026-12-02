@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notcho</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Notcho 2.1: Notcho Notcho Man! New: drop a file on the notch to convert it, and a unit converter. Plus NotchoDeck, a Stream Deck-style deck of keys and dials in your notch and on your phone. Plus music, weather, sports scores, stocks, the news, your feeds, CI builds, timers, files, notes and more, piled high in your MacBook's camera notch.">
+<meta name="description" content="Notcho 3.0: Notcho Notcho Man! We piled on so many fixins we needed a bigger plate: your favourite tabs on the strip at full size, every other tab one click away in All tabs. Plus share a folder from the notch, a password generator, file and unit converters, NotchoDeck, music, weather, scores, stocks, news and more, in your MacBook's camera notch.">
 <meta name="theme-color" content="#140a05">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Notcho 2.1: a file converter and a unit converter in your notch. We got all the fixins.">
+<meta property="og:title" content="Notcho 3.0: too many toppings, so we got a bigger plate. We got all the fixins.">
 <meta property="og:description" content="NotchoDeck puts a deck of pressable keys and dials in your notch and on your phone. Plus music, weather, scores, stocks, news, feeds, CI builds, timers, files, notes and your calendar, one hover away.">
 <meta property="og:url" content="https://shinysoftware.github.io/Notcho/">
 <meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
@@ -23,8 +23,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Lilita+One&family=Monoton&family=Pacifico&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=2.1.0">
-<link rel="stylesheet" href="deck.css?v=2.1.0">
+<link rel="stylesheet" href="styles.css?v=3.0.0">
+<link rel="stylesheet" href="deck.css?v=3.0.0">
 </head>
 <body>
 
@@ -38,11 +38,14 @@
       <b>Notcho</b>
     </a>
     <nav class="mb-nav" aria-label="Sections">
+      <a href="#headliners">Headliners</a>
+      <a href="#plate">Bigger plate</a>
       <a href="#deck">NotchoDeck</a>
       <a href="#features">The fixins</a>
       <a href="#gallery">Screenshots</a>
       <a href="#power">How it works</a>
       <a href="#shiny">Secret sauce</a>
+      <a href="#releases">Releases</a>
     </nav>
   </div>
   <div class="mb-right">
@@ -127,16 +130,16 @@
     </div>
 
     <div class="hero-inner">
-      <a class="v2-sticker" href="#converter" aria-label="New in 2.1: Converter and Units"><span>New!<b>Convert<br>it all</b>in 2.1</span></a>
+      <a class="v2-sticker" href="#plate" aria-label="New in 3.0: a bigger plate"><span>New!<b>Bigger<br>plate</b>in 3.0</span></a>
       <button class="hat" id="hat" type="button" aria-label="Make it rain nachos">
         <img src="assets/icon.svg" alt="Notcho logo: a nacho hat piled with cheese and jalapeños" width="168" height="168">
         <span class="hat-tip">click me</span>
       </button>
-      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 2.1 · Converter and Units · macOS 14+</p>
+      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 3.0 · A bigger plate · macOS 14+</p>
       <h1 class="hero-title" id="heroTitle">Notcho Notcho <em>Man!</em></h1>
-      <p class="reveal" aria-hidden="true" style="margin:4px 0 14px;line-height:1"><i class="neon-two">2.1</i></p>
+      <p class="reveal" aria-hidden="true" style="margin:4px 0 14px;line-height:1"><i class="neon-two">3.0</i></p>
       <p class="slogan reveal">We got all the <span class="fixins">“fixins”</span>.</p>
-      <p class="hero-sub reveal"><b>New in 2.1:</b> drop a picture, a document or a movie on the notch and turn it into something else (PNG to JPEG, Markdown to Word, MOV to MP4), and convert any unit without leaving what you're doing. <b>NotchoDeck</b> still puts a deck of big, pressable keys and dials in your notch, and on your phone. And as always, Notcho piles the black strip around your camera high with what's playing, the weather, your teams' scores, your stocks, the news, your social feeds, your pull requests and builds, timers, files, notes, your calendar and more, one hover away. The notch at the top of this page is the real recipe. Go on, take a bite.</p>
+      <p class="hero-sub reveal"><b>New in 3.0: a bigger plate.</b> We kept piling on fixins until the strip in your notch looked like nachos at closing time, every jalapeño squashed to a crumb. So we got a bigger plate. Your favourite tabs sit up front at full size, and everything else waits in <b>All tabs</b>, one click away. 3.0 also brings <b>Share</b>, a folder from your Mac to anyone's browser, with uploads and downloads that pick up where they left off, and <b>Passwords</b> made exactly the way you ask. And as always: what's playing, the weather, your teams' scores, your stocks, the news, your feeds, your builds, timers, files, notes, your calendar, NotchoDeck and both converters, one hover away. The notch at the top of this page is the real recipe. Go on, take a bite.</p>
       <div class="hero-ctas reveal">
         <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -170,6 +173,122 @@
     <div class="ticker-track" id="ticker"></div>
   </section>
 
+
+  <!-- HEADLINERS: the two biggest fixins -->
+  <section class="headliners" id="headliners">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Tonight's headliners</p>
+        <h2>The two fixins<br><em>everyone orders.</em></h2>
+        <p class="lede">Notcho has twenty-seven tabs, but these two steal the show. Both work right here, in the notch at the top of this page.</p>
+      </div>
+
+      <article class="headliner hl-share reveal" id="share-show">
+        <div class="hl-copy">
+          <p class="hl-kicker"><span class="new-pill">NEW IN 3.0</span> Share</p>
+          <h3>Hand over a folder.<br><em>Not your whole Mac.</em></h3>
+          <p>Pick a folder, press Start sharing, and anyone with the link opens it in their browser: on your Wi-Fi over HTTPS, or anywhere in the world through a public link. They browse, download and, if you allow it, upload, with nothing to install.</p>
+          <ul class="hl-list">
+            <li><b>A code, not a password.</b> They type it once into a clean entry page; a new code signs everyone out.</li>
+            <li><b>Big files keep their place.</b> Uploads and downloads pick up where they left off, even after a dropped connection or a reload.</li>
+            <li><b>Watch it happen.</b> Every transfer's progress, speed and time left in the notch, and who's on your share right on the closed notch.</li>
+            <li><b>One click to invite.</b> Copy a ready-made message with the address, the code and what they can do.</li>
+          </ul>
+          <div class="hl-ctas"><button class="btn btn-primary magnetic" type="button" data-open-tab="share">Share a folder in the notch <span>↑</span></button></div>
+        </div>
+        <div class="hl-visual" aria-hidden="true">
+          <div class="hs-browser">
+            <div class="hs-bar"><i></i><i></i><i></i><span>https://hdaqt.run.pinggy-free.link</span></div>
+            <div class="hs-entry">
+              <span class="hs-lock" data-ic="lock"></span>
+              <b>Enter the access code</b>
+              <span class="hs-code">K7QM-3XPA</span>
+              <span class="hs-go">Open folder</span>
+            </div>
+          </div>
+          <div class="hs-notch">
+            <div class="hs-row"><span class="hs-up" data-ic="circle-arrow-up"></span><b>Day 2/drone-flight.mov</b><em>36%</em></div>
+            <div class="hs-meter"><span></span></div>
+            <div class="hs-stats">14.5 MB of 40 MB · 2.6 MB/s · 10s left · 192.168.1.31</div>
+            <div class="hs-req"><span>11:30 PM</span><b class="ok">Entered the code</b></div>
+            <div class="hs-req"><span>11:30 PM</span><b class="dl">Downloaded Day 1/sunset.jpg</b></div>
+          </div>
+          <div class="hs-peek"><span class="hs-cam"></span><span class="hs-badge"><span data-ic="circle-arrow-up"></span>2.6 MB/s · 2</span></div>
+        </div>
+      </article>
+
+      <article class="headliner hl-deck reveal">
+        <div class="hl-visual" aria-hidden="true">
+          <div class="hd-deck"><span class="hk" style="--c:#FF375F"><span data-ic="play"></span><small>Play</small></span><span class="hk" style="--c:#2EC4B6"><span data-ic="volume-2"></span><small>Volume</small></span><span class="hk" style="--c:#FF453A"><span data-ic="mic-off"></span><small>Mute</small></span><span class="hk" style="--c:#FF9F0A"><span data-ic="timer"></span><small>5 min</small></span><span class="hk" style="--c:#FFD60A"><span data-ic="coffee"></span><small>Awake</small></span><span class="hk" style="--c:#0A84FF"><span data-ic="globe"></span><small>Website</small></span><span class="hk" style="--c:#BF5AF2"><span data-ic="terminal"></span><small>Script</small></span><span class="hk" style="--c:#30D158"><span data-ic="camera"></span><small>Mirror</small></span><span class="hk" style="--c:#0A84FF"><span data-ic="folder-up"></span><small>Share</small></span><span class="hk" style="--c:#FF9F0A"><span data-ic="sun"></span><small>Bright</small></span><span class="hk" style="--c:#64D2FF"><span data-ic="message-square"></span><small>Slack</small></span><span class="hk" style="--c:#BF5AF2"><span data-ic="git-pull-request"></span><small>PRs</small></span><span class="hk" style="--c:#64D2FF"><span data-ic="cloud-sun"></span><small>Weather</small></span><span class="hk" style="--c:#5E5CE6"><span data-ic="layers"></span><small>Folder</small></span><span class="hk" style="--c:#FFC93C"><span data-ic="zap"></span><small>Multi</small></span></div>
+          <div class="hd-dials"><span class="hd-dial" style="--c:#2EC4B6;--v:62"></span><span class="hd-dial" style="--c:#FF9F0A;--v:80"></span><span class="hd-dial" style="--c:#BF5AF2;--v:35"></span></div>
+          <div class="hd-phone"><span class="hd-notch"></span><div class="hd-grid"><span class="hk" style="--c:#FF375F"><span data-ic="play"></span></span><span class="hk" style="--c:#2EC4B6"><span data-ic="volume-2"></span></span><span class="hk" style="--c:#FF453A"><span data-ic="mic-off"></span></span><span class="hk" style="--c:#FF9F0A"><span data-ic="timer"></span></span><span class="hk" style="--c:#FFD60A"><span data-ic="coffee"></span></span><span class="hk" style="--c:#0A84FF"><span data-ic="globe"></span></span><span class="hk" style="--c:#BF5AF2"><span data-ic="terminal"></span></span><span class="hk" style="--c:#30D158"><span data-ic="camera"></span></span><span class="hk" style="--c:#0A84FF"><span data-ic="folder-up"></span></span></div><span class="hd-pair" data-ic="qr-code"></span></div>
+        </div>
+        <div class="hl-copy">
+          <p class="hl-kicker">NotchoDeck</p>
+          <h3>A Stream Deck in your notch.<br><em>And in your pocket.</em></h3>
+          <p>Keys and dials you design: play and pause, mute, start a timer, open an app, a file or a website, run a Shortcut or a script, or a whole sequence of them. Every key has its own icon, colours and label for when it's idle, active and pressed.</p>
+          <ul class="hl-list">
+            <li><b>Dials too.</b> Volume, brightness, a track's position, the timer and the teleprompter's speed.</li>
+            <li><b>Remote.</b> Scan the QR code and the same deck is on your phone, live both ways, with optional HTTPS.</li>
+            <li><b>Edit it anywhere.</b> Rearrange keys right in the notch, or build the whole deck in Settings.</li>
+          </ul>
+          <div class="hl-ctas"><button class="btn btn-primary magnetic" type="button" data-open-tab="deck">Press some keys in the notch <span>↑</span></button><a class="btn btn-ghost" href="#deck">More about NotchoDeck</a></div>
+        </div>
+      </article>
+
+      <div class="supporting reveal">
+        <p class="eyebrow">Supporting acts</p>
+        <div class="support-row">
+          <button class="support" type="button" data-open-launcher><span class="badge" style="--c:#FFC93C" data-ic="grid-2x2"></span><b>A bigger plate</b><span>Favourites up front, every tab in All tabs</span></button>
+          <button class="support" type="button" data-open-tab="passwords"><span class="badge" style="--c:#FFD60A" data-ic="key-round"></span><b>Passwords</b><span>Made exactly to your rules</span></button>
+          <button class="support" type="button" data-open-tab="converter"><span class="badge" style="--c:#BF5AF2" data-ic="refresh-cw"></span><b>Converter</b><span>Drop a file, pick what it becomes</span></button>
+          <button class="support" type="button" data-open-tab="units"><span class="badge" style="--c:#64D2FF" data-ic="ruler"></span><b>Units</b><span>One number, every unit</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- A BIGGER PLATE: new in 3.0 -->
+  <section class="plate-sec" id="plate">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow"><span class="new-pill">NEW IN 3.0</span> A bigger plate</p>
+        <h2>Too many toppings.<br><em>So we got a bigger plate.</em></h2>
+        <p class="lede">Twenty-seven tabs. We kept piling them on until the strip looked like a nacho tower at closing time, every jalapeño squashed to a crumb. So 3.0 serves it properly: your favourites up front at full size, and everything else laid out like a buffet, one click away.</p>
+      </div>
+      <div class="plate-compare">
+        <figure class="plate-card before reveal">
+          <svg class="plate-svg" viewBox="0 0 360 220" role="img" aria-label="A small plate buried under a towering, spilling heap of nachos">
+  <ellipse cx="180" cy="196" rx="132" ry="16" fill="#000" opacity=".35"/>
+  <ellipse cx="180" cy="168" rx="108" ry="30" fill="#fff5e1"/>
+  <ellipse cx="180" cy="166" rx="86" ry="21" fill="#efe0c2"/>
+  <polygon points="105.2,131.8 115.1,157.0 88.3,152.9" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="122.4,135.7 124.5,164.4 98.5,151.9" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="144.6,138.1 136.3,159.8 121.7,141.8" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="159.7,154.0 133.0,157.0 143.8,132.4" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="178.8,140.9 164.4,160.2 154.9,138.1" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="185.6,136.4 182.7,159.6 164.1,145.5" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="202.1,139.6 195.3,165.7 176.1,146.7" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="225.9,142.7 212.7,166.0 199.1,142.9" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="236.6,139.6 225.6,163.8 210.2,142.2" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="239.7,131.6 249.4,157.8 221.9,153.0" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="264.3,139.9 262.1,167.4 239.4,151.7" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="116.4,120.1 122.1,147.3 95.7,138.6" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="141.5,134.5 127.7,152.9 118.6,131.7" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="157.4,136.3 133.8,147.0 136.3,121.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="177.4,136.9 157.7,153.6 153.1,128.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="190.8,132.3 170.0,148.7 166.2,122.5" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="185.3,119.4 197.7,143.6 170.6,142.3" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="206.2,123.4 207.9,149.3 184.7,137.9" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="225.2,137.6 200.9,144.4 207.2,119.9" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="229.8,121.7 235.5,145.4 212.1,138.5" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="258.4,123.5 252.6,148.3 234.1,130.9" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="136.9,107.1 137.8,130.8 116.8,119.7" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="140.5,113.2 138.9,137.0 119.2,123.7" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="165.4,127.3 139.1,129.8 150.0,105.8" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="186.2,125.3 163.0,139.3 162.5,112.2" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="201.2,125.9 175.2,137.6 178.0,109.2" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="203.6,111.2 195.6,135.8 178.3,116.5" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="211.2,109.3 206.8,132.6 188.9,117.1" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="230.3,128.7 204.2,131.5 214.9,107.5" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="234.0,110.3 239.7,136.4 214.2,128.3" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="141.0,94.4 148.2,119.1 123.2,113.0" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="154.3,93.0 163.0,117.4 137.6,112.8" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="177.2,108.1 156.6,123.6 153.5,98.0" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="172.0,97.2 177.6,122.8 152.7,114.9" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="205.7,106.9 187.6,123.6 182.2,99.7" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="207.9,92.5 212.2,117.2 188.7,108.6" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="221.1,97.4 222.5,122.2 200.4,111.0" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="239.0,96.4 240.3,124.0 215.7,111.3" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="154.8,97.3 128.2,109.8 130.7,80.5" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="162.7,85.6 151.0,112.3 133.7,88.8" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="178.3,84.7 179.8,109.7 157.4,98.5" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="192.8,99.8 166.9,100.6 179.2,77.8" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="213.6,95.5 188.9,106.5 191.7,79.6" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="226.5,89.8 205.8,104.1 203.7,79.0" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="232.1,79.0 227.3,106.6 205.8,88.6" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="160.5,78.3 136.1,94.2 134.6,65.1" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="177.6,67.6 166.0,91.5 151.1,69.5" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="185.4,79.3 163.3,98.6 157.6,69.9" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="195.9,81.7 175.2,91.0 177.5,68.4" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="216.0,69.9 205.1,96.8 187.3,73.9" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="227.0,66.2 224.8,90.4 205.0,76.4" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="169.1,67.3 144.4,76.2 149.0,50.3" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="184.4,59.8 167.8,79.4 159.1,55.3" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="192.5,62.7 178.0,84.3 166.6,61.0" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="210.0,64.3 191.0,84.7 182.9,58.0" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="219.7,59.5 203.2,81.6 192.3,56.3" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="174.1,53.1 151.0,64.7 152.5,38.9" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="169.7,36.6 176.8,58.3 154.5,53.7" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="201.7,44.1 190.4,70.6 173.1,47.5" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="216.2,41.3 214.9,65.2 194.9,52.1" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="181.1,38.0 157.6,55.2 154.5,26.3" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="196.2,35.0 186.6,56.9 172.4,37.6" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="197.9,27.9 198.3,50.9 178.2,39.8" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="180.0,29.2 159.2,39.7 160.5,16.4" fill="#eaa52f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="195.7,15.5 201.4,39.1 178.1,32.2" fill="#f7c04f" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><path d="M128 70 q12 22 4 40 M210 60 q-4 26 8 44 M168 46 q6 30 -2 58" stroke="#ffc93c" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="267.9" cy="54.8" r="5.2" fill="#2ec4b6"/><circle cx="214.0" cy="47.9" r="3.4" fill="#8ac926"/><circle cx="182.5" cy="80.6" r="4.1" fill="#ffc93c"/><circle cx="109.0" cy="71.5" r="3.0" fill="#ffc93c"/><circle cx="171.3" cy="95.6" r="4.0" fill="#ff5a4e"/><circle cx="149.2" cy="91.1" r="3.3" fill="#ff5a4e"/><circle cx="155.0" cy="140.1" r="3.2" fill="#ff5a4e"/><circle cx="255.7" cy="61.2" r="3.7" fill="#8ac926"/><circle cx="163.9" cy="43.8" r="4.0" fill="#ffc93c"/><circle cx="182.2" cy="93.5" r="4.8" fill="#2ec4b6"/><circle cx="85.6" cy="38.9" r="4.1" fill="#8ac926"/><circle cx="274.6" cy="36.8" r="5.0" fill="#ff5a4e"/><circle cx="256.3" cy="38.2" r="3.7" fill="#ff5a4e"/><circle cx="78.1" cy="42.8" r="5.3" fill="#2ec4b6"/><circle cx="110.6" cy="60.7" r="5.3" fill="#8ac926"/><circle cx="159.9" cy="146.2" r="3.5" fill="#8ac926"/><circle cx="144.8" cy="66.1" r="3.7" fill="#8ac926"/><circle cx="130.7" cy="89.0" r="5.0" fill="#ffc93c"/><circle cx="142.6" cy="149.3" r="4.8" fill="#ff5a4e"/><circle cx="134.7" cy="95.2" r="3.6" fill="#2ec4b6"/><circle cx="205.5" cy="82.5" r="4.6" fill="#2ec4b6"/><circle cx="236.9" cy="94.6" r="4.7" fill="#ffc93c"/><circle cx="167.0" cy="147.9" r="4.0" fill="#8ac926"/><circle cx="101.8" cy="70.4" r="3.0" fill="#8ac926"/><circle cx="231.2" cy="104.3" r="3.4" fill="#2ec4b6"/><circle cx="253.0" cy="38.3" r="4.5" fill="#ffc93c"/><polygon points="50.5,108.7 50.5,131.3 31.0,120.0" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="329.8,101.9 313.9,115.3 310.3,94.8" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="331.9,159.2 338.4,177.1 319.7,173.8" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="40.4,172.0 30.0,190.0 19.6,172.0" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><circle cx="58" cy="150" r="4.5" fill="#ff5a4e"/><circle cx="300" cy="140" r="4" fill="#8ac926"/><circle cx="22" cy="140" r="3.5" fill="#ffc93c"/><path d="M40 100 l-6 -8 M48 96 l-2 -10 M322 86 l4 -9 M330 92 l8 -6" stroke="#fff5e1" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+</svg>
+          <div class="plate-strip crowded" aria-hidden="true"><span data-ic="music"></span><span data-ic="layout-grid"></span><span data-ic="cloud-sun"></span><span data-ic="trophy"></span><span data-ic="trending-up"></span><span data-ic="newspaper"></span><span data-ic="rss"></span><span data-ic="messages-square"></span><span data-ic="code"></span><span data-ic="inbox"></span><span data-ic="cpu"></span><span data-ic="layers"></span><span data-ic="scan"></span><span data-ic="square-user"></span><span data-ic="audio-lines"></span><span data-ic="list-checks"></span><span data-ic="clipboard-list"></span><span data-ic="calendar-days"></span><span data-ic="contact"></span><span data-ic="timer"></span><span data-ic="coffee"></span><span data-ic="calculator"></span><span data-ic="ruler"></span><span data-ic="refresh-cw"></span><span data-ic="key-round"></span><span data-ic="folder-up"></span><span data-ic="align-left"></span><i data-ic="pin"></i><i data-ic="settings"></i></div>
+          <figcaption><b>2.x: everything on one plate</b><span>Twenty-nine buttons fighting for one strip, icons crushed to twelve points.</span></figcaption>
+        </figure>
+        <figure class="plate-card after reveal">
+          <svg class="plate-svg" viewBox="0 0 360 220" role="img" aria-label="A big platter with your favourite nachos lined up in front and five small bowls labelled Now, Info, Tools, Files and System">
+  <ellipse cx="180" cy="196" rx="168" ry="16" fill="#000" opacity=".35"/>
+  <ellipse cx="180" cy="160" rx="162" ry="42" fill="#fff5e1"/>
+  <ellipse cx="180" cy="157" rx="140" ry="31" fill="#efe0c2"/>
+  <rect x="104" y="72" width="152" height="38" rx="19" fill="#140a05"/>
+  <polygon points="128.4,86.0 118.0,104.0 107.6,86.0" fill="#ffc93c" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="139.0,80.0 149.4,98.0 128.6,98.0" fill="#ffc93c" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="170.4,86.0 160.0,104.0 149.6,86.0" fill="#ffc93c" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="181.0,80.0 191.4,98.0 170.6,98.0" fill="#ffc93c" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="212.4,86.0 202.0,104.0 191.6,86.0" fill="#ffc93c" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="223.0,80.0 233.4,98.0 212.6,98.0" fill="#ffc93c" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/>
+  <text x="180" y="62" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="10" fill="#fff5e1" letter-spacing="1.5">FAVOURITES</text>
+  <ellipse cx="60" cy="154" rx="26" ry="10" fill="#22110a"/><path d="M34 154 q26 26 52 0" fill="#3a1d10"/><polygon points="53.1,129.5 55.8,144.9 41.1,139.6" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="67.4,128.8 60.8,143.0 51.8,130.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="79.0,138.0 65.5,145.8 65.5,130.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><text x="60" y="180" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="10" fill="#22110a" font-weight="600">Now</text><ellipse cx="120" cy="142" rx="26" ry="10" fill="#22110a"/><path d="M94 142 q26 26 52 0" fill="#3a1d10"/><polygon points="113.1,117.5 115.8,132.9 101.1,127.6" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="127.4,116.8 120.8,131.0 111.8,118.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="139.0,126.0 125.5,133.8 125.5,118.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><text x="120" y="168" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="10" fill="#22110a" font-weight="600">Info</text><ellipse cx="180" cy="154" rx="26" ry="10" fill="#22110a"/><path d="M154 154 q26 26 52 0" fill="#3a1d10"/><polygon points="173.1,129.5 175.8,144.9 161.1,139.6" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="187.4,128.8 180.8,143.0 171.8,130.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="199.0,138.0 185.5,145.8 185.5,130.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><text x="180" y="180" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="10" fill="#22110a" font-weight="600">Tools</text><ellipse cx="240" cy="142" rx="26" ry="10" fill="#22110a"/><path d="M214 142 q26 26 52 0" fill="#3a1d10"/><polygon points="233.1,117.5 235.8,132.9 221.1,127.6" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="247.4,116.8 240.8,131.0 231.8,118.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="259.0,126.0 245.5,133.8 245.5,118.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><text x="240" y="168" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="10" fill="#22110a" font-weight="600">Files</text><ellipse cx="300" cy="154" rx="26" ry="10" fill="#22110a"/><path d="M274 154 q26 26 52 0" fill="#3a1d10"/><polygon points="293.1,129.5 295.8,144.9 281.1,139.6" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="307.4,128.8 300.8,143.0 291.8,130.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><polygon points="319.0,138.0 305.5,145.8 305.5,130.2" fill="#f4b23e" stroke="#c9822a" stroke-width="1.2" stroke-linejoin="round"/><text x="300" y="180" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="10" fill="#22110a" font-weight="600">System</text>
+</svg>
+          <div class="plate-strip" aria-hidden="true"><span data-ic="music"></span><span data-ic="layout-grid"></span><span data-ic="cloud-sun"></span><span data-ic="calendar-days"></span><span data-ic="cpu"></span><span data-ic="inbox"></span><span data-ic="calculator"></span><span data-ic="timer"></span><span data-ic="folder-up"></span><span data-ic="key-round"></span><em class="sep"></em><span class="all" ><span data-ic="grid-2x2"></span>All tabs</span><i data-ic="pin"></i><i data-ic="settings"></i></div>
+          <figcaption><b>3.0: a bigger plate</b><span>Your favourites at full size, up to fourteen. The rest wait in All tabs, sorted into five bowls.</span></figcaption>
+        </figure>
+      </div>
+      <div class="plate-points">
+        <div class="plate-point reveal"><span class="badge" style="--c:#FFC93C" data-ic="star"></span><h3>Favourites up front</h3><p>Star the tabs you reach for and they sit on the strip at full size, in the order you like. Room for fourteen, and nothing shrinks.</p></div>
+        <div class="plate-point reveal"><span class="badge" style="--c:#2EC4B6" data-ic="grid-2x2"></span><h3>The buffet: All tabs</h3><p>One click opens every tab as a tile, in five bowls: Now, Info, Tools, Files and System. Open one and it joins the strip for as long as it's showing.</p></div>
+        <div class="plate-point reveal"><span class="badge" style="--c:#FF5A4E" data-ic="sliders-horizontal"></span><h3>Your plate, your rules</h3><p>In Settings every tab is on the strip, in All tabs, or off the menu entirely. New tabs in future versions land in All tabs, so the plate never overflows again.</p></div>
+      </div>
+      <div class="plate-cta reveal"><button class="btn btn-primary magnetic" type="button" data-open-launcher>Open All tabs in the notch <span>↑</span></button></div>
+    </div>
+  </section>
 
   <!-- NOTCHODECK: new in 2.0 -->
   <section class="deck-sec" id="deck">
@@ -240,12 +359,30 @@
   <section class="features" id="features">
     <div class="wrap">
       <div class="section-head reveal">
-        <p class="eyebrow">Twenty-five fixins, one hover</p>
+        <p class="eyebrow">Twenty-seven fixins, one bigger plate</p>
         <h2>Everything you glance at,<br><em>piled under the camera.</em></h2>
-        <p class="lede">Each card opens that tab in the notch above, so you can taste it here instead of reading the menu. Don't like jalapeños? Turn off the tabs you don't use in Settings and the rest spread out.</p>
+        <p class="lede">Each card opens that tab in the notch above, so you can taste it here instead of reading the menu. Star the ones you love onto the strip; the rest wait in All tabs, and a tab you never touch can come off the menu in Settings.</p>
       </div>
 
       <div class="bento" id="bento">
+        <article class="card small tilt reveal">
+          <span class="badge" style="--c:#FFC93C" data-ic="grid-2x2"></span>
+          <h3>A bigger plate <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 3.0</span></h3>
+          <p>Your favourite tabs on the strip at full size, up to fourteen. Every other tab is one click away in All tabs, sorted into five bowls, with a star to bring any of them up front.</p>
+          <button class="try" type="button" data-open-launcher>Open All tabs <span>↑</span></button>
+        </article>
+        <article class="card small tilt reveal" data-tab="share" id="share">
+          <span class="badge" style="--c:#0A84FF" data-ic="folder-up"></span>
+          <h3>Share <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 3.0</span></h3>
+          <p>Share a folder with phones and computers on your Wi-Fi, over HTTPS, or with anyone through a public link. Read only, or read and write. Their browser shows the folder; downloads and uploads resume after a dropped connection, even a reload. An optional access code, typed once on a clean entry page. The notch shows every request, and each file's progress, speed and time left. Copy hands you a ready-to-send invitation.</p>
+          <button class="try" type="button" data-open-tab="share">Share a folder <span>↑</span></button>
+        </article>
+        <article class="card small tilt reveal" data-tab="passwords" id="passwords">
+          <span class="badge" style="--c:#FFD60A" data-ic="key-round"></span>
+          <h3>Passwords <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 3.0</span></h3>
+          <p>A random password from a secure generator, exactly to the rules: its length, and at least or exactly so many capitals, small letters, digits and symbols. Click characters to leave them out, skip look-alikes like I, l, 1, O and 0. Copying marks it concealed, so clipboard histories leave it out. The one on this page is really random.</p>
+          <button class="try" type="button" data-open-tab="passwords">Make a password <span>↑</span></button>
+        </article>
         <article class="card small tilt reveal" data-tab="converter" id="converter">
           <span class="badge" style="--c:#BF5AF2" data-ic="refresh-cw"></span>
           <h3>Converter <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 2.1</span></h3>
@@ -260,7 +397,7 @@
         </article>
         <article class="card small tilt reveal" data-tab="deck">
           <span class="badge" style="--c:#FFC93C" data-ic="layout-grid"></span>
-          <h3>NotchoDeck <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW</span></h3>
+          <h3>NotchoDeck <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 2.0</span></h3>
           <p>Keys and dials in the notch and on your phone. Press one to play, mute, start a timer, open an app, run a Shortcut, or run a whole multi action.</p>
           <button class="try" type="button" data-open-tab="deck">Press a key <span>↑</span></button>
         </article>
@@ -570,7 +707,9 @@
           <li><b>Shiny.Core</b><span>Hosting, DI, permissions and open at login</span></li>
           <li><b>Shiny.Calendar</b><span>Every calendar you have, for the tab and the meeting peek</span></li>
           <li><b>Shiny.Gps</b><span>Where you are and what it's called, for the weather: CoreLocation on the Mac, Windows location services, GeoClue on Linux</span></li>
-          <li><b>Shiny.Net.HttpServer</b><span>NotchoDeck's Remote: the phone app and its API on your Wi-Fi, live updates and optional HTTPS, inside the app</span></li>
+          <li><b>Shiny.Net.HttpServer</b><span>NotchoDeck's Remote and the Share tab: pages and APIs on your Wi-Fi, live updates and HTTPS, inside the app</span></li>
+          <li><b>Shiny.Net.HttpServer.Tus</b><span>The Share tab's uploads, over tus, so a dropped upload carries on from the last byte that arrived</span></li>
+          <li><b>Shiny.Net.HttpServer.Ssh</b><span>The Share tab's public link: a tunnel to a public HTTPS address, no account needed</span></li>
           <li><b>Shiny.Blazor.Controls</b><span>NotchoDeck on your phone: animated Motion Icons, sliders, the pairing code, dialogs and toasts</span></li>
           <li><b>Shiny.ImageConvert</b><span>The Converter's pictures: JPEG, PNG, WebP, GIF, BMP, ICO, HEIC and AVIF, resized and the right way up</span></li>
           <li><b>Shiny.DocumentConvert</b><span>The Converter's documents: Word, Excel, CSV, HTML, PDF, Markdown and text</span></li>
@@ -580,14 +719,125 @@
     </div>
   </section>
 
+  <!-- RELEASES -->
+  <section class="releases" id="releases">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Every release</p>
+        <h2>One fixin at a time,<br><em>from 1.0 to now.</em></h2>
+        <p class="lede">What came in each version of Notcho, newest first. Every one is on the <a href="https://github.com/ShinySoftware/Notcho/releases" target="_blank" rel="noopener">releases page</a>.</p>
+      </div>
+      <ol class="rel-list">
+        <li class="rel reveal rel-current">
+          <div class="rel-ver">3.0</div>
+          <div class="rel-body">
+            <h3>A bigger plate<span class="rel-latest">Latest</span></h3>
+            <ul><li><b>Favourites + All tabs</b>: too many toppings, so we got a bigger plate. Your favourite tabs sit on the strip at full size, up to fourteen</li><li><b>All tabs</b>: every other tab one click away, as tiles in five groups (Now, Info, Tools, Files, System), with a star to put any of them on the strip</li><li>A tab opened from All tabs joins the end of the strip while it's showing</li><li>Settings ▸ Tabs: each tab on the strip, in All tabs, or off, with favourites in the order you choose</li><li><b>Share</b>: share a folder with your network (over HTTPS) or with anyone through a public link, read only or read &amp; write, with an optional access code, a ready-made invitation to copy, and uploads and downloads that pick up where they left off</li><li><b>Passwords</b>: random passwords made to your rules, with at least or exactly so many of each kind, characters to leave out, and a copy that clipboard histories skip</li><li>Who's on your share, on the closed notch</li><li>Volume and brightness sliders you can turn off, the other taking the whole bar</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">2.1</div>
+          <div class="rel-body">
+            <h3>Converter and Units</h3>
+            <ul><li><b>Converter</b>: drop a picture, a document or a movie on the notch and turn it into another format, with progress as it goes</li><li>A Convert target beside the File Tray while you drag</li><li><b>Units</b>: fourteen kinds of quantity on a keypad, shown in every unit at once</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">2.0</div>
+          <div class="rel-body">
+            <h3>NotchoDeck</h3>
+            <ul><li><b>NotchoDeck</b>: a Stream Deck-style deck of keys and dials in the notch, with faces, folders and multi actions</li><li><b>Remote</b>: the same deck on your phone over Wi-Fi, paired with a QR code, live in both directions, with optional HTTPS</li><li>Desktop widgets sized to their cards, and your battery on the closed notch</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.10</div>
+          <div class="rel-body">
+            <h3>Social, Code, Stocks and Contacts</h3>
+            <ul><li><b>Social</b>, <b>Code</b> (pull requests, issues and CI builds), <b>Stocks</b> and <b>Contacts</b> tabs</li><li>Notches on every display you connect</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.9</div>
+          <div class="rel-body">
+            <h3>More than one display</h3>
+            <ul><li>The notch on more than one display</li><li>A notch you can drag along the top of a display without a camera</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.8</div>
+          <div class="rel-body">
+            <h3>News, RSS and a tidier Settings</h3>
+            <ul><li><b>News</b> and <b>RSS</b> tabs</li><li>Settings split into categories</li><li>Backup and restore of your settings</li><li>1.8.1: Quit moved to Settings ▸ General</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.7</div>
+          <div class="rel-body">
+            <h3>Sports</h3>
+            <ul><li><b>Sports</b> tab, with a picked game's live score on the closed notch</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.6</div>
+          <div class="rel-body">
+            <h3>Weather where you are, everywhere</h3>
+            <ul><li>Your location for the weather through Shiny.Gps on every platform</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.5</div>
+          <div class="rel-body">
+            <h3>.NET 11</h3>
+            <ul><li>Built on .NET 11</li><li>A new social preview card for the website</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.4</div>
+          <div class="rel-body">
+            <h3>Notcho!</h3>
+            <ul><li>Shiny Notch becomes <b>Notcho</b>, with the nacho fiesta look</li><li>Colours and gradients for the closed notch and the open panel</li><li><b>Keep Awake</b> tab</li><li>1.4.1: frosted glass for the notch</li><li>1.4.2: steadier system readings</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.3</div>
+          <div class="rel-body">
+            <h3>Music on the closed notch</h3>
+            <ul><li>Optional music buttons on the closed notch</li><li>Skipping a song keeps it playing, and the closed notch balances its two sides across the camera</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.2</div>
+          <div class="rel-body">
+            <h3>Calendar events and a calmer hover</h3>
+            <ul><li>Create calendar events</li><li>A hover delay before the notch opens, and an even close onto uneven sides</li><li>The closed notch stays above open panels</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.1</div>
+          <div class="rel-body">
+            <h3>Processes, Windows and Linux</h3>
+            <ul><li><b>Processes</b> tab</li><li>Windows installers and Linux packages alongside the notarized Mac build</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
+          <div class="rel-ver">1.0</div>
+          <div class="rel-body">
+            <h3>The first release</h3>
+            <ul><li><b>The peek</b>: what's playing, system readings and the weather beside the camera, disappearing into it when there's nothing to show</li><li><b>Now Playing</b> for Apple Music and Spotify, with scrubbing</li><li><b>Weather</b>, <b>Calendar</b>, <b>Tasks</b>, <b>Timer</b> and <b>Calculator</b></li><li><b>File Tray</b> for files dropped on the notch, which can also clear an app's quarantine flag</li><li><b>System</b> stats, <b>Clipboard</b> history, <b>Voice Notes</b>, <b>Mirror</b> and <b>Capture</b> (macshot)</li><li><b>Teleprompter</b> under the camera that follows your voice, sized how you like</li><li>Play/pause, volume and brightness under every tab, and a HUD for the volume and brightness keys</li><li>Notch size settings, a stand-in notch on displays without a camera, and automatic updates</li></ul>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
   <!-- CLOSER -->
   <section class="closer">
     <div class="wrap closer-inner reveal">
       <img class="closer-icon" src="assets/icon.svg" alt="Notcho logo, the nacho hat" width="160" height="160">
       <h2>Your notch is <em>hungry.</em></h2>
-      <p class="lede" style="margin:0 auto 10px;max-width:520px">Version 2.1 converts. Files, units, the lot. And the buttons are still here.</p>
+      <p class="lede" style="margin:0 auto 10px;max-width:520px">Version 3.0 comes on a bigger plate. Same fixins, more of them, better served.</p>
       <p class="slogan">Notcho Notcho Man. We got all the <span class="fixins">“fixins”</span>.</p>
-      <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">Download Notcho 2.1</a>
+      <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">Download Notcho 3.0</a>
     </div>
   </section>
 </main>
@@ -647,7 +897,7 @@
 <div class="rain" id="rain" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-<script src="app.js?v=2.1.0"></script>
-<script src="deck.js?v=2.1.0"></script>
+<script src="app.js?v=3.0.0"></script>
+<script src="deck.js?v=3.0.0"></script>
 </body>
 </html>

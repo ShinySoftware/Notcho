@@ -53,6 +53,23 @@ sealed class LinuxFileDialogs : IFileDialogs
         }
     }
 
+    public async Task<string?> PickFolderAsync(string title)
+    {
+        var dialog = Gtk.FileDialog.New();
+        dialog.SetTitle(title);
+        dialog.SetModal(true);
+        dialog.SetAcceptLabel("Share");
+        try
+        {
+            var folder = await dialog.SelectFolderAsync(null);
+            return folder?.GetPath();
+        }
+        catch (GLib.GException)
+        {
+            return null;
+        }
+    }
+
     static Gtk.FileDialog Dialog(string title)
     {
         var json = Gtk.FileFilter.New();

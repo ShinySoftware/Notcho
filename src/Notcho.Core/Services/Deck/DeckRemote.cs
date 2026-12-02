@@ -158,6 +158,12 @@ public sealed class DeckRemote : IDisposable
     }
 
     /// <summary>
+    /// This computer's certificate, made if there isn't one yet: shared with the Share tab, so one certificate
+    /// is all a phone or browser ever has to trust.
+    /// </summary>
+    public X509Certificate2? EnsureCertificate() => this.Certificate ?? this.LoadCertificate();
+
+    /// <summary>
     /// The kept certificate, or a new one when there's none, it can't be read, or it's about to expire.
     /// A new one has to be trusted on each phone again.
     /// </summary>

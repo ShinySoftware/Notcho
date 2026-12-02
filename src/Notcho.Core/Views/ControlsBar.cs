@@ -6,7 +6,8 @@ namespace Notcho.Views;
 
 /// <summary>
 /// The controls under every tab: play/pause, volume and brightness. Kept current in place - the keys
-/// and Control Centre move volume and brightness too.
+/// and Control Centre move volume and brightness too. Either slider can be turned off in Settings, and
+/// the other then takes the whole width; with neither, and no play button, the bar isn't shown at all.
 /// </summary>
 sealed class ControlsBar : Grid, ILiveView
 {
@@ -15,33 +16,51 @@ sealed class ControlsBar : Grid, ILiveView
     readonly INowPlayingService media;
     readonly SystemControlsService controls;
     readonly Border? play;
-    readonly Border mute;
-    readonly Slider volume;
+    readonly Border? mute;
+    readonly Slider? volume;
     readonly Slider? brightness;
     bool syncing;
 
     /// <param name="showPlay">False on the Media tab, which has its own transport right above.</param>
-    public ControlsBar(INowPlayingService media, SystemControlsService controls, bool showPlay)
+    /// <param name="showVolume">The volume slider is on in Settings.</param>
+    /// <param name="showBrightness">The brightness slider is on in Settings; it shows only where the display's brightness can be set.</param>
+    public ControlsBar(INowPlayingService media, SystemControlsService controls, bool showPlay, bool showVolume, bool showBrightness)
     {
         this.media = media;
         this.controls = controls;
         this.ColumnSpacing = 8;
-        this.ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)];
+
+        // The play button, then a star column for each slider shown: one alone fills the width.
+        var cards = new List<View>();
+        if (showVolume)
+        {
+            this.mute = Ui.SymbolButton(this.VolumeSymbol(), controls.ToggleMute, 13, Ui.Secondary, "Mute", padding: new Thickness(2));
+            cards.Add(this.SliderCard(this.mute, controls.Volume ?? 0, Ui.Teal, Ui.Purple, v => controls.SetVolume((float)v), out var volume));
+            this.volume = volume;
+        }
+        var level = showBrightness ? controls.DisplayBrightness : null;
+        if (level is { } brightness)
+        {
+            cards.Add(this.SliderCard(Ui.Symbol("sun.max.fill", 13, Ui.Secondary), brightness, Ui.Red, Ui.Yellow, v => controls.SetBrightness((float)v), out var slider));
+            this.brightness = slider;
+        }
+
+        this.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        foreach (var card in cards)
+        {
+            this.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            this.Children.Add(card.At(column: this.ColumnDefinitions.Count - 1));
+        }
 
         if (showPlay && media.Current is { } now)
         {
             this.play = Ui.SymbolButton(now.IsPlaying ? "pause.fill" : "play.fill", media.PlayPause, PlaySize, hint: "Play or pause", background: Ui.Surface, padding: new Thickness(9));
+            // With no sliders beside it, it sits at the start of the bar rather than stretched across it.
+            this.play.HorizontalOptions = LayoutOptions.Start;
             this.Children.Add(this.play.At(column: 0));
         }
 
-        this.mute = Ui.SymbolButton(this.VolumeSymbol(), controls.ToggleMute, 13, Ui.Secondary, "Mute", padding: new Thickness(2));
-        var volumeCard = this.SliderCard(this.mute, controls.Volume ?? 0, Ui.Teal, Ui.Purple, v => controls.SetVolume((float)v), out this.volume);
-        this.Children.Add(volumeCard.At(column: 1));
-
-        if (controls.DisplayBrightness is { } level)
-            this.Children.Add(this.SliderCard(Ui.Symbol("sun.max.fill", 13, Ui.Secondary), level, Ui.Red, Ui.Yellow, v => controls.SetBrightness((float)v), out this.brightness).At(column: 2));
-        else
-            Grid.SetColumnSpan(volumeCard, 2);
+        this.IsVisible = this.Children.Count > 0;
     }
 
     View SliderCard(View icon, double value, Color cold, Color hot, Action<double> changed, out Slider slider)
@@ -73,12 +92,13 @@ sealed class ControlsBar : Grid, ILiveView
         // Only a real difference is pushed, so a drag (which sets the value itself) isn't fought by the
         // reading that comes back.
         this.syncing = true;
-        Sync(this.volume, this.controls.Volume);
+        if (this.volume != null)
+            Sync(this.volume, this.controls.Volume);
         if (this.brightness != null)
             Sync(this.brightness, this.controls.DisplayBrightness);
         this.syncing = false;
 
-        this.mute.SetSymbol(this.VolumeSymbol(), 13, Ui.Secondary);
+        this.mute?.SetSymbol(this.VolumeSymbol(), 13, Ui.Secondary);
         if (this.play != null && this.media.Current is { } now)
             this.play.SetSymbol(now.IsPlaying ? "pause.fill" : "play.fill", PlaySize);
     }

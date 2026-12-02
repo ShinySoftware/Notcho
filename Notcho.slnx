@@ -12,6 +12,7 @@
     <Project Path="src/Notcho.Core/Notcho.Core.csproj" />
     <Project Path="src/Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
     <Project Path="src/Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
+    <Project Path="src/Notcho.Share.Server/Notcho.Share.Server.csproj" />
     <Project Path="src/Notcho.Deck.Web/Notcho.Deck.Web.csproj" />
     <Project Path="src/Notcho/Notcho.csproj" />
     <Project Path="src/Notcho.Linux/Notcho.Linux.csproj" />

@@ -13,5 +13,9 @@ public interface IClipboardWatcher
     void Start();
 
     /// <summary>Puts text on the clipboard, as if it had just been copied.</summary>
-    void SetText(string text);
+    /// <param name="concealed">
+    /// A secret (a generated password): marked the way password managers mark theirs, so clipboard
+    /// histories - Notcho's own and the system's - leave it out.
+    /// </param>
+    void SetText(string text, bool concealed = false);
 }

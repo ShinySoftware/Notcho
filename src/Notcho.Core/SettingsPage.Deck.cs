@@ -781,6 +781,8 @@ public sealed partial class SettingsPage
         public Task<string?> OpenAsync(string title) => Task.FromResult<string?>(null);
 
         public Task<string?> PickAnyAsync(string title) => Task.FromResult<string?>(null);
+
+        public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
     }
 
     // ---------------------------------------------------------------------------------------------

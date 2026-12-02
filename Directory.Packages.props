@@ -44,6 +44,8 @@
         <PackageVersion Include="Shiny.Maui.Controls.Desktop" Version="3.0.1" />
         <PackageVersion Include="Shiny.Maui.Controls.Markdown" Version="3.0.0" />
         <PackageVersion Include="Shiny.Net.HttpServer" Version="3.2.0" />
+        <PackageVersion Include="Shiny.Net.HttpServer.Ssh" Version="3.2.0" />
+        <PackageVersion Include="Shiny.Net.HttpServer.Tus" Version="3.2.0" />
         <PackageVersion Include="Shiny.Speech" Version="3.0.0" />
         <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="11.0.0" />
         <PackageVersion Include="System.Management" Version="11.0.0" />

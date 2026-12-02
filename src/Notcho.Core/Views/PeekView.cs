@@ -26,7 +26,8 @@ public enum PeekItem
     Tray,
     Stock,
     Mute,
-    Battery
+    Battery,
+    Share
 }
 
 /// <summary>A music control on the closed notch, turned on or off in Settings (click to open only).</summary>
@@ -84,7 +85,8 @@ public sealed record PeekItemInfo(PeekItem Item, string Name, string Symbol, Col
         new(PeekItem.Tray, "Files in the tray", "tray.and.arrow.down.fill", Ui.Teal),
         new(PeekItem.Stock, "Stock ticker", "chart.line.uptrend.xyaxis", Ui.Green),
         new(PeekItem.Mute, "Muted", "speaker.slash.fill", Ui.Red),
-        new(PeekItem.Battery, "Battery", "battery.75percent", Ui.Green)
+        new(PeekItem.Battery, "Battery", "battery.75percent", Ui.Green),
+        new(PeekItem.Share, "Who's on your share", "folder.badge.person.crop", Ui.Blue)
     ];
 
     /// <summary>The items turned on, from the names Settings keeps. A name no longer known is skipped.</summary>
@@ -100,6 +102,8 @@ public sealed record PeekItemInfo(PeekItem Item, string Name, string Symbol, Col
 /// <param name="Build">The latest CI runs across the Code tab's accounts: running, else how the newest finished.</param>
 /// <param name="BuildsGoing">How many runs are queued or running.</param>
 /// <param name="Stock">The Stocks tab's first symbol.</param>
+/// <param name="Share">Someone's on the shared folder: read again every second for the speed.</param>
+/// <param name="ShareShape">What the share's badge looks like (people, and which way files are moving), which rebuilds it when it changes.</param>
 public sealed record PeekStatus(
     Func<TimeSpan>? Recording = null,
     bool ScreenRecording = false,
@@ -112,7 +116,9 @@ public sealed record PeekStatus(
     StockQuote? Stock = null,
     bool Muted = false,
     BatteryReading? Battery = null,
-    int? DeckRemote = null
+    int? DeckRemote = null,
+    Func<Share.Server.ShareGlance?>? Share = null,
+    string? ShareShape = null
 )
 {
     public static readonly PeekStatus None = new();
@@ -121,7 +127,7 @@ public sealed record PeekStatus(
     public string Key => String.Join('|',
         this.Recording != null, this.ScreenRecording, this.Prompting, this.Build, this.BuildsGoing, this.Unread, this.Tasks, this.TrayFiles,
         this.Stock?.Symbol, this.Stock?.Price.ToString("0.00"), this.Stock?.ChangePercent.ToString("0.0"),
-        this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote);
+        this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote, this.ShareShape);
 }
 
 /// <summary>
@@ -164,7 +170,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
     readonly bool showWeather;
     readonly Label? right;
     readonly IReadOnlyList<(PeekItem Item, Label Value)> readings;
-    readonly (Label Label, Func<TimeSpan> Elapsed)? recording;
+    /// <summary>Texts read again every second: a recording's length, the share's speed.</summary>
+    readonly IReadOnlyList<(Label Label, Func<string> Text)> live;
 
     const double ArtworkSize = 22;
     const double BarsWidth = 16;
@@ -191,9 +198,9 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <summary>The black's bottom corners.</summary>
     public const double CornerRadius = 12;
 
-    PeekView(double cutoutWidth, double leftWidth, double rightWidth, double minWidth, double height, View? left, View? right, Label? rightText, IReadOnlyList<(PeekItem, Label)> readings, (Label, Func<TimeSpan>)? recording, bool showWeather, CountdownService countdown, CalendarService calendar, WeatherService weather, SystemStatsService stats, TimeProvider time)
+    PeekView(double cutoutWidth, double leftWidth, double rightWidth, double minWidth, double height, View? left, View? right, Label? rightText, IReadOnlyList<(PeekItem, Label)> readings, IReadOnlyList<(Label, Func<string>)> live, bool showWeather, CountdownService countdown, CalendarService calendar, WeatherService weather, SystemStatsService stats, TimeProvider time)
     {
-        this.recording = recording;
+        this.live = live;
         this.countdown = countdown;
         this.calendar = calendar;
         this.weather = weather;
@@ -266,7 +273,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
     }
 
     /// <summary>Shows system readings or a recording's length, so it wants ticking every second.</summary>
-    public bool TicksEverySecond => this.readings.Count > 0 || this.recording != null;
+    public bool TicksEverySecond => this.readings.Count > 0 || this.live.Count > 0;
 
     /// <summary>
     /// Null when there is nothing worth peeking at, so the notch can disappear into the camera - unless
@@ -309,12 +316,12 @@ sealed class PeekView : Grid, ILiveView, IWinged
         }
 
         // Something under way, like a Live Activity: recording a voice note or the screen, the teleprompter.
-        (Label, Func<TimeSpan>)? recording = null;
+        var ticking = new List<(Label, Func<string>)>();
         if (status.Recording is { } elapsed)
         {
             var part = Badge("mic.fill", Ui.Red, VoiceNotesService.Format(elapsed()), Ui.Red, out var width, out var label, widest: "88:88");
             Add(part, width);
-            recording = (label, elapsed);
+            ticking.Add((label, () => VoiceNotesService.Format(elapsed())));
         }
         if (status.ScreenRecording)
             Add(Badge("record.circle.fill", Ui.Red, "REC", Ui.Red, out var width), width);
@@ -342,6 +349,13 @@ sealed class PeekView : Grid, ILiveView, IWinged
         }
         if (status.Muted)
             Add(Glyph("speaker.slash.fill", Ui.Secondary), Ui.SymbolBox(BadgeSymbolSize));
+        // Someone's on the shared folder: how many, and while files move, how fast and which way.
+        if (status.Share is { } share && share() is { } glance)
+        {
+            var (symbol, tint) = ShareLook(glance);
+            Add(Badge(symbol, tint, ShareText(glance), Ui.Text, out var width, out var label, widest: "888.8 MB/s · 88"), width);
+            ticking.Add((label, () => share() is { } now ? ShareText(now) : ""));
+        }
         // The deck is listening for phones: always shown while it is, green once one is connected.
         if (status.DeckRemote is { } phones)
             Add(Glyph("dot.radiowaves.up.forward", phones > 0 ? Ui.Green : Ui.Secondary), Ui.SymbolBox(BadgeSymbolSize));
@@ -421,7 +435,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
         var rightNeeds = right != null ? Math.Ceiling(innerGap + rightContent + EdgeGap) : 0;
 
         var (leftWidth, rightWidth) = Widths(leftWish, rightWish, locked, leftNeeds, rightNeeds);
-        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, right, rightText, readings, recording, showWeather, countdown, calendar, weather, stats, time);
+        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, right, rightText, readings, ticking, showWeather, countdown, calendar, weather, stats, time);
     }
 
     /// <summary>A symbol alone, as a part.</summary>
@@ -446,6 +460,38 @@ sealed class PeekView : Grid, ILiveView, IWinged
         label.VerticalOptions = LayoutOptions.Center;
         width = Ui.SymbolBox(BadgeSymbolSize) + RightSpacing + textWidth;
         return new HorizontalStackLayout { Spacing = RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { Glyph(symbol, color), label } };
+    }
+
+    /// <summary>The share's badge symbol: which way files are moving, or the share itself while nothing is.</summary>
+    public static (string Symbol, Color Tint) ShareLook(Share.Server.ShareGlance glance)
+        => (glance.DownloadBytesPerSecond > 0, glance.UploadBytesPerSecond > 0) switch
+        {
+            (true, false) => ("arrow.down.circle.fill", Ui.Teal),
+            (false, true) => ("arrow.up.circle.fill", Ui.Orange),
+            (true, true) => ("folder.badge.person.crop", Ui.Green),
+            _ => ("folder.badge.person.crop", Ui.Blue)
+        };
+
+    /// <summary>"4.1 MB/s · 2" while files move (the count only when it's more than one), else just how many are on.</summary>
+    static string ShareText(Share.Server.ShareGlance glance)
+    {
+        if (!glance.IsMoving)
+            return glance.People.ToString();
+        var speed = Speed(glance.BytesPerSecond);
+        return glance.People > 1 ? $"{speed} · {glance.People}" : speed;
+    }
+
+    static string Speed(double bytesPerSecond)
+    {
+        string[] units = ["B/s", "KB/s", "MB/s", "GB/s"];
+        var value = bytesPerSecond;
+        var unit = 0;
+        while (value >= 1000 && unit < units.Length - 1)
+        {
+            value /= 1000;
+            unit++;
+        }
+        return unit == 0 ? $"{value:0} {units[0]}" : value >= 100 ? $"{value:0} {units[unit]}" : $"{value:0.#} {units[unit]}";
     }
 
     /// <summary>A count for a badge: 99+ past 99, so it stays small.</summary>
@@ -598,8 +644,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
 
     public void Tick()
     {
-        if (this.recording is { } recording)
-            recording.Label.Text = VoiceNotesService.Format(recording.Elapsed());
+        foreach (var (label, text) in this.live)
+            label.Text = text();
 
         if (this.right != null && Right(this.countdown, this.calendar, this.weather, this.showWeather, this.time) is { } r)
             this.right.Text = r.Text;
