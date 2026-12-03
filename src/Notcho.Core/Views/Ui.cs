@@ -19,7 +19,7 @@ static class Ui
     public static Services.NotchFill ClosedFill { get; set; } = Services.NotchFill.Black;
 
     /// <summary>What the open panel is painted with. Kept current from Settings by NotchController.</summary>
-    public static Services.NotchFill OpenFill { get; set; } = Services.NotchFill.Black;
+    public static Services.NotchFill OpenFill { get; set; } = Services.NotchFill.Frosted;
 
     /// <summary>
     /// Paints a notch surface. Frosted glass is its tint over a blur the head draws natively, behind the

@@ -19,7 +19,7 @@ sealed class KeepAwakeTab : Grid, ILiveView
     readonly Label remaining;
     readonly Label caption;
 
-    public KeepAwakeTab(KeepAwakeService awake, AppSettings settings)
+    public KeepAwakeTab(KeepAwakeService awake, AppSettings settings, PresentationService presentation)
     {
         this.awake = awake;
         this.ColumnSpacing = 16;
@@ -69,6 +69,7 @@ sealed class KeepAwakeTab : Grid, ILiveView
             options.Children.Add(Ui.Chip(KeepAwakeService.Name(More), () => awake.Add(More), symbol: "plus"));
         if (awake.IsActive)
             options.Children.Add(Ui.Chip("Stop", awake.Stop, tint: Ui.Red, symbol: "xmark"));
+        options.Children.Add(Ui.Chip("Present", presentation.Toggle, selected: presentation.IsOn, tint: Ui.Orange, symbol: "play.rectangle.fill"));
         options.Children.Add(Ui.Chip("Screen stays on", () => settings.AwakeKeepDisplayOn = !settings.AwakeKeepDisplayOn, selected: settings.AwakeKeepDisplayOn, tint: Ui.Yellow, symbol: "display"));
 
         var side = new VerticalStackLayout

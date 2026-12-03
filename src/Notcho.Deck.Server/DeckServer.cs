@@ -13,6 +13,7 @@ using Shiny.Net.HttpServer;
 using Shiny.Net.HttpServer.Security;
 using Shiny.Net.HttpServer.Sse;
 using Shiny.Net.HttpServer.StaticFiles;
+using Shiny.Net.HttpServer.WebSockets;
 
 namespace Notcho.Deck.Server;
 
@@ -46,6 +47,12 @@ public sealed class DeckServerOptions
     /// Read each time the server starts.
     /// </summary>
     public X509Certificate2? Certificate { get; set; }
+
+    /// <summary>
+    /// Mouse and keyboard from paired phones, through the input socket; none when null. Who may drive is
+    /// decided there, per device, every time.
+    /// </summary>
+    public IDeckInput? Input { get; set; }
 }
 
 public enum DeckServerStatus
@@ -75,7 +82,7 @@ public sealed class DeckServer : IAsyncDisposable
     /// <summary>Self only: the phone app loads nothing from anywhere else. WebAssembly needs wasm-unsafe-eval.</summary>
     const string ContentSecurityPolicy =
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; manifest-src 'self'; " +
+        "img-src 'self' data: blob:; connect-src 'self' ws: wss:; font-src 'self' data:; manifest-src 'self'; " +
         "base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
 
     const string WebAppResource = "Notcho.Deck.zip";
@@ -91,6 +98,7 @@ public sealed class DeckServer : IAsyncDisposable
     readonly Lock gate = new();
     readonly ConcurrentDictionary<Guid, Connection> connections = new();
     readonly ConcurrentDictionary<string, DialSlot> dials = new();
+    readonly ConcurrentDictionary<Guid, InputConnection> inputs = new();
     readonly Dictionary<IPAddress, Queue<DateTimeOffset>> pairAttempts = new();
     /// <summary>
     /// The paired devices, read from the store the first time they're needed, not when Notcho starts: the
@@ -147,6 +155,9 @@ public sealed class DeckServer : IAsyncDisposable
     /// <summary>The paired devices with the deck open now.</summary>
     public IReadOnlyCollection<string> ConnectedDeviceIds => this.connections.Values.Select(c => c.DeviceId).Distinct().ToList();
 
+    /// <summary>The paired devices driving the mouse and keyboard now: connected, and allowed to.</summary>
+    public IReadOnlyCollection<string> InputDeviceIds => this.inputs.Values.Where(i => i.Access == InputAccess.Allowed).Select(i => i.DeviceId).Distinct().ToList();
+
     /// <summary>Whether the phone app is built into this server (it isn't in a build that skipped it).</summary>
     public static bool HasWebApp => typeof(DeckServer).Assembly.GetManifestResourceInfo(WebAppResource) != null;
 
@@ -197,6 +208,8 @@ public sealed class DeckServer : IAsyncDisposable
             this.IsHttps = this.HttpsPort != null;
             started.StateTransitioned += this.OnServerState;
             this.host.Changed += this.OnHostChanged;
+            if (this.options.Input is { } input)
+                input.AccessChanged += this.OnInputAccessChanged;
             this.Pairing.Start();
             this.SetStatus(DeckServerStatus.Running, null);
         }
@@ -223,9 +236,13 @@ public sealed class DeckServer : IAsyncDisposable
     async Task StopCoreAsync()
     {
         this.host.Changed -= this.OnHostChanged;
+        if (this.options.Input is { } input)
+            input.AccessChanged -= this.OnInputAccessChanged;
         this.Pairing.Stop();
         foreach (var connection in this.connections.Values)
             connection.Channel.Writer.TryComplete();
+        foreach (var socket in this.inputs.Values)
+            socket.Close();
 
         var running = this.server;
         this.server = null;
@@ -258,6 +275,8 @@ public sealed class DeckServer : IAsyncDisposable
             connection.Channel.Writer.TryWrite((DeckEvents.Revoked, "{}"));
             connection.Channel.Writer.TryComplete();
         }
+        foreach (var input in this.inputs.Values.Where(i => i.DeviceId == deviceId))
+            input.Close();
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -377,6 +396,13 @@ public sealed class DeckServer : IAsyncDisposable
         var post = String.Equals(ctx.Request.Method, "POST", StringComparison.OrdinalIgnoreCase);
         var get = String.Equals(ctx.Request.Method, "GET", StringComparison.OrdinalIgnoreCase);
 
+        // A WebSocket can't carry the token in a header: it comes as the socket's first frame instead.
+        if (path == InputRoutes.Socket)
+        {
+            await this.InputAsync(ctx);
+            return;
+        }
+
         if (path == DeckRoutes.Pair)
         {
             if (post)
@@ -480,7 +506,14 @@ public sealed class DeckServer : IAsyncDisposable
         var header = ctx.Request.Headers.GetFirst("Authorization");
         if (header == null || !header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
             return null;
-        var hash = Convert.FromHexString(Hash(header[7..].Trim()));
+        return this.AuthenticateToken(header[7..].Trim());
+    }
+
+    DeckDevice? AuthenticateToken(string? token)
+    {
+        if (String.IsNullOrEmpty(token))
+            return null;
+        var hash = Convert.FromHexString(Hash(token));
 
         lock (this.gate)
         {
@@ -619,6 +652,232 @@ public sealed class DeckServer : IAsyncDisposable
         };
         foreach (var connection in this.connections.Values)
             connection.Channel.Writer.TryWrite((name, data));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Mouse and keyboard
+    // ---------------------------------------------------------------------------------------------
+
+    static readonly TimeSpan InputAuthTimeout = TimeSpan.FromSeconds(10);
+    const int MaxInputFrame = 16 * 1024;
+
+    /// <summary>
+    /// One phone's input socket, from the upgrade to the close. The token is the first frame. The socket
+    /// stays open while it's refused, saying why, so it goes live the moment the computer allows it.
+    /// </summary>
+    async Task InputAsync(HttpContext ctx)
+    {
+        if (this.options.Input is not { } input)
+        {
+            await SendError(ctx, 404, "There's nothing here.");
+            return;
+        }
+        if (!ctx.Request.IsWebSocketRequest())
+        {
+            await SendError(ctx, 400, "This is a WebSocket.");
+            return;
+        }
+        if (!InputOrigin.IsSameOrigin(ctx.Request.Headers.GetFirst("Origin"), ctx.Request.Host))
+        {
+            await SendError(ctx, 403, "Only the deck's own page can use the mouse and keyboard.");
+            return;
+        }
+
+        var aborted = ctx.RequestAborted;
+        await using var socket = await ctx.AcceptWebSocketAsync(new WebSocketAcceptOptions
+        {
+            // Frames are tens of bytes: deflate would make them bigger and slow every finger movement.
+            EnablePerMessageDeflate = false,
+            KeepAliveInterval = TimeSpan.FromSeconds(15),
+            MaxMessageLength = MaxInputFrame
+        }, aborted);
+
+        var device = await this.ReadInputAuthAsync(socket, aborted);
+        if (device == null)
+        {
+            await CloseQuietly(socket, WebSocketCloseStatus.PolicyViolation, "Not paired.");
+            return;
+        }
+
+        using var life = CancellationTokenSource.CreateLinkedTokenSource(aborted);
+        var connection = new InputConnection(device.Id, life);
+        var id = Guid.NewGuid();
+        this.inputs[id] = connection;
+        this.UpdateInputAccess(connection, input);
+
+        var pump = Task.Run(async () =>
+        {
+            await foreach (var text in connection.Outbox.Reader.ReadAllAsync(life.Token))
+                await socket.SendAsync(text, life.Token);
+        }, life.Token);
+
+        try
+        {
+            while (await socket.ReceiveAsync(life.Token) is { } message)
+            {
+                var command = message.Type == WebSocketOpcode.Text ? ParseInput(message.Text) : null;
+                if (command != null)
+                    this.ApplyInput(connection, input, command);
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or IOException or WebSocketProtocolException or ObjectDisposedException)
+        {
+            // The phone went away, slept, or was revoked.
+        }
+        finally
+        {
+            this.inputs.TryRemove(id, out _);
+            this.ReleaseInput(connection, input);
+            connection.Outbox.Writer.TryComplete();
+            life.Cancel();
+            try
+            {
+                await pump;
+            }
+            catch (Exception)
+            {
+                // A send into a socket that was going anyway.
+            }
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    async Task<DeckDevice?> ReadInputAuthAsync(Shiny.Net.HttpServer.WebSockets.WebSocket socket, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(InputAuthTimeout);
+        try
+        {
+            var first = await socket.ReceiveAsync(timeout.Token);
+            var frame = first?.Type == WebSocketOpcode.Text ? ReadFrame(first.Text) : null;
+            return frame?.T == InputMessages.Auth ? this.AuthenticateToken(frame.Token) : null;
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or IOException or WebSocketProtocolException)
+        {
+            return null;
+        }
+    }
+
+    static InputFrame? ReadFrame(string text)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize(text, InputJson.Default.InputFrame);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    static InputCommand? ParseInput(string text) => ReadFrame(text) is { } frame ? InputParser.Parse(frame) : null;
+
+    void ApplyInput(InputConnection connection, IDeckInput input, InputCommand command)
+    {
+        lock (connection)
+        {
+            if (connection.Access != InputAccess.Allowed || !connection.Latch.Track(command))
+                return;
+        }
+        try
+        {
+            input.Apply(connection.DeviceId, command);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Couldn't apply {Command} from a phone", command.GetType().Name);
+        }
+    }
+
+    /// <summary>Lets go of whatever the socket held: it's closing, or it was just refused.</summary>
+    void ReleaseInput(InputConnection connection, IDeckInput input)
+    {
+        IReadOnlyList<InputCommand> ups;
+        lock (connection)
+            ups = connection.Latch.Release();
+        foreach (var up in ups)
+        {
+            try
+            {
+                input.Apply(connection.DeviceId, up);
+            }
+            catch (Exception ex)
+            {
+                this.logger.LogWarning(ex, "Couldn't let go of a button a phone held");
+            }
+        }
+    }
+
+    void OnInputAccessChanged(object? sender, EventArgs e)
+    {
+        if (this.options.Input is not { } input)
+            return;
+        foreach (var connection in this.inputs.Values)
+            this.UpdateInputAccess(connection, input);
+    }
+
+    /// <summary>Tells the phone where it stands, when that's changed (and the first time).</summary>
+    void UpdateInputAccess(InputConnection connection, IDeckInput input)
+    {
+        var access = input.Access(connection.DeviceId);
+        bool released;
+        lock (connection)
+        {
+            if (connection.Told && connection.Access == access)
+                return;
+            released = connection.Access == InputAccess.Allowed && access != InputAccess.Allowed;
+            connection.Access = access;
+            connection.Told = true;
+        }
+        if (released)
+            this.ReleaseInput(connection, input);
+
+        var frame = access == InputAccess.Allowed
+            ? new InputFrame(InputMessages.Ready, Os: input.System)
+            : new InputFrame(InputMessages.Denied, Os: input.System, Why: InputParser.Denial(access), Message: input.Explain(access));
+        connection.Outbox.Writer.TryWrite(JsonSerializer.Serialize(frame, InputJson.Default.InputFrame));
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    static async Task CloseQuietly(Shiny.Net.HttpServer.WebSockets.WebSocket socket, WebSocketCloseStatus status, string reason)
+    {
+        try
+        {
+            await socket.CloseAsync(status, reason, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // Already gone.
+        }
+    }
+
+    sealed class InputConnection(string deviceId, CancellationTokenSource life)
+    {
+        public string DeviceId { get; } = deviceId;
+
+        public Channel<string> Outbox { get; } = Channel.CreateBounded<string>(new BoundedChannelOptions(16) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
+
+        public InputLatch Latch { get; } = new();
+
+        /// <summary>Under the connection's lock.</summary>
+        public InputAccess Access { get; set; } = InputAccess.Off;
+
+        /// <summary>Whether the phone has been told where it stands yet. Under the connection's lock.</summary>
+        public bool Told { get; set; }
+
+        /// <summary>Ends the socket from outside: the phone was revoked, or the server is stopping.</summary>
+        public void Close()
+        {
+            this.Outbox.Writer.TryComplete();
+            try
+            {
+                life.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Already closed.
+            }
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

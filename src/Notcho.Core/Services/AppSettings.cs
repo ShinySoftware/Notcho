@@ -79,10 +79,13 @@ public sealed class AppSettings
         set => this.Set(nameof(this.ClosedNotchFill), value.Serialize());
     }
 
-    /// <summary>What the open panel is painted with. Black unless changed.</summary>
+    /// <summary>
+    /// What the open panel is painted with. Frosted glass unless changed; a head that can't blur behind its
+    /// window draws the glass's tint instead. Black, once chosen, is kept as a choice like any other.
+    /// </summary>
     public NotchFill OpenNotchFill
     {
-        get => NotchFill.Parse(this.Text(nameof(this.OpenNotchFill)));
+        get => this.Text(nameof(this.OpenNotchFill)) is { Length: > 0 } text ? NotchFill.Parse(text) : NotchFill.Frosted;
         set => this.Set(nameof(this.OpenNotchFill), value.Serialize());
     }
 
@@ -177,6 +180,51 @@ public sealed class AppSettings
     {
         var others = this.NotchPositions.Where(p => !p.StartsWith(displayId + "|", StringComparison.Ordinal));
         this.NotchPositions = others.Append($"{displayId}|{Math.Clamp(position, 0, 1).ToString("0.####", CultureInfo.InvariantCulture)}").ToList();
+    }
+
+    /// <summary>
+    /// The open panel's strip of tabs goes along its bottom, under the tab, rather than at the top under the
+    /// camera. Along the bottom unless changed.
+    /// </summary>
+    public bool TabStripAtBottom
+    {
+        get => this.Bool(nameof(this.TabStripAtBottom), true);
+        set => this.Set(nameof(this.TabStripAtBottom), value);
+    }
+
+    public const double MinPanelHeight = 160;
+    public const double MaxPanelHeight = 760;
+
+    /// <summary>
+    /// The open panel's height below the neck on each display where its handle was dragged, as "id|height"
+    /// in points; the primary display's id is empty. One height for every tab but the Teleprompter, which
+    /// has its own. A display not listed fits the panel to each tab.
+    /// </summary>
+    public IReadOnlyList<string> PanelHeights
+    {
+        get => this.List(nameof(this.PanelHeights)) ?? [];
+        set => this.Set(nameof(this.PanelHeights), value.ToArray(), notify: false);
+    }
+
+    /// <summary>The panel's height on a display (see <see cref="PanelHeights"/>), or null to fit each tab.</summary>
+    public double? PanelHeight(string? displayId)
+    {
+        var key = displayId ?? "";
+        return this.PanelHeights
+            .Select(p => p.Split('|'))
+            .Where(p => p.Length == 2 && p[0] == key)
+            .Select(p => System.Double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? Math.Clamp(v, MinPanelHeight, MaxPanelHeight) : (double?)null)
+            .FirstOrDefault();
+    }
+
+    /// <summary>Remembers the panel's height on a display, or forgets it (null) so the panel fits each tab again.</summary>
+    public void SetPanelHeight(string? displayId, double? height)
+    {
+        var key = displayId ?? "";
+        var others = this.PanelHeights.Where(p => !p.StartsWith(key + "|", StringComparison.Ordinal));
+        this.PanelHeights = height is { } h
+            ? others.Append($"{key}|{Math.Clamp(Math.Round(h), MinPanelHeight, MaxPanelHeight).ToString(CultureInfo.InvariantCulture)}").ToList()
+            : others.ToList();
     }
 
     public const double MinStandInNotchWidth = 40;
@@ -356,6 +404,13 @@ public sealed class AppSettings
         set => this.Set(nameof(this.ClipboardHistory), value ?? "", notify: false);
     }
 
+    /// <summary>The Clipboard tab's chip: a <c>ClipboardFilter</c> name.</summary>
+    public string ClipboardFilter
+    {
+        get => this.Text(nameof(this.ClipboardFilter)) ?? nameof(Services.ClipboardFilter.All);
+        set => this.Set(nameof(this.ClipboardFilter), value, notify: false);
+    }
+
     /// <summary>The calculator's tape of finished sums, as JSON (see <see cref="CalculatorService"/>).</summary>
     public string? CalculatorTape
     {
@@ -387,6 +442,93 @@ public sealed class AppSettings
     {
         get => this.Text(nameof(this.UnitsValue)) ?? "1";
         set => this.Set(nameof(this.UnitsValue), value, notify: false);
+    }
+
+    /// <summary>The quality last chosen on the Converter tab (High, Medium or Low), which files dropped next start with.</summary>
+    public string ConverterQuality
+    {
+        get => this.Text(nameof(this.ConverterQuality)) ?? "High";
+        set => this.Set(nameof(this.ConverterQuality), value, notify: false);
+    }
+
+    // The Capture tab's choices, as last left. Bookkeeping the tab writes itself: the tab hears of changes from
+    // CaptureService, so none of them notify.
+
+    /// <summary>Screenshot or Record (<see cref="Platform.CaptureMode"/>).</summary>
+    public string CaptureMode
+    {
+        get => this.Text(nameof(this.CaptureMode)) ?? "Screenshot";
+        set => this.Set(nameof(this.CaptureMode), value, notify: false);
+    }
+
+    /// <summary>What a recording becomes: Movie or Gif.</summary>
+    public string CaptureOutput
+    {
+        get => this.Text(nameof(this.CaptureOutput)) ?? "Movie";
+        set => this.Set(nameof(this.CaptureOutput), value, notify: false);
+    }
+
+    /// <summary>The display a whole screen is captured from, by id; empty for the primary.</summary>
+    public string CaptureDisplay
+    {
+        get => this.Text(nameof(this.CaptureDisplay)) ?? "";
+        set => this.Set(nameof(this.CaptureDisplay), value, notify: false);
+    }
+
+    public bool CaptureCursor
+    {
+        get => this.Bool(nameof(this.CaptureCursor), true);
+        set => this.Set(nameof(this.CaptureCursor), value, notify: false);
+    }
+
+    public bool CaptureSystemAudio
+    {
+        get => this.Bool(nameof(this.CaptureSystemAudio), false);
+        set => this.Set(nameof(this.CaptureSystemAudio), value, notify: false);
+    }
+
+    public bool CaptureMicrophone
+    {
+        get => this.Bool(nameof(this.CaptureMicrophone), false);
+        set => this.Set(nameof(this.CaptureMicrophone), value, notify: false);
+    }
+
+    /// <summary>Seconds counted down before a capture, once the area or window is picked: 0, 3, 5 or 10.</summary>
+    public double CaptureDelay
+    {
+        get => this.Double(nameof(this.CaptureDelay), 0);
+        set => this.Set(nameof(this.CaptureDelay), Math.Clamp(value, 0, 10), notify: false);
+    }
+
+    /// <summary>The folder captures are saved to; empty for where the system saves its own screenshots (see <see cref="CaptureFiles.Folder"/>).</summary>
+    public string CaptureFolder
+    {
+        get => this.Text(nameof(this.CaptureFolder)) ?? "";
+        set => this.Set(nameof(this.CaptureFolder), value, notify: false);
+    }
+
+    /// <summary>The latest captures' paths, newest first.</summary>
+    public IReadOnlyList<string> CaptureRecent
+    {
+        get => this.List(nameof(this.CaptureRecent)) ?? [];
+        set => this.Set(nameof(this.CaptureRecent), value.ToArray(), notify: false);
+    }
+
+    /// <summary>
+    /// The Translation tab's languages, as last left, by <see cref="TranslationLanguage.Code"/>: from
+    /// ("auto" works it out from the text) and into. The text itself is never kept.
+    /// </summary>
+    public string TranslationFrom
+    {
+        get => this.Text(nameof(this.TranslationFrom)) ?? TranslationLanguage.AutoCode;
+        set => this.Set(nameof(this.TranslationFrom), value, notify: false);
+    }
+
+    /// <summary>Spanish until changed, or English for someone whose own language is Spanish.</summary>
+    public string TranslationTo
+    {
+        get => this.Text(nameof(this.TranslationTo)) ?? (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "en" : "es");
+        set => this.Set(nameof(this.TranslationTo), value, notify: false);
     }
 
     /// <summary>The folder the Share tab shares. Empty until one is chosen.</summary>
@@ -749,6 +891,16 @@ public sealed class AppSettings
         set => this.Set(nameof(this.StockSymbols), value.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
     }
 
+    /// <summary>
+    /// The last speed test's result (see <see cref="SpeedTestResult.Serialize"/>). A measurement of this
+    /// computer's connection, so it isn't backed up.
+    /// </summary>
+    public string? SpeedTestLast
+    {
+        get => this.Text(nameof(this.SpeedTestLast));
+        set => this.Set(nameof(this.SpeedTestLast), value ?? "", notify: false);
+    }
+
     /// <summary>Contacts starred on the Contacts tab, by the device's contact id.</summary>
     public IReadOnlyList<string> ContactFavourites
     {
@@ -838,6 +990,69 @@ public sealed class AppSettings
         set => this.Set(nameof(this.DeckDevices), value, notify: false);
     }
 
+    /// <summary>
+    /// Paired phones may move this computer's pointer and type. Off unless turned on, and never restored from
+    /// a backup: a backup opened on another computer shouldn't let phones drive it.
+    /// </summary>
+    public bool DeckInputEnabled
+    {
+        get => this.Bool(nameof(this.DeckInputEnabled), false);
+        set => this.Set(nameof(this.DeckInputEnabled), value);
+    }
+
+    /// <summary>The paired phones given mouse and keyboard, by device id.</summary>
+    public string[] DeckInputDevices
+    {
+        get => this.List(nameof(this.DeckInputDevices)) ?? [];
+        set => this.Set(nameof(this.DeckInputDevices), value);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Presentation mode
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>Presentation mode hides the desktop's icons.</summary>
+    public bool PresentHideIcons
+    {
+        get => this.Bool(nameof(this.PresentHideIcons), true);
+        set => this.Set(nameof(this.PresentHideIcons), value);
+    }
+
+    /// <summary>Presentation mode hides the Dock (taskbar, panel).</summary>
+    public bool PresentHideDock
+    {
+        get => this.Bool(nameof(this.PresentHideDock), true);
+        set => this.Set(nameof(this.PresentHideDock), value);
+    }
+
+    /// <summary>Presentation mode keeps the computer awake with the screen on.</summary>
+    public bool PresentKeepAwake
+    {
+        get => this.Bool(nameof(this.PresentKeepAwake), true);
+        set => this.Set(nameof(this.PresentKeepAwake), value);
+    }
+
+    /// <summary>Notcho hid the desktop's icons and hasn't shown them again yet: put right at the next start if it quit first.</summary>
+    public bool PresentRestoreIcons
+    {
+        get => this.Bool(nameof(this.PresentRestoreIcons), false);
+        set => this.Set(nameof(this.PresentRestoreIcons), value, notify: false);
+    }
+
+    /// <summary>Notcho hid the Dock and hasn't brought it back yet.</summary>
+    public bool PresentRestoreDock
+    {
+        get => this.Bool(nameof(this.PresentRestoreDock), false);
+        set => this.Set(nameof(this.PresentRestoreDock), value, notify: false);
+    }
+
+    /// <summary>Voice notes are turned into text once they're recorded, where the computer can do it.</summary>
+    public bool VoiceNotesTranscribe
+    {
+        get => this.Bool(nameof(this.VoiceNotesTranscribe), true);
+        set => this.Set(nameof(this.VoiceNotesTranscribe), value);
+    }
+
     public string LastTab
     {
         get => this.Text(nameof(this.LastTab)) ?? "Media";
@@ -858,14 +1073,21 @@ public sealed class AppSettings
         nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(WeatherSelected),
         nameof(SportsFilter), nameof(SportsPinnedGame), nameof(NewsFilter), nameof(RssFilter),
         nameof(MirrorCamera), nameof(VoiceNoteInput), nameof(SocialFilter), nameof(CodeFilter),
+        // A measurement of this computer's connection.
+        nameof(SpeedTestLast),
+        nameof(ClipboardFilter),
         // Ids only this computer's contacts know.
         nameof(ContactFavourites),
         // Places on this computer's displays.
         nameof(WidgetPositions),
         // Phones paired with this computer; and scripts, which a backup must never turn on elsewhere.
-        nameof(DeckDevices), nameof(DeckScriptsEnabled),
+        nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices),
+        // What Notcho changed on this computer's desktop and still has to put back.
+        nameof(PresentRestoreIcons), nameof(PresentRestoreDock),
         // A folder on this computer, and the code that opens it.
-        nameof(ShareFolder), nameof(ShareCode)
+        nameof(ShareFolder), nameof(ShareCode),
+        // Files and a display on this computer.
+        nameof(CaptureFolder), nameof(CaptureRecent), nameof(CaptureDisplay)
     ];
 
     /// <summary>What a key is stored as, learnt as each setting is read (see <see cref="StoredKinds"/>).</summary>

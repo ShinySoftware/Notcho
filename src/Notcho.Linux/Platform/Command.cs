@@ -6,7 +6,13 @@ namespace Notcho.Linux;
 static class Command
 {
     /// <summary>Runs a tool to the end and returns what it printed, or null when it's missing or failed.</summary>
-    public static string? Read(string file, params string[] args)
+    public static string? Read(string file, params string[] args) => Read(TimeSpan.FromSeconds(2), file, args);
+
+    /// <summary>
+    /// Runs a tool that may take longer (ddcutil, which waits on monitors over DDC/CI) for up to
+    /// <paramref name="timeout"/>. Only ever called off the main thread.
+    /// </summary>
+    public static string? Read(TimeSpan timeout, string file, params string[] args)
     {
         try
         {
@@ -14,14 +20,15 @@ static class Command
             if (process == null)
                 return null;
 
-            var output = process.StandardOutput.ReadToEnd();
+            // Read alongside the wait, so a tool that hangs without closing its output is still given up on.
+            var output = process.StandardOutput.ReadToEndAsync();
             // A hung tool would hang the main thread; none of these take more than a moment.
-            if (!process.WaitForExit(2000))
+            if (!process.WaitForExit(timeout) || !output.Wait(timeout))
             {
                 process.Kill();
                 return null;
             }
-            return process.ExitCode == 0 ? output : null;
+            return process.ExitCode == 0 ? output.Result : null;
         }
         catch
         {

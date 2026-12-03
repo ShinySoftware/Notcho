@@ -25,6 +25,9 @@ public sealed record NotchFill(NotchFillKind Kind, Color From, Color To)
 {
     public static readonly NotchFill Black = new(NotchFillKind.Black, Colors.Black, Colors.Black);
 
+    /// <summary>Frosted glass with a black tint: the open panel's fill until one is chosen.</summary>
+    public static readonly NotchFill Frosted = new(NotchFillKind.Glass, Colors.Black, Colors.Black);
+
     /// <summary>The colours Settings offers. Deep enough that the notch's white text stays readable.</summary>
     public static readonly IReadOnlyList<(string Name, Color Color)> Swatches =
     [

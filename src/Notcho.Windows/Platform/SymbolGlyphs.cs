@@ -163,6 +163,10 @@ static class SymbolGlyphs
         ["folder.badge.person.crop"] = "\uE72D",
         // All tabs.
         ["square.grid.3x3"] = "\uF0E2",
+        // The Translation tab.
+        ["translate"] = "\uE8C1",
+        ["arrow.left.arrow.right"] = "\uE8AB",
+        ["keyboard"] = "\uE765",
         ["hand.raised.fill"] = "\uE768",
         ["terminal.fill"] = "\uE756",
         ["lock.fill"] = "\uE72E",
@@ -215,6 +219,15 @@ static class SymbolGlyphs
         ["exclamationmark.shield.fill"] = "\uEA18",
         // Closed notch
         ["record.circle.fill"] = "\uE7C8",
+        // The Capture tab.
+        ["record.circle"] = "\uE7C8",
+        ["rectangle.dashed"] = "\uE7A8",
+        ["macwindow"] = "\uE7C4",
+        ["film"] = "\uE8B2",
+        ["photo.stack"] = "\uE8B9",
+        ["cursorarrow"] = "\uE962",
+        ["lock.shield.fill"] = "\uE72E",
+        ["hourglass"] = "\uE823",
         ["arrowtriangle.up.fill"] = "\uEDDB",
         ["arrowtriangle.down.fill"] = "\uEDDC",
         ["battery.100percent"] = "\uE85A",
@@ -222,6 +235,10 @@ static class SymbolGlyphs
         ["battery.50percent"] = "\uE855",
         ["battery.25percent"] = "\uE852",
         ["battery.0percent"] = "\uE850",
-        ["battery.100percent.bolt"] = "\uE865"
+        ["battery.100percent.bolt"] = "\uE865",
+        // The Display tab.
+        ["laptopcomputer"] = "\uE7F8",
+        ["circle.lefthalf.filled"] = "\uE793",
+        ["arrow.uturn.backward"] = "\uE7A7"
     };
 }

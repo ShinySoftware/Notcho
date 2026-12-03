@@ -39,6 +39,7 @@ public sealed class TabFactory
     readonly CalendarService calendar;
     readonly CountdownService countdown;
     readonly KeepAwakeService awake;
+    readonly PresentationService presentation;
     readonly FileTrayService tray;
     readonly TeleprompterService prompter;
     readonly WeatherService weather;
@@ -58,13 +59,17 @@ public sealed class TabFactory
     readonly ClipboardService clipboard;
     readonly CalculatorService calculator;
     readonly ConverterService converter;
+    readonly MetadataEntry metadataEntry;
     readonly UnitsService units;
     readonly PasswordService passwords;
     readonly ShareService share;
+    readonly TranslationService translation;
+    readonly TranslationEntry translationEntry;
+    readonly DisplayService display;
     readonly DeckService deck;
     readonly DeckRemote remote;
     readonly ICameraControls? cameraControls;
-    readonly ICaptureTab? capture;
+    readonly CaptureService capture;
     readonly IPlatformShell shell;
     readonly TimeProvider time;
 
@@ -76,6 +81,7 @@ public sealed class TabFactory
         CalendarService calendar,
         CountdownService countdown,
         KeepAwakeService awake,
+        PresentationService presentation,
         FileTrayService tray,
         TeleprompterService prompter,
         WeatherService weather,
@@ -95,13 +101,17 @@ public sealed class TabFactory
         ClipboardService clipboard,
         CalculatorService calculator,
         ConverterService converter,
+        MetadataEntry metadataEntry,
         UnitsService units,
         PasswordService passwords,
         ShareService share,
+        TranslationService translation,
+        TranslationEntry translationEntry,
+        DisplayService display,
         DeckService deck,
         DeckRemote remote,
         IEnumerable<ICameraControls> cameraControls,
-        IEnumerable<ICaptureTab> captures,
+        CaptureService capture,
         IPlatformShell shell,
         TimeProvider time)
     {
@@ -112,6 +122,7 @@ public sealed class TabFactory
         this.calendar = calendar;
         this.countdown = countdown;
         this.awake = awake;
+        this.presentation = presentation;
         this.tray = tray;
         this.prompter = prompter;
         this.weather = weather;
@@ -131,13 +142,17 @@ public sealed class TabFactory
         this.clipboard = clipboard;
         this.calculator = calculator;
         this.converter = converter;
+        this.metadataEntry = metadataEntry;
         this.units = units;
         this.passwords = passwords;
         this.share = share;
+        this.translation = translation;
+        this.translationEntry = translationEntry;
+        this.display = display;
         this.deck = deck;
         this.remote = remote;
         this.cameraControls = cameraControls.FirstOrDefault();
-        this.capture = captures.FirstOrDefault();
+        this.capture = capture;
         this.shell = shell;
         this.time = time;
     }
@@ -166,8 +181,8 @@ public sealed class TabFactory
         NotchTab.Processes => new ProcessesTab(this.processes),
         NotchTab.Calendar => new CalendarTab(this.calendar, this.time, this.shell, host.Rebuild, this.eventEntry.Show),
         NotchTab.Timer => new TimerTab(this.countdown),
-        NotchTab.Awake => new KeepAwakeTab(this.awake, this.settings),
-        NotchTab.Capture when this.capture != null => this.capture.Build(host.FoldAway),
+        NotchTab.Awake => new KeepAwakeTab(this.awake, this.settings, this.presentation),
+        NotchTab.Capture when this.capture.IsAvailable => new CaptureTab(this.capture, host.FoldAway, host.OpenTab),
         NotchTab.Mirror => new MirrorTab(this.settings, this.tray, this.cameraControls),
         NotchTab.Notes => new NotesTab(this.notes, this.tray),
         NotchTab.Tasks => new TasksTab(this.tasks, this.taskEntry.Show),
@@ -177,7 +192,9 @@ public sealed class TabFactory
         NotchTab.Passwords => new PasswordTab(this.passwords),
         NotchTab.Share => new ShareTab(this.share),
         NotchTab.AllTabs => new AllTabsView(host.Usable, this.settings.StripTabs.Where(n => host.Usable.Any(t => t.Tab.ToString() == n)).ToList(), host.OpenTab, host.ToggleStrip),
-        NotchTab.Converter => new ConverterTab(this.converter, this.tray),
+        NotchTab.Converter => new ConverterTab(this.converter, this.tray, this.metadataEntry),
+        NotchTab.Translation => new TranslationTab(this.translation, this.translationEntry.Show),
+        NotchTab.Display => new DisplayTab(this.display),
         _ => new PrompterTab(this.prompter, host.OpenSettings)
     };
 
@@ -240,6 +257,17 @@ public sealed class TabFactory
             case NotchTab.Passwords: On(h => this.passwords.Changed += h, h => this.passwords.Changed -= h); break;
             case NotchTab.Share: On(h => this.share.Changed += h, h => this.share.Changed -= h); break;
             case NotchTab.Converter: On(h => this.converter.Changed += h, h => this.converter.Changed -= h); break;
+            case NotchTab.Translation:
+                // Not while the text is typed in the panel: the tab updates itself then, keeping the keyboard.
+                EventHandler translated = (_, _) =>
+                {
+                    if (!this.translation.IsTyping)
+                        changed();
+                };
+                this.translation.Changed += translated;
+                watch.Add(() => this.translation.Changed -= translated);
+                break;
+            case NotchTab.Display: On(h => this.display.Changed += h, h => this.display.Changed -= h); break;
             case NotchTab.Calculator:
                 On(h => this.calculator.Changed += h, h => this.calculator.Changed -= h);
                 OnSettings(nameof(AppSettings.CalculatorGroupDigits), nameof(AppSettings.CalculatorShowTape));

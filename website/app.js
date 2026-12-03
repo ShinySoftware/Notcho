@@ -759,9 +759,9 @@
   };
 
   // ======================================================================
-  //  CAPTURE (macshot shortcuts)
+  //  CAPTURE: screenshots and recordings (a movie or a GIF) of an area, a window or the screen
   // ======================================================================
-  const C = { recording: false, recStart: 0, recent: [] };
+  const C = { mode: 'shot', gif: false, recording: false, recStart: 0, recent: [] };
   function captureThumb(label, rect) {
     const cv = document.createElement('canvas');
     cv.width = 320; cv.height = 200;
@@ -770,7 +770,6 @@
     gr.addColorStop(0, '#2e1065'); gr.addColorStop(.55, '#0e7490'); gr.addColorStop(1, '#a21caf');
     g.fillStyle = gr; g.fillRect(0, 0, 320, 200);
     g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, 320, 12);
-    g.fillStyle = '#000'; g.beginPath(); g.roundRect ? g.roundRect(125, 0, 70, 12, [0, 0, 5, 5]) : g.rect(125, 0, 70, 12); g.fill();
     if (rect) {
       const sx = 320 / innerWidth, sy = 200 / innerHeight;
       g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(rect.x * sx, rect.y * sy, rect.w * sx, rect.h * sy);
@@ -796,73 +795,62 @@
       if (!start) return;
       rect = { x: Math.min(start.x, e.clientX), y: Math.min(start.y, e.clientY), w: Math.abs(e.clientX - start.x), h: Math.abs(e.clientY - start.y) };
       Object.assign(r.style, { display: 'block', left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
+      r.dataset.size = `${Math.round(rect.w)} × ${Math.round(rect.h)}`;
     };
     snap.onpointerup = () => finish(true);
   }
   function flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
-  function textInRect(rect) {
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    let n = walker.nextNode();
-    while (n) { nodes.push(n); n = walker.nextNode(); }
-    const range = document.createRange();
-    return nodes
-      .filter(t => t.textContent.trim() && !t.parentElement.closest('#notchWrap, #snap, script, style, .toasts'))
-      .filter(t => {
-        range.selectNodeContents(t);
-        const b = range.getBoundingClientRect();
-        return b.width > 0 && b.right > rect.x && b.left < rect.x + rect.w && b.bottom > rect.y && b.top < rect.y + rect.h;
-      })
-      .map(t => t.textContent.trim().replace(/\s+/g, ' '))
-      .join(' ');
+  function saveCapture(name, rect, ext = 'png') {
+    C.recent.unshift({ name: `${name}.${ext}`, ext, thumb: captureThumb(name, rect) });
+    C.recent = C.recent.slice(0, 6);
+    toast(`${name}.${ext} saved to the Desktop`, { icon: ext === 'png' ? 'camera' : 'video' });
+    if (S.mode !== 'panel') openTab('capture');
+    else refresh();
   }
-  function saveCapture(name, rect) {
-    const thumb = captureThumb(name, rect);
-    C.recent.unshift(thumb); C.recent = C.recent.slice(0, 3);
-    addToTray({ name: name + '.png', ext: 'PNG', c: '#0a84ff', thumb }, true);
-    toast(`${name} saved and added to the tray`, { icon: 'camera' });
+  function stopRecording() {
+    if (!C.recording) return;
+    C.recording = false;
+    const t = new Date(), secs = (Date.now() - C.recStart) / 1000;
+    saveCapture(`Screen Recording ${stamp(t)}`, C.rect, C.gif ? 'gif' : 'mov');
+    toast(`Recorded ${mss(secs)}${C.gif ? ', made into a GIF' : ''}`, { icon: 'video' });
+    renderPeek();
   }
   function capture(kind) {
+    if (C.recording) { stopRecording(); return; }
     const t = new Date();
-    if (kind === 'record') {
-      if (C.recording) {
-        C.recording = false;
-        addToTray({ name: `Recording ${stamp(t)}.mov`, ext: 'MOV', c: '#ff453a' }, true);
-        toast(`Recording saved (${mss((Date.now() - C.recStart) / 1000)}) and added to the tray`, { icon: 'video' });
-        renderPeek();
-        if (S.mode === 'panel') refresh();
-        return;
-      }
-      C.recording = true; C.recStart = Date.now();
-      foldAway();
-      toast('Recording the screen. Open Capture again to stop.', { icon: 'video' });
-      return;
-    }
     foldAway();
     setTimeout(() => {
-      if (kind === 'screen' || kind === 'scroll') { flash(); saveCapture(kind === 'screen' ? `Screen ${stamp(t)}` : `Scrolling ${stamp(t)}`); return; }
-      snapSelect(rect => {
-        flash();
-        if (kind === 'text') {
-          const text = textInRect(rect).slice(0, 2000);
-          if (!text) { toast('No text found in that area', { icon: 'scan-text' }); return; }
-          copyText(text);
-          addClip(text);
-          toast(`Copied ${text.split(' ').length} words of recognised text`, { icon: 'scan-text' });
+      const go = rect => {
+        if (C.mode === 'rec') {
+          C.recording = true; C.recStart = Date.now(); C.rect = rect;
+          renderPeek();
+          toast('Recording. Click the red dot in the notch, or Stop on the tab, to finish.', { icon: 'video' });
           return;
         }
-        saveCapture(`Area ${stamp(t)}`, rect);
-      });
+        flash();
+        saveCapture(`Screenshot ${stamp(t)}`, rect);
+      };
+      if (kind === 'area') snapSelect(go);
+      else go(kind === 'window' ? { x: innerWidth * .2, y: innerHeight * .18, w: innerWidth * .6, h: innerHeight * .6 } : null);
     }, 450);
   }
   const captureView = {
     html() {
-      const b = (k, i, l) => `<button class="cap${k === 'record' && C.recording ? ' live' : ''}" type="button" data-act="cap" data-k="${k}">${ic(i)}${k === 'record' && C.recording ? 'Stop' : l}</button>`;
-      const recent = C.recent.length ? C.recent.map(u => `<span style="background-image:url(${u})"></span>`).join('') :
-        '<p class="n-ter" style="margin:6px 2px;font-size:12px">Your latest captures show here, to open in macshot\'s editor.</p>';
-      return `<div class="cap-grid">${b('area', 'crop', 'Area')}${b('screen', 'monitor', 'Screen')}${b('scroll', 'scroll-text', 'Scrolling')}${b('text', 'scan-text', 'Text')}${b('record', 'video', 'Record')}</div>
-        <div class="n-card" style="margin-top:10px"><div class="n-cap">Latest captures</div><div class="cap-recent">${recent}</div></div>
-        <p class="n-ter" style="margin:8px 2px 0;font-size:11px">Shortcuts into macshot, the open-source screenshot app. The notch folds away first, so it isn't in the shot.</p>`;
+      const seg = (act, items, on) => `<span class="seg">${items.map(([k, l]) => `<button type="button" data-act="${act}" data-k="${k}" class="${k === on ? 'on' : ''}">${l}</button>`).join('')}</span>`;
+      const head = `<div class="row" style="gap:8px;margin-bottom:10px">${seg('capMode', [['shot', 'Screenshot'], ['rec', 'Record']], C.mode)}${C.mode === 'rec' ? seg('capOut', [['movie', 'Movie'], ['gif', 'GIF']], C.gif ? 'gif' : 'movie') : ''}</div>`;
+      const b = (k, i, l, d) => `<button class="cap" type="button" data-act="cap" data-k="${k}">${ic(i)}${l}<span class="n-ter" style="font-weight:400;font-size:10px">${d}</span></button>`;
+      const tiles = C.recording
+        ? `<div class="n-card row" style="justify-content:space-between"><b style="color:var(--n-red)">Recording ${mss((Date.now() - C.recStart) / 1000)}</b><button class="n-btn red" type="button" data-act="cap" data-k="stop">${ic('square')}Stop</button></div>`
+        : `<div class="cap-grid">${b('area', 'square-dashed', 'Area', 'Drag out a rectangle')}${b('window', 'app-window', 'Window', 'Click a window')}${b('screen', 'monitor', 'Screen', 'The whole screen')}</div>`;
+      const latest = C.recent[0];
+      const recent = C.recent.length
+        ? `<div class="cap-recent">${C.recent.map(f => `<span style="background-image:url(${f.thumb})" title="${f.name}"></span>`).join('')}</div>
+          <div class="row" style="justify-content:space-between;margin-top:8px"><span class="n-ter" style="font-size:12px">${latest.name}</span><span class="row" style="gap:6px">
+          <button class="n-btn" type="button" data-act="capTray">${ic('inbox')}Tray</button><button class="n-btn white" type="button" data-act="capConvert">${ic('refresh-cw')}Convert</button></span></div>`
+        : '<p class="n-ter" style="margin:6px 2px;font-size:12px">Your screenshots and recordings show up here.</p>';
+      return `${head}${tiles}
+        <div class="n-card" style="margin-top:10px"><div class="n-cap">Recent</div>${recent}</div>
+        <p class="n-ter" style="margin:8px 2px 0;font-size:11px">The notch folds away first, and Notcho's own windows are left out of the capture.</p>`;
     }
   };
 
@@ -1456,7 +1444,7 @@
   const CK = {
     image: { ext: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic', 'avif'], to: ['JPEG', 'PNG', 'WebP', 'GIF', 'BMP', 'ICO', 'HEIC'], c: '#0a84ff' },
     doc: { ext: ['pdf', 'docx', 'xlsx', 'csv', 'html', 'htm', 'md', 'txt'], to: ['Word', 'Excel', 'CSV', 'HTML', 'PDF', 'Markdown', 'Text'], c: '#ff453a' },
-    movie: { ext: ['mov', 'mp4', 'm4v', 'mkv', 'avi', 'webm'], to: ['MP4', 'MOV', 'M4V', 'MKV', 'AVI', 'WebM'], c: '#bf5af2' }
+    movie: { ext: ['mov', 'mp4', 'm4v', 'mkv', 'avi', 'webm'], to: ['MP4', 'MOV', 'M4V', 'MKV', 'AVI', 'WebM', 'GIF'], c: '#bf5af2' }
   };
   const NAMES = { jpg: 'JPEG', jpeg: 'JPEG', png: 'PNG', webp: 'WebP', gif: 'GIF', bmp: 'BMP', heic: 'HEIC', avif: 'AVIF', pdf: 'PDF', docx: 'Word', xlsx: 'Excel', csv: 'CSV', html: 'HTML', htm: 'HTML', md: 'Markdown', txt: 'Text', mov: 'MOV', mp4: 'MP4', m4v: 'M4V', mkv: 'MKV', avi: 'AVI', webm: 'WebM' };
   const EXT = { JPEG: 'jpg', PNG: 'png', WebP: 'webp', GIF: 'gif', BMP: 'bmp', ICO: 'ico', HEIC: 'heic', Word: 'docx', Excel: 'xlsx', CSV: 'csv', HTML: 'html', PDF: 'pdf', Markdown: 'md', Text: 'txt', MP4: 'mp4', MOV: 'mov', M4V: 'm4v', MKV: 'mkv', AVI: 'avi', WebM: 'webm' };
@@ -2029,7 +2017,11 @@
     clearTimeout(closeT);
     closeT = setTimeout(() => { if (!keepOpen() && !notch.matches(':hover')) close(); }, 380);
   });
-  notch.addEventListener('click', e => { if (S.mode !== 'panel' && !e.target.closest('[data-act]')) open(); });
+  notch.addEventListener('click', e => {
+    // The screen recording's red dot stops it, as on the Mac.
+    if (C.recording && e.target.closest('.rec, #pkR')) { stopRecording(); return; }
+    if (S.mode !== 'panel' && !e.target.closest('[data-act]')) open();
+  });
   notch.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === notch && S.mode !== 'panel') { e.preventDefault(); S.sticky = true; open(); } });
   document.addEventListener('pointerdown', e => {
     if (S.mode !== 'panel' || keepOpen()) return;
@@ -2111,6 +2103,10 @@
       toast(`Force quit ${p.n}`, { icon: 'x' });
     },
     cap: b => capture(b.dataset.k),
+    capMode: b => { C.mode = b.dataset.k; refresh(); },
+    capOut: b => { C.gif = b.dataset.k === 'gif'; refresh(); },
+    capTray: () => { const f = C.recent[0]; addToTray({ name: f.name, ext: f.ext.toUpperCase(), c: '#0a84ff', thumb: f.ext === 'png' ? f.thumb : undefined }, true); toast(`${f.name} put in the tray`, { icon: 'inbox' }); },
+    capConvert: () => { addToConverter({ name: C.recent[0].name }); openTab('converter'); },
     nd: b => {
       b.classList.add('pressed');
       const f = NDK[+b.dataset.k]();

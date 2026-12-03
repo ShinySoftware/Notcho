@@ -35,6 +35,19 @@ static class ExifContainer
     };
 
 
+    /// <summary>
+    /// Removes the metadata a strip takes along with the EXIF block: XMP, IPTC and comments in a JPEG, text and time
+    /// chunks in a PNG, XMP in a WebP. The colour profile and everything the pixels need stay.
+    /// </summary>
+    public static byte[] RemoveOther(byte[] data, ImageFormat format) => format switch
+    {
+        ImageFormat.Jpeg => RemoveOtherJpeg(data),
+        ImageFormat.Png => RemoveOtherPng(data),
+        ImageFormat.Webp => RemoveOtherWebp(data),
+        _ => data
+    };
+
+
     // ---- JPEG: APP1 "Exif\0\0" segment ------------------------------------------------------------
 
     static byte[]? ExtractJpeg(byte[] data)
@@ -77,6 +90,26 @@ static class ExifContainer
             WriteJpegExif(output, tiff!);
 
         // scan data and everything after the last header segment
+        output.Write(data, pos, data.Length - pos);
+        return output.ToArray();
+    }
+
+
+    // APP1 XMP (and extended XMP), APP13 Photoshop / IPTC and COM comments
+    static byte[] RemoveOtherJpeg(byte[] data)
+    {
+        using var output = new MemoryStream(data.Length);
+        output.Write(data, 0, 2); // SOI
+
+        var pos = 2;
+        foreach (var (marker, start, length) in JpegSegments(data))
+        {
+            var isXmp = marker == 0xE1 && data.AsSpan(start, length).StartsWith("http://ns.adobe.com/"u8);
+            if (!isXmp && marker is not (0xED or 0xFE))
+                output.Write(data, start - 4, length + 4);
+
+            pos = start + length;
+        }
         output.Write(data, pos, data.Length - pos);
         return output.ToArray();
     }
@@ -162,6 +195,17 @@ static class ExifContainer
             }
             output.Write(data, start - 8, length + 12);
         }
+        return output.ToArray();
+    }
+
+
+    // tEXt / zTXt / iTXt carry comments, authors and XMP; tIME is when it was last changed
+    static byte[] RemoveOtherPng(byte[] data)
+    {
+        using var output = new MemoryStream(data.Length);
+        output.Write(data, 0, 8);
+        foreach (var (_, start, length) in PngChunks(data).Where(x => x.Type is not ("tEXt" or "zTXt" or "iTXt" or "tIME")))
+            output.Write(data, start - 8, length + 12);
         return output.ToArray();
     }
 
@@ -255,6 +299,33 @@ static class ExifContainer
         // EXIF goes after the image data
         if (tiff != null)
             WriteRiffChunk(body, "EXIF"u8, tiff);
+
+        var output = new byte[8 + body.Length];
+        "RIFF"u8.CopyTo(output);
+        BinaryPrimitives.WriteUInt32LittleEndian(output.AsSpan(4), (uint)body.Length);
+        body.ToArray().CopyTo(output, 8);
+        return output;
+    }
+
+
+    // the "XMP " chunk, and its flag in VP8X
+    static byte[] RemoveOtherWebp(byte[] data)
+    {
+        using var body = new MemoryStream(data.Length);
+        body.Write("WEBP"u8);
+        foreach (var (fourCC, start, length) in RiffChunks(data).Where(x => x.FourCC != "XMP "))
+        {
+            if (fourCC == "VP8X")
+            {
+                var vp8x = data.AsSpan(start, length).ToArray();
+                vp8x[0] = (byte)(vp8x[0] & ~0x04);
+                WriteRiffChunk(body, "VP8X"u8, vp8x);
+            }
+            else
+            {
+                body.Write(data, start - 8, 8 + length + (length & 1));
+            }
+        }
 
         var output = new byte[8 + body.Length];
         "RIFF"u8.CopyTo(output);

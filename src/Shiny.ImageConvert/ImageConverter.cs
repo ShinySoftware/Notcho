@@ -132,12 +132,21 @@ public partial class ImageConverter : IImageConverter
         if (ExifContainer.CanEmbed(format))
         {
             byte[]? tiff = null;
+            var raw = ExifContainer.Extract(data, format);
+            var exif = raw == null ? null : ExifData.Parse(raw);
             if (metadata != null)
             {
-                var raw = ExifContainer.Extract(data, format);
-                var exif = (raw == null ? null : ExifData.Parse(raw)) ?? MetadataMapper.FromMetadata(new ImageMetadata());
+                exif ??= MetadataMapper.FromMetadata(new ImageMetadata());
                 MetadataMapper.Apply(metadata, exif);
                 tiff = exif.ToTiff();
+            }
+            else
+            {
+                // strip: XMP, IPTC and comments go too. The pixels aren't rotated, so the orientation stays or the
+                // picture would show on its side
+                data = ExifContainer.RemoveOther(data, format);
+                if (exif?.GetInteger(exif.Ifd0, ExifData.TagOrientation) is int orientation and > 1 and <= 8)
+                    tiff = MetadataMapper.FromMetadata(new ImageMetadata { Orientation = orientation }).ToTiff();
             }
 
             var (w, h, alpha) = Dimensions(data);

@@ -50,7 +50,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- The heads build platform tabs (macshot's Capture tab) from the same Ui helpers. -->
+        <!-- The heads build their own views (the Capture tab's overlays) from the same helpers. -->
         <InternalsVisibleTo Include="Notcho" />
         <InternalsVisibleTo Include="Notcho.Windows" />
         <InternalsVisibleTo Include="Notcho.Linux" />

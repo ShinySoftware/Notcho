@@ -42,6 +42,8 @@ public interface IImageConverter
 
     /// <summary>
     /// Copies <paramref name="input"/> to <paramref name="output"/> with all EXIF/GPS metadata removed. The pixels are not re-encoded.
+    /// JPEG / PNG / WebP also lose XMP, IPTC and comments, and keep their orientation (the pixels aren't rotated) and
+    /// colour profile.
     /// </summary>
     Task StripMetadataAsync(Stream input, Stream output, CancellationToken cancellationToken = default);
 }

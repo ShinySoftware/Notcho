@@ -53,6 +53,15 @@ sealed class MacPlatformShell : IPlatformShell
 
     public string LoginItemsLocation => "System Settings ▸ General ▸ Login Items";
 
+    /// <summary>From the top of the window's screen (the notch covers the menu bar) down to the top of the Dock.</summary>
+    public double? RoomBelowTop(Window? notch)
+    {
+        var screen = (notch?.Handler?.PlatformView as NSWindow)?.Screen ?? NSScreen.Screens.FirstOrDefault();
+        if (screen == null)
+            return null;
+        return (double)(screen.Frame.GetMaxY() - screen.VisibleFrame.Y);
+    }
+
     /// <summary>One level over the notch's (Status), so the window is drawn on top of the panel.</summary>
     public void RaiseAboveNotch(string windowTitle)
     {

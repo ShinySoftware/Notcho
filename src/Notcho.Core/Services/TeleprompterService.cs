@@ -194,6 +194,8 @@ public sealed class TeleprompterService
 
     void OnHeard(SpeechRecognitionResult result)
     {
+        if (this.IsListening)
+            Views.Dictation.Heard();
         if (this.IsListening && this.Follower.Hear(result.Text, result.IsFinal))
             this.WordChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -201,11 +203,12 @@ public sealed class TeleprompterService
     void OnSpeechError(SpeechRecognitionError error)
     {
         this.logger.LogDebug(error.Exception, "Teleprompter speech: {Message}", error.Message);
+        Views.Dictation.Report(error.Message);
         // The session gets over passing errors on its own; one it couldn't, it has stopped.
         if (this.IsListening && this.speech?.IsListening != true)
         {
             this.IsListening = false;
-            this.ListenProblem = error.Message;
+            this.ListenProblem = VoiceNotesText.Explain(error.Message);
             this.StateChanged?.Invoke(this, EventArgs.Empty);
         }
     }

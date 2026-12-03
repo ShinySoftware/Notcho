@@ -137,7 +137,11 @@ sealed class PrompterTab : VerticalStackLayout
                 }.At(column: 2)
             }
         };
-        if (prompter.ListenProblem is { } problem)
+        if (prompter.CanFollowVoice && Dictation.IsOff)
+        {
+            this.Children.Add(Dictation.NoteView());
+        }
+        else if (prompter.ListenProblem is { } problem)
         {
             var caption = Ui.Caption(problem, Ui.Orange);
             caption.HorizontalTextAlignment = TextAlignment.Center;

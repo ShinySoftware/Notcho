@@ -27,6 +27,42 @@ public interface IPlatformUi
     void TrackHover(View view, Action<bool> changed);
 
     /// <summary>
+    /// Where the pointer is on screen, top to bottom, in points: only the change between two readings means
+    /// anything. Null where the head can't say (Wayland keeps the pointer to itself), and drags use the
+    /// gesture's own offsets.
+    /// </summary>
+    double? PointerY() => null;
+
+    /// <summary>
+    /// A text box in the panel can be typed in. The notch never takes the keyboard otherwise, so it never takes
+    /// focus from the app in front; where this is false, text is typed in the quick entry popup instead.
+    /// </summary>
+    bool CanTypeInPanel => false;
+
+    /// <summary>
+    /// The system's Dictation is off, which its speech recognition won't run without (macOS); null where the head
+    /// can't tell or there's no such switch. Read each time it's asked.
+    /// </summary>
+    bool? IsDictationOff => null;
+
+    /// <summary>The head can open the setting Dictation is turned on in.</summary>
+    bool CanOpenDictationSettings => false;
+
+    /// <summary>Opens the setting Dictation is turned on in (System Settings ▸ Keyboard, on a Mac).</summary>
+    void OpenDictationSettings()
+    {
+    }
+
+    /// <summary>
+    /// Lets the window holding <paramref name="view"/> take the keyboard while it shows, or stops it. Called when
+    /// the text box is loaded and unloaded. <paramref name="lost"/> is called when the window loses the keyboard
+    /// (another app was clicked), since a text box isn't always told.
+    /// </summary>
+    void AllowTyping(View view, bool allow, Action? lost = null)
+    {
+    }
+
+    /// <summary>
     /// An encoded image (PNG/JPEG) shrunk to <paramref name="size"/>×<paramref name="size"/> RGBA pixels,
     /// for picking a colour out of it. Null when it can't be decoded.
     /// </summary>

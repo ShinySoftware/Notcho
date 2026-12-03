@@ -99,6 +99,7 @@ public sealed record PeekItemInfo(PeekItem Item, string Name, string Symbol, Col
 /// only where its item is turned on in Settings, and otherwise empty (null, false or 0).
 /// </summary>
 /// <param name="Recording">A voice note is being recorded: its length so far, read again every second.</param>
+/// <param name="ScreenRecording">A screen capture is counting down, recording or finishing: what to say (the seconds left, the length so far), read again every second.</param>
 /// <param name="Build">The latest CI runs across the Code tab's accounts: running, else how the newest finished.</param>
 /// <param name="BuildsGoing">How many runs are queued or running.</param>
 /// <param name="Stock">The Stocks tab's first symbol.</param>
@@ -106,7 +107,7 @@ public sealed record PeekItemInfo(PeekItem Item, string Name, string Symbol, Col
 /// <param name="ShareShape">What the share's badge looks like (people, and which way files are moving), which rebuilds it when it changes.</param>
 public sealed record PeekStatus(
     Func<TimeSpan>? Recording = null,
-    bool ScreenRecording = false,
+    Func<string>? ScreenRecording = null,
     bool Prompting = false,
     BuildState? Build = null,
     int BuildsGoing = 0,
@@ -125,7 +126,7 @@ public sealed record PeekStatus(
 
     /// <summary>What a rebuild of the closed notch depends on: not the recording's length, which ticks in place.</summary>
     public string Key => String.Join('|',
-        this.Recording != null, this.ScreenRecording, this.Prompting, this.Build, this.BuildsGoing, this.Unread, this.Tasks, this.TrayFiles,
+        this.Recording != null, this.ScreenRecording != null, this.Prompting, this.Build, this.BuildsGoing, this.Unread, this.Tasks, this.TrayFiles,
         this.Stock?.Symbol, this.Stock?.Price.ToString("0.00"), this.Stock?.ChangePercent.ToString("0.0"),
         this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote, this.ShareShape);
 }
@@ -329,8 +330,13 @@ sealed class PeekView : Grid, ILiveView, IWinged
             Add(part, width, NotchTab.Notes);
             ticking.Add((label, () => VoiceNotesService.Format(elapsed())));
         }
-        if (status.ScreenRecording)
-            Add(Badge("record.circle.fill", Ui.Red, "REC", Ui.Red, out var width), width, NotchTab.Capture);
+        if (status.ScreenRecording is { } screen)
+        {
+            // Clicking it stops the recording (see NotchController.OnPartPressed).
+            var part = Badge("record.circle.fill", Ui.Red, screen(), Ui.Red, out var width, out var label, widest: "88:88");
+            Add(part, width, NotchTab.Capture);
+            ticking.Add((label, screen));
+        }
         if (status.Prompting)
             Add(Glyph("text.alignleft", Ui.Orange), Ui.SymbolBox(BadgeSymbolSize), NotchTab.Prompter);
 

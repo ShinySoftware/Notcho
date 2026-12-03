@@ -23,8 +23,48 @@ public static class DeckDefaults
         foreach (var (slot, parameters, action) in placed)
             layout = DeckLayoutEditor.SetKey(layout, new DeckSlot(root, slot), NewKey(action!, parameters));
 
+        layout = AddPresentationFolder(layout, catalog, new DeckSlot(root, 13));
         layout = DeckLayoutEditor.AddFolder(layout, new DeckSlot(root, 14), "More", out _);
         return layout;
+    }
+
+    public const string PresentationFolderName = "Presentation";
+
+    /// <summary>The actions the Presentation folder holds, in order after its Back key.</summary>
+    static readonly string[] PresentationKeys =
+    [
+        "present.mode", "slides.start", "slides.previous", "slides.next",
+        "present.icons", "present.dock", "slides.black", "slides.end", "awake.toggle"
+    ];
+
+    /// <summary>
+    /// A Presentation folder in <paramref name="slot"/>: presentation mode, the slide keys, and the switches
+    /// presentation mode is made of. Keys for actions this computer lacks are left out.
+    /// </summary>
+    public static DeckLayout AddPresentationFolder(DeckLayout layout, DeckCatalog catalog, DeckSlot slot)
+    {
+        layout = DeckLayoutEditor.AddFolder(layout, slot, PresentationFolderName, out var folderId);
+        var folder = layout.Folder(folderId);
+        if (folder == null)
+            return layout;
+
+        var actions = PresentationKeys.Select(catalog.Action).Where(a => a is { IsAvailable: true }).ToList();
+        var first = DeckLayoutEditor.FirstKeySlot(folder);
+        var room = Math.Min(actions.Count, folder.Keys.Count - first);
+        for (var i = 0; i < room; i++)
+            layout = DeckLayoutEditor.SetKey(layout, new DeckSlot(folderId, first + i), NewKey(actions[i]!));
+        return layout;
+    }
+
+    /// <summary>Whether a Presentation folder can be added to the root: there's room, and there isn't one already.</summary>
+    public static bool CanAddPresentationFolder(DeckLayout layout, out DeckSlot slot)
+    {
+        slot = default;
+        var hasOne = layout.Root.Keys.Any(k => k?.ActionId == DeckActionIds.Folder && k.Label == PresentationFolderName);
+        if (hasOne || DeckLayoutEditor.FirstEmptySlot(layout.Root) is not { } empty)
+            return false;
+        slot = new DeckSlot(layout.Root.Id, empty);
+        return true;
     }
 
     /// <summary>A new key for an action, labelled the way the action describes itself.</summary>

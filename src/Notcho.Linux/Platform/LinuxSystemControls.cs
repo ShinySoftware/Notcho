@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Shiny;
 using Notcho.Platform;
+using Notcho.Services;
 using Tmds.DBus.Protocol;
 
 namespace Notcho.Linux;
@@ -262,6 +263,89 @@ sealed class LinuxSystemCounters : ISystemCounters
             sent += Number(fields[8]);
         }
         return (received, sent);
+    }
+
+    /// <summary>
+    /// The mounts in /proc/self/mounts that could be drives (see <see cref="DriveFilter.IsLinuxCandidate"/>),
+    /// with their space from statvfs through DriveInfo, and their names from /dev/disk/by-label. Kernel and
+    /// memory file systems are passed over before their space is asked for.
+    /// </summary>
+    public IReadOnlyList<VolumeReading> Volumes()
+    {
+        var mounts = DriveFilter.ParseLinuxMounts(ReadText("/proc/self/mounts"))
+            .Where(m => DriveFilter.IsLinuxCandidate(m.Device, m.Mount, m.Format))
+            .ToList();
+        var labels = DiskLabels();
+        return DriveFilter.Linux(mounts.Select(m => ReadMount(m.Device, m.Mount, m.Format, labels)));
+    }
+
+    static VolumeReading ReadMount(string device, string mount, string format, IReadOnlyDictionary<string, string> labels)
+    {
+        var kind = DriveFilter.LinuxKind(mount, format);
+        var name = labels.GetValueOrDefault(Canonical(device)) ?? (mount == "/" ? "System" : Path.GetFileName(mount));
+        try
+        {
+            var drive = new DriveInfo(mount);
+            return new VolumeReading(mount, name, format, device, kind, true, true, (ulong)drive.TotalSize, (ulong)drive.AvailableFreeSpace);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return new VolumeReading(mount, name, format, device, kind, true, false, 0, 0);
+        }
+    }
+
+    /// <summary>Each labelled disk's label, by its device node with links followed ("/dev/nvme0n1p2").</summary>
+    static Dictionary<string, string> DiskLabels()
+    {
+        var labels = new Dictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            foreach (var link in Directory.EnumerateFiles("/dev/disk/by-label"))
+                labels.TryAdd(Canonical(link), Label(Path.GetFileName(link)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // No labels (a container, a minimal system): the drives are named by their mounts.
+        }
+        return labels;
+    }
+
+    /// <summary>udev writes a label's spaces and slashes as "\x20" and "\x2f" in the link's name.</summary>
+    static string Label(string name)
+    {
+        try
+        {
+            return Regex.Unescape(name);
+        }
+        catch (ArgumentException)
+        {
+            return name;
+        }
+    }
+
+    /// <summary>A device path with its links followed: /dev/mapper/root and /dev/disk/by-label/x both lead to /dev/dm-0.</summary>
+    static string Canonical(string path)
+    {
+        try
+        {
+            return File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return path;
+        }
+    }
+
+    static string ReadText(string path)
+    {
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
     }
 
     static bool IsWholeDisk(string name)

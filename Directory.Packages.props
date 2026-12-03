@@ -46,6 +46,9 @@
         <PackageVersion Include="Shiny.Net.HttpServer" Version="3.2.0" />
         <PackageVersion Include="Shiny.Net.HttpServer.Ssh" Version="3.2.0" />
         <PackageVersion Include="Shiny.Net.HttpServer.Tus" Version="3.2.0" />
+        <!-- The Capture tab's recordings on Windows and Linux (macOS goes to ScreenCaptureKit itself). -->
+        <PackageVersion Include="Shiny.ScreenRecorder" Version="7.2.0" />
+        <PackageVersion Include="Shiny.ScreenRecorder.Linux" Version="7.2.0" />
         <PackageVersion Include="Shiny.Speech" Version="3.0.0" />
         <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="11.0.0" />
         <PackageVersion Include="System.Management" Version="11.0.0" />

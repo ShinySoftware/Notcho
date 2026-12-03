@@ -22,6 +22,24 @@ public static class DevFlowActions
                 Services.GetRequiredService<Notches>().OpenPinned(which);
         });
 
+    [DevFlowAction("display-state", Description = "Each monitor the Display tab shows: how its brightness and contrast are reached and read, and the resolutions it offers")]
+    public static Task<string> DisplayState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => String.Join(" | ", Services.GetRequiredService<Services.DisplayService>().Monitors.Select(DescribeMonitor)));
+
+    static string DescribeMonitor(Services.MonitorState m)
+    {
+        static string Mode(Platform.DisplayMode x)
+        {
+            var flags = (x.IsHiDpi ? " hidpi" : "") + (x.IsCurrent ? " current" : "") + (x.IsNative ? " native" : "") + (x.IsDefault ? " default" : "");
+            return $"{x.Width}x{x.Height} ({x.PixelWidth}x{x.PixelHeight}) {x.RefreshRate}Hz{flags}";
+        }
+
+        var brightness = m.Brightness?.ToString("0.00") ?? m.Info.BrightnessNote;
+        var contrast = m.Contrast?.ToString("0.00") ?? m.Info.ContrastNote;
+        return $"{m.Name} [{m.Info.Id}] builtIn={m.Info.IsBuiltIn} brightness={m.Info.Brightness}:{brightness} contrast={contrast} " +
+            $"modes={m.Info.Modes.Count} shown=[{String.Join(", ", m.Modes.Select(Mode))}]";
+    }
+
     [DevFlowAction("fold-notch", Description = "Folds the notch's panel away")]
     public static Task FoldNotch()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().FoldAway());
@@ -80,6 +98,54 @@ public static class DevFlowActions
             var exhausted = String.Join(",", passwords.Rules.Where(r => passwords.IsExhausted(r.Class)).Select(r => r.Class));
             return $"excluded={passwords.Excluded} password={passwords.Password} length={passwords.Length} exhausted={exhausted}";
         });
+
+    [DevFlowAction("translate-text", Description = "Sets the Translation tab's text, as the popup would, translates it at once and opens the tab")]
+    public static Task TranslateText([Description("The text to translate")] string text)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            Services.GetRequiredService<Services.TranslationService>().SetText(text, now: true);
+            Services.GetRequiredService<Notches>().OpenPinned(NotchTab.Translation);
+        });
+
+    [DevFlowAction("translation-state", Description = "The Translation tab's languages, text, translation, engine and any problem")]
+    public static Task<string> TranslationState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var t = Services.GetRequiredService<Services.TranslationService>();
+            return $"from={t.From.Code} detected={t.Detected?.Code} to={t.To.Code} engine={t.EngineName} translating={t.IsTranslating} speak={t.CanSpeak} speaking={t.Speaking} text={t.Text} translation={t.Translation} problem={t.Problem}";
+        });
+
+    [DevFlowAction("voice-note-test", Description = "Records a voice note for a few seconds, with or without listening alongside, and returns how loud the recording came out (a peak of 0 is no sound at all)")]
+    public static async Task<string> VoiceNoteTest(
+        [Description("Seconds to record")] int seconds = 3,
+        [Description("Whether the speech recognizer listens alongside the recorder")] bool transcribe = false)
+    {
+        var settings = Services.GetRequiredService<Services.AppSettings>();
+        var notes = Services.GetRequiredService<Services.VoiceNotesService>();
+        var dispatcher = Services.GetRequiredService<IDispatcher>();
+        var was = settings.VoiceNotesTranscribe;
+        await dispatcher.DispatchAsync(() => settings.VoiceNotesTranscribe = transcribe);
+        await dispatcher.DispatchAsync(notes.ToggleRecordingAsync);
+        var listening = notes.IsListening;
+        await Task.Delay(TimeSpan.FromSeconds(seconds));
+        await dispatcher.DispatchAsync(notes.ToggleRecordingAsync);
+        await dispatcher.DispatchAsync(() => settings.VoiceNotesTranscribe = was);
+
+        var note = notes.Notes.FirstOrDefault();
+        if (note == null)
+            return $"no note kept (denied={notes.IsDenied})";
+        var bytes = await File.ReadAllBytesAsync(note.Path);
+        var samples = (bytes.Length - 44) / 2;
+        var peak = 0;
+        double sum = 0;
+        for (var i = 0; i < samples; i++)
+        {
+            var value = BitConverter.ToInt16(bytes, 44 + i * 2);
+            peak = Math.Max(peak, Math.Abs((int)value));
+            sum += value * (double)value;
+        }
+        return $"{Path.GetFileName(note.Path)} listening={listening} samples={samples} peak={peak} rms={Math.Sqrt(sum / Math.Max(1, samples)):0.0} denied={notes.IsDenied}";
+    }
 
     [DevFlowAction("deck-edit", Description = "Puts the notch's Deck tab in or out of edit mode")]
     public static Task DeckEdit([Description("True for edit mode")] bool editing = true)

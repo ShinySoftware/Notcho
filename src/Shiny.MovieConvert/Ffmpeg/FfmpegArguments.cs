@@ -18,6 +18,9 @@ static class FfmpegArguments
         FfmpegOptions ffmpeg
     )
     {
+        if (container == VideoContainer.Gif)
+            return Gif(input, output, source, options);
+
         var args = new List<string> { "-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-progress", "pipe:1", "-nostats" };
 
         // input seek is fast and frame accurate when re-encoding
@@ -38,7 +41,8 @@ static class FfmpegArguments
         args.AddRange(["-c:v", Encoder(codec)]);
 
         var filters = new List<string>();
-        if (options.Width != null || options.Height != null)
+        // a GIF's width and height can be odd, which H.264 and HEVC refuse: it's always scaled, to even numbers
+        if (options.Width != null || options.Height != null || (source.Container == VideoContainer.Gif && source.Width > 0))
         {
             var (w, h) = SizeCalculator.Calculate(source.Width, source.Height, options);
             filters.Add(source.Width > 0 ? $"scale={w}:{h}" : $"scale={options.Width ?? -2}:{options.Height ?? -2}");
@@ -99,6 +103,50 @@ static class FfmpegArguments
 
         args.AddRange(ffmpeg.ExtraArguments);
         args.AddRange(["-f", Muxer(container), output]);
+        return args;
+    }
+
+
+    /// <summary>
+    /// An animated GIF from a movie or another GIF. The frame rate and size are applied first, then a palette is made
+    /// for this clip alone (from the pixels that change, so a still background doesn't use up the colours) and the
+    /// frames are drawn with it, ordered dithering keeping the frames' unchanged areas identical so they compress.
+    /// </summary>
+    public static List<string> Gif(string input, string output, MovieInfo source, MovieConvertOptions options)
+    {
+        var args = new List<string> { "-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-progress", "pipe:1", "-nostats" };
+        if (options.Start != null)
+            args.AddRange(["-ss", Seconds(options.Start.Value)]);
+        args.AddRange(["-i", input]);
+        if (options.Duration != null)
+            args.AddRange(["-t", Seconds(options.Duration.Value)]);
+
+        // a GIF made from a GIF keeps its own timing unless asked; one from a movie gets the GIF default
+        var fps = options.FrameRate ?? (source.Container == VideoContainer.Gif ? null : MovieConvertOptions.DefaultGifFrameRate);
+        if (fps != null && source.FrameRate > 0)
+            fps = Math.Min(fps.Value, source.FrameRate);
+
+        var filters = new List<string>();
+        if (fps != null)
+            filters.Add("fps=" + Number(fps.Value));
+        if (options.Width != null || options.Height != null)
+        {
+            var (w, h) = SizeCalculator.Calculate(source.Width, source.Height, options);
+            filters.Add(source.Width > 0 ? $"scale={w}:{h}:flags=lanczos" : $"scale={options.Width ?? -2}:{options.Height ?? -2}:flags=lanczos");
+        }
+
+        var colours = options.Quality switch
+        {
+            VideoQuality.Low => 64,
+            VideoQuality.Medium => 128,
+            _ => 256
+        };
+        var scaled = filters.Count > 0 ? String.Join(",", filters) + "," : "";
+        args.AddRange([
+            "-filter_complex",
+            $"[0:v:0]{scaled}split[a][b];[a]palettegen=max_colors={colours}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle"
+        ]);
+        args.AddRange(["-an", "-loop", "0", "-f", "gif", output]);
         return args;
     }
 

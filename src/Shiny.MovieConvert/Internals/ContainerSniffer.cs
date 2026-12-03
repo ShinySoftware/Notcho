@@ -38,6 +38,9 @@ static class ContainerSniffer
         if (h.Length >= 4 && h[0] == 0x1A && h[1] == 0x45 && h[2] == 0xDF && h[3] == 0xA3)
             return h.IndexOf("webm"u8) >= 0 ? VideoContainer.WebM : VideoContainer.Mkv;
 
+        if (h.Length >= 6 && (h.StartsWith("GIF87a"u8) || h.StartsWith("GIF89a"u8)))
+            return VideoContainer.Gif;
+
         return null;
     }
 }

@@ -12,10 +12,13 @@ public static class NotchoHosting
     /// <summary>How long the notch takes to reshape, in milliseconds.</summary>
     public const double MorphDuration = 260;
 
+    /// <summary>The tallest the notch's window gets, neck and panel together, in points.</summary>
+    public const double MaxNotchHeight = 760;
+
     /// <summary>
     /// The notch, its window and everything shared behind it. The head registers the Platform
     /// implementations, an <see cref="ICalendarStore"/> (Shiny.Calendar has none for plain net11.0) and
-    /// Shiny.Audio's services, and may register an <see cref="ICaptureTab"/> and call <see cref="UseNotchMirror"/>.
+    /// Shiny.Audio's services, and may register an <see cref="IScreenCapture"/> (the Capture tab) and call <see cref="UseNotchMirror"/>.
     /// </summary>
     public static MauiAppBuilder UseNotcho(this MauiAppBuilder builder)
     {
@@ -30,7 +33,7 @@ public static class NotchoHosting
                 {
                     // Room for the widest and tallest teleprompter Settings allows; every other tab is 640 wide.
                     o.MaxWidth = AppSettings.MaxTeleprompterWidth + 40;
-                    o.MaxHeight = 760;
+                    o.MaxHeight = MaxNotchHeight;
                     o.MorphDuration = MorphDuration;
                     // Without a hardware notch, hang from the top of the usable area (under the menu bar or a
                     // top taskbar) instead of floating an island below it, out of the way of what's on screen.

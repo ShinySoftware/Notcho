@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
+using Foundation;
 using Shiny;
 using Notcho.Native;
 using Notcho.Platform;
+using Notcho.Services;
 
 namespace Notcho.MacOS;
 
@@ -54,6 +56,54 @@ sealed class MacSystemCounters : ISystemCounters
     public (ulong Read, ulong Written) DiskBytes() => SystemCounters.DiskBytes();
 
     public (ulong In, ulong Out) NetworkBytes() => SystemCounters.NetworkBytes();
+
+    static readonly NSString[] VolumeKeys =
+    [
+        NSUrl.VolumeNameKey, NSUrl.VolumeTotalCapacityKey, NSUrl.VolumeAvailableCapacityKey,
+        NSUrl.VolumeAvailableCapacityForImportantUsageKey, NSUrl.VolumeIsBrowsableKey, NSUrl.VolumeIsLocalKey,
+        NSUrl.VolumeIsInternalKey, NSUrl.VolumeIsRootFileSystemKey, NSUrl.VolumeLocalizedFormatDescriptionKey
+    ];
+
+    /// <summary>
+    /// Every mounted volume through NSFileManager, hidden ones too so the filter decides, with their space
+    /// as Finder counts it: available for important use, which includes what macOS will purge on demand
+    /// (caches, iCloud copies) and is the figure Finder and System Settings show.
+    /// </summary>
+    public IReadOnlyList<VolumeReading> Volumes()
+    {
+        var urls = NSFileManager.DefaultManager.GetMountedVolumes(VolumeKeys, 0) ?? [];
+        return DriveFilter.Mac(urls.Select(ReadVolume));
+    }
+
+    static VolumeReading ReadVolume(NSUrl url)
+    {
+        NSObject? Value(NSString key) => url.TryGetResource(key, out var value) ? value : null;
+        ulong Number(NSString key) => Value(key) is NSNumber n && n.Int64Value > 0 ? (ulong)n.Int64Value : 0;
+        bool Flag(NSString key) => Value(key) is NSNumber n && n.BoolValue;
+
+        var mount = url.Path ?? "";
+        var available = Number(NSUrl.VolumeAvailableCapacityForImportantUsageKey);
+        // Asked of a volume it doesn't apply to (anything but a local APFS or HFS+ volume), it's 0.
+        if (available == 0)
+            available = Number(NSUrl.VolumeAvailableCapacityKey);
+
+        var kind = Flag(NSUrl.VolumeIsRootFileSystemKey) || Flag(NSUrl.VolumeIsInternalKey) ? VolumeKind.Internal
+            : !Flag(NSUrl.VolumeIsLocalKey) ? VolumeKind.Network
+            : VolumeKind.External;
+
+        var name = Value(NSUrl.VolumeNameKey)?.ToString() is { Length: > 0 } label ? label : Path.GetFileName(mount);
+        return new VolumeReading(
+            mount,
+            name,
+            Value(NSUrl.VolumeLocalizedFormatDescriptionKey)?.ToString() ?? "",
+            "",
+            kind,
+            Flag(NSUrl.VolumeIsBrowsableKey),
+            true,
+            Number(NSUrl.VolumeTotalCapacityKey),
+            available
+        );
+    }
 }
 
 /// <summary>

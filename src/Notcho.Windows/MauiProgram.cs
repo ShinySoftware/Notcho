@@ -17,9 +17,12 @@ public static class MauiProgram
         builder.Services.AddAudioServices();
         // The teleprompter follows your voice, when that's turned on in Settings.
         builder.Services.AddSpeechToText();
-        // Everything marked [Singleton] in this head: the Platform implementations.
+        // The Translation tab reads the text and its translation aloud, each in a voice for its language.
+        builder.Services.AddTextToSpeech();
+        // The Capture tab's recordings: Windows.Graphics.Capture, through Shiny.ScreenRecorder.
+        builder.Services.AddScreenRecorder();
+        // Everything marked [Singleton] in this head: the Platform implementations, the Capture tab's among them.
         builder.Services.AddPlatformServices();
-        // No ICaptureTab: macshot is macOS only, so Windows has no Capture tab.
 
         return builder.Build();
     }

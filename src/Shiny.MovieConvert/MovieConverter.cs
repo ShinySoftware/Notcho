@@ -36,7 +36,7 @@ public partial class MovieConverter : IMovieConverter
 
 
     public bool CanWriteMetadata(VideoContainer container)
-        => container.IsIsoBmff() || this.engines.Any(x => x.IsAvailable && x.CanWriteMetadata(container));
+        => container != VideoContainer.Gif && (container.IsIsoBmff() || this.engines.Any(x => x.IsAvailable && x.CanWriteMetadata(container)));
 
 
     public async Task<MovieInfo> GetInfoAsync(string path, CancellationToken cancellationToken = default)
@@ -65,6 +65,10 @@ public partial class MovieConverter : IMovieConverter
         if (container?.IsIsoBmff() == true)
             return await Task.Run(() => Mp4Parser.ReadMetadata(path), cancellationToken).ConfigureAwait(false);
 
+        // a GIF has no tags to read
+        if (container == VideoContainer.Gif)
+            return new MovieMetadata();
+
         var engine = this.Reader(container) ?? throw Unsupported(container, "read");
         return await engine.GetMetadataAsync(path, cancellationToken).ConfigureAwait(false);
     }
@@ -79,6 +83,9 @@ public partial class MovieConverter : IMovieConverter
             await Task.Run(() => Mp4MetadataWriter.Write(inputPath, outputPath, metadata), cancellationToken).ConfigureAwait(false);
             return;
         }
+
+        if (container == VideoContainer.Gif)
+            throw new NotSupportedException("A GIF has no tags to write");
 
         var engine = this.engines.FirstOrDefault(x => x.IsAvailable && container != null && x.CanWriteMetadata(container.Value))
             ?? throw Unsupported(container, "write metadata to");

@@ -29,6 +29,9 @@ public static class MauiProgram
         builder.Services.AddLinuxAudio();
         // No speech-to-text: Linux has no OS recognizer, so the teleprompter doesn't offer to follow a voice.
 
+        // The Capture tab's recordings, through the desktop portal (see LinuxScreenCapture).
+        builder.Services.AddLinuxScreenRecorder();
+
         // Everything marked [Singleton] in this head: the Platform implementations, and a calendar store
         // that says there's no calendar (Shiny.Calendar has none for plain net11.0).
         builder.Services.AddPlatformServices();

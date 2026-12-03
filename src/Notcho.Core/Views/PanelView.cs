@@ -33,6 +33,8 @@ public enum NotchTab
     Passwords,
     Share,
     Prompter,
+    Translation,
+    Display,
     /// <summary>Not a tab of its own: the launcher of every tab, opened from the end of the strip. Never kept as the last tab.</summary>
     AllTabs
 }
@@ -69,7 +71,9 @@ public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
         new(NotchTab.Converter, "arrow.triangle.2.circlepath", "Converter"),
         new(NotchTab.Passwords, "key.fill", "Passwords"),
         new(NotchTab.Share, "folder.badge.person.crop", "Share"),
-        new(NotchTab.Prompter, "text.alignleft", "Teleprompter")
+        new(NotchTab.Prompter, "text.alignleft", "Teleprompter"),
+        new(NotchTab.Translation, "translate", "Translation"),
+        new(NotchTab.Display, "display", "Display")
     ];
 
     /// <summary>The launcher's button at the end of the strip.</summary>
@@ -83,19 +87,34 @@ public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
     [
         ("Now", [NotchTab.Media, NotchTab.Deck, NotchTab.Weather, NotchTab.Calendar, NotchTab.Sports, NotchTab.Timer, NotchTab.Awake]),
         ("Info", [NotchTab.Stocks, NotchTab.News, NotchTab.Rss, NotchTab.Social, NotchTab.Code, NotchTab.Contacts]),
-        ("Tools", [NotchTab.Calculator, NotchTab.Units, NotchTab.Converter, NotchTab.Passwords, NotchTab.Prompter]),
+        ("Tools", [NotchTab.Calculator, NotchTab.Units, NotchTab.Converter, NotchTab.Passwords, NotchTab.Prompter, NotchTab.Translation]),
         ("Files", [NotchTab.Tray, NotchTab.Share, NotchTab.Clipboard, NotchTab.Notes, NotchTab.Tasks]),
-        ("System", [NotchTab.Stats, NotchTab.Processes, NotchTab.Capture, NotchTab.Mirror])
+        ("System", [NotchTab.Stats, NotchTab.Processes, NotchTab.Capture, NotchTab.Mirror, NotchTab.Display])
     ];
 }
+
+/// <summary>What the panel's resize handle tells the notch it hangs from.</summary>
+/// <param name="Tallest">The tallest the panel can be below its neck on this display, in points.</param>
+/// <param name="Started">A drag on the handle began: the panel has to stay open until it ends, wherever the pointer goes.</param>
+/// <param name="Ended">The drag ended, with the panel's height below the neck when it began and now.</param>
+/// <param name="Reset">The handle was double-clicked: back to fitting each tab.</param>
+sealed record PanelResizing(Func<double> Tallest, Action Started, Action<double, double> Ended, Action Reset);
 
 /// <summary>
 /// The expanded notch. The collapsed notch stays in the band beside the camera exactly as it was - its
 /// size and what it shows - and the panel hangs below it, as wide as it needs. So however wide the panel,
 /// what's in the menu bar is no wider than the closed notch: either side of that neck the window is
-/// see-through. The tab strip heads the panel (pin and settings close it), the selected tab's body follows,
-/// and the <see cref="ControlsBar"/> closes every tab.
+/// see-through. The tab strip (pin and settings close it) goes along the bottom unless Settings puts it at
+/// the top: along the bottom, the selected tab's body comes first, right under the neck, then the
+/// <see cref="ControlsBar"/>, then the strip; at the top, the strip heads the panel, then the body and the
+/// controls. Either way the very bottom edge is the handle that drags the panel taller or shorter. The
+/// strip sits above the handle rather than below it, so the edge being dragged is the panel's own.
 /// </summary>
+/// <remarks>
+/// Without a height of its own the panel fits each tab, as it always has. Dragged to one, every tab gets
+/// that height: the body takes what the controls, the strip and the handle leave, and scrolls when the
+/// tab is taller. The Teleprompter has a size of its own in Settings, so the handle changes that instead.
+/// </remarks>
 sealed class PanelView : Grid, ILiveView, IDisposable
 {
     const double TabSymbol = 16;
@@ -114,24 +133,62 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     const double CornerRadius = 22;
     /// <summary>The curves the neck's sides flare out on into the panel's top edge.</summary>
     const double FlareRadius = 12;
+    /// <summary>The strip along the bottom edge that takes a drag: taller than the grabber, so it's easy to catch.</summary>
+    const double HandleHeight = 16;
+    /// <summary>As short as the body gets when the panel is dragged shorter: a few rows of any tab.</summary>
+    const double MinBodyHeight = 120;
+
+    /// <summary>
+    /// The window can be see-through below the panel, so while the handle is dragged it's made as tall as the
+    /// panel can get and stays that size: only the panel inside it changes, in step with the pointer, rather
+    /// than the window chasing every move with its morph. A WinUI window can't be see-through (it's cut to
+    /// the notch's outline), so there the window follows the panel instead.
+    /// </summary>
+    static readonly bool RoomBelowWhileDragging = !OperatingSystem.IsWindows();
+
+    /// <summary>
+    /// GTK measures a drag from where it started in the dragged widget's own coordinates, and the handle moves
+    /// down with the edge it drags, so its offsets come up short by however far the handle has gone. AppKit's
+    /// and WinUI's are the pointer's own travel.
+    /// </summary>
+    static readonly bool OffsetFollowsHandle = OperatingSystem.IsLinux();
 
     readonly Action<NotchTab> select;
     readonly Action<NotchTab> toggleStrip;
     readonly Action togglePin;
     readonly Action openSettings;
+    readonly PanelResizing resizing;
     // Concave: black in the corner between the neck's side and the panel's top, cut away by a quarter circle.
     readonly Border leftFlare = Flare($"M {FlareRadius},0 L {FlareRadius},{FlareRadius} L 0,{FlareRadius} A {FlareRadius},{FlareRadius} 0 0 0 {FlareRadius},0 Z", LayoutOptions.Start);
     readonly Border rightFlare = Flare($"M 0,0 A {FlareRadius},{FlareRadius} 0 0 0 {FlareRadius},{FlareRadius} L 0,{FlareRadius} Z", LayoutOptions.End);
+    // The body, the controls and the strip in the order Settings asks for, then the handle. No bottom
+    // padding: the handle is the bottom edge.
     readonly Grid card = new()
     {
-        RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
-        RowSpacing = 10,
-        Padding = new Thickness(Ui.PanelPadding / 2, 8, Ui.PanelPadding / 2, 16)
+        RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
+        RowSpacing = 10
     };
+    /// <summary>The strip goes along the bottom, under the body and the controls, rather than at the top.</summary>
+    bool stripAtBottom = true;
     readonly Border surface;
+    /// <summary>Clear room under the panel while the handle is dragged (see <see cref="RoomBelowWhileDragging"/>).</summary>
+    readonly BoxView roomBelow = new() { Color = Colors.Transparent, HeightRequest = 0, InputTransparent = true };
+    readonly BoxView grabber;
     double width;
+    /// <summary>The panel's own height below the neck, or null to fit each tab.</summary>
+    double? height;
     View neck;
     View? strip;
+    /// <summary>What's in the body's row: the body, or a fresh scroller holding it (see <see cref="Host"/>).</summary>
+    View? bodyHost;
+    /// <summary>Set while the handle is dragged.</summary>
+    Drag? drag;
+
+    /// <summary>The tab showing: the Teleprompter alone can be dragged shorter than its content.</summary>
+    NotchTab selected;
+
+    /// <summary>A drag on the handle: the height it started from, the range it can go, and where the pointer was on screen.</summary>
+    sealed record Drag(double From, double Min, double Max, double? PointerFrom);
 
     public View Body { get; private set; } = null!;
 
@@ -139,14 +196,16 @@ sealed class PanelView : Grid, ILiveView, IDisposable
 
     /// <param name="neck">What the panel hangs from: the collapsed notch, or just the camera.</param>
     /// <param name="toggleStrip">Puts a tab on the strip (a visiting tab's star), or takes it off.</param>
-    public PanelView(View neck, Action<NotchTab> select, Action<NotchTab> toggleStrip, Action togglePin, Action openSettings)
+    /// <param name="resizing">What the handle along the bottom edge reports.</param>
+    public PanelView(View neck, Action<NotchTab> select, Action<NotchTab> toggleStrip, Action togglePin, Action openSettings, PanelResizing resizing)
     {
         this.neck = neck;
         this.select = select;
         this.toggleStrip = toggleStrip;
         this.togglePin = togglePin;
         this.openSettings = openSettings;
-        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
+        this.resizing = resizing;
+        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
         this.Children.Add(this.leftFlare.At(row: 0));
         this.Children.Add(this.rightFlare.At(row: 0));
         this.Children.Add(this.neck.At(row: 0));
@@ -161,6 +220,19 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         };
         Ui.Paint(this.surface, Ui.OpenFill);
         this.Children.Add(this.surface.At(row: 1));
+        this.Children.Add(this.roomBelow.At(row: 2));
+
+        this.grabber = new BoxView
+        {
+            Color = Ui.Secondary.WithAlpha(0.5f),
+            WidthRequest = 36,
+            HeightRequest = 4,
+            CornerRadius = 2,
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center,
+            InputTransparent = true
+        };
+        this.card.Children.Add(this.Handle().At(row: 3));
     }
 
     /// <summary>
@@ -171,17 +243,152 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// <param name="tabs">The favourites on the strip, in their order.</param>
     /// <param name="visiting">The open tab, when it isn't a favourite: it joins the end of the strip while it shows.</param>
     /// <param name="width">The panel's width: <see cref="Ui.PanelWidth"/>, unless the tab asks for more.</param>
+    /// <param name="height">The panel's height below the neck, or null to fit the tab. Left alone while the handle is dragged.</param>
     /// <param name="controls">New controls, or null to keep the ones showing.</param>
-    public void Show(NotchTab selected, IReadOnlyList<NotchTabInfo> tabs, NotchTabInfo? visiting, View body, ControlsBar? controls, double width, bool pinned)
+    /// <param name="stripAtBottom">The strip goes along the bottom, above the handle, rather than at the top.</param>
+    public void Show(NotchTab selected, IReadOnlyList<NotchTabInfo> tabs, NotchTabInfo? visiting, View body, ControlsBar? controls, double width, double? height, bool pinned, bool stripAtBottom)
     {
         this.width = width;
+        this.selected = selected;
         this.surface.WidthRequest = width;
         this.Fit();
 
-        this.Replace(this.strip, this.strip = this.Strip(selected, tabs, visiting, width, pinned), 0);
-        this.Replace(this.Body, this.Body = body, 1);
+        // Under the neck, the body wants a little more room than the strip's buttons do.
+        this.stripAtBottom = stripAtBottom;
+        this.card.Padding = new Thickness(Ui.PanelPadding / 2, stripAtBottom ? 12 : 8, Ui.PanelPadding / 2, 0);
         if (controls != null)
-            this.Replace(this.Controls, this.Controls = controls, 2);
+            this.Replace(this.Controls, this.Controls = controls, this.ControlsRow);
+        else if (this.Controls != null)
+            Grid.SetRow(this.Controls, this.ControlsRow);
+        this.Replace(this.strip, this.strip = this.Strip(selected, tabs, visiting, width, pinned), this.StripRow);
+        this.Body = body;
+        this.Host(this.drag != null ? this.height : height);
+    }
+
+    int BodyRow => this.stripAtBottom ? 0 : 1;
+
+    int ControlsRow => this.stripAtBottom ? 1 : 2;
+
+    int StripRow => this.stripAtBottom ? 2 : 0;
+
+    /// <summary>
+    /// The Teleprompter's height is exact, shorter than its script if need be: it's a window onto a long text.
+    /// Every other tab's is a least: the panel is never shorter than the tab's own content, and a taller one
+    /// gives the body the room left over.
+    /// </summary>
+    bool IsExact => this.selected == NotchTab.Prompter;
+
+    /// <summary>
+    /// A height of its own, or none to fit the tab. With one, the body's row takes what the rest leaves; only
+    /// the Teleprompter's body is put in a scroller, since nothing else is ever given less than it needs.
+    /// </summary>
+    void SetHeight(double? height)
+    {
+        this.height = height;
+        var exact = height != null && this.IsExact;
+        this.surface.HeightRequest = exact ? height!.Value : -1;
+        this.surface.MinimumHeightRequest = height != null && !exact ? height.Value : -1;
+        for (var row = 0; row < this.card.RowDefinitions.Count; row++)
+            this.card.RowDefinitions[row].Height = row == this.BodyRow && height != null ? GridLength.Star : GridLength.Auto;
+        if (exact != this.bodyHost is ScrollView)
+            this.Host(height);
+    }
+
+    /// <summary>
+    /// Puts the body in its row: in a scroller when the Teleprompter has an exact height, else as it is. A
+    /// fitted body isn't left in a scroller, since a ScrollView doesn't hear its content change size, and a
+    /// tab that grows once its data comes in would be cut off at the size it was built at.
+    /// </summary>
+    void Host(double? height)
+    {
+        if (this.bodyHost is ScrollView old)
+            old.Content = null;
+        View host = height != null && this.IsExact ? new ScrollView { Content = this.Body } : this.Body;
+        this.Replace(this.bodyHost, host, this.BodyRow);
+        this.bodyHost = host;
+        this.SetHeight(height);
+    }
+
+    /// <summary>
+    /// The handle: a grabber centred along the bottom edge. Dragging it sets the panel's height, between the
+    /// controls and strip plus a usable body and as tall as the display allows; a double-click goes back to
+    /// fitting each tab.
+    /// </summary>
+    Grid Handle()
+    {
+        var zone = new Grid { HeightRequest = HandleHeight, BackgroundColor = Colors.Transparent, Children = { this.grabber } };
+        ToolTipProperties.SetText(zone, "Drag to resize. Double-click to fit each tab.");
+        Ui.Platform.TrackHover(zone, over => this.grabber.Color = over || this.drag != null ? Ui.Secondary : Ui.Secondary.WithAlpha(0.5f));
+
+        var pan = new PanGestureRecognizer();
+        pan.PanUpdated += (_, e) => this.OnPan(e);
+        zone.GestureRecognizers.Add(pan);
+        zone.GestureRecognizers.Add(new TapGestureRecognizer { NumberOfTapsRequired = 2, Command = new Command(() => this.resizing.Reset()) });
+        return zone;
+    }
+
+    void OnPan(PanUpdatedEventArgs e)
+    {
+        switch (e.StatusType)
+        {
+            case GestureStatus.Started:
+                // From the height it has now, fitted or not. The body can come down to a usable size, under
+                // whatever the controls, the strip and the handle take; the display and the window set the top.
+                var from = this.surface.Height;
+                var chrome = from - (this.bodyHost?.Height ?? 0);
+                var max = Math.Max(from, this.resizing.Tallest());
+                // Never shorter than the tab's own content, but for the Teleprompter's window onto its script.
+                var min = this.IsExact ? Math.Min(from, chrome + MinBodyHeight) : Math.Min(from, this.ContentHeight());
+                this.drag = new Drag(from, min, max, Ui.Platform.PointerY());
+                this.grabber.Color = Ui.Secondary;
+                this.resizing.Started();
+                this.SetHeight(from);
+                this.roomBelow.HeightRequest = RoomBelowWhileDragging ? max - from : 0;
+                break;
+
+            case GestureStatus.Running when this.drag is { } drag:
+                var height = Math.Round(Math.Clamp(drag.From + this.Travel(drag, e), drag.Min, drag.Max));
+                if (height != this.height)
+                {
+                    this.SetHeight(height);
+                    if (RoomBelowWhileDragging)
+                        this.roomBelow.HeightRequest = drag.Max - height;
+                }
+                break;
+
+            case GestureStatus.Completed or GestureStatus.Canceled when this.drag is { } drag:
+                this.drag = null;
+                this.grabber.Color = Ui.Secondary.WithAlpha(0.5f);
+                this.roomBelow.HeightRequest = 0;
+                this.resizing.Ended(drag.From, this.height ?? drag.From);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// How far down the pointer has gone since the drag began. Read from the pointer's place on screen where
+    /// the head can say, because a gesture's offsets are measured in the handle's own coordinates, and the
+    /// handle moves with the edge it drags: on AppKit the offsets came out shrinking whichever way it went.
+    /// </summary>
+    double Travel(Drag drag, PanUpdatedEventArgs e)
+    {
+        if (drag.PointerFrom is { } start && Ui.Platform.PointerY() is { } now)
+            return now - start;
+        var moved = OffsetFollowsHandle ? (this.height ?? drag.From) - drag.From : 0;
+        return e.TotalY + moved;
+    }
+
+    /// <summary>The panel's height with nothing asked of it: what the tab's content needs.</summary>
+    double ContentHeight()
+    {
+        var minimum = this.surface.MinimumHeightRequest;
+        var exact = this.surface.HeightRequest;
+        this.surface.MinimumHeightRequest = -1;
+        this.surface.HeightRequest = -1;
+        var needs = this.surface.Measure(this.surface.Width > 0 ? this.surface.Width : this.width, Double.PositiveInfinity).Height;
+        this.surface.MinimumHeightRequest = minimum;
+        this.surface.HeightRequest = exact;
+        return needs;
     }
 
     void Replace(View? old, View now, int row)

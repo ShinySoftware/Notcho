@@ -27,9 +27,10 @@ public sealed class DeckRemote : IDisposable
     DateTimeOffset lastActivity;
     TaskCompletionSource<bool>? approval;
 
-    public DeckRemote(DeckService deck, AppSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
+    public DeckRemote(DeckService deck, DeckInput input, AppSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
     {
         this.deck = deck;
+        this.Input = input;
         this.settings = settings;
         this.dispatcher = dispatcher;
         this.time = time;
@@ -40,8 +41,10 @@ public sealed class DeckRemote : IDisposable
             ComputerName = deck.ComputerName,
             Time = time,
             Logger = logger,
-            ApprovePairing = this.ApproveAsync
+            ApprovePairing = this.ApproveAsync,
+            Input = input
         });
+        input.AccessChanged += (_, _) => this.OnMain(() => this.Changed?.Invoke(this, EventArgs.Empty));
         this.server.Changed += (_, _) => this.OnMain(() =>
         {
             if (this.server.ConnectedDeviceIds.Count > 0)
@@ -96,6 +99,22 @@ public sealed class DeckRemote : IDisposable
     public IReadOnlyCollection<string> ConnectedDeviceIds => this.server.ConnectedDeviceIds;
 
     public int ConnectedCount => this.ConnectedDeviceIds.Count;
+
+    /// <summary>Mouse and keyboard from paired phones.</summary>
+    public DeckInput Input { get; }
+
+    /// <summary>The paired phones moving the pointer and typing now.</summary>
+    public IReadOnlyList<DeckDevice> Driving
+    {
+        get
+        {
+            var ids = this.server.InputDeviceIds;
+            return this.Devices.Where(d => ids.Contains(d.Id)).ToList();
+        }
+    }
+
+    /// <summary>Stops every phone driving the mouse and keyboard: turns them off until they're turned on again.</summary>
+    public void StopInput() => this.settings.DeckInputEnabled = false;
 
     /// <summary>The phone waiting to be allowed, when Ask before pairing is on.</summary>
     public string? PendingPairing { get; private set; }
@@ -265,6 +284,7 @@ public sealed class DeckRemote : IDisposable
     void OnTick()
     {
         this.deck.Refresh();
+        this.Input.CheckTrust();
         var minutes = this.settings.DeckRemoteAutoOff;
         if (minutes <= 0 || this.ConnectedCount > 0 || this.PendingPairing != null)
             return;

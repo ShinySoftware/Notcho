@@ -12,9 +12,9 @@ sealed class ConverterTab : VerticalStackLayout
 {
     const int MaxShown = 4;
     const double DropHeight = 112;
-    const double RowHeight = 62;
+    const double RowHeight = 86;
 
-    public ConverterTab(ConverterService converter, FileTrayService tray)
+    public ConverterTab(ConverterService converter, FileTrayService tray, MetadataEntry editor)
     {
         this.Spacing = 10;
         var items = converter.Items;
@@ -27,7 +27,7 @@ sealed class ConverterTab : VerticalStackLayout
 
         var rows = new VerticalStackLayout { Spacing = 8 };
         foreach (var item in items)
-            rows.Children.Add(Row(converter, tray, item));
+            rows.Children.Add(Row(converter, tray, editor, item));
         // A long list scrolls rather than growing the notch down the screen.
         this.Children.Add(items.Count > MaxShown
             ? new ScrollView { Content = rows, HeightRequest = MaxShown * (RowHeight + 8) }
@@ -93,7 +93,7 @@ sealed class ConverterTab : VerticalStackLayout
         };
     }
 
-    static View Row(ConverterService converter, FileTrayService tray, ConvertItem item)
+    static View Row(ConverterService converter, FileTrayService tray, MetadataEntry editor, ConvertItem item)
     {
         var png = Ui.Platform.FileIcon(item.Path, 64);
         var icon = new Image
@@ -110,11 +110,20 @@ sealed class ConverterTab : VerticalStackLayout
         name.MaxLines = 1;
 
         var info = new VerticalStackLayout { Spacing = 4, Children = { name, Status(converter, item) } };
+        var saving = Saving(item);
+        if (saving != null)
+            info.Children.Add(saving);
         if (item.State == ConvertState.Converting)
             info.Children.Add(ProgressBar(item));
         var choices = Choices(converter, item);
         if (choices != null)
             info.Children.Add(choices);
+        var sizing = SizeAndQuality(converter, item);
+        if (sizing != null)
+            info.Children.Add(sizing);
+        var metadata = Metadata(converter, editor, item);
+        if (metadata != null)
+            info.Children.Add(metadata);
 
         var grid = new Grid
         {
@@ -204,7 +213,7 @@ sealed class ConverterTab : VerticalStackLayout
 
     static string Join(string? format, string? details) => String.Join(" · ", new[] { format, details }.Where(s => !String.IsNullOrEmpty(s)));
 
-    /// <summary>The formats it can become, and its size: chips, the chosen ones filled.</summary>
+    /// <summary>The formats it can become: chips, the chosen one filled.</summary>
     static View? Choices(ConverterService converter, ConvertItem item)
     {
         if (item.Targets.Count == 0 || item.State is ConvertState.Reading or ConvertState.Unsupported or ConvertState.Converting)
@@ -215,16 +224,80 @@ sealed class ConverterTab : VerticalStackLayout
         foreach (var target in item.Targets)
             row.Children.Add(Small(target.Name, item.Target == target, Ui.Purple, () => converter.Choose(item.Id, target)));
 
-        if (item.CanResize)
-        {
-            // One chip that steps through the sizes, rather than four more.
-            var next = (ConvertSize)(((int)item.Size + 1) % Enum.GetValues<ConvertSize>().Length);
-            row.Children.Add(Ui.Label("·", 11, color: Ui.Tertiary));
-            row.Children.Add(Small(ConverterService.SizeName(item.Size, item.Kind), item.Size != ConvertSize.Original, Ui.Teal, () => converter.Choose(item.Id, next), "arrow.up.left.and.arrow.down.right"));
-        }
         foreach (var label in row.Children.OfType<Label>())
             label.VerticalOptions = LayoutOptions.Center;
         return row;
+    }
+
+    /// <summary>
+    /// Its size and quality, on a line of their own under the formats: one chip each that steps through the
+    /// choices, rather than a row more of chips. The size offers only what makes it smaller; the quality shows
+    /// only where the chosen format gives up detail for it (not PNG, say).
+    /// </summary>
+    static View? SizeAndQuality(ConverterService converter, ConvertItem item)
+    {
+        if (item.Targets.Count == 0 || item.State is ConvertState.Reading or ConvertState.Unsupported or ConvertState.Converting)
+            return null;
+
+        var row = new HorizontalStackLayout { Spacing = 5 };
+        var sizes = item.CanResize ? item.Sizes : [];
+        if (sizes.Count > 1)
+        {
+            var next = ConverterService.NextSize(sizes, item.Size);
+            row.Children.Add(Small(ConverterService.SizeName(item.Size, item.Kind, item.Width, item.Height), item.Size != ConvertSize.Original, Ui.Teal, () => converter.Choose(item.Id, next), "arrow.up.left.and.arrow.down.right"));
+        }
+        if (item.CanChooseQuality)
+        {
+            var next = (ConvertQuality)(((int)item.Quality + 1) % Enum.GetValues<ConvertQuality>().Length);
+            row.Children.Add(Small(ConverterService.QualityName(item.Quality), item.Quality != ConvertQuality.High, Ui.Orange, () => converter.Choose(item.Id, next), "dial.medium"));
+        }
+        return row.Children.Count == 0 ? null : row;
+    }
+
+    /// <summary>Once converted, how big the result came out against the original: "1.2 MB, 73% smaller".</summary>
+    static View? Saving(ConvertItem item)
+    {
+        if (item.State != ConvertState.Done || item.OutputBytes is not { } after || item.SourceBytes is not { } before)
+            return null;
+        var label = Ui.Label(ConverterService.Saving(before, after), 11, color: Ui.Secondary);
+        label.LineBreakMode = LineBreakMode.TailTruncation;
+        label.MaxLines = 1;
+        return label;
+    }
+
+    /// <summary>
+    /// What metadata it has, whether it records where it was taken above all, and what to do with it: keep it, take
+    /// the location out, remove it all, or edit the main fields (in the quick entry popup, since the notch never
+    /// takes the keyboard).
+    /// </summary>
+    static View? Metadata(ConverterService converter, MetadataEntry editor, ConvertItem item)
+    {
+        if (item.Metadata is not { } metadata || item.State is ConvertState.Reading or ConvertState.Unsupported or ConvertState.Converting)
+            return null;
+
+        var color = metadata.HasLocation ? Ui.Orange : Ui.Tertiary;
+        var summary = new HorizontalStackLayout { Spacing = 4 };
+        if (metadata.HasLocation)
+            summary.Children.Add(Ui.Symbol("location.fill", 9, color).CenteredVertically());
+        summary.Children.Add(Ui.Label(ConverterMetadata.Summary(metadata, item.Kind), 10, color: color));
+
+        var row = new HorizontalStackLayout { Spacing = 5 };
+        row.Children.Add(Ui.Label("metadata", 11, color: Ui.Tertiary));
+        foreach (var choice in converter.MetadataChoices(item))
+        {
+            void Tapped()
+            {
+                if (choice == MetadataChoice.Edit)
+                    editor.Show(item);
+                else
+                    converter.Choose(item.Id, choice);
+            }
+            row.Children.Add(Small(ConverterMetadata.Name(choice), item.MetadataChoice == choice, Ui.Yellow, Tapped, choice == MetadataChoice.Edit ? "pencil" : null));
+        }
+        foreach (var label in row.Children.OfType<Label>())
+            label.VerticalOptions = LayoutOptions.Center;
+
+        return new VerticalStackLayout { Spacing = 4, Children = { summary, row } };
     }
 
     /// <summary>A chip a size down from <see cref="Ui.Chip"/>: rows carry several.</summary>

@@ -130,6 +130,15 @@ static class SymbolNames
         ["exclamationmark.shield.fill"] = ["security-low-symbolic", "dialog-warning-symbolic"],
         // Closed notch
         ["record.circle.fill"] = ["media-record-symbolic"],
+        // The Capture tab.
+        ["record.circle"] = ["media-record-symbolic"],
+        ["rectangle.dashed"] = ["image-crop-symbolic", "edit-select-all-symbolic"],
+        ["macwindow"] = ["window-new-symbolic", "focus-windows-symbolic"],
+        ["film"] = ["video-x-generic-symbolic", "camera-video-symbolic"],
+        ["photo.stack"] = ["image-x-generic-symbolic"],
+        ["cursorarrow"] = ["input-mouse-symbolic"],
+        ["lock.shield.fill"] = ["security-high-symbolic", "changes-prevent-symbolic"],
+        ["hourglass"] = ["content-loading-symbolic", "preferences-system-time-symbolic"],
         ["arrowtriangle.up.fill"] = ["pan-up-symbolic", "go-up-symbolic"],
         ["arrowtriangle.down.fill"] = ["pan-down-symbolic", "go-down-symbolic"],
         ["battery.100percent"] = ["battery-level-100-symbolic", "battery-full-symbolic"],
@@ -169,7 +178,15 @@ static class SymbolNames
         // The Share tab.
         ["folder.badge.person.crop"] = ["folder-remote-symbolic", "folder-publicshare-symbolic"],
         // All tabs.
-        ["square.grid.3x3"] = ["view-app-grid-symbolic", "view-grid-symbolic"]
+        ["square.grid.3x3"] = ["view-app-grid-symbolic", "view-grid-symbolic"],
+        // The Translation tab.
+        ["translate"] = ["preferences-desktop-locale-symbolic", "accessories-dictionary-symbolic"],
+        ["arrow.left.arrow.right"] = ["object-flip-horizontal-symbolic", "media-playlist-repeat-symbolic"],
+        ["keyboard"] = ["input-keyboard-symbolic"],
+        // The Display tab.
+        ["laptopcomputer"] = ["computer-laptop-symbolic", "computer-symbolic"],
+        ["circle.lefthalf.filled"] = ["contrast-symbolic", "preferences-color-symbolic"],
+        ["arrow.uturn.backward"] = ["edit-undo-symbolic"]
     };
 
     /// <summary>The weather codes' symbols, by their freedesktop weather icon (the colour and the symbolic one).</summary>

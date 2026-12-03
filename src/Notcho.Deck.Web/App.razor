@@ -31,13 +31,23 @@ else if (this.screen == Screen.Deck && this.deck != null && this.Folder is { } f
 {
     <main class="deck" style="--cols:@this.deck.Columns;--rows:@this.deck.Rows;--dial-rows:@(this.deck.DialCount > 0 ? 1 : 0);--dial-count:@Math.Max(1, this.deck.DialCount)">
         <header class="bar">
-            @if (folder.ParentId != null)
+            @if (folder.ParentId != null && this.page == Page.Deck)
             {
                 <button class="bar-back" @onclick="() => this.Open(folder.ParentId)" aria-label="Back">‹</button>
             }
-            <span class="bar-title">@(folder.ParentId == null ? this.deck.ComputerName : folder.Name)</span>
+            <span class="bar-title">@(folder.ParentId == null || this.page == Page.Remote ? this.deck.ComputerName : folder.Name)</span>
+            <span class="bar-tabs" role="tablist">
+                <button role="tab" class="@(this.page == Page.Deck ? "on" : "")" @onclick="() => this.ShowAsync(Page.Deck)">Deck</button>
+                <button role="tab" class="@(this.page == Page.Remote ? "on" : "")" @onclick="() => this.ShowAsync(Page.Remote)">Remote</button>
+            </span>
             <span class="bar-status @this.StatusClass">@this.StatusText</span>
         </header>
+        @if (this.page == Page.Remote)
+        {
+            <RemotePad />
+        }
+        else
+        {
         <div class="bezel">
             <div class="keys">
                 @for (var i = 0; i < folder.Keys.Count; i++)
@@ -75,6 +85,7 @@ else if (this.screen == Screen.Deck && this.deck != null && this.Folder is { } f
                 </div>
             }
         </div>
+        }
     </main>
 }
 else if (this.screen == Screen.Deck)
@@ -88,7 +99,13 @@ else if (this.screen == Screen.Deck)
 @code {
     enum Screen { Boot, Pair, Deck }
 
+    /// <summary>The deck's keys, or the touchpad and keyboard.</summary>
+    enum Page { Deck, Remote }
+
+    const string PageKey = "notcho.deck.page";
+
     Screen screen = Screen.Boot;
+    Page page = Page.Deck;
     SecurityPin? pin;
     string code = "";
     bool pairing;
@@ -120,6 +137,9 @@ else if (this.screen == Screen.Deck)
         this.self = DotNetObjectReference.Create(this);
         await JS.InvokeVoidAsync("notchoDeck.watchVisibility", this.self);
         await Client.LoadAsync();
+        // Back where it was: a presenter who reloads mid-talk wants the remote, not the keys.
+        if (await JS.InvokeAsync<string?>("notchoDeck.getItem", PageKey) == nameof(Page.Remote))
+            this.page = Page.Remote;
 
         // Scanned from the notch: the code is in the address, so pair straight away.
         var scanned = await JS.InvokeAsync<string?>("notchoDeck.takePairCode");
@@ -283,6 +303,12 @@ else if (this.screen == Screen.Deck)
         this.screen = Screen.Pair;
         this.pairError = "This phone was removed from the deck. Pair again with the code on the notch.";
         StateHasChanged();
+    }
+
+    async Task ShowAsync(Page shown)
+    {
+        this.page = shown;
+        await JS.InvokeVoidAsync("notchoDeck.setItem", PageKey, shown.ToString());
     }
 
     void Open(string? id)

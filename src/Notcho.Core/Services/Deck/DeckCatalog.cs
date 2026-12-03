@@ -24,6 +24,10 @@ public sealed class DeckCatalog
     public const string OpenGroup = "Open";
     public const string RunGroup = "Run";
     public const string DeckGroup = "Deck";
+    public const string PresentGroup = "Presentation";
+
+    /// <summary>The keys the slide show is started with, unless the key says otherwise: PowerPoint's on a Mac, everyone's F5 elsewhere.</summary>
+    public static readonly string StartShowKeys = OperatingSystem.IsMacOS() ? "Cmd+Shift+Enter" : "F5";
 
     /// <summary>The longest pause a multi action step may have.</summary>
     public const int MaxStepDelayMs = 60_000;
@@ -44,6 +48,8 @@ public sealed class DeckCatalog
     readonly VoiceNotesService notes;
     readonly AppSettings settings;
     readonly IDeckLauncher launcher;
+    readonly PresentationService presentation;
+    readonly DeckInput input;
     readonly Dictionary<string, DeckAction> actions;
     readonly Dictionary<string, DeckDialAction> dials;
     /// <summary>The scripts running now, by key, so their keys show Active.</summary>
@@ -53,8 +59,10 @@ public sealed class DeckCatalog
     double nextTimerMinutes = 5;
     double nextAwakeMinutes = 60;
 
-    public DeckCatalog(IServiceProvider services, INowPlayingService media, SystemControlsService controls, KeepAwakeService awake, CountdownService countdown, TeleprompterService prompter, VoiceNotesService notes, AppSettings settings, IDeckLauncher launcher)
+    public DeckCatalog(IServiceProvider services, INowPlayingService media, SystemControlsService controls, KeepAwakeService awake, CountdownService countdown, TeleprompterService prompter, VoiceNotesService notes, AppSettings settings, IDeckLauncher launcher, PresentationService presentation, DeckInput input)
     {
+        this.presentation = presentation;
+        this.input = input;
         this.services = services;
         this.media = media;
         this.controls = controls;
@@ -72,6 +80,7 @@ public sealed class DeckCatalog
         awake.StateChanged += (_, _) => this.OnChanged();
         prompter.StateChanged += (_, _) => this.OnChanged();
         notes.Changed += (_, _) => this.OnChanged();
+        presentation.Changed += (_, _) => this.OnChanged();
         controls.ChangedExternally += (_, _) => this.OnChanged();
         settings.Changed += (_, key) =>
         {
@@ -277,6 +286,37 @@ public sealed class DeckCatalog
             Describe = k => NotchTabInfo.All.FirstOrDefault(t => t.Tab.ToString() == (k.Parameter("tab") ?? nameof(NotchTab.Media)))?.Name ?? "Tab"
         };
 
+        // Presentation
+        yield return new DeckAction
+        {
+            Id = "present.mode", Name = "Presentation mode", Group = PresentGroup, Look = Look("window", "window", Orange, stateful: true),
+            Run = (_, _) => Done(c.presentation.Toggle),
+            State = _ => new DeckActionState(c.presentation.IsOn),
+            Describe = _ => "Present"
+        };
+        yield return new DeckAction
+        {
+            Id = "present.icons", Name = "Hide desktop icons", Group = PresentGroup, Look = Look("folder", "eye", Orange, stateful: true),
+            Available = () => c.presentation.CanHideIcons,
+            Run = (_, _) => Done(c.presentation.ToggleIcons),
+            State = _ => new DeckActionState(c.presentation.IconsHidden),
+            Describe = _ => "Icons"
+        };
+        yield return new DeckAction
+        {
+            Id = "present.dock", Name = $"Hide the {c.presentation.DockName}", Group = PresentGroup, Look = Look("collapse", "expand", Orange, stateful: true),
+            Available = () => c.presentation.CanHideDock,
+            Run = (_, _) => Done(c.presentation.ToggleDock),
+            State = _ => new DeckActionState(c.presentation.DockHidden),
+            Describe = _ => Char.ToUpperInvariant(c.presentation.DockName[0]) + c.presentation.DockName[1..]
+        };
+        yield return this.KeysAction("slides.next", "Next slide", PresentGroup, Look("arrow-right"), "Right", _ => "Next");
+        yield return this.KeysAction("slides.previous", "Previous slide", PresentGroup, Look("arrow-left"), "Left", _ => "Back");
+        yield return this.KeysAction("slides.start", "Start the slide show", PresentGroup, Look("play", null, Green), StartShowKeys, _ => "Start");
+        yield return this.KeysAction("slides.black", "Black screen", PresentGroup, Look("square"), "B", _ => "Black");
+        yield return this.KeysAction("slides.end", "End the slide show", PresentGroup, Look("x-circle", null, Red), "Esc", _ => "End");
+        yield return this.KeysAction("keys.press", "Press keys", RunGroup, Look("keys", "edit"), "", k => KeyCombo.Parse(k.Parameter("keys"))?.Format(OperatingSystem.IsMacOS()) ?? "Keys");
+
         // Several at once
         yield return new DeckAction
         {
@@ -340,6 +380,26 @@ public sealed class DeckCatalog
             Describe = k => k.Parameter("path") is { } p ? Path.GetFileNameWithoutExtension(p) : "Script"
         };
     }
+
+    /// <summary>
+    /// A key that presses a combination in the app in front, like the slide keys: the combination is the key's
+    /// own setting, so a deck for an app with other shortcuts just changes it.
+    /// </summary>
+    DeckAction KeysAction(string id, string name, string group, ActionLook look, string keys, Func<DeckKey, string> describe) => new()
+    {
+        Id = id, Name = name, Group = group, Look = look,
+        Parameters = [new DeckParameter("keys", "Keys (e.g. Cmd+Shift+4)", DeckParameterKind.Text, keys)],
+        Available = () => this.input.IsAvailable,
+        Run = (k, _) =>
+        {
+            var text = k.Parameter("keys") ?? keys;
+            var combo = KeyCombo.Parse(text) ?? throw new InvalidOperationException(text.Length == 0
+                ? "This key has no keys to press. Type some in Settings ▸ Deck, like Cmd+Shift+4."
+                : $"\"{text}\" isn't a key combination Notcho knows. Try something like Cmd+Shift+4 or F5.");
+            return Done(() => this.input.Press(combo));
+        },
+        Describe = describe
+    };
 
     /// <summary>Runs a multi action's steps in order, each with its own action and settings, pausing where asked.</summary>
     async Task RunStepsAsync(DeckKey key, CancellationToken cancellationToken)

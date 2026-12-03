@@ -63,6 +63,7 @@ public sealed class NotchController : IDisposable
     readonly CalendarService calendar;
     readonly CountdownService countdown;
     readonly KeepAwakeService awake;
+    readonly PresentationService presentation;
     readonly FileTrayService tray;
     readonly TeleprompterService prompter;
     readonly WeatherService weather;
@@ -85,9 +86,11 @@ public sealed class NotchController : IDisposable
     readonly UnitsService units;
     readonly PasswordService passwords;
     readonly ShareService share;
+    readonly TranslationService translation;
+    readonly DisplayService display;
     readonly bool hasMirror;
     readonly ICameraControls? cameraControls;
-    readonly ICaptureTab? capture;
+    readonly CaptureService capture;
     readonly TabFactory tabs;
     readonly DeckService deck;
     readonly DeckRemote remote;
@@ -95,9 +98,6 @@ public sealed class NotchController : IDisposable
     /// <summary>The battery as last read, and when: read at most every <see cref="BatteryReadEvery"/>.</summary>
     (BatteryReading? Reading, DateTimeOffset At) lastBattery = (null, DateTimeOffset.MinValue);
     static readonly TimeSpan BatteryReadEvery = TimeSpan.FromSeconds(30);
-    /// <summary>How often the capture tool is asked whether it's recording, while the closed notch shows that.</summary>
-    static readonly TimeSpan ScreenRecordingPollEvery = TimeSpan.FromSeconds(3);
-    bool screenRecordingPolling;
     readonly IPlatformShell shell;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
@@ -116,6 +116,12 @@ public sealed class NotchController : IDisposable
     /// <summary>Files are being dragged onto the Converter tab, which was showing: they go there.</summary>
     bool draggingToConverter;
     bool pinnedByUser;
+    /// <summary>The panel's handle is being dragged: it stays open, even with the pointer outside for a moment.</summary>
+    bool resizing;
+    /// <summary>The Translation tab's text was typed in the panel: when typing stops, it closes as it would have.</summary>
+    bool translationTyped;
+    /// <summary>A new resolution was on trial at the last change: when it's settled, the panel closes as it would have.</summary>
+    bool displayTrial;
     /// <summary>The last song seen, so a new one can be told from a play/pause or a refresh.</summary>
     string? lastTrackKey;
     /// <summary>The tab to go back to once a song-change pop-open folds away, so it doesn't change the user's tab.</summary>
@@ -152,6 +158,7 @@ public sealed class NotchController : IDisposable
         CalendarService calendar,
         CountdownService countdown,
         KeepAwakeService awake,
+        PresentationService presentation,
         FileTrayService tray,
         TeleprompterService prompter,
         WeatherService weather,
@@ -174,9 +181,11 @@ public sealed class NotchController : IDisposable
         UnitsService units,
         PasswordService passwords,
         ShareService share,
+        TranslationService translation,
+        DisplayService display,
         IEnumerable<MirrorSupport> mirror,
         IEnumerable<ICameraControls> cameraControls,
-        IEnumerable<ICaptureTab> captures,
+        CaptureService capture,
         IEnumerable<IBatteryReader> batteries,
         TabFactory tabs,
         DeckService deck,
@@ -197,6 +206,7 @@ public sealed class NotchController : IDisposable
         this.calendar = calendar;
         this.countdown = countdown;
         this.awake = awake;
+        this.presentation = presentation;
         this.tray = tray;
         this.prompter = prompter;
         this.weather = weather;
@@ -219,9 +229,11 @@ public sealed class NotchController : IDisposable
         this.units = units;
         this.passwords = passwords;
         this.share = share;
+        this.translation = translation;
+        this.display = display;
         this.hasMirror = mirror.Any();
         this.cameraControls = cameraControls.FirstOrDefault();
-        this.capture = captures.FirstOrDefault();
+        this.capture = capture;
         this.battery = batteries.FirstOrDefault();
         this.tabs = tabs;
         this.deck = deck;
@@ -238,19 +250,18 @@ public sealed class NotchController : IDisposable
     /// <summary>The display this notch is on; null for the primary display.</summary>
     public string? DisplayId => this.notch.DisplayId;
 
-    /// <summary>The tabs this platform has, with the capture tool's own name on the Capture tab.</summary>
-    public IReadOnlyList<NotchTabInfo> AvailableTabs => Available(this.capture, this.hasMirror, this.contacts.IsSupported);
+    /// <summary>The tabs this platform has.</summary>
+    public IReadOnlyList<NotchTabInfo> AvailableTabs => Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported);
 
-    /// <summary>The tabs a platform with this capture tool, a camera or not, and contacts or not, has.</summary>
-    public static IReadOnlyList<NotchTabInfo> Available(ICaptureTab? capture, bool hasMirror, bool hasContacts) => NotchTabInfo.All
+    /// <summary>The tabs a platform that can capture the screen or not, with a camera or not, and contacts or not, has.</summary>
+    public static IReadOnlyList<NotchTabInfo> Available(bool hasCapture, bool hasMirror, bool hasContacts) => NotchTabInfo.All
         .Where(t => t.Tab switch
         {
-            NotchTab.Capture => capture is { IsAvailable: true },
+            NotchTab.Capture => hasCapture,
             NotchTab.Mirror => hasMirror,
             NotchTab.Contacts => hasContacts,
             _ => true
         })
-        .Select(t => t.Tab == NotchTab.Capture ? t with { Name = capture!.Name } : t)
         .ToList();
 
     /// <summary>The tabs that can be opened: every one this platform has, on the strip or in All tabs.</summary>
@@ -283,7 +294,7 @@ public sealed class NotchController : IDisposable
     }
 
     /// <summary>The notch should stay open even when the pointer leaves.</summary>
-    bool IsPinned => this.pinnedByUser || this.dragging || this.prompter.IsRunning || this.prompter.IsListening || this.notes.IsRecording || this.taskEntry.IsOpen || this.eventEntry.IsOpen || this.deck.NotchEditing || this.remote.PendingPairing != null;
+    bool IsPinned => this.pinnedByUser || this.resizing || this.translation.IsTyping || this.translation.IsDictating || this.display.Pending != null || this.dragging || this.prompter.IsRunning || this.prompter.IsListening || this.notes.IsRecording || this.taskEntry.IsOpen || this.eventEntry.IsOpen || this.deck.NotchEditing || this.remote.PendingPairing != null;
 
     public async Task StartAsync()
     {
@@ -381,6 +392,8 @@ public sealed class NotchController : IDisposable
             this.RefreshNeck();
             this.ScheduleTick();
         });
+        // Presentation mode's chip on the Keep Awake tab.
+        this.On<EventHandler>(h => this.presentation.Changed += h, h => this.presentation.Changed -= h, (_, _) => this.Rebuild(NotchTab.Awake));
         this.On<EventHandler>(h => this.deck.LayoutChanged += h, h => this.deck.LayoutChanged -= h, (_, _) =>
         {
             this.Rebuild(NotchTab.Deck);
@@ -437,6 +450,28 @@ public sealed class NotchController : IDisposable
         this.On<EventHandler>(h => this.units.Changed += h, h => this.units.Changed -= h, (_, _) => this.Rebuild(NotchTab.Units));
         this.On<EventHandler>(h => this.passwords.Changed += h, h => this.passwords.Changed -= h, (_, _) => this.Rebuild(NotchTab.Passwords));
         this.On<EventHandler>(h => this.share.Changed += h, h => this.share.Changed -= h, (_, _) => this.Rebuild(NotchTab.Share));
+        this.On<EventHandler>(h => this.translation.Changed += h, h => this.translation.Changed -= h, (_, _) =>
+        {
+            // While the text is typed in the panel, the tab updates in place and the panel stays open.
+            if (this.translation.IsTyping)
+            {
+                this.translationTyped = true;
+                return;
+            }
+            this.Rebuild(NotchTab.Translation);
+            if (this.translationTyped && this.mode == Mode.Panel && !this.notch.IsPointerOver)
+                this.ScheduleClose();
+            this.translationTyped = false;
+        });
+        this.On<EventHandler>(h => this.display.Changed += h, h => this.display.Changed -= h, (_, _) =>
+        {
+            this.Rebuild(NotchTab.Display);
+            // A resolution on trial holds the panel open until it's kept or put back; then it closes as it would have.
+            var trying = this.display.Pending != null;
+            if (this.displayTrial && !trying && this.mode == Mode.Panel && !this.notch.IsPointerOver)
+                this.ScheduleClose();
+            this.displayTrial = trying;
+        });
         // Someone arriving on the share shows on the closed notch at once, not at the next minute's tick.
         this.On<EventHandler>(h => this.share.Activity.Changed += h, h => this.share.Activity.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnShareActivity));
         // Typing a task holds the panel open behind the popup; done typing, it closes as usual.
@@ -450,8 +485,20 @@ public sealed class NotchController : IDisposable
             if (!this.notes.IsRecording)
                 this.ScheduleClose();
         });
-        if (this.capture != null)
-            this.On<EventHandler>(h => this.capture!.Changed += h, h => this.capture!.Changed -= h, (_, _) => this.Rebuild(NotchTab.Capture));
+        this.On<EventHandler>(h => this.capture.Changed += h, h => this.capture.Changed -= h, (_, _) =>
+        {
+            // The closed notch shows the countdown and the recording too, which this re-renders as they come and go.
+            this.Rebuild(NotchTab.Capture);
+            this.ScheduleTick();
+        });
+        this.On<EventHandler<CaptureFile>>(h => this.capture.Captured += h, h => this.capture.Captured -= h, (_, _) =>
+        {
+            // The new capture, with what can be done with it, for a moment; hovering keeps it.
+            if (this.mode == Mode.Panel)
+                return;
+            this.Open(NotchTab.Capture);
+            this.ScheduleClose(TrackChangeHold);
+        });
         this.On<EventHandler>(h => this.shell.ScreensChanged += h, h => this.shell.ScreensChanged -= h, (_, _) => this.OnScreensChanged());
         // Only the settings the Prompter tab draws with; the speed (say) changes nothing on screen.
         this.On<EventHandler<string>>(h => this.settings.Changed += h, h => this.settings.Changed -= h, (_, key) =>
@@ -479,7 +526,7 @@ public sealed class NotchController : IDisposable
                 _ = this.RenderAsync();
             }
             // The strip changes.
-            else if (key is nameof(AppSettings.StripTabs) && this.mode == Mode.Panel)
+            else if (key is nameof(AppSettings.StripTabs) or nameof(AppSettings.TabStripAtBottom) && this.mode == Mode.Panel)
                 _ = this.RenderAsync();
             else if (key is nameof(AppSettings.NotchPositionLocked))
                 this.UpdateDraggable();
@@ -491,17 +538,13 @@ public sealed class NotchController : IDisposable
             else if (key is nameof(AppSettings.PeekItems) or nameof(AppSettings.PeekMusicButtons) or nameof(AppSettings.ClickToOpen) or nameof(AppSettings.AwakeShowInPeek))
             {
                 if (key is nameof(AppSettings.PeekItems))
-                {
-                    this.PollScreenRecording();
                     this.RefreshPeekSources();
-                }
                 if (this.mode == Mode.Peek)
                     _ = this.RenderAsync();
             }
         });
 
         this.ScheduleTick();
-        this.PollScreenRecording();
 
         this.notch.HorizontalPosition = this.settings.NotchPosition(this.DisplayId);
         this.UpdateDraggable();
@@ -667,6 +710,13 @@ public sealed class NotchController : IDisposable
     /// </summary>
     void OnPartPressed(NotchTab tab)
     {
+        // The red dot of a screen recording stops it (or calls off its countdown), however the notch opens.
+        if (tab == NotchTab.Capture && this.capture.ShowsInPeek)
+        {
+            this.partPressedAt = this.time.GetUtcNow();
+            _ = this.capture.StopAsync();
+            return;
+        }
         if (!this.OpensOnClick || this.mode == Mode.Panel)
             return;
 
@@ -749,13 +799,11 @@ public sealed class NotchController : IDisposable
 
     void Open(NotchTab tab)
     {
-        // The tab was turned off, or the platform lost it (macshot uninstalled), since it was last open. Any
+        // The tab was turned off, or the platform lost it (a camera unplugged), since it was last open. Any
         // other tab opens, on the strip or not: one that isn't shows at the end of the strip while it's open.
         var usable = this.UsableTabs;
         if (tab != NotchTab.AllTabs && usable.All(t => t.Tab != tab))
             tab = (this.StripTabs.FirstOrDefault() ?? usable[0]).Tab;
-        if (tab == NotchTab.Capture)
-            this.capture?.Opened();
         this.tab = tab;
         this.tabBeforePop = null;
         // The launcher is a way to a tab, not one to come back to.
@@ -972,7 +1020,10 @@ public sealed class NotchController : IDisposable
                 }
                 else
                 {
-                    var panel = new PanelView(this.BuildNeck(), this.Open, this.ToggleStrip, this.TogglePin, () => this.OpenSettings?.Invoke());
+                    var panel = new PanelView(this.BuildNeck(), this.Open, this.ToggleStrip, this.TogglePin, () => this.OpenSettings?.Invoke(),
+                        new PanelResizing(this.TallestPanel, this.OnResizeStarted, this.OnResized, this.OnResizeReset));
+                    // A handle being dragged went with the old panel, which won't say when the drag ends.
+                    this.resizing = false;
                     this.controlsShowPlay = null;
                     this.ShowIn(panel, body);
                     this.live = panel;
@@ -1007,7 +1058,7 @@ public sealed class NotchController : IDisposable
         var symbol = this.stocks.Symbols.FirstOrDefault();
         return new PeekStatus(
             Recording: items.Contains(PeekItem.VoiceRecording) && this.notes.IsRecording ? () => this.notes.Elapsed : null,
-            ScreenRecording: items.Contains(PeekItem.ScreenRecording) && this.capture?.IsRecording == true,
+            ScreenRecording: items.Contains(PeekItem.ScreenRecording) && this.capture.ShowsInPeek ? () => this.capture.PeekText : null,
             Prompting: items.Contains(PeekItem.Teleprompter) && (this.prompter.IsRunning || this.prompter.IsListening),
             Build: build,
             BuildsGoing: going,
@@ -1034,28 +1085,6 @@ public sealed class NotchController : IDisposable
     }
 
     /// <summary>
-    /// Every few seconds while the closed notch shows the screen recording, asks the capture tool whether
-    /// it's recording; its Changed event then rebuilds the notch. Ends itself once the item is turned off.
-    /// </summary>
-    void PollScreenRecording()
-    {
-        if (this.screenRecordingPolling || this.capture == null || this.disposed || !this.settings.PeekItems.Contains(nameof(PeekItem.ScreenRecording)))
-            return;
-
-        this.screenRecordingPolling = true;
-        this.dispatcher.DispatchDelayed(ScreenRecordingPollEvery, () =>
-        {
-            this.screenRecordingPolling = false;
-            if (this.disposed)
-                return;
-            // The Capture tab ticks it itself while it shows.
-            if (!(this.mode == Mode.Panel && this.tab == NotchTab.Capture))
-                this.capture.Tick();
-            this.PollScreenRecording();
-        });
-    }
-
-    /// <summary>
     /// Wings of uneven width just went in: the old content, collapsing with the window, should close onto
     /// their outline rather than the window's even one (see <see cref="IPlatformShell.TrimMorphToWings"/>).
     /// </summary>
@@ -1079,7 +1108,62 @@ public sealed class NotchController : IDisposable
         var strip = this.StripTabs;
         // Opened from All tabs and not a favourite: it joins the end of the strip while it's showing.
         var visiting = this.tab != NotchTab.AllTabs && strip.All(t => t.Tab != this.tab) ? this.UsableTabs.FirstOrDefault(t => t.Tab == this.tab) : null;
-        panel.Show(this.tab, strip, visiting, body, controls, width, this.pinnedByUser);
+        panel.Show(this.tab, strip, visiting, body, controls, width, this.PanelHeight, this.pinnedByUser, this.settings.TabStripAtBottom);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Panel height
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The panel's height below the neck on this display, or null to fit each tab: one height for every
+    /// tab, so the strip stays put as tabs change. Not the Teleprompter's, which is sized in Settings and
+    /// grows the panel for itself, as it does sideways. Never taller than the display has room for now.
+    /// </summary>
+    double? PanelHeight => this.tab == NotchTab.Prompter
+        ? null
+        : this.settings.PanelHeight(this.DisplayId) is { } height ? Math.Min(height, this.TallestPanel()) : null;
+
+    /// <summary>
+    /// The tallest the panel can be below its neck: the notch window's own limit, or the display's height
+    /// down to the Dock or a bottom taskbar when that's less, with a little room left above it.
+    /// </summary>
+    double TallestPanel()
+    {
+        var room = this.shell.RoomBelowTop(this.notch.Window) is { } below ? below - 8 : Double.PositiveInfinity;
+        return Math.Max(AppSettings.MinPanelHeight, Math.Min(NotchoHosting.MaxNotchHeight, room) - this.PeekHeight);
+    }
+
+    /// <summary>A pending close is called off; <see cref="IsPinned"/> holds the panel open until the drag ends.</summary>
+    void OnResizeStarted()
+    {
+        this.resizing = true;
+        ++this.hoverToken;
+    }
+
+    /// <summary>
+    /// Remembers the height for this display, or on the Teleprompter changes its own height by as much (which
+    /// builds it again, at that size). The pointer may have been let go of outside the panel: then it closes
+    /// as it would have.
+    /// </summary>
+    void OnResized(double from, double to)
+    {
+        this.resizing = false;
+        if (this.tab == NotchTab.Prompter)
+            this.settings.TeleprompterHeight = this.prompter.Height + (to - from);
+        else
+            this.settings.SetPanelHeight(this.DisplayId, to);
+
+        if (!this.notch.IsPointerOver)
+            this.ScheduleClose();
+    }
+
+    /// <summary>Back to fitting each tab on this display.</summary>
+    void OnResizeReset()
+    {
+        this.settings.SetPanelHeight(this.DisplayId, null);
+        if (this.mode == Mode.Panel)
+            _ = this.RenderAsync();
     }
 
     static void WhenLoaded(View view, Action action)
@@ -1166,8 +1250,8 @@ public sealed class NotchController : IDisposable
     /// <summary>
     /// Something on screen counts seconds: a running countdown (the peek and the Timer tab show it), a timed
     /// keep-awake session on its tab, the
-    /// player's position, the Stats and Processes tabs' sampling or readings in the peek, or the Capture tab watching for a
-    /// recording. Everything else changes by the minute at most.
+    /// player's position, the Stats and Processes tabs' sampling or readings in the peek, or a screen recording's length on
+    /// the Capture tab. Everything else changes by the minute at most.
     /// </summary>
     bool NeedsSeconds =>
         this.countdown.IsRunning ||
@@ -1178,14 +1262,16 @@ public sealed class NotchController : IDisposable
             NotchTab.Media => this.media.Current?.IsPlaying == true,
             NotchTab.Stats => true,
             NotchTab.Processes => true,
-            // Watching for the capture tool's state (a recording starting or ending).
-            NotchTab.Capture => true,
+            // A recording's length, or the countdown before a capture.
+            NotchTab.Capture => this.capture.IsBusy,
             NotchTab.Notes => this.notes.IsRecording,
             NotchTab.Awake => this.awake.IsActive && !this.awake.IsIndefinite,
             // Keys show a timer's countdown and a track's position; the pairing code counts down.
             NotchTab.Deck => true,
             // Transfers' progress, speed and time left.
             NotchTab.Share => true,
+            // A new resolution's countdown to going back, and the built-in panel's brightness following the keys.
+            NotchTab.Display => true,
             _ => false
         });
 
@@ -1241,9 +1327,6 @@ public sealed class NotchController : IDisposable
         // closed notch. Every 20 seconds while one is on (see PollSports); the minute is plenty otherwise.
         if (this.SportsShowing || this.sports.PinnedKey != null)
             _ = this.sports.RefreshAsync();
-
-        if (this.mode == Mode.Panel && this.tab == NotchTab.Capture)
-            this.capture?.Tick();
 
         this.live?.Tick();
 

@@ -19,13 +19,19 @@ public record MovieConvertOptions
     /// <summary>Allow the video to be enlarged. Off by default.</summary>
     public bool AllowUpscale { get; init; }
 
-    /// <summary>Used when <see cref="VideoBitrate"/> is null.</summary>
+    /// <summary>
+    /// Used when <see cref="VideoBitrate"/> is null. For a GIF, how many colours its palette may use where ffmpeg makes it
+    /// (64, 128 or 256); ImageIO always picks its own.
+    /// </summary>
     public VideoQuality Quality { get; init; } = VideoQuality.Medium;
 
     /// <summary>Target video bitrate in bits per second (e.g. 2_000_000 for 2 Mbps). Overrides <see cref="Quality"/>.</summary>
     public int? VideoBitrate { get; init; }
 
-    /// <summary>Output frame rate. Null keeps the source rate. Frames are dropped, never invented.</summary>
+    /// <summary>
+    /// Output frame rate. Null keeps the source rate, except for a GIF made from a movie, which gets
+    /// <see cref="DefaultGifFrameRate"/>. Frames are dropped, never invented.
+    /// </summary>
     public double? FrameRate { get; init; }
 
     public AudioCodec AudioCodec { get; init; } = AudioCodec.Auto;
@@ -49,6 +55,12 @@ public record MovieConvertOptions
 
 
     public static MovieConvertOptions Default { get; } = new();
+
+    /// <summary>
+    /// The frame rate of a GIF made from a movie without a <see cref="FrameRate"/>: a GIF stores every frame whole, so a
+    /// movie's 30 or 60 frames a second would make it many times the size for motion few can tell apart.
+    /// </summary>
+    public const double DefaultGifFrameRate = 15;
 
 
     internal void Validate()

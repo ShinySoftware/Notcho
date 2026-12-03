@@ -7,7 +7,13 @@ public enum VideoContainer
     M4v,
     Mkv,
     Avi,
-    WebM
+    WebM,
+
+    /// <summary>
+    /// An animated GIF: frames only, no audio and no tags. A movie can be made into one and one can be made into a
+    /// movie, or into a smaller GIF (fewer frames a second, a smaller size).
+    /// </summary>
+    Gif
 }
 
 
@@ -59,6 +65,7 @@ public static class VideoContainerExtensions
         VideoContainer.Mkv => ".mkv",
         VideoContainer.Avi => ".avi",
         VideoContainer.WebM => ".webm",
+        VideoContainer.Gif => ".gif",
         _ => throw new ArgumentOutOfRangeException(nameof(container))
     };
 
@@ -71,6 +78,7 @@ public static class VideoContainerExtensions
         VideoContainer.Mkv => "video/x-matroska",
         VideoContainer.Avi => "video/x-msvideo",
         VideoContainer.WebM => "video/webm",
+        VideoContainer.Gif => "image/gif",
         _ => throw new ArgumentOutOfRangeException(nameof(container))
     };
 
@@ -94,6 +102,7 @@ public static class VideoContainerExtensions
             "mkv" => VideoContainer.Mkv,
             "avi" => VideoContainer.Avi,
             "webm" => VideoContainer.WebM,
+            "gif" => VideoContainer.Gif,
             _ => null
         };
         container = result ?? default;

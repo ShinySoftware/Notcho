@@ -21,6 +21,8 @@ public sealed class KeepAwakeService : IDisposable
     readonly ITimer finish;
     // UTC, so a DST switch or a time zone change doesn't move a session that's running.
     DateTimeOffset endsAt;
+    /// <summary>The screen kept on (or not) for this session whatever Settings says: a presentation needs it on.</summary>
+    bool? displayOverride;
 
     public KeepAwakeService(IDispatcher dispatcher, TimeProvider time, IKeepAwake platform, AppSettings settings)
     {
@@ -33,11 +35,14 @@ public sealed class KeepAwakeService : IDisposable
         this.settings.Changed += (_, key) =>
         {
             if (key == nameof(AppSettings.AwakeKeepDisplayOn) && this.IsActive)
-                this.platform.Hold(this.settings.AwakeKeepDisplayOn);
+                this.platform.Hold(this.KeepsDisplayOn);
         };
     }
 
     public bool IsActive { get; private set; }
+
+    /// <summary>Whether the screen stays on while this session runs.</summary>
+    bool KeepsDisplayOn => this.displayOverride ?? this.settings.AwakeKeepDisplayOn;
 
     /// <summary>How long the session was asked for (and extended by); null until it's stopped.</summary>
     public TimeSpan? Duration { get; private set; }
@@ -73,13 +78,16 @@ public sealed class KeepAwakeService : IDisposable
 
     /// <summary>Starts a session, or starts over the one running.</summary>
     /// <param name="duration">How long for; null runs until it's stopped.</param>
-    public void Start(TimeSpan? duration)
+    /// <param name="keepDisplayOn">The screen stays on (or doesn't) for this session whatever Settings says; null follows Settings.</param>
+    public void Start(TimeSpan? duration, bool? keepDisplayOn = null)
     {
         this.Duration = duration;
         if (duration is { } d)
             this.endsAt = this.time.GetUtcNow() + d;
-        if (!this.IsActive)
-            this.platform.Hold(this.settings.AwakeKeepDisplayOn);
+        var display = this.KeepsDisplayOn;
+        this.displayOverride = keepDisplayOn;
+        if (!this.IsActive || display != this.KeepsDisplayOn)
+            this.platform.Hold(this.KeepsDisplayOn);
         this.IsActive = true;
         this.Arm();
         this.StateChanged?.Invoke(this, EventArgs.Empty);
@@ -118,6 +126,7 @@ public sealed class KeepAwakeService : IDisposable
 
         this.IsActive = false;
         this.Duration = null;
+        this.displayOverride = null;
         this.platform.Release();
         this.Arm();
         this.StateChanged?.Invoke(this, EventArgs.Empty);

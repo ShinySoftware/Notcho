@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using Shiny;
 using Notcho.Platform;
+using Notcho.Services;
 
 namespace Notcho.Windows;
 
@@ -121,6 +122,38 @@ sealed partial class WindowsSystemCounters : ISystemCounters
             catch (NetworkInformationException) { }
         }
         return (received, sent);
+    }
+
+    /// <summary>
+    /// Every drive letter through DriveInfo, as Explorer's This PC lists them. Available is the space free
+    /// to this user, which a disk quota can make less than the drive's free space.
+    /// </summary>
+    public IReadOnlyList<VolumeReading> Volumes()
+        => DriveFilter.Windows(DriveInfo.GetDrives().Select(ReadDrive));
+
+    static VolumeReading ReadDrive(DriveInfo drive)
+    {
+        var kind = drive.DriveType switch
+        {
+            DriveType.Fixed => VolumeKind.Internal,
+            DriveType.Removable => VolumeKind.External,
+            DriveType.Network => VolumeKind.Network,
+            _ => VolumeKind.Other
+        };
+        var letter = drive.Name.TrimEnd('\\');
+        try
+        {
+            // Asking a drive with no media (an empty card reader) for anything but its type and readiness throws.
+            if (!drive.IsReady)
+                return new VolumeReading(drive.Name, letter, "", "", kind, true, false, 0, 0);
+
+            var label = String.IsNullOrWhiteSpace(drive.VolumeLabel) ? kind == VolumeKind.External ? "USB Drive" : "Local Disk" : drive.VolumeLabel;
+            return new VolumeReading(drive.Name, $"{label} ({letter})", drive.DriveFormat, drive.Name, kind, true, true, (ulong)drive.TotalSize, (ulong)drive.AvailableFreeSpace);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new VolumeReading(drive.Name, letter, "", "", kind, true, false, 0, 0);
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]

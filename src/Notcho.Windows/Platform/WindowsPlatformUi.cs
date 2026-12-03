@@ -62,6 +62,9 @@ sealed class WindowsPlatformUi : IPlatformUi
     }
 
     /// <summary>The native element's own pointer events: they fire whether or not the notch window has focus.</summary>
+    /// <summary>The cursor in physical pixels, scaled to points by the system's DPI.</summary>
+    public double? PointerY() => PointerInterop.GetCursorPos(out var point) ? point.Y * 96.0 / Math.Max(96, PointerInterop.GetDpiForSystem()) : null;
+
     public void TrackHover(View view, Action<bool> changed)
     {
         UIElement? attached = null;
@@ -140,4 +143,22 @@ sealed class WindowsPlatformUi : IPlatformUi
             return null;
         }
     }
+}
+
+/// <summary>The cursor's place on screen, for dragging the panel's height.</summary>
+static partial class PointerInterop
+{
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public struct CursorPoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    public static partial bool GetCursorPos(out CursorPoint point);
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")]
+    public static partial uint GetDpiForSystem();
 }

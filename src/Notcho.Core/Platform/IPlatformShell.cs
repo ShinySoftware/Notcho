@@ -49,4 +49,12 @@ public interface IPlatformShell
     /// <param name="height">The new content's height: where the window's morph is heading.</param>
     /// <param name="cornerRadius">The wings' bottom corners.</param>
     void TrimMorphToWings(Window? notch, Views.Wings wings, double height, double cornerRadius) { }
+
+    /// <summary>
+    /// How tall the notch window could be on the display it's on: from the top of the screen down to the
+    /// Dock or a taskbar along the bottom, in points. Null where that can't be told, when the notch's own
+    /// limit is all the open panel goes by.
+    /// </summary>
+    /// <param name="notch">The notch window: with a notch on more than one display, there's one each.</param>
+    double? RoomBelowTop(Window? notch) => null;
 }

@@ -509,3 +509,63 @@ static unsafe class ProcessTable
         return list;
     }
 }
+
+/// <summary>CoreAudio: the default input device's level, the slider in System Settings ▸ Sound ▸ Input.</summary>
+static class CoreAudioInput
+{
+    const string CoreAudioLib = "/System/Library/Frameworks/CoreAudio.framework/CoreAudio";
+    const string AudioToolboxLib = "/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox";
+    const uint SystemObject = 1;
+    static readonly uint DefaultInputDevice = FourCC("dIn ");
+    static readonly uint VirtualMainVolume = FourCC("vmvc");
+    static readonly uint ScopeGlobal = FourCC("glob");
+    static readonly uint ScopeInput = FourCC("inpt");
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct PropertyAddress
+    {
+        public uint Selector;
+        public uint Scope;
+        public uint Element;
+    }
+
+    [DllImport(CoreAudioLib)]
+    static extern int AudioObjectGetPropertyData(uint objectId, ref PropertyAddress address, uint qualifierSize, IntPtr qualifier, ref uint dataSize, out uint data);
+
+    // The "virtual main" volume spans a device's channels, as the output's does: the built-in microphone has
+    // a level per channel and none for the device as a whole.
+    [DllImport(AudioToolboxLib)]
+    static extern int AudioHardwareServiceGetPropertyData(uint objectId, ref PropertyAddress address, uint qualifierSize, IntPtr qualifier, ref uint dataSize, out float data);
+
+    [DllImport(AudioToolboxLib)]
+    static extern int AudioHardwareServiceSetPropertyData(uint objectId, ref PropertyAddress address, uint qualifierSize, IntPtr qualifier, uint dataSize, ref float data);
+
+    static uint FourCC(string s) => (uint)((s[0] << 24) | (s[1] << 16) | (s[2] << 8) | s[3]);
+
+    static uint Device()
+    {
+        var address = new PropertyAddress { Selector = DefaultInputDevice, Scope = ScopeGlobal, Element = 0 };
+        uint size = sizeof(uint);
+        return AudioObjectGetPropertyData(SystemObject, ref address, 0, IntPtr.Zero, ref size, out var device) == 0 ? device : 0;
+    }
+
+    public static float? GetVolume()
+    {
+        var device = Device();
+        if (device == 0)
+            return null;
+        var address = new PropertyAddress { Selector = VirtualMainVolume, Scope = ScopeInput, Element = 0 };
+        uint size = sizeof(float);
+        return AudioHardwareServiceGetPropertyData(device, ref address, 0, IntPtr.Zero, ref size, out var volume) == 0 ? volume : null;
+    }
+
+    public static void SetVolume(float volume)
+    {
+        var device = Device();
+        if (device == 0)
+            return;
+        volume = Math.Clamp(volume, 0f, 1f);
+        var address = new PropertyAddress { Selector = VirtualMainVolume, Scope = ScopeInput, Element = 0 };
+        AudioHardwareServiceSetPropertyData(device, ref address, 0, IntPtr.Zero, sizeof(float), ref volume);
+    }
+}

@@ -28,3 +28,6 @@ await converter.WriteMetadataAsync(input, output, new ImageMetadata { Copyright 
 EXIF writing is supported for JPEG, PNG and WebP everywhere, and HEIC on Apple. JPEG / PNG / WebP metadata is
 rewritten in place without touching the pixels; HEIC is re-encoded at full quality, because ImageIO's lossless copy can
 only merge XMP and silently drops changes to existing EXIF tags.
+
+`StripMetadataAsync` also removes XMP, IPTC and comments from JPEG / PNG / WebP, and keeps the EXIF orientation
+(the pixels aren't rotated, so without it the picture would show on its side) and the colour profile.

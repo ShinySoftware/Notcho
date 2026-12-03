@@ -20,9 +20,9 @@
     <key>NSCameraUsageDescription</key>
     <string>Notcho shows your camera as a mirror in the notch, and takes a photo when you ask.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Notcho records voice notes from your microphone, and listens as you read the teleprompter when you ask it to follow your voice.</string>
+    <string>Notcho records voice notes from your microphone, puts your voice in a screen recording when you ask, and listens as you read the teleprompter when you ask it to follow your voice.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Notcho follows along as you read the teleprompter, scrolling with your voice and marking the word you're on.</string>
+    <string>Notcho follows along as you read the teleprompter, scrolling with your voice and marking the word you're on, and turns your voice notes into text.</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>Notcho shows your upcoming events in the notch.</string>
     <key>NSCalendarsUsageDescription</key>

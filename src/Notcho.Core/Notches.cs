@@ -36,9 +36,10 @@ public sealed class Notches
     readonly SportsService sports;
     readonly TasksService tasks;
     readonly ContactsService contacts;
-    readonly ICaptureTab? capture;
+    readonly CaptureService capture;
     readonly bool hasMirror;
     readonly Services.Deck.DeckRemote remote;
+    readonly PresentationService presentation;
     readonly List<NotchController> notches = [];
 
     Action? openSettings;
@@ -66,8 +67,9 @@ public sealed class Notches
         TasksService tasks,
         ContactsService contacts,
         Services.Deck.DeckRemote remote,
+        PresentationService presentation,
         IEnumerable<MirrorSupport> mirror,
-        IEnumerable<ICaptureTab> captures)
+        CaptureService capture)
     {
         this.services = services;
         this.factory = factory;
@@ -85,8 +87,9 @@ public sealed class Notches
         this.tasks = tasks;
         this.contacts = contacts;
         this.remote = remote;
+        this.presentation = presentation;
         this.hasMirror = mirror.Any();
-        this.capture = captures.FirstOrDefault();
+        this.capture = capture;
     }
 
     /// <summary>Opens Settings. Set by the app, which owns the window; every notch's gear calls it.</summary>
@@ -101,8 +104,8 @@ public sealed class Notches
         }
     }
 
-    /// <summary>The tabs this platform has, with the capture tool's own name on the Capture tab.</summary>
-    public IReadOnlyList<NotchTabInfo> AvailableTabs => NotchController.Available(this.capture, this.hasMirror, this.contacts.IsSupported);
+    /// <summary>The tabs this platform has.</summary>
+    public IReadOnlyList<NotchTabInfo> AvailableTabs => NotchController.Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported);
 
     /// <summary>The displays connected now, the primary first.</summary>
     public IReadOnlyList<NotchDisplay> Displays => this.factory.GetDisplays();
@@ -131,6 +134,8 @@ public sealed class Notches
         this.media.Start();
         this.controls.Start();
         this.clipboard.Start();
+        // Before anything else touches the desktop: what a Notcho that quit too soon left hidden comes back.
+        this.presentation.PutBackLeftovers();
         this.awake.StartIfAskedAtLaunch();
         this.remote.StartIfAskedAtLaunch();
         _ = this.calendar.RefreshAsync();

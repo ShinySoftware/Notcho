@@ -36,10 +36,63 @@ public sealed class SystemStatsService
     (ulong In, ulong Out) lastNet;
     DateTimeOffset lastSample;
 
-    public SystemStatsService(TimeProvider time, ISystemCounters counters)
+    public SystemStatsService(TimeProvider time, ISystemCounters counters, SpeedTestService speedTest)
     {
         this.time = time;
         this.counters = counters;
+        this.SpeedTest = speedTest;
+    }
+
+    /// <summary>The System tab's speed test, which runs only when its button is pressed.</summary>
+    public SpeedTestService SpeedTest { get; }
+
+    // ---------------------------------------------------------------------------------------------
+    // Drives
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// How long a reading of the drives' space is kept. Space changes slowly, and reading it can wait on a
+    /// network drive, so it's read when the drives are first shown and then this often while they are.
+    /// </summary>
+    static readonly TimeSpan DrivesFor = TimeSpan.FromSeconds(30);
+
+    DateTimeOffset drivesRead;
+    volatile bool readingDrives;
+
+    /// <summary>The drives and their space, as last read; null before the first reading finishes.</summary>
+    public IReadOnlyList<VolumeReading>? Drives { get; private set; }
+
+    /// <summary>
+    /// Reads the drives again, off the main thread, when the last reading is older than
+    /// <see cref="DrivesFor"/> (or always, when <paramref name="force"/>d). The new reading shows in
+    /// <see cref="Drives"/> when it's done; the System tab picks it up on its next tick.
+    /// </summary>
+    public void RefreshDrives(bool force = false)
+    {
+        if (this.readingDrives)
+            return;
+        if (!force && this.Drives != null && this.time.GetUtcNow() - this.drivesRead < DrivesFor)
+            return;
+
+        this.readingDrives = true;
+        _ = this.ReadDrivesAsync();
+    }
+
+    async Task ReadDrivesAsync()
+    {
+        try
+        {
+            this.Drives = await Task.Run(this.counters.Volumes).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            this.Drives ??= [];
+        }
+        finally
+        {
+            this.drivesRead = this.time.GetUtcNow();
+            this.readingDrives = false;
+        }
     }
 
     /// <summary>Recent CPU readings, newest last, for the sparkline.</summary>

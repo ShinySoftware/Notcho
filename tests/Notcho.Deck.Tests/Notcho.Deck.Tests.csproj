@@ -16,6 +16,8 @@
     <ItemGroup>
         <ProjectReference Include="../../src/Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
         <ProjectReference Include="../../src/Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
+        <!-- Plain logic on Core's services: the converter's sizes and qualities, the clipboard's history and image files. -->
+        <ProjectReference Include="../../src/Notcho.Core/Notcho.Core.csproj" />
     </ItemGroup>
 
     <ItemGroup>

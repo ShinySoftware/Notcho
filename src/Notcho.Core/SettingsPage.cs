@@ -53,7 +53,7 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation)
     {
         this.updates = updates;
         this.notches = notch;
@@ -156,7 +156,10 @@ public sealed partial class SettingsPage : ContentPage
                 sections.Add(this.StocksSection(stocks));
                 break;
             case SettingsCategory.Deck:
-                this.AddDeckSections(sections, deck, remote, settings, dialogs, launcher);
+                this.AddDeckSections(sections, deck, remote, settings, dialogs, launcher, presentation);
+                break;
+            case SettingsCategory.Translation:
+                sections.Add(this.TranslationSection(secrets));
                 break;
             default:
                 sections.Add(AboutSection(shell, updates));
@@ -342,8 +345,8 @@ public sealed partial class SettingsPage : ContentPage
     }
 
     /// <summary>
-    /// What the closed notch, or the open panel, is painted with: black (the default), one colour, or a
-    /// gradient from top to bottom, or frosted glass. Picking another kind shows its colour rows, in place; a
+    /// What the closed notch, or the open panel, is painted with: black (the closed notch's default), one colour,
+    /// a gradient from top to bottom, or frosted glass (the open panel's default). Picking another kind shows its colour rows, in place; a
     /// colour changes in place too, and the notch repaints as it's picked.
     /// </summary>
     TableSection FillSection(AppSettings settings, bool closed)
@@ -563,7 +566,7 @@ public sealed partial class SettingsPage : ContentPage
     /// A switch for everything the closed notch can show. Nothing needs the page rebuilt: the notch picks
     /// each change up as it's made.
     /// </summary>
-    /// <param name="hasCapture">There's a capture tool, so a screen recording can be shown.</param>
+    /// <param name="hasCapture">There's a Capture tab, so a screen recording can be shown.</param>
     static TableSection PeekSection(AppSettings settings, bool hasCapture)
     {
         var section = Section("Closed Notch", "What shows beside the camera when the notch is closed. A countdown, or a meeting about to start, shows whatever you pick here. System readings update every second while they show. Recordings, the teleprompter and the counts show only while there's something to show.");
@@ -606,6 +609,8 @@ public sealed partial class SettingsPage : ContentPage
     {
         var section = Section("Tabs", TabsFooter(widgetsSupported));
         var rows = new List<TabRow>();
+        // Ahead of the slots, so it's never one of them.
+        section.Cells.Add(Switch("Strip Along the Bottom", "dock.rectangle", Ui.Blue, settings.TabStripAtBottom, bottom => settings.TabStripAtBottom = bottom));
 
         void Show()
         {
@@ -661,7 +666,7 @@ public sealed partial class SettingsPage : ContentPage
     }
 
     static string TabsFooter(bool widgetsSupported)
-        => "On the strip: your favourites, full size across the top of the notch, in the order listed. All tabs: a click away at the end of the strip, where a star puts a tab on the strip too; tabs added in later versions of Notcho arrive there."
+        => "On the strip: your favourites, full size along the bottom of the open notch (or across its top, with the switch off), in the order listed. All tabs: a click away at the end of the strip, where a star puts a tab on the strip too; tabs added in later versions of Notcho arrive there."
             + (widgetsSupported ? " The switch at the end puts a tab on the desktop as a widget, behind your windows and on every desktop, as well as in the notch; drag one by its header to move it, and it stays where you leave it." : "");
 
     /// <summary>
@@ -851,6 +856,17 @@ public sealed partial class SettingsPage : ContentPage
         section.Cells.Add(Switch("Show the history beside the keypad", "clock.arrow.circlepath", Ui.Teal, settings.CalculatorShowTape, v => settings.CalculatorShowTape = v));
         section.Cells.Add(Switch("Copy each answer when I press =", "doc.on.doc", Ui.Blue, settings.CalculatorCopyOnEquals, v => settings.CalculatorCopyOnEquals = v));
         section.Cells.Add(Button("Clear the history", calculator.ClearTape));
+        return section;
+    }
+
+    TableSection TranslationSection(Secrets secrets)
+    {
+        var section = Section("Translation", "What you translate is sent to the service that translates it, and nowhere else, and isn't kept. "
+            + "Without a key that's MyMemory (mymemory.translated.net), which needs no account and gives each network a free allowance of about 5,000 characters a day. "
+            + "With a DeepL key, DeepL translates instead, except Hebrew, Hindi, Vietnamese and Thai, which still go to MyMemory. "
+            + "A free DeepL API plan translates 500,000 characters a month. The key is kept in your Keychain, and never in a backup.");
+        this.AddTokenCells(section, "DeepL", "DeepL API key", secrets.DeepLKey != null, key => secrets.DeepLKey = key);
+        section.Cells.Add(Link("Get a DeepL API key", "Sign up for DeepL API Free, then copy the key from your account's API Keys page", "https://www.deepl.com/pro-api"));
         return section;
     }
 
@@ -1640,6 +1656,7 @@ public sealed partial class SettingsPage : ContentPage
         (SettingsCategory.Social, "Social"),
         (SettingsCategory.Code, "Code"),
         (SettingsCategory.Stocks, "Stocks"),
+        (SettingsCategory.Translation, "Translation"),
         (SettingsCategory.About, "About")
     ];
 
@@ -1792,5 +1809,6 @@ enum SettingsCategory
     Social,
     Code,
     Stocks,
-    About
+    About,
+    Translation
 }

@@ -50,5 +50,7 @@
         <PackageReference Include="Shiny.Hosting.Maui" />
         <PackageReference Include="Shiny.Maui.Controls" />
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
+        <!-- The Capture tab's recordings: the portal's ScreenCast stream, encoded by GStreamer (or ffmpeg on X11). -->
+        <PackageReference Include="Shiny.ScreenRecorder.Linux" />
     </ItemGroup>
 </Project>

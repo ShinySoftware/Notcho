@@ -75,6 +75,12 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         else
         {
             right.Children.Add(Ui.Chip("Edit", () => this.deck.SetNotchEditing(true), symbol: "square.and.pencil"));
+            // A phone moving the pointer and typing: whoever is here sees which, and can stop it.
+            if (this.remote.IsOn && this.remote.Driving is { Count: > 0 } driving)
+            {
+                var who = driving.Count == 1 ? driving[0].Name : $"{driving.Count} phones";
+                right.Children.Add(Ui.Chip($"{who} · Stop", this.remote.StopInput, selected: true, tint: Ui.Orange, symbol: "keyboard"));
+            }
             if (this.remote.IsOn)
             {
                 var connected = this.remote.ConnectedCount;

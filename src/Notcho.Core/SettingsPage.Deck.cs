@@ -42,7 +42,7 @@ public sealed partial class SettingsPage
     const int IconColumns = 11;
     const int IconsShown = 60;
 
-    void AddDeckSections(IList<TableSection> sections, DeckService deck, DeckRemote remote, AppSettings settings, IFileDialogs dialogs, IDeckLauncher launcher)
+    void AddDeckSections(IList<TableSection> sections, DeckService deck, DeckRemote remote, AppSettings settings, IFileDialogs dialogs, IDeckLauncher launcher, PresentationService presentation)
     {
         var layout = deck.Layout;
         var folder = layout.Folder(deckFolderId) ?? layout.Root;
@@ -56,8 +56,10 @@ public sealed partial class SettingsPage
         else if (deckSelected is { IsDial: true } dialSlot)
             sections.Add(this.DeckDialSection(deck, dialSlot));
         sections.Add(this.DeckRemoteSection(remote, settings));
+        sections.Add(this.DeckInputSection(remote.Input, settings));
         if (remote.Devices.Count > 0)
             sections.Add(this.DeckDevicesSection(remote));
+        sections.Add(this.PresentationSection(deck, settings, presentation));
     }
 
     void SaveDeck(DeckService deck, DeckLayout layout, bool rebuild = true)
@@ -855,11 +857,24 @@ public sealed partial class SettingsPage
                 Title = device.Name,
                 Description = (connected.Contains(device.Id) ? "Connected now · " : $"Last used {device.LastSeen.ToLocalTime():g} · ") + $"paired {device.PairedAt.ToLocalTime():d}",
                 IsSelectable = false,
-                CustomContent = Chip("Remove", () =>
+                CustomContent = new HorizontalStackLayout
                 {
-                    remote.Revoke(device.Id);
-                    this.Rebuild();
-                }, tint: Ui.Red)
+                    Spacing = 6,
+                    Children =
+                    {
+                        Chip("Mouse & keyboard", () =>
+                        {
+                            remote.Input.Allow(device.Id, !remote.Input.IsAllowed(device.Id));
+                            this.Rebuild();
+                        }, remote.Input.IsAllowed(device.Id), tint: Ui.Orange),
+                        Chip("Remove", () =>
+                        {
+                            remote.Input.Allow(device.Id, false);
+                            remote.Revoke(device.Id);
+                            this.Rebuild();
+                        }, tint: Ui.Red)
+                    }
+                }
             };
             section.Cells.Add(cell);
         }
@@ -867,12 +882,67 @@ public sealed partial class SettingsPage
         {
             var all = Button("Remove every phone", () =>
             {
+                foreach (var device in remote.Devices)
+                    remote.Input.Allow(device.Id, false);
                 remote.RevokeAll();
                 this.Rebuild();
             });
             all.ButtonTextColor = Ui.Red;
             section.Cells.Add(all);
         }
+        return section;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Mouse and keyboard, and presentation mode
+    // ---------------------------------------------------------------------------------------------
+
+    TableSection DeckInputSection(DeckInput input, AppSettings settings)
+    {
+        var footer = input.IsAvailable
+            ? "A paired phone's Remote page becomes a touchpad and keyboard for this computer: it moves the pointer, clicks and types into whatever is in front, like you could. Only phones you turn it on for below, only while this is on, and the notch's Deck tab shows when a phone is driving. The deck's keystroke keys (the slide keys, Press keys) need the system's permission but not this switch."
+            : "Using this computer's mouse and keyboard from a phone isn't available here yet. The rest of the deck, and the slide keys' presentation mode, still work.";
+        var section = Section("Mouse & keyboard", footer);
+        if (!input.IsAvailable)
+            return section;
+
+        input.CheckTrust();
+        var enabled = Switch("Let paired phones use the mouse and keyboard", "keyboard", Ui.Orange, settings.DeckInputEnabled, on => settings.DeckInputEnabled = on);
+        section.Cells.Add(enabled);
+        if (input.TrustLocation is { } location)
+        {
+            var permission = new LabelCell
+            {
+                Title = "Permission",
+                ValueText = input.IsTrusted ? "Allowed" : "Not allowed yet",
+                Description = input.IsTrusted ? "" : $"The system has to let Notcho control this computer, for phones and for keystroke keys: {location}. A new build of Notcho may need allowing again.",
+                IsSelectable = false
+            };
+            section.Cells.Add(permission);
+            if (!input.IsTrusted)
+                section.Cells.Add(Button("Allow Notcho…", () =>
+                {
+                    input.RequestTrust();
+                    this.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.Rebuild());
+                }));
+        }
+        return section;
+    }
+
+    TableSection PresentationSection(DeckService deck, AppSettings settings, PresentationService presentation)
+    {
+        var section = Section("Presentation mode", $"One switch on the deck (Presentation mode) gets this computer ready to present, and puts everything back the way it was when it's turned off - or when Notcho quits. The deck's Presentation folder has it, with keys for the slides: they press the keys PowerPoint, Keynote and most slide apps share (→, ←, B, Esc), and each can be changed.");
+        if (presentation.CanHideIcons)
+            section.Cells.Add(Switch("Hide the desktop's icons", "eye.slash", Ui.Orange, settings.PresentHideIcons, on => settings.PresentHideIcons = on));
+        if (presentation.CanHideDock)
+            section.Cells.Add(Switch($"Hide the {presentation.DockName}", "dock.rectangle", Ui.Orange, settings.PresentHideDock, on => settings.PresentHideDock = on));
+        section.Cells.Add(Switch("Keep awake, with the screen on", "cup.and.saucer.fill", Ui.Yellow, settings.PresentKeepAwake, on => settings.PresentKeepAwake = on));
+
+        if (DeckDefaults.CanAddPresentationFolder(deck.Layout, out var slot))
+            section.Cells.Add(Button("Add the Presentation folder to the deck", () =>
+            {
+                this.SaveDeck(deck, DeckDefaults.AddPresentationFolder(deck.Layout, deck.Catalog, slot));
+            }));
         return section;
     }
 }

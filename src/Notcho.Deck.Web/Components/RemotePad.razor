@@ -1,0 +1,107 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The Remote page. remote.js owns the socket and every touch and key; this draws the page and shows where
+   the computer stands. Nothing here is replaced while it shows, so the handlers remote.js puts on it stay. *@
+<div class="remote" @ref="this.root">
+    <div class="remote-status @this.StatusClass">@this.StatusText</div>
+
+    <div class="pad">
+        @if (this.state == "ready")
+        {
+            <div class="pad-hint">Move with one finger · tap to click<br />two fingers to scroll · two-finger tap to right-click<br />tap then drag, or hold, to drag</div>
+        }
+        else
+        {
+            <div class="pad-hint pad-blocked">@(this.message ?? "Connecting…")</div>
+        }
+    </div>
+
+    <div class="slides">
+        <button class="slide" data-key="ArrowLeft" aria-label="Previous slide">‹ Back</button>
+        <button class="slide slide-next" data-key="ArrowRight" aria-label="Next slide">Next ›</button>
+    </div>
+    <div class="slide-row">
+        <button class="small" data-start>Start</button>
+        <button class="small" data-key="KeyB">Black</button>
+        <button class="small" data-key="Escape">End</button>
+        <button class="small kbd-toggle">Keyboard</button>
+    </div>
+
+    <div class="strip">
+        <button data-key="Escape">esc</button>
+        <button data-key="Tab">tab</button>
+        <button data-key="ArrowLeft">←</button>
+        <button data-key="ArrowUp">↑</button>
+        <button data-key="ArrowDown">↓</button>
+        <button data-key="ArrowRight">→</button>
+        <button data-key="Backspace">⌫</button>
+        <button data-key="Enter">↩</button>
+    </div>
+    <div class="strip mods">
+        @if (this.os == "mac")
+        {
+            <button data-mod="meta">⌘ cmd</button>
+            <button data-mod="alt">⌥ opt</button>
+            <button data-mod="ctrl">⌃ ctrl</button>
+        }
+        else
+        {
+            <button data-mod="ctrl">ctrl</button>
+            <button data-mod="alt">alt</button>
+            <button data-mod="meta">@(this.os == "windows" ? "win" : "super")</button>
+        }
+        <button data-mod="shift">⇧ shift</button>
+    </div>
+    <input class="kbd-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type on the computer" />
+</div>
+
+@code {
+    ElementReference root;
+    DotNetObjectReference<RemotePad>? self;
+    string state = "connecting";
+    string? message;
+    string os = "mac";
+
+    string StatusText => this.state switch
+    {
+        "ready" => "Connected · driving the computer",
+        "denied" => "Not allowed yet",
+        "offline" => "Can't reach Notcho",
+        _ => "Connecting…"
+    };
+
+    string StatusClass => this.state == "ready" ? "on" : this.state == "connecting" ? "wait" : "off";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        this.self = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("notchoRemote.start", this.root, this.self);
+    }
+
+    [JSInvokable]
+    public void OnStatus(string state, string? message, string? os)
+    {
+        this.state = state;
+        this.message = message;
+        // The modifier buttons are drawn again once the computer's system is known; remote.js listens on the
+        // whole page, so the new ones work.
+        this.os = os ?? this.os;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("notchoRemote.stop");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
+        this.self?.Dispose();
+    }
+}

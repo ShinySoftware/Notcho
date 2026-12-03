@@ -11,10 +11,10 @@ Intercepting (stopping macOS from showing its own banner) is out of scope: there
 
 Checked on this Mac (macOS 27.0.1, Apple silicon) on 21 Oct 2026.
 
-- **The window list needs no permission for owners and positions.** `CGWindowListCopyWindowInfo` returns every on-screen window's owner, layer and bounds without Screen Recording permission. Only window *titles* need it. `MacShotService.IsRecording` already relies on this to spot macshot's recording outline.
+- **The window list needs no permission for owners and positions.** `CGWindowListCopyWindowInfo` returns every on-screen window's owner, layer and bounds without Screen Recording permission. Only window *titles* need it. The Capture tab's window picking (`CaptureOverlay.WindowInfo`) already reads it this way.
 - **No banner or Live Activity was on screen during the check**, so we don't yet know which process owns those windows on macOS 27, their window layer, or where they sit relative to the notch. Phase 0 finds out.
 - **Banners may not overlap the notch at all on some screens.** On this 1800pt-wide display, banners sit at the top right while the panel spans at most 528pt around the centre (about x 636–1164). Phase 0 confirms where the real overlaps are (alerts, stacked banners, Notification Center, Live Activities, smaller displays, scaled resolutions) before we build behaviour around guesses.
-- **The notification database exists and is SQLite**: `~/Library/Group Containers/group.com.apple.usernoted/db2/db`, with tables `app`, `categories`, `dbinfo`, `delivered`, `displayed`, `record`, `requests`. It was readable from Terminal, but Terminal probably already has Full Disk Access; the notch app would likely need Full Disk Access too (or at least trigger the "access another app's data" prompt the macshot tab can). The format is undocumented and has changed between macOS versions.
+- **The notification database exists and is SQLite**: `~/Library/Group Containers/group.com.apple.usernoted/db2/db`, with tables `app`, `categories`, `dbinfo`, `delivered`, `displayed`, `record`, `requests`. It was readable from Terminal, but Terminal probably already has Full Disk Access; the notch app would likely need Full Disk Access too (or at least trigger macOS's "access another app's data" prompt). The format is undocumented and has changed between macOS versions.
 - **Live Activities have no API for third-party apps to read.** The only way to copy one is to capture its pixels with ScreenCaptureKit, which needs Screen Recording permission and constant capture.
 
 ## Phase 0: find out what's actually on screen
@@ -44,7 +44,7 @@ A new service in `Services/SystemOverlayService.cs`:
 - `event EventHandler? Changed`: raised only when that list changes.
 - `bool Covers(Rect notchFrame)`: whether any overlay intersects a given rect.
 
-Move the `CGWindowListCopyWindowInfo` interop out of `MacShotService` into `Native/Interop.cs` as a small `WindowList.Snapshot()` helper that returns (owner, PID, layer, bounds) records, so both services share one implementation.
+Move the `CGWindowListCopyWindowInfo` interop out of `CaptureOverlay.WindowInfo` (src/Notcho/Capture) into `Native/Interop.cs` as a small `WindowList.Snapshot()` helper that returns (owner, PID, layer, bounds) records, so both share one implementation.
 
 **Polling, with the app's low-power rule in mind.** There is no public event for "a banner appeared", so without Accessibility permission this has to poll. Keep it cheap and narrow:
 

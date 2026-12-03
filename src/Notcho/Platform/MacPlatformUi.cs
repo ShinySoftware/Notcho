@@ -32,6 +32,135 @@ sealed class MacPlatformUi : IPlatformUi
     /// forwards pointer events from its container views (a Border's view isn't one), and only in the key
     /// window, which the notch never is (dotnet/maui-labs#744).
     /// </summary>
+    // ---------------------------------------------------------------------------------------------
+    // Typing in the panel
+    // ---------------------------------------------------------------------------------------------
+
+    [DllImport("/usr/lib/libobjc.dylib")]
+    static extern IntPtr class_getMethodImplementation(IntPtr cls, IntPtr name);
+
+    [DllImport("/usr/lib/libobjc.dylib")]
+    static extern IntPtr class_replaceMethod(IntPtr cls, IntPtr name, IntPtr imp, string types);
+
+    /// <summary>The notch windows allowed the keyboard now, by handle.</summary>
+    static readonly HashSet<IntPtr> typingWindows = [];
+    /// <summary>What each window class answered before, by class, for every window not in <see cref="typingWindows"/>.</summary>
+    static readonly Dictionary<IntPtr, IntPtr> canBecomeKey = [];
+    static readonly Dictionary<IntPtr, NSObject> resignObservers = [];
+    /// <summary>Notcho was in front before typing began: when it ends, it doesn't step back for anyone.</summary>
+    static bool wasActive;
+
+    public bool CanTypeInPanel => true;
+
+    [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")]
+    static extern IntPtr CFPreferencesCopyAppValue(IntPtr key, IntPtr applicationId);
+
+    [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")]
+    [return: MarshalAs(UnmanagedType.I1)]
+    static extern bool CFPreferencesAppSynchronize(IntPtr applicationId);
+
+    /// <summary>
+    /// The Keyboard pane's Dictation switch, which macOS keeps as "Dictation Enabled" in the assistant's settings:
+    /// written when it's turned on, so missing means it never has been.
+    /// </summary>
+    public bool? IsDictationOff
+    {
+        get
+        {
+            using var domain = new NSString("com.apple.assistant.support");
+            using var key = new NSString("Dictation Enabled");
+            CFPreferencesAppSynchronize(domain.Handle);
+            var value = CFPreferencesCopyAppValue(key.Handle, domain.Handle);
+            if (value == IntPtr.Zero)
+                return true;
+            using var number = ObjCRuntime.Runtime.GetNSObject<NSNumber>(value, owns: true);
+            return number == null ? null : !number.BoolValue;
+        }
+    }
+
+    public bool CanOpenDictationSettings => true;
+
+    public void OpenDictationSettings()
+    {
+        var url = NSUrl.FromString("x-apple.systempreferences:com.apple.Keyboard-Settings.extension");
+        if (url != null)
+            NSWorkspace.SharedWorkspace.OpenUrl(url);
+    }
+
+    /// <summary>
+    /// A borderless window never becomes the key window, which is what keeps the notch from taking focus. For
+    /// the window holding a text box, and only while it's allowed, the class's answer is overridden to yes; every
+    /// other window of the class (and this one, otherwise) keeps the answer it had.
+    /// </summary>
+    public void AllowTyping(View view, bool allow, Action? lost = null)
+    {
+        if (view.Window?.Handler?.PlatformView is not NSWindow window)
+            return;
+        var handle = window.Handle.Handle;
+        if (allow)
+        {
+            OverrideCanBecomeKey(window.Class.Handle);
+            if (typingWindows.Add(handle))
+                wasActive = NSApplication.SharedApplication.Active;
+            resignObservers.Remove(handle, out var old);
+            old?.Dispose();
+            resignObservers[handle] = NSWindow.Notifications.ObserveDidResignKey(window, (_, _) => lost?.Invoke());
+            return;
+        }
+
+        if (!typingWindows.Remove(handle))
+            return;
+        if (resignObservers.Remove(handle, out var observer))
+            observer.Dispose();
+        if (window.IsKeyWindow)
+            window.ResignKeyWindow();
+        // Typing over: the app that was in front gets the keyboard back, unless Notcho was in front itself.
+        if (!wasActive && NSApplication.SharedApplication.Active && NSApplication.SharedApplication.KeyWindow is not { IsVisible: true })
+            NSApplication.SharedApplication.Deactivate();
+    }
+
+    static void OverrideCanBecomeKey(IntPtr cls)
+    {
+        if (canBecomeKey.ContainsKey(cls))
+            return;
+        var selector = ObjCRuntime.Selector.GetHandle("canBecomeKeyWindow");
+        canBecomeKey[cls] = class_getMethodImplementation(cls, selector);
+        unsafe
+        {
+            delegate* unmanaged<IntPtr, IntPtr, byte> answer = &CanBecomeKeyWindow;
+            class_replaceMethod(cls, selector, (IntPtr)answer, "B@:");
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    static unsafe byte CanBecomeKeyWindow(IntPtr self, IntPtr selector)
+    {
+        if (typingWindows.Contains(self))
+            return 1;
+        // The class's own answer from before, found by walking up from this window's class.
+        var original = canBecomeKey.FirstOrDefault(c => IsKindOf(self, c.Key)).Value;
+        return original == IntPtr.Zero ? (byte)0 : ((delegate* unmanaged<IntPtr, IntPtr, byte>)original)(self, selector);
+    }
+
+    [DllImport("/usr/lib/libobjc.dylib")]
+    static extern IntPtr object_getClass(IntPtr obj);
+
+    [DllImport("/usr/lib/libobjc.dylib")]
+    static extern IntPtr class_getSuperclass(IntPtr cls);
+
+    static bool IsKindOf(IntPtr obj, IntPtr cls)
+    {
+        for (var c = object_getClass(obj); c != IntPtr.Zero; c = class_getSuperclass(c))
+        {
+            if (c == cls)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>AppKit's screen coordinates count up from the bottom; turned over so down is positive.</summary>
+    public double? PointerY() => -AppKit.NSEvent.CurrentMouseLocation.Y;
+
     public void TrackHover(View view, Action<bool> changed)
     {
         // Captured by the view's HandlerChanged handler, so it lives as long as the view: a tracking area

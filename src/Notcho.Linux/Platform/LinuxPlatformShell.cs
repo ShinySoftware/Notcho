@@ -67,4 +67,23 @@ sealed class LinuxPlatformShell : IPlatformShell
     public bool OpenCalendarPrivacySettings() => false;
 
     public string LoginItemsLocation => "your desktop's Startup Applications";
+
+    /// <summary>
+    /// The height of the monitor the notch window is on. GTK 4 has no work area to read, so a panel along the
+    /// bottom isn't allowed for; the notch's own limit is well short of most screens anyway.
+    /// </summary>
+    public double? RoomBelowTop(Window? notch)
+    {
+        var native = notch?.Handler?.PlatformView as Gtk.Window;
+        var surface = native?.GetSurface();
+        var display = Gdk.Display.GetDefault();
+        if (surface == null || display == null)
+            return null;
+
+        var monitor = display.GetMonitorAtSurface(surface);
+        if (monitor == null)
+            return null;
+        monitor.GetGeometry(out var area);
+        return area.Height;
+    }
 }

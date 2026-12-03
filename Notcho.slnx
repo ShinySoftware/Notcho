@@ -21,6 +21,8 @@
     <Project Path="src/Shiny.ImageConvert/Shiny.ImageConvert.csproj" />
     <Project Path="src/Shiny.MovieConvert/Shiny.MovieConvert.csproj" />
     <Folder Name="/tests/">
+        <Project Path="tests/Notcho.Core.Tests/Notcho.Core.Tests.csproj" />
         <Project Path="tests/Notcho.Deck.Tests/Notcho.Deck.Tests.csproj" />
+        <Project Path="tests/Notcho.Metadata.Tests/Notcho.Metadata.Tests.csproj" />
     </Folder>
 </Solution>

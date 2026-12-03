@@ -52,6 +52,63 @@ public interface ISystemCounters
 
     /// <summary>Bytes received and sent over every interface but loopback since boot.</summary>
     (ulong In, ulong Out) NetworkBytes();
+
+    /// <summary>
+    /// The drives a person thinks of as drives, with their space: each head reads every mount the system
+    /// reports and passes them through its filter in <see cref="Services.DriveFilter"/>. It can be slow (a
+    /// network drive that has gone away), so it's called off the main thread and not every second.
+    /// </summary>
+    IReadOnlyList<VolumeReading> Volumes();
+}
+
+/// <summary>What kind of drive a volume is, for its icon and its order in the list.</summary>
+public enum VolumeKind
+{
+    /// <summary>The startup disk, or another disk inside the computer.</summary>
+    Internal,
+
+    /// <summary>A USB disk, an SD card, a disk image: something plugged in or mounted that can be ejected.</summary>
+    External,
+
+    /// <summary>A share on another computer.</summary>
+    Network,
+
+    /// <summary>Anything else the system reports, such as a CD or a RAM disk. Left out of the list.</summary>
+    Other
+}
+
+/// <summary>One mounted volume as the platform reports it, before or after the head's filter.</summary>
+/// <param name="Mount">Where it's mounted: "/", "/Volumes/Backup", "C:\".</param>
+/// <param name="Name">What the system calls it: its label, or the mount when it has none.</param>
+/// <param name="Format">The file system: "apfs", "ext4", "NTFS", "squashfs".</param>
+/// <param name="Device">What's mounted: "/dev/sda2", "server:/export". Empty where the platform doesn't say.</param>
+/// <param name="Browsable">
+/// The system shows it to people. macOS marks its own internal volumes (VM, Preboot, Recovery) as not
+/// browsable; elsewhere it's always true.
+/// </param>
+/// <param name="Ready">It has media in it and can be read. A card reader with no card isn't ready.</param>
+/// <param name="Total">Its size in bytes.</param>
+/// <param name="Available">
+/// Bytes free for the user's files. On macOS's startup disk this counts space the system frees on demand
+/// (purgeable), as Finder's "Available" does.
+/// </param>
+public sealed record VolumeReading(
+    string Mount,
+    string Name,
+    string Format,
+    string Device,
+    VolumeKind Kind,
+    bool Browsable,
+    bool Ready,
+    ulong Total,
+    ulong Available
+)
+{
+    /// <summary>Bytes in use: everything that isn't available.</summary>
+    public ulong Used => this.Total > this.Available ? this.Total - this.Available : 0;
+
+    /// <summary>The share of it in use, 0..1.</summary>
+    public double UsedFraction => this.Total == 0 ? 0 : (double)this.Used / this.Total;
 }
 
 /// <summary>One process's running totals, as the platform reads them. The service turns them into rates.</summary>

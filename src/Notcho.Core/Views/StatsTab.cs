@@ -1,29 +1,73 @@
+using Notcho.Platform;
 using Notcho.Services;
+using Shiny.Controls.Gauge;
+using SpeedGauge = Shiny.Maui.Controls.Gauge;
 
 namespace Notcho.Views;
 
 /// <summary>
 /// System: CPU, GPU and memory as rings, recent CPU as a chart, then network and disk rates. Sampled once
-/// a second, and only while this tab is the one on screen.
+/// a second, and only while this tab is the one on screen. Under them, side by side, the space on each
+/// drive and the speed test, whose gauge shows the last result and revs with the readings while a test runs.
 /// </summary>
-sealed class StatsTab : VerticalStackLayout, ILiveView
+/// <remarks>
+/// The panel gives a tab at least the height it needs and can be dragged taller, so the last row takes
+/// whatever room is left over and the two cards there stretch to fill it together.
+/// </remarks>
+sealed class StatsTab : Grid, ILiveView
 {
     const double RingSize = 46;
 
+    /// <summary>The speed gauge's dial, square: room for its ticks, readout and units in half a card's width.</summary>
+    const double GaugeSize = 124;
+
+    /// <summary>More drives than this and the rest are left off: the tab would run off the screen.</summary>
+    const int MaxDrives = 6;
+
+    /// <summary>The width of a card in the lower row, inside its padding, for drawings that fill it.</summary>
+    const double HalfWidth = (Ui.ContentWidth - 8) / 2 - 24;
+
     readonly SystemStatsService stats;
-    readonly Gauge cpu, gpu, memory;
+    readonly SpeedTestService speedTest;
+    readonly RingCard cpu, gpu, memory;
     readonly SparkDrawable spark = new() { Stroke = Ui.Teal };
     readonly GraphicsView sparkView;
     readonly Label cpuNow, netIn, netOut, diskRead, diskWrite;
 
-    sealed record Gauge(RingDrawable Ring, GraphicsView View, Label Value, Label Detail);
+    // The drives: the ones the rows were built for, by mount, and a row for each. A drive coming or going
+    // builds the rows again in their host, and leaves the rest of the tab, the speed gauge mid-swing among it, alone.
+    readonly ContentView drivesHost = new();
+    readonly List<DriveRow> driveRows = [];
+    string? builtDrives;
+
+    // The speed test. The buttons and the progress bar are always there, shown or hidden as a test starts
+    // and stops, so the gauge carries on through both rather than being built again from rest.
+    readonly SpeedGauge gauge;
+    readonly Label download, upload, latency, jitter, speedStatus;
+    readonly CapsuleDrawable progress = new() { Fill = Ui.Teal, Track = Ui.Raised };
+    readonly GraphicsView progressView;
+    readonly View startButton, stopButton;
+    bool wasRunning;
+    bool subscribed;
+
+    sealed record RingCard(RingDrawable Ring, GraphicsView View, Label Value, Label Detail);
+
+    sealed record DriveRow(View Row, CapsuleDrawable Bar, GraphicsView BarView, Label Detail, Color Tint);
 
     public StatsTab(SystemStatsService stats)
     {
         this.stats = stats;
-        this.Spacing = 10;
+        this.speedTest = stats.SpeedTest;
+        this.RowSpacing = 10;
+        this.RowDefinitions =
+        [
+            new RowDefinition(GridLength.Auto),
+            new RowDefinition(GridLength.Auto),
+            new RowDefinition(GridLength.Auto),
+            new RowDefinition(GridLength.Star)
+        ];
 
-        Gauge NewGauge(string name, Color color, out View card)
+        RingCard NewRing(string name, Color color, out View card)
         {
             var ring = new RingDrawable { Fill = color, Thickness = 5 };
             var view = Drawing.View(ring, RingSize, RingSize);
@@ -38,18 +82,18 @@ sealed class StatsTab : VerticalStackLayout, ILiveView
                     new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { Ui.Caption(name, color), value, detail } }
                 }
             }, new Thickness(10));
-            return new Gauge(ring, view, value, detail);
+            return new RingCard(ring, view, value, detail);
         }
 
-        this.cpu = NewGauge("CPU", Ui.Teal, out var cpuCard);
-        this.gpu = NewGauge("GPU", Ui.Purple, out var gpuCard);
-        this.memory = NewGauge("Memory", Ui.Green, out var memoryCard);
+        this.cpu = NewRing("CPU", Ui.Teal, out var cpuCard);
+        this.gpu = NewRing("GPU", Ui.Purple, out var gpuCard);
+        this.memory = NewRing("Memory", Ui.Green, out var memoryCard);
         this.Children.Add(new Grid
         {
             ColumnSpacing = 8,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
             Children = { cpuCard.At(column: 0), gpuCard.At(column: 1), memoryCard.At(column: 2) }
-        });
+        }.At(row: 0));
 
         this.cpuNow = Ui.Label("", 10, bold: true, color: Ui.Teal);
         this.cpuNow.HorizontalOptions = LayoutOptions.End;
@@ -67,7 +111,7 @@ sealed class StatsTab : VerticalStackLayout, ILiveView
                 },
                 this.sparkView
             }
-        }));
+        }).At(row: 1));
 
         View Rate(string symbol, Color color, out Label value)
         {
@@ -91,7 +135,40 @@ sealed class StatsTab : VerticalStackLayout, ILiveView
                 Pair("Network", Rate("arrow.down.circle.fill", Ui.Blue, out this.netIn), Rate("arrow.up.circle.fill", Ui.Pink, out this.netOut)).At(column: 0),
                 Pair("Disk", Rate("arrow.down.doc.fill", Ui.Orange, out this.diskRead), Rate("arrow.up.doc.fill", Ui.Yellow, out this.diskWrite)).At(column: 1)
             }
-        });
+        }.At(row: 2));
+
+        // The drives on the left, the speed test on the right.
+        stats.RefreshDrives();
+        this.drivesHost.Content = this.BuildDrives();
+        var drivesCard = Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { Ui.Caption("Drives"), this.drivesHost } });
+
+        this.gauge = NewGauge();
+        this.Scale(this.speedTest.Last is { } last ? SpeedTestMath.GaugeMaximum(last.DownloadMbps) : SpeedTestMath.DefaultGaugeMaximum);
+        this.download = Ui.Label("—", 15, bold: true);
+        this.upload = Ui.Label("—", 15, bold: true);
+        this.latency = Ui.Label("—", 15, bold: true);
+        this.jitter = Ui.Label("", 10, color: Ui.Tertiary);
+        this.jitter.VerticalOptions = LayoutOptions.Center;
+        this.speedStatus = TabParts.Wrapped(Ui.Label("", 10, color: Ui.Secondary), lines: 2);
+        this.progressView = Drawing.View(this.progress, HalfWidth, 3);
+        this.progressView.HorizontalOptions = LayoutOptions.Fill;
+        this.startButton = Ui.Chip("Test speed", this.speedTest.Toggle, tint: Ui.Teal, symbol: "speedometer");
+        this.stopButton = Ui.Chip("Stop", this.speedTest.Toggle, symbol: "stop.fill");
+        this.wasRunning = this.speedTest.IsRunning;
+        var speedCard = Ui.Card(this.BuildSpeed());
+
+        this.Children.Add(new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
+            Children = { drivesCard.At(column: 0), speedCard.At(column: 1) }
+        }.At(row: 3));
+
+        this.ShowSpeed();
+        // Listening only while on screen, as the deck's keys do: a tab swapped out stops, one put back starts again.
+        this.Subscribe(true);
+        this.Loaded += (_, _) => this.Subscribe(true);
+        this.Unloaded += (_, _) => this.Subscribe(false);
 
         // No sample here: Begin takes the baseline, and the first rates need a second of counters after it.
         stats.Begin();
@@ -99,16 +176,23 @@ sealed class StatsTab : VerticalStackLayout, ILiveView
             this.Show(resumed);
     }
 
-    public void Tick() => this.Show(this.stats.Sample());
+    public void Tick()
+    {
+        this.Show(this.stats.Sample());
+        this.TickDrives();
+        // "Tested 2 minutes ago" keeps up with the clock. A test under way updates as it reports.
+        if (!this.speedTest.IsRunning)
+            this.ShowSpeed();
+    }
 
     void Show(SystemStats s)
     {
-        static void Set(Gauge gauge, double? percent, string detail)
+        static void Set(RingCard card, double? percent, string detail)
         {
-            gauge.Ring.Value = (percent ?? 0) / 100;
-            gauge.View.Invalidate();
-            gauge.Value.Text = percent is { } p ? $"{p:0}%" : "—";
-            gauge.Detail.Text = detail;
+            card.Ring.Value = (percent ?? 0) / 100;
+            card.View.Invalidate();
+            card.Value.Text = percent is { } p ? $"{p:0}%" : "—";
+            card.Detail.Text = detail;
         }
 
         Set(this.cpu, s.CpuPercent, "in use");
@@ -124,4 +208,308 @@ sealed class StatsTab : VerticalStackLayout, ILiveView
         this.diskRead.Text = $"{SystemStatsService.Bytes(s.DiskReadPerSec)}/s";
         this.diskWrite.Text = $"{SystemStatsService.Bytes(s.DiskWritePerSec)}/s";
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Drives
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>Which drives a list holds, to tell when one has come or gone. Null before the first reading.</summary>
+    static string? DrivesKey(IReadOnlyList<VolumeReading>? drives)
+        => drives == null ? null : String.Join('\n', drives.Take(MaxDrives).Select(d => d.Mount));
+
+    View BuildDrives()
+    {
+        var drives = this.stats.Drives;
+        this.builtDrives = DrivesKey(drives);
+        this.driveRows.Clear();
+
+        if (drives == null || drives.Count == 0)
+            return Ui.Label(drives == null ? "Reading drives…" : "No drives to show.", 11, color: Ui.Tertiary);
+
+        var list = new VerticalStackLayout { Spacing = 10 };
+        foreach (var drive in drives.Take(MaxDrives))
+            list.Children.Add(this.BuildDrive(drive));
+        return list;
+    }
+
+    /// <summary>A drive's name and how much is free on one line, with the bar under it. The longer description is its tooltip.</summary>
+    View BuildDrive(VolumeReading drive)
+    {
+        var tint = drive.Kind switch
+        {
+            VolumeKind.Network => Ui.Indigo,
+            VolumeKind.External => Ui.Orange,
+            _ => Ui.Teal
+        };
+        var symbol = drive.Kind == VolumeKind.Network ? "network" : "externaldrive.fill";
+
+        var name = Ui.Label(drive.Name, 12, bold: true);
+        name.LineBreakMode = LineBreakMode.MiddleTruncation;
+        var detail = Ui.Label("", 10, color: Ui.Secondary);
+        detail.HorizontalOptions = LayoutOptions.End;
+        detail.HorizontalTextAlignment = TextAlignment.End;
+        detail.VerticalOptions = LayoutOptions.Center;
+
+        var bar = new CapsuleDrawable { Fill = tint, Track = Ui.Raised };
+        var barView = Drawing.View(bar, HalfWidth, 6);
+        barView.HorizontalOptions = LayoutOptions.Fill;
+
+        var view = new VerticalStackLayout
+        {
+            Spacing = 5,
+            Children =
+            {
+                new Grid
+                {
+                    ColumnSpacing = 6,
+                    ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+                    Children = { Ui.Symbol(symbol, 12, tint).At(column: 0), name.At(column: 1), detail.At(column: 2) }
+                },
+                barView
+            }
+        };
+
+        var row = new DriveRow(view, bar, barView, detail, tint);
+        this.driveRows.Add(row);
+        ShowDrive(row, drive);
+        return view;
+    }
+
+    /// <summary>Nearly full shows in orange, then red, whatever kind of drive it is.</summary>
+    static void ShowDrive(DriveRow row, VolumeReading drive)
+    {
+        var used = drive.UsedFraction;
+        row.Bar.Value = used;
+        row.Bar.Fill = used >= 0.95 ? Ui.Red : used >= 0.85 ? Ui.Orange : row.Tint;
+        row.BarView.Invalidate();
+        row.Detail.Text = DriveFilter.Free(drive);
+        ToolTipProperties.SetText(row.Row, DriveFilter.Describe(drive));
+    }
+
+    /// <summary>
+    /// Asks for a fresh reading when the last is old (it's taken off the main thread), and shows whatever
+    /// reading is there: in place when it's the same drives, or by building the rows again when a drive
+    /// has come or gone.
+    /// </summary>
+    void TickDrives()
+    {
+        this.stats.RefreshDrives();
+        var drives = this.stats.Drives;
+        if (DrivesKey(drives) != this.builtDrives)
+        {
+            this.drivesHost.Content = this.BuildDrives();
+            return;
+        }
+
+        foreach (var (row, drive) in this.driveRows.Zip(drives ?? []))
+            ShowDrive(row, drive);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Speed test
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The speed gauge. A lively spring, so with the readings coming in ten times a second while a test runs
+    /// the needle swings up and down with them like a rev counter, carrying its momentum from one to the next,
+    /// and settles with a little overshoot on the result. It draws nothing behind itself: it sits on the card.
+    /// </summary>
+    static SpeedGauge NewGauge() => new()
+    {
+        WidthRequest = GaugeSize,
+        HeightRequest = GaugeSize,
+        VerticalOptions = LayoutOptions.Center,
+        Minimum = 0,
+        Animation = GaugeAnimation.Spring,
+        AnimationDuration = TimeSpan.FromMilliseconds(650),
+        SpringDamping = 0.5,
+        TrackThickness = 7,
+        TrackColor = Ui.Raised,
+        ValueArcColor = Ui.Blue,
+        MinorTicksPerMajor = 1,
+        TickColor = Ui.Tertiary,
+        TickLabelFormat = "{0:0}",
+        NeedleColor = Ui.Text,
+        HubColor = Ui.Text,
+        TextColor = Ui.Text,
+        Units = "Mbps",
+        Title = "Download"
+    };
+
+    /// <summary>
+    /// The card's contents: the caption with the button beside it, the gauge with the figures beside it, a
+    /// progress bar seen only while a test runs, and a line on when the last test was taken.
+    /// </summary>
+    View BuildSpeed()
+    {
+        static View Figure(string caption, Color color, string symbol, View value)
+            => new VerticalStackLayout
+            {
+                Spacing = 0,
+                Children =
+                {
+                    new HorizontalStackLayout { Spacing = 4, Children = { Ui.Symbol(symbol, 10, color), Ui.Caption(caption, color) } },
+                    value
+                }
+            };
+
+        var figures = new VerticalStackLayout
+        {
+            Spacing = 6,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                Figure("Download", Ui.Blue, "arrow.down.circle.fill", this.download),
+                Figure("Upload", Ui.Pink, "arrow.up.circle.fill", this.upload),
+                Figure("Latency", Ui.Green, "speedometer", new HorizontalStackLayout { Spacing = 6, Children = { this.latency, this.jitter } })
+            }
+        };
+
+        // Both buttons in one cell, one of them hidden, so starting or stopping doesn't move anything.
+        var buttons = new Grid { Children = { this.startButton, this.stopButton } };
+        var header = new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { Ui.Caption("Speed test").CenteredVertically().At(column: 0), buttons.At(column: 1) }
+        };
+
+        var body = new Grid
+        {
+            ColumnSpacing = 10,
+            ColumnDefinitions = [new ColumnDefinition(GaugeSize), new ColumnDefinition(GridLength.Star)],
+            Children = { this.gauge.At(column: 0), figures.At(column: 1) }
+        };
+
+        return new VerticalStackLayout { Spacing = 6, Children = { header, body, this.progressView, this.speedStatus } };
+    }
+
+    /// <summary>Fits the dial to <paramref name="maximum"/>: five labelled steps, and a decimal in the readout on the smallest dial.</summary>
+    void Scale(double maximum)
+    {
+        this.gauge.Maximum = maximum;
+        this.gauge.MajorTickInterval = maximum / 5;
+        this.gauge.ReadoutDecimals = maximum <= 10 ? 1 : 0;
+    }
+
+    /// <summary>
+    /// Points the needle at <paramref name="mbps"/> and lets the gauge's spring take it there. The dial only
+    /// ever grows while it's on screen, when a reading comes too near its end, so the needle never jumps
+    /// down the dial under a reading that's already shown.
+    /// </summary>
+    void Rev(double mbps, Color tint, string title)
+    {
+        var fitted = SpeedTestMath.GaugeMaximum(mbps);
+        if (fitted > this.gauge.Maximum)
+            this.Scale(fitted);
+
+        this.gauge.ValueArcColor = tint;
+        this.gauge.Title = title;
+        this.gauge.Value = mbps;
+    }
+
+    void Subscribe(bool on)
+    {
+        if (on == this.subscribed)
+            return;
+        this.subscribed = on;
+        if (on)
+        {
+            this.speedTest.Changed += this.OnSpeedChanged;
+            // Anything that happened while it was away.
+            this.OnSpeedChanged(this, EventArgs.Empty);
+        }
+        else
+        {
+            this.speedTest.Changed -= this.OnSpeedChanged;
+        }
+    }
+
+    void OnSpeedChanged(object? sender, EventArgs e) => this.Dispatcher.Dispatch(this.ShowSpeed);
+
+    /// <summary>
+    /// The test under way as it goes, or the last result with how long ago it was taken. A test starting
+    /// swings the needle out to the end of the dial and back, the way an engine is revved before it moves off.
+    /// </summary>
+    void ShowSpeed()
+    {
+        var running = this.speedTest.IsRunning;
+        if (running && !this.wasRunning)
+            this.gauge.Sweep();
+        this.wasRunning = running;
+
+        this.startButton.IsVisible = !running;
+        this.stopButton.IsVisible = running;
+        this.progressView.Opacity = running ? 1 : 0;
+
+        var last = this.speedTest.Last;
+        if (this.speedTest.Progress is { } progress)
+            this.ShowRunning(progress, last);
+        else
+            this.ShowLast(last);
+    }
+
+    /// <summary>
+    /// A test under way: the gauge on the transfer going now, each figure measured so far in white, and the
+    /// last test's figures, dimmed, for those it hasn't reached yet.
+    /// </summary>
+    void ShowRunning(SpeedTestProgress progress, SpeedTestResult? last)
+    {
+        var (live, tint, title) = progress.Phase switch
+        {
+            SpeedTestPhase.Latency => (0d, Ui.Green, "Latency"),
+            SpeedTestPhase.Download => (progress.Mbps ?? 0, Ui.Blue, "Download"),
+            _ => (progress.Mbps ?? 0, Ui.Pink, "Upload")
+        };
+        this.Rev(live, tint, title);
+
+        var downloadNow = progress.Phase switch
+        {
+            SpeedTestPhase.Download => progress.Mbps,
+            SpeedTestPhase.Upload => progress.DownloadMbps,
+            _ => null
+        };
+        var uploadNow = progress.Phase == SpeedTestPhase.Upload ? progress.Mbps : null;
+
+        Figure(this.download, downloadNow is { } down ? SpeedTestMath.Format(down) : null, last is null ? null : SpeedTestMath.Format(last.DownloadMbps));
+        Figure(this.upload, uploadNow is { } up ? SpeedTestMath.Format(up) : null, last is null ? null : SpeedTestMath.Format(last.UploadMbps));
+        Figure(this.latency, progress.LatencyMs is { } ms ? $"{ms:0} ms" : null, last is null ? null : $"{last.LatencyMs:0} ms");
+        this.jitter.Text = "";
+
+        this.progress.Value = progress.Fraction;
+        this.progressView.Invalidate();
+
+        var doing = progress.Phase switch
+        {
+            SpeedTestPhase.Latency => "Measuring latency…",
+            SpeedTestPhase.Download => "Testing download…",
+            _ => "Testing upload…"
+        };
+        this.speedStatus.Text = last is null ? doing : $"{doing} Last tested {Ago(last)}.";
+    }
+
+    /// <summary>No test running: the last result, the gauge resting on its download speed.</summary>
+    void ShowLast(SpeedTestResult? last)
+    {
+        this.Rev(last?.DownloadMbps ?? 0, Ui.Blue, "Download");
+
+        Figure(this.download, last is null ? null : SpeedTestMath.Format(last.DownloadMbps), null);
+        Figure(this.upload, last is null ? null : SpeedTestMath.Format(last.UploadMbps), null);
+        Figure(this.latency, last is null ? null : $"{last.LatencyMs:0} ms", null);
+        this.jitter.Text = last is null ? "" : $"jitter {last.JitterMs:0.#} ms";
+
+        var problem = this.speedTest.Problem is { } p ? $"{p}. " : "";
+        this.speedStatus.Text = last is null
+            ? $"{problem}Measures against speed.cloudflare.com, only when you press Test speed."
+            : $"{problem}Tested {Ago(last)} · speed.cloudflare.com";
+    }
+
+    /// <summary>A figure measured now, in white; else the one from before, dimmed; else a dash.</summary>
+    static void Figure(Label label, string? now, string? before)
+    {
+        label.Text = now ?? before ?? "—";
+        label.TextColor = now != null ? Ui.Text : Ui.Tertiary;
+    }
+
+    static string Ago(SpeedTestResult result) => SpeedTestMath.Ago(DateTimeOffset.UtcNow - result.When);
 }

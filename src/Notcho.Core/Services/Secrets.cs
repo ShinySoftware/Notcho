@@ -33,6 +33,16 @@ public sealed class Secrets
     }
 
     /// <summary>
+    /// A DeepL API key, for the Translation tab. Optional: without one, MyMemory translates, which needs no
+    /// account. A free key ends in ":fx".
+    /// </summary>
+    public string? DeepLKey
+    {
+        get => this.Get(nameof(this.DeepLKey));
+        set => this.Set(nameof(this.DeepLKey), value);
+    }
+
+    /// <summary>
     /// The paired deck devices' token hashes, by device id, as one JSON object. Hashes, not tokens: a phone's
     /// token is never kept, only checked.
     /// </summary>

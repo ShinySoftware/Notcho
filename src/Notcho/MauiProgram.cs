@@ -32,7 +32,10 @@ public static class MauiProgram
         builder.Services.AddAudioServices();
         // The teleprompter follows your voice, when that's turned on in Settings.
         builder.Services.AddSpeechToText();
-        // Everything marked [Singleton] in this head: the Platform implementations and macshot.
+        // The Translation tab reads the text and its translation aloud, each in a voice for its language.
+        builder.Services.AddTextToSpeech();
+        // Everything marked [Singleton] in this head: the Platform implementations, the Capture tab's
+        // ScreenCaptureKit capture among them.
         builder.Services.AddPlatformServices();
 
 #if DEBUG

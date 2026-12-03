@@ -17,28 +17,28 @@ public partial class MovieConverter
 
 /// <summary>
 /// AVAssetReader -> AVAssetWriter pipeline: hardware H.264 / HEVC, AAC audio, scaling, frame rate, trimming.
-/// Reads and writes MP4 / MOV / M4V.
+/// Reads and writes MP4 / MOV / M4V, and animated GIFs with ImageIO (see <see cref="AppleGif"/>).
 /// </summary>
 sealed class AppleMovieEngine : IMovieEngine
 {
     public string Name => "AVFoundation";
     public bool IsAvailable => true;
 
-    public bool CanRead(VideoContainer container) => container.IsIsoBmff();
+    public bool CanRead(VideoContainer container) => container.IsIsoBmff() || container == VideoContainer.Gif;
 
     public bool CanConvert(VideoContainer input, VideoContainer output, MovieConvertOptions options)
-        => input.IsIsoBmff()
-        && output.IsIsoBmff()
+        => (input.IsIsoBmff() || input == VideoContainer.Gif)
+        && (output.IsIsoBmff() || output == VideoContainer.Gif)
         && options.VideoCodec is VideoCodec.Auto or VideoCodec.H264 or VideoCodec.Hevc
         && options.AudioCodec is AudioCodec.Auto or AudioCodec.Aac;
 
     public bool CanWriteMetadata(VideoContainer container) => container.IsIsoBmff();
 
     public Task<MovieInfo> GetInfoAsync(string path, CancellationToken cancellationToken)
-        => Task.Run(() => Mp4Parser.ReadInfo(path), cancellationToken);
+        => Task.Run(() => ContainerSniffer.Detect(path) == VideoContainer.Gif ? AppleGif.ReadInfo(path) : Mp4Parser.ReadInfo(path), cancellationToken);
 
     public Task<MovieMetadata> GetMetadataAsync(string path, CancellationToken cancellationToken)
-        => Task.Run(() => Mp4Parser.ReadMetadata(path), cancellationToken);
+        => Task.Run(() => ContainerSniffer.Detect(path) == VideoContainer.Gif ? new MovieMetadata() : Mp4Parser.ReadMetadata(path), cancellationToken);
 
     public Task WriteMetadataAsync(string inputPath, string outputPath, MovieMetadata metadata, CancellationToken cancellationToken)
         => Task.Run(() => Mp4MetadataWriter.Write(inputPath, outputPath, metadata), cancellationToken);
@@ -55,6 +55,20 @@ sealed class AppleMovieEngine : IMovieEngine
         CancellationToken cancellationToken
     )
     {
+        // GIFs go through ImageIO: a GIF of a movie, a GIF made again smaller, or a movie of a GIF
+        if (output == VideoContainer.Gif)
+        {
+            await (source.Container == VideoContainer.Gif
+                ? AppleGif.FromGifAsync(inputPath, outputPath, source, options, progress, cancellationToken)
+                : AppleGif.FromMovieAsync(inputPath, outputPath, source, options, progress, cancellationToken)).ConfigureAwait(false);
+            return;
+        }
+        if (source.Container == VideoContainer.Gif)
+        {
+            await AppleGif.ToMovieAsync(inputPath, outputPath, output, source, options, progress, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         if (File.Exists(outputPath))
             File.Delete(outputPath); // AVAssetWriter refuses to overwrite
 
