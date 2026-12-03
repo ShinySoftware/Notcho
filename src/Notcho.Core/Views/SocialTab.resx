@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Social" xml:space="preserve">
+    <value>Social</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Follow Bluesky and X accounts, filed under categories of your own like Tech or Friends.</value>
+  </data>
+  <data name="AddAccountsInSettings" xml:space="preserve">
+    <value>Add accounts in Settings</value>
+  </data>
+  <data name="Fetching" xml:space="preserve">
+    <value>Fetching the latest posts…</value>
+  </data>
+  <data name="NoPosts" xml:space="preserve">
+    <value>No posts here yet.</value>
+  </data>
+  <data name="ProblemAndMore" xml:space="preserve">
+    <value>{0} (and {1} more)</value>
+    <comment>{0} is the first problem message, {1} how many more there are</comment>
+  </data>
+  <data name="RepostedBy" xml:space="preserve">
+    <value>Reposted by {0}</value>
+  </data>
+  <data name="PostDescription" xml:space="preserve">
+    <value>{0}: {1}. Opens in the browser.</value>
+    <comment>{0} author, {1} post text</comment>
+  </data>
+</root>

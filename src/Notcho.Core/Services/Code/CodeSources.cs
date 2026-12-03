@@ -50,6 +50,8 @@ public static class CodeSources
 /// </summary>
 public abstract class CodeSource(HttpClient http)
 {
+    private protected static readonly CodeSourceLocalized L = new(Strings.For<CodeSource>());
+
     /// <summary>Reads nothing at all without a token (Azure DevOps).</summary>
     public virtual bool NeedsToken => false;
 
@@ -77,18 +79,18 @@ public abstract class CodeSource(HttpClient http)
 
     /// <summary>The token's owner's notifications, most recently updated first.</summary>
     public virtual Task<CodePage<CodeNotification>> InboxAsync(string host, string token)
-        => Task.FromResult(CodePage<CodeNotification>.Failed("There's no notifications inbox here."));
+        => Task.FromResult(CodePage<CodeNotification>.Failed(L.NoInbox));
 
     /// <summary>Marks a notification read, leaving it in the inbox. Null when done; otherwise why not.</summary>
     public virtual Task<string?> MarkReadAsync(string host, string id, string token) => this.MarkDoneAsync(host, id, token);
 
     /// <summary>Takes a notification out of the inbox. Null when done; otherwise why not.</summary>
-    public virtual Task<string?> MarkDoneAsync(string host, string id, string token) => Task.FromResult<string?>("There's no notifications inbox here.");
+    public virtual Task<string?> MarkDoneAsync(string host, string id, string token) => Task.FromResult<string?>(L.NoInbox);
 
     /// <summary>Why a change to a notification was turned down, worded for the change rather than a read.</summary>
     protected static string? ChangeError(string? error, HttpResponseMessage? response)
         => error == null ? null : response?.StatusCode == HttpStatusCode.Forbidden
-            ? "The token isn't allowed to change notifications. It may need more scopes: see Settings > Code."
+            ? L.TokenCantChangeNotifications
             : error;
 
     /// <summary>How many of an account's repositories have their runs fetched, most recently active first.</summary>
@@ -123,17 +125,17 @@ public abstract class CodeSource(HttpClient http)
         }
         catch
         {
-            return (null, $"Couldn't reach {new Uri(url).Host}.", null);
+            return (null, L.CouldntReachFormat(new Uri(url).Host), null);
         }
     }
 
     protected virtual string Explain(HttpStatusCode status, bool hasToken) => status switch
     {
-        HttpStatusCode.Unauthorized => hasToken ? "The token was turned down. Check it in Settings > Code." : "This needs a token. Add one in Settings > Code.",
-        HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests => hasToken ? "The rate limit is used up for now." : "The rate limit is used up for now. A token in Settings > Code raises it.",
-        HttpStatusCode.NotFound => "Not found. It may have been renamed, or it's private and needs a token.",
-        HttpStatusCode.Found => "This needs a token. Add one in Settings > Code.",
-        _ => $"The server answered {(int)status}."
+        HttpStatusCode.Unauthorized => hasToken ? L.TokenRefused : L.NeedsToken,
+        HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests => hasToken ? L.RateLimitUsedUp : L.RateLimitUsedUpNoToken,
+        HttpStatusCode.NotFound => L.NotFound,
+        HttpStatusCode.Found => L.NeedsToken,
+        _ => L.ServerAnsweredFormat((int)status)
     };
 
     /// <summary>A header's count ("X-Total-Count", "X-Total"), when the server sends one.</summary>
@@ -195,7 +197,7 @@ sealed class GitHubSource(HttpClient http) : CodeSource(http)
 
     public override string TokenPage(string host) => "https://github.com/settings/tokens/new?description=Notcho&scopes=repo,read:org,notifications";
 
-    public override string TokenHint => "A classic personal access token with repo, read:org and notifications (the button fills those in). Optional for public repositories: it raises the rate limit and brings in private ones. The Inbox needs one.";
+    public override string TokenHint => L.GitHubTokenHint;
 
     protected override void Authorize(HttpRequestMessage request, string token)
     {
@@ -294,10 +296,10 @@ sealed class GitHubSource(HttpClient http) : CodeSource(http)
     {
         var login = Path("github.com", typed).Split('/')[0];
         if (login.Length == 0)
-            return (null, "Type a user or organisation first.");
+            return (null, L.TypeUserOrOrgFirst);
         var (root, error, response) = await this.SendAsync($"{Api}users/{Uri.EscapeDataString(login)}", token).ConfigureAwait(true);
         if (error != null)
-            return (null, response?.StatusCode == HttpStatusCode.NotFound ? $"GitHub has no user or organisation called {login}." : error);
+            return (null, response?.StatusCode == HttpStatusCode.NotFound ? L.GitHubNoSuchUserFormat(login) : error);
         var scope = Str(root?["type"]) == "Organization" ? "org" : "user";
         return (new CodeAccount(CodeProvider.GitHub, "github.com", Str(root?["login"]) ?? login, scope), null);
     }
@@ -418,7 +420,7 @@ sealed class GitLabSource(HttpClient http) : CodeSource(http)
 {
     public override string TokenPage(string host) => $"https://{host}/-/user_settings/personal_access_tokens?name=Notcho&scopes=read_api";
 
-    public override string TokenHint => "A personal access token with read_api (the button fills that in). Optional for public groups and projects. The Inbox lists your to-dos with one; marking them done needs api instead.";
+    public override string TokenHint => L.GitLabTokenHint;
 
     protected override void Authorize(HttpRequestMessage request, string token) => request.Headers.Add("PRIVATE-TOKEN", token);
 
@@ -520,7 +522,7 @@ sealed class GitLabSource(HttpClient http) : CodeSource(http)
         if (dash > 0)
             path = path[..dash];
         if (path.Length == 0)
-            return (null, "Type a group or a project, e.g. gitlab-org/cli.");
+            return (null, L.TypeGroupOrProject);
 
         // A project first, since a nested group and a project can share the shape "a/b".
         var (project, _, _) = await this.SendAsync($"{Api(host)}projects/{Uri.EscapeDataString(path)}", token).ConfigureAwait(true);
@@ -531,8 +533,8 @@ sealed class GitLabSource(HttpClient http) : CodeSource(http)
         if (Str(group?["full_path"]) is { } groupPath)
             return (new CodeAccount(CodeProvider.GitLab, host, groupPath, "group"), null);
 
-        return (null, error == null || error.StartsWith("Not found", StringComparison.Ordinal)
-            ? $"{host} has no group or project at {path}. A personal namespace isn't a group: add its projects one by one."
+        return (null, error == null || error == L.NotFound
+            ? L.GitLabNoSuchGroupFormat(host, path)
             : error);
     }
 
@@ -620,7 +622,7 @@ sealed class AzureDevOpsSource(HttpClient http) : CodeSource(http)
 
     public override string TokenPage(string host) => $"https://{host}/_usersSettings/tokens";
 
-    public override string TokenHint => "A personal access token for the organisation, with Read on Work Items, Code and Build. Azure DevOps reads nothing without one.";
+    public override string TokenHint => L.AzureTokenHint;
 
     protected override void Authorize(HttpRequestMessage request, string token)
         => request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.ASCII.GetBytes(":" + token)));
@@ -630,7 +632,7 @@ sealed class AzureDevOpsSource(HttpClient http) : CodeSource(http)
     public override async Task<CodePage<CodeItem>> ItemsAsync(CodeAccount account, bool pulls, string? token)
     {
         if (token == null)
-            return CodePage<CodeItem>.Failed($"Azure DevOps needs a token for {account.Host}. Add one in Settings > Code.");
+            return CodePage<CodeItem>.Failed(L.AzureNeedsTokenFormat(account.Host));
         return pulls ? await this.PullRequestsAsync(account, token).ConfigureAwait(true) : await this.WorkItemsAsync(account, token).ConfigureAwait(true);
     }
 
@@ -707,7 +709,7 @@ sealed class AzureDevOpsSource(HttpClient http) : CodeSource(http)
     public override async Task<CodePage<CodeBuild>> BuildsAsync(CodeAccount account, string? token)
     {
         if (token == null)
-            return CodePage<CodeBuild>.Failed($"Azure DevOps needs a token for {account.Host}. Add one in Settings > Code.");
+            return CodePage<CodeBuild>.Failed(L.AzureNeedsTokenFormat(account.Host));
         var (root, error, _) = await this.SendAsync($"{Project(account)}/_apis/build/builds?$top={MaxBuilds}&queryOrder=queueTimeDescending&{Version}", token).ConfigureAwait(true);
         if (error != null)
             return CodePage<CodeBuild>.Failed(error);
@@ -744,10 +746,10 @@ sealed class AzureDevOpsSource(HttpClient http) : CodeSource(http)
     {
         var (org, project) = Split(typed);
         if (org == null || project == null)
-            return (null, "Type the organisation and project, e.g. contoso/website, or paste the project's address.");
+            return (null, L.TypeOrgAndProject);
         var orgHost = OrgHost(org);
         if (token == null)
-            return (null, $"Add a token for {orgHost} below first: Azure DevOps reads nothing without one.");
+            return (null, L.AzureAddTokenFirstFormat(orgHost));
 
         var (root, error, _) = await this.SendAsync($"https://{orgHost}/_apis/projects/{Uri.EscapeDataString(project)}?{Version}", token).ConfigureAwait(true);
         if (error != null)
@@ -784,7 +786,7 @@ sealed class GiteaSource(HttpClient http) : CodeSource(http)
 {
     public override string TokenPage(string host) => $"https://{host}/user/settings/applications";
 
-    public override string TokenHint => "An access token with read access to issues and repositories, and read and write to notifications for the Inbox. Optional for public repositories.";
+    public override string TokenHint => L.GiteaTokenHint;
 
     protected override void Authorize(HttpRequestMessage request, string token) => request.Headers.Authorization = new AuthenticationHeaderValue("token", token);
 
@@ -829,7 +831,7 @@ sealed class GiteaSource(HttpClient http) : CodeSource(http)
             .ToList();
         var pages = await Task.WhenAll(repos.Select(r => this.RunsAsync(account.Host, r, token))).ConfigureAwait(true);
         var merged = Merge(pages);
-        return merged.Items.Count == 0 && merged.Error == null ? CodePage<CodeBuild>.Failed("No Actions runs in the most recently updated repositories.") : merged;
+        return merged.Items.Count == 0 && merged.Error == null ? CodePage<CodeBuild>.Failed(L.NoActionsRuns) : merged;
     }
 
     /// <summary>Forgejo and newer Gitea list runs; Gitea 1.22-1.24 only tasks, in the same shape.</summary>
@@ -849,7 +851,7 @@ sealed class GiteaSource(HttpClient http) : CodeSource(http)
     {
         var name = Path(host, typed).Split('/')[0];
         if (name.Length == 0)
-            return (null, "Type a user or organisation first.");
+            return (null, L.TypeUserOrOrgFirst);
 
         var (org, _, _) = await this.SendAsync($"{Api(host)}orgs/{Uri.EscapeDataString(name)}", token).ConfigureAwait(true);
         if ((Str(org?["username"]) ?? Str(org?["name"])) is { } orgName)
@@ -859,7 +861,7 @@ sealed class GiteaSource(HttpClient http) : CodeSource(http)
         if (Str(user?["login"]) is { } login)
             return (new CodeAccount(CodeProvider.Gitea, host, login, "user"), null);
 
-        return (null, error == null || error.StartsWith("Not found", StringComparison.Ordinal) ? $"{host} has no user or organisation called {name}." : error);
+        return (null, error == null || error == L.NotFound ? L.GiteaNoSuchUserFormat(host, name) : error);
     }
 
     public override bool HasInbox => true;

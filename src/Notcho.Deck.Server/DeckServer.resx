@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CouldntStart" xml:space="preserve">
+    <value>The deck couldn't start: {0}</value>
+    <comment>Shown on the computer; {0} is the reason</comment>
+  </data>
+  <data name="NoPortFree" xml:space="preserve">
+    <value>no port was free</value>
+    <comment>The reason in CouldntStart</comment>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>The deck stopped: {0}</value>
+    <comment>Shown on the computer; {0} is the reason</comment>
+  </data>
+  <data name="NoPhoneApp" xml:space="preserve">
+    <value>This build of Notcho has no phone app in it.</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>This device isn't paired, or was removed. Pair again with the code on the notch.</value>
+  </data>
+  <data name="NothingHere" xml:space="preserve">
+    <value>There's nothing here.</value>
+  </data>
+  <data name="TooManyTries" xml:space="preserve">
+    <value>Too many tries. Wait a minute, then try the code again.</value>
+  </data>
+  <data name="SendCodeAndName" xml:space="preserve">
+    <value>Send the code and a name for this device.</value>
+  </data>
+  <data name="WrongCode" xml:space="preserve">
+    <value>That code isn't right, or it's expired. Check the code on the notch and try again.</value>
+  </data>
+  <data name="Declined" xml:space="preserve">
+    <value>Pairing was declined on the computer.</value>
+  </data>
+  <data name="DialValue" xml:space="preserve">
+    <value>Send the dial's value as a number.</value>
+  </data>
+  <data name="NoImage" xml:space="preserve">
+    <value>There's no such image.</value>
+  </data>
+  <data name="OnlyDeckPage" xml:space="preserve">
+    <value>Only the deck's own page can use the mouse and keyboard.</value>
+  </data>
+  <data name="NoSuchKey" xml:space="preserve">
+    <value>There's no such key on the deck.</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>That key is turned off.</value>
+  </data>
+  <data name="DidntWork" xml:space="preserve">
+    <value>That didn't work.</value>
+  </data>
+</root>

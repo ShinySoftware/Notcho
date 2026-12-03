@@ -33,7 +33,13 @@ sealed partial class LinuxDisplayControls : IDisplayControls
     /// <summary>The I2C bus of each monitor that answered DDC/CI, and the maximum of each of its controls.</summary>
     readonly Dictionary<string, (int Bus, int BrightnessMax, int ContrastMax)> ddc = new();
 
-    public LinuxDisplayControls(IBrightnessControl backlight) => this.backlight = backlight;
+    readonly LinuxDisplayControlsLocalized l;
+
+    public LinuxDisplayControls(IBrightnessControl backlight, Notcho.Linux.LinuxDisplayControlsLocalized l)
+    {
+        this.backlight = backlight;
+        this.l = l;
+    }
 
     /// <summary>A connected output: its connector, whether it's the primary, and its modes (none under Wayland).</summary>
     sealed record Output(string Connector, bool Primary, List<DisplayMode> Modes);
@@ -67,22 +73,22 @@ sealed partial class LinuxDisplayControls : IDisplayControls
     MonitorInfo Describe(Output output, DdcDisplay? display, bool hasDdcutil, bool hasBacklight, bool wayland)
     {
         var resolutionNote = wayland
-            ? "Set the resolution in your desktop's display settings on Wayland"
-            : output.Modes.Count > 1 ? null : "This monitor offers one resolution";
+            ? this.l.WaylandResolution
+            : output.Modes.Count > 1 ? null : this.l.OneResolution;
         var modes = wayland ? [] : output.Modes;
 
         if (IsPanel(output.Connector))
         {
-            return new MonitorInfo(output.Connector, "Built-in Display", true, output.Primary,
+            return new MonitorInfo(output.Connector, this.l.BuiltIn, true, output.Primary,
                 hasBacklight ? BrightnessVia.System : BrightnessVia.None, false, null, null,
-                hasBacklight ? null : "No backlight control found", "Built-in displays have no contrast control",
+                hasBacklight ? null : this.l.NoBacklight, this.l.BuiltInNoContrast,
                 modes, resolutionNote);
         }
 
         var name = display?.Model ?? output.Connector;
         if (display == null)
         {
-            var reason = !hasDdcutil ? "Install ddcutil for brightness and contrast" : "This monitor doesn't answer DDC/CI";
+            var reason = !hasDdcutil ? this.l.InstallDdcutil : this.l.Silent;
             return new MonitorInfo(output.Connector, name, false, output.Primary, BrightnessVia.None, false, null, null,
                 reason, reason, modes, resolutionNote);
         }
@@ -91,7 +97,7 @@ sealed partial class LinuxDisplayControls : IDisplayControls
         var brightness = values == null ? null : Value(values, "10");
         var contrast = values == null ? null : Value(values, "12");
         this.ddc[output.Connector] = (display.Bus, brightness?.Max ?? 0, contrast?.Max ?? 0);
-        const string silent = "This monitor doesn't answer DDC/CI";
+        var silent = this.l.Silent;
         return new MonitorInfo(output.Connector, name, false, output.Primary,
             brightness != null ? BrightnessVia.Monitor : BrightnessVia.None, contrast != null,
             brightness is { } b ? (float)b.Current / b.Max : null,

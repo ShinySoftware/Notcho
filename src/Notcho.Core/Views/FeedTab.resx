@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="News" xml:space="preserve">
+    <value>News</value>
+    <comment>News tab's title in its empty state</comment>
+  </data>
+  <data name="Rss" xml:space="preserve">
+    <value>RSS</value>
+    <comment>RSS tab's title in its empty state</comment>
+  </data>
+  <data name="NewsEmpty" xml:space="preserve">
+    <value>Pick your news networks and the categories you want, like World, Politics or Sports.</value>
+  </data>
+  <data name="RssEmpty" xml:space="preserve">
+    <value>Add the feeds you follow: a blog, a podcast, a site's news. Paste a feed's address or just the site's.</value>
+  </data>
+  <data name="SetUpInSettings" xml:space="preserve">
+    <value>Set up in Settings</value>
+    <comment>Button in the empty state</comment>
+  </data>
+  <data name="Fetching" xml:space="preserve">
+    <value>Fetching the latest stories…</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Couldn't reach these feeds. They'll be tried again in a minute.</value>
+  </data>
+  <data name="NoStories" xml:space="preserve">
+    <value>No stories here right now.</value>
+  </data>
+  <data name="RowDescription" xml:space="preserve">
+    <value>{0}, {1}. Opens in the browser.</value>
+    <comment>Screen reader text for a story: {0} = headline, {1} = source</comment>
+  </data>
+</root>

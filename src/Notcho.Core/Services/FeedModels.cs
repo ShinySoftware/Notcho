@@ -16,22 +16,24 @@ public sealed record RssFeed(string Url, string Title);
 /// <summary>A kind of story the News tab can show, across every network that has it.</summary>
 public sealed record NewsCategory(string Key, string Name)
 {
+    static readonly NewsCategoryLocalized L = new(Strings.For<NewsCategory>());
+
     /// <summary>Every category, in the order the tab's chips and Settings list them.</summary>
     public static readonly IReadOnlyList<NewsCategory> All =
     [
-        new("top", "Top Stories"),
-        new("world", "World"),
-        new("canada", "Canada"),
-        new("us", "U.S."),
-        new("uk", "U.K."),
-        new("politics", "Politics"),
-        new("business", "Business"),
-        new("tech", "Technology"),
-        new("science", "Science"),
-        new("health", "Health"),
-        new("sports", "Sports"),
-        new("arts", "Arts & Entertainment"),
-        new("opinion", "Opinion")
+        new("top", L.TopStories),
+        new("world", L.World),
+        new("canada", L.Canada),
+        new("us", L.Us),
+        new("uk", L.Uk),
+        new("politics", L.Politics),
+        new("business", L.Business),
+        new("tech", L.Technology),
+        new("science", L.Science),
+        new("health", L.Health),
+        new("sports", L.Sports),
+        new("arts", L.Arts),
+        new("opinion", L.Opinion)
     ];
 
     /// <summary>Shown until changed in Settings.</summary>
@@ -45,6 +47,8 @@ public sealed record NewsCategory(string Key, string Name)
 /// <param name="TitleSuffix">Trimmed off the end of each headline (" - CNN" on Google News' copies).</param>
 public sealed record NewsNetwork(string Key, string Name, string Color, IReadOnlyDictionary<string, string> Feeds, string? Note = null, string? TitleSuffix = null)
 {
+    static readonly NewsNetworkLocalized L = new(Strings.For<NewsNetwork>());
+
     public static NewsNetwork? Find(string key) => All.FirstOrDefault(n => n.Key == key);
 
     /// <summary>Shown until changed in Settings.</summary>
@@ -110,7 +114,7 @@ public sealed record NewsNetwork(string Key, string Name, string Color, IReadOnl
             ["world"] = Cnn + "/world",
             ["politics"] = Cnn + "/politics",
             ["sports"] = Cnn + "/sport"
-        }, Note: "Through Google News: CNN no longer updates its own feeds.", TitleSuffix: " - CNN"),
+        }, Note: L.CnnNote, TitleSuffix: " - CNN"),
         new("fox", "Fox News", "#003366", new Dictionary<string, string>
         {
             ["top"] = Fox + "latest.xml",
@@ -185,6 +189,6 @@ public sealed record NewsNetwork(string Key, string Name, string Color, IReadOnl
         new("aljazeera", "Al Jazeera", "#FA9000", new Dictionary<string, string>
         {
             ["top"] = "https://www.aljazeera.com/xml/rss/all.xml"
-        }, Note: "It publishes one feed, of everything.")
+        }, Note: L.AlJazeeraNote)
     ];
 }

@@ -16,12 +16,22 @@
         <!-- BL0016: every function in js/deck.js catches its own errors, so the calls into it are left unguarded.
              BL0012: the StateHasChanged calls after an await in a press are what shows the flash. -->
         <NoWarn>$(NoWarn);BL0016;BL0012</NoWarn>
+        <!-- English, French and Spanish, following the browser: each Foo.resx beside a component or class
+             becomes FooLocalized. All of ICU's data, so French and Spanish culture data is there to format with
+             (the default sharded data only carries the browser's own region's). -->
+        <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
+        <!-- Named after the folder and file, as the generator expects, not after the first class in the .cs beside
+             it (DeckClient.cs opens with NotPairedException). -->
+        <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
+        <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
         <PackageReference Include="Shiny.Blazor.Controls" />
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>

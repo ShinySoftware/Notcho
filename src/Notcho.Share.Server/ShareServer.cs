@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shiny.Net.HttpServer;
 using Shiny.Net.HttpServer.Files;
+using Shiny.Net.HttpServer.Localization;
 using Shiny.Net.HttpServer.Security;
 using Shiny.Net.HttpServer.Ssh;
 using Shiny.Net.HttpServer.Tus;
@@ -83,6 +85,11 @@ public sealed class ShareServer : IAsyncDisposable
     const int CodeTriesPerMinuteInAll = 30;
     const long LargeDownload = 1024 * 1024;
     const long MaxUpload = 1024L * 1024 * 1024 * 1024;
+    /// <summary>
+    /// What a visitor reads in their own language (from the request's Accept-Language, see <see cref="Build"/>),
+    /// and the status the computer shows in its own. Read when used, so one copy serves both.
+    /// </summary>
+    static readonly ShareServerLocalized L = new(Strings.For<ShareServer>());
     static readonly TimeSpan SessionIdle = TimeSpan.FromHours(12);
 
     const string ContentSecurityPolicy =
@@ -188,7 +195,7 @@ public sealed class ShareServer : IAsyncDisposable
 
             if (started == null)
             {
-                this.SetStatus(ShareServerStatus.Failed, $"Couldn't start sharing: {failure?.Message ?? "no port was free"}");
+                this.SetStatus(ShareServerStatus.Failed, L.CouldntStartFormat(failure?.Message ?? L.NoPortFree));
                 return;
             }
 
@@ -310,7 +317,7 @@ public sealed class ShareServer : IAsyncDisposable
         if (change.State != HttpServerState.Stopped || change.Reason is HttpServerStateReason.Requested or HttpServerStateReason.Restarting or HttpServerStateReason.NetworkChanged)
             return;
         this.logger.LogError(change.Exception, "The share stopped on its own: {Reason}", change.Reason);
-        this.SetStatus(ShareServerStatus.Failed, $"Sharing stopped: {change.Exception?.Message ?? change.Reason.ToString()}");
+        this.SetStatus(ShareServerStatus.Failed, L.StoppedFormat(change.Exception?.Message ?? change.Reason.ToString()));
     }
 
     void SetStatus(ShareServerStatus status, string? error)
@@ -355,6 +362,13 @@ public sealed class ShareServer : IAsyncDisposable
             o.ContentSecurityPolicy = ContentSecurityPolicy;
             o.FrameOptions = "DENY";
             o.ReferrerPolicy = "no-referrer";
+        });
+        // The visitor's language for the pages and what they're told (French, Spanish, else English), for the
+        // length of each request. Only the UI culture: numbers and dates stay formatted as this computer's.
+        http.UseRequestLocalization(o =>
+        {
+            o.AddSupportedUICultures("en", "fr", "es");
+            o.DefaultRequestCulture = new RequestCulture(CultureInfo.CurrentCulture, CultureInfo.GetCultureInfo("en"));
         });
         http.Use((Func<HttpContext, RequestDelegate, ValueTask>)this.GateAsync);
 
@@ -410,7 +424,7 @@ public sealed class ShareServer : IAsyncDisposable
         if (changes && String.IsNullOrEmpty(ctx.Request.Headers.GetFirst(RequestHeader)))
         {
             this.Activity.Log(client, ShareRequestKind.Refused, "Missing the page's header", 403);
-            await WriteErrorAsync(ctx, 403, "Not from the share's own page.");
+            await WriteErrorAsync(ctx, 403, L.NotFromPage);
             return;
         }
 
@@ -431,7 +445,7 @@ public sealed class ShareServer : IAsyncDisposable
             case "/":
             case "/index.html":
                 this.Activity.Log(client, ShareRequestKind.Opened, "", 200);
-                await ctx.Response.WriteBytesAsync(ShareWeb.Page.Bytes, ShareWeb.Page.ContentType, ctx.RequestAborted);
+                await ctx.Response.WriteBytesAsync(SharePage.Render(ShareWeb.Page), ShareWeb.Page.ContentType, ctx.RequestAborted);
                 return;
 
             case "/_/leave" when HttpMethods.IsPost(method):
@@ -461,7 +475,7 @@ public sealed class ShareServer : IAsyncDisposable
             if (changes && !this.options.AllowWrite)
             {
                 this.Activity.Log(client, ShareRequestKind.Refused, "Upload to a read-only share", 403);
-                await WriteErrorAsync(ctx, 403, "This share is read only.");
+                await WriteErrorAsync(ctx, 403, L.ReadOnly);
                 return;
             }
             // The store isn't told who's sending: noted here, by upload id, for the notch.
@@ -474,7 +488,7 @@ public sealed class ShareServer : IAsyncDisposable
             return;
         }
 
-        await WriteErrorAsync(ctx, 404, "Not found.");
+        await WriteErrorAsync(ctx, 404, L.NotFound);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -502,12 +516,12 @@ public sealed class ShareServer : IAsyncDisposable
         if (navigation)
         {
             ctx.Response.Headers.Set("Cache-Control", "no-store");
-            await ctx.Response.WriteBytesAsync(ShareWeb.Entry.Bytes, ShareWeb.Entry.ContentType, ctx.RequestAborted);
+            await ctx.Response.WriteBytesAsync(SharePage.Render(ShareWeb.Entry), ShareWeb.Entry.ContentType, ctx.RequestAborted);
             return;
         }
         if (!HttpMethods.IsOptions(ctx.Request.Method))
             this.Activity.Log(client, ShareRequestKind.Refused, "Not signed in", 401);
-        await WriteErrorAsync(ctx, 401, "Enter the access code first.");
+        await WriteErrorAsync(ctx, 401, L.EnterCodeFirst);
     }
 
     async Task EnterAsync(HttpContext ctx, string client)
@@ -523,7 +537,7 @@ public sealed class ShareServer : IAsyncDisposable
         {
             this.Activity.Log(client, ShareRequestKind.Refused, "Too many code attempts", 429);
             ctx.Response.Headers.Set("Retry-After", "60");
-            await WriteErrorAsync(ctx, 429, "Too many tries. Wait a minute and try again.");
+            await WriteErrorAsync(ctx, 429, L.TooManyTries);
             return;
         }
 
@@ -535,7 +549,7 @@ public sealed class ShareServer : IAsyncDisposable
         if (expected == null || !CryptographicOperations.FixedTimeEquals(typed, expected))
         {
             this.Activity.Log(client, ShareRequestKind.WrongCode, "", 401);
-            await WriteErrorAsync(ctx, 401, "That code isn't right.");
+            await WriteErrorAsync(ctx, 401, L.WrongCode);
             return;
         }
 
@@ -603,7 +617,7 @@ public sealed class ShareServer : IAsyncDisposable
         if (full == null || !Directory.Exists(full))
         {
             this.Activity.Log(client, ShareRequestKind.Refused, relative, 404);
-            await WriteErrorAsync(ctx, 404, "That folder isn't there.");
+            await WriteErrorAsync(ctx, 404, L.NoFolder);
             return;
         }
 
@@ -631,7 +645,7 @@ public sealed class ShareServer : IAsyncDisposable
         if (file == null || !file.Exists || SharePaths.IsHidden(file))
         {
             this.Activity.Log(client, ShareRequestKind.Refused, relative, 404);
-            await WriteErrorAsync(ctx, 404, "That file isn't there.");
+            await WriteErrorAsync(ctx, 404, L.NoFile);
             return;
         }
 
@@ -677,7 +691,7 @@ public sealed class ShareServer : IAsyncDisposable
         if (!this.options.AllowWrite)
         {
             this.Activity.Log(client, ShareRequestKind.Refused, "New folder in a read-only share", 403);
-            await WriteErrorAsync(ctx, 403, "This share is read only.");
+            await WriteErrorAsync(ctx, 403, L.ReadOnly);
             return;
         }
         var request = await ReadJsonAsync(ctx, ShareJson.Default.ShareFolderRequest);
@@ -685,7 +699,7 @@ public sealed class ShareServer : IAsyncDisposable
         var name = SharePaths.SafeName(request?.Name);
         if (parent == null || name == null || !Directory.Exists(parent))
         {
-            await WriteErrorAsync(ctx, 400, "That isn't a folder name that can be used here.");
+            await WriteErrorAsync(ctx, 400, L.BadFolderName);
             return;
         }
         var made = SharePaths.Unique(parent, name);
@@ -699,7 +713,7 @@ public sealed class ShareServer : IAsyncDisposable
         if (!this.options.AllowWrite)
         {
             this.Activity.Log(client, ShareRequestKind.Refused, "Delete in a read-only share", 403);
-            await WriteErrorAsync(ctx, 403, "This share is read only.");
+            await WriteErrorAsync(ctx, 403, L.ReadOnly);
             return;
         }
         var request = await ReadJsonAsync(ctx, ShareJson.Default.SharePathRequest);
@@ -708,7 +722,7 @@ public sealed class ShareServer : IAsyncDisposable
         var isRoot = full != null && SharePaths.Relative(this.Root, full).Length == 0;
         if (full == null || isRoot)
         {
-            await WriteErrorAsync(ctx, 400, "That can't be deleted.");
+            await WriteErrorAsync(ctx, 400, L.CantDelete);
             return;
         }
         var shown = SharePaths.Relative(this.Root, full);
@@ -720,14 +734,14 @@ public sealed class ShareServer : IAsyncDisposable
                 File.Delete(full);
             else
             {
-                await WriteErrorAsync(ctx, 404, "That isn't there any more.");
+                await WriteErrorAsync(ctx, 404, L.Gone);
                 return;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             this.Activity.Log(client, ShareRequestKind.Refused, $"Couldn't delete {shown}", 409);
-            await WriteErrorAsync(ctx, 409, $"Couldn't delete it: {ex.Message}");
+            await WriteErrorAsync(ctx, 409, L.CouldntDeleteFormat(ex.Message));
             return;
         }
         this.Activity.Log(client, ShareRequestKind.Deleted, shown, 204);
@@ -744,11 +758,11 @@ public sealed class ShareServer : IAsyncDisposable
         var name = SharePaths.SafeName(Meta.Get(ctx.Metadata, "filename"));
         var folder = SharePaths.Resolve(this.Root, Meta.Get(ctx.Metadata, "dir"));
         if (!this.options.AllowWrite)
-            ctx.Reject(403, "This share is read only.");
+            ctx.Reject(403, L.ReadOnly);
         else if (name == null)
-            ctx.Reject(400, "The upload needs a file name.");
+            ctx.Reject(400, L.NeedsFileName);
         else if (folder == null || !Directory.Exists(folder))
-            ctx.Reject(400, "That folder isn't there.");
+            ctx.Reject(400, L.NoFolder);
         else
             this.Activity.Log(client, ShareRequestKind.UploadStarted, Join(Meta.Get(ctx.Metadata, "dir"), name), 201);
         return ValueTask.CompletedTask;

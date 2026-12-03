@@ -24,6 +24,7 @@ sealed class PasswordTab : Grid
     static readonly string Monospace = OperatingSystem.IsWindows() ? "Consolas" : OperatingSystem.IsLinux() ? "Monospace" : "Menlo";
 
     readonly PasswordService passwords;
+    readonly PasswordTabLocalized l;
     readonly Label password;
     readonly Label? strength;
     readonly Border? meter;
@@ -33,9 +34,10 @@ sealed class PasswordTab : Grid
     readonly Dictionary<PasswordClass, Label> counts = new();
     bool refreshing;
 
-    public PasswordTab(PasswordService passwords)
+    public PasswordTab(PasswordService passwords, PasswordTabLocalized l)
     {
         this.passwords = passwords;
+        this.l = l;
         this.HeightRequest = TabHeight;
         this.password = new Label
         {
@@ -83,14 +85,14 @@ sealed class PasswordTab : Grid
             Children = { this.meter.At(column: 0), this.strength.At(column: 1) }
         };
 
-        var regenerate = Ui.Chip("New", () =>
+        var regenerate = Ui.Chip(l.New, () =>
         {
             this.passwords.Regenerate();
             this.Refresh();
         }, symbol: "arrow.clockwise");
-        var copy = Ui.Chip("Copy", passwords.Copy, selected: true, tint: Ui.Teal, symbol: "doc.on.doc");
-        SemanticProperties.SetDescription(regenerate, "Make a new password");
-        SemanticProperties.SetDescription(copy, "Copy the password");
+        var copy = Ui.Chip(l.Copy, passwords.Copy, selected: true, tint: Ui.Teal, symbol: "doc.on.doc");
+        SemanticProperties.SetDescription(regenerate, l.NewHint);
+        SemanticProperties.SetDescription(copy, l.CopyHint);
         var buttons = new Grid
         {
             ColumnSpacing = 8,
@@ -122,22 +124,22 @@ sealed class PasswordTab : Grid
             this.slider.InputTransparent = true;
         }
         this.length = StepperValue();
-        options.Children.Add(Ui.Label("Length", 12, bold: true).At(row: 0, column: 0));
+        options.Children.Add(Ui.Label(l.Length, 12, bold: true).At(row: 0, column: 0));
         options.Children.Add(this.slider.At(row: 0, column: 1));
-        options.Children.Add(this.Stepper(this.length, "length", d => passwords.SetLength(passwords.Length + d), !fixedLength).At(row: 0, column: 2));
+        options.Children.Add(this.Stepper(this.length, l.LengthName, d => passwords.SetLength(passwords.Length + d), !fixedLength).At(row: 0, column: 2));
 
         var row = 1;
         foreach (var rule in passwords.Rules)
         {
-            var (name, sample) = Describe(rule.Class);
+            var (name, sample) = this.Describe(rule.Class);
             var chip = Ui.Chip(sample, () => passwords.Toggle(rule.Class), selected: rule.Included, tint: Ui.Teal, symbol: rule.Included ? "checkmark" : null);
-            SemanticProperties.SetDescription(chip, $"{name} {(rule.Included ? "included" : "left out")}");
+            SemanticProperties.SetDescription(chip, rule.Included ? l.IncludedFormat(name) : l.LeftOutFormat(name));
 
             // Every one of its characters left out: it's on, but has nothing to give.
             var exhausted = passwords.IsExhausted(rule.Class);
             var usable = rule.Included && !exhausted;
             View mode = exhausted
-                ? Ui.Label("all excluded", 11, color: Ui.Orange)
+                ? Ui.Label(l.AllExcluded, 11, color: Ui.Orange)
                 : this.ModeToggle(rule, name, usable);
             mode.HorizontalOptions = LayoutOptions.End;
             mode.VerticalOptions = LayoutOptions.Center;
@@ -150,11 +152,12 @@ sealed class PasswordTab : Grid
             row++;
         }
 
-        var lookAlikes = Ui.Chip("No I l 1 O 0", passwords.ToggleLookAlikes, selected: passwords.AvoidLookAlikes, tint: Ui.Teal, symbol: passwords.AvoidLookAlikes ? "checkmark" : null);
-        SemanticProperties.SetDescription(lookAlikes, $"Avoid look-alike characters {(passwords.AvoidLookAlikes ? "on" : "off")}");
+        var lookAlikes = Ui.Chip(l.NoLookAlikes,
+ passwords.ToggleLookAlikes, selected: passwords.AvoidLookAlikes, tint: Ui.Teal, symbol: passwords.AvoidLookAlikes ? "checkmark" : null);
+        SemanticProperties.SetDescription(lookAlikes, passwords.AvoidLookAlikes ? l.LookAlikesOn : l.LookAlikesOff);
         var excludedCount = passwords.Excluded.Length;
-        var exclude = Ui.Chip(excludedCount == 0 ? "Exclude…" : $"Excluding {excludedCount}", () => passwords.SetPicking(true), selected: excludedCount > 0, tint: Ui.Orange, symbol: "minus.circle");
-        SemanticProperties.SetDescription(exclude, excludedCount == 0 ? "Pick characters to exclude" : $"Excluding {passwords.Excluded}. Change");
+        var exclude = Ui.Chip(excludedCount == 0 ? l.Exclude : l.ExcludingFormat(excludedCount), () => passwords.SetPicking(true), selected: excludedCount > 0, tint: Ui.Orange, symbol: "minus.circle");
+        SemanticProperties.SetDescription(exclude, excludedCount == 0 ? l.PickToExclude : l.ExcludingChangeFormat(passwords.Excluded));
         options.Children.Add(new HorizontalStackLayout { Spacing = 6, Children = { lookAlikes, exclude } }.At(row: 5, columnSpan: 3));
 
         this.Children.Add(options.At(column: 1));
@@ -172,7 +175,7 @@ sealed class PasswordTab : Grid
         this.RowDefinitions = [new RowDefinition(RowHeight), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
 
         var excluded = this.passwords.Excluded.Length;
-        var title = Ui.Label(excluded == 0 ? "Click characters to leave them out" : $"Leaving out {excluded} - click one to put it back", 12, bold: true);
+        var title = Ui.Label(excluded == 0 ? this.l.ClickToLeaveOut : this.l.LeavingOutFormat(excluded), 12, bold: true);
         var header = new Grid
         {
             ColumnSpacing = 6,
@@ -180,8 +183,8 @@ sealed class PasswordTab : Grid
             Children = { title.At(column: 0) }
         };
         if (excluded > 0)
-            header.Children.Add(Ui.Chip("Put all back", () => this.passwords.SetExcluded(""), symbol: "arrow.counterclockwise").At(column: 1));
-        header.Children.Add(Ui.Chip("Done", () => this.passwords.SetPicking(false), selected: true, tint: Ui.Teal, symbol: "checkmark").At(column: 2));
+            header.Children.Add(Ui.Chip(this.l.PutAllBack, () => this.passwords.SetExcluded(""), symbol: "arrow.counterclockwise").At(column: 1));
+        header.Children.Add(Ui.Chip(this.l.Done, () => this.passwords.SetPicking(false), selected: true, tint: Ui.Teal, symbol: "checkmark").At(column: 2));
         this.Children.Add(header.At(row: 0));
 
         var grid = new Grid { RowSpacing = 4, ColumnSpacing = 3 };
@@ -233,14 +236,14 @@ sealed class PasswordTab : Grid
             BackgroundColor = excluded ? Ui.Orange : unused ? Colors.Transparent : Ui.Raised,
             Content = label
         }.Pressable(() => this.passwords.ToggleExcluded(ch));
-        SemanticProperties.SetDescription(tile, $"{ch} {(excluded ? "excluded" : "used")}");
+        SemanticProperties.SetDescription(tile, excluded ? this.l.CharExcludedFormat(ch) : this.l.CharUsedFormat(ch));
         return tile;
     }
 
     /// <summary>"at least" or "exactly", clicked to switch.</summary>
     View ModeToggle(PasswordRule rule, string name, bool usable)
     {
-        var label = Ui.Label(rule.Exact ? "exactly" : "at least", 11, bold: rule.Exact, color: rule.Exact ? Ui.Teal : Ui.Secondary).Centered();
+        var label = Ui.Label(rule.Exact ? this.l.Exactly : this.l.AtLeast, 11, bold: rule.Exact, color: rule.Exact ? Ui.Teal : Ui.Secondary).Centered();
         label.VerticalOptions = LayoutOptions.Center;
         var toggle = new Border
         {
@@ -252,7 +255,7 @@ sealed class PasswordTab : Grid
             Padding = new Thickness(9, 0),
             Content = label
         }.Pressable(() => this.passwords.ToggleExact(rule.Class));
-        SemanticProperties.SetDescription(toggle, $"{name}: {(rule.Exact ? "exactly" : "at least")} this many. Switch");
+        SemanticProperties.SetDescription(toggle, rule.Exact ? this.l.ExactlyHintFormat(name) : this.l.AtLeastHintFormat(name));
         if (!usable)
         {
             toggle.Opacity = 0.35;
@@ -261,12 +264,12 @@ sealed class PasswordTab : Grid
         return toggle;
     }
 
-    static (string Name, string Sample) Describe(PasswordClass kind) => kind switch
+    (string Name, string Sample) Describe(PasswordClass kind) => kind switch
     {
-        PasswordClass.Uppercase => ("Uppercase", "A–Z"),
-        PasswordClass.Lowercase => ("Lowercase", "a–z"),
-        PasswordClass.Digits => ("Digits", "0–9"),
-        _ => ("Symbols", "!@#")
+        PasswordClass.Uppercase => (this.l.Uppercase, "A–Z"),
+        PasswordClass.Lowercase => (this.l.Lowercase, "a–z"),
+        PasswordClass.Digits => (this.l.Digits, "0–9"),
+        _ => (this.l.Symbols, "!@#")
     };
 
     static Label StepperValue()
@@ -279,8 +282,8 @@ sealed class PasswordTab : Grid
     /// <summary>[−] n [+], dimmed when what it counts can't be changed.</summary>
     View Stepper(Label value, string name, Action<int> step, bool enabled)
     {
-        var minus = Ui.SymbolButton("minus", () => this.Step(step, -1), 10, Ui.Text, $"Fewer {name}", Ui.Raised, new Thickness(7));
-        var plus = Ui.SymbolButton("plus", () => this.Step(step, 1), 10, Ui.Text, $"More {name}", Ui.Raised, new Thickness(7));
+        var minus = Ui.SymbolButton("minus", () => this.Step(step, -1), 10, Ui.Text, this.l.FewerFormat(name), Ui.Raised, new Thickness(7));
+        var plus = Ui.SymbolButton("plus", () => this.Step(step, 1), 10, Ui.Text, this.l.MoreFormat(name), Ui.Raised, new Thickness(7));
         minus.StrokeShape = new RoundRectangle { CornerRadius = 7 };
         plus.StrokeShape = new RoundRectangle { CornerRadius = 7 };
         var stepper = new HorizontalStackLayout
@@ -316,7 +319,7 @@ sealed class PasswordTab : Grid
     {
         this.refreshing = true;
         this.password.FormattedText = this.passwords.Password.Length == 0
-            ? new FormattedString { Spans = { new Span { Text = "Nothing left to make a password from.", TextColor = Ui.Secondary, FontSize = 13 } } }
+            ? new FormattedString { Spans = { new Span { Text = this.l.NothingLeft, TextColor = Ui.Secondary, FontSize = 13 } } }
             : Colour(this.passwords.Password, this.password.FontSize);
         if (this.length != null)
             this.length.Text = this.passwords.Length.ToString();
@@ -328,7 +331,8 @@ sealed class PasswordTab : Grid
         if (this.strength != null)
         {
             var (name, _) = this.passwords.Strength;
-            this.strength.Text = $"{name} · {Math.Round(this.passwords.Entropy)} bits";
+            this.strength.Text = this.l.StrengthBitsFormat(name, Math.Round(this.passwords.Entropy))
+;
         }
         this.RefreshMeter();
         this.refreshing = false;

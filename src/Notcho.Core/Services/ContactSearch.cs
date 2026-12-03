@@ -13,9 +13,11 @@ public sealed class ContactSearch
 {
     readonly IQuickEntryService quickEntry;
     readonly ContactsService contacts;
+    readonly ContactSearchLocalized l;
 
-    public ContactSearch(IQuickEntryService quickEntry, ContactsService contacts)
+    public ContactSearch(IQuickEntryService quickEntry, ContactsService contacts, Notcho.Services.ContactSearchLocalized l)
     {
+        this.l = l;
         this.quickEntry = quickEntry;
         this.contacts = contacts;
     }
@@ -24,7 +26,7 @@ public sealed class ContactSearch
     {
         var prompt = new PromptView
         {
-            Placeholder = "Search by name, company, email or number, then Return.",
+            Placeholder = this.l.Prompt,
             ShowMicrophone = false,
             ClearOnSubmit = true,
             AccentColor = Ui.Blue,

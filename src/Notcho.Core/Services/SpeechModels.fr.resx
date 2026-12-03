@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="FewSecondsLeft" xml:space="preserve">
+    <value>quelques secondes restantes</value>
+  </data>
+  <data name="SecondsLeftFormat" xml:space="preserve">
+    <value>{0} s restantes</value>
+  </data>
+  <data name="MinutesLeftFormat" xml:space="preserve">
+    <value>{0} min restantes</value>
+  </data>
+  <data name="HoursLeftFormat" xml:space="preserve">
+    <value>{0} h restantes</value>
+  </data>
+  <data name="HoursMinutesLeftFormat" xml:space="preserve">
+    <value>{0} h {1} min restantes</value>
+  </data>
+  <data name="AmountFormat" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="WaitingToStart" xml:space="preserve">
+    <value>En attente de démarrage</value>
+  </data>
+  <data name="WaitingForNetworkFormat" xml:space="preserve">
+    <value>En attente du réseau · {0}</value>
+  </data>
+  <data name="WaitingForWifiFormat" xml:space="preserve">
+    <value>En attente du Wi-Fi · {0}</value>
+  </data>
+  <data name="PausedAtFormat" xml:space="preserve">
+    <value>En pause à {0}</value>
+  </data>
+  <data name="Verifying" xml:space="preserve">
+    <value>Vérification…</value>
+  </data>
+  <data name="Downloaded" xml:space="preserve">
+    <value>Téléchargé</value>
+  </data>
+  <data name="DownloadFailed" xml:space="preserve">
+    <value>Le téléchargement a échoué.</value>
+  </data>
+  <data name="NotDownloaded" xml:space="preserve">
+    <value>Non téléchargé</value>
+  </data>
+  <data name="DownloadingFormat" xml:space="preserve">
+    <value>Téléchargement de {0} · {1}</value>
+  </data>
+  <data name="DownloadingLeftFormat" xml:space="preserve">
+    <value>Téléchargement de {0} · {1} · {2}</value>
+  </data>
+  <data name="DownloadingStartingFormat" xml:space="preserve">
+    <value>Téléchargement de {0} · démarrage</value>
+  </data>
+  <data name="DownloadingNoNetworkFormat" xml:space="preserve">
+    <value>Téléchargement de {0} · {1} · en attente du réseau</value>
+  </data>
+  <data name="DownloadingNoWifiFormat" xml:space="preserve">
+    <value>Téléchargement de {0} · {1} · en attente du Wi-Fi</value>
+  </data>
+  <data name="DownloadingPausedFormat" xml:space="preserve">
+    <value>Téléchargement de {0} · en pause à {1}</value>
+  </data>
+  <data name="VerifyingModelFormat" xml:space="preserve">
+    <value>Vérification de {0}…</value>
+  </data>
+  <data name="CouldntDownloadFormat" xml:space="preserve">
+    <value>Impossible de télécharger {0} : {1}</value>
+  </data>
+  <data name="ItFailed" xml:space="preserve">
+    <value>échec.</value>
+  </data>
+  <data name="DidntArrive" xml:space="preserve">
+    <value>Le téléchargement n'est pas arrivé. Réessayez.</value>
+  </data>
+  <data name="StoppedShortFormat" xml:space="preserve">
+    <value>Le téléchargement s'est arrêté avant la fin ({0} sur {1}). Réessayez.</value>
+  </data>
+  <data name="NotAModel" xml:space="preserve">
+    <value>Le fichier téléchargé n'est pas un modèle Whisper. Réessayez plus tard.</value>
+  </data>
+  <data name="ServerAnsweredFormat" xml:space="preserve">
+    <value>Le serveur a répondu {0} ({1}). Réessayez plus tard.</value>
+  </data>
+  <data name="CouldntReachServer" xml:space="preserve">
+    <value>Impossible de joindre le serveur. Vérifiez la connexion et réessayez.</value>
+  </data>
+  <data name="CouldntPlaceModel" xml:space="preserve">
+    <value>Le modèle n'a pas pu être mis en place. Réessayez.</value>
+  </data>
+  <data name="CouldntCheck" xml:space="preserve">
+    <value>Le téléchargement n'a pas pu être vérifié. Réessayez.</value>
+  </data>
+  <data name="Damaged" xml:space="preserve">
+    <value>Le téléchargement est endommagé : sa somme de contrôle ne correspond pas. Réessayez.</value>
+  </data>
+</root>

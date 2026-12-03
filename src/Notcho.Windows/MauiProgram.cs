@@ -26,6 +26,12 @@ public static class MauiProgram
         builder.Services.AddScreenRecorder();
         // Everything marked [Singleton] in this head: the Platform implementations, the Capture tab's among them.
         builder.Services.AddPlatformServices();
+        // This head's own strings (Windows/*.resx), for the classes above. Core's generator made a class of the same
+        // name in the same namespace, which InternalsVisibleTo shows here, so the extension method call would be
+        // ambiguous: this head's class is named instead, and wins over Core's (that's what CS0436 reports).
+#pragma warning disable CS0436
+        ServiceCollectionExtensions_Generated.AddStronglyTypedLocalizations(builder.Services);
+#pragma warning restore CS0436
 
         return builder.Build();
     }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="MoveToApplications" xml:space="preserve">
+    <value>move Notcho to your Applications folder and open it from there first.</value>
+    <comment>Follows "Couldn't install the update: ", hence the lowercase start</comment>
+  </data>
+  <data name="CantWrite" xml:space="preserve">
+    <value>Notcho can't write to {0}.</value>
+    <comment>{0} is a folder path</comment>
+  </data>
+  <data name="NotAZip" xml:space="preserve">
+    <value>the download isn't a zip that could be opened.</value>
+    <comment>Follows "Couldn't install the update: "</comment>
+  </data>
+  <data name="NoApp" xml:space="preserve">
+    <value>the download doesn't hold the app.</value>
+    <comment>Follows "Couldn't install the update: "</comment>
+  </data>
+  <data name="InstallerNotStarted" xml:space="preserve">
+    <value>the installer couldn't be started.</value>
+    <comment>Follows "Couldn't install the update: "</comment>
+  </data>
+  <data name="NotCopied" xml:space="preserve">
+    <value>the new version couldn't be copied into {0}.</value>
+    <comment>{0} is a folder path</comment>
+  </data>
+  <data name="NotMoved" xml:space="preserve">
+    <value>the new version couldn't be moved into {0}.</value>
+    <comment>{0} is a folder path</comment>
+  </data>
+  <data name="NotNotcho" xml:space="preserve">
+    <value>the download isn't Notcho.</value>
+  </data>
+  <data name="BadSignature" xml:space="preserve">
+    <value>the new version's signature didn't check out.</value>
+  </data>
+  <data name="OtherDeveloper" xml:space="preserve">
+    <value>the new version wasn't signed by the same developer.</value>
+  </data>
+</root>

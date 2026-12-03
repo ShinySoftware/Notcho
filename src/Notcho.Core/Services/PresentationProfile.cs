@@ -163,6 +163,8 @@ public sealed record PresentationRestore(
 /// </summary>
 public static class PresentationPlan
 {
+    static readonly PresentationProfileLocalized L = new(Strings.For<PresentationProfile>());
+
     /// <summary>What to change on start: only what the profile includes, the computer can do, and isn't already so.</summary>
     public static PresentationSteps Steps(PresentationProfile profile, PresentationBefore before, PresentationAbilities abilities)
     {
@@ -219,15 +221,15 @@ public static class PresentationPlan
             var name = s.MonitorName.Length > 0 ? s.MonitorName : s.MonitorId;
             if (monitor == null)
             {
-                skipped.Add($"{name} isn't connected");
+                skipped.Add(L.NotConnectedFormat(name));
             }
             else if (FindMode(monitor.Modes, s.Mode) is not { } target)
             {
-                problems.Add($"{DisplayModes.Describe(s.Mode)} isn't available on {monitor.Name}");
+                problems.Add(L.ModeUnavailableFormat(DisplayModes.Describe(s.Mode), monitor.Name));
             }
             else if (monitor.Current is not { } current)
             {
-                problems.Add($"{monitor.Name}'s resolution couldn't be read");
+                problems.Add(L.ResolutionUnreadFormat(monitor.Name));
             }
             else if (!target.SameAs(current))
             {
@@ -274,35 +276,47 @@ public static class PresentationPlan
     /// What starting the mode does, as a sentence: "Turns on Remote, hides the desktop icons and the Dock and
     /// keeps the screen on." For a tooltip where the profile itself isn't shown.
     /// </summary>
+    /// <param name="dockName">What the system calls its Dock: "Dock", "taskbar", "dock" or "panel".</param>
     public static string Describe(PresentationProfile profile, string dockName)
     {
         var parts = new List<string>();
         if (profile.Remote)
-            parts.Add("turns on Remote");
+            parts.Add(L.TurnsOnRemote);
         var modes = profile.DisplayModes.Count;
         if (profile.Displays && modes > 0)
-            parts.Add(modes == 1 ? "sets a monitor's resolution" : $"sets {modes} monitors' resolutions");
+            parts.Add(modes == 1 ? L.SetsOneResolution : L.SetsResolutionsFormat(modes));
         if (profile.Appearance != PresentAppearance.Leave)
-            parts.Add($"turns on {(profile.Appearance == PresentAppearance.Dark ? "dark" : "light")} mode");
+            parts.Add(profile.Appearance == PresentAppearance.Dark ? L.TurnsOnDark : L.TurnsOnLight);
         var hides = new List<string>();
         if (profile.HideIcons)
-            hides.Add("the desktop icons");
+            hides.Add(L.TheDesktopIcons);
         if (profile.HideDock)
-            hides.Add($"the {dockName}");
+            hides.Add(DockPhrase(dockName));
         if (hides.Count > 0)
-            parts.Add("hides " + String.Join(" and ", hides));
+            parts.Add(L.HidesFormat(hides.Count == 1 ? hides[0] : L.AndFormat(hides[0], hides[1])));
         if (profile.KeepAwake)
-            parts.Add("keeps the screen on");
+            parts.Add(L.KeepsScreenOn);
         if (profile.SlideKeys)
-            parts.Add("opens the slide keys");
+            parts.Add(L.OpensSlideKeys);
         if (profile.PhoneInput)
-            parts.Add("lets phones use the mouse and keyboard");
+            parts.Add(L.LetsPhonesInput);
 
         if (parts.Count == 0)
-            return "Presentation mode: nothing is turned on in its profile yet (the Deck tab's Present card).";
-        var list = parts.Count == 1 ? parts[0] : String.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
-        return Char.ToUpperInvariant(list[0]) + list[1..] + ", and puts it all back afterwards.";
+            return L.NothingInProfile;
+        var list = parts.Count == 1 ? parts[0] : L.AndFormat(String.Join(L.ListSeparator, parts.Take(parts.Count - 1)), parts[^1]);
+        return L.SummaryFormat(Char.ToUpper(list[0]) + list[1..]);
     }
+
+    /// <summary>
+    /// The Dock, taskbar or panel with its article, in the language Notcho is shown in: "the Dock", "la barre
+    /// des tâches". Anything else the system calls it is taken as a dock.
+    /// </summary>
+    public static string DockPhrase(string dockName) => dockName switch
+    {
+        "taskbar" => L.TheTaskbar,
+        "panel" => L.ThePanel,
+        _ => L.TheDockFormat(dockName)
+    };
 
     /// <summary>A leftover appearance record: empty when there's nothing to put back.</summary>
     public static string AppearanceRecord(DesktopAppearance? appearance) => appearance?.ToString() ?? "";

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Copy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="ChangeSign" xml:space="preserve">
+    <value>Cambiar signo</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Borrar todo</value>
+  </data>
+  <data name="History" xml:space="preserve">
+    <value>Historial</value>
+  </data>
+  <data name="ClearHistory" xml:space="preserve">
+    <value>Borrar historial</value>
+  </data>
+  <data name="TapeEmpty" xml:space="preserve">
+    <value>Las cuentas aparecen aquí al pulsar =.</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Usar {0}</value>
+  </data>
+</root>

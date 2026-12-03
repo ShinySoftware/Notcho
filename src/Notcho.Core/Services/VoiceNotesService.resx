@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CouldntTranscribe" xml:space="preserve">
+    <value>Couldn't turn this note into text.</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="WhenFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>A voice note's name: {0} the day (Today, Yesterday or a date), {1} the time.</comment>
+  </data>
+  <data name="TurnOnDictationMac" xml:space="preserve">
+    <value>Turn on Dictation in System Settings ▸ Keyboard to transcribe notes.</value>
+    <comment>macOS's own names: Dictation, System Settings, Keyboard.</comment>
+  </data>
+  <data name="TurnOnRecognition" xml:space="preserve">
+    <value>Turn on speech recognition in the system's settings to transcribe notes.</value>
+  </data>
+</root>

@@ -22,22 +22,24 @@ sealed class ShareTab : Grid, ILiveView
     static readonly string Monospace = OperatingSystem.IsWindows() ? "Consolas" : OperatingSystem.IsLinux() ? "Monospace" : "Menlo";
 
     readonly ShareService share;
+    readonly ShareTabLocalized l;
     readonly VerticalStackLayout transfers = new() { Spacing = 6 };
     readonly VerticalStackLayout requests = new() { Spacing = 0 };
     readonly Label activityTitle;
     ShareRequest? newestShown;
     int requestCountShown = -1;
 
-    public ShareTab(ShareService share)
+    public ShareTab(ShareService share, ShareTabLocalized l)
     {
         this.share = share;
+        this.l = l;
         this.HeightRequest = TabHeight;
         this.ColumnSpacing = 14;
         this.ColumnDefinitions = [new ColumnDefinition(ControlsWidth), new ColumnDefinition(GridLength.Star)];
 
         this.Children.Add(this.Controls().At(column: 0));
 
-        this.activityTitle = Ui.Label("Activity", 12, bold: true);
+        this.activityTitle = Ui.Label(l.Activity, 12, bold: true);
         var scroll = new ScrollView { Content = this.requests };
         var activity = new Grid
         {
@@ -60,7 +62,7 @@ sealed class ShareTab : Grid, ILiveView
 
         // On or off, and how it's going.
         var running = this.share.IsRunning;
-        var toggle = Ui.Chip(running ? "Stop sharing" : "Start sharing", () => _ = running ? this.share.StopAsync() : this.share.StartAsync(),
+        var toggle = Ui.Chip(running ? this.l.StopSharing : this.l.StartSharing, () => _ = running ? this.share.StopAsync() : this.share.StartAsync(),
             selected: true, tint: running ? Ui.Red : Ui.Green, symbol: running ? "stop.fill" : "play.fill");
         if (this.share.IsBusy)
         {
@@ -76,21 +78,21 @@ sealed class ShareTab : Grid, ILiveView
         var folder = Ui.Label(this.share.FolderName, 12, bold: true, color: String.IsNullOrEmpty(this.share.Folder) ? Ui.Tertiary : Ui.Text);
         folder.LineBreakMode = LineBreakMode.MiddleTruncation;
         ToolTipProperties.SetText(folder, this.share.Folder);
-        rows.Children.Add(Row(folderIcon, folder, Ui.Chip("Choose…", () => _ = this.share.ChooseFolderAsync())));
+        rows.Children.Add(Row(folderIcon, folder, Ui.Chip(this.l.Choose, () => _ = this.share.ChooseFolderAsync())));
 
         // Read only, or read and write.
-        var readOnly = Ui.Chip("Read only", () => this.share.SetAllowWrite(false), selected: !this.share.AllowWrite, tint: Ui.Teal, symbol: "arrow.down.circle.fill");
-        var readWrite = Ui.Chip("Read & write", () => this.share.SetAllowWrite(true), selected: this.share.AllowWrite, tint: Ui.Orange, symbol: "arrow.up.circle.fill");
-        SemanticProperties.SetDescription(readOnly, "People can only download");
-        SemanticProperties.SetDescription(readWrite, "People can upload, make folders and delete");
+        var readOnly = Ui.Chip(this.l.ReadOnly, () => this.share.SetAllowWrite(false), selected: !this.share.AllowWrite, tint: Ui.Teal, symbol: "arrow.down.circle.fill");
+        var readWrite = Ui.Chip(this.l.ReadWrite, () => this.share.SetAllowWrite(true), selected: this.share.AllowWrite, tint: Ui.Orange, symbol: "arrow.up.circle.fill");
+        SemanticProperties.SetDescription(readOnly, this.l.ReadOnlyHint);
+        SemanticProperties.SetDescription(readWrite, this.l.ReadWriteHint);
         rows.Children.Add(new HorizontalStackLayout { Spacing = 6, HeightRequest = RowHeight, Children = { readOnly, readWrite } });
 
         // The access code.
-        var codeChip = Ui.Chip(this.share.UseCode ? "Code" : "No code", this.share.ToggleCode, selected: this.share.UseCode, tint: Ui.Yellow, symbol: "lock.fill");
-        SemanticProperties.SetDescription(codeChip, this.share.UseCode ? "Access code on. Turn off" : "Anyone with the address can open it. Turn the code on");
+        var codeChip = Ui.Chip(this.share.UseCode ? this.l.Code : this.l.NoCode, this.share.ToggleCode, selected: this.share.UseCode, tint: Ui.Yellow, symbol: "lock.fill");
+        SemanticProperties.SetDescription(codeChip, this.share.UseCode ? this.l.CodeOnHint : this.l.CodeOffHint);
         var code = new Label
         {
-            Text = this.share.UseCode ? this.share.Code : "Anyone with the address",
+            Text = this.share.UseCode ? this.share.Code : this.l.AnyoneWithAddress,
             FontFamily = this.share.UseCode ? Monospace : null,
             FontSize = this.share.UseCode ? 15 : 11,
             FontAttributes = this.share.UseCode ? FontAttributes.Bold : FontAttributes.None,
@@ -102,7 +104,7 @@ sealed class ShareTab : Grid, ILiveView
         View? newCode = null;
         if (this.share.UseCode)
         {
-            var button = Ui.SymbolButton("arrow.clockwise", this.share.NewCode, 11, Ui.Secondary, "New code (signs everyone out)", Ui.Raised, new Thickness(7));
+            var button = Ui.SymbolButton("arrow.clockwise", this.share.NewCode, 11, Ui.Secondary, this.l.NewCode, Ui.Raised, new Thickness(7));
             button.StrokeShape = new RoundRectangle { CornerRadius = 7 };
             newCode = button;
         }
@@ -110,12 +112,12 @@ sealed class ShareTab : Grid, ILiveView
 
         // This network's address.
         var local = this.share.LocalUrl;
-        rows.Children.Add(Row(Pill("This network", Ui.Blue), UrlLabel(local ?? "Start sharing to get an address"), local != null ? this.CopyButton(local, false, "Copy an invitation with this network's address") : null));
+        rows.Children.Add(Row(Pill(this.l.ThisNetwork, Ui.Blue), UrlLabel(local ?? this.l.StartToGetAddress), local != null ? this.CopyButton(local, false, this.l.CopyLocalInvite) : null));
 
         // The public link.
         var tunnel = this.share.TunnelState;
         var open = tunnel is QuickTunnelState.Connected or QuickTunnelState.Connecting or QuickTunnelState.Reconnecting;
-        var linkChip = Ui.Chip("Public link", this.share.ToggleTunnel, selected: open, tint: Ui.Purple, symbol: "link");
+        var linkChip = Ui.Chip(this.l.PublicLink, this.share.ToggleTunnel, selected: open, tint: Ui.Purple, symbol: "link");
         if (!running)
         {
             linkChip.Opacity = 0.4;
@@ -123,7 +125,7 @@ sealed class ShareTab : Grid, ILiveView
         }
         var publicUrl = this.share.PublicUrl;
         var linkText = UrlLabel(this.TunnelText(publicUrl), publicUrl == null && this.share.TunnelError != null ? Ui.Orange : null);
-        rows.Children.Add(Row(linkChip, linkText, publicUrl != null && tunnel == QuickTunnelState.Connected ? this.CopyButton(publicUrl, true, "Copy an invitation with the public link") : null));
+        rows.Children.Add(Row(linkChip, linkText, publicUrl != null && tunnel == QuickTunnelState.Connected ? this.CopyButton(publicUrl, true, this.l.CopyPublicInvite) : null));
 
         return rows;
     }
@@ -155,22 +157,22 @@ sealed class ShareTab : Grid, ILiveView
         if (this.share.Error is { } error)
             return error;
         if (this.share.IsBusy)
-            return this.share.IsRunning ? "Stopping…" : "Starting…";
+            return this.share.IsRunning ? this.l.Stopping : this.l.Starting;
         if (!this.share.IsRunning)
-            return "Not sharing";
+            return this.l.NotSharing;
         var https = this.share.IsHttps ? "HTTPS" : "HTTP";
-        return this.share.AllowWrite ? $"Sharing · read & write · {https}" : $"Sharing · read only · {https}";
+        return this.share.AllowWrite ? this.l.SharingReadWriteFormat(https) : this.l.SharingReadOnlyFormat(https);
     }
 
     string TunnelText(string? url) => this.share.TunnelState switch
     {
         QuickTunnelState.Connected when url != null => url,
-        QuickTunnelState.Connecting => "Opening a public link…",
-        QuickTunnelState.Reconnecting => "Reconnecting… (the link may change)",
-        QuickTunnelState.Failed => this.share.TunnelError ?? "The public link couldn't open",
-        _ when !this.share.IsRunning => "Off",
+        QuickTunnelState.Connecting => this.l.OpeningLink,
+        QuickTunnelState.Reconnecting => this.l.Reconnecting,
+        QuickTunnelState.Failed => this.share.TunnelError ?? this.l.LinkFailed,
+        _ when !this.share.IsRunning => this.l.Off,
         _ when this.share.TunnelError is { } error => error,
-        _ => this.share.UseCode ? "Off · anyone on the internet, with the code" : "Off · anyone on the internet"
+        _ => this.share.UseCode ? this.l.OffAnyoneWithCode : this.l.OffAnyone
     };
 
     static View Pill(string text, Color tint)
@@ -222,11 +224,13 @@ sealed class ShareTab : Grid, ILiveView
         var shown = all.Where(t => !t.IsFinished).Concat(all.Where(t => t.IsFinished)).Take(MaxTransfersShown).ToList();
         this.transfers.Children.Clear();
         foreach (var transfer in shown)
-            this.transfers.Children.Add(TransferRow(transfer));
+            this.transfers.Children.Add(this.TransferRow(transfer));
 
         var going = all.Count(t => !t.IsFinished);
         var list = activity.Requests;
-        this.activityTitle.Text = going > 0 ? $"Activity · {going} transfer{(going == 1 ? "" : "s")} going" : list.Count > 0 ? $"Activity · {list.Count} request{(list.Count == 1 ? "" : "s")}" : "Activity";
+        this.activityTitle.Text = going > 0 ? (going == 1 ? this.l.ActivityTransfer : this.l.ActivityTransfersFormat(going))
+            : list.Count > 0 ? (list.Count == 1 ? this.l.ActivityRequest : this.l.ActivityRequestsFormat(list.Count))
+            : this.l.Activity;
 
         // The requests only change when there's a new one: drawn again then, not every tick.
         var newest = list.FirstOrDefault();
@@ -237,17 +241,17 @@ sealed class ShareTab : Grid, ILiveView
         this.requests.Children.Clear();
         if (list.Count == 0)
         {
-            var empty = Ui.Label(this.share.IsRunning ? "Nobody's opened the share yet." : "Share a folder with phones and computers on this network, or with anyone through a public link.", 11, color: Ui.Tertiary);
+            var empty = Ui.Label(this.share.IsRunning ? this.l.NobodyYet : this.l.Intro, 11, color: Ui.Tertiary);
             empty.LineBreakMode = LineBreakMode.WordWrap;
             empty.MaxLines = 4;
             this.requests.Children.Add(empty);
             return;
         }
         foreach (var request in list.Take(60))
-            this.requests.Children.Add(RequestRow(request));
+            this.requests.Children.Add(this.RequestRow(request));
     }
 
-    static View TransferRow(ShareTransfer transfer)
+    View TransferRow(ShareTransfer transfer)
     {
         var upload = transfer.Direction == ShareTransferDirection.Upload;
         var tint = transfer.State switch
@@ -260,7 +264,7 @@ sealed class ShareTab : Grid, ILiveView
         var icon = Ui.Symbol(upload ? "arrow.up.circle.fill" : "arrow.down.circle.fill", 13, tint).CenteredVertically();
         var name = Ui.Label(transfer.Name, 11, bold: true);
         name.LineBreakMode = LineBreakMode.MiddleTruncation;
-        var percent = Ui.Label($"{transfer.Progress * 100:0}%", 11, bold: true, color: tint);
+        var percent = Ui.Label(this.l.PercentFormat((transfer.Progress * 100).ToString("0")), 11, bold: true, color: tint);
 
         var fill = new BoxView { Color = tint, CornerRadius = 2, HorizontalOptions = LayoutOptions.Start, WidthRequest = 0 };
         var bar = new Border
@@ -274,7 +278,7 @@ sealed class ShareTab : Grid, ILiveView
         var progress = transfer.Progress;
         bar.SizeChanged += (_, _) => fill.WidthRequest = bar.Width * progress;
 
-        var stats = Ui.Label(Stats(transfer), 10, color: Ui.Secondary);
+        var stats = Ui.Label(this.Stats(transfer), 10, color: Ui.Secondary);
         stats.LineBreakMode = LineBreakMode.TailTruncation;
 
         var top = new Grid
@@ -287,35 +291,35 @@ sealed class ShareTab : Grid, ILiveView
     }
 
     /// <summary>"12.3 MB of 40 MB · 4.2 MB/s · 7s left · 192.168.1.20", or how it ended.</summary>
-    static string Stats(ShareTransfer transfer)
+    string Stats(ShareTransfer transfer)
     {
-        var amount = $"{Size(transfer.Transferred)} of {Size(transfer.Total)}";
+        var amount = this.l.AmountOfFormat(this.Size(transfer.Transferred), this.Size(transfer.Total));
         var state = transfer.State switch
         {
-            ShareTransferState.Active when transfer.Remaining is { } left => $"{Size((long)transfer.BytesPerSecond)}/s · {Left(left)}",
-            ShareTransferState.Active => transfer.BytesPerSecond > 0 ? $"{Size((long)transfer.BytesPerSecond)}/s" : "starting",
-            ShareTransferState.Stalled => "paused, can resume",
-            ShareTransferState.Done => "done",
-            ShareTransferState.Interrupted => "stopped part way, can resume",
-            _ => "failed"
+            ShareTransferState.Active when transfer.Remaining is { } left => this.l.SpeedLeftFormat(this.Size((long)transfer.BytesPerSecond), this.Left(left)),
+            ShareTransferState.Active => transfer.BytesPerSecond > 0 ? this.l.PerSecondFormat(this.Size((long)transfer.BytesPerSecond)) : this.l.StateStarting,
+            ShareTransferState.Stalled => this.l.StatePaused,
+            ShareTransferState.Done => this.l.StateDone,
+            ShareTransferState.Interrupted => this.l.StateInterrupted,
+            _ => this.l.StateFailed
         };
-        return $"{amount} · {state} · {transfer.Client}";
+        return this.l.TransferStatsFormat(amount, state, transfer.Client);
     }
 
-    static View RequestRow(ShareRequest request)
+    View RequestRow(ShareRequest request)
     {
         var (verb, tint) = request.Kind switch
         {
-            ShareRequestKind.Opened => ("Opened the share", Ui.Secondary),
-            ShareRequestKind.Browsed => ($"Browsed {request.Detail}", Ui.Secondary),
-            ShareRequestKind.Downloaded => ($"Downloaded {request.Detail}", Ui.Teal),
-            ShareRequestKind.UploadStarted => ($"Uploading {request.Detail}", Ui.Orange),
-            ShareRequestKind.Uploaded => ($"Uploaded {request.Detail}", Ui.Green),
-            ShareRequestKind.FolderCreated => ($"Made folder {request.Detail}", Ui.Orange),
-            ShareRequestKind.Deleted => ($"Deleted {request.Detail}", Ui.Red),
-            ShareRequestKind.Entered => ("Entered the code", Ui.Green),
-            ShareRequestKind.WrongCode => ("Wrong code", Ui.Red),
-            _ => ($"Refused: {request.Detail}", Ui.Red)
+            ShareRequestKind.Opened => (this.l.Opened, Ui.Secondary),
+            ShareRequestKind.Browsed => (this.l.BrowsedFormat(request.Detail), Ui.Secondary),
+            ShareRequestKind.Downloaded => (this.l.DownloadedFormat(request.Detail), Ui.Teal),
+            ShareRequestKind.UploadStarted => (this.l.UploadingFormat(request.Detail), Ui.Orange),
+            ShareRequestKind.Uploaded => (this.l.UploadedFormat(request.Detail), Ui.Green),
+            ShareRequestKind.FolderCreated => (this.l.MadeFolderFormat(request.Detail), Ui.Orange),
+            ShareRequestKind.Deleted => (this.l.DeletedFormat(request.Detail), Ui.Red),
+            ShareRequestKind.Entered => (this.l.EnteredCode, Ui.Green),
+            ShareRequestKind.WrongCode => (this.l.WrongCode, Ui.Red),
+            _ => (this.l.RefusedFormat(request.Detail), Ui.Red)
         };
         var time = Ui.Label(request.Time.ToLocalTime().ToString("t"), 10, color: Ui.Tertiary, width: 52);
         var what = Ui.Label(verb, 11, color: tint == Ui.Secondary ? Ui.Text : tint);
@@ -331,9 +335,9 @@ sealed class ShareTab : Grid, ILiveView
         };
     }
 
-    static string Size(long bytes)
+    string Size(long bytes)
     {
-        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        string[] units = ["B", this.l.KB, this.l.MB, this.l.GB, this.l.TB];
         double value = bytes;
         var unit = 0;
         while (value >= 1000 && unit < units.Length - 1)
@@ -341,10 +345,11 @@ sealed class ShareTab : Grid, ILiveView
             value /= 1000;
             unit++;
         }
-        return unit == 0 ? $"{bytes} B" : $"{value:0.#} {units[unit]}";
+        return unit == 0 ? this.l.BytesFormat(bytes) : $"{value:0.#} {units[unit]}";
     }
 
-    static string Left(TimeSpan left) => left.TotalSeconds < 60
-        ? $"{Math.Max(1, (int)Math.Round(left.TotalSeconds))}s left"
-        : left.TotalHours < 1 ? $"{(int)Math.Round(left.TotalMinutes)} min left" : $"{(int)left.TotalHours} h {left.Minutes} min left";
+    string Left(TimeSpan left) => left.TotalSeconds < 60
+        ? this.l.SecondsLeftFormat(Math.Max(1, (int)Math.Round(left.TotalSeconds)))
+        : left.TotalHours < 1 ? this.l.MinutesLeftFormat((int)Math.Round(left.TotalMinutes)) : this.l.HoursLeftFormat((int)left.TotalHours, left.Minutes);
+
 }

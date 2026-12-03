@@ -29,64 +29,64 @@ public sealed partial class SettingsPage
 
     TableSection PresentationModeSection(PresentationService p)
     {
-        var section = Section("Presentation Mode", "One switch for everything below, and everything it changed is put back when it stops, or when Notcho quits. Start it from the Deck tab's Present button, the Teleprompter's or Keep Awake's, or the deck's Presentation mode key.");
-        section.Cells.Add(Switch(p.IsOn ? "Presenting" : "Presentation mode", "play.rectangle.fill", Ui.Orange, p.IsOn, on =>
+        var section = Section(this.l.PresentModeTitle, this.l.PresentModeFooter);
+        section.Cells.Add(Switch(p.IsOn ? this.l.PresentPresenting : this.l.PresentModeSwitch, "play.rectangle.fill", Ui.Orange, p.IsOn, on =>
         {
             if (on != p.IsOn)
                 p.Toggle();
             this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () => this.Rebuild());
         }));
         if (p.IsOn && p.Done.Count > 0)
-            section.Cells.Add(new LabelCell { Title = "Done", ValueText = String.Join(" · ", p.Done), IsSelectable = false });
+            section.Cells.Add(new LabelCell { Title = this.l.PresentDone, ValueText = String.Join(" · ", p.Done), IsSelectable = false });
         foreach (var problem in p.IsOn ? p.Problems : [])
-            section.Cells.Add(new LabelCell { Title = "Couldn't", ValueText = problem, IsSelectable = false });
+            section.Cells.Add(new LabelCell { Title = this.l.PresentCouldnt, ValueText = problem, IsSelectable = false });
         return section;
     }
 
     TableSection PresentationProfileSection(PresentationService p, AppSettings s, DeckService deck, DeckRemote remote)
     {
-        var section = Section("When It Starts", p.IsOn ? "Changes apply the next time it starts." : null);
+        var section = Section(this.l.PresentWhenItStarts, p.IsOn ? this.l.PresentNextTime : null);
         void Set(Action change)
         {
             change();
             this.Rebuild();
         }
 
-        section.Cells.Add(Switch("Turn on Remote", "dot.radiowaves.up.forward", Ui.Green, s.PresentRemote, on => Set(() => s.PresentRemote = on)));
+        section.Cells.Add(Switch(this.l.PresentTurnOnRemote, "dot.radiowaves.up.forward", Ui.Green, s.PresentRemote, on => Set(() => s.PresentRemote = on)));
         if (p.CanSetAppearance)
         {
             var choices = Enum.GetValues<PresentAppearance>()
-                .Select(choice => Chip(choice == PresentAppearance.Leave ? "Leave" : choice.ToString(), () => Set(() => s.PresentAppearance = choice), s.PresentAppearance == choice, Ui.Purple))
+                .Select(choice => Chip(choice switch { PresentAppearance.Light => this.l.PresentLight, PresentAppearance.Dark => this.l.PresentDark, _ => this.l.PresentLeave }, () => Set(() => s.PresentAppearance = choice), s.PresentAppearance == choice, Ui.Purple))
                 .ToList();
-            section.Cells.Add(Captioned("Appearance", ChipRows(choices), "Light or dark for the talk; your own setting (Auto included) comes back after."));
+            section.Cells.Add(Captioned(this.l.PresentAppearance, ChipRows(choices), this.l.PresentAppearanceNote));
         }
         if (p.CanHideIcons)
-            section.Cells.Add(Switch("Hide desktop icons", "eye.slash", Ui.Orange, s.PresentHideIcons, on => Set(() => s.PresentHideIcons = on)));
+            section.Cells.Add(Switch(this.l.PresentHideIcons, "eye.slash", Ui.Orange, s.PresentHideIcons, on => Set(() => s.PresentHideIcons = on)));
         if (p.CanHideDock)
-            section.Cells.Add(Switch($"Hide the {p.DockName}", "dock.rectangle", Ui.Orange, s.PresentHideDock, on => Set(() => s.PresentHideDock = on)));
-        section.Cells.Add(Switch("Keep awake, screen on", "cup.and.saucer.fill", Ui.Yellow, s.PresentKeepAwake, on => Set(() => s.PresentKeepAwake = on)));
+            section.Cells.Add(Switch(this.HideDockTitle(p.DockName), "dock.rectangle", Ui.Orange, s.PresentHideDock, on => Set(() => s.PresentHideDock = on)));
+        section.Cells.Add(Switch(this.l.PresentKeepAwake, "cup.and.saucer.fill", Ui.Yellow, s.PresentKeepAwake, on => Set(() => s.PresentKeepAwake = on)));
 
-        var slides = Switch("Open the slide keys", "square.grid.2x2.fill", Ui.Blue, s.PresentSlideKeys, on => Set(() => s.PresentSlideKeys = on));
+        var slides = Switch(this.l.PresentSlideKeys, "square.grid.2x2.fill", Ui.Blue, s.PresentSlideKeys, on => Set(() => s.PresentSlideKeys = on));
         slides.Description = DeckDefaults.PresentationFolderId(deck.Layout) != null
-            ? "The deck's Presentation folder opens in the notch: Next, Back, Black, End and the rest."
+            ? this.l.PresentSlideKeysReady
             : DeckDefaults.CanAddPresentationFolder(deck.Layout, out _)
-                ? "The deck's Presentation folder is added when it starts, and opens in the notch."
-                : "There's no room on the deck's first page for the Presentation folder. Free a key there.";
+                ? this.l.PresentSlideKeysAdded
+                : this.l.PresentSlideKeysNoRoom;
         section.Cells.Add(slides);
 
         var input = remote.Input;
         if (input.IsAvailable)
         {
             input.CheckTrust();
-            var phones = Switch("Phones use mouse & keyboard", "keyboard", Ui.Orange, s.PresentPhoneInput, on => Set(() => s.PresentPhoneInput = on));
+            var phones = Switch(this.l.PresentPhoneInput, "keyboard", Ui.Orange, s.PresentPhoneInput, on => Set(() => s.PresentPhoneInput = on));
             phones.Description = !input.IsTrusted
-                ? $"The system has to allow Notcho first: {input.TrustLocation}."
+                ? this.l.PresentAllowFirstFormat(input.TrustLocation ?? "")
                 : remote.Devices.All(d => !input.IsAllowed(d.Id))
-                    ? "No paired phone has Mouse & keyboard yet: turn it on for one in Settings ▸ Deck ▸ Paired phones."
-                    : "Paired phones you've allowed can use the touchpad and keyboard on their Remote page.";
+                    ? this.l.PresentNoPhoneAllowed
+                    : this.l.PresentPhonesAllowed;
             section.Cells.Add(phones);
             if (s.PresentPhoneInput && !input.IsTrusted)
-                section.Cells.Add(Button("Allow Notcho…", () =>
+                section.Cells.Add(Button(this.l.PresentAllowNotcho, () =>
                 {
                     input.RequestTrust();
                     this.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.Rebuild());
@@ -103,9 +103,9 @@ public sealed partial class SettingsPage
     {
         var displays = p.Displays;
         displays.RefreshIfStale();
-        var section = Section("Resolutions", "Pick each monitor's size for the talk, or Leave it as it is. Set at once when presentation mode starts, with no 15-second check, and put back when it stops. A monitor that isn't connected is skipped until it is.");
+        var section = Section(this.l.PresentResolutions, this.l.PresentResolutionsFooter);
         // The switch sits with the monitors it's about.
-        section.Cells.Add(Switch("Set resolutions", "display", Ui.Teal, s.PresentDisplays, on =>
+        section.Cells.Add(Switch(this.l.PresentSetResolutions, "display", Ui.Teal, s.PresentDisplays, on =>
         {
             s.PresentDisplays = on;
             this.Rebuild();
@@ -113,7 +113,7 @@ public sealed partial class SettingsPage
         var monitors = displays.Monitors.Where(m => m.Info.CanChangeResolution).ToList();
         if (monitors.Count == 0)
         {
-            section.Cells.Add(new LabelCell { Title = displays.IsLoading ? "Reading the monitors…" : "No monitor's resolution can be changed here.", IsSelectable = false });
+            section.Cells.Add(new LabelCell { Title = displays.IsLoading ? this.l.PresentReadingMonitors : this.l.PresentNoMonitor, IsSelectable = false });
             return section;
         }
         foreach (var monitor in monitors)
@@ -126,15 +126,25 @@ public sealed partial class SettingsPage
                 s.PresentDisplays = s.PresentDisplayModes.Count > 0;
                 this.Rebuild();
             }
-            var chips = new List<View> { Chip("Leave", () => Pick(null), mine == null, Ui.Teal) };
+            var chips = new List<View> { Chip(this.l.PresentLeave, () => Pick(null), mine == null, Ui.Teal) };
             chips.AddRange(monitor.Modes.Select(mode => Chip(
-                DisplayModes.Describe(mode) + (mode.IsCurrent ? " · now" : mode.IsDefault ? " · default" : ""),
+                mode.IsCurrent ? this.l.PresentModeNowFormat(DisplayModes.Describe(mode)) : mode.IsDefault ? this.l.PresentModeDefaultFormat(DisplayModes.Describe(mode)) : DisplayModes.Describe(mode),
                 () => Pick(mode),
                 mine != null && mine.Mode.SameAs(mode),
                 Ui.Teal)));
-            var now = monitor.Current is { } current ? $"Now {DisplayModes.Describe(current)}" : null;
+            var now = monitor.Current is { } current ? this.l.PresentNowSizeFormat(DisplayModes.Describe(current)) : null;
             section.Cells.Add(Captioned(monitor.Name, ChipRows(chips), now));
         }
         return section;
     }
+
+    /// <summary>"Hide the Dock" in words for each platform's name for it (Dock, taskbar, dock, panel).</summary>
+    string HideDockTitle(string dockName) => dockName switch
+    {
+        "Dock" => this.l.PresentHideMacDock,
+        "taskbar" => this.l.PresentHideTaskbar,
+        "dock" => this.l.PresentHideLinuxDock,
+        "panel" => this.l.PresentHidePanel,
+        _ => this.l.PresentHideOtherFormat(dockName)
+    };
 }

@@ -16,8 +16,10 @@ public sealed record TranslationLanguage(string Code, string Name, string Speech
     /// <summary>The code for "work out the language from the text", as a source only.</summary>
     public const string AutoCode = "auto";
 
+    static readonly TranslationLanguageLocalized L = new(Strings.For<TranslationLanguage>());
+
     /// <summary>The source that's worked out from the text. Never a target.</summary>
-    public static readonly TranslationLanguage Auto = new(AutoCode, "Detect language", "", "", null);
+    public static readonly TranslationLanguage Auto = new(AutoCode, L.DetectLanguage, "", "", null);
 
     /// <summary>
     /// Every language that can be translated into, in the picker's order. Each is one both engines handle,
@@ -25,38 +27,38 @@ public sealed record TranslationLanguage(string Code, string Name, string Speech
     /// </summary>
     public static readonly IReadOnlyList<TranslationLanguage> All =
     [
-        new("en", "English", "en-US", "EN", "EN-US"),
-        new("es", "Spanish", "es-ES", "ES", "ES"),
-        new("fr", "French", "fr-FR", "FR", "FR"),
-        new("de", "German", "de-DE", "DE", "DE"),
-        new("it", "Italian", "it-IT", "IT", "IT"),
-        new("pt", "Portuguese", "pt-PT", "PT", "PT-PT"),
-        new("pt-BR", "Portuguese (BR)", "pt-BR", "PT", "PT-BR"),
-        new("nl", "Dutch", "nl-NL", "NL", "NL"),
-        new("pl", "Polish", "pl-PL", "PL", "PL"),
-        new("ru", "Russian", "ru-RU", "RU", "RU"),
-        new("uk", "Ukrainian", "uk-UA", "UK", "UK"),
-        new("tr", "Turkish", "tr-TR", "TR", "TR"),
-        new("el", "Greek", "el-GR", "EL", "EL"),
-        new("sv", "Swedish", "sv-SE", "SV", "SV"),
-        new("da", "Danish", "da-DK", "DA", "DA"),
-        new("no", "Norwegian", "nb-NO", "NB", "NB"),
-        new("fi", "Finnish", "fi-FI", "FI", "FI"),
-        new("cs", "Czech", "cs-CZ", "CS", "CS"),
-        new("sk", "Slovak", "sk-SK", "SK", "SK"),
-        new("ro", "Romanian", "ro-RO", "RO", "RO"),
-        new("hu", "Hungarian", "hu-HU", "HU", "HU"),
-        new("bg", "Bulgarian", "bg-BG", "BG", "BG"),
-        new("ar", "Arabic", "ar-SA", "AR", "AR"),
-        new("he", "Hebrew", "he-IL", null, null),
-        new("hi", "Hindi", "hi-IN", null, null),
-        new("zh-CN", "Chinese (Simp.)", "zh-CN", "ZH", "ZH-HANS"),
-        new("zh-TW", "Chinese (Trad.)", "zh-TW", "ZH", "ZH-HANT"),
-        new("ja", "Japanese", "ja-JP", "JA", "JA"),
-        new("ko", "Korean", "ko-KR", "KO", "KO"),
-        new("id", "Indonesian", "id-ID", "ID", "ID"),
-        new("vi", "Vietnamese", "vi-VN", null, null),
-        new("th", "Thai", "th-TH", null, null)
+        new("en", L.LangEn, "en-US", "EN", "EN-US"),
+        new("es", L.LangEs, "es-ES", "ES", "ES"),
+        new("fr", L.LangFr, "fr-FR", "FR", "FR"),
+        new("de", L.LangDe, "de-DE", "DE", "DE"),
+        new("it", L.LangIt, "it-IT", "IT", "IT"),
+        new("pt", L.LangPt, "pt-PT", "PT", "PT-PT"),
+        new("pt-BR", L.LangPtBr, "pt-BR", "PT", "PT-BR"),
+        new("nl", L.LangNl, "nl-NL", "NL", "NL"),
+        new("pl", L.LangPl, "pl-PL", "PL", "PL"),
+        new("ru", L.LangRu, "ru-RU", "RU", "RU"),
+        new("uk", L.LangUk, "uk-UA", "UK", "UK"),
+        new("tr", L.LangTr, "tr-TR", "TR", "TR"),
+        new("el", L.LangEl, "el-GR", "EL", "EL"),
+        new("sv", L.LangSv, "sv-SE", "SV", "SV"),
+        new("da", L.LangDa, "da-DK", "DA", "DA"),
+        new("no", L.LangNo, "nb-NO", "NB", "NB"),
+        new("fi", L.LangFi, "fi-FI", "FI", "FI"),
+        new("cs", L.LangCs, "cs-CZ", "CS", "CS"),
+        new("sk", L.LangSk, "sk-SK", "SK", "SK"),
+        new("ro", L.LangRo, "ro-RO", "RO", "RO"),
+        new("hu", L.LangHu, "hu-HU", "HU", "HU"),
+        new("bg", L.LangBg, "bg-BG", "BG", "BG"),
+        new("ar", L.LangAr, "ar-SA", "AR", "AR"),
+        new("he", L.LangHe, "he-IL", null, null),
+        new("hi", L.LangHi, "hi-IN", null, null),
+        new("zh-CN", L.LangZhCn, "zh-CN", "ZH", "ZH-HANS"),
+        new("zh-TW", L.LangZhTw, "zh-TW", "ZH", "ZH-HANT"),
+        new("ja", L.LangJa, "ja-JP", "JA", "JA"),
+        new("ko", L.LangKo, "ko-KR", "KO", "KO"),
+        new("id", L.LangId, "id-ID", "ID", "ID"),
+        new("vi", L.LangVi, "vi-VN", null, null),
+        new("th", L.LangTh, "th-TH", null, null)
     ];
 
     /// <summary>What the source can be: worked out, then every language.</summary>
@@ -102,6 +104,8 @@ public static class TranslationText
     /// whatever it counts that we don't.
     /// </summary>
     public const int MyMemoryChunkBytes = 480;
+
+    static readonly TranslationServiceLocalized L = new(Strings.For<TranslationService>());
 
     static readonly char[] SentenceEnds = ['.', '!', '?', ';', '\n', '。', '！', '？', '；'];
 
@@ -229,13 +233,13 @@ public static class TranslationText
         }
         catch (JsonException)
         {
-            throw new TranslationException("MyMemory sent back something that isn't a translation.");
+            throw new TranslationException(L.MyMemoryNotATranslation);
         }
 
         if (response == null)
-            throw new TranslationException("MyMemory sent back nothing.");
+            throw new TranslationException(L.MyMemoryNothing);
         if (response.QuotaFinished == true || response.Status == 429)
-            throw new TranslationException("MyMemory's free daily allowance for this network is used up. It resets tomorrow, or add a DeepL key in Settings.");
+            throw new TranslationException(L.MyMemoryQuota);
         if (response.Status != 200 || response.Data?.TranslatedText is not { } text)
             throw new TranslationException(MyMemoryReason(response.Details.ValueKind == JsonValueKind.String ? response.Details.GetString() : null));
         return new TranslationResult(WebUtility.HtmlDecode(text), response.Data.DetectedLanguage);
@@ -244,9 +248,9 @@ public static class TranslationText
     static string MyMemoryReason(string? details)
     {
         if (String.IsNullOrWhiteSpace(details))
-            return "MyMemory couldn't translate that.";
+            return L.MyMemoryCouldntTranslate;
         if (details.Contains("DISTINCT LANGUAGES", StringComparison.OrdinalIgnoreCase))
-            return "That's already in the language you're translating into.";
+            return L.AlreadyInTarget;
         // Its reasons come in capitals; said in a normal voice.
         var lower = details.Trim().ToLowerInvariant();
         return $"MyMemory: {Char.ToUpperInvariant(lower[0])}{lower[1..]}";
@@ -267,21 +271,21 @@ public static class TranslationText
         }
         catch (JsonException)
         {
-            throw new TranslationException("DeepL sent back something that isn't a translation.");
+            throw new TranslationException(L.DeepLNotATranslation);
         }
         if (response?.Translations is not { Count: > 0 } translations)
-            throw new TranslationException("DeepL sent back no translation.");
+            throw new TranslationException(L.DeepLNoTranslation);
         return new TranslationResult(String.Concat(translations.Select(t => t.Text)), translations[0].DetectedSourceLanguage);
     }
 
     /// <summary>DeepL's HTTP errors, said plainly.</summary>
     public static string DeepLReason(HttpStatusCode status) => (int)status switch
     {
-        401 or 403 => "DeepL turned the key down. Check it in Settings > Translation.",
-        429 => "DeepL is busy. Try again in a moment.",
-        456 => "This month's DeepL allowance is used up.",
-        400 => "DeepL doesn't translate between those two languages.",
-        _ => $"DeepL couldn't translate that ({(int)status})."
+        401 or 403 => L.DeepLKeyRefused,
+        429 => L.DeepLBusy,
+        456 => L.DeepLAllowanceUsedUp,
+        400 => L.DeepLPairUnsupported,
+        _ => L.DeepLCouldntTranslateFormat((int)status)
     };
 
     /// <summary>DeepL's free keys end in ":fx" and go to its free server; paid keys to the other.</summary>

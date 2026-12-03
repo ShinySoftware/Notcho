@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Gpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="Memory" xml:space="preserve">
+    <value>Memory</value>
+  </data>
+  <data name="CpuHistory" xml:space="preserve">
+    <value>CPU · last 24 seconds</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="Disk" xml:space="preserve">
+    <value>Disk</value>
+  </data>
+  <data name="Drives" xml:space="preserve">
+    <value>Drives</value>
+  </data>
+  <data name="TestSpeed" xml:space="preserve">
+    <value>Test speed</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Percent" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>{0} is a whole number</comment>
+  </data>
+  <data name="InUse" xml:space="preserve">
+    <value>in use</value>
+  </data>
+  <data name="NotReported" xml:space="preserve">
+    <value>not reported</value>
+  </data>
+  <data name="UsedOfTotal" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>Memory used {0} of total {1}, e.g. 12 GB of 16 GB</comment>
+  </data>
+  <data name="PerSecond" xml:space="preserve">
+    <value>{0}/s</value>
+    <comment>A rate: {0} is an amount of bytes like 12 KB</comment>
+  </data>
+  <data name="ReadingDrives" xml:space="preserve">
+    <value>Reading drives…</value>
+  </data>
+  <data name="NoDrives" xml:space="preserve">
+    <value>No drives to show.</value>
+  </data>
+  <data name="Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Upload" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="Latency" xml:space="preserve">
+    <value>Latency</value>
+  </data>
+  <data name="SpeedTest" xml:space="preserve">
+    <value>Speed test</value>
+  </data>
+  <data name="Milliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="MeasuringLatency" xml:space="preserve">
+    <value>Measuring latency…</value>
+  </data>
+  <data name="TestingDownload" xml:space="preserve">
+    <value>Testing download…</value>
+  </data>
+  <data name="TestingUpload" xml:space="preserve">
+    <value>Testing upload…</value>
+  </data>
+  <data name="DoingLastTested" xml:space="preserve">
+    <value>{0} Last tested {1}.</value>
+    <comment>{0} is what the test is doing now (e.g. Testing upload…), {1} how long ago the last test was (e.g. 2 minutes ago)</comment>
+  </data>
+  <data name="Jitter" xml:space="preserve">
+    <value>jitter {0} ms</value>
+  </data>
+  <data name="WithProblem" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>{0} is a problem with the last test, {1} the usual status line</comment>
+  </data>
+  <data name="NeverTested" xml:space="preserve">
+    <value>Measures against speed.cloudflare.com, only when you press Test speed.</value>
+  </data>
+  <data name="Tested" xml:space="preserve">
+    <value>Tested {0} · speed.cloudflare.com</value>
+    <comment>{0} is how long ago, e.g. 2 minutes ago</comment>
+  </data>
+</root>

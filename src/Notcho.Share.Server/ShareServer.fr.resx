@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CouldntStart" xml:space="preserve">
+    <value>Impossible de lancer le partage : {0}</value>
+  </data>
+  <data name="NoPortFree" xml:space="preserve">
+    <value>aucun port n'était libre</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Le partage s'est arrêté : {0}</value>
+  </data>
+  <data name="NotFromPage" xml:space="preserve">
+    <value>Ne provient pas de la page du partage.</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>Ce partage est en lecture seule.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>Introuvable.</value>
+  </data>
+  <data name="EnterCodeFirst" xml:space="preserve">
+    <value>Saisissez d'abord le code d'accès.</value>
+  </data>
+  <data name="TooManyTries" xml:space="preserve">
+    <value>Trop d'essais. Attendez une minute et réessayez.</value>
+  </data>
+  <data name="WrongCode" xml:space="preserve">
+    <value>Ce code est incorrect.</value>
+  </data>
+  <data name="NoFolder" xml:space="preserve">
+    <value>Ce dossier n'existe pas.</value>
+  </data>
+  <data name="NoFile" xml:space="preserve">
+    <value>Ce fichier n'existe pas.</value>
+  </data>
+  <data name="BadFolderName" xml:space="preserve">
+    <value>Ce nom de dossier ne peut pas être utilisé ici.</value>
+  </data>
+  <data name="CantDelete" xml:space="preserve">
+    <value>Impossible de supprimer ceci.</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Ceci n'existe plus.</value>
+  </data>
+  <data name="CouldntDelete" xml:space="preserve">
+    <value>Suppression impossible : {0}</value>
+  </data>
+  <data name="NeedsFileName" xml:space="preserve">
+    <value>L'envoi doit avoir un nom de fichier.</value>
+  </data>
+</root>

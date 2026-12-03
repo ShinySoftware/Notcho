@@ -40,6 +40,7 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     const float PreviewBrightnessReach = 0.6f;
 
     readonly AppSettings settings;
+    readonly MirrorTabLocalized l;
     readonly FileTrayService tray;
     readonly ICameraControls? controls;
     readonly Slider brightness;
@@ -60,9 +61,10 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     bool capturing;
     bool fillingPicker;
 
-    public MirrorTab(AppSettings settings, FileTrayService tray, ICameraControls? controls)
+    public MirrorTab(AppSettings settings, FileTrayService tray, ICameraControls? controls, MirrorTabLocalized l)
     {
         this.settings = settings;
+        this.l = l;
         this.tray = tray;
         this.controls = controls;
         this.Spacing = 10;
@@ -135,10 +137,10 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
             Content = new Grid { Children = { this.camera, this.message, this.flash, this.linkPill } }
         });
 
-        this.look = Ui.Label(this.camera.Filter.ToString(), 12, bold: true).Centered();
+        this.look = Ui.Label(this.LookName(this.camera.Filter), 12, bold: true).Centered();
         this.cameraPicker = new Picker
         {
-            Title = "Camera",
+            Title = l.Camera,
             FontSize = 12,
             TextColor = Ui.Text,
             WidthRequest = 170,
@@ -146,11 +148,11 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
             VerticalOptions = LayoutOptions.Center,
             IsVisible = false
         };
-        SemanticProperties.SetDescription(this.cameraPicker, "Camera");
+        SemanticProperties.SetDescription(this.cameraPicker, l.Camera);
         this.cameraPicker.AutomationId = "Camera";
         this.cameraPicker.SelectedIndexChanged += (_, _) => this.OnCameraPicked();
 
-        var shutter = Ui.SymbolButton("camera.fill", () => _ = this.CaptureAsync(), 16, Colors.Black, "Take a photo", Ui.Text, new Thickness(16, 6));
+        var shutter = Ui.SymbolButton("camera.fill", () => _ = this.CaptureAsync(), 16, Colors.Black, l.TakePhoto, Ui.Text, new Thickness(16, 6));
         shutter.StrokeShape = new RoundRectangle { CornerRadius = 15 };
 
         // Brightness: neutral in the middle, built hidden like the camera menu, until the camera is known.
@@ -214,9 +216,9 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
                 VerticalOptions = LayoutOptions.Center,
                 Children =
                 {
-                    Arrow("chevron.left", -1, "Previous look").At(column: 0),
+                    Arrow("chevron.left", -1, this.l.PreviousLook).At(column: 0),
                     this.look.At(column: 1),
-                    Arrow("chevron.right", 1, "Next look").At(column: 2)
+                    Arrow("chevron.right", 1, this.l.NextLook).At(column: 2)
                 }
             }
         };
@@ -228,14 +230,14 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
         {
             if (!await this.camera.RequestPermissionAsync())
             {
-                this.Show("Camera access is off. Allow it in your system's privacy settings.");
+                this.Show(this.l.CameraDenied);
                 return;
             }
 
             this.cameras = await this.camera.GetAvailableCamerasAsync();
             if (this.cameras.Count == 0)
             {
-                this.Show("No camera found.");
+                this.Show(this.l.NoCamera);
                 return;
             }
 
@@ -283,10 +285,10 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
         this.brightness.Value = this.deviceBrightness is { } b ? ToSlider(b, b.Value) : 0;
         this.settingBrightness = false;
 
-        this.brightnessScope.Text = this.deviceBrightness != null ? "All apps" : "This view only";
+        this.brightnessScope.Text = this.deviceBrightness != null ? this.l.AllApps : this.l.ThisViewOnly;
         SemanticProperties.SetDescription(this.brightness, this.deviceBrightness != null
-            ? "Camera brightness, for every app using the camera"
-            : "Brightness of this view only");
+            ? this.l.CameraBrightnessHint
+            : this.l.ViewBrightnessHint);
     }
 
     void OnBrightness(double value)
@@ -341,9 +343,27 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
         var i = Array.IndexOf(Looks, this.camera.Filter);
         var next = Looks[((i + delta) % Looks.Length + Looks.Length) % Looks.Length];
         this.camera.Filter = next;
-        this.look.Text = next.ToString();
+        this.look.Text = this.LookName(next);
         this.settings.MirrorFilter = next.ToString();
     }
+
+    /// <summary>A look's name, as shown (the enum's name is what's saved).</summary>
+    string LookName(CameraFilter filter) => filter switch
+    {
+        CameraFilter.None => this.l.LookNone,
+        CameraFilter.Chrome => this.l.LookChrome,
+        CameraFilter.Cool => this.l.LookCool,
+        CameraFilter.Fade => this.l.LookFade,
+        CameraFilter.Instant => this.l.LookInstant,
+        CameraFilter.Invert => this.l.LookInvert,
+        CameraFilter.Mono => this.l.LookMono,
+        CameraFilter.Noir => this.l.LookNoir,
+        CameraFilter.Sepia => this.l.LookSepia,
+        CameraFilter.Tonal => this.l.LookTonal,
+        CameraFilter.Vivid => this.l.LookVivid,
+        CameraFilter.Warm => this.l.LookWarm,
+        _ => filter.ToString()
+    };
 
     /// <summary>
     /// Takes a photo, look included, into Pictures/Notcho, and puts it in the File Tray to drag or
@@ -387,8 +407,9 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
             return;
 
         this.link = found;
-        this.linkText.Text = $"Open {found.Host}";
-        SemanticProperties.SetDescription(this.linkPill, $"Open {found}");
+        this.linkText.Text = this.l.OpenHostFormat(found.Host);
+        SemanticProperties.SetDescription(this.linkPill, this.l.OpenHostFormat(found));
+
         this.linkPill.IsVisible = true;
     }
 

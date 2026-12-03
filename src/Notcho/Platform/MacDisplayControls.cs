@@ -165,6 +165,9 @@ sealed unsafe class MacDisplayControls : IDisplayControls, IDisposable
 
     readonly object sync = new();
     readonly Dictionary<string, Reach> reach = new();
+    readonly MacDisplayControlsLocalized l;
+
+    public MacDisplayControls(Notcho.MacOS.MacDisplayControlsLocalized l) => this.l = l;
     readonly List<IntPtr> services = [];
 
     /// <summary><c>kCGConfigureForAppOnly</c>: macOS puts the display back when Notcho quits or crashes.</summary>
@@ -194,8 +197,8 @@ sealed unsafe class MacDisplayControls : IDisplayControls, IDisposable
     {
         var builtIn = CGDisplayIsBuiltin(display) != 0;
         var modes = Modes(display);
-        var name = builtIn ? "Built-in Display" : $"Display {index + 1}";
-        var resolutionNote = modes.Count > 1 ? null : "This display offers one resolution";
+        var name = builtIn ? this.l.BuiltIn : this.l.DisplayFormat(index + 1);
+        var resolutionNote = modes.Count > 1 ? null : this.l.OneResolution;
 
         if (builtIn)
         {
@@ -203,7 +206,7 @@ sealed unsafe class MacDisplayControls : IDisplayControls, IDisposable
             this.reach[id] = new Reach(display, IntPtr.Zero, false, 0, 0);
             return new MonitorInfo(id, name, true, display == main,
                 system ? BrightnessVia.System : BrightnessVia.None, false, null, null,
-                system ? null : "Brightness can't be read on this Mac", "Built-in displays have no contrast control",
+                system ? null : this.l.BrightnessUnreadable, this.l.BuiltInNoContrast,
                 modes, resolutionNote);
         }
 
@@ -213,13 +216,13 @@ sealed unsafe class MacDisplayControls : IDisplayControls, IDisposable
         {
             this.reach[id] = new Reach(display, IntPtr.Zero, true, 0, 0);
             return new MonitorInfo(id, name, false, display == main, BrightnessVia.Monitor, false, appleValue, null,
-                null, "This display has no contrast control", modes, resolutionNote);
+                null, this.l.NoContrast, modes, resolutionNote);
         }
 
         if (av == IntPtr.Zero)
         {
             this.reach[id] = new Reach(display, IntPtr.Zero, false, 0, 0);
-            const string unreachable = "Not reachable over DDC/CI from this port";
+            var unreachable = this.l.Unreachable;
             return new MonitorInfo(id, name, false, display == main, BrightnessVia.None, false, null, null,
                 unreachable, unreachable, modes, resolutionNote);
         }
@@ -227,7 +230,7 @@ sealed unsafe class MacDisplayControls : IDisplayControls, IDisposable
         var brightness = Read(av, BrightnessCode);
         var contrast = Read(av, ContrastCode);
         this.reach[id] = new Reach(display, av, false, brightness?.Max ?? 0, contrast?.Max ?? 0);
-        const string silent = "This monitor doesn't answer DDC/CI";
+        var silent = this.l.Silent;
         return new MonitorInfo(id, name, false, display == main,
             brightness != null ? BrightnessVia.Monitor : BrightnessVia.None, contrast != null,
             brightness is { } b ? (float)b.Current / b.Max : null,

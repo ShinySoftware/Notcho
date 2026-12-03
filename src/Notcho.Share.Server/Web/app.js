@@ -9,6 +9,9 @@
     const HEADER = { "X-Notcho-Share": "1" };
     const CHUNK = 8 * 1024 * 1024;
     const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000, 30000];
+    // The page's words in the visitor's language, put in the page by the server; {0}, {1} filled in by t().
+    const T = JSON.parse(document.getElementById("strings")?.textContent || "{}");
+    const t = (key, ...args) => (T[key] ?? key).replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? ""));
 
     const $ = (id) => document.getElementById(id);
     const els = {
@@ -34,8 +37,8 @@
         close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'
     };
 
-    els.upload.innerHTML = `${icons.upload}<span>Upload</span>`;
-    els.newFolder.innerHTML = `${icons.newFolder}<span>New folder</span>`;
+    els.upload.innerHTML = `${icons.upload}<span>${t("Upload")}</span>`;
+    els.newFolder.innerHTML = `${icons.newFolder}<span>${t("NewFolder")}</span>`;
 
     let listing = null;
     const uploads = [];
@@ -60,17 +63,18 @@
 
     function bytes(n) {
         if (!Number.isFinite(n) || n < 0) return "";
-        const units = ["B", "KB", "MB", "GB", "TB"];
+        const units = t("Units").split(",");
         let i = 0;
         while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
-        return `${n >= 100 || i === 0 ? Math.round(n) : n.toFixed(1)} ${units[i]}`;
+        const shown = (n >= 100 || i === 0 ? Math.round(n) : n).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });
+        return `${shown} ${units[i]}`;
     }
 
     function duration(seconds) {
         if (!Number.isFinite(seconds) || seconds < 0) return "";
-        if (seconds < 60) return `${Math.max(1, Math.round(seconds))}s left`;
-        if (seconds < 3600) return `${Math.round(seconds / 60)} min left`;
-        return `${Math.floor(seconds / 3600)} h ${Math.round((seconds % 3600) / 60)} min left`;
+        if (seconds < 60) return t("SecondsLeft", Math.max(1, Math.round(seconds)));
+        if (seconds < 3600) return t("MinutesLeft", Math.round(seconds / 60));
+        return t("HoursLeft", Math.floor(seconds / 3600), Math.round((seconds % 3600) / 60));
     }
 
     function when(iso) {
@@ -107,7 +111,7 @@
 
     async function errorOf(response) {
         const body = await response.json().catch(() => ({}));
-        return body.error || `Something went wrong (${response.status}).`;
+        return body.error || t("SomethingWrong", response.status);
     }
 
     // ------------------------------------------------------------------------------ the folder
@@ -117,7 +121,7 @@
         const response = await api(`/_/api/list?path=${encodeURIComponent(path)}`);
         if (!response.ok) {
             if (path) { location.hash = ""; return; }
-            els.list.replaceChildren(empty("This folder can't be shown", await errorOf(response)));
+            els.list.replaceChildren(empty(t("CantShow"), await errorOf(response)));
             return;
         }
         listing = await response.json();
@@ -134,7 +138,7 @@
         const { share, path, canWrite, hasCode, entries } = listing;
         document.title = path ? `${path.split("/").pop()} - ${share}` : share;
         els.share.textContent = share;
-        els.mode.textContent = canWrite ? "You can download, upload and delete" : "You can download";
+        els.mode.textContent = canWrite ? t("CanWrite") : t("CanRead");
         els.upload.classList.toggle("hidden", !canWrite);
         els.newFolder.classList.toggle("hidden", !canWrite);
         els.leave.classList.toggle("hidden", !hasCode);
@@ -158,12 +162,12 @@
         els.crumbs.replaceChildren(...crumbs);
 
         if (entries.length === 0) {
-            els.list.replaceChildren(empty("Nothing here yet", canWrite ? "Drop files anywhere on this page, or use Upload." : "This folder is empty."));
+            els.list.replaceChildren(empty(t("NothingYet"), canWrite ? t("DropOrUpload") : t("EmptyFolder")));
             return;
         }
 
         const head = el("div", "row head");
-        head.append(el("span"), text("span", "", "Name"), text("span", "size", "Size"), text("span", "date", "Modified"), el("span"));
+        head.append(el("span"), text("span", "", t("Name")), text("span", "size", t("Size")), text("span", "date", t("Modified")), el("span"));
         const rows = entries.map((entry) => row(entry, path, canWrite));
         els.list.replaceChildren(head, ...rows);
     }
@@ -191,13 +195,13 @@
             const download = el("a", "tool", icons.download);
             download.href = link.href;
             download.setAttribute("download", entry.name);
-            download.title = "Download";
+            download.title = t("Download");
             tools.append(download);
         }
         if (canWrite) {
             const remove = el("button", "tool danger", icons.trash);
             remove.type = "button";
-            remove.title = "Delete";
+            remove.title = t("Delete");
             remove.addEventListener("click", () => removeEntry(entry, full));
             tools.append(remove);
         }
@@ -206,16 +210,15 @@
     }
 
     async function removeEntry(entry, full) {
-        const what = entry.isFolder ? `the folder "${entry.name}" and everything in it` : `"${entry.name}"`;
-        if (!confirm(`Delete ${what}? This can't be undone.`)) return;
+        if (!confirm(entry.isFolder ? t("DeleteFolder", entry.name) : t("DeleteFile", entry.name))) return;
         const response = await api("/_/api/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: full }) });
         if (!response.ok) { toast(await errorOf(response)); return; }
-        toast(`Deleted ${entry.name}`);
+        toast(t("Deleted", entry.name));
         load();
     }
 
     els.newFolder.addEventListener("click", async () => {
-        const name = prompt("Name the new folder");
+        const name = prompt(t("NameNewFolder"));
         if (!name || !name.trim()) return;
         const response = await api("/_/api/folder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: currentPath(), name: name.trim() }) });
         if (!response.ok) { toast(await errorOf(response)); return; }
@@ -282,18 +285,18 @@
         const name = text("span", "file", upload.file.name);
         const pause = el("button", "tool", icons.pause);
         pause.type = "button";
-        pause.title = "Pause";
+        pause.title = t("Pause");
         pause.addEventListener("click", () => togglePause(upload));
         const cancel = el("button", "tool danger", icons.close);
         cancel.type = "button";
-        cancel.title = "Cancel";
+        cancel.title = t("Cancel");
         cancel.addEventListener("click", () => cancelUpload(upload));
         line.append(name, pause, cancel);
         const bar = el("div", "bar");
         const fill = el("span");
         bar.append(fill);
         const stats = el("div", "stats");
-        const left = text("span", "", "Waiting");
+        const left = text("span", "", t("Waiting"));
         const right = text("span", "", "");
         stats.append(left, right);
         node.append(line, bar, stats);
@@ -304,7 +307,7 @@
     function refreshUploads() {
         els.uploads.classList.toggle("hidden", uploads.length === 0);
         const going = uploads.filter((u) => u.state === "uploading" || u.state === "queued" || u.state === "waiting").length;
-        els.uploadsTitle.textContent = going ? `Uploading ${going} of ${uploads.length}` : `Uploads`;
+        els.uploadsTitle.textContent = going ? t("UploadingCount", going, uploads.length) : t("Uploads");
     }
 
     function draw(upload) {
@@ -313,39 +316,39 @@
         upload.ui.fill.style.width = `${(fraction * 100).toFixed(1)}%`;
         upload.node.className = `upload ${state}`;
         upload.ui.pause.innerHTML = upload.paused ? icons.play : icons.pause;
-        upload.ui.pause.title = upload.paused ? "Resume" : "Pause";
+        upload.ui.pause.title = upload.paused ? t("Resume") : t("Pause");
         const finished = state === "done" || state === "failed" || state === "cancelled";
         upload.ui.pause.classList.toggle("hidden", finished);
         upload.ui.cancel.classList.toggle("hidden", finished);
 
-        const progress = `${bytes(offset)} of ${bytes(file.size)}`;
+        const progress = t("Progress", bytes(offset), bytes(file.size));
         switch (state) {
             case "uploading":
-                upload.ui.left.textContent = `${progress} · ${bytes(speed)}/s`;
+                upload.ui.left.textContent = t("Speed", progress, bytes(speed));
                 upload.ui.right.textContent = speed > 0 ? duration((file.size - offset) / speed) : "";
                 break;
             case "waiting":
-                upload.ui.left.textContent = `${progress} · connection lost, retrying`;
+                upload.ui.left.textContent = t("Retrying", progress);
                 upload.ui.right.textContent = "";
                 break;
             case "paused":
-                upload.ui.left.textContent = `${progress} · paused`;
+                upload.ui.left.textContent = t("Paused", progress);
                 upload.ui.right.textContent = "";
                 break;
             case "done":
-                upload.ui.left.textContent = `${bytes(file.size)} · uploaded`;
+                upload.ui.left.textContent = t("Uploaded", bytes(file.size));
                 upload.ui.right.textContent = "";
                 break;
             case "failed":
-                upload.ui.left.textContent = upload.error || "Couldn't upload";
+                upload.ui.left.textContent = upload.error || t("CouldntUpload");
                 upload.ui.right.textContent = "";
                 break;
             case "cancelled":
-                upload.ui.left.textContent = "Cancelled";
+                upload.ui.left.textContent = t("Cancelled");
                 upload.ui.right.textContent = "";
                 break;
             default:
-                upload.ui.left.textContent = offset > 0 ? `Resuming at ${bytes(offset)}` : "Starting";
+                upload.ui.left.textContent = offset > 0 ? t("ResumingAt", bytes(offset)) : t("Starting");
                 upload.ui.right.textContent = "";
         }
         refreshUploads();
@@ -415,7 +418,7 @@
                 return;
             }
             if (head.status === 401) { location.reload(); throw fatal("Signed out"); }
-            if (head.status >= 500) throw new Error("The computer didn't answer");
+            if (head.status >= 500) throw new Error(t("NoAnswer"));
             localStorage.removeItem(fingerprint(upload));
         }
 
@@ -431,7 +434,7 @@
         });
         if (create.status === 401) { location.reload(); throw fatal("Signed out"); }
         if (create.status >= 400 && create.status < 500) throw fatal(await errorOf(create));
-        if (!create.ok) throw new Error("The computer didn't answer");
+        if (!create.ok) throw new Error(t("NoAnswer"));
         upload.url = new URL(create.headers.get("Location"), location.href).href;
         upload.offset = 0;
         localStorage.setItem(fingerprint(upload), upload.url);
@@ -479,7 +482,7 @@
                     location.reload();
                     reject(fatal("Signed out"));
                 } else if (xhr.status === 403 || xhr.status === 404 || xhr.status === 410 || xhr.status === 413) {
-                    let message = "The computer refused this upload.";
+                    let message = t("Refused");
                     try { message = JSON.parse(xhr.responseText).error || message; } catch { }
                     reject(fatal(message));
                 } else {

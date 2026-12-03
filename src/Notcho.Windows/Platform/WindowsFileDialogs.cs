@@ -52,11 +52,13 @@ sealed class WindowsFileDialogs : IFileDialogs
     const int BifReturnOnlyFileSystemDirectories = 0x1;
     const int BifNewDialogStyle = 0x40;
 
-    const string JsonFilter = "JSON files (*.json)\0*.json\0All files (*.*)\0*.*\0\0";
-    const string AnyFilter = "Programs and scripts (*.exe;*.lnk;*.ps1;*.bat;*.cmd)\0*.exe;*.lnk;*.ps1;*.bat;*.cmd\0All files (*.*)\0*.*\0\0";
+    static readonly WindowsFileDialogsLocalized L = new(Strings.For<WindowsFileDialogs>());
+    static readonly string JsonFilter = $"{L.JsonFiles} (*.json)\0*.json\0{L.AllFiles} (*.*)\0*.*\0\0";
+    static readonly string AnyFilter = $"{L.ProgramsAndScripts} (*.exe;*.lnk;*.ps1;*.bat;*.cmd)\0*.exe;*.lnk;*.ps1;*.bat;*.cmd\0{L.AllFiles} (*.*)\0*.*\0\0";
 
-    static string? Show(string title, string initialName, bool save, string filter = JsonFilter, string? defaultExtension = "json")
+    static string? Show(string title, string initialName, bool save, string? filter = null, string? defaultExtension = "json")
     {
+        filter ??= JsonFilter;
         var buffer = Marshal.AllocHGlobal(MaxPath * 2);
         try
         {

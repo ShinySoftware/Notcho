@@ -17,9 +17,11 @@ public sealed class MetadataEntry
 
     readonly IQuickEntryService quickEntry;
     readonly ConverterService converter;
+    readonly MetadataEntryLocalized l;
 
-    public MetadataEntry(IQuickEntryService quickEntry, ConverterService converter)
+    public MetadataEntry(IQuickEntryService quickEntry, ConverterService converter, Notcho.Services.MetadataEntryLocalized l)
     {
+        this.l = l;
         this.quickEntry = quickEntry;
         this.converter = converter;
     }
@@ -40,13 +42,13 @@ public sealed class MetadataEntry
         };
         var name = Ui.Label(item.Name, 15, bold: true);
         name.LineBreakMode = LineBreakMode.MiddleTruncation;
-        form.Children.Add(Ui.Caption("Metadata"));
+        form.Children.Add(Ui.Caption(this.l.Metadata));
         form.Children.Add(name);
 
         var boxes = new List<(MetadataField Field, Entry Box)>();
         foreach (var field in fields.Where(f => f != MetadataField.Date))
         {
-            var box = Field(ConverterMetadata.Get(start, field));
+            var box = this.Field(ConverterMetadata.Get(start, field));
             boxes.Add((field, box));
             form.Children.Add(Row(ConverterMetadata.Label(field, item.Kind), box));
         }
@@ -63,14 +65,14 @@ public sealed class MetadataEntry
         var keepLocation = new Switch { IsToggled = start.HasLocation, OnColor = Ui.Orange, VerticalOptions = LayoutOptions.Center };
         if (before.HasLocation)
         {
-            form.Children.Add(Row("Location", new HorizontalStackLayout
+            form.Children.Add(Row(this.l.Location, new HorizontalStackLayout
             {
                 Spacing = 8,
-                Children = { keepLocation, Ui.Label("Keep where it was taken", 13, color: Ui.Secondary).CenteredVertically() }
+                Children = { keepLocation, Ui.Label(this.l.KeepLocation, 13, color: Ui.Secondary).CenteredVertically() }
             }));
         }
         if (before.Device != null)
-            form.Children.Add(Row("Camera", Ui.Label(before.Device, 13, color: Ui.Secondary)));
+            form.Children.Add(Row(this.l.Camera, Ui.Label(before.Device, 13, color: Ui.Secondary)));
 
         void Save()
         {
@@ -95,17 +97,17 @@ public sealed class MetadataEntry
             HorizontalOptions = LayoutOptions.End,
             Children =
             {
-                Ui.Chip("Cancel", this.quickEntry.Hide),
-                Ui.Chip("Save", Save, selected: true, symbol: "checkmark")
+                Ui.Chip(this.l.Cancel, this.quickEntry.Hide),
+                Ui.Chip(this.l.Save, Save, selected: true, symbol: "checkmark")
             }
         });
         return form;
     }
 
-    static Entry Field(string? text) => new()
+    Entry Field(string? text) => new()
     {
         Text = text,
-        Placeholder = "None",
+        Placeholder = this.l.None,
         FontSize = 13,
         TextColor = Ui.Text,
         PlaceholderColor = Ui.Tertiary

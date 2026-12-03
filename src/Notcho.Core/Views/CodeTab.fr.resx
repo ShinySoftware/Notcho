@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Suivez vos comptes GitHub, GitLab, Azure DevOps ou Gitea : tickets ouverts, pull requests et builds CI.</value>
+  </data>
+  <data name="AddAccountsInSettings" xml:space="preserve">
+    <value>Ajouter des comptes dans Paramètres</value>
+  </data>
+  <data name="FetchingRuns" xml:space="preserve">
+    <value>Récupération des dernières exécutions…</value>
+  </data>
+  <data name="NoRuns" xml:space="preserve">
+    <value>Aucune exécution CI pour l'instant.</value>
+  </data>
+  <data name="Runs" xml:space="preserve">
+    <value>Les {0} dernières exécutions.</value>
+  </data>
+  <data name="RunsGoing" xml:space="preserve">
+    <value>Les {0} dernières exécutions, {1} en cours.</value>
+  </data>
+  <data name="RunsFailed" xml:space="preserve">
+    <value>Les {0} dernières exécutions, {1} en échec.</value>
+  </data>
+  <data name="RunsGoingFailed" xml:space="preserve">
+    <value>Les {0} dernières exécutions, {1} en cours, {2} en échec.</value>
+  </data>
+  <data name="NoOpenIssues" xml:space="preserve">
+    <value>Aucun ticket ouvert. Bien joué.</value>
+  </data>
+  <data name="NoOpenPullRequests" xml:space="preserve">
+    <value>Aucune pull request ouverte.</value>
+  </data>
+  <data name="Fetching" xml:space="preserve">
+    <value>Récupération…</value>
+  </data>
+  <data name="MostRecentOf" xml:space="preserve">
+    <value>Les {0} plus récemment mis à jour sur {1} ouverts.</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>{0} ouverts.</value>
+  </data>
+  <data name="ProblemAndMore" xml:space="preserve">
+    <value>{0} (et {1} de plus)</value>
+  </data>
+  <data name="Inbox" xml:space="preserve">
+    <value>Boîte</value>
+  </data>
+  <data name="Issues" xml:space="preserve">
+    <value>Tickets</value>
+  </data>
+  <data name="PullRequests" xml:space="preserve">
+    <value>PR</value>
+  </data>
+  <data name="Builds" xml:space="preserve">
+    <value>Builds</value>
+  </data>
+  <data name="Draft" xml:space="preserve">
+    <value>Brouillon</value>
+  </data>
+  <data name="PullRequest" xml:space="preserve">
+    <value>Pull request</value>
+  </data>
+  <data name="Issue" xml:space="preserve">
+    <value>Ticket</value>
+  </data>
+  <data name="ItemDescription" xml:space="preserve">
+    <value>{0} {1} dans {2} : {3}. S'ouvre dans le navigateur.</value>
+  </data>
+  <data name="Succeeded" xml:space="preserve">
+    <value>Réussi</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Échec</value>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>En cours</value>
+  </data>
+  <data name="Queued" xml:space="preserve">
+    <value>En attente</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Annulé</value>
+  </data>
+  <data name="Unknown" xml:space="preserve">
+    <value>Inconnu</value>
+  </data>
+  <data name="BuildDescription" xml:space="preserve">
+    <value>{0} dans {1} : {2}. S'ouvre dans le navigateur.</value>
+  </data>
+  <data name="InboxNoAzure" xml:space="preserve">
+    <value>Azure DevOps n'a pas de boîte de notifications. Choisissez un autre compte, ou Tous.</value>
+  </data>
+  <data name="InboxNeedsToken" xml:space="preserve">
+    <value>Demandes de revue, mentions et assignations qui vous attendent, depuis GitHub, GitLab (ses to-dos) et Gitea. La boîte est la vôtre et non celle d'un compte : il faut un jeton pour le serveur.</value>
+  </data>
+  <data name="AddTokenInSettings" xml:space="preserve">
+    <value>Ajouter un jeton dans Paramètres</value>
+  </data>
+  <data name="AllCaughtUp" xml:space="preserve">
+    <value>Tout est à jour. Rien ne vous attend.</value>
+  </data>
+  <data name="NothingWithFilter" xml:space="preserve">
+    <value>Rien ici avec ce filtre.</value>
+  </data>
+  <data name="FetchingNotifications" xml:space="preserve">
+    <value>Récupération de vos notifications…</value>
+  </data>
+  <data name="UnreadOf" xml:space="preserve">
+    <value>{0} non lues sur {1}.</value>
+  </data>
+  <data name="NoneUnread" xml:space="preserve">
+    <value>{0} lues, aucune non lue.</value>
+  </data>
+  <data name="FilterAll" xml:space="preserve">
+    <value>Toutes</value>
+  </data>
+  <data name="FilterUnread" xml:space="preserve">
+    <value>Non lues</value>
+  </data>
+  <data name="FilterReviews" xml:space="preserve">
+    <value>Revues</value>
+  </data>
+  <data name="FilterMentions" xml:space="preserve">
+    <value>Mentions</value>
+  </data>
+  <data name="FilterAssigned" xml:space="preserve">
+    <value>Assignées</value>
+  </data>
+  <data name="FilterParticipating" xml:space="preserve">
+    <value>Participation</value>
+  </data>
+  <data name="GroupedHint" xml:space="preserve">
+    <value>Groupé par dépôt ; lister par date</value>
+  </data>
+  <data name="ListedHint" xml:space="preserve">
+    <value>Listé par date ; grouper par dépôt</value>
+  </data>
+  <data name="MarkAllRead" xml:space="preserve">
+    <value>Tout marquer comme lu</value>
+  </data>
+  <data name="Elsewhere" xml:space="preserve">
+    <value>Ailleurs</value>
+  </data>
+  <data name="MarkAllInRepoDone" xml:space="preserve">
+    <value>Marquer les {0} de {1} comme faites</value>
+  </data>
+  <data name="UnreadDescription" xml:space="preserve">
+    <value>Non lue : {0} dans {1}. S'ouvre dans le navigateur.</value>
+  </data>
+  <data name="NotificationDescription" xml:space="preserve">
+    <value>{0} dans {1}. S'ouvre dans le navigateur.</value>
+  </data>
+  <data name="MarkRead" xml:space="preserve">
+    <value>Marquer comme lu</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="ReasonReviewRequested" xml:space="preserve">
+    <value>Revue demandée</value>
+  </data>
+  <data name="ReasonMention" xml:space="preserve">
+    <value>Mention</value>
+  </data>
+  <data name="ReasonTeamMention" xml:space="preserve">
+    <value>Mention d'équipe</value>
+  </data>
+  <data name="ReasonAssigned" xml:space="preserve">
+    <value>Assigné</value>
+  </data>
+  <data name="ReasonAuthor" xml:space="preserve">
+    <value>Auteur</value>
+  </data>
+  <data name="ReasonComment" xml:space="preserve">
+    <value>Commentaire</value>
+  </data>
+  <data name="ReasonStateChange" xml:space="preserve">
+    <value>Changement d'état</value>
+  </data>
+  <data name="ReasonCiActivity" xml:space="preserve">
+    <value>Activité CI</value>
+  </data>
+  <data name="ReasonSubscribed" xml:space="preserve">
+    <value>Abonné</value>
+  </data>
+  <data name="ReasonManual" xml:space="preserve">
+    <value>Manuel</value>
+  </data>
+  <data name="ReasonInvitation" xml:space="preserve">
+    <value>Invitation</value>
+  </data>
+  <data name="ReasonSecurityAlert" xml:space="preserve">
+    <value>Alerte de sécurité</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="MinutesSeconds" xml:space="preserve">
+    <value>{0} min {1} s</value>
+  </data>
+  <data name="HoursMinutes" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+</root>

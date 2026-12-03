@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="News" xml:space="preserve">
+    <value>Noticias</value>
+  </data>
+  <data name="Rss" xml:space="preserve">
+    <value>RSS</value>
+  </data>
+  <data name="NewsEmpty" xml:space="preserve">
+    <value>Elige tus medios y las categorías que quieras, como Mundo, Política o Deportes.</value>
+  </data>
+  <data name="RssEmpty" xml:space="preserve">
+    <value>Agrega los feeds que sigues: un blog, un pódcast, las noticias de un sitio. Pega la dirección del feed o del sitio.</value>
+  </data>
+  <data name="SetUpInSettings" xml:space="preserve">
+    <value>Configurar en Ajustes</value>
+  </data>
+  <data name="Fetching" xml:space="preserve">
+    <value>Cargando las últimas noticias…</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>No se pudo acceder a estos feeds. Se volverá a intentar en un minuto.</value>
+  </data>
+  <data name="NoStories" xml:space="preserve">
+    <value>No hay noticias por ahora.</value>
+  </data>
+  <data name="RowDescription" xml:space="preserve">
+    <value>{0}, {1}. Se abre en el navegador.</value>
+  </data>
+</root>

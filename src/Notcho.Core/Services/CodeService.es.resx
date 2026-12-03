@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="NoTokenToChange" xml:space="preserve">
+    <value>No hay un token para cambiarla.</value>
+  </data>
+  <data name="CouldntMarkOneDone" xml:space="preserve">
+    <value>No se pudo marcar como hecha: {0}</value>
+  </data>
+  <data name="CouldntMarkOneRead" xml:space="preserve">
+    <value>No se pudo marcar como leída: {0}</value>
+  </data>
+  <data name="CouldntMarkManyDone" xml:space="preserve">
+    <value>No se pudieron marcar {0} como hechas: {1}</value>
+  </data>
+  <data name="CouldntMarkManyRead" xml:space="preserve">
+    <value>No se pudieron marcar {0} como leídas: {1}</value>
+  </data>
+  <data name="TypeAccountFirst" xml:space="preserve">
+    <value>Primero escribe una cuenta.</value>
+  </data>
+  <data name="AccountNotFound" xml:space="preserve">
+    <value>No se encontró esa cuenta.</value>
+  </data>
+  <data name="AlreadyHere" xml:space="preserve">
+    <value>{0} ya está aquí.</value>
+  </data>
+</root>

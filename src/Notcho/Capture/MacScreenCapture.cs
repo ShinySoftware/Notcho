@@ -44,6 +44,15 @@ sealed class MacScreenCapture : IScreenCapture
     [return: MarshalAs(UnmanagedType.I1)]
     static extern bool CGRequestScreenCaptureAccess();
 
+    readonly MacScreenCaptureLocalized l;
+    readonly RecordingControlsLocalized controlsL;
+
+    public MacScreenCapture(Notcho.MacOS.MacScreenCaptureLocalized l, Notcho.MacOS.RecordingControlsLocalized controlsL)
+    {
+        this.l = l;
+        this.controlsL = controlsL;
+    }
+
     public bool Supports(CaptureMode mode, CaptureScope scope) => true;
 
     public CaptureExtras Extras(CaptureMode mode) => mode == CaptureMode.Screenshot
@@ -73,8 +82,8 @@ sealed class MacScreenCapture : IScreenCapture
     }
 
     public string? PermissionSettingsName => OperatingSystem.IsMacOSVersionAtLeast(15)
-        ? "System Settings ▸ Privacy & Security ▸ Screen & System Audio Recording"
-        : "System Settings ▸ Privacy & Security ▸ Screen Recording";
+        ? this.l.ScreenAndAudioSettings
+        : this.l.ScreenRecordingSettings;
 
     public bool OpenPermissionSettings()
         => NSWorkspace.SharedWorkspace.OpenUrl(new NSUrl("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"));
@@ -154,7 +163,7 @@ sealed class MacScreenCapture : IScreenCapture
     public IRecordingControls? ShowRecordingControls(CaptureTarget target)
     {
         RecordingControls? controls = null;
-        OnMain(() => controls = new RecordingControls(CaptureOverlay.GlobalFrame(target)));
+        OnMain(() => controls = new RecordingControls(CaptureOverlay.GlobalFrame(target), this.controlsL));
         return controls;
     }
 
@@ -178,7 +187,7 @@ sealed class MacScreenCapture : IScreenCapture
 
     public async Task ScreenshotAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)
     {
-        var (filter, source, pixels) = await FilterAsync(target, video: false);
+        var (filter, source, pixels) = await this.FilterAsync(target, video: false);
         using (filter)
         using (var config = new SCStreamConfiguration
         {
@@ -192,13 +201,13 @@ sealed class MacScreenCapture : IScreenCapture
                 config.SourceRect = rect;
             cancellationToken.ThrowIfCancellationRequested();
             using var image = await SCScreenshotManager.CaptureImageAsync(filter, config);
-            SavePng(image, path);
+            this.SavePng(image, path);
         }
     }
 
     public async Task<ICaptureRecording> RecordAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)
     {
-        var (filter, source, pixels) = await FilterAsync(target, video: true);
+        var (filter, source, pixels) = await this.FilterAsync(target, video: true);
         cancellationToken.ThrowIfCancellationRequested();
         return await MacCaptureRecording.StartAsync(filter, source, pixels, settings, path);
     }
@@ -207,13 +216,13 @@ sealed class MacScreenCapture : IScreenCapture
     /// What ScreenCaptureKit captures for the target, the part of it an area is cropped to (in the display's points), and
     /// the size in pixels. A display is captured without Notcho's own windows; a window alone, as it is.
     /// </summary>
-    static async Task<(SCContentFilter Filter, CGRect? Source, (int Width, int Height) Pixels)> FilterAsync(CaptureTarget target, bool video)
+    async Task<(SCContentFilter Filter, CGRect? Source, (int Width, int Height) Pixels)> FilterAsync(CaptureTarget target, bool video)
     {
         using var content = await SCShareableContent.GetShareableContentAsync(false, true);
         if (target.Scope == CaptureScope.Window)
         {
             var window = content.Windows.FirstOrDefault(w => w.WindowId.ToString() == target.WindowId)
-                ?? throw new InvalidOperationException("That window has closed");
+                ?? throw new InvalidOperationException(this.l.WindowClosed);
             var single = new SCContentFilter(window);
             using var info = SCShareableContent.GetInfo(single);
             var size = new CaptureRect(0, 0, info.ContentRect.Width, info.ContentRect.Height);
@@ -221,7 +230,7 @@ sealed class MacScreenCapture : IScreenCapture
         }
 
         var display = content.Displays.FirstOrDefault(d => d.DisplayId.ToString() == target.DisplayId) ?? content.Displays.FirstOrDefault()
-            ?? throw new InvalidOperationException("There's no display to capture");
+            ?? throw new InvalidOperationException(this.l.NoDisplay);
         var mine = content.Applications.Where(a => a.ProcessId == Environment.ProcessId).ToArray();
         var filter = new SCContentFilter(display, mine, [], SCContentFilterOption.Exclude);
         using var shown = SCShareableContent.GetInfo(filter);
@@ -233,7 +242,7 @@ sealed class MacScreenCapture : IScreenCapture
 
         var crop = CaptureGeometry.Snap(CaptureGeometry.Clamp(area, whole), scale);
         if (!CaptureGeometry.IsArea(crop))
-            throw new InvalidOperationException("That area is off the display");
+            throw new InvalidOperationException(this.l.AreaOffDisplay);
         return (filter, new CGRect(crop.X, crop.Y, crop.Width, crop.Height), CaptureGeometry.Pixels(crop, scale, even: video));
     }
 
@@ -246,13 +255,13 @@ sealed class MacScreenCapture : IScreenCapture
             NSApplication.SharedApplication.InvokeOnMainThread(action);
     }
 
-    static void SavePng(CGImage image, string path)
+    void SavePng(CGImage image, string path)
     {
         using var destination = CGImageDestination.Create(NSUrl.FromFilename(path), "public.png", 1)
-            ?? throw new IOException("Couldn't write the screenshot");
+            ?? throw new IOException(this.l.ScreenshotNotWritten);
         destination.AddImage(image, (NSDictionary?)null);
         if (!destination.Close())
-            throw new IOException("Couldn't write the screenshot");
+            throw new IOException(this.l.ScreenshotNotWritten);
     }
 
     public static uint DisplayId(NSScreen screen)

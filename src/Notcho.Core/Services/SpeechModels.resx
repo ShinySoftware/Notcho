@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="FewSecondsLeft" xml:space="preserve">
+    <value>a few seconds left</value>
+  </data>
+  <data name="SecondsLeftFormat" xml:space="preserve">
+    <value>{0} sec left</value>
+    <comment>{0} is a number of seconds.</comment>
+  </data>
+  <data name="MinutesLeftFormat" xml:space="preserve">
+    <value>{0} min left</value>
+    <comment>{0} is a number of minutes.</comment>
+  </data>
+  <data name="HoursLeftFormat" xml:space="preserve">
+    <value>{0} hr left</value>
+    <comment>{0} is a number of hours.</comment>
+  </data>
+  <data name="HoursMinutesLeftFormat" xml:space="preserve">
+    <value>{0} hr {1} min left</value>
+    <comment>{0} hours, {1} minutes.</comment>
+  </data>
+  <data name="AmountFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>Downloaded so far of the total, like 62 MB of 148 MB.</comment>
+  </data>
+  <data name="WaitingToStart" xml:space="preserve">
+    <value>Waiting to start</value>
+  </data>
+  <data name="WaitingForNetworkFormat" xml:space="preserve">
+    <value>Waiting for the network · {0}</value>
+    <comment>{0} is like 62 MB of 148 MB.</comment>
+  </data>
+  <data name="WaitingForWifiFormat" xml:space="preserve">
+    <value>Waiting for Wi-Fi · {0}</value>
+    <comment>{0} is like 62 MB of 148 MB.</comment>
+  </data>
+  <data name="PausedAtFormat" xml:space="preserve">
+    <value>Paused at {0}</value>
+    <comment>{0} is like 62 MB of 148 MB.</comment>
+  </data>
+  <data name="Verifying" xml:space="preserve">
+    <value>Verifying…</value>
+  </data>
+  <data name="Downloaded" xml:space="preserve">
+    <value>Downloaded</value>
+  </data>
+  <data name="DownloadFailed" xml:space="preserve">
+    <value>The download failed.</value>
+  </data>
+  <data name="NotDownloaded" xml:space="preserve">
+    <value>Not downloaded</value>
+  </data>
+  <data name="DownloadingFormat" xml:space="preserve">
+    <value>Downloading {0} · {1}</value>
+    <comment>{0} is a model's name like Whisper Base, {1} a percentage.</comment>
+  </data>
+  <data name="DownloadingLeftFormat" xml:space="preserve">
+    <value>Downloading {0} · {1} · {2}</value>
+    <comment>{0} model name, {1} percentage, {2} time left.</comment>
+  </data>
+  <data name="DownloadingStartingFormat" xml:space="preserve">
+    <value>Downloading {0} · starting</value>
+    <comment>{0} is a model's name.</comment>
+  </data>
+  <data name="DownloadingNoNetworkFormat" xml:space="preserve">
+    <value>Downloading {0} · {1} · waiting for the network</value>
+    <comment>{0} model name, {1} percentage.</comment>
+  </data>
+  <data name="DownloadingNoWifiFormat" xml:space="preserve">
+    <value>Downloading {0} · {1} · waiting for Wi-Fi</value>
+    <comment>{0} model name, {1} percentage.</comment>
+  </data>
+  <data name="DownloadingPausedFormat" xml:space="preserve">
+    <value>Downloading {0} · paused at {1}</value>
+    <comment>{0} model name, {1} percentage.</comment>
+  </data>
+  <data name="VerifyingModelFormat" xml:space="preserve">
+    <value>Verifying {0}…</value>
+    <comment>{0} is a model's name like Whisper Base.</comment>
+  </data>
+  <data name="CouldntDownloadFormat" xml:space="preserve">
+    <value>Couldn't download {0}: {1}</value>
+    <comment>{0} model name, {1} the reason.</comment>
+  </data>
+  <data name="ItFailed" xml:space="preserve">
+    <value>it failed.</value>
+    <comment>Fallback reason after "Couldn't download Whisper Base:".</comment>
+  </data>
+  <data name="DidntArrive" xml:space="preserve">
+    <value>The download didn't arrive. Try again.</value>
+  </data>
+  <data name="StoppedShortFormat" xml:space="preserve">
+    <value>The download stopped short ({0} of {1}). Try again.</value>
+    <comment>{0} and {1} are sizes like 62 MB.</comment>
+  </data>
+  <data name="NotAModel" xml:space="preserve">
+    <value>What downloaded isn't a Whisper model. Try again later.</value>
+  </data>
+  <data name="ServerAnsweredFormat" xml:space="preserve">
+    <value>The server answered {0} ({1}). Try again later.</value>
+    <comment>{0} is an HTTP status number, {1} its name.</comment>
+  </data>
+  <data name="CouldntReachServer" xml:space="preserve">
+    <value>Couldn't reach the server. Check the connection and try again.</value>
+  </data>
+  <data name="CouldntPlaceModel" xml:space="preserve">
+    <value>The model couldn't be put in place. Try again.</value>
+  </data>
+  <data name="CouldntCheck" xml:space="preserve">
+    <value>The download couldn't be checked. Try again.</value>
+  </data>
+  <data name="Damaged" xml:space="preserve">
+    <value>The download is damaged: its checksum doesn't match. Try again.</value>
+  </data>
+</root>

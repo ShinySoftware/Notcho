@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AddToTray" xml:space="preserve">
+    <value>Add to the tray</value>
+  </data>
+  <data name="AddToTrayDetail" xml:space="preserve">
+    <value>keep it here to open or copy</value>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>Convert</value>
+  </data>
+  <data name="ConvertDetail" xml:space="preserve">
+    <value>to another image, document or movie format</value>
+  </data>
+  <data name="RemoveQuarantine" xml:space="preserve">
+    <value>Remove Quarantine</value>
+  </data>
+  <data name="RemoveQuarantineDetail" xml:space="preserve">
+    <value>trust it, so macOS lets it open</value>
+  </data>
+  <data name="DropFiles" xml:space="preserve">
+    <value>Drop files on the notch</value>
+  </data>
+  <data name="DropThenShare" xml:space="preserve">
+    <value>then copy, {0} or reveal them from here</value>
+    <comment>{0} is the system's share action name, e.g. AirDrop or Share</comment>
+  </data>
+  <data name="DropThen" xml:space="preserve">
+    <value>then copy or reveal them from here</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Reveal" xml:space="preserve">
+    <value>Reveal</value>
+    <comment>Shows the files in the file manager</comment>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="OneFile" xml:space="preserve">
+    <value>1 file</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>{0} files</value>
+  </data>
+  <data name="NotShown" xml:space="preserve">
+    <value>{0} · {1} not shown</value>
+    <comment>{0} is the file count text, {1} how many files aren't shown</comment>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="RevealIn" xml:space="preserve">
+    <value>Reveal in {0}</value>
+    <comment>{0} is the file manager's name: Finder, File Explorer, Files</comment>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="RemoveQuarantineFlags" xml:space="preserve">
+    <value>Remove Quarantine Flags</value>
+  </data>
+  <data name="RemoveFromTray" xml:space="preserve">
+    <value>Remove from Tray</value>
+  </data>
+</root>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="OnX" xml:space="preserve">
+    <value>@{0} en X</value>
+  </data>
+  <data name="BlueskyUnknownAccount" xml:space="preserve">
+    <value>Bluesky no conoce esta cuenta.</value>
+  </data>
+  <data name="BlueskyNoAnswer" xml:space="preserve">
+    <value>Bluesky no respondió.</value>
+  </data>
+  <data name="BlueskyUnreachable" xml:space="preserve">
+    <value>No se pudo conectar con Bluesky.</value>
+  </data>
+  <data name="SharedPhotoOrLink" xml:space="preserve">
+    <value>Compartió una foto o un enlace.</value>
+  </data>
+  <data name="XNeedsToken" xml:space="preserve">
+    <value>X necesita un token de API (bearer). Agrega uno en Ajustes &gt; Social.</value>
+  </data>
+  <data name="XUnreachable" xml:space="preserve">
+    <value>No se pudo conectar con X.</value>
+  </data>
+  <data name="XUnknownAccount" xml:space="preserve">
+    <value>X no conoce esta cuenta.</value>
+  </data>
+  <data name="XTokenRefused" xml:space="preserve">
+    <value>X rechazó el token.</value>
+  </data>
+  <data name="XPlanNoReading" xml:space="preserve">
+    <value>El plan de API de X de este token no permite leer publicaciones.</value>
+  </data>
+  <data name="XLimitUsedUp" xml:space="preserve">
+    <value>Por ahora se agotó el límite de X para este token.</value>
+  </data>
+  <data name="XNoAnswer" xml:space="preserve">
+    <value>X no respondió.</value>
+  </data>
+  <data name="TypeHandleFirst" xml:space="preserve">
+    <value>Primero escribe un usuario.</value>
+  </data>
+  <data name="Following" xml:space="preserve">
+    <value>Siguiendo</value>
+  </data>
+  <data name="BlueskyUnknownHandle" xml:space="preserve">
+    <value>Bluesky no conoce a @{0}.</value>
+  </data>
+  <data name="AddXTokenFirst" xml:space="preserve">
+    <value>Primero agrega abajo un token de API de X: X no deja leer publicaciones sin uno.</value>
+  </data>
+  <data name="AlreadyHere" xml:space="preserve">
+    <value>@{0} ya está aquí.</value>
+  </data>
+</root>

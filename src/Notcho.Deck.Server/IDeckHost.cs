@@ -30,7 +30,8 @@ public enum PressStatus
 public sealed record PressResult(PressStatus Status, string? Message = null)
 {
     public static readonly PressResult Ok = new(PressStatus.Ok);
-    public static readonly PressResult NotFound = new(PressStatus.NotFound, "There's no such key on the deck.");
+    /// <summary>No message: the server says so in the phone's language.</summary>
+    public static readonly PressResult NotFound = new(PressStatus.NotFound);
 }
 
 /// <summary>A change for the phones: exactly one of a state change, a dial change, or the layout changing.</summary>

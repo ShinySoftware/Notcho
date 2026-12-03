@@ -69,6 +69,11 @@ public static class NotchoHosting
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IDispatcherProvider>().GetForCurrentThread()!);
         // Everything marked [Singleton] / [Transient] in Core.
         builder.Services.AddNotchoServices();
+        // English, French and Spanish: each Foo.resx becomes a FooLocalized, registered here.
+        builder.Services.AddLocalization();
+        builder.Services.AddStronglyTypedLocalizations();
+        // After UseShiny's, so the settings store is ready when the language is read from it.
+        builder.Services.AddSingleton<IMauiInitializeService, AppLanguageInitializer>();
         return builder;
     }
 

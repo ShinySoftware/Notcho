@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Reading" xml:space="preserve">
+    <value>Reading your contacts…</value>
+  </data>
+  <data name="NoOneMatches" xml:space="preserve">
+    <value>No one matches "{0}".</value>
+    <comment>{0} is the search text</comment>
+  </data>
+  <data name="NoContactsYet" xml:space="preserve">
+    <value>No contacts on this Mac yet.</value>
+  </data>
+  <data name="NoOneHere" xml:space="preserve">
+    <value>No one here.</value>
+  </data>
+  <data name="Contacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>Notcho isn't allowed to read your contacts. Turn it on in System Settings &gt; Privacy &amp; Security &gt; Contacts.</value>
+  </data>
+  <data name="AskText" xml:space="preserve">
+    <value>Look up anyone in your contacts and call, message or email them from the notch. Nothing leaves your Mac.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow Access to Contacts</value>
+  </data>
+  <data name="SearchChip" xml:space="preserve">
+    <value>"{0}"</value>
+    <comment>Chip showing the current search text {0}; clicking clears it</comment>
+  </data>
+  <data name="Favourites" xml:space="preserve">
+    <value>Favourites</value>
+  </data>
+  <data name="SearchContacts" xml:space="preserve">
+    <value>Search contacts</value>
+  </data>
+  <data name="RemoveFromFavourites" xml:space="preserve">
+    <value>Remove from favourites</value>
+  </data>
+  <data name="AddToFavourites" xml:space="preserve">
+    <value>Add to favourites</value>
+  </data>
+  <data name="OpensDetails" xml:space="preserve">
+    <value>{0}. Opens their details.</value>
+    <comment>{0} is the contact's name</comment>
+  </data>
+  <data name="BackToContacts" xml:space="preserve">
+    <value>Back to contacts</value>
+  </data>
+  <data name="Call" xml:space="preserve">
+    <value>Call</value>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="ShowOnMap" xml:space="preserve">
+    <value>Show on a map</value>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>Website</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Birthday" xml:space="preserve">
+    <value>Birthday</value>
+  </data>
+  <data name="BirthdayWithYearPattern" xml:space="preserve">
+    <value>MMMM d, yyyy</value>
+    <comment>.NET date format pattern for a birthday with its year; keep the letters M, d, y as they are</comment>
+  </data>
+  <data name="BirthdayPattern" xml:space="preserve">
+    <value>MMMM d</value>
+    <comment>.NET date format pattern for a birthday without a year; keep the letters M and d as they are</comment>
+  </data>
+  <data name="NothingMore" xml:space="preserve">
+    <value>Nothing more for this contact.</value>
+  </data>
+  <data name="KindHome" xml:space="preserve">
+    <value>Home</value>
+    <comment>Label of a phone, email or address</comment>
+  </data>
+  <data name="KindWork" xml:space="preserve">
+    <value>Work</value>
+    <comment>Label of a phone, email or address</comment>
+  </data>
+  <data name="KindMobile" xml:space="preserve">
+    <value>Mobile</value>
+    <comment>Label of a phone number</comment>
+  </data>
+  <data name="KindMain" xml:space="preserve">
+    <value>Main</value>
+    <comment>Label of a phone number</comment>
+  </data>
+  <data name="KindPager" xml:space="preserve">
+    <value>Pager</value>
+    <comment>Label of a phone number</comment>
+  </data>
+  <data name="KindHomeFax" xml:space="preserve">
+    <value>Home fax</value>
+    <comment>Label of a phone number</comment>
+  </data>
+  <data name="KindWorkFax" xml:space="preserve">
+    <value>Work fax</value>
+    <comment>Label of a phone number</comment>
+  </data>
+  <data name="KindSchool" xml:space="preserve">
+    <value>School</value>
+    <comment>Label of an email or address</comment>
+  </data>
+  <data name="KindOther" xml:space="preserve">
+    <value>Other</value>
+    <comment>Label of a phone, email or address</comment>
+  </data>
+  <data name="KindCustom" xml:space="preserve">
+    <value>Custom</value>
+    <comment>Label of a phone, email or address</comment>
+  </data>
+</root>

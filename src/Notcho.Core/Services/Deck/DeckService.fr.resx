@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ActionMissing" xml:space="preserve">
+    <value>L'action de cette touche n'existe pas dans cette version de Notcho.</value>
+  </data>
+  <data name="ScriptsOff" xml:space="preserve">
+    <value>Les scripts et raccourcis sont désactivés. Activez-les dans Paramètres ▸ Deck.</value>
+  </data>
+  <data name="CantDoThat" xml:space="preserve">
+    <value>Cet ordinateur ne peut pas faire ça.</value>
+  </data>
+  <data name="StepMissing" xml:space="preserve">
+    <value>L'une de ses étapes n'existe pas dans cette version de Notcho.</value>
+  </data>
+  <data name="NotAvailable" xml:space="preserve">
+    <value>Indisponible</value>
+  </data>
+  <data name="DialNoPress" xml:space="preserve">
+    <value>Ce bouton rotatif ne fait rien quand on appuie dessus.</value>
+  </data>
+  <data name="DialCantTurn" xml:space="preserve">
+    <value>Ce bouton rotatif ne peut pas être tourné pour l'instant.</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Dossier</value>
+  </data>
+  <data name="Dial" xml:space="preserve">
+    <value>Bouton rotatif</value>
+  </data>
+</root>

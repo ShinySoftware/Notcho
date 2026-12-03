@@ -7,8 +7,11 @@ namespace Notcho.Linux;
 [Singleton]
 sealed class LinuxPlatformShell : IPlatformShell
 {
+    readonly LinuxPlatformShellLocalized l;
     Gio.ListModel? monitors;
     EventHandler? screensChanged;
+
+    public LinuxPlatformShell(Notcho.Linux.LinuxPlatformShellLocalized l) => this.l = l;
 
     public void Hide(Window window)
     {
@@ -66,7 +69,7 @@ sealed class LinuxPlatformShell : IPlatformShell
     // No portal or settings panel to deep-link into, and no calendar to ask for (see UnsupportedCalendarStore).
     public bool OpenCalendarPrivacySettings() => false;
 
-    public string LoginItemsLocation => "your desktop's Startup Applications";
+    public string LoginItemsLocation => this.l.LoginItemsLocation;
 
     /// <summary>
     /// The height of the monitor the notch window is on. GTK 4 has no work area to read, so a panel along the

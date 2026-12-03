@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tbd" xml:space="preserve">
+    <value>À déterminer</value>
+  </data>
+  <data name="ColGamesPlayed" xml:space="preserve">
+    <value>MJ</value>
+  </data>
+  <data name="ColWins" xml:space="preserve">
+    <value>V</value>
+  </data>
+  <data name="ColLosses" xml:space="preserve">
+    <value>D</value>
+  </data>
+  <data name="ColTies" xml:space="preserve">
+    <value>N</value>
+  </data>
+  <data name="ColDraws" xml:space="preserve">
+    <value>N</value>
+  </data>
+  <data name="ColOtLosses" xml:space="preserve">
+    <value>DP</value>
+  </data>
+  <data name="ColPoints" xml:space="preserve">
+    <value>PTS</value>
+  </data>
+  <data name="ColDiff" xml:space="preserve">
+    <value>DIFF</value>
+  </data>
+  <data name="ColGoalDiff" xml:space="preserve">
+    <value>DB</value>
+  </data>
+  <data name="ColPct" xml:space="preserve">
+    <value>%</value>
+  </data>
+  <data name="ColGamesBehind" xml:space="preserve">
+    <value>ÉC</value>
+  </data>
+  <data name="ColLastTen" xml:space="preserve">
+    <value>10D</value>
+  </data>
+  <data name="ColStreak" xml:space="preserve">
+    <value>SÉR</value>
+  </data>
+  <data name="Shots" xml:space="preserve">
+    <value>Tirs</value>
+  </data>
+  <data name="PowerPlayPct" xml:space="preserve">
+    <value>% avantage num.</value>
+  </data>
+  <data name="FaceoffPct" xml:space="preserve">
+    <value>% mises au jeu</value>
+  </data>
+  <data name="Hits" xml:space="preserve">
+    <value>Mises en échec</value>
+  </data>
+  <data name="BlockedShots" xml:space="preserve">
+    <value>Tirs bloqués</value>
+  </data>
+  <data name="Takeaways" xml:space="preserve">
+    <value>Revirements provoqués</value>
+  </data>
+  <data name="Giveaways" xml:space="preserve">
+    <value>Revirements</value>
+  </data>
+  <data name="PenaltyMinutes" xml:space="preserve">
+    <value>Minutes de pénalité</value>
+  </data>
+  <data name="FieldGoalPct" xml:space="preserve">
+    <value>% tirs réussis</value>
+  </data>
+  <data name="ThreePointPct" xml:space="preserve">
+    <value>% à 3 points</value>
+  </data>
+  <data name="FreeThrowPct" xml:space="preserve">
+    <value>% lancers francs</value>
+  </data>
+  <data name="Rebounds" xml:space="preserve">
+    <value>Rebonds</value>
+  </data>
+  <data name="Assists" xml:space="preserve">
+    <value>Passes déc.</value>
+  </data>
+  <data name="Steals" xml:space="preserve">
+    <value>Interceptions</value>
+  </data>
+  <data name="Blocks" xml:space="preserve">
+    <value>Contres</value>
+  </data>
+  <data name="Turnovers" xml:space="preserve">
+    <value>Pertes de balle</value>
+  </data>
+  <data name="PointsInPaint" xml:space="preserve">
+    <value>Points dans la raquette</value>
+  </data>
+  <data name="TotalYards" xml:space="preserve">
+    <value>Verges totales</value>
+  </data>
+  <data name="PassingYards" xml:space="preserve">
+    <value>Verges par la passe</value>
+  </data>
+  <data name="RushingYards" xml:space="preserve">
+    <value>Verges au sol</value>
+  </data>
+  <data name="FirstDowns" xml:space="preserve">
+    <value>Premiers essais</value>
+  </data>
+  <data name="ThirdDown" xml:space="preserve">
+    <value>3e essai</value>
+  </data>
+  <data name="Penalties" xml:space="preserve">
+    <value>Pénalités</value>
+  </data>
+  <data name="Possession" xml:space="preserve">
+    <value>Possession</value>
+  </data>
+  <data name="PossessionPct" xml:space="preserve">
+    <value>% possession</value>
+  </data>
+  <data name="ShotsOnTarget" xml:space="preserve">
+    <value>Tirs cadrés</value>
+  </data>
+  <data name="Corners" xml:space="preserve">
+    <value>Corners</value>
+  </data>
+  <data name="Saves" xml:space="preserve">
+    <value>Arrêts</value>
+  </data>
+  <data name="Fouls" xml:space="preserve">
+    <value>Fautes</value>
+  </data>
+  <data name="Offsides" xml:space="preserve">
+    <value>Hors-jeu</value>
+  </data>
+  <data name="YellowCards" xml:space="preserve">
+    <value>Cartons jaunes</value>
+  </data>
+  <data name="BaseHits" xml:space="preserve">
+    <value>Coups sûrs</value>
+  </data>
+  <data name="HomeRuns" xml:space="preserve">
+    <value>Circuits</value>
+  </data>
+  <data name="Rbis" xml:space="preserve">
+    <value>Points produits</value>
+  </data>
+  <data name="Walks" xml:space="preserve">
+    <value>Buts sur balles</value>
+  </data>
+  <data name="Strikeouts" xml:space="preserve">
+    <value>Retraits au bâton</value>
+  </data>
+  <data name="LeftOnBase" xml:space="preserve">
+    <value>Laissés sur les buts</value>
+  </data>
+  <data name="BattingAvg" xml:space="preserve">
+    <value>Moy. au bâton</value>
+  </data>
+</root>

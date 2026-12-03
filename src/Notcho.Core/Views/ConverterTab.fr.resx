@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ConvertAll" xml:space="preserve">
+    <value>Tout convertir ({0})</value>
+  </data>
+  <data name="Reveal" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Vider</value>
+  </data>
+  <data name="OneFile" xml:space="preserve">
+    <value>1 fichier</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>{0} fichiers</value>
+  </data>
+  <data name="CountConverting" xml:space="preserve">
+    <value>{0} · conversion</value>
+  </data>
+  <data name="CountDropMore" xml:space="preserve">
+    <value>{0} · déposez-en d'autres sur l'encoche</value>
+  </data>
+  <data name="ReadsPictures" xml:space="preserve">
+    <value>Images : {0}</value>
+  </data>
+  <data name="ReadsDocuments" xml:space="preserve">
+    <value>Documents : {0}</value>
+  </data>
+  <data name="ReadsMovies" xml:space="preserve">
+    <value>Vidéos : {0}</value>
+  </data>
+  <data name="DropToConvert" xml:space="preserve">
+    <value>Déposez des fichiers sur l'encoche pour les convertir</value>
+  </data>
+  <data name="DropToConvertDetail" xml:space="preserve">
+    <value>une image, un document ou une vidéo : Notcho détermine ce que c'est et ce qu'il peut devenir</value>
+  </data>
+  <data name="LookingAtIt" xml:space="preserve">
+    <value>Analyse…</value>
+  </data>
+  <data name="WaitingToConvert" xml:space="preserve">
+    <value>En attente de conversion en {0}</value>
+  </data>
+  <data name="ConvertingToNoProgress" xml:space="preserve">
+    <value>Conversion en {0}…</value>
+  </data>
+  <data name="ConvertingTo" xml:space="preserve">
+    <value>Conversion en {0} · {1}</value>
+  </data>
+  <data name="ProgressLeft" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="AboutMinutesLeft" xml:space="preserve">
+    <value>environ {0}:{1} restantes</value>
+  </data>
+  <data name="AboutSecondsLeft" xml:space="preserve">
+    <value>environ {0} s restantes</value>
+  </data>
+  <data name="SavedAs" xml:space="preserve">
+    <value>Enregistré sous {0}</value>
+  </data>
+  <data name="CouldNotConvert" xml:space="preserve">
+    <value>Conversion impossible : {0}</value>
+  </data>
+  <data name="NothingConverts" xml:space="preserve">
+    <value>Rien ici ne convertit ce type de fichier</value>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>en</value>
+  </data>
+  <data name="Metadata" xml:space="preserve">
+    <value>métadonnées</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>Convertir</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="AddToTray" xml:space="preserve">
+    <value>Ajouter au plateau</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+</root>

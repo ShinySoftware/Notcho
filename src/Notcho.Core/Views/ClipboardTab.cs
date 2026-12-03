@@ -39,13 +39,15 @@ sealed class ClipboardTab : Grid
     static readonly TimeSpan RebuildWithin = TimeSpan.FromSeconds(1);
 
     readonly ClipboardService clipboard;
+    readonly ClipboardTabLocalized l;
     readonly TimeProvider time;
     /// <summary>Labels whose line count follows the tile height, with the lines the rest of their tile takes.</summary>
     readonly List<(Label Label, double Taken)> fitted = [];
 
-    public ClipboardTab(ClipboardService clipboard, TimeProvider time)
+    public ClipboardTab(ClipboardService clipboard, TimeProvider time, ClipboardTabLocalized l)
     {
         this.clipboard = clipboard;
+        this.l = l;
         this.time = time;
         this.RowSpacing = 8;
         this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
@@ -58,20 +60,20 @@ sealed class ClipboardTab : Grid
         {
             ColumnSpacing = 8,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children = { (all.Count == 0 ? Ui.Caption("Clipboard").CenteredVertically() : Filters(clipboard, filter)).At(column: 0), right.At(column: 1) }
+            Children = { (all.Count == 0 ? Ui.Caption(l.Clipboard).CenteredVertically() : this.Filters(clipboard, filter)).At(column: 0), right.At(column: 1) }
         };
         this.Children.Add(header.At(row: 0));
         if (all.Any(i => !i.Pinned))
-            right.Children.Add(Ui.Chip("Clear", clipboard.Clear, symbol: "trash"));
+            right.Children.Add(Ui.Chip(l.Clear, clipboard.Clear, symbol: "trash"));
 
         if (list.Count == 0)
         {
             var empty = filter switch
             {
-                ClipboardFilter.Images => "No images copied yet.",
-                ClipboardFilter.Files => "No files copied yet.",
-                ClipboardFilter.Text => "No text copied yet.",
-                _ => "Copy some text or an image and it shows up here, ready to copy again."
+                ClipboardFilter.Images => l.NoImages,
+                ClipboardFilter.Files => l.NoFiles,
+                ClipboardFilter.Text => l.NoText,
+                _ => l.Empty
             };
             this.Children.Add(Ui.Card(Ui.Label(empty, 12, color: Ui.Secondary).Centered(), new Thickness(12, 20)).At(row: 1));
             return;
@@ -113,7 +115,7 @@ sealed class ClipboardTab : Grid
             var perColumn = Math.Max(1, carousel.Rows);
             var first = (int)Math.Round(scroll.ScrollX / carousel.ColumnStep) * perColumn;
             var last = Math.Min(list.Count, first + ColumnsShown * perColumn);
-            range.Text = list.Count <= ColumnsShown * perColumn ? $"{list.Count} of {all.Count}" : $"{first + 1}–{last} of {list.Count}";
+            range.Text = list.Count <= ColumnsShown * perColumn ? l.CountOfFormat(list.Count, all.Count) : l.RangeOfFormat(first + 1, last, list.Count);
         }
         // Kept only once a restored position is back, and only while showing: a scroll view being laid
         // out or taken down reports 0, which would lose the place for the next rebuild.
@@ -128,8 +130,8 @@ sealed class ClipboardTab : Grid
 
         // Paging buttons for a mouse without a sideways wheel; a trackpad swipes. Shown only when there's
         // more than a page, which the first layout tells.
-        var back = Ui.SymbolButton("chevron.left", () => Page(scroll, carousel, -1), 11, Ui.Secondary, "Newer", padding: new Thickness(6, 4));
-        var forward = Ui.SymbolButton("chevron.right", () => Page(scroll, carousel, 1), 11, Ui.Secondary, "Older", padding: new Thickness(6, 4));
+        var back = Ui.SymbolButton("chevron.left", () => Page(scroll, carousel, -1), 11, Ui.Secondary, l.Newer, padding: new Thickness(6, 4));
+        var forward = Ui.SymbolButton("chevron.right", () => Page(scroll, carousel, 1), 11, Ui.Secondary, l.Older, padding: new Thickness(6, 4));
         var paging = new HorizontalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { back, forward } };
         paging.IsVisible = false;
         carousel.Fitted += (_, _) => paging.IsVisible = list.Count > ColumnsShown * Math.Max(1, carousel.Rows);
@@ -205,16 +207,24 @@ sealed class ClipboardTab : Grid
     }
 
     /// <summary>The chips that pick what shows: All, Images, Files, Text.</summary>
-    static View Filters(ClipboardService clipboard, ClipboardFilter selected)
+    View Filters(ClipboardService clipboard, ClipboardFilter selected)
     {
         var row = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
         foreach (var filter in Enum.GetValues<ClipboardFilter>())
         {
             var f = filter;
-            row.Children.Add(Ui.Chip(f.ToString(), () => clipboard.SetFilter(f), f == selected));
+            row.Children.Add(Ui.Chip(this.FilterName(f), () => clipboard.SetFilter(f), f == selected));
         }
         return row;
     }
+
+    string FilterName(ClipboardFilter filter) => filter switch
+    {
+        ClipboardFilter.Images => this.l.FilterImages,
+        ClipboardFilter.Files => this.l.FilterFiles,
+        ClipboardFilter.Text => this.l.FilterText,
+        _ => this.l.FilterAll
+    };
 
     /// <summary>Scrolls a page of columns newer (-1) or older (1), landing on a column's edge.</summary>
     static void Page(ScrollView scroll, TileCarousel carousel, int direction)
@@ -246,7 +256,7 @@ sealed class ClipboardTab : Grid
             _ => ("text.alignleft", Ui.Tertiary)
         };
 
-        var age = Ui.Label(Age(now - item.Copied), 10, color: kind == ClipboardKind.Image ? Ui.Text : Ui.Tertiary);
+        var age = Ui.Label(this.Age(now - item.Copied), 10, color: kind == ClipboardKind.Image ? Ui.Text : Ui.Tertiary);
         var footer = new HorizontalStackLayout
         {
             Spacing = 4,
@@ -315,7 +325,7 @@ sealed class ClipboardTab : Grid
             Padding = 0,
             Content = content
         }.Pressable(() => this.clipboard.Pick(item.Id));
-        SemanticProperties.SetDescription(pick, $"Copy: {ClipboardService.Describe(item)}");
+        SemanticProperties.SetDescription(pick, this.l.CopyItemFormat(ClipboardService.Describe(item)));
         FlyoutBase.SetContextFlyout(pick, this.Menu(item, kind));
 
         var onImage = kind == ClipboardKind.Image;
@@ -327,8 +337,8 @@ sealed class ClipboardTab : Grid
             Margin = new Thickness(0, 0, 3, 2),
             Children =
             {
-                Ui.SymbolButton(item.Pinned ? "pin.fill" : "pin", () => this.clipboard.TogglePin(item.Id), 10, item.Pinned ? Ui.Orange : onImage ? Ui.Text : Ui.Tertiary, item.Pinned ? "Unpin" : "Pin", padding: new Thickness(4, 3)),
-                Ui.SymbolButton("xmark", () => this.clipboard.Delete(item.Id), 8, onImage ? Ui.Text : Ui.Tertiary, "Delete", padding: new Thickness(5, 4))
+                Ui.SymbolButton(item.Pinned ? "pin.fill" : "pin", () => this.clipboard.TogglePin(item.Id), 10, item.Pinned ? Ui.Orange : onImage ? Ui.Text : Ui.Tertiary, item.Pinned ? this.l.Unpin : this.l.Pin, padding: new Thickness(4, 3)),
+                Ui.SymbolButton("xmark", () => this.clipboard.Delete(item.Id), 8, onImage ? Ui.Text : Ui.Tertiary, this.l.Delete, padding: new Thickness(5, 4))
             }
         };
 
@@ -444,21 +454,22 @@ sealed class ClipboardTab : Grid
         static MenuFlyoutItem Item(string text, Action clicked)
             => new() { Text = text, Command = new Command(clicked) };
 
-        var menu = new MenuFlyout { Item("Copy", () => this.clipboard.Pick(item.Id)) };
+        var menu = new MenuFlyout { Item(this.l.Copy, () => this.clipboard.Pick(item.Id)) };
         if (kind == ClipboardKind.Link)
-            menu.Add(Item("Open Link", () => TabParts.Open(item.Text.Trim().StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? "https://" + item.Text.Trim() : item.Text.Trim())));
+            menu.Add(Item(this.l.OpenLink, () => TabParts.Open(item.Text.Trim().StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? "https://" + item.Text.Trim() : item.Text.Trim())));
         menu.Add(new MenuFlyoutSeparator());
-        menu.Add(Item(item.Pinned ? "Unpin" : "Pin", () => this.clipboard.TogglePin(item.Id)));
-        menu.Add(Item("Delete", () => this.clipboard.Delete(item.Id)));
+        menu.Add(Item(item.Pinned ? this.l.Unpin : this.l.Pin, () => this.clipboard.TogglePin(item.Id)));
+        menu.Add(Item(this.l.Delete, () => this.clipboard.Delete(item.Id)));
         return menu;
     }
 
-    static string Age(TimeSpan ago) => ago switch
+    string Age(TimeSpan ago) => ago switch
     {
-        { TotalMinutes: < 1 } => "now",
-        { TotalHours: < 1 } => $"{(int)ago.TotalMinutes}m",
-        { TotalDays: < 1 } => $"{(int)ago.TotalHours}h",
-        _ => $"{(int)ago.TotalDays}d"
+        { TotalMinutes: < 1 } => this.l.AgeNow,
+        { TotalHours: < 1 } => this.l.AgeMinutesFormat((int)ago.TotalMinutes),
+        { TotalDays: < 1 } => this.l.AgeHoursFormat((int)ago.TotalHours),
+        _ => this.l.AgeDaysFormat((int)ago.TotalDays)
     };
+
 }
 

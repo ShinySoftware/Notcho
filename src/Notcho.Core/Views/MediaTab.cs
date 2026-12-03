@@ -14,6 +14,7 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
     const double PlaySize = 22;
 
     readonly INowPlayingService media;
+    readonly MediaTabLocalized l;
     readonly Label? elapsed;
     readonly Label? remaining;
     readonly Slider? progress;
@@ -22,9 +23,10 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
     /// <summary>A drag is under way: the clock leaves the thumb alone and the labels follow the finger.</summary>
     bool scrubbing;
 
-    public MediaTab(INowPlayingService media)
+    public MediaTab(INowPlayingService media, MediaTabLocalized l)
     {
         this.media = media;
+        this.l = l;
         this.Spacing = 10;
 
         if (media.Current is { } now)
@@ -61,16 +63,16 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
                 Children = { this.elapsed.At(column: 0), this.progress.At(column: 1), this.remaining.At(column: 2) }
             };
 
-            this.play = Ui.SymbolButton(now.IsPlaying ? "pause.fill" : "play.fill", media.PlayPause, PlaySize, hint: "Play or pause", padding: new Thickness(10, 2));
+            this.play = Ui.SymbolButton(now.IsPlaying ? "pause.fill" : "play.fill", media.PlayPause, PlaySize, hint: l.PlayOrPause, padding: new Thickness(10, 2));
             var transport = new HorizontalStackLayout
             {
                 Spacing = 14,
                 HorizontalOptions = LayoutOptions.Center,
                 Children =
                 {
-                    Ui.SymbolButton("backward.fill", media.Previous, 16, Ui.Secondary, "Previous"),
+                    Ui.SymbolButton("backward.fill", media.Previous, 16, Ui.Secondary, l.Previous),
                     this.play,
-                    Ui.SymbolButton("forward.fill", media.Next, 16, Ui.Secondary, "Next")
+                    Ui.SymbolButton("forward.fill", media.Next, 16, Ui.Secondary, l.Next)
                 }
             };
 
@@ -123,8 +125,8 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
                         VerticalOptions = LayoutOptions.Center,
                         Children =
                         {
-                            Ui.Label("Nothing playing", 15, bold: true),
-                            Ui.Label("Play something in Music or Spotify", 12, color: Ui.Secondary)
+                            Ui.Label(l.NothingPlaying, 15, bold: true),
+                            Ui.Label(l.PlaySomething, 12, color: Ui.Secondary)
                         }
                     }
                 }
@@ -143,7 +145,7 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
         if (this.elapsed != null)
             this.elapsed.Text = Time(position);
         if (this.remaining != null)
-            this.remaining.Text = now.Duration > 0 ? $"-{Time(now.Duration - position)}" : "LIVE";
+            this.remaining.Text = now.Duration > 0 ? $"-{Time(now.Duration - position)}" : this.l.Live;
         if (this.progress != null && !this.scrubbing)
         {
             this.syncing = true;

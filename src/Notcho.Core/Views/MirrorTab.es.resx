@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Camera" xml:space="preserve">
+    <value>Cámara</value>
+  </data>
+  <data name="TakePhoto" xml:space="preserve">
+    <value>Tomar una foto</value>
+  </data>
+  <data name="PreviousLook" xml:space="preserve">
+    <value>Efecto anterior</value>
+  </data>
+  <data name="NextLook" xml:space="preserve">
+    <value>Efecto siguiente</value>
+  </data>
+  <data name="CameraDenied" xml:space="preserve">
+    <value>El acceso a la cámara está desactivado. Permítelo en la configuración de privacidad del sistema.</value>
+  </data>
+  <data name="NoCamera" xml:space="preserve">
+    <value>No se encontró ninguna cámara.</value>
+  </data>
+  <data name="AllApps" xml:space="preserve">
+    <value>Todas las apps</value>
+  </data>
+  <data name="ThisViewOnly" xml:space="preserve">
+    <value>Solo esta vista</value>
+  </data>
+  <data name="CameraBrightnessHint" xml:space="preserve">
+    <value>Brillo de la cámara, para todas las apps que la usan</value>
+  </data>
+  <data name="ViewBrightnessHint" xml:space="preserve">
+    <value>Brillo de esta vista solamente</value>
+  </data>
+  <data name="OpenHost" xml:space="preserve">
+    <value>Abrir {0}</value>
+  </data>
+  <data name="LookNone" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="LookChrome" xml:space="preserve">
+    <value>Cromo</value>
+  </data>
+  <data name="LookCool" xml:space="preserve">
+    <value>Frío</value>
+  </data>
+  <data name="LookFade" xml:space="preserve">
+    <value>Desvaído</value>
+  </data>
+  <data name="LookInstant" xml:space="preserve">
+    <value>Instantánea</value>
+  </data>
+  <data name="LookInvert" xml:space="preserve">
+    <value>Invertido</value>
+  </data>
+  <data name="LookMono" xml:space="preserve">
+    <value>Mono</value>
+  </data>
+  <data name="LookNoir" xml:space="preserve">
+    <value>Noir</value>
+  </data>
+  <data name="LookSepia" xml:space="preserve">
+    <value>Sepia</value>
+  </data>
+  <data name="LookTonal" xml:space="preserve">
+    <value>Tonal</value>
+  </data>
+  <data name="LookVivid" xml:space="preserve">
+    <value>Vívido</value>
+  </data>
+  <data name="LookWarm" xml:space="preserve">
+    <value>Cálido</value>
+  </data>
+</root>

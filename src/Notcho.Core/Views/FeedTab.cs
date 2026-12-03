@@ -17,7 +17,7 @@ sealed class FeedTab : VerticalStackLayout
 
     /// <param name="symbol">The tab's own symbol, for its empty state.</param>
     /// <param name="emptyText">Said before anything is set up in Settings.</param>
-    public FeedTab(FeedListService service, string title, string symbol, Color tint, string emptyText, Action openSettings, TimeProvider time)
+    public FeedTab(FeedListService service, string title, string symbol, Color tint, string emptyText, Action openSettings, TimeProvider time, FeedTabLocalized l)
     {
         this.Spacing = 10;
 
@@ -31,7 +31,7 @@ sealed class FeedTab : VerticalStackLayout
                 {
                     new HorizontalStackLayout { Spacing = 8, Children = { Ui.Symbol(symbol, 16, tint), Ui.Label(title, 16, bold: true) } },
                     Ui.Label(emptyText, 12, color: Ui.Secondary),
-                    new HorizontalStackLayout { Children = { Ui.Chip("Set up in Settings", openSettings, selected: true, symbol: "gearshape.fill") } }
+                    new HorizontalStackLayout { Children = { Ui.Chip(l.SetUpInSettings, openSettings, selected: true, symbol: "gearshape.fill") } }
                 }
             }, new Thickness(14, 12)));
             return;
@@ -42,9 +42,9 @@ sealed class FeedTab : VerticalStackLayout
         var items = service.Items(out var loading, out var failed);
         if (items.Count == 0)
         {
-            var message = loading ? "Fetching the latest stories…"
-                : failed ? "Couldn't reach these feeds. They'll be tried again in a minute."
-                : "No stories here right now.";
+            var message = loading ? l.Fetching
+                : failed ? l.Failed
+                : l.NoStories;
             this.Children.Add(Ui.Card(Ui.Label(message, 12, color: Ui.Secondary).Centered(), new Thickness(12, 24)));
             return;
         }
@@ -52,7 +52,7 @@ sealed class FeedTab : VerticalStackLayout
         var now = time.GetUtcNow();
         var rows = new VerticalStackLayout { Spacing = 2 };
         foreach (var (item, source) in items.Take(FirstRows))
-            rows.Children.Add(Row(item, source, now));
+            rows.Children.Add(Row(item, source, now, l));
 
         var rest = items.Skip(FirstRows).ToList();
         void AddRest(int from)
@@ -61,7 +61,7 @@ sealed class FeedTab : VerticalStackLayout
             if (!this.IsLoaded)
                 return;
             foreach (var (item, source) in rest.Skip(from).Take(RowsPerBatch))
-                rows.Children.Add(Row(item, source, now));
+                rows.Children.Add(Row(item, source, now, l));
             if (from + RowsPerBatch < rest.Count)
                 this.Dispatcher.Dispatch(() => AddRest(from + RowsPerBatch));
         }
@@ -99,12 +99,12 @@ sealed class FeedTab : VerticalStackLayout
                     HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
                     Content = strip
                 }.At(column: 0),
-                Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, "Choose in Settings", Ui.Raised, new Thickness(7, 5)).At(column: 1)
+                Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, TabParts.L.ChooseInSettings, Ui.Raised, new Thickness(7, 5)).At(column: 1)
             }
         };
     }
 
-    static View Row(FeedItem item, FeedSource source, DateTimeOffset now)
+    static View Row(FeedItem item, FeedSource source, DateTimeOffset now, FeedTabLocalized l)
     {
         var meta = new HorizontalStackLayout
         {
@@ -130,7 +130,7 @@ sealed class FeedTab : VerticalStackLayout
             Padding = new Thickness(8, 6),
             Content = body
         }.Pressable(() => Open(item.Link));
-        SemanticProperties.SetDescription(row, $"{item.Title}, {source.Name}. Opens in the browser.");
+        SemanticProperties.SetDescription(row, l.RowDescriptionFormat(item.Title, source.Name));
         return row;
     }
 
@@ -149,11 +149,12 @@ sealed class FeedTab : VerticalStackLayout
         return color.GetLuminosity() < 0.6f ? color.WithLuminosity(0.68f) : color;
     }
 
+    /// <summary>Like <see cref="TabParts.Age"/>, in its words, but in days however old: stories don't last months.</summary>
     static string Age(TimeSpan ago) => ago switch
     {
-        { TotalMinutes: < 1 } => "just now",
-        { TotalHours: < 1 } => $"{(int)ago.TotalMinutes}m ago",
-        { TotalDays: < 1 } => $"{(int)ago.TotalHours}h ago",
-        _ => $"{(int)ago.TotalDays}d ago"
+        { TotalMinutes: < 1 } => TabParts.L.JustNow,
+        { TotalHours: < 1 } => TabParts.L.MinutesAgoFormat((int)ago.TotalMinutes),
+        { TotalDays: < 1 } => TabParts.L.HoursAgoFormat((int)ago.TotalHours),
+        _ => TabParts.L.DaysAgoFormat((int)ago.TotalDays)
     };
 }

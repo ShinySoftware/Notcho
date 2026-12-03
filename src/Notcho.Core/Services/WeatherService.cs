@@ -37,6 +37,7 @@ public sealed record WeatherReport(
 [Singleton]
 public sealed class WeatherService
 {
+    static readonly WeatherServiceLocalized L = new(Strings.For<WeatherService>());
     static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(20);
     static readonly TimeSpan FixTimeout = TimeSpan.FromSeconds(10);
 
@@ -279,7 +280,7 @@ public sealed class WeatherService
             return;
 
         // A fix that couldn't be named keeps the last name.
-        var name = await this.NameAsync(fix).ConfigureAwait(true) ?? this.current?.Name ?? "My Location";
+        var name = await this.NameAsync(fix).ConfigureAwait(true) ?? this.current?.Name ?? L.MyLocation;
         this.current = new WeatherPlace(name, fix.Latitude, fix.Longitude, IsCurrent: true);
     }
 
@@ -412,24 +413,24 @@ public sealed class WeatherService
 
     public static string Describe(int code) => code switch
     {
-        0 => "Clear",
-        1 => "Mostly Clear",
-        2 => "Partly Cloudy",
-        3 => "Cloudy",
-        45 or 48 => "Fog",
-        51 or 53 or 55 => "Drizzle",
-        56 or 57 => "Freezing Drizzle",
-        61 or 63 => "Rain",
-        65 => "Heavy Rain",
-        66 or 67 => "Freezing Rain",
-        71 or 73 => "Snow",
-        75 => "Heavy Snow",
-        77 => "Snow Grains",
-        80 or 81 => "Showers",
-        82 => "Heavy Showers",
-        85 or 86 => "Snow Showers",
-        95 => "Thunderstorms",
-        96 or 99 => "Thunderstorms, Hail",
+        0 => L.Clear,
+        1 => L.MostlyClear,
+        2 => L.PartlyCloudy,
+        3 => L.Cloudy,
+        45 or 48 => L.Fog,
+        51 or 53 or 55 => L.Drizzle,
+        56 or 57 => L.FreezingDrizzle,
+        61 or 63 => L.Rain,
+        65 => L.HeavyRain,
+        66 or 67 => L.FreezingRain,
+        71 or 73 => L.Snow,
+        75 => L.HeavySnow,
+        77 => L.SnowGrains,
+        80 or 81 => L.Showers,
+        82 => L.HeavyShowers,
+        85 or 86 => L.SnowShowers,
+        95 => L.Thunderstorms,
+        96 or 99 => L.ThunderstormsHail,
         _ => "—"
     };
 

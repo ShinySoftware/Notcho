@@ -5,6 +5,8 @@
     const input = document.getElementById("code");
     const error = document.getElementById("error");
     const go = document.getElementById("go");
+    // The page's words in the visitor's language, put in the page by the server.
+    const T = JSON.parse(document.getElementById("strings")?.textContent || "{}");
 
     // Typed as XXXX-XXXX: letters and digits only, upper case, a dash after the fourth.
     input.addEventListener("input", () => {
@@ -29,13 +31,13 @@
                 return;
             }
             const body = await response.json().catch(() => ({}));
-            error.textContent = body.error || "That didn't work. Try again.";
+            error.textContent = body.error || T.TryAgain;
             input.classList.remove("shake");
             void input.offsetWidth;
             input.classList.add("shake");
             input.select();
         } catch {
-            error.textContent = "Couldn't reach the computer sharing this folder.";
+            error.textContent = T.CantReach;
         } finally {
             go.disabled = false;
         }

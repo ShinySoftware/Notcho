@@ -22,12 +22,15 @@ public sealed class UpdatePage : ContentPage
     readonly Label status;
     readonly Button install;
     readonly Button later;
+    /// <summary>The page's strings, in the language Notcho shows.</summary>
+    readonly UpdatePageLocalized l;
 
-    public UpdatePage(UpdateService updates, AppRelease release)
+    public UpdatePage(UpdateService updates, AppRelease release, UpdatePageLocalized l)
     {
+        this.l = l;
         this.updates = updates;
         this.release = release;
-        this.Title = "Notcho Update";
+        this.Title = l.WindowTitle;
         this.BackgroundColor = Ui.Surface;
 
         var header = new VerticalStackLayout
@@ -35,25 +38,25 @@ public sealed class UpdatePage : ContentPage
             Spacing = 4,
             Children =
             {
-                Ui.Label("A new version of Notcho is available", 20, bold: true, color: Ui.Text),
-                Ui.Label($"Version {release.DisplayVersion} - you have {updates.CurrentVersion}", 13, color: Ui.Secondary),
-                Ui.Label($"Released {release.PublishedAt.LocalDateTime:D}", 12, color: Ui.Tertiary)
+                Ui.Label(l.NewVersion, 20, bold: true, color: Ui.Text),
+                Ui.Label(l.VersionYouHaveFormat(release.DisplayVersion, updates.CurrentVersion), 13, color: Ui.Secondary),
+                Ui.Label(l.ReleasedFormat(release.PublishedAt.LocalDateTime.ToString("D")), 12, color: Ui.Tertiary)
             }
         };
 
-        var notes = new MarkdownView { Markdown = release.Notes.Length > 0 ? release.Notes : "_No release notes._" };
+        var notes = new MarkdownView { Markdown = release.Notes.Length > 0 ? release.Notes : l.NoReleaseNotes };
         var notesCard = Ui.Card(notes, new Thickness(14, 10), Ui.Raised);
 
         this.dontShow = new CheckBox { Color = Ui.Blue, VerticalOptions = LayoutOptions.Center };
-        var dontShowLabel = Ui.Label("Don't show again", 13, color: Ui.Text).CenteredVertically();
+        var dontShowLabel = Ui.Label(l.DontShowAgain, 13, color: Ui.Text).CenteredVertically();
         dontShowLabel.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => this.dontShow.IsChecked = !this.dontShow.IsChecked) });
 
         this.progress = new ProgressBar { ProgressColor = Ui.Blue, IsVisible = false };
         this.status = Ui.Label("", 12, color: Ui.Secondary);
         this.status.IsVisible = false;
 
-        this.later = Action("Later", Ui.Raised, this.Close);
-        this.install = Action("Install and Restart", Ui.Blue, async () => await this.InstallAsync());
+        this.later = Action(l.Later, Ui.Raised, this.Close);
+        this.install = Action(l.InstallAndRestart, Ui.Blue, async () => await this.InstallAsync());
 
         var footer = new Grid
         {
@@ -68,7 +71,7 @@ public sealed class UpdatePage : ContentPage
             }
         };
 
-        var gitHub = Ui.Label("View on GitHub", 12, color: Ui.Blue);
+        var gitHub = Ui.Label(l.ViewOnGitHub, 12, color: Ui.Blue);
         gitHub.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => _ = Launcher.OpenAsync(release.Page)) });
 
         this.Content = new Grid
@@ -101,7 +104,7 @@ public sealed class UpdatePage : ContentPage
         this.progress.Progress = 0;
         this.progress.IsVisible = true;
         this.status.TextColor = Ui.Secondary;
-        this.status.Text = "Downloading…";
+        this.status.Text = this.l.Downloading;
         this.status.IsVisible = true;
         try
         {
@@ -109,7 +112,7 @@ public sealed class UpdatePage : ContentPage
             {
                 this.progress.Progress = p;
                 if (p >= 1)
-                    this.status.Text = "Installing…";
+                    this.status.Text = this.l.Installing;
             }));
             // Installed: the app is quitting to come back as the new version.
         }
@@ -117,7 +120,7 @@ public sealed class UpdatePage : ContentPage
         {
             this.progress.IsVisible = false;
             this.status.TextColor = Ui.Red;
-            this.status.Text = $"Couldn't install the update: {ex.Message}";
+            this.status.Text = this.l.InstallFailedFormat(ex.Message);
             this.install.IsEnabled = this.later.IsEnabled = true;
         }
     }

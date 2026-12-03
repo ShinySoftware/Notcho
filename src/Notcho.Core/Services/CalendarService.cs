@@ -17,6 +17,7 @@ public sealed class CalendarService
     readonly ICalendarStore store;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
+    readonly CalendarServiceLocalized l;
     int refreshVersion;
     /// <summary>
     /// Access was asked for and given. Windows can't say whether it has been without asking again (it
@@ -57,9 +58,10 @@ public sealed class CalendarService
 
     public event EventHandler? Changed;
 
-    public CalendarService(ICalendarStore store, IDispatcher dispatcher, TimeProvider time)
+    public CalendarService(ICalendarStore store, IDispatcher dispatcher, TimeProvider time, Notcho.Services.CalendarServiceLocalized l)
     {
         this.store = store;
+        this.l = l;
         this.dispatcher = dispatcher;
         this.time = time;
 
@@ -182,8 +184,8 @@ public sealed class CalendarService
             .ToDictionary(c => c.Id!, c => ToColor(c.Color));
     }
 
-    static CalendarItem ToItem(CalendarEvent e, Dictionary<string, Color> colors) => new(
-        String.IsNullOrWhiteSpace(e.Title) ? "(No title)" : e.Title,
+    CalendarItem ToItem(CalendarEvent e, Dictionary<string, Color> colors) => new(
+        String.IsNullOrWhiteSpace(e.Title) ? this.l.NoTitle : e.Title,
         e.Start.LocalDateTime,
         e.End.LocalDateTime,
         e.IsAllDay,

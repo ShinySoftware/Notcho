@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="InputOff" xml:space="preserve">
+    <value>Mouse and keyboard are off on the computer. Turn them on in Notcho's Settings ▸ Deck.</value>
+  </data>
+  <data name="InputNotAllowed" xml:space="preserve">
+    <value>This phone hasn't been given the mouse and keyboard. Turn it on for this phone in Notcho's Settings ▸ Deck ▸ Paired phones.</value>
+  </data>
+  <data name="InputNeedsPermissionFormat" xml:space="preserve">
+    <value>The computer hasn't let Notcho control it yet. Allow Notcho in {0}.</value>
+    <comment>{0} is where in the system's settings, like "System Settings ▸ Privacy &amp; Security ▸ Accessibility", or "the system's settings".</comment>
+  </data>
+  <data name="SystemSettings" xml:space="preserve">
+    <value>the system's settings</value>
+    <comment>Fallback for {0} in "Allow Notcho in {0}."</comment>
+  </data>
+  <data name="InputUnsupported" xml:space="preserve">
+    <value>This computer can't be driven from a phone yet.</value>
+  </data>
+  <data name="CantPressKeys" xml:space="preserve">
+    <value>This computer can't press keys for the deck yet.</value>
+  </data>
+  <data name="NeedsKeyPermissionFormat" xml:space="preserve">
+    <value>Notcho needs permission to press keys. Allow it in {0}, then try again.</value>
+    <comment>{0} is where in the system's settings, or "the system's settings".</comment>
+  </data>
+  <data name="NotAKey" xml:space="preserve">
+    <value>That isn't a key that can be pressed.</value>
+  </data>
+</root>

@@ -17,9 +17,11 @@ public sealed class EventEntry
     readonly IQuickEntryService quickEntry;
     readonly CalendarService calendar;
     readonly TimeProvider time;
+    readonly EventEntryLocalized l;
 
-    public EventEntry(IQuickEntryService quickEntry, CalendarService calendar, TimeProvider time)
+    public EventEntry(IQuickEntryService quickEntry, CalendarService calendar, TimeProvider time, Notcho.Services.EventEntryLocalized l)
     {
+        this.l = l;
         this.quickEntry = quickEntry;
         this.calendar = calendar;
         this.time = time;
@@ -44,14 +46,14 @@ public sealed class EventEntry
         var length = TimeSpan.FromHours(1);
         var saving = false;
 
-        var title = Field("Title");
+        var title = Field(this.l.TitlePlaceholder);
         title.FontSize = 15;
-        var location = Field("Location (optional)");
+        var location = Field(this.l.LocationPlaceholder);
         var date = new DatePicker { Date = day, Format = "ddd d MMM yyyy", TextColor = Ui.Text, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center };
         var allDay = new Switch { IsToggled = false, OnColor = Ui.Blue, VerticalOptions = LayoutOptions.Center };
         var from = Clock(start);
         var to = Clock(Min(start + length, LastMinute));
-        var calendars = new Picker { Title = "Calendar", TextColor = Ui.Text, TitleColor = Ui.Tertiary, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center };
+        var calendars = new Picker { Title = this.l.Calendar, TextColor = Ui.Text, TitleColor = Ui.Tertiary, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center };
         var problem = Ui.Label("", 11, color: Ui.Red);
         problem.IsVisible = false;
 
@@ -70,13 +72,13 @@ public sealed class EventEntry
         var times = new HorizontalStackLayout
         {
             Spacing = 8,
-            Children = { from, Ui.Label("to", 13, color: Ui.Secondary).CenteredVertically(), to }
+            Children = { from, Ui.Label(this.l.To, 13, color: Ui.Secondary).CenteredVertically(), to }
         };
         allDay.Toggled += (_, e) => times.IsVisible = !e.Value;
 
         // Filled in once the store answers; left out where there's no choosing (Windows has the app's own).
         IReadOnlyList<WritableCalendar> writable = [];
-        var calendarRow = Row("Calendar", calendars);
+        var calendarRow = Row(this.l.Calendar, calendars);
         calendarRow.IsVisible = false;
         _ = LoadCalendarsAsync();
 
@@ -85,7 +87,7 @@ public sealed class EventEntry
             writable = await this.calendar.GetWritableCalendarsAsync();
             if (writable.Count == 0)
                 return;
-            calendars.ItemsSource = new[] { "Default" }.Concat(writable.Select(c => c.Name)).ToList();
+            calendars.ItemsSource = new[] { this.l.DefaultCalendar }.Concat(writable.Select(c => c.Name)).ToList();
             calendars.SelectedIndex = 0;
             calendarRow.IsVisible = true;
         }
@@ -104,7 +106,7 @@ public sealed class EventEntry
             var name = title.Text?.Trim();
             if (String.IsNullOrEmpty(name))
             {
-                Problem("Give it a title.");
+                Problem(this.l.GiveItATitle);
                 return;
             }
 
@@ -113,7 +115,7 @@ public sealed class EventEntry
             var ends = on + (to.Time ?? start + length);
             if (!allDay.IsToggled && ends <= begins)
             {
-                Problem("It ends before it starts.");
+                Problem(this.l.EndsBeforeStart);
                 return;
             }
 
@@ -127,7 +129,7 @@ public sealed class EventEntry
             }
             catch (Exception ex)
             {
-                Problem($"Couldn't add it: {ex.Message}");
+                Problem(this.l.CouldntAddFormat(ex.Message));
             }
             finally
             {
@@ -144,8 +146,8 @@ public sealed class EventEntry
             HorizontalOptions = LayoutOptions.End,
             Children =
             {
-                Ui.Chip("Cancel", this.quickEntry.Hide),
-                Ui.Chip("Add", () => _ = SaveAsync(), selected: true, symbol: "calendar.badge.plus")
+                Ui.Chip(this.l.Cancel, this.quickEntry.Hide),
+                Ui.Chip(this.l.Add, () => _ = SaveAsync(), selected: true, symbol: "calendar.badge.plus")
             }
         };
 
@@ -156,15 +158,15 @@ public sealed class EventEntry
             BackgroundColor = Ui.Surface,
             Children =
             {
-                Ui.Caption("New Event"),
+                Ui.Caption(this.l.NewEvent),
                 title,
-                Row("Location", location),
-                Row("Day", new HorizontalStackLayout
+                Row(this.l.Location, location),
+                Row(this.l.Day, new HorizontalStackLayout
                 {
                     Spacing = 16,
-                    Children = { date, Ui.Label("All day", 13, color: Ui.Secondary).CenteredVertically(), allDay }
+                    Children = { date, Ui.Label(this.l.AllDay, 13, color: Ui.Secondary).CenteredVertically(), allDay }
                 }),
-                Row("Time", times),
+                Row(this.l.Time, times),
                 calendarRow,
                 problem,
                 buttons

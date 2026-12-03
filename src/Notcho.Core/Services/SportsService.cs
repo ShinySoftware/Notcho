@@ -29,6 +29,7 @@ public sealed class SportsService
     public const string MyTeams = "mine";
 
     /// <summary>Just under the notch's 20 second poll, so every poll while a game is on fetches it again.</summary>
+    static readonly SportsServiceLocalized L = new(Strings.For<SportsService>());
     static readonly TimeSpan LiveStale = TimeSpan.FromSeconds(15);
     static readonly TimeSpan QuietStale = TimeSpan.FromMinutes(10);
     static readonly TimeSpan PastStale = TimeSpan.FromHours(1);
@@ -848,7 +849,7 @@ public sealed class SportsService
             Str(ev, "id") ?? Str(comp, "id") ?? "",
             start,
             state,
-            state == GameState.Scheduled ? (timeValid ? "" : "TBD") : shortDetail,
+            state == GameState.Scheduled ? (timeValid ? "" : L.Tbd) : shortDetail,
             Side(awayElement),
             Side(homeElement),
             broadcast,
@@ -860,11 +861,11 @@ public sealed class SportsService
     /// <summary>The box score figures worth comparing, per sport, by ESPN's names - with shorter labels.</summary>
     static readonly IReadOnlyDictionary<string, (string Name, string Label)[]> Curated = new Dictionary<string, (string, string)[]>
     {
-        ["hockey"] = [("shotsTotal", "Shots"), ("powerPlayPct", "Power Play %"), ("faceoffPercent", "Faceoff %"), ("hits", "Hits"), ("blockedShots", "Blocked Shots"), ("takeaways", "Takeaways"), ("giveaways", "Giveaways"), ("penaltyMinutes", "Penalty Minutes")],
-        ["basketball"] = [("fieldGoalPct", "Field Goal %"), ("threePointFieldGoalPct", "3-Point %"), ("freeThrowPct", "Free Throw %"), ("totalRebounds", "Rebounds"), ("assists", "Assists"), ("steals", "Steals"), ("blocks", "Blocks"), ("turnovers", "Turnovers"), ("pointsInPaint", "Points in Paint")],
-        ["football"] = [("totalYards", "Total Yards"), ("netPassingYards", "Passing Yards"), ("rushingYards", "Rushing Yards"), ("firstDowns", "First Downs"), ("thirdDownEff", "3rd Down"), ("turnovers", "Turnovers"), ("totalPenaltiesYards", "Penalties"), ("possessionTime", "Possession")],
-        ["soccer"] = [("possessionPct", "Possession %"), ("totalShots", "Shots"), ("shotsOnTarget", "Shots on Target"), ("wonCorners", "Corners"), ("saves", "Saves"), ("foulsCommitted", "Fouls"), ("offsides", "Offsides"), ("yellowCards", "Yellow Cards")],
-        ["baseball"] = [("hits", "Hits"), ("homeRuns", "Home Runs"), ("RBIs", "RBIs"), ("walks", "Walks"), ("strikeouts", "Strikeouts"), ("runnersLeftOnBase", "Left on Base"), ("avg", "Batting Avg")]
+        ["hockey"] = [("shotsTotal", L.Shots), ("powerPlayPct", L.PowerPlayPct), ("faceoffPercent", L.FaceoffPct), ("hits", L.Hits), ("blockedShots", L.BlockedShots), ("takeaways", L.Takeaways), ("giveaways", L.Giveaways), ("penaltyMinutes", L.PenaltyMinutes)],
+        ["basketball"] = [("fieldGoalPct", L.FieldGoalPct), ("threePointFieldGoalPct", L.ThreePointPct), ("freeThrowPct", L.FreeThrowPct), ("totalRebounds", L.Rebounds), ("assists", L.Assists), ("steals", L.Steals), ("blocks", L.Blocks), ("turnovers", L.Turnovers), ("pointsInPaint", L.PointsInPaint)],
+        ["football"] = [("totalYards", L.TotalYards), ("netPassingYards", L.PassingYards), ("rushingYards", L.RushingYards), ("firstDowns", L.FirstDowns), ("thirdDownEff", L.ThirdDown), ("turnovers", L.Turnovers), ("totalPenaltiesYards", L.Penalties), ("possessionTime", L.Possession)],
+        ["soccer"] = [("possessionPct", L.PossessionPct), ("totalShots", L.Shots), ("shotsOnTarget", L.ShotsOnTarget), ("wonCorners", L.Corners), ("saves", L.Saves), ("foulsCommitted", L.Fouls), ("offsides", L.Offsides), ("yellowCards", L.YellowCards)],
+        ["baseball"] = [("hits", L.BaseHits), ("homeRuns", L.HomeRuns), ("RBIs", L.Rbis), ("walks", L.Walks), ("strikeouts", L.Strikeouts), ("runnersLeftOnBase", L.LeftOnBase), ("avg", L.BattingAvg)]
     };
 
     GameDetail? ParseDetail(JsonElement root, string league)
@@ -961,12 +962,12 @@ public sealed class SportsService
     /// <summary>The standings columns per sport, by ESPN's stat names.</summary>
     static (string Label, string Name)[] Columns(string sport) => sport switch
     {
-        "hockey" => [("GP", "gamesPlayed"), ("W", "wins"), ("L", "losses"), ("OTL", "otLosses"), ("PTS", "points"), ("DIFF", "pointDifferential")],
-        "basketball" => [("W", "wins"), ("L", "losses"), ("PCT", "winPercent"), ("GB", "gamesBehind"), ("L10", "Last Ten Games"), ("STRK", "streak")],
-        "football" => [("W", "wins"), ("L", "losses"), ("T", "ties"), ("PCT", "winPercent"), ("DIFF", "pointDifferential"), ("STRK", "streak")],
-        "baseball" => [("W", "wins"), ("L", "losses"), ("PCT", "winPercent"), ("GB", "gamesBehind"), ("DIFF", "pointDifferential"), ("STRK", "streak")],
-        "soccer" => [("GP", "gamesPlayed"), ("W", "wins"), ("D", "ties"), ("L", "losses"), ("GD", "pointDifferential"), ("PTS", "points")],
-        _ => [("W", "wins"), ("L", "losses")]
+        "hockey" => [(L.ColGamesPlayed, "gamesPlayed"), (L.ColWins, "wins"), (L.ColLosses, "losses"), (L.ColOtLosses, "otLosses"), (L.ColPoints, "points"), (L.ColDiff, "pointDifferential")],
+        "basketball" => [(L.ColWins, "wins"), (L.ColLosses, "losses"), (L.ColPct, "winPercent"), (L.ColGamesBehind, "gamesBehind"), (L.ColLastTen, "Last Ten Games"), (L.ColStreak, "streak")],
+        "football" => [(L.ColWins, "wins"), (L.ColLosses, "losses"), (L.ColTies, "ties"), (L.ColPct, "winPercent"), (L.ColDiff, "pointDifferential"), (L.ColStreak, "streak")],
+        "baseball" => [(L.ColWins, "wins"), (L.ColLosses, "losses"), (L.ColPct, "winPercent"), (L.ColGamesBehind, "gamesBehind"), (L.ColDiff, "pointDifferential"), (L.ColStreak, "streak")],
+        "soccer" => [(L.ColGamesPlayed, "gamesPlayed"), (L.ColWins, "wins"), (L.ColDraws, "ties"), (L.ColLosses, "losses"), (L.ColGoalDiff, "pointDifferential"), (L.ColPoints, "points")],
+        _ => [(L.ColWins, "wins"), (L.ColLosses, "losses")]
     };
 
     LeagueStandings ParseStandings(JsonElement root, string league)

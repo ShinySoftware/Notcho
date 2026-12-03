@@ -11,17 +11,20 @@ namespace Notcho.Views;
 /// and that error, reported by whatever met it. Hearing anything at all clears both: then it's on, whatever the
 /// setting seemed to say.
 /// </remarks>
-public static class Dictation
+/// <remarks>Not a static class only so its strings can be looked up by it (see <see cref="L"/>).</remarks>
+public sealed class Dictation
 {
+    /// <summary>Its strings: everything here is static, so not from the container (see <see cref="Strings"/>).</summary>
+    static readonly DictationLocalized L = new(Strings.For<Dictation>());
     static readonly TimeSpan ReadEvery = TimeSpan.FromSeconds(5);
     static bool reportedOff;
     static bool heard;
     static bool? settingOff;
     static DateTimeOffset readAt = DateTimeOffset.MinValue;
 
-    public static string Note => OperatingSystem.IsMacOS()
-        ? "Speech to text needs Dictation: turn it on in System Settings ▸ Keyboard ▸ Dictation."
-        : "Speech to text needs the system's speech recognition turned on.";
+    Dictation() { }
+
+    public static string Note => OperatingSystem.IsMacOS() ? L.NoteMac : L.Note;
 
     /// <summary>Speech to text can't run until Dictation is turned on.</summary>
     public static bool IsOff
@@ -67,10 +70,10 @@ public static class Dictation
         label.MaxLines = 2;
         var buttons = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         if (Ui.Platform.CanOpenDictationSettings)
-            buttons.Children.Add(Ui.Chip("Open Settings", () => Ui.Platform.OpenDictationSettings(), tint: Ui.Orange, symbol: "keyboard"));
+            buttons.Children.Add(Ui.Chip(L.OpenSettings, () => Ui.Platform.OpenDictationSettings(), tint: Ui.Orange, symbol: "keyboard"));
         if (OperatingSystem.IsMacOS())
         {
-            buttons.Children.Add(Ui.Chip("Use Whisper instead", () =>
+            buttons.Children.Add(Ui.Chip(L.UseWhisper, () =>
             {
                 speech.Use(Services.SpeechEngine.Whisper);
                 if (!speech.Models.IsSelectedReady)

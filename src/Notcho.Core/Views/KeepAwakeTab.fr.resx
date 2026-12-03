@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="UntilIStop" xml:space="preserve">
+    <value>Jusqu'à l'arrêt</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="Presenting" xml:space="preserve">
+    <value>Présentation</value>
+  </data>
+  <data name="Present" xml:space="preserve">
+    <value>Présenter</value>
+  </data>
+  <data name="StopPresenting" xml:space="preserve">
+    <value>Arrêter la présentation et tout remettre en place</value>
+  </data>
+  <data name="ScreenStaysOn" xml:space="preserve">
+    <value>Écran toujours allumé</value>
+  </data>
+  <data name="KeepAwake" xml:space="preserve">
+    <value>Garder cet ordinateur éveillé</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Activé</value>
+  </data>
+  <data name="ClickToStart" xml:space="preserve">
+    <value>CLIQUER POUR DÉMARRER</value>
+  </data>
+  <data name="Until" xml:space="preserve">
+    <value>JUSQU'À {0}</value>
+  </data>
+  <data name="UntilYouStop" xml:space="preserve">
+    <value>JUSQU'À L'ARRÊT</value>
+  </data>
+  <data name="OneHour" xml:space="preserve">
+    <value>1 heure</value>
+  </data>
+  <data name="Hours" xml:space="preserve">
+    <value>{0} heures</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+</root>

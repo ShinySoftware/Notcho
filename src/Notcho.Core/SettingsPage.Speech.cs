@@ -22,20 +22,20 @@ public sealed partial class SettingsPage
         sections.Add(this.SpeechEngineSection(speech));
         if (speech.IsWhisper)
         {
-            sections.Add(WhisperSection(speech.Models, settings));
-            sections.Add(WhisperModelsSection(speech));
+            sections.Add(this.WhisperSection(speech.Models, settings));
+            sections.Add(this.WhisperModelsSection(speech));
         }
     }
 
     TableSection SpeechEngineSection(SpeechToText speech)
     {
-        var section = Section("Speech to Text", "Voice notes, Translation's Speak and the Teleprompter following your voice all use this. Switching takes effect straight away; anything listening stops, to start again with the new one.");
+        var section = Section(this.l.SpeechTitle, this.l.SpeechFooter);
         if (!speech.HasPlatform)
         {
             section.Cells.Add(new LabelCell
             {
                 Title = "Whisper",
-                Description = "Linux has no speech recognizer of its own, so Notcho uses Whisper, on this computer.",
+                Description = this.l.SpeechLinuxWhisper,
                 IconSource = Ui.SymbolSource("waveform", 16, Ui.Teal),
                 IsSelectable = false
             });
@@ -43,7 +43,7 @@ public sealed partial class SettingsPage
         }
 
         var platform = SpeechToText.PlatformName;
-        section.Cells.Add(ChoiceCell("Engine", "waveform", Ui.Teal, [(SpeechEngine.Platform, platform), (SpeechEngine.Whisper, "Whisper")], speech.Engine, engine =>
+        section.Cells.Add(ChoiceCell(this.l.SpeechEngine, "waveform", Ui.Teal, [(SpeechEngine.Platform, platform), (SpeechEngine.Whisper, "Whisper")], speech.Engine, engine =>
         {
             // Picking Whisper downloads nothing: its models, below, download only when you ask.
             // The page is built again for it by OnSpeechChanged.
@@ -53,21 +53,21 @@ public sealed partial class SettingsPage
         {
             Title = speech.IsWhisper ? "Whisper" : platform,
             Description = speech.IsWhisper
-                ? "Runs on this computer, and doesn't need the system's speech recognition or Dictation. It hears a phrase at a time, once you pause."
+                ? this.l.SpeechWhisperAbout
                 : OperatingSystem.IsMacOS()
-                    ? "Apple's recognizer: words appear as you say them. It only runs while Dictation is on in System Settings ▸ Keyboard."
-                    : "Windows' own recognizer: words appear as you say them. It can't transcribe a recorded voice note; Whisper can.",
+                    ? this.l.SpeechAppleAbout
+                    : this.l.SpeechWindowsAbout,
             IconSource = Ui.SymbolSource(speech.IsWhisper ? "cpu" : "info.circle", 16, Ui.Secondary),
             IsSelectable = false
         });
         return section;
     }
 
-    static TableSection WhisperSection(SpeechModels models, AppSettings settings)
+    TableSection WhisperSection(SpeechModels models, AppSettings settings)
     {
-        var section = Section("Whisper", $"Whisper is OpenAI's speech recognition, run on this computer by whisper.cpp. It's free and MIT licensed, works offline once a model is downloaded, and your audio never leaves the computer. Models are downloaded from Hugging Face and kept in {models.ModelDirectory}; remove one here to free the space.");
-        var wifi = Switch("Download models only on Wi-Fi", "wifi", Ui.Blue, settings.WhisperWifiOnly, v => settings.WhisperWifiOnly = v);
-        wifi.Description = "Waits for Wi-Fi on any other connection, wired included. For downloads started after changing it.";
+        var section = Section("Whisper", this.l.SpeechWhisperFooterFormat(models.ModelDirectory));
+        var wifi = Switch(this.l.SpeechWifiOnly, "wifi", Ui.Blue, settings.WhisperWifiOnly, v => settings.WhisperWifiOnly = v);
+        wifi.Description = this.l.SpeechWifiOnlyNote;
         section.Cells.Add(wifi);
         return section;
     }
@@ -76,25 +76,25 @@ public sealed partial class SettingsPage
     /// A row per model: picked or not, its size and languages and what it's good for, and its download, drawn in
     /// place as it moves. A download starting, pausing or ending builds the page again for its buttons.
     /// </summary>
-    static TableSection WhisperModelsSection(SpeechToText speech)
+    TableSection WhisperModelsSection(SpeechToText speech)
     {
         var models = speech.Models;
-        var section = Section("Models", "Bigger models are more accurate but slower, and take more space. The English ones are more accurate if you only speak English; the others understand about 100 languages. Compact ones are smaller downloads for a little less accuracy. A download carries on where it left off after a dropped connection or a restart, and is checked before it's used.");
+        var section = Section(this.l.SpeechModels, this.l.SpeechModelsFooter);
         foreach (var model in models.Choices)
-            section.Cells.Add(ModelCell(speech, model));
+            section.Cells.Add(this.ModelCell(speech, model));
         return section;
     }
 
-    static CustomCell ModelCell(SpeechToText speech, WhisperModelInfo model)
+    CustomCell ModelCell(SpeechToText speech, WhisperModelInfo model)
     {
         var models = speech.Models;
         var selected = models.Selected == model;
         var download = models.Status(model);
 
-        var mark = Ui.SymbolButton(selected ? "checkmark.circle.fill" : "circle", () => models.Select(model), 16, selected ? Ui.Teal : Ui.Secondary, selected ? "In use" : "Use this model");
+        var mark = Ui.SymbolButton(selected ? "checkmark.circle.fill" : "circle", () => models.Select(model), 16, selected ? Ui.Teal : Ui.Secondary, selected ? this.l.SpeechInUse : this.l.SpeechUseThisModel);
 
-        var name = Ui.Label(model == models.Recommended ? $"{model.DisplayName} · Recommended" : model.DisplayName, 13, bold: true);
-        var about = Ui.Label($"{model.SizeDisplay} · {(model.IsEnglishOnly ? "English only" : "Multilingual")} · {model.GoodFor}", 11, color: Ui.Secondary);
+        var name = Ui.Label(model == models.Recommended ? this.l.SpeechRecommendedFormat(model.DisplayName) : model.DisplayName, 13, bold: true);
+        var about = Ui.Label($"{model.SizeDisplay} · {(model.IsEnglishOnly ? this.l.SpeechEnglishOnly : this.l.SpeechMultilingual)} · {model.GoodFor}", 11, color: Ui.Secondary);
         about.LineBreakMode = LineBreakMode.WordWrap;
         about.MaxLines = 2;
         var status = Ui.Label("", 11);
@@ -124,7 +124,7 @@ public sealed partial class SettingsPage
         }
 
         var buttons = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
-        foreach (var button in ModelButtons(speech, model, download, selected))
+        foreach (var button in this.ModelButtons(speech, model, download, selected))
             buttons.Children.Add(button);
 
         var row = new Grid
@@ -148,36 +148,36 @@ public sealed partial class SettingsPage
     }
 
     /// <summary>What can be done with a model's download where it is now.</summary>
-    static IEnumerable<View> ModelButtons(SpeechToText speech, WhisperModelInfo model, ModelDownload download, bool selected)
+    IEnumerable<View> ModelButtons(SpeechToText speech, WhisperModelInfo model, ModelDownload download, bool selected)
     {
         var models = speech.Models;
         switch (download.State)
         {
             case ModelDownloadState.NotDownloaded:
                 if (!selected)
-                    yield return Ui.Chip("Use", () => models.Select(model), symbol: "checkmark");
-                yield return Ui.Chip("Download", () => _ = models.DownloadAsync(model), tint: Ui.Blue, symbol: "arrow.down.circle");
+                    yield return Ui.Chip(this.l.SpeechUse, () => models.Select(model), symbol: "checkmark");
+                yield return Ui.Chip(this.l.SpeechDownload, () => _ = models.DownloadAsync(model), tint: Ui.Blue, symbol: "arrow.down.circle");
                 break;
             case ModelDownloadState.Queued or ModelDownloadState.Downloading or ModelDownloadState.WaitingForNetwork or ModelDownloadState.WaitingForWifi:
-                yield return Ui.Chip("Pause", () => _ = models.PauseAsync(model), symbol: "pause.fill");
-                yield return Ui.Chip("Cancel", () => _ = models.CancelAsync(model), tint: Ui.Red, symbol: "xmark");
+                yield return Ui.Chip(this.l.SpeechPause, () => _ = models.PauseAsync(model), symbol: "pause.fill");
+                yield return Ui.Chip(this.l.SpeechCancel, () => _ = models.CancelAsync(model), tint: Ui.Red, symbol: "xmark");
                 break;
             case ModelDownloadState.Paused:
-                yield return Ui.Chip("Resume", () => _ = models.ResumeAsync(model), tint: Ui.Blue, symbol: "play.fill");
-                yield return Ui.Chip("Cancel", () => _ = models.CancelAsync(model), tint: Ui.Red, symbol: "xmark");
+                yield return Ui.Chip(this.l.SpeechResume, () => _ = models.ResumeAsync(model), tint: Ui.Blue, symbol: "play.fill");
+                yield return Ui.Chip(this.l.SpeechCancel, () => _ = models.CancelAsync(model), tint: Ui.Red, symbol: "xmark");
                 break;
             case ModelDownloadState.Downloaded:
                 if (!selected)
-                    yield return Ui.Chip("Use", () => models.Select(model), tint: Ui.Teal, symbol: "checkmark");
-                yield return Ui.Chip("Delete", () => models.Delete(model, inUse: selected && speech.IsListening), tint: Ui.Red, symbol: "trash");
+                    yield return Ui.Chip(this.l.SpeechUse, () => models.Select(model), tint: Ui.Teal, symbol: "checkmark");
+                yield return Ui.Chip(this.l.SpeechDelete, () => models.Delete(model, inUse: selected && speech.IsListening), tint: Ui.Red, symbol: "trash");
                 break;
             case ModelDownloadState.Failed:
-                yield return Ui.Chip("Retry", () =>
+                yield return Ui.Chip(this.l.SpeechRetry, () =>
                 {
                     models.Dismiss(model);
                     _ = models.DownloadAsync(model);
                 }, tint: Ui.Blue, symbol: "arrow.clockwise");
-                yield return Ui.Chip("Dismiss", () => models.Dismiss(model), symbol: "xmark");
+                yield return Ui.Chip(this.l.SpeechDismiss, () => models.Dismiss(model), symbol: "xmark");
                 break;
         }
     }

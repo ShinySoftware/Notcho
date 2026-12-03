@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="LoadingForecast" xml:space="preserve">
+    <value>Loading the forecast…</value>
+  </data>
+  <data name="Weather" xml:space="preserve">
+    <value>Weather</value>
+  </data>
+  <data name="AddAnyCity" xml:space="preserve">
+    <value>Add any city in Settings to see its weather here.</value>
+  </data>
+  <data name="LocationOff" xml:space="preserve">
+    <value>Location access is off. Add a city in Settings, or allow it in your system's privacy settings.</value>
+  </data>
+  <data name="ShowWhereYouAre" xml:space="preserve">
+    <value>Show the weather where you are, or for any city you add.</value>
+  </data>
+  <data name="UseMyLocation" xml:space="preserve">
+    <value>Use my location</value>
+  </data>
+  <data name="AddACity" xml:space="preserve">
+    <value>Add a city</value>
+  </data>
+  <data name="PreviousPlace" xml:space="preserve">
+    <value>Previous place</value>
+  </data>
+  <data name="NextPlace" xml:space="preserve">
+    <value>Next place</value>
+  </data>
+  <data name="ShowCelsius" xml:space="preserve">
+    <value>Show Celsius</value>
+  </data>
+  <data name="ShowFahrenheit" xml:space="preserve">
+    <value>Show Fahrenheit</value>
+  </data>
+  <data name="HighLow" xml:space="preserve">
+    <value>H:{0}  L:{1}</value>
+    <comment>Today's high {0} and low {1} temperatures, kept very short</comment>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>Now</value>
+    <comment>First column of the hourly forecast; a twelfth of the panel wide, keep very short</comment>
+  </data>
+  <data name="SevenDayForecast" xml:space="preserve">
+    <value>7-day forecast</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today</value>
+    <comment>First day of the week list; the column is narrow (52 pt), keep very short</comment>
+  </data>
+  <data name="Percent" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>Chance of rain</comment>
+  </data>
+</root>

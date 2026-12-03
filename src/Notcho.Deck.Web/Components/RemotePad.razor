@@ -1,5 +1,6 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject RemotePadLocalized L
 
 @* The Remote page. remote.js owns the socket and every touch and key; this draws the page and shows where
    the computer stands. Nothing here is replaced while it shows, so the handlers remote.js puts on it stay. *@
@@ -9,23 +10,23 @@
     <div class="pad">
         @if (this.state == "ready")
         {
-            <div class="pad-hint">Move with one finger · tap to click<br />two fingers to scroll · two-finger tap to right-click<br />tap then drag, or hold, to drag</div>
+            <div class="pad-hint">@L.HintMove<br />@L.HintScroll<br />@L.HintDrag</div>
         }
         else
         {
-            <div class="pad-hint pad-blocked">@(this.message ?? "Connecting…")</div>
+            <div class="pad-hint pad-blocked">@this.Blocked</div>
         }
     </div>
 
     <div class="slides">
-        <button class="slide" data-key="ArrowLeft" aria-label="Previous slide">‹ Back</button>
-        <button class="slide slide-next" data-key="ArrowRight" aria-label="Next slide">Next ›</button>
+        <button class="slide" data-key="ArrowLeft" aria-label="@L.PreviousSlide">@L.Back</button>
+        <button class="slide slide-next" data-key="ArrowRight" aria-label="@L.NextSlide">@L.Next</button>
     </div>
     <div class="slide-row">
-        <button class="small" data-start>Start</button>
-        <button class="small" data-key="KeyB">Black</button>
-        <button class="small" data-key="Escape">End</button>
-        <button class="small kbd-toggle">Keyboard</button>
+        <button class="small" data-start>@L.Start</button>
+        <button class="small" data-key="KeyB">@L.Black</button>
+        <button class="small" data-key="Escape">@L.End</button>
+        <button class="small kbd-toggle">@L.Keyboard</button>
     </div>
 
     <div class="strip">
@@ -53,7 +54,7 @@
         }
         <button data-mod="shift">⇧ shift</button>
     </div>
-    <input class="kbd-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type on the computer" />
+    <input class="kbd-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="@L.TypeOnComputer" />
 </div>
 
 @code {
@@ -65,10 +66,18 @@
 
     string StatusText => this.state switch
     {
-        "ready" => "Connected · driving the computer",
-        "denied" => "Not allowed yet",
-        "offline" => "Can't reach Notcho",
-        _ => "Connecting…"
+        "ready" => L.StatusReady,
+        "denied" => L.StatusDenied,
+        "offline" or "unpaired" => L.StatusOffline,
+        _ => L.Connecting
+    };
+
+    /// <summary>Why the pad can't be used: the computer's own words when it sent some (a refusal), else ours.</summary>
+    string Blocked => this.message ?? this.state switch
+    {
+        "unpaired" => L.NotPaired,
+        "offline" => L.Unreachable,
+        _ => L.Connecting
     };
 
     string StatusClass => this.state == "ready" ? "on" : this.state == "connecting" ? "wait" : "off";

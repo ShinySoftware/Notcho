@@ -14,13 +14,16 @@ sealed class AllTabsView : VerticalStackLayout
     const int Columns = 7;
     const double TileHeight = 54;
 
-    public AllTabsView(IReadOnlyList<NotchTabInfo> usable, IReadOnlyList<string> strip, Action<NotchTab> open, Action<NotchTab> toggle)
+    readonly AllTabsViewLocalized l;
+
+    public AllTabsView(IReadOnlyList<NotchTabInfo> usable, IReadOnlyList<string> strip, Action<NotchTab> open, Action<NotchTab> toggle, AllTabsViewLocalized l)
     {
+        this.l = l;
         this.Spacing = 9;
         var full = strip.Count >= AppSettings.MaxStripTabs;
 
-        var hint = Ui.Label("Click a tab to open it. The star puts it on the strip.", 11, color: Ui.Secondary);
-        var count = Ui.Label(full ? $"Strip full: {strip.Count} of {AppSettings.MaxStripTabs}" : $"{strip.Count} of {AppSettings.MaxStripTabs} on the strip", 11, bold: true, color: full ? Ui.Orange : Ui.Secondary);
+        var hint = Ui.Label(l.Hint, 11, color: Ui.Secondary);
+        var count = Ui.Label(full ? l.StripFullFormat(strip.Count, AppSettings.MaxStripTabs) : l.OnTheStripFormat(strip.Count, AppSettings.MaxStripTabs), 11, bold: true, color: full ? Ui.Orange : Ui.Secondary);
         count.HorizontalTextAlignment = TextAlignment.End;
         this.Children.Add(new Grid
         {
@@ -39,7 +42,7 @@ sealed class AllTabsView : VerticalStackLayout
 
         foreach (var (name, tabs) in groups)
         {
-            var heading = Ui.Label(name.ToUpperInvariant(), 9, bold: true, color: Ui.Secondary);
+            var heading = Ui.Label(name.ToUpper(), 9, bold: true, color: Ui.Secondary);
             var grid = new Grid { ColumnSpacing = 6, RowSpacing = 6 };
             for (var c = 0; c < Columns; c++)
                 grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
@@ -48,14 +51,14 @@ sealed class AllTabsView : VerticalStackLayout
                 if (i % Columns == 0)
                     grid.RowDefinitions.Add(new RowDefinition(TileHeight));
                 var on = strip.Contains(tabs[i].Tab.ToString());
-                grid.Children.Add(Tile(tabs[i], on, full, open, toggle).At(row: i / Columns, column: i % Columns));
+                grid.Children.Add(this.Tile(tabs[i], on, full, open, toggle).At(row: i / Columns, column: i % Columns));
             }
             this.Children.Add(new VerticalStackLayout { Spacing = 4, Children = { heading, grid } });
         }
     }
 
     /// <summary>A tab's tile: its symbol and name, and in the corner a star, filled while it's on the strip.</summary>
-    static View Tile(NotchTabInfo info, bool on, bool full, Action<NotchTab> open, Action<NotchTab> toggle)
+    View Tile(NotchTabInfo info, bool on, bool full, Action<NotchTab> open, Action<NotchTab> toggle)
     {
         var tab = info.Tab;
         var symbol = Ui.Symbol(info.Symbol, 17, on ? Ui.Text : Ui.Secondary);
@@ -72,12 +75,12 @@ sealed class AllTabsView : VerticalStackLayout
             Padding = new Thickness(4, 8, 4, 6),
             Content = new VerticalStackLayout { Spacing = 5, VerticalOptions = LayoutOptions.Center, Children = { symbol, name } }
         }.Pressable(() => open(tab));
-        SemanticProperties.SetDescription(tile, $"Open {info.Name}");
+        SemanticProperties.SetDescription(tile, this.l.OpenFormat(info.Name));
 
         // Off the strip and the strip's full: the star can't add it, so it's dimmed.
         var canAdd = on || !full;
         var star = Ui.SymbolButton(on ? "star.fill" : "star", () => toggle(tab), 10, on ? Ui.Yellow : Ui.Tertiary,
-            on ? $"Take {info.Name} off the strip" : $"Put {info.Name} on the strip", padding: new Thickness(4));
+            on ? this.l.TakeOffFormat(info.Name) : this.l.PutOnFormat(info.Name), padding: new Thickness(4));
         star.HorizontalOptions = LayoutOptions.End;
         star.VerticalOptions = LayoutOptions.Start;
         if (!canAdd)

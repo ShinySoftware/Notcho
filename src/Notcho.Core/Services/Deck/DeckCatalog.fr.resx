@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="GroupMedia" xml:space="preserve">
+    <value>Médias</value>
+  </data>
+  <data name="GroupSound" xml:space="preserve">
+    <value>Son et écran</value>
+  </data>
+  <data name="GroupAwake" xml:space="preserve">
+    <value>Rester éveillé</value>
+  </data>
+  <data name="GroupTimer" xml:space="preserve">
+    <value>Minuteur</value>
+  </data>
+  <data name="GroupPrompter" xml:space="preserve">
+    <value>Prompteur</value>
+  </data>
+  <data name="GroupNotes" xml:space="preserve">
+    <value>Notes vocales</value>
+  </data>
+  <data name="GroupNotch" xml:space="preserve">
+    <value>Encoche</value>
+  </data>
+  <data name="GroupOpen" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="GroupRun" xml:space="preserve">
+    <value>Exécuter</value>
+  </data>
+  <data name="GroupDeck" xml:space="preserve">
+    <value>Deck</value>
+  </data>
+  <data name="GroupPresent" xml:space="preserve">
+    <value>Présentation</value>
+  </data>
+  <data name="MoreFolder" xml:space="preserve">
+    <value>Plus</value>
+  </data>
+  <data name="PlayPause" xml:space="preserve">
+    <value>Lecture / Pause</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Lecture</value>
+  </data>
+  <data name="NextTrack" xml:space="preserve">
+    <value>Piste suivante</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Suivant</value>
+  </data>
+  <data name="PreviousTrack" xml:space="preserve">
+    <value>Piste précédente</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Précédent</value>
+  </data>
+  <data name="Step" xml:space="preserve">
+    <value>Pas</value>
+  </data>
+  <data name="VolumeUp" xml:space="preserve">
+    <value>Volume +</value>
+  </data>
+  <data name="Louder" xml:space="preserve">
+    <value>Plus fort</value>
+  </data>
+  <data name="VolumeDown" xml:space="preserve">
+    <value>Volume −</value>
+  </data>
+  <data name="Quieter" xml:space="preserve">
+    <value>Moins fort</value>
+  </data>
+  <data name="Mute" xml:space="preserve">
+    <value>Muet</value>
+  </data>
+  <data name="BrightnessUp" xml:space="preserve">
+    <value>Luminosité +</value>
+  </data>
+  <data name="Brighter" xml:space="preserve">
+    <value>Plus clair</value>
+  </data>
+  <data name="BrightnessDown" xml:space="preserve">
+    <value>Luminosité −</value>
+  </data>
+  <data name="Dimmer" xml:space="preserve">
+    <value>Plus sombre</value>
+  </data>
+  <data name="AwakeToggle" xml:space="preserve">
+    <value>Rester éveillé oui / non</value>
+  </data>
+  <data name="Awake" xml:space="preserve">
+    <value>Éveillé</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="AwakeFor" xml:space="preserve">
+    <value>Rester éveillé pendant…</value>
+  </data>
+  <data name="StartTimer" xml:space="preserve">
+    <value>Lancer un minuteur</value>
+  </data>
+  <data name="AddTime" xml:space="preserve">
+    <value>Ajouter du temps au minuteur</value>
+  </data>
+  <data name="PauseTimer" xml:space="preserve">
+    <value>Pause / reprise du minuteur</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="CancelTimer" xml:space="preserve">
+    <value>Annuler le minuteur</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="PrompterToggle" xml:space="preserve">
+    <value>Lecture / pause du prompteur</value>
+  </data>
+  <data name="Prompter" xml:space="preserve">
+    <value>Prompteur</value>
+  </data>
+  <data name="PrompterRestart" xml:space="preserve">
+    <value>Prompteur depuis le début</value>
+  </data>
+  <data name="FromTop" xml:space="preserve">
+    <value>Au début</value>
+  </data>
+  <data name="PrompterFaster" xml:space="preserve">
+    <value>Prompteur plus rapide</value>
+  </data>
+  <data name="Faster" xml:space="preserve">
+    <value>Plus vite</value>
+  </data>
+  <data name="PrompterSlower" xml:space="preserve">
+    <value>Prompteur plus lent</value>
+  </data>
+  <data name="Slower" xml:space="preserve">
+    <value>Moins vite</value>
+  </data>
+  <data name="PrompterListen" xml:space="preserve">
+    <value>Le prompteur suit ma voix</value>
+  </data>
+  <data name="FollowMe" xml:space="preserve">
+    <value>Suivre</value>
+  </data>
+  <data name="RecordNote" xml:space="preserve">
+    <value>Enregistrer une note vocale</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="OpenTab" xml:space="preserve">
+    <value>Ouvrir un onglet de l'encoche</value>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Onglet</value>
+  </data>
+  <data name="PresentMode" xml:space="preserve">
+    <value>Mode présentation</value>
+  </data>
+  <data name="Present" xml:space="preserve">
+    <value>Présenter</value>
+  </data>
+  <data name="HideIcons" xml:space="preserve">
+    <value>Masquer les icônes du bureau</value>
+  </data>
+  <data name="Icons" xml:space="preserve">
+    <value>Icônes</value>
+  </data>
+  <data name="NextSlide" xml:space="preserve">
+    <value>Diapositive suivante</value>
+  </data>
+  <data name="PreviousSlide" xml:space="preserve">
+    <value>Diapositive précédente</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="StartShow" xml:space="preserve">
+    <value>Lancer le diaporama</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Lancer</value>
+  </data>
+  <data name="BlackScreen" xml:space="preserve">
+    <value>Écran noir</value>
+  </data>
+  <data name="Black" xml:space="preserve">
+    <value>Noir</value>
+  </data>
+  <data name="EndShow" xml:space="preserve">
+    <value>Terminer le diaporama</value>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>Fin</value>
+  </data>
+  <data name="PressKeys" xml:space="preserve">
+    <value>Appuyer sur des touches</value>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Touches</value>
+  </data>
+  <data name="MultiAction" xml:space="preserve">
+    <value>Actions multiples</value>
+  </data>
+  <data name="Multi" xml:space="preserve">
+    <value>Multi</value>
+  </data>
+  <data name="StepsFormat" xml:space="preserve">
+    <value>{0} étapes</value>
+  </data>
+  <data name="OneStep" xml:space="preserve">
+    <value>1 étape</value>
+  </data>
+  <data name="OpenWebsite" xml:space="preserve">
+    <value>Ouvrir un site web</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>Adresse</value>
+  </data>
+  <data name="NoAddress" xml:space="preserve">
+    <value>Cette touche n'a pas d'adresse. Ajoutez-en une dans Paramètres ▸ Deck.</value>
+  </data>
+  <data name="BadAddress" xml:space="preserve">
+    <value>Cette adresse ne peut pas être ouverte.</value>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>Site web</value>
+  </data>
+  <data name="OpenApp" xml:space="preserve">
+    <value>Ouvrir une app ou un fichier</value>
+  </data>
+  <data name="AppOrFile" xml:space="preserve">
+    <value>App ou fichier</value>
+  </data>
+  <data name="NoAppOrFile" xml:space="preserve">
+    <value>Cette touche n'a ni app ni fichier. Choisissez-en un dans Paramètres ▸ Deck.</value>
+  </data>
+  <data name="App" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="RunShortcut" xml:space="preserve">
+    <value>Exécuter un raccourci</value>
+  </data>
+  <data name="ShortcutName" xml:space="preserve">
+    <value>Nom du raccourci</value>
+  </data>
+  <data name="NoShortcut" xml:space="preserve">
+    <value>Cette touche n'a pas de raccourci. Indiquez-en un dans Paramètres ▸ Deck.</value>
+  </data>
+  <data name="Shortcut" xml:space="preserve">
+    <value>Raccourci</value>
+  </data>
+  <data name="RunScript" xml:space="preserve">
+    <value>Exécuter un script</value>
+  </data>
+  <data name="Script" xml:space="preserve">
+    <value>Script</value>
+  </data>
+  <data name="Arguments" xml:space="preserve">
+    <value>Arguments</value>
+  </data>
+  <data name="StopAfter" xml:space="preserve">
+    <value>Arrêter après</value>
+  </data>
+  <data name="NoScript" xml:space="preserve">
+    <value>Cette touche n'a pas de script. Choisissez-en un dans Paramètres ▸ Deck.</value>
+  </data>
+  <data name="KeysExample" xml:space="preserve">
+    <value>Touches (ex. Cmd+Shift+4)</value>
+  </data>
+  <data name="NoKeysToPress" xml:space="preserve">
+    <value>Cette touche n'a aucune combinaison. Saisissez-en une dans Paramètres ▸ Deck, par ex. Cmd+Shift+4.</value>
+  </data>
+  <data name="UnknownComboFormat" xml:space="preserve">
+    <value>« {0} » n'est pas une combinaison connue de Notcho. Essayez par ex. Cmd+Shift+4 ou F5.</value>
+  </data>
+  <data name="NoSteps" xml:space="preserve">
+    <value>Cette touche n'a pas encore d'étapes. Ajoutez-en dans Paramètres ▸ Deck.</value>
+  </data>
+  <data name="StepInvalidFormat" xml:space="preserve">
+    <value>L'étape {0} n'est pas une action possible pour une touche.</value>
+  </data>
+  <data name="StepNeedsScriptsFormat" xml:space="preserve">
+    <value>L'étape {0} exécute un script ou un raccourci, et ils sont désactivés dans Paramètres ▸ Deck.</value>
+  </data>
+  <data name="StepUnavailableFormat" xml:space="preserve">
+    <value>L'étape {0} ({1}) est impossible sur cet ordinateur.</value>
+  </data>
+  <data name="Volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Muet</value>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Luminosité</value>
+  </data>
+  <data name="TrackPosition" xml:space="preserve">
+    <value>Position dans la piste</value>
+  </data>
+  <data name="NothingPlaying" xml:space="preserve">
+    <value>Aucune lecture</value>
+  </data>
+  <data name="Timer" xml:space="preserve">
+    <value>Minuteur</value>
+  </data>
+  <data name="PausedFormat" xml:space="preserve">
+    <value>{0} en pause</value>
+  </data>
+  <data name="AwakeForDial" xml:space="preserve">
+    <value>Rester éveillé pendant</value>
+  </data>
+  <data name="UntilStopped" xml:space="preserve">
+    <value>Jusqu'à l'arrêt</value>
+  </data>
+  <data name="PrompterSpeed" xml:space="preserve">
+    <value>Vitesse du prompteur</value>
+  </data>
+  <data name="PrompterTextSize" xml:space="preserve">
+    <value>Taille du texte du prompteur</value>
+  </data>
+</root>

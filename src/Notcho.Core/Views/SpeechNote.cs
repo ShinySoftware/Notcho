@@ -47,8 +47,14 @@ sealed class ProgressTrack : Grid
 /// going, with the same numbers Settings shows, and a way to Settings ▸ Speech to Text. The same pattern as
 /// <see cref="Dictation"/>'s note, which says the computer's own recognizer needs Dictation turned on.
 /// </summary>
-static class SpeechNote
+/// <remarks>Not a static class only so its strings can be looked up by it (see <see cref="L"/>).</remarks>
+sealed class SpeechNote
 {
+    /// <summary>Its strings: everything here is static, so not from the container (see <see cref="Strings"/>).</summary>
+    static readonly SpeechNoteLocalized L = new(Strings.For<SpeechNote>());
+
+    SpeechNote() { }
+
     /// <summary>Opens Settings at Speech to Text. Set by the app, which owns the Settings window.</summary>
     public static Action? OpenSettings { get; set; }
 
@@ -79,7 +85,7 @@ static class SpeechNote
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children = { text.At(column: 0) }
         };
-        row.Children.Add(Ui.Chip("Settings", () => OpenSettings?.Invoke(), tint: Ui.Orange, symbol: "waveform").At(column: 1));
+        row.Children.Add(Ui.Chip(L.Settings, () => OpenSettings?.Invoke(), tint: Ui.Orange, symbol: "waveform").At(column: 1));
         Follow(row, models, Show);
         return row;
     }
@@ -91,7 +97,7 @@ static class SpeechNote
     public static View Chip(SpeechToText speech)
     {
         var models = speech.Models;
-        var chip = Ui.Chip("Whisper model", () => OpenSettings?.Invoke(), tint: Ui.Orange, symbol: "arrow.down.circle");
+        var chip = Ui.Chip(L.WhisperModel, () => OpenSettings?.Invoke(), tint: Ui.Orange, symbol: "arrow.down.circle");
         var label = chip is Border { Content: Layout row } ? row.Children.OfType<Label>().LastOrDefault() : null;
 
         void Show()
@@ -100,11 +106,11 @@ static class SpeechNote
             if (label != null)
                 label.Text = download.State switch
                 {
-                    ModelDownloadState.Downloading => $"Whisper {download.Fraction * 100:0}%",
-                    ModelDownloadState.Verifying => "Verifying…",
-                    ModelDownloadState.Paused => "Whisper paused",
-                    ModelDownloadState.Queued or ModelDownloadState.WaitingForNetwork or ModelDownloadState.WaitingForWifi => "Whisper waiting",
-                    _ => "Whisper model"
+                    ModelDownloadState.Downloading => L.WhisperPercentFormat((download.Fraction * 100).ToString("0")),
+                    ModelDownloadState.Verifying => L.Verifying,
+                    ModelDownloadState.Paused => L.WhisperPaused,
+                    ModelDownloadState.Queued or ModelDownloadState.WaitingForNetwork or ModelDownloadState.WaitingForWifi => L.WhisperWaiting,
+                    _ => L.WhisperModel
                 };
             ToolTipProperties.SetText(chip, Text(download));
         }
@@ -116,7 +122,7 @@ static class SpeechNote
     /// <summary>The note's words for where the selected model's download is.</summary>
     static string Text(ModelDownload download) => download.IsInFlight || download.State == ModelDownloadState.Failed
         ? SpeechModelText.Glance(download)
-        : $"Whisper needs its model ({download.Model.DisplayName}, {download.Model.SizeDisplay}) before it can listen. Download it in Settings.";
+        : L.NeedsModelFormat(download.Model.DisplayName, download.Model.SizeDisplay);
 
     /// <summary>Shows now, then again as the download moves, but only while the view is on screen.</summary>
     static void Follow(View view, SpeechModels models, Action show)

@@ -22,10 +22,12 @@ public sealed class TeleprompterService
     readonly IDispatcher dispatcher;
     readonly SpeechToText speech;
     readonly ILogger logger;
+    readonly TeleprompterServiceLocalized l;
     DateTimeOffset lastTick;
 
-    public TeleprompterService(AppSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, ILogger<TeleprompterService> logger)
+    public TeleprompterService(AppSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, ILogger<TeleprompterService> logger, Notcho.Services.TeleprompterServiceLocalized l)
     {
+        this.l = l;
         this.settings = settings;
         this.time = time;
         this.dispatcher = dispatcher;
@@ -156,8 +158,8 @@ public sealed class TeleprompterService
             if (access != AccessState.Available)
             {
                 this.ListenProblem = access == AccessState.NotSupported
-                    ? "Speech recognition isn't available here"
-                    : "Allow the microphone and speech recognition in system settings";
+                    ? this.l.NoRecognition
+                    : this.l.AllowMicrophone;
                 this.StateChanged?.Invoke(this, EventArgs.Empty);
                 return;
             }
@@ -181,7 +183,7 @@ public sealed class TeleprompterService
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Teleprompter could not start listening");
-            this.ListenProblem = "Couldn't start listening";
+            this.ListenProblem = this.l.CouldntListen;
         }
         this.StateChanged?.Invoke(this, EventArgs.Empty);
     }

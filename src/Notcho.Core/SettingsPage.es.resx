@@ -1,0 +1,1174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Language" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="LanguageFooter" xml:space="preserve">
+    <value>Se aplica la próxima vez que se abra Notcho. Sistema usa el idioma de tu computadora si es uno de estos, y el inglés si no lo es.</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Notch" xml:space="preserve">
+    <value>Muesca</value>
+  </data>
+  <data name="Tabs" xml:space="preserve">
+    <value>Pestañas</value>
+  </data>
+  <data name="About" xml:space="preserve">
+    <value>Acerca de</value>
+  </data>
+  <data name="CategorySpeech" xml:space="preserve">
+    <value>Voz a texto</value>
+  </data>
+  <data name="CategoryPresentation" xml:space="preserve">
+    <value>Presentación</value>
+  </data>
+  <data name="DisplaysTitle" xml:space="preserve">
+    <value>Pantallas</value>
+  </data>
+  <data name="DisplaysFooter" xml:space="preserve">
+    <value>Las pantallas donde aparece la muesca. Cada una se abre y se cierra por su cuenta; una canción nueva, una cuenta atrás terminada o las teclas de volumen aparecen en todas. En una pantalla con muesca de cámara, la muesca rodea la cámara.</value>
+  </data>
+  <data name="MainDisplay" xml:space="preserve">
+    <value>Pantalla principal</value>
+  </data>
+  <data name="PositionTitle" xml:space="preserve">
+    <value>Posición</value>
+  </data>
+  <data name="PositionFooter" xml:space="preserve">
+    <value>Desbloqueada, arrastra la muesca cerrada por la parte superior de una pantalla sin muesca de cámara para ponerla donde quieras. Cada pantalla recuerda su lugar. Mientras está desbloqueada, la muesca se abre con un clic en vez de al pasar el puntero, para que puedas agarrarla. En una pantalla con muesca de cámara, siempre queda alrededor de la cámara.</value>
+  </data>
+  <data name="LockPosition" xml:space="preserve">
+    <value>Bloquear posición</value>
+  </data>
+  <data name="MoveBackToMiddle" xml:space="preserve">
+    <value>Volver al centro</value>
+  </data>
+  <data name="NotchFooter" xml:space="preserve">
+    <value>El tamaño de la muesca cerrada, a cada lado de la cámara. Cada lado crece igual para lo que muestra: lo que suena y las lecturas del sistema a la izquierda; el tiempo, una cuenta atrás o una reunión a la derecha. En 0 y 0 sin nada que mostrar, es solo la cámara. Pasar el puntero abre la muesca cuando se queda encima el tiempo que elijas, así que pasar de camino a la barra de menús no la abre.</value>
+  </data>
+  <data name="WidthEachSide" xml:space="preserve">
+    <value>Ancho de cada lado</value>
+  </data>
+  <data name="LeftOfCamera" xml:space="preserve">
+    <value>A la izquierda de la cámara</value>
+  </data>
+  <data name="RightOfCamera" xml:space="preserve">
+    <value>A la derecha de la cámara</value>
+  </data>
+  <data name="SameWidthBothSides" xml:space="preserve">
+    <value>Mismo ancho a ambos lados</value>
+  </data>
+  <data name="ExtraHeight" xml:space="preserve">
+    <value>Altura adicional</value>
+  </data>
+  <data name="ResetSize" xml:space="preserve">
+    <value>Restablecer tamaño</value>
+  </data>
+  <data name="HoverToOpen" xml:space="preserve">
+    <value>Tiempo encima para abrir</value>
+  </data>
+  <data name="ClickToOpen" xml:space="preserve">
+    <value>Haz clic en la muesca para abrirla</value>
+  </data>
+  <data name="ClosedNotchButton" xml:space="preserve">
+    <value>Botón {0} en la muesca cerrada</value>
+  </data>
+  <data name="ShowNewSong" xml:space="preserve">
+    <value>Mostrar la nueva canción cuando cambia</value>
+  </data>
+  <data name="ShowVolumeChanges" xml:space="preserve">
+    <value>Mostrar cambios de volumen</value>
+  </data>
+  <data name="ShowBrightnessChanges" xml:space="preserve">
+    <value>Mostrar cambios de brillo</value>
+  </data>
+  <data name="VolumeSlider" xml:space="preserve">
+    <value>Control de volumen en la muesca abierta</value>
+  </data>
+  <data name="BrightnessSlider" xml:space="preserve">
+    <value>Control de brillo en la muesca abierta</value>
+  </data>
+  <data name="ClosedColourTitle" xml:space="preserve">
+    <value>Color de la muesca cerrada</value>
+  </data>
+  <data name="OpenColourTitle" xml:space="preserve">
+    <value>Color de la muesca abierta</value>
+  </data>
+  <data name="ClosedColourFooter" xml:space="preserve">
+    <value>La muesca cerrada, y el volumen y el brillo que muestra cuando cambian. En una MacBook el recorte de la cámara siempre queda negro, así que el color se ve a cada lado - un degradado que empieza en negro arriba se funde con él.</value>
+  </data>
+  <data name="OpenColourFooter" xml:space="preserve">
+    <value>El panel en el que se abre la muesca. Un degradado va de arriba abajo. El texto de la muesca es blanco, así que los colores oscuros se leen mejor.</value>
+  </data>
+  <data name="FrostedGlassFooter" xml:space="preserve">
+    <value>El vidrio esmerilado difumina lo que hay detrás de la muesca bajo un tinte suave.</value>
+  </data>
+  <data name="FillColour" xml:space="preserve">
+    <value>Color</value>
+  </data>
+  <data name="FillBottom" xml:space="preserve">
+    <value>Abajo</value>
+  </data>
+  <data name="FillTop" xml:space="preserve">
+    <value>Arriba</value>
+  </data>
+  <data name="FillTint" xml:space="preserve">
+    <value>Tinte</value>
+  </data>
+  <data name="FillStyle" xml:space="preserve">
+    <value>Estilo</value>
+  </data>
+  <data name="FillBlack" xml:space="preserve">
+    <value>Negro</value>
+  </data>
+  <data name="FillGradient" xml:space="preserve">
+    <value>Degradado</value>
+  </data>
+  <data name="FillFrostedGlass" xml:space="preserve">
+    <value>Vidrio esmerilado</value>
+  </data>
+  <data name="HexColourHint" xml:space="preserve">
+    <value>O escribe un color hexadecimal y pulsa Retorno</value>
+  </data>
+  <data name="StandInTitle" xml:space="preserve">
+    <value>Sin muesca de cámara</value>
+  </data>
+  <data name="StandInFooter" xml:space="preserve">
+    <value>En una pantalla sin muesca de cámara, como un monitor externo, no hay cámara que rodear, así que la muesca cerrada es solo tan ancha como lo que muestra. La altura es lo que mide antes de la altura adicional de arriba. Nunca es más estrecha que el ancho mínimo, aunque no haya nada que mostrar, para que siempre haya algo sobre lo que pasar el puntero.</value>
+  </data>
+  <data name="Height" xml:space="preserve">
+    <value>Altura</value>
+  </data>
+  <data name="NarrowestWidth" xml:space="preserve">
+    <value>Ancho mínimo</value>
+  </data>
+  <data name="PeekTitle" xml:space="preserve">
+    <value>Muesca cerrada</value>
+  </data>
+  <data name="PeekFooter" xml:space="preserve">
+    <value>Lo que aparece junto a la cámara cuando la muesca está cerrada. Una cuenta atrás, o una reunión a punto de empezar, aparece elijas lo que elijas aquí. Las lecturas del sistema se actualizan cada segundo mientras se ven. Las grabaciones, el teleprompter y los contadores solo aparecen cuando hay algo que mostrar.</value>
+  </data>
+  <data name="PeekSportsNote" xml:space="preserve">
+    <value>Elígelo con Mostrar en la muesca en la página del partido en la pestaña Deportes. Aparece mientras se juega, cada 20 segundos, y se quita al terminar.</value>
+  </data>
+  <data name="PeekBuildsNote" xml:space="preserve">
+    <value>Las últimas ejecuciones de tus cuentas de Código: en curso, fallidas o correctas. Se consultan cada par de minutos mientras está activado.</value>
+  </data>
+  <data name="PeekInboxNote" xml:space="preserve">
+    <value>En cada bandeja de Código para la que tienes un token: GitHub, los pendientes de GitLab y Gitea.</value>
+  </data>
+  <data name="PeekStockNote" xml:space="preserve">
+    <value>El primer símbolo de la pestaña Bolsa, y cómo se ha movido hoy.</value>
+  </data>
+  <data name="PeekBatteryNote" xml:space="preserve">
+    <value>No aparece nada en una computadora sin batería.</value>
+  </data>
+  <data name="PeekShareNote" xml:space="preserve">
+    <value>Mientras compartes una carpeta y alguien está en ella: cuántas personas y, mientras se mueven archivos, a qué velocidad y en qué dirección. Alguien cuenta como presente hasta dos minutos después de su última acción.</value>
+  </data>
+  <data name="IconsOpenTabs" xml:space="preserve">
+    <value>Hacer clic en un icono abre su pestaña</value>
+  </data>
+  <data name="IconsOpenTabsNote" xml:space="preserve">
+    <value>Con abrir con clic: la cuenta atrás abre Temporizador, el tiempo abre Tiempo, etc. Desactivado, un clic en cualquier parte de la muesca cerrada abre la última pestaña que tenías abierta. El punto rojo de una grabación de pantalla la sigue deteniendo.</value>
+  </data>
+  <data name="TabsCount" xml:space="preserve">
+    <value>Pestañas · {0} de {1} en la barra</value>
+  </data>
+  <data name="TabsFooter" xml:space="preserve">
+    <value>En la barra: tus favoritas, a tamaño completo en la parte inferior de la muesca abierta (o en la superior, con el interruptor desactivado), en el orden de la lista. Todas las pestañas: a un clic al final de la barra, donde una estrella también pone una pestaña en la barra; las pestañas de futuras versiones de Notcho llegan ahí.</value>
+  </data>
+  <data name="TabsWidgetFooter" xml:space="preserve">
+    <value>El interruptor del final pone una pestaña en el escritorio como widget de escritorio, detrás de tus ventanas y en todos los escritorios, además de en la muesca; arrástralo por su encabezado para moverlo y se queda donde lo dejes.</value>
+  </data>
+  <data name="StripAlongBottom" xml:space="preserve">
+    <value>Barra abajo</value>
+  </data>
+  <data name="OnTheStrip" xml:space="preserve">
+    <value>En la barra</value>
+  </data>
+  <data name="MoveTabLeft" xml:space="preserve">
+    <value>Mover {0} a la izquierda</value>
+  </data>
+  <data name="MoveTabRight" xml:space="preserve">
+    <value>Mover {0} a la derecha</value>
+  </data>
+  <data name="TabPlaceChoice" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="TabOnDesktop" xml:space="preserve">
+    <value>{0} en el escritorio</value>
+  </data>
+  <data name="TeleprompterFooter" xml:space="preserve">
+    <value>Tu guion se desplaza justo debajo de la cámara, para que leas mirando al lente.</value>
+  </data>
+  <data name="TextSize" xml:space="preserve">
+    <value>Tamaño del texto</value>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>Velocidad</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Ancho</value>
+  </data>
+  <data name="FollowVoice" xml:space="preserve">
+    <value>Seguir mi voz con voz a texto</value>
+  </data>
+  <data name="CalculatorFooter" xml:space="preserve">
+    <value>Con clics, no con teclado: la muesca nunca toma el teclado. Al copiar (el botón junto al número) se quitan los separadores de miles, así se pega como número en cualquier parte.</value>
+  </data>
+  <data name="GroupThousands" xml:space="preserve">
+    <value>Agrupar miles (1,234,567)</value>
+  </data>
+  <data name="ShowHistory" xml:space="preserve">
+    <value>Mostrar el historial junto al teclado</value>
+  </data>
+  <data name="CopyOnEquals" xml:space="preserve">
+    <value>Copiar cada resultado al pulsar =</value>
+  </data>
+  <data name="ClearHistory" xml:space="preserve">
+    <value>Borrar el historial</value>
+  </data>
+  <data name="TranslationFooter" xml:space="preserve">
+    <value>Lo que traduces se envía al servicio que lo traduce, a ningún otro sitio, y no se guarda. Sin clave es MyMemory (mymemory.translated.net), que no pide cuenta y da a cada red unos 5,000 caracteres gratis al día. Con una clave de DeepL, traduce DeepL, salvo hebreo, hindi, vietnamita y tailandés, que siguen yendo a MyMemory. Un plan gratuito de DeepL API traduce 500,000 caracteres al mes. La clave se guarda en tu llavero, nunca en una copia de seguridad.</value>
+  </data>
+  <data name="DeepLKey" xml:space="preserve">
+    <value>Clave de API de DeepL</value>
+  </data>
+  <data name="GetDeepLKey" xml:space="preserve">
+    <value>Obtener una clave de API de DeepL</value>
+  </data>
+  <data name="GetDeepLKeyNote" xml:space="preserve">
+    <value>Regístrate en DeepL API Free y copia la clave de la página API Keys de tu cuenta</value>
+  </data>
+  <data name="KeepAwakeFooter" xml:space="preserve">
+    <value>Evita que la computadora se suspenda, o que la pantalla se apague, mientras no estás en el teclado. Inícialo desde la pestaña Mantener despierto, o haz clic en el anillo, por un rato o hasta que lo detengas. Cerrar la tapa o elegir Suspender la sigue suspendiendo.</value>
+  </data>
+  <data name="KeepScreenOn" xml:space="preserve">
+    <value>Mantener también la pantalla encendida</value>
+  </data>
+  <data name="AwakeOnLaunch" xml:space="preserve">
+    <value>Mantener despierto al abrir Notcho</value>
+  </data>
+  <data name="AwakeCup" xml:space="preserve">
+    <value>Mostrar una taza en la muesca cerrada mientras está activo</value>
+  </data>
+  <data name="WeatherAttribution" xml:space="preserve">
+    <value>Nombres de lugares para tu ubicación: {0}</value>
+  </data>
+  <data name="AllowLocation" xml:space="preserve">
+    <value>Permitir acceso a la ubicación</value>
+  </data>
+  <data name="LocationOff" xml:space="preserve">
+    <value>El acceso a la ubicación está desactivado: permítelo en la configuración de privacidad del sistema.</value>
+  </data>
+  <data name="WeatherHere" xml:space="preserve">
+    <value>Mostrar el tiempo donde estoy</value>
+  </data>
+  <data name="TemperatureTitle" xml:space="preserve">
+    <value>Temperatura</value>
+  </data>
+  <data name="TemperatureFooter" xml:space="preserve">
+    <value>Automático sigue tu región. También puedes tocar la temperatura en la muesca para cambiar.</value>
+  </data>
+  <data name="TemperatureAuto" xml:space="preserve">
+    <value>Automático</value>
+  </data>
+  <data name="Celsius" xml:space="preserve">
+    <value>Celsius (°C)</value>
+  </data>
+  <data name="Fahrenheit" xml:space="preserve">
+    <value>Fahrenheit (°F)</value>
+  </data>
+  <data name="PlacesTitle" xml:space="preserve">
+    <value>Lugares</value>
+  </data>
+  <data name="NoPlaces" xml:space="preserve">
+    <value>Aún no hay otros lugares.</value>
+  </data>
+  <data name="PlacesFooter" xml:space="preserve">
+    <value>Usa ‹ › en la muesca para cambiar entre ellos.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="AddCity" xml:space="preserve">
+    <value>Agregar una ciudad</value>
+  </data>
+  <data name="AddCityPlaceholder" xml:space="preserve">
+    <value>p. ej. Toronto</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>No se encontró nada para "{0}"</value>
+  </data>
+  <data name="LeaguesTitle" xml:space="preserve">
+    <value>Ligas</value>
+  </data>
+  <data name="LeaguesFooter" xml:space="preserve">
+    <value>Las ligas en la parte superior de la pestaña Deportes. Marcadores, calendarios, estadísticas, posiciones y logotipos vienen de ESPN.</value>
+  </data>
+  <data name="MyTeams" xml:space="preserve">
+    <value>Mis equipos</value>
+  </data>
+  <data name="NoTeams" xml:space="preserve">
+    <value>Aún no hay equipos. Empieza a escribir un equipo de una liga que sigas y elígelo de la lista, o toca la estrella en la página de un equipo en la muesca.</value>
+  </data>
+  <data name="TeamsFooter" xml:space="preserve">
+    <value>Los partidos de tus equipos van primero, y la muesca cerrada puede mostrar sus marcadores en vivo.</value>
+  </data>
+  <data name="TeamPlaceholder" xml:space="preserve">
+    <value>Agrega un equipo, p. ej. Maple Leafs</value>
+  </data>
+  <data name="NoTeamCalled" xml:space="preserve">
+    <value>No hay ningún equipo llamado "{0}" en las ligas que sigues</value>
+  </data>
+  <data name="NewsNetworksTitle" xml:space="preserve">
+    <value>Medios de noticias</value>
+  </data>
+  <data name="NewsNetworksFooter" xml:space="preserve">
+    <value>De dónde vienen los titulares de la pestaña Noticias. Un clic abre la noticia en el sitio del medio.</value>
+  </data>
+  <data name="NewsCategoriesTitle" xml:space="preserve">
+    <value>Categorías de noticias</value>
+  </data>
+  <data name="NewsCategoriesFooter" xml:space="preserve">
+    <value>Un chip en la pestaña Noticias para cada una, con las noticias de esa categoría de cada medio de arriba que la cubre.</value>
+  </data>
+  <data name="RssTitle" xml:space="preserve">
+    <value>Fuentes RSS</value>
+  </data>
+  <data name="NoRssFeeds" xml:space="preserve">
+    <value>Aún no hay fuentes. Pega la dirección de una fuente, o solo la de un sitio, y pulsa Retorno: Notcho encuentra la fuente que anuncia el sitio.</value>
+  </data>
+  <data name="RssFooter" xml:space="preserve">
+    <value>Cada fuente es un chip en la pestaña RSS, después de Todo.</value>
+  </data>
+  <data name="AddRssFeed" xml:space="preserve">
+    <value>Agregar una fuente</value>
+  </data>
+  <data name="RssPlaceholder" xml:space="preserve">
+    <value>p. ej. daringfireball.net</value>
+  </data>
+  <data name="LookingForRss" xml:space="preserve">
+    <value>Buscando una fuente…</value>
+  </data>
+  <data name="BackupTitle" xml:space="preserve">
+    <value>Copia de seguridad y restauración</value>
+  </data>
+  <data name="BackupFooter" xml:space="preserve">
+    <value>Guarda tus ajustes en un archivo, o restáuralos desde uno: también en otra computadora. El archivo se revisa antes de cambiar nada, y uno dañado o editado se rechaza. Tus tareas, el historial del portapapeles y los archivos de la bandeja no se incluyen.</value>
+  </data>
+  <data name="BackUpToFile" xml:space="preserve">
+    <value>Guardar copia en un archivo…</value>
+  </data>
+  <data name="BackUpDialogTitle" xml:space="preserve">
+    <value>Guardar copia de los ajustes de Notcho</value>
+  </data>
+  <data name="BackedUpTo" xml:space="preserve">
+    <value>Copia guardada en {0}.</value>
+  </data>
+  <data name="BackupSaveFailed" xml:space="preserve">
+    <value>No se pudo guardar la copia: {0}</value>
+  </data>
+  <data name="RestoreFromFile" xml:space="preserve">
+    <value>Restaurar desde un archivo…</value>
+  </data>
+  <data name="RestoreDialogTitle" xml:space="preserve">
+    <value>Restaurar los ajustes de Notcho</value>
+  </data>
+  <data name="RestoreTooBig" xml:space="preserve">
+    <value>No se restauró {0}: es demasiado grande para ser una copia de los ajustes de Notcho.</value>
+  </data>
+  <data name="Restored" xml:space="preserve">
+    <value>Se restauraron {0} ajustes desde {1}.</value>
+  </data>
+  <data name="RestoredDated" xml:space="preserve">
+    <value>Se restauraron {0} ajustes desde {1} (copia del {2}).</value>
+  </data>
+  <data name="RestoreSkipped" xml:space="preserve">
+    <value>Se omitieron {0} de una versión más reciente de Notcho.</value>
+  </data>
+  <data name="RestoreFailed" xml:space="preserve">
+    <value>No se restauró {0}. {1} No se cambió nada.</value>
+  </data>
+  <data name="RestoreReadFailed" xml:space="preserve">
+    <value>No se pudo leer {0}: {1}</value>
+  </data>
+  <data name="PermissionsTitle" xml:space="preserve">
+    <value>Permisos</value>
+  </data>
+  <data name="PermissionsFooter" xml:space="preserve">
+    <value>Reproduciendo pide permiso una vez para hablar con Música y Spotify, la primera vez que alguno está abierto.</value>
+  </data>
+  <data name="Allowed" xml:space="preserve">
+    <value>Permitido</value>
+  </data>
+  <data name="TurnedOff" xml:space="preserve">
+    <value>Desactivado</value>
+  </data>
+  <data name="NotAskedYet" xml:space="preserve">
+    <value>Aún no se pidió</value>
+  </data>
+  <data name="AllowInPrivacy" xml:space="preserve">
+    <value>Permítelo en la configuración de privacidad del sistema.</value>
+  </data>
+  <data name="AllowCalendar" xml:space="preserve">
+    <value>Permitir acceso al calendario</value>
+  </data>
+  <data name="AllowContacts" xml:space="preserve">
+    <value>Permitir acceso a los contactos</value>
+  </data>
+  <data name="UpdateTitle" xml:space="preserve">
+    <value>Actualización</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>Notcho {0} está disponible</value>
+  </data>
+  <data name="YouHave" xml:space="preserve">
+    <value>Tienes la {0}.</value>
+  </data>
+  <data name="InstallAndRestart" xml:space="preserve">
+    <value>Instalar y reiniciar</value>
+  </data>
+  <data name="Downloading" xml:space="preserve">
+    <value>Descargando…</value>
+  </data>
+  <data name="DownloadingPercent" xml:space="preserve">
+    <value>Descargando… {0}</value>
+  </data>
+  <data name="Installing" xml:space="preserve">
+    <value>Instalando…</value>
+  </data>
+  <data name="InstallFailed" xml:space="preserve">
+    <value>No se pudo instalar la actualización: {0}</value>
+  </data>
+  <data name="ReleaseNotes" xml:space="preserve">
+    <value>Notas de la versión</value>
+  </data>
+  <data name="OpenAtLogin" xml:space="preserve">
+    <value>Abrir al iniciar sesión</value>
+  </data>
+  <data name="NotAvailable" xml:space="preserve">
+    <value>No disponible en este sistema.</value>
+  </data>
+  <data name="OpenWhenLogIn" xml:space="preserve">
+    <value>Abrir Notcho al iniciar sesión</value>
+  </data>
+  <data name="OpenLoginItems" xml:space="preserve">
+    <value>Abrir ítems de inicio</value>
+  </data>
+  <data name="LoginAlmost" xml:space="preserve">
+    <value>Casi: permite Notcho en {0}.</value>
+  </data>
+  <data name="LoginTurnedOff" xml:space="preserve">
+    <value>Desactivado en {0}.</value>
+  </data>
+  <data name="LoginPolicy" xml:space="preserve">
+    <value>La configuración de tu organización no lo permite.</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>No se pudo cambiar el ítem de inicio: {0}</value>
+  </data>
+  <data name="QuitNotcho" xml:space="preserve">
+    <value>Salir de Notcho</value>
+  </data>
+  <data name="AboutFooter" xml:space="preserve">
+    <value>Notcho está hecho con las bibliotecas de código abierto Shiny .NET.</value>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>Versión</value>
+  </data>
+  <data name="CheckForUpdates" xml:space="preserve">
+    <value>Buscar actualizaciones</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Buscando…</value>
+  </data>
+  <data name="CouldntReachGitHub" xml:space="preserve">
+    <value>No se pudo conectar con GitHub. Inténtalo de nuevo en un rato.</value>
+  </data>
+  <data name="UpdateAvailableSeeTop" xml:space="preserve">
+    <value>Notcho {0} está disponible - mira la parte superior de esta página.</value>
+  </data>
+  <data name="UpToDate" xml:space="preserve">
+    <value>Estás al día.</value>
+  </data>
+  <data name="NotchoWebsite" xml:space="preserve">
+    <value>Sitio web de Notcho</value>
+  </data>
+  <data name="PresentModeTitle" xml:space="preserve">
+    <value>Modo presentación</value>
+  </data>
+  <data name="PresentModeFooter" xml:space="preserve">
+    <value>Un solo interruptor para todo lo de abajo, y todo lo que cambió se restablece cuando se detiene o cuando Notcho se cierra. Inícialo con el botón Presentar de la pestaña Deck, el del Teleprompter o el de Mantener despierto, o con la tecla Modo presentación del deck.</value>
+  </data>
+  <data name="PresentPresenting" xml:space="preserve">
+    <value>Presentando</value>
+  </data>
+  <data name="PresentModeSwitch" xml:space="preserve">
+    <value>Modo presentación</value>
+  </data>
+  <data name="PresentDone" xml:space="preserve">
+    <value>Hecho</value>
+  </data>
+  <data name="PresentCouldnt" xml:space="preserve">
+    <value>No se pudo</value>
+  </data>
+  <data name="PresentWhenItStarts" xml:space="preserve">
+    <value>Al iniciar</value>
+  </data>
+  <data name="PresentNextTime" xml:space="preserve">
+    <value>Los cambios se aplican la próxima vez que se inicie.</value>
+  </data>
+  <data name="PresentTurnOnRemote" xml:space="preserve">
+    <value>Activar el control remoto</value>
+  </data>
+  <data name="PresentLeave" xml:space="preserve">
+    <value>Dejar</value>
+  </data>
+  <data name="PresentLight" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="PresentDark" xml:space="preserve">
+    <value>Oscuro</value>
+  </data>
+  <data name="PresentAppearance" xml:space="preserve">
+    <value>Apariencia</value>
+  </data>
+  <data name="PresentAppearanceNote" xml:space="preserve">
+    <value>Claro u oscuro para la presentación; tu ajuste (Auto incluido) vuelve después.</value>
+  </data>
+  <data name="PresentHideIcons" xml:space="preserve">
+    <value>Ocultar los íconos del escritorio</value>
+  </data>
+  <data name="PresentHideMacDock" xml:space="preserve">
+    <value>Ocultar el Dock</value>
+  </data>
+  <data name="PresentHideTaskbar" xml:space="preserve">
+    <value>Ocultar la barra de tareas</value>
+  </data>
+  <data name="PresentHideLinuxDock" xml:space="preserve">
+    <value>Ocultar el dock</value>
+  </data>
+  <data name="PresentHidePanel" xml:space="preserve">
+    <value>Ocultar el panel</value>
+  </data>
+  <data name="PresentHideOther" xml:space="preserve">
+    <value>Ocultar: {0}</value>
+  </data>
+  <data name="PresentKeepAwake" xml:space="preserve">
+    <value>Mantener despierto, pantalla encendida</value>
+  </data>
+  <data name="PresentSlideKeys" xml:space="preserve">
+    <value>Abrir las teclas de diapositivas</value>
+  </data>
+  <data name="PresentSlideKeysReady" xml:space="preserve">
+    <value>La carpeta Presentación del deck se abre en la muesca: Siguiente, Atrás, Negro, Fin y las demás.</value>
+  </data>
+  <data name="PresentSlideKeysAdded" xml:space="preserve">
+    <value>La carpeta Presentación del deck se agrega al iniciar y se abre en la muesca.</value>
+  </data>
+  <data name="PresentSlideKeysNoRoom" xml:space="preserve">
+    <value>No hay espacio en la primera página del deck para la carpeta Presentación. Libera una tecla ahí.</value>
+  </data>
+  <data name="PresentPhoneInput" xml:space="preserve">
+    <value>Mouse y teclado desde los teléfonos</value>
+  </data>
+  <data name="PresentAllowFirst" xml:space="preserve">
+    <value>Primero el sistema tiene que permitir Notcho: {0}.</value>
+  </data>
+  <data name="PresentNoPhoneAllowed" xml:space="preserve">
+    <value>Ningún teléfono vinculado tiene aún Mouse y teclado: actívalo para uno en Ajustes ▸ Deck ▸ Teléfonos vinculados.</value>
+  </data>
+  <data name="PresentPhonesAllowed" xml:space="preserve">
+    <value>Los teléfonos vinculados que permitiste pueden usar el touchpad y el teclado en su página de Control remoto.</value>
+  </data>
+  <data name="PresentAllowNotcho" xml:space="preserve">
+    <value>Permitir Notcho…</value>
+  </data>
+  <data name="PresentResolutions" xml:space="preserve">
+    <value>Resoluciones</value>
+  </data>
+  <data name="PresentResolutionsFooter" xml:space="preserve">
+    <value>Elige el tamaño de cada monitor para la presentación, o Dejar como está. Se aplica al iniciar el modo presentación, sin la comprobación de 15 segundos, y se restablece al detenerse. Un monitor desconectado se omite hasta que se conecte.</value>
+  </data>
+  <data name="PresentSetResolutions" xml:space="preserve">
+    <value>Cambiar las resoluciones</value>
+  </data>
+  <data name="PresentReadingMonitors" xml:space="preserve">
+    <value>Leyendo los monitores…</value>
+  </data>
+  <data name="PresentNoMonitor" xml:space="preserve">
+    <value>Aquí no se puede cambiar la resolución de ningún monitor.</value>
+  </data>
+  <data name="PresentModeNow" xml:space="preserve">
+    <value>{0} · actual</value>
+  </data>
+  <data name="PresentModeDefault" xml:space="preserve">
+    <value>{0} · predeterminada</value>
+  </data>
+  <data name="PresentNowSize" xml:space="preserve">
+    <value>Ahora {0}</value>
+  </data>
+  <data name="SpeechTitle" xml:space="preserve">
+    <value>Voz a texto</value>
+  </data>
+  <data name="SpeechFooter" xml:space="preserve">
+    <value>Las notas de voz, Hablar de Traducción y el Teleprompter que sigue tu voz lo usan. El cambio es inmediato; lo que esté escuchando se detiene para volver a empezar con el nuevo.</value>
+  </data>
+  <data name="SpeechLinuxWhisper" xml:space="preserve">
+    <value>Linux no tiene reconocimiento de voz propio, así que Notcho usa Whisper, en esta computadora.</value>
+  </data>
+  <data name="SpeechEngine" xml:space="preserve">
+    <value>Motor</value>
+  </data>
+  <data name="SpeechWhisperAbout" xml:space="preserve">
+    <value>Funciona en esta computadora y no necesita el reconocimiento de voz del sistema ni el Dictado. Escucha una frase a la vez, cuando haces una pausa.</value>
+  </data>
+  <data name="SpeechAppleAbout" xml:space="preserve">
+    <value>El reconocedor de Apple: las palabras aparecen mientras las dices. Solo funciona con el Dictado activado en Configuración del Sistema ▸ Teclado.</value>
+  </data>
+  <data name="SpeechWindowsAbout" xml:space="preserve">
+    <value>El reconocedor de Windows: las palabras aparecen mientras las dices. No puede transcribir una nota de voz grabada; Whisper sí.</value>
+  </data>
+  <data name="SpeechWhisperFooter" xml:space="preserve">
+    <value>Whisper es el reconocimiento de voz de OpenAI, ejecutado en esta computadora por whisper.cpp. Es gratis y con licencia MIT, funciona sin conexión una vez descargado un modelo, y tu audio nunca sale de la computadora. Los modelos se descargan de Hugging Face y se guardan en {0}; elimina uno aquí para liberar el espacio.</value>
+  </data>
+  <data name="SpeechWifiOnly" xml:space="preserve">
+    <value>Descargar modelos solo por Wi-Fi</value>
+  </data>
+  <data name="SpeechWifiOnlyNote" xml:space="preserve">
+    <value>Espera el Wi-Fi en cualquier otra conexión, incluida la cableada. Para descargas iniciadas después del cambio.</value>
+  </data>
+  <data name="SpeechModels" xml:space="preserve">
+    <value>Modelos</value>
+  </data>
+  <data name="SpeechModelsFooter" xml:space="preserve">
+    <value>Los modelos más grandes son más precisos pero más lentos, y ocupan más espacio. Los de inglés son más precisos si solo hablas inglés; los demás entienden unos 100 idiomas. Los compactos son descargas más pequeñas con algo menos de precisión. Una descarga sigue donde quedó tras una caída de conexión o un reinicio, y se verifica antes de usarse.</value>
+  </data>
+  <data name="SpeechInUse" xml:space="preserve">
+    <value>En uso</value>
+  </data>
+  <data name="SpeechUseThisModel" xml:space="preserve">
+    <value>Usar este modelo</value>
+  </data>
+  <data name="SpeechRecommended" xml:space="preserve">
+    <value>{0} · Recomendado</value>
+  </data>
+  <data name="SpeechEnglishOnly" xml:space="preserve">
+    <value>Solo inglés</value>
+  </data>
+  <data name="SpeechMultilingual" xml:space="preserve">
+    <value>Multilingüe</value>
+  </data>
+  <data name="SpeechUse" xml:space="preserve">
+    <value>Usar</value>
+  </data>
+  <data name="SpeechDownload" xml:space="preserve">
+    <value>Descargar</value>
+  </data>
+  <data name="SpeechPause" xml:space="preserve">
+    <value>Pausar</value>
+  </data>
+  <data name="SpeechCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="SpeechResume" xml:space="preserve">
+    <value>Reanudar</value>
+  </data>
+  <data name="SpeechDelete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="SpeechRetry" xml:space="preserve">
+    <value>Reintentar</value>
+  </data>
+  <data name="SpeechDismiss" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
+  <data name="FeedSocialAccounts" xml:space="preserve">
+    <value>Cuentas sociales</value>
+  </data>
+  <data name="FeedSocialEmpty" xml:space="preserve">
+    <value>Aún no hay cuentas. Elige la red, escribe un usuario y una categoría propia (Tecnología, Amigos, Noticias…) y presiona Retorno. Cada categoría es un chip en la pestaña Social.</value>
+  </data>
+  <data name="FeedSocialFooter" xml:space="preserve">
+    <value>Cada categoría es un chip en la pestaña Social, después de Todo. Para mover una cuenta a otra categoría, quítala y agrégala de nuevo. LinkedIn no está: no permite que las apps lean los feeds.</value>
+  </data>
+  <data name="FeedNetwork" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="FeedHandle" xml:space="preserve">
+    <value>Usuario</value>
+  </data>
+  <data name="FeedHandlePlaceholder" xml:space="preserve">
+    <value>p. ej. bsky.app o @alguien</value>
+  </data>
+  <data name="FeedCategory" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="FeedCategoryExample" xml:space="preserve">
+    <value>p. ej. {0}</value>
+  </data>
+  <data name="FeedCategoryPlaceholder" xml:space="preserve">
+    <value>p. ej. Tecnología</value>
+  </data>
+  <data name="FeedLookingUpAccount" xml:space="preserve">
+    <value>Buscando la cuenta…</value>
+  </data>
+  <data name="FeedFindBluesky" xml:space="preserve">
+    <value>Buscar personas en Bluesky</value>
+  </data>
+  <data name="FeedFindBlueskyNote" xml:space="preserve">
+    <value>Busca usuarios para seguir en Bluesky, o crea una cuenta</value>
+  </data>
+  <data name="FeedXApi" xml:space="preserve">
+    <value>API de X</value>
+  </data>
+  <data name="FeedXApiFooter" xml:space="preserve">
+    <value>X no tiene una forma gratuita de leer publicaciones, así que las cuentas de X necesitan un token bearer de una cuenta de desarrollador de X con un plan de pago que permita leerlas. Cada cuenta de X se consulta como máximo cada 15 minutos para limitar las lecturas. Se guarda en tu llavero, nunca en una copia de seguridad. Bluesky no necesita nada.</value>
+  </data>
+  <data name="FeedBearerToken" xml:space="preserve">
+    <value>Token bearer</value>
+  </data>
+  <data name="FeedXPortal" xml:space="preserve">
+    <value>Abrir el portal de desarrolladores de X</value>
+  </data>
+  <data name="FeedXPortalNote" xml:space="preserve">
+    <value>Crea ahí una app y copia su token bearer desde Keys and tokens</value>
+  </data>
+  <data name="FeedCodeAccounts" xml:space="preserve">
+    <value>Cuentas de código</value>
+  </data>
+  <data name="FeedCodeEmpty" xml:space="preserve">
+    <value>Aún no hay cuentas. Elige dónde está tu código, escribe la cuenta y presiona Retorno. La pestaña Código muestra sus issues abiertos, pull requests y builds de CI, y con un token, tu bandeja de notificaciones.</value>
+  </data>
+  <data name="FeedCodeFooter" xml:space="preserve">
+    <value>Cada cuenta es un chip en la pestaña Código, después de Todo, con sus issues abiertos, pull requests y builds de CI. La bandeja de entrada necesita un token del servidor (abajo).</value>
+  </data>
+  <data name="FeedWhere" xml:space="preserve">
+    <value>Dónde</value>
+  </data>
+  <data name="FeedServer" xml:space="preserve">
+    <value>Servidor</value>
+  </data>
+  <data name="FeedServerGitea" xml:space="preserve">
+    <value>{0}, o tu Gitea / Forgejo</value>
+  </data>
+  <data name="FeedServerOwn" xml:space="preserve">
+    <value>{0}, o el tuyo</value>
+  </data>
+  <data name="FeedGroupOrProject" xml:space="preserve">
+    <value>Grupo o proyecto</value>
+  </data>
+  <data name="FeedGitLabExample" xml:space="preserve">
+    <value>p. ej. gitlab-org o gitlab-org/cli</value>
+  </data>
+  <data name="FeedProject" xml:space="preserve">
+    <value>Proyecto</value>
+  </data>
+  <data name="FeedAzureExample" xml:space="preserve">
+    <value>organización/proyecto, p. ej. contoso/website</value>
+  </data>
+  <data name="FeedUserOrOrg" xml:space="preserve">
+    <value>Usuario u organización</value>
+  </data>
+  <data name="FeedGiteaExample" xml:space="preserve">
+    <value>p. ej. forgejo</value>
+  </data>
+  <data name="FeedGitHubExample" xml:space="preserve">
+    <value>p. ej. shinyorg</value>
+  </data>
+  <data name="FeedLookingUp" xml:space="preserve">
+    <value>Buscando…</value>
+  </data>
+  <data name="FeedTokens" xml:space="preserve">
+    <value>Tokens</value>
+  </data>
+  <data name="FeedTokensFooter" xml:space="preserve">
+    <value>Se guardan en tu llavero, nunca en una copia de seguridad. La fila debajo de cada uno abre la página que lo crea, con lo necesario ya completado si el sitio lo permite. Azure DevOps no lee nada sin uno; los demás solo lo necesitan para repositorios privados y límites de solicitudes más altos.</value>
+  </data>
+  <data name="FeedProviderToken" xml:space="preserve">
+    <value>Token de {0}</value>
+  </data>
+  <data name="FeedCreateToken" xml:space="preserve">
+    <value>Crear un token en {0}</value>
+  </data>
+  <data name="FeedStocks" xml:space="preserve">
+    <value>Bolsa</value>
+  </data>
+  <data name="FeedStocksFooter" xml:space="preserve">
+    <value>Una fila cada uno en la pestaña Bolsa, en este orden. Escribe un símbolo como lo escribe Yahoo Finance (AAPL, SHOP.TO, ^GSPC, BTC-USD, CAD=X) o el nombre de una empresa y presiona Retorno. Los precios pueden tener retraso.</value>
+  </data>
+  <data name="FeedMoveUp" xml:space="preserve">
+    <value>Subir</value>
+  </data>
+  <data name="FeedMoveDown" xml:space="preserve">
+    <value>Bajar</value>
+  </data>
+  <data name="FeedAddSymbol" xml:space="preserve">
+    <value>Agregar un símbolo</value>
+  </data>
+  <data name="FeedSymbolPlaceholder" xml:space="preserve">
+    <value>p. ej. MSFT o Shopify</value>
+  </data>
+  <data name="FeedYahooLookup" xml:space="preserve">
+    <value>Buscar un símbolo en Yahoo Finance</value>
+  </data>
+  <data name="FeedYahooLookupNote" xml:space="preserve">
+    <value>Para el símbolo exacto de un fondo, un índice o una acción en otra bolsa</value>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="FeedTokenSaved" xml:space="preserve">
+    <value>{0}: token guardado</value>
+  </data>
+  <data name="FeedTokenPlaceholder" xml:space="preserve">
+    <value>{0} y luego Retorno</value>
+  </data>
+  <data name="DeckTitle" xml:space="preserve">
+    <value>Deck</value>
+  </data>
+  <data name="DeckGridFooter" xml:space="preserve">
+    <value>Haz clic en una tecla o perilla para configurarla. Arrastra una tecla para moverla, o elígela y usa Mover. El mismo deck aparece en la pestaña Deck de la muesca y en los teléfonos vinculados.</value>
+  </data>
+  <data name="DeckNoDials" xml:space="preserve">
+    <value>Sin perillas</value>
+  </data>
+  <data name="DeckDials" xml:space="preserve">
+    <value>{0} perillas</value>
+  </data>
+  <data name="DeckBack" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="DeckClickWhere" xml:space="preserve">
+    <value>Haz clic donde va…</value>
+  </data>
+  <data name="DeckMove" xml:space="preserve">
+    <value>Mover</value>
+  </data>
+  <data name="DeckUpLevel" xml:space="preserve">
+    <value>Subir un nivel</value>
+  </data>
+  <data name="DeckOpenFolder" xml:space="preserve">
+    <value>Abrir carpeta</value>
+  </data>
+  <data name="DeckInto" xml:space="preserve">
+    <value>A {0}</value>
+  </data>
+  <data name="DeckIntoFolder" xml:space="preserve">
+    <value>A la carpeta</value>
+  </data>
+  <data name="DeckReset" xml:space="preserve">
+    <value>Restablecer el deck</value>
+  </data>
+  <data name="DeckEmptySlot" xml:space="preserve">
+    <value>Espacio vacío</value>
+  </data>
+  <data name="DeckChangeKey" xml:space="preserve">
+    <value>Cambiar lo que hace esta tecla</value>
+  </data>
+  <data name="DeckPickAction" xml:space="preserve">
+    <value>Elige lo que hace la tecla. Después puedes cambiar su ícono y colores.</value>
+  </data>
+  <data name="DeckCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="DeckFolder" xml:space="preserve">
+    <value>Carpeta</value>
+  </data>
+  <data name="DeckKey" xml:space="preserve">
+    <value>Tecla</value>
+  </data>
+  <data name="DeckFolderFooter" xml:space="preserve">
+    <value>Una carpeta abre otra página de teclas. Su primera tecla siempre es Atrás.</value>
+  </data>
+  <data name="DeckNeedsScripts" xml:space="preserve">
+    <value>Solo se ejecuta con los scripts y Atajos activados abajo. Los scripts se ejecutan con {0}.</value>
+  </data>
+  <data name="DeckDoes" xml:space="preserve">
+    <value>Acción</value>
+  </data>
+  <data name="DeckUnknownAction" xml:space="preserve">
+    <value>Acción desconocida</value>
+  </data>
+  <data name="DeckChange" xml:space="preserve">
+    <value>Cambiar</value>
+  </data>
+  <data name="DeckName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="DeckLabel" xml:space="preserve">
+    <value>Etiqueta</value>
+  </data>
+  <data name="DeckNone" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="DeckOpenThisFolder" xml:space="preserve">
+    <value>Abrir esta carpeta</value>
+  </data>
+  <data name="DeckAskFirst" xml:space="preserve">
+    <value>Preguntar antes de ejecutar</value>
+  </data>
+  <data name="DeckRemoveFolder" xml:space="preserve">
+    <value>Quitar esta carpeta y todo lo que contiene</value>
+  </data>
+  <data name="DeckRemoveKey" xml:space="preserve">
+    <value>Quitar esta tecla</value>
+  </data>
+  <data name="DeckNoneChosen" xml:space="preserve">
+    <value>Nada elegido</value>
+  </data>
+  <data name="DeckChoose" xml:space="preserve">
+    <value>Elegir…</value>
+  </data>
+  <data name="DeckChooseScript" xml:space="preserve">
+    <value>Elegir un script</value>
+  </data>
+  <data name="DeckChooseAppOrFile" xml:space="preserve">
+    <value>Elegir una app o un archivo</value>
+  </data>
+  <data name="DeckUrlHint" xml:space="preserve">
+    <value>p. ej. github.com</value>
+  </data>
+  <data name="DeckArgumentsHint" xml:space="preserve">
+    <value>Separados por espacios; entre comillas si lleva espacios</value>
+  </data>
+  <data name="DeckRemove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="DeckStepTitle" xml:space="preserve">
+    <value>Paso {0}: {1}</value>
+  </data>
+  <data name="DeckNotInVersion" xml:space="preserve">
+    <value>No está en esta versión de Notcho</value>
+  </data>
+  <data name="DeckThenWait" xml:space="preserve">
+    <value>Luego esperar (ms)</value>
+  </data>
+  <data name="DeckAddStep" xml:space="preserve">
+    <value>Agregar un paso</value>
+  </data>
+  <data name="DeckAddFirstStep" xml:space="preserve">
+    <value>Agregar el primer paso</value>
+  </data>
+  <data name="DeckFaceInactive" xml:space="preserve">
+    <value>Inactivo</value>
+  </data>
+  <data name="DeckFaceActive" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="DeckFacePressed" xml:space="preserve">
+    <value>Presionado</value>
+  </data>
+  <data name="DeckFaceActiveNote" xml:space="preserve">
+    <value>Mientras está activa: reproduciendo, silenciada, en ejecución. Sin ajustar, toma el aspecto Inactivo con el ícono y el color "activo" de la acción.</value>
+  </data>
+  <data name="DeckFacePressedNote" xml:space="preserve">
+    <value>Mientras se mantiene presionada y se ejecuta. Sin ajustar, toma el aspecto que tenía antes, un poco más claro.</value>
+  </data>
+  <data name="DeckFaceRestingNote" xml:space="preserve">
+    <value>Su aspecto en reposo.</value>
+  </data>
+  <data name="DeckIconColour" xml:space="preserve">
+    <value>Color del ícono</value>
+  </data>
+  <data name="DeckBackground" xml:space="preserve">
+    <value>Fondo</value>
+  </data>
+  <data name="DeckLabelWhileOn" xml:space="preserve">
+    <value>Etiqueta si está activa</value>
+  </data>
+  <data name="DeckLabelWhilePressed" xml:space="preserve">
+    <value>Etiqueta al presionar</value>
+  </data>
+  <data name="DeckSameAsKey" xml:space="preserve">
+    <value>La de la tecla</value>
+  </data>
+  <data name="DeckSameLook" xml:space="preserve">
+    <value>Usar este aspecto para todos los estados</value>
+  </data>
+  <data name="DeckSearchIcons" xml:space="preserve">
+    <value>Buscar íconos</value>
+  </data>
+  <data name="DeckDefault" xml:space="preserve">
+    <value>Predeterminado</value>
+  </data>
+  <data name="DeckChangePicture" xml:space="preserve">
+    <value>Cambiar imagen…</value>
+  </data>
+  <data name="DeckPicture" xml:space="preserve">
+    <value>Imagen…</value>
+  </data>
+  <data name="DeckChoosePicture" xml:space="preserve">
+    <value>Elige una imagen, o una app para usar su ícono</value>
+  </data>
+  <data name="DeckNoIcons" xml:space="preserve">
+    <value>Ningún ícono coincide.</value>
+  </data>
+  <data name="DeckIconsShown" xml:space="preserve">
+    <value>Se muestran {0} de {1}. Busca para encontrar el resto.</value>
+  </data>
+  <data name="DeckIcon" xml:space="preserve">
+    <value>Ícono</value>
+  </data>
+  <data name="DeckEmptyDial" xml:space="preserve">
+    <value>Perilla vacía</value>
+  </data>
+  <data name="DeckChangeDial" xml:space="preserve">
+    <value>Cambiar lo que controla esta perilla</value>
+  </data>
+  <data name="DeckDialAbout" xml:space="preserve">
+    <value>Una perilla sube y baja un valor, y ejecuta algo al presionarla.</value>
+  </data>
+  <data name="DeckDial" xml:space="preserve">
+    <value>Perilla</value>
+  </data>
+  <data name="DeckDialFooter" xml:space="preserve">
+    <value>Arrastra su control deslizante, o desliza sobre ella en un teléfono. Al presionarla ejecuta su acción.</value>
+  </data>
+  <data name="DeckControls" xml:space="preserve">
+    <value>Controla</value>
+  </data>
+  <data name="DeckUnknown" xml:space="preserve">
+    <value>Desconocido</value>
+  </data>
+  <data name="DeckStepSize" xml:space="preserve">
+    <value>Incremento</value>
+  </data>
+  <data name="DeckItsOwn" xml:space="preserve">
+    <value>La suya</value>
+  </data>
+  <data name="DeckNothing" xml:space="preserve">
+    <value>Nada</value>
+  </data>
+  <data name="DeckWhenPressed" xml:space="preserve">
+    <value>Al presionar</value>
+  </data>
+  <data name="DeckSliderColour" xml:space="preserve">
+    <value>Color del control deslizante</value>
+  </data>
+  <data name="DeckRemoveDial" xml:space="preserve">
+    <value>Quitar esta perilla</value>
+  </data>
+  <data name="DeckRemote" xml:space="preserve">
+    <value>Control remoto</value>
+  </data>
+  <data name="DeckRemoteFooter" xml:space="preserve">
+    <value>El control remoto sirve el deck a los teléfonos de la red local de esta computadora. Se vinculan una vez con el código que muestra la pestaña Deck de la muesca. Solo se pueden presionar las teclas de tu deck; un teléfono no puede enviar nada más para ejecutar.</value>
+  </data>
+  <data name="DeckRemoteHttpsFooter" xml:space="preserve">
+    <value>Para confiar en el certificado en un iPhone: abre la dirección del certificado en Safari y permite la descarga, instálalo en Configuración ▸ Perfil descargado y actívalo en Configuración ▸ General ▸ Información ▸ Ajustes de confianza de certificados. En Android: descárgalo y ve a Ajustes ▸ Seguridad ▸ Encriptación y credenciales ▸ Instalar un certificado ▸ Certificado de CA. Un certificado nuevo (o una dirección nueva para esta computadora) necesita confianza otra vez; la dirección .local sigue funcionando cuando cambia la dirección.</value>
+  </data>
+  <data name="DeckRemoteOnAt" xml:space="preserve">
+    <value>Activo en {0} (o {1})</value>
+  </data>
+  <data name="DeckRemoteNoNetwork" xml:space="preserve">
+    <value>Activo, pero no hay red local</value>
+  </data>
+  <data name="DeckOff" xml:space="preserve">
+    <value>Desactivado</value>
+  </data>
+  <data name="DeckStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="DeckRemoteAtLaunch" xml:space="preserve">
+    <value>Activar el control remoto al iniciar Notcho</value>
+  </data>
+  <data name="DeckAskPairing" xml:space="preserve">
+    <value>Preguntar antes de vincular un teléfono nuevo</value>
+  </data>
+  <data name="DeckNever" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="DeckHours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="DeckMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="DeckAutoOff" xml:space="preserve">
+    <value>Desactivar sin teléfono conectado después de</value>
+  </data>
+  <data name="DeckPort" xml:space="preserve">
+    <value>Puerto</value>
+  </data>
+  <data name="DeckPortNote" xml:space="preserve">
+    <value>Se usa la próxima vez que se active el control remoto. Si está ocupado, elige otro.</value>
+  </data>
+  <data name="DeckUseHttps" xml:space="preserve">
+    <value>Usar HTTPS</value>
+  </data>
+  <data name="DeckHttpsNote" xml:space="preserve">
+    <value>Cifra el deck en la red con un certificado propio de esta computadora. Cada teléfono muestra una advertencia hasta que confíes en él; el HTTP simple funciona sin ese paso.</value>
+  </data>
+  <data name="DeckCertificate" xml:space="preserve">
+    <value>Certificado</value>
+  </data>
+  <data name="DeckCertificateGet" xml:space="preserve">
+    <value>Obtenlo en un teléfono desde {0}. Comprueba que la huella empiece igual.</value>
+  </data>
+  <data name="DeckCertificateTurnOn" xml:space="preserve">
+    <value>Activa el control remoto para obtenerlo en un teléfono.</value>
+  </data>
+  <data name="DeckNewCertificate" xml:space="preserve">
+    <value>Crear un certificado nuevo</value>
+  </data>
+  <data name="DeckAllowScripts" xml:space="preserve">
+    <value>Permitir scripts y Atajos</value>
+  </data>
+  <data name="DeckAllowScriptsNote" xml:space="preserve">
+    <value>Las teclas que ejecutan un script o un atajo solo funcionan con esto activado. Restaurar una copia de seguridad nunca lo activa.</value>
+  </data>
+  <data name="DeckPairedPhones" xml:space="preserve">
+    <value>Teléfonos vinculados</value>
+  </data>
+  <data name="DeckPairedFooter" xml:space="preserve">
+    <value>Quitar un teléfono deja de funcionar su deck hasta que se vincule otra vez.</value>
+  </data>
+  <data name="DeckConnectedPaired" xml:space="preserve">
+    <value>Conectado ahora · vinculado el {0}</value>
+  </data>
+  <data name="DeckLastUsedPaired" xml:space="preserve">
+    <value>Último uso {0} · vinculado el {1}</value>
+  </data>
+  <data name="DeckMouseKeyboard" xml:space="preserve">
+    <value>Mouse y teclado</value>
+  </data>
+  <data name="DeckRemoveEveryPhone" xml:space="preserve">
+    <value>Quitar todos los teléfonos</value>
+  </data>
+  <data name="DeckInputFooter" xml:space="preserve">
+    <value>La página de Control remoto de un teléfono vinculado se vuelve un touchpad y un teclado para esta computadora: mueve el puntero, hace clic y escribe en lo que esté al frente, como lo harías tú. Solo los teléfonos que actives abajo, solo con esto activado, y la pestaña Deck de la muesca muestra cuando un teléfono tiene el control. Las teclas de pulsación del deck (teclas de diapositivas, teclas Presionar) necesitan el permiso del sistema, pero no este interruptor.</value>
+  </data>
+  <data name="DeckInputUnavailable" xml:space="preserve">
+    <value>Usar el mouse y el teclado de esta computadora desde un teléfono aún no está disponible aquí. El resto del deck y el modo presentación de las teclas de diapositivas siguen funcionando.</value>
+  </data>
+  <data name="DeckLetPhones" xml:space="preserve">
+    <value>Permitir que los teléfonos vinculados usen el mouse y el teclado</value>
+  </data>
+  <data name="DeckPermission" xml:space="preserve">
+    <value>Permiso</value>
+  </data>
+  <data name="DeckAllowed" xml:space="preserve">
+    <value>Permitido</value>
+  </data>
+  <data name="DeckNotAllowed" xml:space="preserve">
+    <value>Aún no permitido</value>
+  </data>
+  <data name="DeckTrustNote" xml:space="preserve">
+    <value>El sistema tiene que permitir que Notcho controle esta computadora, para los teléfonos y las teclas de pulsación: {0}. Una nueva versión de Notcho puede necesitar permiso otra vez.</value>
+  </data>
+  <data name="DeckAllowNotcho" xml:space="preserve">
+    <value>Permitir Notcho…</value>
+  </data>
+</root>

@@ -28,6 +28,9 @@ namespace Notcho.MacOS;
 sealed class MacAppUpdater : IAppUpdater
 {
     readonly HttpClient http = new() { Timeout = TimeSpan.FromMinutes(10) };
+    readonly MacAppUpdaterLocalized l;
+
+    public MacAppUpdater(Notcho.MacOS.MacAppUpdaterLocalized l) => this.l = l;
 
     public string AssetName(string version) => $"Notcho-{version}.zip";
 
@@ -36,10 +39,10 @@ sealed class MacAppUpdater : IAppUpdater
         var bundle = NSBundle.MainBundle.BundlePath;
         // Run from a quarantined download, macOS runs a read-only copy somewhere random.
         if (bundle.Contains("/AppTranslocation/", StringComparison.Ordinal))
-            throw new InvalidOperationException("move Notcho to your Applications folder and open it from there first.");
+            throw new InvalidOperationException(this.l.MoveToApplications);
         var folder = Path.GetDirectoryName(bundle)!;
         if (!CanWrite(folder))
-            throw new InvalidOperationException($"Notcho can't write to {folder}.");
+            throw new InvalidOperationException(this.l.CantWriteFormat(folder));
 
         var work = Directory.CreateTempSubdirectory("Notcho-update-").FullName;
         try
@@ -49,14 +52,14 @@ sealed class MacAppUpdater : IAppUpdater
 
             var unpacked = Path.Combine(work, "unpacked");
             if (await Run("/usr/bin/ditto", "-x", "-k", zip, unpacked) is not { ExitCode: 0 })
-                throw new InvalidOperationException("the download isn't a zip that could be opened.");
+                throw new InvalidOperationException(this.l.NotAZip);
 
             var apps = Directory.GetDirectories(unpacked, "*.app");
             if (apps.Length != 1)
-                throw new InvalidOperationException("the download doesn't hold the app.");
+                throw new InvalidOperationException(this.l.NoApp);
             var fresh = apps[0];
-            Verify(fresh, bundle);
-            await VerifySignatureAsync(fresh, bundle).ConfigureAwait(false);
+            this.Verify(fresh, bundle);
+            await this.VerifySignatureAsync(fresh, bundle).ConfigureAwait(false);
 
             // Into the same folder first: the swap is then two renames on one volume, and can't half-happen.
             var staged = Path.Combine(folder, $".Notcho-{release.Version}.app");
@@ -71,12 +74,12 @@ sealed class MacAppUpdater : IAppUpdater
             {
                 ArgumentList = { script, Environment.ProcessId.ToString(), old, bundle, work },
                 UseShellExecute = false
-            }) ?? throw new InvalidOperationException("the installer couldn't be started.");
+            }) ?? throw new InvalidOperationException(this.l.InstallerNotStarted);
 
             try
             {
                 if (await Run("/usr/bin/ditto", fresh, staged) is not { ExitCode: 0 })
-                    throw new InvalidOperationException($"the new version couldn't be copied into {folder}.");
+                    throw new InvalidOperationException(this.l.NotCopiedFormat(folder));
 
                 Directory.Move(bundle, old);
                 try
@@ -86,7 +89,7 @@ sealed class MacAppUpdater : IAppUpdater
                 catch
                 {
                     Directory.Move(old, bundle);
-                    throw new InvalidOperationException($"the new version couldn't be moved into {folder}.");
+                    throw new InvalidOperationException(this.l.NotMovedFormat(folder));
                 }
             }
             catch
@@ -129,26 +132,26 @@ sealed class MacAppUpdater : IAppUpdater
     }
 
     /// <summary>The same app: a bundle id that matches the running one's.</summary>
-    static void Verify(string fresh, string running)
+    void Verify(string fresh, string running)
     {
         static string? BundleId(string app)
             => NSDictionary.FromFile(Path.Combine(app, "Contents", "Info.plist"))?["CFBundleIdentifier"]?.ToString();
 
         if (BundleId(fresh) is not { } id || id != BundleId(running))
-            throw new InvalidOperationException("the download isn't Notcho.");
+            throw new InvalidOperationException(this.l.NotNotcho);
     }
 
     /// <summary>
     /// A valid signature on the whole bundle, by the team that signed this one. A running app with no team
     /// (a local build) has nothing to match, so only the signature itself is checked.
     /// </summary>
-    static async Task VerifySignatureAsync(string fresh, string running)
+    async Task VerifySignatureAsync(string fresh, string running)
     {
         if (await Run("/usr/bin/codesign", "--verify", "--deep", "--strict", fresh) is not { ExitCode: 0 })
-            throw new InvalidOperationException("the new version's signature didn't check out.");
+            throw new InvalidOperationException(this.l.BadSignature);
 
         if (await TeamAsync(running) is { } team && await TeamAsync(fresh) != team)
-            throw new InvalidOperationException("the new version wasn't signed by the same developer.");
+            throw new InvalidOperationException(this.l.OtherDeveloper);
     }
 
     static async Task<string?> TeamAsync(string app)

@@ -22,6 +22,10 @@ sealed class MacRemoteInput : IRemoteInput
     /// <summary>How much text one keyboard event can carry.</summary>
     const int TextChunk = 20;
 
+    readonly MacRemoteInputLocalized l;
+
+    public MacRemoteInput(Notcho.MacOS.MacRemoteInputLocalized l) => this.l = l;
+
     [DllImport(ApplicationServicesLib)]
     [return: MarshalAs(UnmanagedType.I1)]
     static extern bool AXIsProcessTrusted();
@@ -46,7 +50,7 @@ sealed class MacRemoteInput : IRemoteInput
 
     public bool IsTrusted => AXIsProcessTrusted();
 
-    public string? TrustLocation => "System Settings ▸ Privacy & Security ▸ Accessibility";
+    public string? TrustLocation => this.l.TrustLocation;
 
     public void RequestTrust()
     {

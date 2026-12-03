@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="EditHelp" xml:space="preserve">
+    <value>Faites glisser une touche sur un autre emplacement pour la déplacer, ou touchez-la puis touchez sa destination. Maintenez-la sur un dossier pour l'y ranger. Modifiez l'action des touches dans Paramètres ▸ Deck.</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="Deck" xml:space="preserve">
+    <value>Deck</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Presenting" xml:space="preserve">
+    <value>Présentation</value>
+  </data>
+  <data name="Present" xml:space="preserve">
+    <value>Présenter</value>
+  </data>
+  <data name="StopPresenting" xml:space="preserve">
+    <value>Arrêter la présentation : tout ce qu'elle a modifié est rétabli</value>
+  </data>
+  <data name="StartPresenting" xml:space="preserve">
+    <value>Lancer le mode présentation, tel que réglé dans Paramètres ▸ Présentation</value>
+  </data>
+  <data name="SetUpPresentation" xml:space="preserve">
+    <value>Régler le mode présentation</value>
+  </data>
+  <data name="Phones" xml:space="preserve">
+    <value>{0} téléphones</value>
+  </data>
+  <data name="WhoStop" xml:space="preserve">
+    <value>{0} · Arrêter</value>
+  </data>
+  <data name="Pair" xml:space="preserve">
+    <value>Associer</value>
+  </data>
+  <data name="Remote" xml:space="preserve">
+    <value>À distance</value>
+  </data>
+  <data name="RemoteFailed" xml:space="preserve">
+    <value>Le mode à distance n'a pas pu démarrer</value>
+  </data>
+  <data name="SomethingWrong" xml:space="preserve">
+    <value>Un problème est survenu.</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="WantsToUse" xml:space="preserve">
+    <value>{0} veut utiliser le deck</value>
+  </data>
+  <data name="RightCode" xml:space="preserve">
+    <value>Il a donné le bon code. L'autoriser ?</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Autoriser</value>
+  </data>
+  <data name="Deny" xml:space="preserve">
+    <value>Refuser</value>
+  </data>
+  <data name="UseOnPhone" xml:space="preserve">
+    <value>Utilisez ce deck sur votre téléphone</value>
+  </data>
+  <data name="NoNetwork" xml:space="preserve">
+    <value>Aucun réseau local trouvé. Connectez cet ordinateur au Wi-Fi ou à Ethernet.</value>
+  </data>
+  <data name="ScanOrOpen" xml:space="preserve">
+    <value>Scannez avec l'appareil photo du téléphone, ou ouvrez l'adresse sur un téléphone du même Wi-Fi et saisissez le code.</value>
+  </data>
+  <data name="TrustCertificate" xml:space="preserve">
+    <value>Les téléphones affichent un avertissement tant qu'ils ne font pas confiance à cet ordinateur. Obtenez son certificat sur le téléphone à {0} (étapes dans Paramètres ▸ Deck).</value>
+  </data>
+  <data name="NoPhoneApp" xml:space="preserve">
+    <value>Cette version de Notcho ne contient pas l'app pour téléphone.</value>
+  </data>
+  <data name="NewCode" xml:space="preserve">
+    <value>Nouveau code</value>
+  </data>
+  <data name="Hide" xml:space="preserve">
+    <value>Masquer</value>
+  </data>
+  <data name="NewCodeIn" xml:space="preserve">
+    <value>Nouveau code dans {0}:{1}</value>
+  </data>
+  <data name="Paired" xml:space="preserve">
+    <value>{0} associé</value>
+  </data>
+</root>

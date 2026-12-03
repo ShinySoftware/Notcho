@@ -29,6 +29,7 @@ sealed class StatsTab : Grid, ILiveView
 
     readonly SystemStatsService stats;
     readonly SpeedTestService speedTest;
+    readonly StatsTabLocalized l;
     readonly RingCard cpu, gpu, memory;
     readonly SparkDrawable spark = new() { Stroke = Ui.Teal };
     readonly GraphicsView sparkView;
@@ -54,9 +55,10 @@ sealed class StatsTab : Grid, ILiveView
 
     sealed record DriveRow(View Row, CapsuleDrawable Bar, GraphicsView BarView, Label Detail, Color Tint);
 
-    public StatsTab(SystemStatsService stats)
+    public StatsTab(SystemStatsService stats, StatsTabLocalized l)
     {
         this.stats = stats;
+        this.l = l;
         this.speedTest = stats.SpeedTest;
         this.RowSpacing = 10;
         this.RowDefinitions =
@@ -85,9 +87,9 @@ sealed class StatsTab : Grid, ILiveView
             return new RingCard(ring, view, value, detail);
         }
 
-        this.cpu = NewRing("CPU", Ui.Teal, out var cpuCard);
-        this.gpu = NewRing("GPU", Ui.Purple, out var gpuCard);
-        this.memory = NewRing("Memory", Ui.Green, out var memoryCard);
+        this.cpu = NewRing(l.Cpu, Ui.Teal, out var cpuCard);
+        this.gpu = NewRing(l.Gpu, Ui.Purple, out var gpuCard);
+        this.memory = NewRing(l.Memory, Ui.Green, out var memoryCard);
         this.Children.Add(new Grid
         {
             ColumnSpacing = 8,
@@ -107,7 +109,7 @@ sealed class StatsTab : Grid, ILiveView
                 new Grid
                 {
                     ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-                    Children = { Ui.Caption("CPU · last 24 seconds").At(column: 0), this.cpuNow.At(column: 1) }
+                    Children = { Ui.Caption(l.CpuHistory).At(column: 0), this.cpuNow.At(column: 1) }
                 },
                 this.sparkView
             }
@@ -132,17 +134,17 @@ sealed class StatsTab : Grid, ILiveView
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
             Children =
             {
-                Pair("Network", Rate("arrow.down.circle.fill", Ui.Blue, out this.netIn), Rate("arrow.up.circle.fill", Ui.Pink, out this.netOut)).At(column: 0),
-                Pair("Disk", Rate("arrow.down.doc.fill", Ui.Orange, out this.diskRead), Rate("arrow.up.doc.fill", Ui.Yellow, out this.diskWrite)).At(column: 1)
+                Pair(l.Network, Rate("arrow.down.circle.fill", Ui.Blue, out this.netIn), Rate("arrow.up.circle.fill", Ui.Pink, out this.netOut)).At(column: 0),
+                Pair(l.Disk, Rate("arrow.down.doc.fill", Ui.Orange, out this.diskRead), Rate("arrow.up.doc.fill", Ui.Yellow, out this.diskWrite)).At(column: 1)
             }
         }.At(row: 2));
 
         // The drives on the left, the speed test on the right.
         stats.RefreshDrives();
         this.drivesHost.Content = this.BuildDrives();
-        var drivesCard = Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { Ui.Caption("Drives"), this.drivesHost } });
+        var drivesCard = Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { Ui.Caption(l.Drives), this.drivesHost } });
 
-        this.gauge = NewGauge();
+        this.gauge = this.NewGauge();
         this.Scale(this.speedTest.Last is { } last ? SpeedTestMath.GaugeMaximum(last.DownloadMbps) : SpeedTestMath.DefaultGaugeMaximum);
         this.download = Ui.Label("—", 15, bold: true);
         this.upload = Ui.Label("—", 15, bold: true);
@@ -152,8 +154,8 @@ sealed class StatsTab : Grid, ILiveView
         this.speedStatus = TabParts.Wrapped(Ui.Label("", 10, color: Ui.Secondary), lines: 2);
         this.progressView = Drawing.View(this.progress, HalfWidth, 3);
         this.progressView.HorizontalOptions = LayoutOptions.Fill;
-        this.startButton = Ui.Chip("Test speed", this.speedTest.Toggle, tint: Ui.Teal, symbol: "speedometer");
-        this.stopButton = Ui.Chip("Stop", this.speedTest.Toggle, symbol: "stop.fill");
+        this.startButton = Ui.Chip(l.TestSpeed, this.speedTest.Toggle, tint: Ui.Teal, symbol: "speedometer");
+        this.stopButton = Ui.Chip(l.Stop, this.speedTest.Toggle, symbol: "stop.fill");
         this.wasRunning = this.speedTest.IsRunning;
         var speedCard = Ui.Card(this.BuildSpeed());
 
@@ -187,26 +189,26 @@ sealed class StatsTab : Grid, ILiveView
 
     void Show(SystemStats s)
     {
-        static void Set(RingCard card, double? percent, string detail)
+        void Set(RingCard card, double? percent, string detail)
         {
             card.Ring.Value = (percent ?? 0) / 100;
             card.View.Invalidate();
-            card.Value.Text = percent is { } p ? $"{p:0}%" : "—";
+            card.Value.Text = percent is { } p ? this.l.PercentFormat(p.ToString("0")) : "—";
             card.Detail.Text = detail;
         }
 
-        Set(this.cpu, s.CpuPercent, "in use");
-        Set(this.gpu, s.GpuPercent, s.GpuPercent == null ? "not reported" : "in use");
-        Set(this.memory, s.MemoryPercent, $"{SystemStatsService.Bytes(s.MemoryUsed)} of {SystemStatsService.Bytes(s.MemoryTotal)}");
+        Set(this.cpu, s.CpuPercent, this.l.InUse);
+        Set(this.gpu, s.GpuPercent, s.GpuPercent == null ? this.l.NotReported : this.l.InUse);
+        Set(this.memory, s.MemoryPercent, this.l.UsedOfTotalFormat(SystemStatsService.Bytes(s.MemoryUsed), SystemStatsService.Bytes(s.MemoryTotal)));
 
         this.spark.Values = this.stats.CpuHistory;
         this.sparkView.Invalidate();
-        this.cpuNow.Text = $"{s.CpuPercent:0}%";
+        this.cpuNow.Text = this.l.PercentFormat(s.CpuPercent.ToString("0"));
 
-        this.netIn.Text = $"{SystemStatsService.Bytes(s.NetInPerSec)}/s";
-        this.netOut.Text = $"{SystemStatsService.Bytes(s.NetOutPerSec)}/s";
-        this.diskRead.Text = $"{SystemStatsService.Bytes(s.DiskReadPerSec)}/s";
-        this.diskWrite.Text = $"{SystemStatsService.Bytes(s.DiskWritePerSec)}/s";
+        this.netIn.Text = this.l.PerSecondFormat(SystemStatsService.Bytes(s.NetInPerSec));
+        this.netOut.Text = this.l.PerSecondFormat(SystemStatsService.Bytes(s.NetOutPerSec));
+        this.diskRead.Text = this.l.PerSecondFormat(SystemStatsService.Bytes(s.DiskReadPerSec));
+        this.diskWrite.Text = this.l.PerSecondFormat(SystemStatsService.Bytes(s.DiskWritePerSec));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -224,7 +226,7 @@ sealed class StatsTab : Grid, ILiveView
         this.driveRows.Clear();
 
         if (drives == null || drives.Count == 0)
-            return Ui.Label(drives == null ? "Reading drives…" : "No drives to show.", 11, color: Ui.Tertiary);
+            return Ui.Label(drives == null ? this.l.ReadingDrives : this.l.NoDrives, 11, color: Ui.Tertiary);
 
         var list = new VerticalStackLayout { Spacing = 10 };
         foreach (var drive in drives.Take(MaxDrives))
@@ -314,7 +316,7 @@ sealed class StatsTab : Grid, ILiveView
     /// the needle swings up and down with them like a rev counter, carrying its momentum from one to the next,
     /// and settles with a little overshoot on the result. It draws nothing behind itself: it sits on the card.
     /// </summary>
-    static SpeedGauge NewGauge() => new()
+    SpeedGauge NewGauge() => new()
     {
         WidthRequest = GaugeSize,
         HeightRequest = GaugeSize,
@@ -333,7 +335,7 @@ sealed class StatsTab : Grid, ILiveView
         HubColor = Ui.Text,
         TextColor = Ui.Text,
         Units = "Mbps",
-        Title = "Download"
+        Title = this.l.Download
     };
 
     /// <summary>
@@ -359,9 +361,9 @@ sealed class StatsTab : Grid, ILiveView
             VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                Figure("Download", Ui.Blue, "arrow.down.circle.fill", this.download),
-                Figure("Upload", Ui.Pink, "arrow.up.circle.fill", this.upload),
-                Figure("Latency", Ui.Green, "speedometer", new HorizontalStackLayout { Spacing = 6, Children = { this.latency, this.jitter } })
+                Figure(this.l.Download, Ui.Blue, "arrow.down.circle.fill", this.download),
+                Figure(this.l.Upload, Ui.Pink, "arrow.up.circle.fill", this.upload),
+                Figure(this.l.Latency, Ui.Green, "speedometer", new HorizontalStackLayout { Spacing = 6, Children = { this.latency, this.jitter } })
             }
         };
 
@@ -371,7 +373,7 @@ sealed class StatsTab : Grid, ILiveView
         {
             ColumnSpacing = 8,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children = { Ui.Caption("Speed test").CenteredVertically().At(column: 0), buttons.At(column: 1) }
+            Children = { Ui.Caption(this.l.SpeedTest).CenteredVertically().At(column: 0), buttons.At(column: 1) }
         };
 
         var body = new Grid
@@ -457,9 +459,9 @@ sealed class StatsTab : Grid, ILiveView
     {
         var (live, tint, title) = progress.Phase switch
         {
-            SpeedTestPhase.Latency => (0d, Ui.Green, "Latency"),
-            SpeedTestPhase.Download => (progress.Mbps ?? 0, Ui.Blue, "Download"),
-            _ => (progress.Mbps ?? 0, Ui.Pink, "Upload")
+            SpeedTestPhase.Latency => (0d, Ui.Green, this.l.Latency),
+            SpeedTestPhase.Download => (progress.Mbps ?? 0, Ui.Blue, this.l.Download),
+            _ => (progress.Mbps ?? 0, Ui.Pink, this.l.Upload)
         };
         this.Rev(live, tint, title);
 
@@ -473,7 +475,7 @@ sealed class StatsTab : Grid, ILiveView
 
         Figure(this.download, downloadNow is { } down ? SpeedTestMath.Format(down) : null, last is null ? null : SpeedTestMath.Format(last.DownloadMbps));
         Figure(this.upload, uploadNow is { } up ? SpeedTestMath.Format(up) : null, last is null ? null : SpeedTestMath.Format(last.UploadMbps));
-        Figure(this.latency, progress.LatencyMs is { } ms ? $"{ms:0} ms" : null, last is null ? null : $"{last.LatencyMs:0} ms");
+        Figure(this.latency, progress.LatencyMs is { } ms ? this.Ms(ms) : null, last is null ? null : this.Ms(last.LatencyMs));
         this.jitter.Text = "";
 
         this.progress.Value = progress.Fraction;
@@ -481,27 +483,25 @@ sealed class StatsTab : Grid, ILiveView
 
         var doing = progress.Phase switch
         {
-            SpeedTestPhase.Latency => "Measuring latency…",
-            SpeedTestPhase.Download => "Testing download…",
-            _ => "Testing upload…"
+            SpeedTestPhase.Latency => this.l.MeasuringLatency,
+            SpeedTestPhase.Download => this.l.TestingDownload,
+            _ => this.l.TestingUpload
         };
-        this.speedStatus.Text = last is null ? doing : $"{doing} Last tested {Ago(last)}.";
+        this.speedStatus.Text = last is null ? doing : this.l.DoingLastTestedFormat(doing, Ago(last));
     }
 
     /// <summary>No test running: the last result, the gauge resting on its download speed.</summary>
     void ShowLast(SpeedTestResult? last)
     {
-        this.Rev(last?.DownloadMbps ?? 0, Ui.Blue, "Download");
+        this.Rev(last?.DownloadMbps ?? 0, Ui.Blue, this.l.Download);
 
         Figure(this.download, last is null ? null : SpeedTestMath.Format(last.DownloadMbps), null);
         Figure(this.upload, last is null ? null : SpeedTestMath.Format(last.UploadMbps), null);
-        Figure(this.latency, last is null ? null : $"{last.LatencyMs:0} ms", null);
-        this.jitter.Text = last is null ? "" : $"jitter {last.JitterMs:0.#} ms";
+        Figure(this.latency, last is null ? null : this.Ms(last.LatencyMs), null);
+        this.jitter.Text = last is null ? "" : this.l.JitterFormat(last.JitterMs.ToString("0.#"));
 
-        var problem = this.speedTest.Problem is { } p ? $"{p}. " : "";
-        this.speedStatus.Text = last is null
-            ? $"{problem}Measures against speed.cloudflare.com, only when you press Test speed."
-            : $"{problem}Tested {Ago(last)} · speed.cloudflare.com";
+        var status = last is null ? this.l.NeverTested : this.l.TestedFormat(Ago(last));
+        this.speedStatus.Text = this.speedTest.Problem is { } p ? this.l.WithProblemFormat(p, status) : status;
     }
 
     /// <summary>A figure measured now, in white; else the one from before, dimmed; else a dash.</summary>
@@ -510,6 +510,9 @@ sealed class StatsTab : Grid, ILiveView
         label.Text = now ?? before ?? "—";
         label.TextColor = now != null ? Ui.Text : Ui.Tertiary;
     }
+
+    /// <summary>A latency in whole milliseconds.</summary>
+    string Ms(double ms) => this.l.MillisecondsFormat(ms.ToString("0"));
 
     static string Ago(SpeedTestResult result) => SpeedTestMath.Ago(DateTimeOffset.UtcNow - result.When);
 }

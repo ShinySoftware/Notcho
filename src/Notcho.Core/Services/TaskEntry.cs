@@ -15,9 +15,11 @@ public sealed class TaskEntry
 {
     readonly IQuickEntryService quickEntry;
     readonly TasksService tasks;
+    readonly TaskEntryLocalized l;
 
-    public TaskEntry(IQuickEntryService quickEntry, TasksService tasks, IPlatformShell shell)
+    public TaskEntry(IQuickEntryService quickEntry, TasksService tasks, IPlatformShell shell, Notcho.Services.TaskEntryLocalized l)
     {
+        this.l = l;
         this.quickEntry = quickEntry;
         this.tasks = tasks;
         // The popup is a floating window and the notch a status-bar one, so it opened under the panel.
@@ -33,7 +35,7 @@ public sealed class TaskEntry
     {
         var prompt = new PromptView
         {
-            Placeholder = "Add a task, then Return. Esc when you're done.",
+            Placeholder = this.l.Prompt,
             ShowMicrophone = false,
             ClearOnSubmit = true,
             AccentColor = Ui.Blue,

@@ -31,6 +31,7 @@ public sealed class CalculatorService
 
     readonly AppSettings settings;
     readonly IClipboardWatcher clipboard;
+    readonly CalculatorServiceLocalized l;
     readonly List<CalculatorEntry> tape;
     // Numbers and operators, alternating, for the sum so far; the number being typed isn't in it yet.
     readonly List<object> terms = [];
@@ -40,9 +41,10 @@ public sealed class CalculatorService
     decimal value;
     bool error;
 
-    public CalculatorService(AppSettings settings, IClipboardWatcher clipboard)
+    public CalculatorService(AppSettings settings, IClipboardWatcher clipboard, Notcho.Services.CalculatorServiceLocalized l)
     {
         this.settings = settings;
+        this.l = l;
         this.clipboard = clipboard;
         this.tape = Load(settings.CalculatorTape);
     }
@@ -54,7 +56,7 @@ public sealed class CalculatorService
     public IReadOnlyList<CalculatorEntry> Tape => this.tape;
 
     /// <summary>The big number: what's being typed, else the last answer.</summary>
-    public string Display => this.error ? "Error" : this.entry != null ? this.FormatEntry(this.entry) : this.Format(this.value);
+    public string Display => this.error ? this.l.Error : this.entry != null ? this.FormatEntry(this.entry) : this.Format(this.value);
 
     /// <summary>The sum so far, above the big number ("12 + 3 ×"). Empty when there's none.</summary>
     public string Expression => String.Join(" ", this.terms.Select(t => t is decimal d ? this.Format(d) : t.ToString()));

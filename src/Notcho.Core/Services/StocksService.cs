@@ -47,15 +47,17 @@ public sealed class StocksService
     readonly AppSettings settings;
     readonly TimeProvider time;
     readonly HttpClient http;
+    readonly StocksServiceLocalized l;
     readonly Dictionary<string, StockQuote> quotes = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>When a symbol last failed, so it's tried again after a minute rather than at once.</summary>
     readonly Dictionary<string, DateTime> failures = new(StringComparer.OrdinalIgnoreCase);
     bool refreshing;
     bool refreshQueued;
 
-    public StocksService(AppSettings settings, TimeProvider time)
+    public StocksService(AppSettings settings, TimeProvider time, Notcho.Services.StocksServiceLocalized l)
     {
         this.settings = settings;
+        this.l = l;
         this.time = time;
         this.http = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(15) };
         // Yahoo turns away requests that don't look like a browser.
@@ -184,16 +186,16 @@ public sealed class StocksService
     {
         var text = typed.Trim();
         if (text.Length == 0)
-            return "Type a symbol or a company first.";
+            return this.l.TypeSymbolFirst;
 
         var quote = await this.FetchAsync(text.ToUpperInvariant()).ConfigureAwait(true);
         if (quote == null && await this.LookUpAsync(text).ConfigureAwait(true) is { } found)
             quote = await this.FetchAsync(found).ConfigureAwait(true);
         if (quote == null)
-            return $"Couldn't find a symbol for \"{text}\". Try its symbol as Yahoo Finance writes it, e.g. SHOP.TO.";
+            return this.l.SymbolNotFoundFormat(text);
 
         if (this.Symbols.Any(s => String.Equals(s, quote.Symbol, StringComparison.OrdinalIgnoreCase)))
-            return $"{quote.Symbol} is already here.";
+            return this.l.AlreadyHereFormat(quote.Symbol);
         this.quotes[quote.Symbol] = quote;
         this.settings.StockSymbols = [.. this.Symbols, quote.Symbol];
         return null;

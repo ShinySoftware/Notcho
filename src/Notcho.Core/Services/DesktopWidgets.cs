@@ -29,13 +29,16 @@ public sealed class DesktopWidgets
     readonly TabFactory tabs;
     readonly IDesktopWidgetWindows? windows;
     readonly IDispatcher dispatcher;
+    /// <summary>The widgets' button tips, in the language Notcho shows.</summary>
+    readonly DesktopWidgetsLocalized l;
     readonly Dictionary<NotchTab, Widget> open = new();
     IDispatcherTimer? timer;
     int ticks;
     bool started;
 
-    public DesktopWidgets(AppSettings settings, TabFactory tabs, IEnumerable<IDesktopWidgetWindows> windows, IDispatcher dispatcher)
+    public DesktopWidgets(AppSettings settings, TabFactory tabs, IEnumerable<IDesktopWidgetWindows> windows, IDispatcher dispatcher, Notcho.Services.DesktopWidgetsLocalized l)
     {
+        this.l = l;
         this.settings = settings;
         this.tabs = tabs;
         this.windows = windows.FirstOrDefault();
@@ -257,8 +260,8 @@ public sealed class DesktopWidgets
                 VerticalOptions = LayoutOptions.Center,
                 Children =
                 {
-                    Ui.SymbolButton("gearshape.fill", () => this.owner.OpenSettings?.Invoke(), 11, Ui.Tertiary, "Settings", padding: new Thickness(5)),
-                    Ui.SymbolButton("xmark", () => this.owner.TurnOff(this.info.Tab), 10, Ui.Tertiary, "Take off the desktop", padding: new Thickness(5))
+                    Ui.SymbolButton("gearshape.fill", () => this.owner.OpenSettings?.Invoke(), 11, Ui.Tertiary, this.owner.l.Settings, padding: new Thickness(5)),
+                    Ui.SymbolButton("xmark", () => this.owner.TurnOff(this.info.Tab), 10, Ui.Tertiary, this.owner.l.TakeOff, padding: new Thickness(5))
                 }
             };
             // The whole width of the header is dragged by, not just the words in it.

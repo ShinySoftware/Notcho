@@ -15,8 +15,11 @@ sealed class StocksTab : VerticalStackLayout
     static readonly Color Up = Color.FromArgb("#30D158");
     static readonly Color Down = Color.FromArgb("#FF453A");
 
-    public StocksTab(StocksService stocks, Action openSettings)
+    readonly StocksTabLocalized l;
+
+    public StocksTab(StocksService stocks, Action openSettings, StocksTabLocalized l)
     {
+        this.l = l;
         this.Spacing = 10;
 
         var symbols = stocks.Symbols;
@@ -25,9 +28,9 @@ sealed class StocksTab : VerticalStackLayout
             this.Children.Add(TabParts.Empty(
                 "chart.line.uptrend.xyaxis",
                 Up,
-                "Stocks",
-                "Add the stocks, funds, indexes, currencies or crypto you follow, by symbol or by name.",
-                "Add symbols in Settings",
+                l.Stocks,
+                l.EmptyText,
+                l.AddSymbolsInSettings,
                 openSettings));
             return;
         }
@@ -45,23 +48,23 @@ sealed class StocksTab : VerticalStackLayout
                     Children =
                     {
                         Ui.Symbol("chart.line.uptrend.xyaxis", 13, Up),
-                        Ui.Label(anyOpen ? "Markets open" : "Markets closed", 12, bold: true, color: anyOpen ? Up : Ui.Secondary),
-                        Ui.Label("Prices from Yahoo Finance, may be delayed", 11, color: Ui.Tertiary)
+                        Ui.Label(anyOpen ? l.MarketsOpen : l.MarketsClosed, 12, bold: true, color: anyOpen ? Up : Ui.Secondary),
+                        Ui.Label(l.PricesFromYahoo, 11, color: Ui.Tertiary)
                     }
                 }.At(column: 0),
-                Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, "Choose in Settings", Ui.Raised, new Thickness(7, 5)).At(column: 1)
+                Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, l.ChooseInSettings, Ui.Raised, new Thickness(7, 5)).At(column: 1)
             }
         };
         this.Children.Add(header);
 
         var rows = new VerticalStackLayout { Spacing = 2 };
         foreach (var symbol in symbols)
-            rows.Children.Add(Row(symbol, stocks.Get(symbol), stocks.Failed(symbol)));
+            rows.Children.Add(this.Row(symbol, stocks.Get(symbol), stocks.Failed(symbol)));
         var height = Math.Min(ListHeight, symbols.Count * (RowHeight + 14) + 12);
         this.Children.Add(Ui.Card(GrowingList.Attach(this, rows, height), new Thickness(6, 6)));
     }
 
-    static View Row(string symbol, StockQuote? quote, bool failed)
+    View Row(string symbol, StockQuote? quote, bool failed)
     {
         var names = new VerticalStackLayout
         {
@@ -70,7 +73,7 @@ sealed class StocksTab : VerticalStackLayout
             Children =
             {
                 Ui.Label(Pretty(quote?.Symbol ?? symbol), 14, bold: true),
-                Ui.Label(quote?.Name ?? (failed ? "Couldn't load this symbol" : "Loading…"), 11, color: failed && quote == null ? Ui.Orange : Ui.Secondary)
+                Ui.Label(quote?.Name ?? (failed ? this.l.CouldNotLoadSymbol : this.l.Loading), 11, color: failed && quote == null ? Ui.Orange : Ui.Secondary)
             }
         };
 
@@ -87,7 +90,8 @@ sealed class StocksTab : VerticalStackLayout
             var color = quote.Change >= 0 ? Up : Down;
             grid.Children.Add(Drawing.View(new StockLineDrawable(quote.Points, quote.PreviousClose, color), 140, 32).At(column: 1));
 
-            var change = $"{(quote.Change >= 0 ? "+" : "")}{quote.Change.ToString("N2", CultureInfo.CurrentCulture)} ({(quote.Change >= 0 ? "+" : "")}{quote.ChangePercent.ToString("0.00", CultureInfo.CurrentCulture)}%)";
+            var sign = quote.Change >= 0 ? "+" : "";
+            var change = this.l.ChangeFormat(sign + quote.Change.ToString("N2", CultureInfo.CurrentCulture), sign + quote.ChangePercent.ToString("0.00", CultureInfo.CurrentCulture));
             var price = Ui.Label(Price(quote), 14, bold: true);
             price.HorizontalTextAlignment = TextAlignment.End;
             var pill = new Border
@@ -103,7 +107,10 @@ sealed class StocksTab : VerticalStackLayout
         }
 
         var link = $"https://finance.yahoo.com/quote/{Uri.EscapeDataString(quote?.Symbol ?? symbol)}";
-        var description = quote == null ? symbol : $"{quote.Name}, {Price(quote)}, {(quote.Change >= 0 ? "up" : "down")} {Math.Abs(quote.ChangePercent):0.00} percent. Opens Yahoo Finance.";
+        var percent = Math.Abs(quote?.ChangePercent ?? 0).ToString("0.00", CultureInfo.CurrentCulture);
+        var description = quote == null ? symbol
+            : quote.Change >= 0 ? this.l.UpDescriptionFormat(quote.Name, Price(quote), percent)
+            : this.l.DownDescriptionFormat(quote.Name, Price(quote), percent);
         return TabParts.Row(grid, () => TabParts.Open(link), description);
     }
 

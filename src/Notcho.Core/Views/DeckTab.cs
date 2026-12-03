@@ -22,6 +22,7 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
     static DeckSlot? picked;
 
     readonly DeckService deck;
+    readonly DeckTabLocalized l;
     readonly DeckRemote remote;
     readonly PresentationService presentation;
     readonly AppSettings settings;
@@ -30,9 +31,10 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
     readonly Label? countdown;
     readonly Label? pairedNote;
 
-    public DeckTab(DeckService deck, DeckRemote remote, PresentationService presentation, AppSettings settings, Action openSettings, Action rebuild)
+    public DeckTab(DeckService deck, DeckRemote remote, PresentationService presentation, AppSettings settings, Action openSettings, Action rebuild, DeckTabLocalized l)
     {
         this.deck = deck;
+        this.l = l;
         this.remote = remote;
         this.presentation = presentation;
         this.settings = settings;
@@ -64,7 +66,7 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         }
 
         if (deck.NotchEditing)
-            this.Children.Add(Ui.Label("Drag a key onto another slot to move it, or tap a key and then where it should go. Hold it over a folder to put it inside. Change what keys do in Settings ▸ Deck.", 11, color: Ui.Secondary).Centered());
+            this.Children.Add(Ui.Label(l.EditHelp, 11, color: Ui.Secondary).Centered());
         this.Tick();
     }
 
@@ -72,40 +74,40 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
     {
         var left = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         if (!folder.IsRoot)
-            left.Children.Add(Ui.SymbolButton("chevron.left", () => this.deck.OpenNotchFolder(folder.ParentId), 13, Ui.Text, "Back", Ui.Raised));
-        left.Children.Add(Ui.Caption(folder.IsRoot ? "Deck" : folder.Name));
+            left.Children.Add(Ui.SymbolButton("chevron.left", () => this.deck.OpenNotchFolder(folder.ParentId), 13, Ui.Text, this.l.Back, Ui.Raised));
+        left.Children.Add(Ui.Caption(folder.IsRoot ? this.l.Deck : folder.Name));
 
         var right = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
         if (this.deck.NotchEditing)
         {
-            right.Children.Add(Ui.Chip("Settings", openSettings, symbol: "gearshape.fill"));
-            right.Children.Add(Ui.Chip("Done", () => this.deck.SetNotchEditing(false), selected: true, tint: Ui.Blue));
+            right.Children.Add(Ui.Chip(this.l.Settings, openSettings, symbol: "gearshape.fill"));
+            right.Children.Add(Ui.Chip(this.l.Done, () => this.deck.SetNotchEditing(false), selected: true, tint: Ui.Blue));
         }
         else
         {
-            right.Children.Add(Ui.Chip("Edit", () => this.deck.SetNotchEditing(true), symbol: "square.and.pencil"));
+            right.Children.Add(Ui.Chip(this.l.Edit, () => this.deck.SetNotchEditing(true), symbol: "square.and.pencil"));
             // Presentation mode on and off from the deck; what it does is set up in Settings ▸ Presentation.
-            var present = Ui.Chip(this.presentation.IsOn ? "Presenting" : "Present", () => { this.presentation.Toggle(); this.rebuild(); },
+            var present = Ui.Chip(this.presentation.IsOn ? this.l.Presenting : this.l.Present, () => { this.presentation.Toggle(); this.rebuild(); },
                 selected: this.presentation.IsOn, tint: Ui.Orange, symbol: this.presentation.IsOn ? "stop.fill" : "play.rectangle.fill");
-            ToolTipProperties.SetText(present, this.presentation.IsOn ? "Stop presenting: everything it changed is put back" : "Start presentation mode, as set up in Settings ▸ Presentation");
+            ToolTipProperties.SetText(present, this.presentation.IsOn ? this.l.StopPresenting : this.l.StartPresenting);
             right.Children.Add(present);
             right.Children.Add(Ui.SymbolButton("slider.horizontal.3", () =>
             {
                 SettingsPage.StartOnPresentation();
                 openSettings();
-            }, 12, Ui.Secondary, "Set up presentation mode", Ui.Raised, new Thickness(7, 5)));
+            }, 12, Ui.Secondary, this.l.SetUpPresentation, Ui.Raised, new Thickness(7, 5)));
             // A phone moving the pointer and typing: whoever is here sees which, and can stop it.
             if (this.remote.IsOn && this.remote.Driving is { Count: > 0 } driving)
             {
-                var who = driving.Count == 1 ? driving[0].Name : $"{driving.Count} phones";
-                right.Children.Add(Ui.Chip($"{who} · Stop", this.remote.StopInput, selected: true, tint: Ui.Orange, symbol: "keyboard"));
+                var who = driving.Count == 1 ? driving[0].Name : this.l.PhonesFormat(driving.Count);
+                right.Children.Add(Ui.Chip(this.l.WhoStopFormat(who), this.remote.StopInput, selected: true, tint: Ui.Orange, symbol: "keyboard"));
             }
             if (this.remote.IsOn)
             {
                 var connected = this.remote.ConnectedCount;
-                right.Children.Add(Ui.Chip(connected > 0 ? connected.ToString() : "Pair", this.TogglePairing, selected: showPairing, tint: connected > 0 ? Ui.Green : Ui.Text, symbol: "qrcode"));
+                right.Children.Add(Ui.Chip(connected > 0 ? connected.ToString() : this.l.Pair, this.TogglePairing, selected: showPairing, tint: connected > 0 ? Ui.Green : Ui.Text, symbol: "qrcode"));
             }
-            right.Children.Add(Ui.Chip("Remote", () => _ = this.remote.ToggleAsync(), selected: this.remote.IsOn, tint: Ui.Green, symbol: "dot.radiowaves.up.forward"));
+            right.Children.Add(Ui.Chip(this.l.Remote, () => _ = this.remote.ToggleAsync(), selected: this.remote.IsOn, tint: Ui.Green, symbol: "dot.radiowaves.up.forward"));
         }
 
         var bar = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
@@ -129,37 +131,37 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
 
         if (this.remote.Status == DeckServerStatus.Failed)
         {
-            body.Children.Add(Ui.Label("Remote couldn't start", 15, bold: true));
-            body.Children.Add(Wrapped(this.remote.Error ?? "Something went wrong.", Ui.Secondary));
-            body.Children.Add(Ui.Chip("Try again", () => _ = this.remote.TurnOnAsync(), tint: Ui.Blue));
+            body.Children.Add(Ui.Label(this.l.RemoteFailed, 15, bold: true));
+            body.Children.Add(Wrapped(this.remote.Error ?? this.l.SomethingWrong, Ui.Secondary));
+            body.Children.Add(Ui.Chip(this.l.TryAgain, () => _ = this.remote.TurnOnAsync(), tint: Ui.Blue));
             return Card(body, null);
         }
 
         if (this.remote.PendingPairing is { } name)
         {
-            body.Children.Add(Ui.Label($"{name} wants to use the deck", 15, bold: true));
-            body.Children.Add(Wrapped("It gave the right code. Allow it?", Ui.Secondary));
+            body.Children.Add(Ui.Label(this.l.WantsToUseFormat(name), 15, bold: true));
+            body.Children.Add(Wrapped(this.l.RightCode, Ui.Secondary));
             body.Children.Add(new HorizontalStackLayout
             {
                 Spacing = 8,
                 Children =
                 {
-                    Ui.Chip("Allow", () => this.remote.Approve(true), selected: true, tint: Ui.Green),
-                    Ui.Chip("Deny", () => this.remote.Approve(false), tint: Ui.Red)
+                    Ui.Chip(this.l.Allow, () => this.remote.Approve(true), selected: true, tint: Ui.Green),
+                    Ui.Chip(this.l.Deny, () => this.remote.Approve(false), tint: Ui.Red)
                 }
             });
             return Card(body, null);
         }
 
         var url = this.remote.Url;
-        body.Children.Add(Ui.Label("Use this deck on your phone", 15, bold: true));
+        body.Children.Add(Ui.Label(this.l.UseOnPhone, 15, bold: true));
         body.Children.Add(Wrapped(url == null
-            ? "No local network found. Connect this computer to Wi-Fi or Ethernet."
-            : "Scan with the phone's camera, or open the address on a phone on the same Wi-Fi and enter the code.", Ui.Secondary));
+            ? this.l.NoNetwork
+            : this.l.ScanOrOpen, Ui.Secondary));
         if (url != null)
             body.Children.Add(Ui.Label(url.TrimEnd('/'), 13, bold: true, color: Ui.Teal));
         if (this.remote.IsHttps && this.remote.CertificateUrl is { } certificate)
-            body.Children.Add(Wrapped($"Phones warn until they trust this computer. Get its certificate on the phone at {certificate.Replace("http://", "")} (steps in Settings ▸ Deck).", Ui.Orange));
+            body.Children.Add(Wrapped(this.l.TrustCertificateFormat(certificate.Replace("http://", "")), Ui.Orange));
         if (this.remote.PairingCode is { } code)
             body.Children.Add(Ui.Label($"{code[..3]} {code[3..]}", 26, bold: true));
         countdown = Ui.Label("", 11, color: Ui.Tertiary);
@@ -167,14 +169,14 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         pairedNote = Ui.Label("", 12, bold: true, color: Ui.Green);
         body.Children.Add(pairedNote);
         if (!DeckRemote.HasWebApp)
-            body.Children.Add(Wrapped("This build of Notcho has no phone app in it.", Ui.Red));
+            body.Children.Add(Wrapped(this.l.NoPhoneApp, Ui.Red));
         body.Children.Add(new HorizontalStackLayout
         {
             Spacing = 8,
             Children =
             {
-                Ui.Chip("New code", this.remote.NewCode, symbol: "arrow.counterclockwise"),
-                Ui.Chip("Hide", this.TogglePairing)
+                Ui.Chip(this.l.NewCode, this.remote.NewCode, symbol: "arrow.counterclockwise"),
+                Ui.Chip(this.l.Hide, this.TogglePairing)
             }
         });
 
@@ -242,12 +244,13 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         if (this.countdown != null)
         {
             var left = this.remote.PairingExpiresAt - DateTimeOffset.UtcNow;
-            this.countdown.Text = left > TimeSpan.Zero ? $"New code in {(int)left.TotalMinutes}:{left.Seconds:00}" : "";
+            this.countdown.Text = left > TimeSpan.Zero ? this.l.NewCodeInFormat((int)left.TotalMinutes, left.Seconds.ToString("00")) : "";
         }
         if (this.pairedNote != null)
         {
             var recent = this.remote.LastPaired is { } last && DateTimeOffset.UtcNow - last.At < TimeSpan.FromSeconds(8);
-            this.pairedNote.Text = recent ? $"{this.remote.LastPaired!.Value.Name} paired" : "";
+            this.pairedNote.Text = recent ? this.l.PairedFormat(this.remote.LastPaired!.Value.Name)
+ : "";
         }
     }
 

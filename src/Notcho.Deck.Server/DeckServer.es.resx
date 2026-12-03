@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CouldntStart" xml:space="preserve">
+    <value>El Deck no pudo iniciarse: {0}</value>
+  </data>
+  <data name="NoPortFree" xml:space="preserve">
+    <value>no había ningún puerto libre</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>El Deck se detuvo: {0}</value>
+  </data>
+  <data name="NoPhoneApp" xml:space="preserve">
+    <value>Esta compilación de Notcho no incluye la app para teléfono.</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Este dispositivo no está vinculado o se quitó. Vincúlalo de nuevo con el código de la muesca.</value>
+  </data>
+  <data name="NothingHere" xml:space="preserve">
+    <value>Aquí no hay nada.</value>
+  </data>
+  <data name="TooManyTries" xml:space="preserve">
+    <value>Demasiados intentos. Espera un minuto y vuelve a probar el código.</value>
+  </data>
+  <data name="SendCodeAndName" xml:space="preserve">
+    <value>Envía el código y un nombre para este dispositivo.</value>
+  </data>
+  <data name="WrongCode" xml:space="preserve">
+    <value>Ese código no es correcto o caducó. Revisa el código de la muesca y vuelve a intentarlo.</value>
+  </data>
+  <data name="Declined" xml:space="preserve">
+    <value>La vinculación se rechazó en la computadora.</value>
+  </data>
+  <data name="DialValue" xml:space="preserve">
+    <value>Envía el valor del dial como un número.</value>
+  </data>
+  <data name="NoImage" xml:space="preserve">
+    <value>Esa imagen no existe.</value>
+  </data>
+  <data name="OnlyDeckPage" xml:space="preserve">
+    <value>Solo la página del Deck puede usar el mouse y el teclado.</value>
+  </data>
+  <data name="NoSuchKey" xml:space="preserve">
+    <value>Esa tecla no existe en el Deck.</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Esa tecla está desactivada.</value>
+  </data>
+  <data name="DidntWork" xml:space="preserve">
+    <value>Eso no funcionó.</value>
+  </data>
+</root>

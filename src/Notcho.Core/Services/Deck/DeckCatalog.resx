@@ -1,0 +1,428 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="GroupMedia" xml:space="preserve">
+    <value>Media</value>
+    <comment>A group of deck actions in the key editor.</comment>
+  </data>
+  <data name="GroupSound" xml:space="preserve">
+    <value>Sound &amp; display</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="GroupAwake" xml:space="preserve">
+    <value>Keep awake</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="GroupTimer" xml:space="preserve">
+    <value>Timer</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="GroupPrompter" xml:space="preserve">
+    <value>Teleprompter</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="GroupNotes" xml:space="preserve">
+    <value>Voice notes</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="GroupNotch" xml:space="preserve">
+    <value>Notch</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="GroupOpen" xml:space="preserve">
+    <value>Open</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="GroupRun" xml:space="preserve">
+    <value>Run</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="GroupDeck" xml:space="preserve">
+    <value>Deck</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="GroupPresent" xml:space="preserve">
+    <value>Presentation</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="MoreFolder" xml:space="preserve">
+    <value>More</value>
+    <comment>Name of a folder on the default deck.</comment>
+  </data>
+  <data name="PlayPause" xml:space="preserve">
+    <value>Play / Pause</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Play</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="NextTrack" xml:space="preserve">
+    <value>Next track</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PreviousTrack" xml:space="preserve">
+    <value>Previous track</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Previous</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="Step" xml:space="preserve">
+    <value>Step</value>
+    <comment>Setting: how much one press changes volume or brightness.</comment>
+  </data>
+  <data name="VolumeUp" xml:space="preserve">
+    <value>Volume up</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Louder" xml:space="preserve">
+    <value>Louder</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="VolumeDown" xml:space="preserve">
+    <value>Volume down</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Quieter" xml:space="preserve">
+    <value>Quieter</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="Mute" xml:space="preserve">
+    <value>Mute</value>
+    <comment>Deck action name and key label.</comment>
+  </data>
+  <data name="BrightnessUp" xml:space="preserve">
+    <value>Brightness up</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Brighter" xml:space="preserve">
+    <value>Brighter</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="BrightnessDown" xml:space="preserve">
+    <value>Brightness down</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Dimmer" xml:space="preserve">
+    <value>Dimmer</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="AwakeToggle" xml:space="preserve">
+    <value>Keep awake on / off</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Awake" xml:space="preserve">
+    <value>Awake</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>Minutes</value>
+    <comment>Setting title.</comment>
+  </data>
+  <data name="AwakeFor" xml:space="preserve">
+    <value>Keep awake for…</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="StartTimer" xml:space="preserve">
+    <value>Start a timer</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="AddTime" xml:space="preserve">
+    <value>Add time to the timer</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="PauseTimer" xml:space="preserve">
+    <value>Pause / resume the timer</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="CancelTimer" xml:space="preserve">
+    <value>Cancel the timer</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PrompterToggle" xml:space="preserve">
+    <value>Play / pause the teleprompter</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Prompter" xml:space="preserve">
+    <value>Prompter</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PrompterRestart" xml:space="preserve">
+    <value>Teleprompter from the top</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="FromTop" xml:space="preserve">
+    <value>From top</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PrompterFaster" xml:space="preserve">
+    <value>Teleprompter faster</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Faster" xml:space="preserve">
+    <value>Faster</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PrompterSlower" xml:space="preserve">
+    <value>Teleprompter slower</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Slower" xml:space="preserve">
+    <value>Slower</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PrompterListen" xml:space="preserve">
+    <value>Teleprompter follows my voice</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="FollowMe" xml:space="preserve">
+    <value>Follow me</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="RecordNote" xml:space="preserve">
+    <value>Record a voice note</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Record</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="OpenTab" xml:space="preserve">
+    <value>Open a tab on the notch</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Tab</value>
+    <comment>Setting title and fallback key label.</comment>
+  </data>
+  <data name="PresentMode" xml:space="preserve">
+    <value>Presentation mode</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Present" xml:space="preserve">
+    <value>Present</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="HideIcons" xml:space="preserve">
+    <value>Hide desktop icons</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Icons" xml:space="preserve">
+    <value>Icons</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="NextSlide" xml:space="preserve">
+    <value>Next slide</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="PreviousSlide" xml:space="preserve">
+    <value>Previous slide</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+    <comment>Short label on a deck key (previous slide).</comment>
+  </data>
+  <data name="StartShow" xml:space="preserve">
+    <value>Start the slide show</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Start</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="BlackScreen" xml:space="preserve">
+    <value>Black screen</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Black" xml:space="preserve">
+    <value>Black</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="EndShow" xml:space="preserve">
+    <value>End the slide show</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>End</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PressKeys" xml:space="preserve">
+    <value>Press keys</value>
+    <comment>Deck action name: presses a keyboard shortcut on the computer.</comment>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Keys</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="MultiAction" xml:space="preserve">
+    <value>Multi action</value>
+    <comment>Deck action name: runs several actions in a row.</comment>
+  </data>
+  <data name="Multi" xml:space="preserve">
+    <value>Multi</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="StepsFormat" xml:space="preserve">
+    <value>{0} steps</value>
+    <comment>Short label; {0} is 1 or more.</comment>
+  </data>
+  <data name="OneStep" xml:space="preserve">
+    <value>1 step</value>
+    <comment>Short label for a multi action with one step.</comment>
+  </data>
+  <data name="OpenWebsite" xml:space="preserve">
+    <value>Open a website</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>Address</value>
+    <comment>Setting title: a web address.</comment>
+  </data>
+  <data name="NoAddress" xml:space="preserve">
+    <value>This key has no address. Add one in Settings ▸ Deck.</value>
+  </data>
+  <data name="BadAddress" xml:space="preserve">
+    <value>That address isn't one that can be opened.</value>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>Website</value>
+    <comment>Fallback key label.</comment>
+  </data>
+  <data name="OpenApp" xml:space="preserve">
+    <value>Open an app or file</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="AppOrFile" xml:space="preserve">
+    <value>App or file</value>
+    <comment>Setting title.</comment>
+  </data>
+  <data name="NoAppOrFile" xml:space="preserve">
+    <value>This key has no app or file. Pick one in Settings ▸ Deck.</value>
+  </data>
+  <data name="App" xml:space="preserve">
+    <value>App</value>
+    <comment>Fallback key label.</comment>
+  </data>
+  <data name="RunShortcut" xml:space="preserve">
+    <value>Run a Shortcut</value>
+    <comment>Deck action name; a Shortcut is Apple's Shortcuts app automation.</comment>
+  </data>
+  <data name="ShortcutName" xml:space="preserve">
+    <value>Shortcut's name</value>
+    <comment>Setting title.</comment>
+  </data>
+  <data name="NoShortcut" xml:space="preserve">
+    <value>This key has no Shortcut. Name one in Settings ▸ Deck.</value>
+  </data>
+  <data name="Shortcut" xml:space="preserve">
+    <value>Shortcut</value>
+    <comment>Fallback key label.</comment>
+  </data>
+  <data name="RunScript" xml:space="preserve">
+    <value>Run a script</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Script" xml:space="preserve">
+    <value>Script</value>
+    <comment>Setting title and fallback key label.</comment>
+  </data>
+  <data name="Arguments" xml:space="preserve">
+    <value>Arguments</value>
+    <comment>Setting title: a script's command line arguments.</comment>
+  </data>
+  <data name="StopAfter" xml:space="preserve">
+    <value>Stop after</value>
+    <comment>Setting title: a script's time limit.</comment>
+  </data>
+  <data name="NoScript" xml:space="preserve">
+    <value>This key has no script. Pick one in Settings ▸ Deck.</value>
+  </data>
+  <data name="KeysExample" xml:space="preserve">
+    <value>Keys (e.g. Cmd+Shift+4)</value>
+    <comment>Setting title. Keep the key names in English: they're what Notcho understands when typed.</comment>
+  </data>
+  <data name="NoKeysToPress" xml:space="preserve">
+    <value>This key has no keys to press. Type some in Settings ▸ Deck, like Cmd+Shift+4.</value>
+  </data>
+  <data name="UnknownComboFormat" xml:space="preserve">
+    <value>"{0}" isn't a key combination Notcho knows. Try something like Cmd+Shift+4 or F5.</value>
+    <comment>{0} is what was typed.</comment>
+  </data>
+  <data name="NoSteps" xml:space="preserve">
+    <value>This key has no steps yet. Add some in Settings ▸ Deck.</value>
+  </data>
+  <data name="StepInvalidFormat" xml:space="preserve">
+    <value>Step {0} isn't something a key can do.</value>
+    <comment>{0} is the step's number.</comment>
+  </data>
+  <data name="StepNeedsScriptsFormat" xml:space="preserve">
+    <value>Step {0} runs a script or Shortcut, and those are turned off in Settings ▸ Deck.</value>
+    <comment>{0} is the step's number.</comment>
+  </data>
+  <data name="StepUnavailableFormat" xml:space="preserve">
+    <value>Step {0} ({1}) can't be done on this computer.</value>
+    <comment>{0} is the step's number, {1} the action's name.</comment>
+  </data>
+  <data name="Volume" xml:space="preserve">
+    <value>Volume</value>
+    <comment>Dial name.</comment>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Muted</value>
+    <comment>A dial's value text.</comment>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Brightness</value>
+    <comment>Dial name.</comment>
+  </data>
+  <data name="TrackPosition" xml:space="preserve">
+    <value>Track position</value>
+    <comment>Dial name.</comment>
+  </data>
+  <data name="NothingPlaying" xml:space="preserve">
+    <value>Nothing playing</value>
+    <comment>A dial's value text.</comment>
+  </data>
+  <data name="Timer" xml:space="preserve">
+    <value>Timer</value>
+    <comment>Dial name.</comment>
+  </data>
+  <data name="PausedFormat" xml:space="preserve">
+    <value>{0} paused</value>
+    <comment>{0} is the time left, like 4:32.</comment>
+  </data>
+  <data name="AwakeForDial" xml:space="preserve">
+    <value>Keep awake for</value>
+    <comment>Dial name.</comment>
+  </data>
+  <data name="UntilStopped" xml:space="preserve">
+    <value>Until stopped</value>
+    <comment>A dial's value text.</comment>
+  </data>
+  <data name="PrompterSpeed" xml:space="preserve">
+    <value>Teleprompter speed</value>
+    <comment>Dial name.</comment>
+  </data>
+  <data name="PrompterTextSize" xml:space="preserve">
+    <value>Teleprompter text size</value>
+    <comment>Dial name.</comment>
+  </data>
+</root>

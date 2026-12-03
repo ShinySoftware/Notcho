@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StopRecording" xml:space="preserve">
+    <value>Stop recording</value>
+  </data>
+  <data name="RecordNote" xml:space="preserve">
+    <value>Record a note</value>
+  </data>
+  <data name="MicDenied" xml:space="preserve">
+    <value>Microphone access is off. Allow it in your system's privacy settings.</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Tap the microphone to record a note.</value>
+  </data>
+  <data name="AllNotes" xml:space="preserve">
+    <value>All {0} notes</value>
+    <comment>Chip that opens the folder of notes; {0} is more than 4</comment>
+  </data>
+  <data name="Transcribe" xml:space="preserve">
+    <value>Transcribe</value>
+  </data>
+  <data name="DefaultMicrophone" xml:space="preserve">
+    <value>Default microphone</value>
+  </data>
+  <data name="MicrophoneNext" xml:space="preserve">
+    <value>Microphone: {0}. Tap for the next one.</value>
+  </data>
+  <data name="MicrophoneLevel" xml:space="preserve">
+    <value>Microphone level</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="PutInTray" xml:space="preserve">
+    <value>Put in the File Tray</value>
+  </data>
+  <data name="RevealIn" xml:space="preserve">
+    <value>Reveal in {0}</value>
+    <comment>{0} is the file manager's name: Finder, File Explorer, Files</comment>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteConfirm" xml:space="preserve">
+    <value>Delete?</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="CopyTranscript" xml:space="preserve">
+    <value>Copy the transcript</value>
+  </data>
+  <data name="Transcribing" xml:space="preserve">
+    <value>Transcribing…</value>
+  </data>
+  <data name="NoWords" xml:space="preserve">
+    <value>No words heard.</value>
+  </data>
+  <data name="NotTranscribed" xml:space="preserve">
+    <value>Not transcribed</value>
+  </data>
+  <data name="Listening" xml:space="preserve">
+    <value>Listening…</value>
+  </data>
+</root>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WaylandResolution" xml:space="preserve">
+    <value>En Wayland, ajusta la resolución en la configuración de pantalla de tu escritorio</value>
+  </data>
+  <data name="OneResolution" xml:space="preserve">
+    <value>Este monitor ofrece una sola resolución</value>
+  </data>
+  <data name="BuiltIn" xml:space="preserve">
+    <value>Pantalla integrada</value>
+  </data>
+  <data name="NoBacklight" xml:space="preserve">
+    <value>No se encontró control de retroiluminación</value>
+  </data>
+  <data name="BuiltInNoContrast" xml:space="preserve">
+    <value>Las pantallas integradas no tienen control de contraste</value>
+  </data>
+  <data name="InstallDdcutil" xml:space="preserve">
+    <value>Instala ddcutil para el brillo y el contraste</value>
+  </data>
+  <data name="Silent" xml:space="preserve">
+    <value>Este monitor no responde por DDC/CI</value>
+  </data>
+</root>

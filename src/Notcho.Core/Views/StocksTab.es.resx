@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Stocks" xml:space="preserve">
+    <value>Bolsa</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Agrega las acciones, fondos, índices, divisas o criptomonedas que sigues, por símbolo o por nombre.</value>
+  </data>
+  <data name="AddSymbolsInSettings" xml:space="preserve">
+    <value>Agrega símbolos en Ajustes</value>
+  </data>
+  <data name="MarketsOpen" xml:space="preserve">
+    <value>Mercados abiertos</value>
+  </data>
+  <data name="MarketsClosed" xml:space="preserve">
+    <value>Mercados cerrados</value>
+  </data>
+  <data name="PricesFromYahoo" xml:space="preserve">
+    <value>Precios de Yahoo Finance, pueden tener retraso</value>
+  </data>
+  <data name="ChooseInSettings" xml:space="preserve">
+    <value>Elegir en Ajustes</value>
+  </data>
+  <data name="CouldNotLoadSymbol" xml:space="preserve">
+    <value>No se pudo cargar este símbolo</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Cargando…</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>{0} ({1} %)</value>
+  </data>
+  <data name="UpDescription" xml:space="preserve">
+    <value>{0}, {1}, sube {2} por ciento. Abre Yahoo Finance.</value>
+  </data>
+  <data name="DownDescription" xml:space="preserve">
+    <value>{0}, {1}, baja {2} por ciento. Abre Yahoo Finance.</value>
+  </data>
+</root>

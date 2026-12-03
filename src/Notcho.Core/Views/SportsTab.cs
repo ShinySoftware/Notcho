@@ -21,15 +21,17 @@ sealed class SportsTab : VerticalStackLayout
     const double RowHeight = 26;
 
     readonly SportsService sports;
+    readonly SportsTabLocalized l;
 
-    public SportsTab(SportsService sports, Action openSettings)
+    public SportsTab(SportsService sports, Action openSettings, SportsTabLocalized l)
     {
         this.sports = sports;
+        this.l = l;
         this.Spacing = 10;
 
         if (sports.Leagues.Count == 0 && sports.Favourites.Count == 0)
         {
-            this.Children.Add(Empty(openSettings));
+            this.Children.Add(this.Empty(openSettings));
             return;
         }
 
@@ -44,15 +46,15 @@ sealed class SportsTab : VerticalStackLayout
         });
     }
 
-    static View Empty(Action openSettings)
+    View Empty(Action openSettings)
         => Ui.Card(new VerticalStackLayout
         {
             Spacing = 8,
             Children =
             {
-                new HorizontalStackLayout { Spacing = 8, Children = { Ui.Symbol("sportscourt.fill", 16, Ui.Green), Ui.Label("Sports", 16, bold: true) } },
-                Ui.Label("Follow your leagues and pick your teams for scores, schedules and standings here.", 12, color: Ui.Secondary),
-                new HorizontalStackLayout { Children = { Ui.Chip("Choose in Settings", openSettings, selected: true, symbol: "gearshape.fill") } }
+                new HorizontalStackLayout { Spacing = 8, Children = { Ui.Symbol("sportscourt.fill", 16, Ui.Green), Ui.Label(this.l.Sports, 16, bold: true) } },
+                Ui.Label(this.l.EmptyText, 12, color: Ui.Secondary),
+                new HorizontalStackLayout { Children = { Ui.Chip(this.l.ChooseInSettings, openSettings, selected: true, symbol: "gearshape.fill") } }
             }
         }, new Thickness(14, 12));
 
@@ -70,8 +72,8 @@ sealed class SportsTab : VerticalStackLayout
             var title = this.sports.Page switch
             {
                 SportsPage.Team => this.sports.OpenTeam?.Name ?? "",
-                SportsPage.Leagues => "Leagues",
-                _ => GameTitle(this.sports.OpenGameDetail?.Game ?? this.sports.OpenGameSummary)
+                SportsPage.Leagues => this.l.Leagues,
+                _ => this.GameTitle(this.sports.OpenGameDetail?.Game ?? this.sports.OpenGameSummary)
             };
             var back = new HorizontalStackLayout
             {
@@ -79,7 +81,7 @@ sealed class SportsTab : VerticalStackLayout
                 VerticalOptions = LayoutOptions.Center,
                 Children =
                 {
-                    Ui.SymbolButton("chevron.left", this.sports.Back, 12, Ui.Text, "Back", padding: new Thickness(4)),
+                    Ui.SymbolButton("chevron.left", this.sports.Back, 12, Ui.Text, this.l.Back, padding: new Thickness(4)),
                     Ui.Label(title, 14, bold: true).CenteredVertically()
                 }
             };
@@ -88,7 +90,7 @@ sealed class SportsTab : VerticalStackLayout
             if (this.sports.Page == SportsPage.Team && this.sports.OpenTeam is { } team)
             {
                 var favourite = this.sports.IsFavourite(team);
-                grid.Children.Add(Ui.Chip(favourite ? "Favourite" : "Add to My Teams", () => this.sports.ToggleFavourite(team), selected: favourite, tint: Ui.Yellow, symbol: favourite ? "star.fill" : "star").At(column: 1));
+                grid.Children.Add(Ui.Chip(favourite ? this.l.Favourite : this.l.AddToMyTeams, () => this.sports.ToggleFavourite(team), selected: favourite, tint: Ui.Yellow, symbol: favourite ? "star.fill" : "star").At(column: 1));
             }
 
             // With the closed notch's score turned on in Settings, a game still to be decided can go there.
@@ -96,7 +98,7 @@ sealed class SportsTab : VerticalStackLayout
             if (this.sports.Page == SportsPage.Game && this.sports.CanPin && game != null && SportsService.CanBePinned(game))
             {
                 var pinned = this.sports.IsPinned(game);
-                var label = pinned ? "On the notch" : game.State == GameState.Live ? "Show on notch" : "Show on notch when it starts";
+                var label = pinned ? this.l.OnTheNotch : game.State == GameState.Live ? this.l.ShowOnNotch : this.l.ShowOnNotchWhenStarts;
                 grid.Children.Add(Ui.Chip(label, () => this.sports.TogglePin(game), selected: pinned, tint: Ui.Orange, symbol: pinned ? "pin.fill" : "pin").At(column: 1));
             }
             return grid;
@@ -105,14 +107,14 @@ sealed class SportsTab : VerticalStackLayout
         var chips = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         var filter = this.sports.Filter;
         if (this.sports.Favourites.Count > 0)
-            chips.Children.Add(Ui.Chip("My Teams", () => this.sports.SetFilter(SportsService.MyTeams), filter == SportsService.MyTeams, symbol: "star.fill"));
+            chips.Children.Add(Ui.Chip(this.l.MyTeams, () => this.sports.SetFilter(SportsService.MyTeams), filter == SportsService.MyTeams, symbol: "star.fill"));
         foreach (var league in this.sports.Leagues)
         {
             var key = league.Key;
             chips.Children.Add(this.LeagueChip(league, filter == key, () => this.sports.SetFilter(key)));
         }
         // After the leagues: turn them on and off, right here.
-        chips.Children.Add(Ui.SymbolButton("square.and.pencil", this.sports.ShowLeagues, 13, Ui.Secondary, "Choose leagues", Ui.Raised, new Thickness(7, 5)));
+        chips.Children.Add(Ui.SymbolButton("square.and.pencil", this.sports.ShowLeagues, 13, Ui.Secondary, this.l.ChooseLeagues, Ui.Raised, new Thickness(7, 5)));
         // Many leagues scroll sideways rather than crowd the switch.
         grid.Children.Add(new ScrollView
         {
@@ -128,14 +130,14 @@ sealed class SportsTab : VerticalStackLayout
             VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                Ui.SymbolButton("sportscourt.fill", this.sports.ShowScores, 14, standings ? Ui.Secondary : Ui.Text, "Scores", standings ? null : Ui.Raised, new Thickness(7, 5)),
-                Ui.SymbolButton("list.number", this.sports.ShowStandings, 14, standings ? Ui.Text : Ui.Secondary, "Standings", standings ? Ui.Raised : null, new Thickness(7, 5))
+                Ui.SymbolButton("sportscourt.fill", this.sports.ShowScores, 14, standings ? Ui.Secondary : Ui.Text, this.l.Scores, standings ? null : Ui.Raised, new Thickness(7, 5)),
+                Ui.SymbolButton("list.number", this.sports.ShowStandings, 14, standings ? Ui.Text : Ui.Secondary, this.l.Standings, standings ? Ui.Raised : null, new Thickness(7, 5))
             }
         }.At(column: 1));
         return grid;
     }
 
-    static string GameTitle(SportsGame? game) => game == null ? "" : $"{game.Away.Team.ShortName} at {game.Home.Team.ShortName}";
+    string GameTitle(SportsGame? game) => game == null ? "" : this.l.GameTitleFormat(game.Away.Team.ShortName, game.Home.Team.ShortName);
 
     /// <summary>A chip with the league's logo before its short name.</summary>
     /// <param name="text">What it says; the league's short name unless given.</param>
@@ -198,7 +200,7 @@ sealed class SportsTab : VerticalStackLayout
     {
         var day = this.sports.Day;
         var today = DateTime.Today;
-        var name = day == today ? "Today" : day == today.AddDays(-1) ? "Yesterday" : day == today.AddDays(1) ? "Tomorrow" : day.ToString("dddd");
+        var name = day == today ? this.l.Today : day == today.AddDays(-1) ? this.l.Yesterday : day == today.AddDays(1) ? this.l.Tomorrow : day.ToString("dddd");
 
         var label = new HorizontalStackLayout
         {
@@ -208,7 +210,7 @@ sealed class SportsTab : VerticalStackLayout
             Children =
             {
                 Ui.Label(name, 13, bold: true).CenteredVertically(),
-                Ui.Label(day.ToString("MMM d"), 12, bold: true, color: Ui.Tertiary).CenteredVertically()
+                Ui.Label(day.ToString(this.l.DayPattern), 12, bold: true, color: Ui.Tertiary).CenteredVertically()
             }
         };
         if (day != today)
@@ -219,9 +221,9 @@ sealed class SportsTab : VerticalStackLayout
             ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children =
             {
-                Ui.SymbolButton("chevron.left", () => this.sports.StepDay(-1), 11, Ui.Secondary, "Previous day", padding: new Thickness(8, 4)).At(column: 0),
+                Ui.SymbolButton("chevron.left", () => this.sports.StepDay(-1), 11, Ui.Secondary, this.l.PreviousDay, padding: new Thickness(8, 4)).At(column: 0),
                 label.At(column: 1),
-                Ui.SymbolButton("chevron.right", () => this.sports.StepDay(1), 11, Ui.Secondary, "Next day", padding: new Thickness(8, 4)).At(column: 2)
+                Ui.SymbolButton("chevron.right", () => this.sports.StepDay(1), 11, Ui.Secondary, this.l.NextDay, padding: new Thickness(8, 4)).At(column: 2)
             }
         };
     }
@@ -229,10 +231,10 @@ sealed class SportsTab : VerticalStackLayout
     View NoGames(bool loading, bool failed)
     {
         if (loading)
-            return Ui.Card(Ui.Label("Loading scores…", 12, color: Ui.Secondary), new Thickness(14, 12));
+            return Ui.Card(Ui.Label(this.l.LoadingScores, 12, color: Ui.Secondary), new Thickness(14, 12));
 
         var content = new VerticalStackLayout { Spacing = 8 };
-        var message = failed ? "Couldn't reach ESPN for the scores." : this.sports.Filter == SportsService.MyTeams ? "None of your teams play on this day." : "No games on this day.";
+        var message = failed ? this.l.CouldNotReachEspn : this.sports.Filter == SportsService.MyTeams ? this.l.NoneOfYourTeams : this.l.NoGames;
         content.Children.Add(new HorizontalStackLayout
         {
             Spacing = 8,
@@ -244,7 +246,7 @@ sealed class SportsTab : VerticalStackLayout
         if (next.Count == 0)
             return Ui.Card(content, new Thickness(14, 12));
 
-        var page = new VerticalStackLayout { Spacing = 6, Children = { Ui.Card(content, new Thickness(14, 12)), Ui.Caption("Up next") } };
+        var page = new VerticalStackLayout { Spacing = 6, Children = { Ui.Card(content, new Thickness(14, 12)), Ui.Caption(this.l.UpNext) } };
         page.Children.Add(this.Cards(next.Take(4).ToList(), showDate: true));
         return page;
     }
@@ -300,7 +302,7 @@ sealed class SportsTab : VerticalStackLayout
         grid.Children.Add(this.TeamMark(game.Home.Team, 24).At(column: 4));
         grid.Children.Add(Score(game, game.Away).At(column: 1));
         grid.Children.Add(Score(game, game.Home).At(column: 3));
-        grid.Children.Add(Status(game, showDate).At(column: 2));
+        grid.Children.Add(this.Status(game, showDate).At(column: 2));
 
         var card = Ui.Card(grid, new Thickness(10, 6));
         card.HeightRequest = CardHeight;
@@ -327,7 +329,7 @@ sealed class SportsTab : VerticalStackLayout
     }
 
     /// <summary>The middle of a card: the state of play, and a smaller line under it.</summary>
-    static View Status(SportsGame game, bool showDate)
+    View Status(SportsGame game, bool showDate)
     {
         var stack = new VerticalStackLayout { Spacing = 1, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
         switch (game.State)
@@ -346,7 +348,7 @@ sealed class SportsTab : VerticalStackLayout
             case GameState.Final:
                 stack.Children.Add(Ui.Label(game.Status, 11, bold: true, color: Ui.Secondary).Centered());
                 if (showDate)
-                    stack.Children.Add(Ui.Label(LocalDate(game), 9, bold: true, color: Ui.Tertiary).Centered());
+                    stack.Children.Add(Ui.Label(this.LocalDate(game), 9, bold: true, color: Ui.Tertiary).Centered());
                 break;
 
             case GameState.Off:
@@ -355,7 +357,7 @@ sealed class SportsTab : VerticalStackLayout
 
             default:
                 if (showDate)
-                    stack.Children.Add(Ui.Label(LocalDate(game), 10, bold: true, color: Ui.Secondary).Centered());
+                    stack.Children.Add(Ui.Label(this.LocalDate(game), 10, bold: true, color: Ui.Secondary).Centered());
                 stack.Children.Add(Ui.Label(game.Status.Length > 0 ? game.Status : LocalTime(game), 12, bold: true).Centered());
                 if (game.Broadcast != null)
                     stack.Children.Add(Ui.Label(game.Broadcast, 9, bold: true, color: Ui.Tertiary).Centered());
@@ -376,10 +378,10 @@ sealed class SportsTab : VerticalStackLayout
 
     static string LocalTime(SportsGame game) => game.StartUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture);
 
-    static string LocalDate(SportsGame game)
+    string LocalDate(SportsGame game)
     {
         var date = game.StartUtc.ToLocalTime().Date;
-        return date == DateTime.Today ? "Today" : date == DateTime.Today.AddDays(1) ? "Tomorrow" : date == DateTime.Today.AddDays(-1) ? "Yesterday" : date.ToString("ddd, MMM d");
+        return date == DateTime.Today ? this.l.Today : date == DateTime.Today.AddDays(1) ? this.l.Tomorrow : date == DateTime.Today.AddDays(-1) ? this.l.Yesterday : date.ToString(this.l.ShortDatePattern);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -392,7 +394,7 @@ sealed class SportsTab : VerticalStackLayout
         var page = new VerticalStackLayout { Spacing = 8 };
         if ((detail?.Game ?? this.sports.OpenGameSummary) is not { } game)
         {
-            page.Children.Add(Ui.Card(Ui.Label("Loading the game…", 12, color: Ui.Secondary), new Thickness(14, 12)));
+            page.Children.Add(Ui.Card(Ui.Label(this.l.LoadingGame, 12, color: Ui.Secondary), new Thickness(14, 12)));
             return page;
         }
 
@@ -400,17 +402,17 @@ sealed class SportsTab : VerticalStackLayout
 
         var more = new VerticalStackLayout { Spacing = 8 };
         if (game.Away.Periods.Count > 0 && game.State != GameState.Scheduled)
-            more.Children.Add(Ui.Card(LineScore(game), new Thickness(12, 8)));
+            more.Children.Add(Ui.Card(this.LineScore(game), new Thickness(12, 8)));
 
         if (detail == null)
-            more.Children.Add(Ui.Card(Ui.Label("Loading the box score…", 12, color: Ui.Secondary), new Thickness(14, 10)));
+            more.Children.Add(Ui.Card(Ui.Label(this.l.LoadingBoxScore, 12, color: Ui.Secondary), new Thickness(14, 10)));
         else if (detail.Stats.Count == 0 && game.State == GameState.Scheduled)
-            more.Children.Add(Ui.Card(Ui.Label("Team stats show here once it starts.", 12, color: Ui.Secondary), new Thickness(14, 10)));
+            more.Children.Add(Ui.Card(Ui.Label(this.l.StatsOnceStarts, 12, color: Ui.Secondary), new Thickness(14, 10)));
 
         if (detail?.Stats.Count > 0)
             more.Children.Add(Ui.Card(this.TeamStats(game, detail.Stats), new Thickness(12, 10)));
         if (detail?.Leaders.Count > 0)
-            more.Children.Add(Ui.Card(Leaders(game, detail.Leaders), new Thickness(12, 10)));
+            more.Children.Add(Ui.Card(this.Leaders(game, detail.Leaders), new Thickness(12, 10)));
 
         // The box score scrolls under the header; until there is one, there's nothing to scroll.
         page.Children.Add(detail?.Stats.Count > 0 ? GrowingList.Attach(this, more, 250) : more);
@@ -447,7 +449,7 @@ sealed class SportsTab : VerticalStackLayout
         }
 
         var middle = new VerticalStackLayout { Spacing = 2, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-        middle.Children.Add(Status(game, showDate: true));
+        middle.Children.Add(this.Status(game, showDate: true));
 
         var grid = new Grid
         {
@@ -489,7 +491,7 @@ sealed class SportsTab : VerticalStackLayout
     }
 
     /// <summary>The score by period, a row a side, with the total last.</summary>
-    static View LineScore(SportsGame game)
+    View LineScore(SportsGame game)
     {
         var sport = SportsLeague.Find(game.League)?.Sport ?? "";
         var periods = Math.Max(game.Away.Periods.Count, game.Home.Periods.Count);
@@ -501,8 +503,8 @@ sealed class SportsTab : VerticalStackLayout
         grid.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
 
         for (var i = 0; i < periods; i++)
-            grid.Children.Add(Ui.Label(PeriodLabel(sport, i), 10, bold: true, color: Ui.Tertiary).Centered().At(row: 0, column: i + 1));
-        grid.Children.Add(Ui.Label("T", 10, bold: true, color: Ui.Tertiary).Centered().At(row: 0, column: periods + 1));
+            grid.Children.Add(Ui.Label(this.PeriodLabel(sport, i), 10, bold: true, color: Ui.Tertiary).Centered().At(row: 0, column: i + 1));
+        grid.Children.Add(Ui.Label(this.l.Total, 10, bold: true, color: Ui.Tertiary).Centered().At(row: 0, column: periods + 1));
 
         void Side(GameSide side, int row)
         {
@@ -516,11 +518,11 @@ sealed class SportsTab : VerticalStackLayout
         return grid;
     }
 
-    static string PeriodLabel(string sport, int i) => sport switch
+    string PeriodLabel(string sport, int i) => sport switch
     {
-        "hockey" => i < 3 ? $"{i + 1}" : i == 3 ? "OT" : "SO",
-        "basketball" or "football" => i < 4 ? $"{i + 1}" : i == 4 ? "OT" : $"{i - 3}OT",
-        "soccer" => i switch { 0 => "1H", 1 => "2H", 2 => "ET", _ => "PK" },
+        "hockey" => i < 3 ? $"{i + 1}" : i == 3 ? this.l.Overtime : this.l.Shootout,
+        "basketball" or "football" => i < 4 ? $"{i + 1}" : i == 4 ? this.l.Overtime : this.l.OvertimeNumberFormat(i - 3),
+        "soccer" => i switch { 0 => this.l.FirstHalf, 1 => this.l.SecondHalf, 2 => this.l.ExtraTime, _ => this.l.Penalties },
         _ => $"{i + 1}"
     };
 
@@ -539,7 +541,7 @@ sealed class SportsTab : VerticalStackLayout
             Children =
             {
                 this.Logo(game.Away.Team.Logo, 18).At(column: 0),
-                Ui.Caption("Team stats").Centered().At(column: 1),
+                Ui.Caption(this.l.TeamStats).Centered().At(column: 1),
                 this.Logo(game.Home.Team.Logo, 18).At(column: 2)
             }
         });
@@ -578,9 +580,9 @@ sealed class SportsTab : VerticalStackLayout
     }
 
     /// <summary>A category's leader each side: "C. Dach 2" either side of "Goals".</summary>
-    static View Leaders(SportsGame game, IReadOnlyList<GameLeader> leaders)
+    View Leaders(SportsGame game, IReadOnlyList<GameLeader> leaders)
     {
-        var list = new VerticalStackLayout { Spacing = 6, Children = { Ui.Caption("Leaders").Centered() } };
+        var list = new VerticalStackLayout { Spacing = 6, Children = { Ui.Caption(this.l.Leaders).Centered() } };
         foreach (var l in leaders)
         {
             View Who(string? name, string? value, TextAlignment align)
@@ -648,7 +650,7 @@ sealed class SportsTab : VerticalStackLayout
         return Ui.Card(new VerticalStackLayout
         {
             Spacing = 10,
-            Children = { Ui.Label("Click a league to show or hide it across the top of the tab.", 12, color: Ui.Secondary), grid }
+            Children = { Ui.Label(this.l.ClickALeague, 12, color: Ui.Secondary), grid }
         }, new Thickness(12, 10));
     }
 
@@ -661,20 +663,20 @@ sealed class SportsTab : VerticalStackLayout
         var page = new VerticalStackLayout { Spacing = 8 };
         if (this.sports.StandingsLeague is not { } key || SportsLeague.Find(key) is not { } league)
         {
-            page.Children.Add(Ui.Card(Ui.Label("Follow a league in Settings to see its standings.", 12, color: Ui.Secondary), new Thickness(14, 12)));
+            page.Children.Add(Ui.Card(Ui.Label(this.l.FollowALeague, 12, color: Ui.Secondary), new Thickness(14, 12)));
             return page;
         }
 
         if (this.sports.Standings is not { } standings)
         {
-            page.Children.Add(Ui.Card(Ui.Label($"Loading the {league.Name} standings…", 12, color: Ui.Secondary), new Thickness(14, 12)));
+            page.Children.Add(Ui.Card(Ui.Label(this.l.LoadingStandingsFormat(league.Name), 12, color: Ui.Secondary), new Thickness(14, 12)));
             return page;
         }
 
         var group = this.sports.ShownGroup(standings);
         if (group == null)
         {
-            page.Children.Add(Ui.Card(Ui.Label("No standings for this league right now.", 12, color: Ui.Secondary), new Thickness(14, 12)));
+            page.Children.Add(Ui.Card(Ui.Label(this.l.NoStandings, 12, color: Ui.Secondary), new Thickness(14, 12)));
             return page;
         }
 
@@ -778,21 +780,21 @@ sealed class SportsTab : VerticalStackLayout
 
         if (schedule == null)
         {
-            page.Children.Add(Ui.Card(Ui.Label("Loading the schedule…", 12, color: Ui.Secondary), new Thickness(14, 12)));
+            page.Children.Add(Ui.Card(Ui.Label(this.l.LoadingSchedule, 12, color: Ui.Secondary), new Thickness(14, 12)));
             return page;
         }
 
         var games = this.sports.ScheduleWindow(schedule);
         if (games.Count == 0)
         {
-            page.Children.Add(Ui.Card(Ui.Label("No games scheduled right now.", 12, color: Ui.Secondary), new Thickness(14, 12)));
+            page.Children.Add(Ui.Card(Ui.Label(this.l.NoGamesScheduled, 12, color: Ui.Secondary), new Thickness(14, 12)));
             return page;
         }
 
         var rows = new VerticalStackLayout { Spacing = 0 };
         foreach (var game in games)
             rows.Children.Add(this.ScheduleRow(team, game));
-        page.Children.Add(Ui.Card(new VerticalStackLayout { Spacing = 2, Children = { Ui.Caption("Schedule"), rows } }, new Thickness(8, 8)));
+        page.Children.Add(Ui.Card(new VerticalStackLayout { Spacing = 2, Children = { Ui.Caption(this.l.Schedule), rows } }, new Thickness(8, 8)));
         return page;
     }
 
@@ -815,7 +817,7 @@ sealed class SportsTab : VerticalStackLayout
                     HorizontalOptions = LayoutOptions.End,
                     Children =
                     {
-                        Ui.Label(tied ? "D" : won ? "W" : "L", 12, bold: true, color: tied ? Ui.Secondary : won ? Ui.Green : Ui.Red).CenteredVertically(),
+                        Ui.Label(tied ? this.l.Draw : won ? this.l.Win : this.l.Loss, 12, bold: true, color: tied ? Ui.Secondary : won ? Ui.Green : Ui.Red).CenteredVertically(),
                         Ui.Label($"{us.Score}-{them.Score}", 12, bold: true).CenteredVertically()
                     }
                 };
@@ -850,8 +852,8 @@ sealed class SportsTab : VerticalStackLayout
             ],
             Children =
             {
-                Ui.Label(game.StartUtc.ToLocalTime().ToString("ddd, MMM d"), 12, bold: true, color: Ui.Secondary).At(column: 0),
-                Ui.Label(home ? "vs" : "@", 11, bold: true, color: Ui.Tertiary).At(column: 1),
+                Ui.Label(game.StartUtc.ToLocalTime().ToString(this.l.ShortDatePattern), 12, bold: true, color: Ui.Secondary).At(column: 0),
+                Ui.Label(home ? this.l.Versus : "@", 11, bold: true, color: Ui.Tertiary).At(column: 1),
                 this.Logo(them.Team.Logo, 16).At(column: 2),
                 Ui.Label(them.Team.Name, 12, bold: true).At(column: 3),
                 result.At(column: 4)

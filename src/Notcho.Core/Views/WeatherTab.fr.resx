@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="LoadingForecast" xml:space="preserve">
+    <value>Chargement des prévisions…</value>
+  </data>
+  <data name="Weather" xml:space="preserve">
+    <value>Météo</value>
+  </data>
+  <data name="AddAnyCity" xml:space="preserve">
+    <value>Ajoutez une ville dans Paramètres pour voir sa météo ici.</value>
+  </data>
+  <data name="LocationOff" xml:space="preserve">
+    <value>L'accès à la position est désactivé. Ajoutez une ville dans Paramètres, ou autorisez-le dans les réglages de confidentialité du système.</value>
+  </data>
+  <data name="ShowWhereYouAre" xml:space="preserve">
+    <value>Affichez la météo là où vous êtes, ou pour toute ville ajoutée.</value>
+  </data>
+  <data name="UseMyLocation" xml:space="preserve">
+    <value>Utiliser ma position</value>
+  </data>
+  <data name="AddACity" xml:space="preserve">
+    <value>Ajouter une ville</value>
+  </data>
+  <data name="PreviousPlace" xml:space="preserve">
+    <value>Lieu précédent</value>
+  </data>
+  <data name="NextPlace" xml:space="preserve">
+    <value>Lieu suivant</value>
+  </data>
+  <data name="ShowCelsius" xml:space="preserve">
+    <value>Afficher en Celsius</value>
+  </data>
+  <data name="ShowFahrenheit" xml:space="preserve">
+    <value>Afficher en Fahrenheit</value>
+  </data>
+  <data name="HighLow" xml:space="preserve">
+    <value>Max : {0}  Min : {1}</value>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>Maint.</value>
+  </data>
+  <data name="SevenDayForecast" xml:space="preserve">
+    <value>Prévisions sur 7 jours</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Auj.</value>
+  </data>
+  <data name="Percent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+</root>

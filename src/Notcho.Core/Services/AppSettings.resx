@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DefaultScript" xml:space="preserve">
+    <value>Welcome to Notcho.
+
+This is the teleprompter. Your script scrolls right under the camera, so your eyes stay on the lens while you read.
+
+Open Settings (the ⚙ in the notch) to paste in your own script, then press play. Use the speed and size buttons to tune it while you talk.
+
+Hover away and the notch stays open while the script is running. Press pause to stop.</value>
+    <comment>The teleprompter's sample script, shown until you paste your own</comment>
+  </data>
+  <data name="NotABackup" xml:space="preserve">
+    <value>This isn't a Notcho settings backup.</value>
+  </data>
+  <data name="NotJson" xml:space="preserve">
+    <value>This isn't a Notcho settings backup: it isn't valid JSON.</value>
+  </data>
+  <data name="NoFormat" xml:space="preserve">
+    <value>This backup is damaged: it doesn't say which format it's in.</value>
+  </data>
+  <data name="NewerVersion" xml:space="preserve">
+    <value>This backup was made by a newer version of Notcho. Update Notcho, then restore it.</value>
+  </data>
+  <data name="BadChecksum" xml:space="preserve">
+    <value>This backup is damaged or has been edited: its checksum doesn't match its settings.</value>
+  </data>
+  <data name="BadSetting" xml:space="preserve">
+    <value>This backup is damaged: the setting "{0}" doesn't hold the kind of value it should.</value>
+    <comment>{0} is the setting's internal key</comment>
+  </data>
+</root>

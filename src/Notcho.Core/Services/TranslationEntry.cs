@@ -15,9 +15,11 @@ public sealed class TranslationEntry
 {
     readonly IQuickEntryService quickEntry;
     readonly TranslationService translation;
+    readonly TranslationEntryLocalized l;
 
-    public TranslationEntry(IQuickEntryService quickEntry, TranslationService translation)
+    public TranslationEntry(IQuickEntryService quickEntry, TranslationService translation, Notcho.Services.TranslationEntryLocalized l)
     {
+        this.l = l;
         this.quickEntry = quickEntry;
         this.translation = translation;
     }
@@ -31,8 +33,8 @@ public sealed class TranslationEntry
             AutomationId = "translation-editor",
             Text = this.translation.Text,
             Placeholder = this.translation.From == TranslationLanguage.Auto
-                ? "Type or paste the text to translate, in any language."
-                : $"Type or paste the text to translate from {this.translation.From.Name}.",
+                ? this.l.PlaceholderAny
+                : this.l.PlaceholderFromFormat(this.translation.From.Name),
             FontSize = 14,
             TextColor = Ui.Text,
             PlaceholderColor = Ui.Tertiary,
@@ -43,7 +45,7 @@ public sealed class TranslationEntry
         editor.TextChanged += (_, e) => this.translation.SetText(e.NewTextValue);
         editor.Loaded += (_, _) => editor.Dispatcher.Dispatch(() => editor.Focus());
 
-        var heading = Ui.Caption($"Into {this.translation.To.Name}");
+        var heading = Ui.Caption(this.l.IntoFormat(this.translation.To.Name));
         var result = Ui.Label("", 13, color: Ui.Secondary);
         result.MaxLines = 6;
         result.LineBreakMode = LineBreakMode.WordWrap;
@@ -52,8 +54,8 @@ public sealed class TranslationEntry
         void Refresh()
         {
             result.Text = this.translation.IsTranslating
-                ? "Translating…"
-                : this.translation.Problem ?? this.translation.Translation ?? "The translation shows here as you pause typing.";
+                ? this.l.Translating
+                : this.translation.Problem ?? this.translation.Translation ?? this.l.ShowsHere;
             result.TextColor = this.translation.Problem != null ? Ui.Orange : this.translation.Translation != null && !this.translation.IsTranslating ? Ui.Text : Ui.Secondary;
         }
         EventHandler changed = (_, _) => Refresh();
@@ -73,12 +75,12 @@ public sealed class TranslationEntry
             HorizontalOptions = LayoutOptions.End,
             Children =
             {
-                Ui.Chip("Clear", () =>
+                Ui.Chip(this.l.Clear, () =>
                 {
                     editor.Text = "";
                     this.translation.Clear();
                 }, symbol: "xmark"),
-                Ui.Chip("Translate", () =>
+                Ui.Chip(this.l.Translate, () =>
                 {
                     this.translation.SetText(editor.Text, now: true);
                     this.quickEntry.Hide();
@@ -86,7 +88,7 @@ public sealed class TranslationEntry
             }
         };
 
-        var privacy = Ui.Label($"Sent to {this.translation.EngineName} to translate.", 10, color: Ui.Tertiary);
+        var privacy = Ui.Label(this.l.SentToFormat(this.translation.EngineName), 10, color: Ui.Tertiary);
 
         return new VerticalStackLayout
         {
@@ -95,7 +97,7 @@ public sealed class TranslationEntry
             BackgroundColor = Ui.Surface,
             Children =
             {
-                Ui.Caption(this.translation.From == TranslationLanguage.Auto ? "Translate" : $"Translate from {this.translation.From.Name}"),
+                Ui.Caption(this.translation.From == TranslationLanguage.Auto ? this.l.Translate : this.l.TranslateFromFormat(this.translation.From.Name)),
                 editor,
                 heading,
                 result,

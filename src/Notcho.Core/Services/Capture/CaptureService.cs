@@ -61,6 +61,7 @@ public sealed class CaptureService
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly ILogger<CaptureService> logger;
+    readonly CaptureServiceLocalized l;
     readonly IMovieConverter movies = new MovieConverter();
     readonly Dictionary<string, byte[]?> thumbnails = new();
     readonly HashSet<string> thumbnailing = [];
@@ -83,8 +84,10 @@ public sealed class CaptureService
         ConverterService converter,
         IDispatcher dispatcher,
         TimeProvider time,
-        ILogger<CaptureService> logger)
+        ILogger<CaptureService> logger,
+        Notcho.Services.CaptureServiceLocalized l)
     {
+        this.l = l;
         this.capture = captures.FirstOrDefault();
         this.settings = settings;
         this.clipboard = clipboard;
@@ -131,7 +134,7 @@ public sealed class CaptureService
     /// <summary>The closed notch's text: the countdown, the recording's length, or how far the GIF is.</summary>
     public string PeekText => this.State switch
     {
-        CaptureState.Ready => "Ready",
+        CaptureState.Ready => this.l.Ready,
         CaptureState.CountingDown => this.CountdownLeft.ToString(),
         CaptureState.Recording => VoiceNotesService.Format(this.Elapsed),
         CaptureState.Finishing => this.Progress is { } p ? $"{p * 100:0}%" : "…",
@@ -169,7 +172,7 @@ public sealed class CaptureService
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Couldn't list the windows");
-            this.Message = $"Couldn't list the windows: {ex.Message}";
+            this.Message = this.l.CouldntListWindowsFormat(ex.Message);
             this.WindowList = null;
         }
         this.OnChanged();
@@ -286,7 +289,7 @@ public sealed class CaptureService
     /// <summary>Asks for a folder to save captures to.</summary>
     public async Task ChooseFolderAsync()
     {
-        var chosen = await this.dialogs.PickFolderAsync("Choose where captures are saved");
+        var chosen = await this.dialogs.PickFolderAsync(this.l.ChooseFolder);
         if (chosen != null)
             this.Choose(() => this.settings.CaptureFolder = chosen);
     }
@@ -502,7 +505,7 @@ public sealed class CaptureService
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Finishing the recording failed");
-            this.Message = $"The recording couldn't be saved: {ex.Message}";
+            this.Message = this.l.RecordingNotSavedFormat(ex.Message);
             this.Set(CaptureState.Idle);
         }
         finally
@@ -669,7 +672,7 @@ public sealed class CaptureService
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Couldn't copy {File}", file.Path);
-            this.Message = $"Couldn't copy it: {ex.Message}";
+            this.Message = this.l.CouldntCopyFormat(ex.Message);
             this.OnChanged();
         }
     }

@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OriginalSize" xml:space="preserve">
+    <value>Original size</value>
+  </data>
+  <data name="MediumQuality" xml:space="preserve">
+    <value>Medium quality</value>
+  </data>
+  <data name="LowQuality" xml:space="preserve">
+    <value>Low quality</value>
+  </data>
+  <data name="HighQuality" xml:space="preserve">
+    <value>High quality</value>
+  </data>
+  <data name="AboutSameSize" xml:space="preserve">
+    <value>{0}, about the same size</value>
+    <comment>{0} is a file size, e.g. 1.2 MB</comment>
+  </data>
+  <data name="PercentSmaller" xml:space="preserve">
+    <value>{0}, {1}% smaller</value>
+    <comment>{0} is a file size, {1} a whole number</comment>
+  </data>
+  <data name="PercentLarger" xml:space="preserve">
+    <value>{0}, {1}% larger</value>
+    <comment>{0} is a file size, {1} a whole number</comment>
+  </data>
+  <data name="CantConvertKind" xml:space="preserve">
+    <value>{0} · nothing here converts this kind of file</value>
+    <comment>{0} is the file's size</comment>
+  </data>
+  <data name="Frames" xml:space="preserve">
+    <value> · {0} frames</value>
+    <comment>Appended after a picture's width × height; {0} is a count of animation frames (2 or more). Keep the leading space and dot.</comment>
+  </data>
+  <data name="Smaller" xml:space="preserve">
+    <value>{0} (smaller)</value>
+    <comment>Target format that makes a smaller copy in the same format; {0} is a format name like MP4</comment>
+  </data>
+  <data name="Resized" xml:space="preserve">
+    <value>{0} (resized)</value>
+    <comment>Target format that makes a resized copy in the same format; {0} is a format name like PNG</comment>
+  </data>
+  <data name="Same" xml:space="preserve">
+    <value>{0} (same)</value>
+    <comment>Target that keeps the file's format; {0} is a format name</comment>
+  </data>
+  <data name="NeedsFfmpeg" xml:space="preserve">
+    <value>{0} · converting {1} needs ffmpeg installed</value>
+    <comment>{0} is the file's details so far, {1} a format name like MKV; ffmpeg is a program name</comment>
+  </data>
+  <data name="PdfKeepsHistory" xml:space="preserve">
+    <value>a PDF keeps its earlier properties when they're changed in place; convert it to remove them</value>
+    <comment>Shown as a conversion error; starts lowercase on purpose</comment>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Text</value>
+    <comment>Document format name: plain text</comment>
+  </data>
+  <data name="SizeBytes" xml:space="preserve">
+    <value>{0} B</value>
+    <comment>File size in bytes</comment>
+  </data>
+  <data name="SizeKilobytes" xml:space="preserve">
+    <value>{0} KB</value>
+    <comment>File size in kilobytes</comment>
+  </data>
+  <data name="SizeMegabytes" xml:space="preserve">
+    <value>{0} MB</value>
+    <comment>File size in megabytes</comment>
+  </data>
+  <data name="SizeGigabytes" xml:space="preserve">
+    <value>{0} GB</value>
+    <comment>File size in gigabytes</comment>
+  </data>
+  <data name="Author" xml:space="preserve">
+    <value>Author</value>
+    <comment>Metadata field of a document</comment>
+  </data>
+  <data name="Artist" xml:space="preserve">
+    <value>Artist</value>
+    <comment>Metadata field of a picture or movie</comment>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>Taken</value>
+    <comment>Metadata field: date a picture was taken</comment>
+  </data>
+  <data name="Recorded" xml:space="preserve">
+    <value>Recorded</value>
+    <comment>Metadata field: date a movie was recorded</comment>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Created</value>
+    <comment>Metadata field: date a document was created</comment>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Title</value>
+    <comment>Metadata field</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Description</value>
+    <comment>Metadata field</comment>
+  </data>
+  <data name="Copyright" xml:space="preserve">
+    <value>Copyright</value>
+    <comment>Metadata field</comment>
+  </data>
+  <data name="NoLocation" xml:space="preserve">
+    <value>No location</value>
+    <comment>Metadata choice / summary: the file has (or will keep) no location</comment>
+  </data>
+  <data name="RemoveAll" xml:space="preserve">
+    <value>Remove all</value>
+    <comment>Metadata choice</comment>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+    <comment>Metadata choice</comment>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep</value>
+    <comment>Metadata choice</comment>
+  </data>
+  <data name="HasLocation" xml:space="preserve">
+    <value>Has its location</value>
+    <comment>Metadata summary</comment>
+  </data>
+  <data name="ByAuthor" xml:space="preserve">
+    <value>by {0}</value>
+    <comment>Metadata summary; {0} is the author</comment>
+  </data>
+  <data name="NoMetadata" xml:space="preserve">
+    <value>No metadata</value>
+  </data>
+</root>

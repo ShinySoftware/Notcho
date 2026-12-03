@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TopStories" xml:space="preserve">
+    <value>Destacadas</value>
+  </data>
+  <data name="World" xml:space="preserve">
+    <value>Mundo</value>
+  </data>
+  <data name="Canada" xml:space="preserve">
+    <value>Canadá</value>
+  </data>
+  <data name="Us" xml:space="preserve">
+    <value>EE. UU.</value>
+  </data>
+  <data name="Uk" xml:space="preserve">
+    <value>Reino Unido</value>
+  </data>
+  <data name="Politics" xml:space="preserve">
+    <value>Política</value>
+  </data>
+  <data name="Business" xml:space="preserve">
+    <value>Negocios</value>
+  </data>
+  <data name="Technology" xml:space="preserve">
+    <value>Tecnología</value>
+  </data>
+  <data name="Science" xml:space="preserve">
+    <value>Ciencia</value>
+  </data>
+  <data name="Health" xml:space="preserve">
+    <value>Salud</value>
+  </data>
+  <data name="Sports" xml:space="preserve">
+    <value>Deportes</value>
+  </data>
+  <data name="Arts" xml:space="preserve">
+    <value>Arte y entretenimiento</value>
+  </data>
+  <data name="Opinion" xml:space="preserve">
+    <value>Opinión</value>
+  </data>
+</root>

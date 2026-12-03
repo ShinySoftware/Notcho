@@ -15,7 +15,8 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     const int RecentShown = 6;
     const double ThumbnailHeight = 54;
 
-    static readonly (CaptureScope Scope, string Symbol, string Name)[] Scopes =
+    /// <summary>Each scope, its symbol, and its name in English for its automation id.</summary>
+    static readonly (CaptureScope Scope, string Symbol, string Id)[] Scopes =
     [
         (CaptureScope.Area, "rectangle.dashed", "Area"),
         (CaptureScope.Window, "macwindow", "Window"),
@@ -23,13 +24,15 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     ];
 
     readonly CaptureService capture;
+    readonly CaptureTabLocalized l;
     Label? elapsed;
 
     /// <param name="foldAway">Folds the panel back to the peek, before anything is picked or captured.</param>
     /// <param name="openTab">Opens another tab: the Converter, once a capture is handed to it.</param>
-    public CaptureTab(CaptureService capture, Action foldAway, Action<NotchTab> openTab)
+    public CaptureTab(CaptureService capture, Action foldAway, Action<NotchTab> openTab, CaptureTabLocalized l)
     {
         this.capture = capture;
+        this.l = l;
         this.Spacing = 10;
 
         var mode = capture.Mode;
@@ -58,7 +61,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     public void Tick()
     {
         if (this.elapsed != null && this.capture.State == CaptureState.Recording)
-            this.elapsed.Text = $"Recording {VoiceNotesService.Format(this.capture.Elapsed)}";
+            this.elapsed.Text = this.l.RecordingElapsedFormat(VoiceNotesService.Format(this.capture.Elapsed));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -69,18 +72,18 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     {
         var busy = this.capture.IsBusy;
         var left = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
-        left.Children.Add(this.ModeChip("Screenshot", "camera.fill", mode == CaptureMode.Screenshot, busy, () => this.capture.Mode = CaptureMode.Screenshot));
-        left.Children.Add(this.ModeChip("Record", "record.circle", mode == CaptureMode.Record, busy, () => this.capture.Mode = CaptureMode.Record));
+        left.Children.Add(this.ModeChip(this.l.Screenshot, "camera.fill", mode == CaptureMode.Screenshot, busy, () => this.capture.Mode = CaptureMode.Screenshot));
+        left.Children.Add(this.ModeChip(this.l.Record, "record.circle", mode == CaptureMode.Record, busy, () => this.capture.Mode = CaptureMode.Record));
         if (mode == CaptureMode.Record && this.capture.CanMakeGif)
         {
             var output = this.capture.Output;
             left.Children.Add(new BoxView { WidthRequest = 1, HeightRequest = 16, Color = Ui.Separator, VerticalOptions = LayoutOptions.Center, Margin = new Thickness(2, 0) });
-            left.Children.Add(this.ModeChip("Movie", "film", output == CaptureOutput.Movie, busy, () => this.capture.Output = CaptureOutput.Movie));
-            left.Children.Add(this.ModeChip("GIF", "photo.stack", output == CaptureOutput.Gif, busy, () => this.capture.Output = CaptureOutput.Gif));
+            left.Children.Add(this.ModeChip(this.l.Movie, "film", output == CaptureOutput.Movie, busy, () => this.capture.Output = CaptureOutput.Movie));
+            left.Children.Add(this.ModeChip(this.l.Gif, "photo.stack", output == CaptureOutput.Gif, busy, () => this.capture.Output = CaptureOutput.Gif));
         }
 
         var delay = this.capture.Delay;
-        var delayChip = Ui.Chip(delay == 0 ? "No delay" : $"{delay}s delay", this.capture.NextDelay, selected: delay > 0, tint: Ui.Orange, symbol: "timer");
+        var delayChip = Ui.Chip(delay == 0 ? this.l.NoDelay : this.l.DelayFormat(delay), this.capture.NextDelay, selected: delay > 0, tint: Ui.Orange, symbol: "timer");
         delayChip.IsEnabled = !busy;
 
         return new Grid
@@ -110,19 +113,19 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
         for (var i = 0; i < Scopes.Length; i++)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            var (scope, symbol, name) = Scopes[i];
+            var (scope, symbol, id) = Scopes[i];
             var supported = this.capture.Supports(mode, scope);
-            var detail = supported ? this.TileDetail(mode, scope) : "Not on this desktop";
-            grid.Children.Add(Tile(symbol, name, detail, tint, supported, () => this.Go(scope, foldAway)).At(column: i));
+            var detail = supported ? this.TileDetail(mode, scope) : this.l.NotOnThisDesktop;
+            grid.Children.Add(this.Tile(scope, symbol, id, detail, tint, supported, () => this.Go(scope, foldAway)).At(column: i));
         }
         return grid;
     }
 
     string TileDetail(CaptureMode mode, CaptureScope scope) => scope switch
     {
-        CaptureScope.Area => "Drag out a rectangle",
-        CaptureScope.Window => this.capture.ChoosesWindowsOnScreen ? "Click a window" : "Pick from a list",
-        _ => this.capture.Displays.Count > 1 && this.capture.Display is { } display ? display.Name : mode == CaptureMode.Screenshot ? "The whole screen" : "Everything on it"
+        CaptureScope.Area => this.l.DragRectangle,
+        CaptureScope.Window => this.capture.ChoosesWindowsOnScreen ? this.l.ClickWindow : this.l.PickFromList,
+        _ => this.capture.Displays.Count > 1 && this.capture.Display is { } display ? display.Name : mode == CaptureMode.Screenshot ? this.l.WholeScreen : this.l.EverythingOnIt
     };
 
     void Go(CaptureScope scope, Action foldAway)
@@ -133,8 +136,15 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
             _ = this.capture.StartAsync(scope, foldAway);
     }
 
-    static View Tile(string symbol, string name, string detail, Color tint, bool enabled, Action tapped)
+    /// <param name="id">The scope's name in English, for its automation id.</param>
+    View Tile(CaptureScope scope, string symbol, string id, string detail, Color tint, bool enabled, Action tapped)
     {
+        var (name, hint) = scope switch
+        {
+            CaptureScope.Area => (this.l.Area, this.l.CaptureArea),
+            CaptureScope.Window => (this.l.Window, this.l.CaptureWindow),
+            _ => (this.l.Screen, this.l.CaptureScreen)
+        };
         var icon = Ui.Symbol(symbol, 22, enabled ? tint : Ui.Tertiary);
         icon.HorizontalOptions = LayoutOptions.Center;
         var tile = Ui.Card(new VerticalStackLayout
@@ -147,8 +157,8 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
                 Ui.Label(detail, 10, color: Ui.Tertiary).Centered()
             }
         }, new Thickness(4, 12, 4, 10), radius: 12);
-        tile.AutomationId = $"Capture {name}";
-        SemanticProperties.SetDescription(tile, $"Capture {name.ToLowerInvariant()}");
+        tile.AutomationId = $"Capture {id}";
+        SemanticProperties.SetDescription(tile, hint);
         if (!enabled)
         {
             tile.Opacity = 0.6;
@@ -165,18 +175,18 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children =
             {
-                Ui.Caption("Pick a window").At(column: 0),
-                Ui.SymbolButton("xmark", this.capture.CloseWindowList, 11, Ui.Secondary, "Back").At(column: 1)
+                Ui.Caption(this.l.PickWindow).At(column: 0),
+                Ui.SymbolButton("xmark", this.capture.CloseWindowList, 11, Ui.Secondary, this.l.Back).At(column: 1)
             }
         };
         if (windows.Count == 0)
-            return new VerticalStackLayout { Spacing = 6, Children = { header, TabParts.Message("No windows to capture") } };
+            return new VerticalStackLayout { Spacing = 6, Children = { header, TabParts.Message(this.l.NoWindows) } };
 
         View Row(CaptureWindow window)
         {
             var text = window.Application is { Length: > 0 } app && app != window.Title ? $"{window.Title} · {app}" : window.Title;
             var content = new HorizontalStackLayout { Spacing = 8, Children = { Ui.Symbol("macwindow", 12, Ui.Secondary), Ui.Label(text, 12) } };
-            return TabParts.Row(content, () => _ = this.capture.StartAsync(CaptureScope.Window, foldAway, window), $"Capture {window.Title}");
+            return TabParts.Row(content, () => _ = this.capture.StartAsync(CaptureScope.Window, foldAway, window), this.l.CaptureNamedFormat(window.Title));
         }
         return new VerticalStackLayout { Spacing = 6, Children = { header, TabParts.List(this, windows, Row, 150) } };
     }
@@ -190,22 +200,22 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
         var extras = this.capture.Extras(mode);
         var left = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         if (extras.HasFlag(CaptureExtras.Cursor))
-            left.Children.Add(Toggle("Pointer", "cursorarrow", this.capture.ShowCursor, v => this.capture.ShowCursor = v));
+            left.Children.Add(Toggle(this.l.Pointer, "cursorarrow", this.capture.ShowCursor, v => this.capture.ShowCursor = v));
 
         // Sound is for movies: a GIF has none.
         var sound = mode == CaptureMode.Record && this.capture.Output == CaptureOutput.Movie;
         if (sound && extras.HasFlag(CaptureExtras.SystemAudio))
-            left.Children.Add(Toggle("Sound", "speaker.wave.2.fill", this.capture.SystemAudio, v => this.capture.SystemAudio = v));
+            left.Children.Add(Toggle(this.l.Sound, "speaker.wave.2.fill", this.capture.SystemAudio, v => this.capture.SystemAudio = v));
         if (sound && extras.HasFlag(CaptureExtras.Microphone))
-            left.Children.Add(Toggle("Mic", "mic.fill", this.capture.Microphone, v => this.capture.Microphone = v));
+            left.Children.Add(Toggle(this.l.Mic, "mic.fill", this.capture.Microphone, v => this.capture.Microphone = v));
         if (this.capture.Displays.Count > 1 && this.capture.Display is { } display)
             left.Children.Add(Ui.Chip(display.Name, this.capture.NextDisplay, symbol: "display"));
 
         var folder = Ui.Chip(CaptureFiles.FolderName(this.capture.Folder), () => _ = this.capture.ChooseFolderAsync(), symbol: "folder.fill");
-        SemanticProperties.SetDescription(folder, $"Saving to {this.capture.Folder}. Choose another folder");
+        SemanticProperties.SetDescription(folder, this.l.SavingToFormat(this.capture.Folder));
         var right = new HorizontalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { folder } };
         if (this.capture.HasChosenFolder)
-            right.Children.Add(Ui.SymbolButton("arrow.uturn.backward", this.capture.UseSystemFolder, 11, Ui.Secondary, "Save where the system saves screenshots"));
+            right.Children.Add(Ui.SymbolButton("arrow.uturn.backward", this.capture.UseSystemFolder, 11, Ui.Secondary, this.l.UseSystemFolder));
 
         return new Grid
         {
@@ -232,19 +242,19 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     {
         var where = this.capture.PermissionSettingsName;
         var text = where != null
-            ? $"Notcho needs permission to see the screen. Turn it on in {where}, then quit and reopen Notcho."
-            : "This desktop didn't let Notcho see the screen.";
+            ? this.l.NeedsPermissionFormat(where)
+            : this.l.Denied;
         var buttons = new HorizontalStackLayout { Spacing = 6 };
-        buttons.Children.Add(Ui.Chip("Ask again", () => _ = this.capture.RequestPermissionAsync(), symbol: "hand.raised.fill"));
+        buttons.Children.Add(Ui.Chip(this.l.AskAgain, () => _ = this.capture.RequestPermissionAsync(), symbol: "hand.raised.fill"));
         if (where != null)
-            buttons.Children.Add(Ui.Chip("Open Settings", this.capture.OpenPermissionSettings, selected: true, symbol: "gearshape.fill"));
+            buttons.Children.Add(Ui.Chip(this.l.OpenSettings, this.capture.OpenPermissionSettings, selected: true, symbol: "gearshape.fill"));
 
         return Ui.Card(new VerticalStackLayout
         {
             Spacing = 8,
             Children =
             {
-                new HorizontalStackLayout { Spacing = 8, Children = { Ui.Symbol("lock.shield.fill", 14, Ui.Orange), Ui.Label("Screen Recording is off", 13, bold: true) } },
+                new HorizontalStackLayout { Spacing = 8, Children = { Ui.Symbol("lock.shield.fill", 14, Ui.Orange), Ui.Label(this.l.ScreenRecordingOff, 13, bold: true) } },
                 TabParts.Wrapped(Ui.Label(text, 11, color: Ui.Secondary)),
                 buttons
             }
@@ -260,12 +270,12 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
         var state = this.capture.State;
         var (symbol, tint, text) = state switch
         {
-            CaptureState.Choosing => ("rectangle.dashed", Ui.Blue, "Pick what to capture · Esc cancels"),
-            CaptureState.Ready => ("record.circle", Ui.Red, "Press Record beside what's outlined to start"),
-            CaptureState.CountingDown => ("timer", Ui.Orange, $"Capturing in {this.capture.CountdownLeft}…"),
-            CaptureState.Capturing => ("camera.fill", Ui.Blue, "Saving the screenshot…"),
-            CaptureState.Recording => ("record.circle.fill", Ui.Red, $"Recording {VoiceNotesService.Format(this.capture.Elapsed)}"),
-            _ => ("hourglass", Ui.Purple, this.capture.Progress is { } p ? $"Making the GIF · {p * 100:0}%" : "Finishing the recording…")
+            CaptureState.Choosing => ("rectangle.dashed", Ui.Blue, this.l.Choosing),
+            CaptureState.Ready => ("record.circle", Ui.Red, this.l.Ready),
+            CaptureState.CountingDown => ("timer", Ui.Orange, this.l.CapturingInFormat(this.capture.CountdownLeft)),
+            CaptureState.Capturing => ("camera.fill", Ui.Blue, this.l.SavingScreenshot),
+            CaptureState.Recording => ("record.circle.fill", Ui.Red, this.l.RecordingElapsedFormat(VoiceNotesService.Format(this.capture.Elapsed))),
+            _ => ("hourglass", Ui.Purple, this.capture.Progress is { } p ? this.l.MakingGifFormat((p * 100).ToString("0")) : this.l.Finishing)
         };
 
         var label = Ui.Label(text, 13, bold: true);
@@ -283,15 +293,15 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
             }
         };
         if (state == CaptureState.Recording)
-            row.Children.Add(Ui.Chip("Stop", () => _ = this.capture.StopAsync(), selected: true, tint: Ui.Red, symbol: "stop.fill").At(column: 2));
+            row.Children.Add(Ui.Chip(this.l.Stop, () => _ = this.capture.StopAsync(), selected: true, tint: Ui.Red, symbol: "stop.fill").At(column: 2));
         else if (state is CaptureState.Choosing or CaptureState.Ready or CaptureState.CountingDown)
-            row.Children.Add(Ui.Chip("Cancel", () => _ = this.capture.StopAsync(), symbol: "xmark").At(column: 2));
+            row.Children.Add(Ui.Chip(this.l.Cancel, () => _ = this.capture.StopAsync(), symbol: "xmark").At(column: 2));
 
         var content = new VerticalStackLayout { Spacing = 8, Children = { row } };
         if (state == CaptureState.Finishing && this.capture.Progress is { } progress)
             content.Children.Add(ProgressBar(progress));
         if (state == CaptureState.Recording)
-            content.Children.Add(Ui.Label("Click the red dot in the notch to stop, too", 11, color: Ui.Tertiary));
+            content.Children.Add(Ui.Label(this.l.ClickRedDot, 11, color: Ui.Tertiary));
         return Ui.Card(content, new Thickness(14, 14));
     }
 
@@ -319,10 +329,10 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     View Recent(Action<NotchTab> openTab)
     {
         var recent = this.capture.Recent;
-        var section = new VerticalStackLayout { Spacing = 8, Children = { Ui.Caption("Recent") } };
+        var section = new VerticalStackLayout { Spacing = 8, Children = { Ui.Caption(this.l.Recent) } };
         if (recent.Count == 0)
         {
-            section.Children.Add(Ui.Card(Ui.Label("Your screenshots and recordings show up here", 12, color: Ui.Secondary).Centered(), new Thickness(12, 18)));
+            section.Children.Add(Ui.Card(Ui.Label(this.l.RecentEmpty, 12, color: Ui.Secondary).Centered(), new Thickness(12, 18)));
             return section;
         }
 
@@ -390,7 +400,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
         var name = Ui.Label(file.Name, 12, bold: true);
         name.LineBreakMode = LineBreakMode.MiddleTruncation;
 
-        var copyHint = file.Kind == CaptureKind.Screenshot ? "Copy the picture" : "Copy the file";
+        var copyHint = file.Kind == CaptureKind.Screenshot ? this.l.CopyPicture : this.l.CopyFile;
         var buttons = new HorizontalStackLayout
         {
             Spacing = 2,
@@ -398,11 +408,12 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
             Children =
             {
                 Ui.SymbolButton("doc.on.doc", () => this.capture.Copy(file), 13, Ui.Secondary, copyHint),
-                Ui.SymbolButton("folder", () => this.capture.Reveal(file), 13, Ui.Secondary, $"Show in {this.capture.FileManagerName}"),
-                Ui.SymbolButton("arrow.up.forward.app", () => this.capture.Open(file), 13, Ui.Secondary, "Open"),
-                Ui.SymbolButton("tray.and.arrow.down.fill", () => this.capture.AddToTray(file), 13, Ui.Secondary, "Put in the File Tray"),
-                Ui.SymbolButton("xmark", () => this.capture.Forget(file), 11, Ui.Tertiary, "Take off the list"),
-                Ui.Chip("Convert", () =>
+                Ui.SymbolButton("folder", () => this.capture.Reveal(file), 13, Ui.Secondary, this.l.ShowInFormat(this.capture.FileManagerName)),
+                Ui.SymbolButton("arrow.up.forward.app", () => this.capture.Open(file), 13, Ui.Secondary, this.l.Open),
+                Ui.SymbolButton("tray.and.arrow.down.fill", () => this.capture.AddToTray(file), 13, Ui.Secondary, this.l.PutInTray),
+                Ui.SymbolButton("xmark", () => this.capture.Forget(file), 11, Ui.Tertiary, this.l.TakeOffList),
+                Ui.Chip(this.l.Convert, () =>
+
                 {
                     this.capture.Convert(file);
                     openTab(NotchTab.Converter);

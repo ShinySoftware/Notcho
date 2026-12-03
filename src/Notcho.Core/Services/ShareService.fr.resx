@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoFolderChosen" xml:space="preserve">
+    <value>Aucun dossier choisi</value>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Choisissez un dossier à partager</value>
+  </data>
+  <data name="InviteSharing" xml:space="preserve">
+    <value>Je partage un dossier avec vous : « {0} ».</value>
+  </data>
+  <data name="InviteOpen" xml:space="preserve">
+    <value>Ouvrez-le ici : {0}</value>
+  </data>
+  <data name="InviteCode" xml:space="preserve">
+    <value>Code d'accès : {0}</value>
+  </data>
+  <data name="InviteNoCode" xml:space="preserve">
+    <value>Aucun code requis : le lien suffit.</value>
+  </data>
+  <data name="InviteUpload" xml:space="preserve">
+    <value>Vous pouvez télécharger des fichiers et envoyer les vôtres (les gros envois reprennent où ils en étaient si la connexion coupe).</value>
+  </data>
+  <data name="InviteDownload" xml:space="preserve">
+    <value>Vous pouvez y télécharger tout ce qu'il contient. Si un gros téléchargement s'arrête en route, votre navigateur peut le reprendre.</value>
+  </data>
+  <data name="InvitePublic" xml:space="preserve">
+    <value>Le lien fonctionne de partout, tant que je partage.</value>
+  </data>
+  <data name="InviteLocal" xml:space="preserve">
+    <value>Le lien fonctionne sur le même réseau que moi (le même Wi-Fi).</value>
+  </data>
+  <data name="InviteCertificate" xml:space="preserve">
+    <value>La première fois, votre navigateur peut indiquer que la connexion n'est pas privée. C'est le certificat propre à cet ordinateur : vous pouvez continuer.</value>
+  </data>
+</root>

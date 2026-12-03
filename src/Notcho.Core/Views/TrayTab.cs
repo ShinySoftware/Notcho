@@ -31,22 +31,24 @@ sealed class TrayTab : VerticalStackLayout
     const double DropHeight = 112;
 
     readonly List<(DropTargetKind Kind, Border Target, Color Tint)> targets = [];
+    readonly TrayTabLocalized l;
 
-    public TrayTab(FileTrayService tray, TrayDrag? drag = null)
+    public TrayTab(FileTrayService tray, TrayTabLocalized l, TrayDrag? drag = null)
     {
+        this.l = l;
         this.Spacing = 10;
         var files = tray.Files;
 
         if (tray.Notice is { } notice)
-            this.Children.Add(Notice(tray, notice));
+            this.Children.Add(this.Notice(tray, notice));
 
         if (drag is { Convert: true } or { App: true })
         {
-            this.targets.Add((DropTargetKind.Tray, DropTarget("tray.and.arrow.down.fill", Ui.Teal, "Add to the tray", "keep it here to open or copy"), Ui.Teal));
+            this.targets.Add((DropTargetKind.Tray, DropTarget("tray.and.arrow.down.fill", Ui.Teal, l.AddToTray, l.AddToTrayDetail), Ui.Teal));
             if (drag.Convert)
-                this.targets.Add((DropTargetKind.Convert, DropTarget("arrow.triangle.2.circlepath", Ui.Purple, "Convert", "to another image, document or movie format"), Ui.Purple));
+                this.targets.Add((DropTargetKind.Convert, DropTarget("arrow.triangle.2.circlepath", Ui.Purple, l.Convert, l.ConvertDetail), Ui.Purple));
             if (drag.App)
-                this.targets.Add((DropTargetKind.Trust, DropTarget("checkmark.shield.fill", Ui.Green, "Remove Quarantine", "trust it, so macOS lets it open"), Ui.Green));
+                this.targets.Add((DropTargetKind.Trust, DropTarget("checkmark.shield.fill", Ui.Green, l.RemoveQuarantine, l.RemoveQuarantineDetail), Ui.Green));
 
             var row = new Grid { ColumnSpacing = 10 };
             for (var i = 0; i < this.targets.Count; i++)
@@ -87,8 +89,8 @@ sealed class TrayTab : VerticalStackLayout
                     Children =
                     {
                         Centre(Ui.Symbol("tray.and.arrow.down.fill", 24, Ui.Teal)),
-                        Ui.Label("Drop files on the notch", 13, bold: true).Centered(),
-                        Ui.Label(tray.Actions.ShareName is { } share ? $"then copy, {share} or reveal them from here" : "then copy or reveal them from here", 11, color: Ui.Secondary).Centered()
+                        Ui.Label(l.DropFiles, 13, bold: true).Centered(),
+                        Ui.Label(tray.Actions.ShareName is { } share ? l.DropThenShareFormat(share) : l.DropThen, 11, color: Ui.Secondary).Centered()
                     }
                 }
             });
@@ -104,24 +106,24 @@ sealed class TrayTab : VerticalStackLayout
         {
             if (i % Columns == 0)
                 grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            grid.Children.Add(Tile(tray, shown[i]).At(row: i / Columns, column: i % Columns));
+            grid.Children.Add(this.Tile(tray, shown[i]).At(row: i / Columns, column: i % Columns));
         }
         this.Children.Add(grid);
 
         var buttons = new HorizontalStackLayout { Spacing = 6 };
-        buttons.Children.Add(Ui.Chip("Copy", () => tray.Actions.Copy(tray.Files), selected: true, symbol: "doc.on.doc.fill"));
+        buttons.Children.Add(Ui.Chip(l.Copy, () => tray.Actions.Copy(tray.Files), selected: true, symbol: "doc.on.doc.fill"));
         if (tray.Actions.ShareName is { } shareName)
             buttons.Children.Add(Ui.Chip(shareName, () => tray.Actions.Share(tray.Files), symbol: tray.Actions.ShareSymbol));
-        buttons.Children.Add(Ui.Chip("Reveal", () => tray.Actions.Reveal(tray.Files), symbol: "folder.fill"));
-        buttons.Children.Add(Ui.Chip("Clear", tray.Clear, tint: Ui.Red, symbol: "trash.fill"));
+        buttons.Children.Add(Ui.Chip(l.Reveal, () => tray.Actions.Reveal(tray.Files), symbol: "folder.fill"));
+        buttons.Children.Add(Ui.Chip(l.Clear, tray.Clear, tint: Ui.Red, symbol: "trash.fill"));
 
-        var count = files.Count == 1 ? "1 file" : $"{files.Count} files";
+        var count = files.Count == 1 ? l.OneFile : l.FilesFormat(files.Count);
         var actions = new Grid
         {
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children =
             {
-                Ui.Label(files.Count > MaxShown ? $"{count} · {files.Count - MaxShown} not shown" : count, 11, color: Ui.Secondary).At(column: 0),
+                Ui.Label(files.Count > MaxShown ? l.NotShownFormat(count, files.Count - MaxShown) : count, 11, color: Ui.Secondary).At(column: 0),
                 buttons.At(column: 1)
             }
         };
@@ -186,7 +188,7 @@ sealed class TrayTab : VerticalStackLayout
         return target;
     }
 
-    static View Notice(FileTrayService tray, TrayNotice notice)
+    View Notice(FileTrayService tray, TrayNotice notice)
     {
         var (symbol, tint) = notice switch
         {
@@ -206,7 +208,7 @@ sealed class TrayTab : VerticalStackLayout
             {
                 Ui.Symbol(symbol, 13, tint).CenteredVertically().At(column: 0),
                 message.At(column: 1),
-                Ui.SymbolButton("xmark", tray.DismissNotice, 10, Ui.Tertiary, "Dismiss", padding: new Thickness(3)).CenteredVertically().At(column: 2)
+                Ui.SymbolButton("xmark", tray.DismissNotice, 10, Ui.Tertiary, this.l.Dismiss, padding: new Thickness(3)).CenteredVertically().At(column: 2)
             }
         }, new Thickness(10, 8));
     }
@@ -217,7 +219,7 @@ sealed class TrayTab : VerticalStackLayout
         return view;
     }
 
-    static View Tile(FileTrayService tray, string path)
+    View Tile(FileTrayService tray, string path)
     {
         var icon = Ui.Platform.FileIcon(path, 64);
         var image = new Image
@@ -241,19 +243,19 @@ sealed class TrayTab : VerticalStackLayout
             HorizontalOptions = LayoutOptions.Center,
             Children =
             {
-                Ui.SymbolButton("doc.on.doc", () => tray.Actions.Copy([path]), 10, Ui.Secondary, "Copy", padding: new Thickness(3)),
-                Ui.SymbolButton("magnifyingglass", () => tray.Actions.Reveal([path]), 10, Ui.Secondary, $"Reveal in {tray.Actions.FileManagerName}", padding: new Thickness(3)),
-                Ui.SymbolButton("xmark", () => tray.Remove(path), 10, Ui.Tertiary, "Remove", padding: new Thickness(3))
+                Ui.SymbolButton("doc.on.doc", () => tray.Actions.Copy([path]), 10, Ui.Secondary, this.l.Copy, padding: new Thickness(3)),
+                Ui.SymbolButton("magnifyingglass", () => tray.Actions.Reveal([path]), 10, Ui.Secondary, this.l.RevealInFormat(tray.Actions.FileManagerName), padding: new Thickness(3)),
+                Ui.SymbolButton("xmark", () => tray.Remove(path), 10, Ui.Tertiary, this.l.Remove, padding: new Thickness(3))
             }
         };
 
         var tile = Ui.Card(new VerticalStackLayout { Spacing = 3, Children = { image, name, actions } }, new Thickness(4, 8, 4, 4), radius: 12);
-        FlyoutBase.SetContextFlyout(tile, Menu(tray, path));
+        FlyoutBase.SetContextFlyout(tile, this.Menu(tray, path));
         return tile;
     }
 
     /// <summary>The tile's right-click menu: its buttons, and more that have no room on it.</summary>
-    static MenuFlyout Menu(FileTrayService tray, string path)
+    MenuFlyout Menu(FileTrayService tray, string path)
     {
         static MenuFlyoutItem Item(string text, Action clicked)
             => new() { Text = text, Command = new Command(clicked) };
@@ -261,19 +263,20 @@ sealed class TrayTab : VerticalStackLayout
         var actions = tray.Actions;
         var menu = new MenuFlyout
         {
-            Item("Open", () => actions.Open(path)),
-            Item("Copy", () => actions.Copy([path])),
-            Item($"Reveal in {actions.FileManagerName}", () => actions.Reveal([path]))
+            Item(this.l.Open, () => actions.Open(path)),
+            Item(this.l.Copy, () => actions.Copy([path])),
+            Item(this.l.RevealInFormat(actions.FileManagerName), () => actions.Reveal([path]))
         };
         if (actions.ShareName is { } share)
             menu.Add(Item(share, () => actions.Share([path])));
         if (actions.CanRemoveQuarantine(path))
         {
             menu.Add(new MenuFlyoutSeparator());
-            menu.Add(Item("Remove Quarantine Flags", () => _ = tray.RemoveQuarantineAsync(path)));
+            menu.Add(Item(this.l.RemoveQuarantineFlags, () => _ = tray.RemoveQuarantineAsync(path)));
         }
         menu.Add(new MenuFlyoutSeparator());
-        menu.Add(Item("Remove from Tray", () => tray.Remove(path)));
+        menu.Add(Item(this.l.RemoveFromTray,
+ () => tray.Remove(path)));
         return menu;
     }
 }

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="YourProcesses" xml:space="preserve">
+    <value>Your processes</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+    <comment>Column heading</comment>
+  </data>
+  <data name="Cpu" xml:space="preserve">
+    <value>CPU</value>
+    <comment>Column heading</comment>
+  </data>
+  <data name="Memory" xml:space="preserve">
+    <value>Memory</value>
+    <comment>Column heading, 70 pt wide</comment>
+  </data>
+  <data name="Disk" xml:space="preserve">
+    <value>Disk</value>
+    <comment>Column heading</comment>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>Network</value>
+    <comment>Column heading</comment>
+  </data>
+  <data name="ReadingProcesses" xml:space="preserve">
+    <value>Reading processes…</value>
+  </data>
+  <data name="SortBy" xml:space="preserve">
+    <value>Sort by {0}</value>
+    <comment>{0} is a column heading</comment>
+  </data>
+  <data name="ForceQuit" xml:space="preserve">
+    <value>Force quit</value>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>{0} running</value>
+    <comment>How many processes are running</comment>
+  </data>
+  <data name="ForceQuitConfirm" xml:space="preserve">
+    <value>Force quit {0}?</value>
+    <comment>{0} is the process name; asks before killing it</comment>
+  </data>
+  <data name="PerSecond" xml:space="preserve">
+    <value>{0}/s</value>
+    <comment>A rate: {0} is an amount of bytes like 12 KB</comment>
+  </data>
+</root>

@@ -101,6 +101,16 @@ window.notchoDeck = {
         return element ? element.getBoundingClientRect().width : 0;
     },
 
+    /** The browser's language, as a tag like "fr-CA". */
+    language: function () {
+        return navigator.language || 'en';
+    },
+
+    /** Marks the page as being in the language the deck chose, for screen readers and hyphenation. */
+    setLanguage: function (tag) {
+        document.documentElement.lang = tag;
+    },
+
     /** A name for this device, from what the browser says it is. */
     deviceName: function () {
         var ua = navigator.userAgent || '';

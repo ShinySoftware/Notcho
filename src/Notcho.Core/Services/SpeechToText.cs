@@ -99,7 +99,7 @@ public sealed class SpeechToText
     public bool HasPlatform => this.platform != null;
 
     /// <summary>What the computer's own recognizer is called in Settings.</summary>
-    public static string PlatformName => OperatingSystem.IsMacOS() ? "Apple" : OperatingSystem.IsWindows() ? "Windows" : "System";
+    public static string PlatformName => OperatingSystem.IsMacOS() ? "Apple" : OperatingSystem.IsWindows() ? "Windows" : SpeechText.SystemEngine;
 
     /// <summary>The engine in use: Settings' choice, or Whisper where there's nothing else.</summary>
     public SpeechEngine Engine => Choose(this.platform != null, this.settings.SpeechEngine);
@@ -132,7 +132,7 @@ public sealed class SpeechToText
     /// <summary>Starts listening with the engine in use. Throws, with a sentence to show, when Whisper has no model yet.</summary>
     public async Task Start(SpeechRecognitionOptions? options = null)
     {
-        var current = this.Current ?? throw new InvalidOperationException("There's no speech recognition on this computer.");
+        var current = this.Current ?? throw new InvalidOperationException(SpeechText.NoRecognition);
         if (this.NeedsModel)
             throw new InvalidOperationException(SpeechText.NeedsModel);
         this.started = current;
@@ -214,7 +214,13 @@ public sealed class SpeechToText
 /// <summary>What speech to text says when it can't listen.</summary>
 public static class SpeechText
 {
-    public const string NeedsModel = "Whisper needs a model: download one in Settings ▸ Speech to Text.";
+    static readonly SpeechToTextLocalized L = new(Strings.For<SpeechToText>());
 
-    public const string Switched = "Speech to text changed engines. Start again to listen with the new one.";
+    public static string NeedsModel => L.NeedsModel;
+
+    public static string Switched => L.Switched;
+
+    internal static string NoRecognition => L.NoRecognition;
+
+    internal static string SystemEngine => L.SystemEngine;
 }

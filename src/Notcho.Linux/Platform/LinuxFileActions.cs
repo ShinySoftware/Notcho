@@ -9,6 +9,10 @@ namespace Notcho.Linux;
 [Singleton]
 sealed class LinuxFileActions : IFileActions
 {
+    readonly LinuxFileActionsLocalized l;
+
+    public LinuxFileActions(Notcho.Linux.LinuxFileActionsLocalized l) => this.l = l;
+
     /// <summary>A text/uri-list on the clipboard: what file managers read when pasting files.</summary>
     public void Copy(IReadOnlyList<string> paths)
     {
@@ -56,7 +60,7 @@ sealed class LinuxFileActions : IFileActions
         }
     }
 
-    public string FileManagerName => "Files";
+    public string FileManagerName => this.l.FileManagerName;
 
     public void Open(string path) => Command.Start("xdg-open", path);
 

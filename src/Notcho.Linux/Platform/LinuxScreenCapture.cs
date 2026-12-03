@@ -22,6 +22,9 @@ sealed class LinuxScreenCapture(IScreenRecorder recorder) : IScreenCapture
     const string Portal = "org.freedesktop.portal.Desktop";
     const string PortalPath = "/org/freedesktop/portal/desktop";
 
+    // The note, and what's thrown from the static screenshot as well; the recording below shares it.
+    internal static readonly LinuxScreenCaptureLocalized L = new(Strings.For<LinuxScreenCapture>());
+
     bool Records => recorder.Capabilities.HasFlag(ScreenRecorderCapabilities.Recording);
 
     /// <summary>
@@ -42,8 +45,8 @@ sealed class LinuxScreenCapture(IScreenRecorder recorder) : IScreenCapture
     }
 
     public string? Note => this.Records
-        ? "Your desktop asks which screen, window or area to capture."
-        : "Your desktop asks what to capture. Recording needs xdg-desktop-portal with GStreamer's PipeWire plugin, or ffmpeg on X11.";
+        ? L.NoteRecords
+        : L.NoteNoRecording;
 
     /// <summary>The portal's dialog picks the window: nothing to list or point at here.</summary>
     public bool ChoosesWindowsOnScreen => true;
@@ -129,7 +132,7 @@ sealed class LinuxScreenCapture(IScreenRecorder recorder) : IScreenCapture
         if (code == 1)
             throw new OperationCanceledException();
         if (code != 0 || uri == null || !Uri.TryCreate(uri, UriKind.Absolute, out var file) || !file.IsFile)
-            throw new IOException("The desktop didn't take the screenshot");
+            throw new IOException(L.ScreenshotNotTaken);
 
         File.Move(file.LocalPath, path);
     }
@@ -163,9 +166,9 @@ sealed class ShinyCaptureRecording : ICaptureRecording
         session.Faulted += (_, e) => this.Ended?.Invoke(this, e.Reason switch
         {
             ScreenRecordingFaultReason.RevokedByUser => null,
-            ScreenRecordingFaultReason.TargetLost => "The window or screen being recorded went away",
-            ScreenRecordingFaultReason.InterruptedBySystem => "The desktop stopped the recording",
-            _ => e.Exception?.Message ?? "The recording stopped"
+            ScreenRecordingFaultReason.TargetLost => LinuxScreenCapture.L.TargetLost,
+            ScreenRecordingFaultReason.InterruptedBySystem => LinuxScreenCapture.L.Interrupted,
+            _ => e.Exception?.Message ?? LinuxScreenCapture.L.RecordingStopped
         });
     }
 

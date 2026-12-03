@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Previous" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="PlayPause" xml:space="preserve">
+    <value>Reproducir / pausar</value>
+  </data>
+  <data name="PlayOrPause" xml:space="preserve">
+    <value>Reproducir o pausar</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="ItemMusic" xml:space="preserve">
+    <value>Lo que suena</value>
+  </data>
+  <data name="ItemWeather" xml:space="preserve">
+    <value>Tiempo</value>
+  </data>
+  <data name="ItemSports" xml:space="preserve">
+    <value>Marcador de un partido elegido</value>
+  </data>
+  <data name="ItemCpu" xml:space="preserve">
+    <value>Carga de CPU</value>
+  </data>
+  <data name="ItemGpu" xml:space="preserve">
+    <value>Carga de GPU</value>
+  </data>
+  <data name="ItemMemory" xml:space="preserve">
+    <value>Memoria usada</value>
+  </data>
+  <data name="ItemNetworkIn" xml:space="preserve">
+    <value>Red entrante</value>
+  </data>
+  <data name="ItemNetworkOut" xml:space="preserve">
+    <value>Red saliente</value>
+  </data>
+  <data name="ItemDiskRead" xml:space="preserve">
+    <value>Lecturas de disco</value>
+  </data>
+  <data name="ItemDiskWrite" xml:space="preserve">
+    <value>Escrituras de disco</value>
+  </data>
+  <data name="ItemVoiceRecording" xml:space="preserve">
+    <value>Grabando nota de voz</value>
+  </data>
+  <data name="ItemScreenRecording" xml:space="preserve">
+    <value>Grabación de pantalla</value>
+  </data>
+  <data name="ItemTeleprompter" xml:space="preserve">
+    <value>Teleprompter activo</value>
+  </data>
+  <data name="ItemBuilds" xml:space="preserve">
+    <value>Estado de builds de CI</value>
+  </data>
+  <data name="ItemInbox" xml:space="preserve">
+    <value>Notificaciones sin leer</value>
+  </data>
+  <data name="ItemTasks" xml:space="preserve">
+    <value>Tareas pendientes</value>
+  </data>
+  <data name="ItemTray" xml:space="preserve">
+    <value>Archivos en la bandeja</value>
+  </data>
+  <data name="ItemStock" xml:space="preserve">
+    <value>Cotización</value>
+  </data>
+  <data name="ItemMute" xml:space="preserve">
+    <value>Silenciado</value>
+  </data>
+  <data name="ItemBattery" xml:space="preserve">
+    <value>Batería</value>
+  </data>
+  <data name="ItemShare" xml:space="preserve">
+    <value>Quién está en tu carpeta compartida</value>
+  </data>
+  <data name="Verifying" xml:space="preserve">
+    <value>Verificando</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>En pausa</value>
+  </data>
+  <data name="InMinutes" xml:space="preserve">
+    <value>en {0} min</value>
+  </data>
+</root>

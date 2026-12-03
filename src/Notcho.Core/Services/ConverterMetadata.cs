@@ -64,6 +64,8 @@ public sealed record FileMetadata
 /// </summary>
 public static class ConverterMetadata
 {
+    static readonly ConverterServiceLocalized L = new(Strings.For<ConverterService>());
+
     /// <summary>
     /// The fields the libraries write for each kind: EXIF has no title for a picture, and a document no copyright.
     /// </summary>
@@ -78,20 +80,23 @@ public static class ConverterMetadata
     /// <summary>What a field is called for a kind of file: a picture has an artist and a document an author.</summary>
     public static string Label(MetadataField field, ConvertKind kind) => (field, kind) switch
     {
-        (MetadataField.Author, ConvertKind.Document) => "Author",
-        (MetadataField.Author, _) => "Artist",
-        (MetadataField.Date, ConvertKind.Image) => "Taken",
-        (MetadataField.Date, ConvertKind.Movie) => "Recorded",
-        (MetadataField.Date, _) => "Created",
+        (MetadataField.Author, ConvertKind.Document) => L.Author,
+        (MetadataField.Author, _) => L.Artist,
+        (MetadataField.Date, ConvertKind.Image) => L.Taken,
+        (MetadataField.Date, ConvertKind.Movie) => L.Recorded,
+        (MetadataField.Date, _) => L.Created,
+        (MetadataField.Title, _) => L.Title,
+        (MetadataField.Description, _) => L.Description,
+        (MetadataField.Copyright, _) => L.Copyright,
         _ => field.ToString()
     };
 
     public static string Name(MetadataChoice choice) => choice switch
     {
-        MetadataChoice.RemoveLocation => "No location",
-        MetadataChoice.RemoveAll => "Remove all",
-        MetadataChoice.Edit => "Edit",
-        _ => "Keep"
+        MetadataChoice.RemoveLocation => L.NoLocation,
+        MetadataChoice.RemoveAll => L.RemoveAll,
+        MetadataChoice.Edit => L.Edit,
+        _ => L.Keep
     };
 
     /// <summary>
@@ -122,14 +127,14 @@ public static class ConverterMetadata
     {
         var parts = new[]
         {
-            kind == ConvertKind.Document ? null : metadata.HasLocation ? "Has its location" : "No location",
+            kind == ConvertKind.Document ? null : metadata.HasLocation ? L.HasLocation : L.NoLocation,
             metadata.Device,
-            metadata.Date?.ToString("d MMM yyyy", CultureInfo.InvariantCulture),
+            metadata.Date?.ToString("d MMM yyyy", CultureInfo.CurrentCulture),
             metadata.Title,
-            metadata.Author == null ? null : $"by {metadata.Author}"
+            metadata.Author == null ? null : L.ByAuthorFormat(metadata.Author)
         };
         var summary = String.Join(" · ", parts.Where(p => !String.IsNullOrEmpty(p)));
-        return summary.Length == 0 ? "No metadata" : summary;
+        return summary.Length == 0 ? L.NoMetadata : summary;
     }
 
     public static string? Get(FileMetadata metadata, MetadataField field) => field switch

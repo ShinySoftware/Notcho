@@ -31,14 +31,16 @@ public sealed class ShareService : IDisposable
     readonly IDispatcher dispatcher;
     readonly DeckRemote remote;
     readonly ILogger logger;
+    readonly ShareServiceLocalized l;
     readonly ShareServerOptions options;
     readonly ShareServer server;
     CancellationTokenSource? tunnelCancel;
     bool busy;
 
-    public ShareService(AppSettings settings, IFileDialogs dialogs, IClipboardWatcher clipboard, IDispatcher dispatcher, DeckRemote remote, ILoggerFactory loggers)
+    public ShareService(AppSettings settings, IFileDialogs dialogs, IClipboardWatcher clipboard, IDispatcher dispatcher, DeckRemote remote, ILoggerFactory loggers, Notcho.Services.ShareServiceLocalized l)
     {
         this.settings = settings;
+        this.l = l;
         this.dialogs = dialogs;
         this.clipboard = clipboard;
         this.dispatcher = dispatcher;
@@ -90,7 +92,7 @@ public sealed class ShareService : IDisposable
 
     public string Folder => this.settings.ShareFolder;
 
-    public string FolderName => String.IsNullOrEmpty(this.Folder) ? "No folder chosen" : Path.GetFileName(this.Folder.TrimEnd(Path.DirectorySeparatorChar)) is { Length: > 0 } name ? name : this.Folder;
+    public string FolderName => String.IsNullOrEmpty(this.Folder) ? this.l.NoFolderChosen : Path.GetFileName(this.Folder.TrimEnd(Path.DirectorySeparatorChar)) is { Length: > 0 } name ? name : this.Folder;
 
     public bool AllowWrite => this.settings.ShareAllowWrite;
 
@@ -186,7 +188,7 @@ public sealed class ShareService : IDisposable
 
     async Task<bool> PickFolderAsync()
     {
-        var chosen = await this.dialogs.PickFolderAsync("Choose a folder to share");
+        var chosen = await this.dialogs.PickFolderAsync(this.l.ChooseFolder);
         if (String.IsNullOrEmpty(chosen) || !Directory.Exists(chosen))
             return false;
         this.settings.ShareFolder = chosen;
@@ -267,22 +269,22 @@ public sealed class ShareService : IDisposable
     {
         var lines = new List<string>
         {
-            $"I'm sharing a folder with you: \"{this.FolderName}\".",
+            this.l.InviteSharingFormat(this.FolderName),
             "",
-            $"Open it here: {url}"
+            this.l.InviteOpenFormat(url)
         };
-        lines.Add(this.UseCode ? $"Access code: {this.Code}" : "No code needed: the link is all you need.");
+        lines.Add(this.UseCode ? this.l.InviteCodeFormat(this.Code) : this.l.InviteNoCode);
         lines.Add("");
         lines.Add(this.AllowWrite
-            ? "You can download files, and upload your own (big uploads pick up where they left off if the connection drops)."
-            : "You can download anything in it. If a big download stops part way, your browser can resume it.");
+            ? this.l.InviteUpload
+            : this.l.InviteDownload);
         if (isPublic)
-            lines.Add("The link works from anywhere, for as long as I'm sharing.");
+            lines.Add(this.l.InvitePublic);
         else
         {
-            lines.Add("The link works on the same network as me (the same Wi-Fi).");
+            lines.Add(this.l.InviteLocal);
             if (this.IsHttps)
-                lines.Add("Your browser may say the connection isn't private the first time. That's this computer's own certificate, so it's fine to continue.");
+                lines.Add(this.l.InviteCertificate);
         }
         return String.Join(Environment.NewLine, lines);
     }

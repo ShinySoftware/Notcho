@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoteRecords" xml:space="preserve">
+    <value>Tu escritorio pregunta qué pantalla, ventana o área capturar.</value>
+  </data>
+  <data name="NoteNoRecording" xml:space="preserve">
+    <value>Tu escritorio pregunta qué capturar. Grabar requiere xdg-desktop-portal con el plugin PipeWire de GStreamer, o ffmpeg en X11.</value>
+  </data>
+  <data name="ScreenshotNotTaken" xml:space="preserve">
+    <value>El escritorio no tomó la captura de pantalla</value>
+  </data>
+  <data name="TargetLost" xml:space="preserve">
+    <value>La ventana o pantalla que se grababa desapareció</value>
+  </data>
+  <data name="Interrupted" xml:space="preserve">
+    <value>El escritorio detuvo la grabación</value>
+  </data>
+  <data name="RecordingStopped" xml:space="preserve">
+    <value>La grabación se detuvo</value>
+  </data>
+</root>

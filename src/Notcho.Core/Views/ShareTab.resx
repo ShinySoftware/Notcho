@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Activity" xml:space="preserve">
+    <value>Activity</value>
+  </data>
+  <data name="StopSharing" xml:space="preserve">
+    <value>Stop sharing</value>
+  </data>
+  <data name="StartSharing" xml:space="preserve">
+    <value>Start sharing</value>
+  </data>
+  <data name="Choose" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>Read only</value>
+  </data>
+  <data name="ReadWrite" xml:space="preserve">
+    <value>Read &amp; write</value>
+  </data>
+  <data name="ReadOnlyHint" xml:space="preserve">
+    <value>People can only download</value>
+  </data>
+  <data name="ReadWriteHint" xml:space="preserve">
+    <value>People can upload, make folders and delete</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="NoCode" xml:space="preserve">
+    <value>No code</value>
+  </data>
+  <data name="CodeOnHint" xml:space="preserve">
+    <value>Access code on. Turn off</value>
+  </data>
+  <data name="CodeOffHint" xml:space="preserve">
+    <value>Anyone with the address can open it. Turn the code on</value>
+  </data>
+  <data name="AnyoneWithAddress" xml:space="preserve">
+    <value>Anyone with the address</value>
+  </data>
+  <data name="NewCode" xml:space="preserve">
+    <value>New code (signs everyone out)</value>
+  </data>
+  <data name="ThisNetwork" xml:space="preserve">
+    <value>This network</value>
+  </data>
+  <data name="StartToGetAddress" xml:space="preserve">
+    <value>Start sharing to get an address</value>
+  </data>
+  <data name="CopyLocalInvite" xml:space="preserve">
+    <value>Copy an invitation with this network's address</value>
+  </data>
+  <data name="PublicLink" xml:space="preserve">
+    <value>Public link</value>
+  </data>
+  <data name="CopyPublicInvite" xml:space="preserve">
+    <value>Copy an invitation with the public link</value>
+  </data>
+  <data name="Stopping" xml:space="preserve">
+    <value>Stopping…</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="NotSharing" xml:space="preserve">
+    <value>Not sharing</value>
+  </data>
+  <data name="SharingReadWrite" xml:space="preserve">
+    <value>Sharing · read &amp; write · {0}</value>
+    <comment>{0} is HTTPS or HTTP</comment>
+  </data>
+  <data name="SharingReadOnly" xml:space="preserve">
+    <value>Sharing · read only · {0}</value>
+    <comment>{0} is HTTPS or HTTP</comment>
+  </data>
+  <data name="OpeningLink" xml:space="preserve">
+    <value>Opening a public link…</value>
+  </data>
+  <data name="Reconnecting" xml:space="preserve">
+    <value>Reconnecting… (the link may change)</value>
+  </data>
+  <data name="LinkFailed" xml:space="preserve">
+    <value>The public link couldn't open</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="OffAnyoneWithCode" xml:space="preserve">
+    <value>Off · anyone on the internet, with the code</value>
+  </data>
+  <data name="OffAnyone" xml:space="preserve">
+    <value>Off · anyone on the internet</value>
+  </data>
+  <data name="ActivityTransfer" xml:space="preserve">
+    <value>Activity · 1 transfer going</value>
+  </data>
+  <data name="ActivityTransfers" xml:space="preserve">
+    <value>Activity · {0} transfers going</value>
+  </data>
+  <data name="ActivityRequest" xml:space="preserve">
+    <value>Activity · 1 request</value>
+  </data>
+  <data name="ActivityRequests" xml:space="preserve">
+    <value>Activity · {0} requests</value>
+  </data>
+  <data name="NobodyYet" xml:space="preserve">
+    <value>Nobody's opened the share yet.</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Share a folder with phones and computers on this network, or with anyone through a public link.</value>
+  </data>
+  <data name="Percent" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="AmountOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>e.g. 12.3 MB of 40 MB</comment>
+  </data>
+  <data name="PerSecond" xml:space="preserve">
+    <value>{0}/s</value>
+    <comment>A transfer speed, e.g. 4.2 MB/s</comment>
+  </data>
+  <data name="SpeedLeft" xml:space="preserve">
+    <value>{0}/s · {1}</value>
+    <comment>{0} is a size, {1} the time left text</comment>
+  </data>
+  <data name="StateStarting" xml:space="preserve">
+    <value>starting</value>
+  </data>
+  <data name="StatePaused" xml:space="preserve">
+    <value>paused, can resume</value>
+  </data>
+  <data name="StateDone" xml:space="preserve">
+    <value>done</value>
+  </data>
+  <data name="StateInterrupted" xml:space="preserve">
+    <value>stopped part way, can resume</value>
+  </data>
+  <data name="StateFailed" xml:space="preserve">
+    <value>failed</value>
+  </data>
+  <data name="TransferStats" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+    <comment>amount · state · client address</comment>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>Opened the share</value>
+  </data>
+  <data name="Browsed" xml:space="preserve">
+    <value>Browsed {0}</value>
+  </data>
+  <data name="Downloaded" xml:space="preserve">
+    <value>Downloaded {0}</value>
+  </data>
+  <data name="Uploading" xml:space="preserve">
+    <value>Uploading {0}</value>
+  </data>
+  <data name="Uploaded" xml:space="preserve">
+    <value>Uploaded {0}</value>
+  </data>
+  <data name="MadeFolder" xml:space="preserve">
+    <value>Made folder {0}</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>Deleted {0}</value>
+  </data>
+  <data name="EnteredCode" xml:space="preserve">
+    <value>Entered the code</value>
+  </data>
+  <data name="WrongCode" xml:space="preserve">
+    <value>Wrong code</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>Refused: {0}</value>
+  </data>
+  <data name="Bytes" xml:space="preserve">
+    <value>{0} B</value>
+  </data>
+  <data name="KB" xml:space="preserve">
+    <value>KB</value>
+  </data>
+  <data name="MB" xml:space="preserve">
+    <value>MB</value>
+  </data>
+  <data name="GB" xml:space="preserve">
+    <value>GB</value>
+  </data>
+  <data name="TB" xml:space="preserve">
+    <value>TB</value>
+  </data>
+  <data name="SecondsLeft" xml:space="preserve">
+    <value>{0}s left</value>
+  </data>
+  <data name="MinutesLeft" xml:space="preserve">
+    <value>{0} min left</value>
+  </data>
+  <data name="HoursLeft" xml:space="preserve">
+    <value>{0} h {1} min left</value>
+  </data>
+</root>

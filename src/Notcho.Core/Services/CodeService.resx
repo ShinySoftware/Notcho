@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+    <comment>Chip showing every account together</comment>
+  </data>
+  <data name="NoTokenToChange" xml:space="preserve">
+    <value>There's no token to change it with.</value>
+    <comment>A notification can't be marked read/done</comment>
+  </data>
+  <data name="CouldntMarkOneDone" xml:space="preserve">
+    <value>Couldn't mark it done: {0}</value>
+    <comment>{0} is why</comment>
+  </data>
+  <data name="CouldntMarkOneRead" xml:space="preserve">
+    <value>Couldn't mark it read: {0}</value>
+    <comment>{0} is why</comment>
+  </data>
+  <data name="CouldntMarkManyDone" xml:space="preserve">
+    <value>Couldn't mark {0} done: {1}</value>
+    <comment>{0} is a count (2 or more), {1} is why</comment>
+  </data>
+  <data name="CouldntMarkManyRead" xml:space="preserve">
+    <value>Couldn't mark {0} read: {1}</value>
+    <comment>{0} is a count (2 or more), {1} is why</comment>
+  </data>
+  <data name="TypeAccountFirst" xml:space="preserve">
+    <value>Type an account first.</value>
+  </data>
+  <data name="AccountNotFound" xml:space="preserve">
+    <value>Couldn't find that account.</value>
+  </data>
+  <data name="AlreadyHere" xml:space="preserve">
+    <value>{0} is already here.</value>
+    <comment>{0} is an account</comment>
+  </data>
+</root>

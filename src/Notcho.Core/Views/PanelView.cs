@@ -42,42 +42,45 @@ public enum NotchTab
 /// <summary>A tab as the strip and Settings show it.</summary>
 public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
 {
+    /// <summary>The names, in the language Notcho shows: a static list, so not from the container (see <see cref="Strings"/>).</summary>
+    static readonly NotchTabInfoLocalized L = new(Strings.For<NotchTabInfo>());
+
     /// <summary>Every tab, in strip order. Whether one shows depends on the platform and on Settings.</summary>
     public static readonly IReadOnlyList<NotchTabInfo> All =
     [
-        new(NotchTab.Media, "music.note", "Now Playing"),
-        new(NotchTab.Deck, "square.grid.2x2.fill", "Deck"),
-        new(NotchTab.Weather, "cloud.sun.fill", "Weather"),
-        new(NotchTab.Sports, "sportscourt.fill", "Sports"),
-        new(NotchTab.Stocks, "chart.line.uptrend.xyaxis", "Stocks"),
-        new(NotchTab.News, "newspaper.fill", "News"),
-        new(NotchTab.Rss, "dot.radiowaves.up.forward", "RSS"),
-        new(NotchTab.Social, "bubble.left.and.bubble.right.fill", "Social"),
-        new(NotchTab.Code, "chevron.left.forwardslash.chevron.right", "Code"),
-        new(NotchTab.Tray, "tray.and.arrow.down.fill", "File Tray"),
-        new(NotchTab.Stats, "cpu", "System"),
-        new(NotchTab.Processes, "list.bullet.rectangle", "Processes"),
-        new(NotchTab.Capture, "camera.viewfinder", "Capture"),
-        new(NotchTab.Mirror, "person.crop.square.fill", "Mirror"),
-        new(NotchTab.Notes, "waveform", "Voice Notes"),
-        new(NotchTab.Tasks, "checklist", "Tasks"),
-        new(NotchTab.Clipboard, "doc.on.clipboard", "Clipboard"),
-        new(NotchTab.Calendar, "calendar", "Calendar"),
-        new(NotchTab.Contacts, "person.crop.circle", "Contacts"),
-        new(NotchTab.Timer, "timer", "Timer"),
-        new(NotchTab.Awake, "cup.and.saucer.fill", "Keep Awake"),
-        new(NotchTab.Calculator, "plus.forwardslash.minus", "Calculator"),
-        new(NotchTab.Units, "ruler", "Units"),
-        new(NotchTab.Converter, "arrow.triangle.2.circlepath", "Converter"),
-        new(NotchTab.Passwords, "key.fill", "Passwords"),
-        new(NotchTab.Share, "folder.badge.person.crop", "Share"),
-        new(NotchTab.Prompter, "text.alignleft", "Teleprompter"),
-        new(NotchTab.Translation, "translate", "Translation"),
-        new(NotchTab.Display, "display", "Display")
+        new(NotchTab.Media, "music.note", L.Media),
+        new(NotchTab.Deck, "square.grid.2x2.fill", L.Deck),
+        new(NotchTab.Weather, "cloud.sun.fill", L.Weather),
+        new(NotchTab.Sports, "sportscourt.fill", L.Sports),
+        new(NotchTab.Stocks, "chart.line.uptrend.xyaxis", L.Stocks),
+        new(NotchTab.News, "newspaper.fill", L.News),
+        new(NotchTab.Rss, "dot.radiowaves.up.forward", L.Rss),
+        new(NotchTab.Social, "bubble.left.and.bubble.right.fill", L.Social),
+        new(NotchTab.Code, "chevron.left.forwardslash.chevron.right", L.Code),
+        new(NotchTab.Tray, "tray.and.arrow.down.fill", L.Tray),
+        new(NotchTab.Stats, "cpu", L.Stats),
+        new(NotchTab.Processes, "list.bullet.rectangle", L.Processes),
+        new(NotchTab.Capture, "camera.viewfinder", L.Capture),
+        new(NotchTab.Mirror, "person.crop.square.fill", L.Mirror),
+        new(NotchTab.Notes, "waveform", L.Notes),
+        new(NotchTab.Tasks, "checklist", L.Tasks),
+        new(NotchTab.Clipboard, "doc.on.clipboard", L.Clipboard),
+        new(NotchTab.Calendar, "calendar", L.Calendar),
+        new(NotchTab.Contacts, "person.crop.circle", L.Contacts),
+        new(NotchTab.Timer, "timer", L.Timer),
+        new(NotchTab.Awake, "cup.and.saucer.fill", L.Awake),
+        new(NotchTab.Calculator, "plus.forwardslash.minus", L.Calculator),
+        new(NotchTab.Units, "ruler", L.Units),
+        new(NotchTab.Converter, "arrow.triangle.2.circlepath", L.Converter),
+        new(NotchTab.Passwords, "key.fill", L.Passwords),
+        new(NotchTab.Share, "folder.badge.person.crop", L.Share),
+        new(NotchTab.Prompter, "text.alignleft", L.Prompter),
+        new(NotchTab.Translation, "translate", L.Translation),
+        new(NotchTab.Display, "display", L.Display)
     ];
 
     /// <summary>The launcher's button at the end of the strip.</summary>
-    public static readonly NotchTabInfo AllTabs = new(NotchTab.AllTabs, "square.grid.3x3", "All tabs");
+    public static readonly NotchTabInfo AllTabs = new(NotchTab.AllTabs, "square.grid.3x3", L.AllTabs);
 
     /// <summary>
     /// How All tabs groups them, in its order. A tab missing here (one added later) lands in the last group,
@@ -85,11 +88,11 @@ public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
     /// </summary>
     public static readonly IReadOnlyList<(string Name, IReadOnlyList<NotchTab> Tabs)> Groups =
     [
-        ("Now", [NotchTab.Media, NotchTab.Deck, NotchTab.Weather, NotchTab.Calendar, NotchTab.Sports, NotchTab.Timer, NotchTab.Awake]),
-        ("Info", [NotchTab.Stocks, NotchTab.News, NotchTab.Rss, NotchTab.Social, NotchTab.Code, NotchTab.Contacts]),
-        ("Tools", [NotchTab.Calculator, NotchTab.Units, NotchTab.Converter, NotchTab.Passwords, NotchTab.Prompter, NotchTab.Translation]),
-        ("Files", [NotchTab.Tray, NotchTab.Share, NotchTab.Clipboard, NotchTab.Notes, NotchTab.Tasks]),
-        ("System", [NotchTab.Stats, NotchTab.Processes, NotchTab.Capture, NotchTab.Mirror, NotchTab.Display])
+        (L.GroupNow, [NotchTab.Media, NotchTab.Deck, NotchTab.Weather, NotchTab.Calendar, NotchTab.Sports, NotchTab.Timer, NotchTab.Awake]),
+        (L.GroupInfo, [NotchTab.Stocks, NotchTab.News, NotchTab.Rss, NotchTab.Social, NotchTab.Code, NotchTab.Contacts]),
+        (L.GroupTools, [NotchTab.Calculator, NotchTab.Units, NotchTab.Converter, NotchTab.Passwords, NotchTab.Prompter, NotchTab.Translation]),
+        (L.GroupFiles, [NotchTab.Tray, NotchTab.Share, NotchTab.Clipboard, NotchTab.Notes, NotchTab.Tasks]),
+        (L.GroupSystem, [NotchTab.Stats, NotchTab.Processes, NotchTab.Capture, NotchTab.Mirror, NotchTab.Display])
     ];
 }
 
@@ -153,6 +156,9 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// and WinUI's are the pointer's own travel.
     /// </summary>
     static readonly bool OffsetFollowsHandle = OperatingSystem.IsLinux();
+
+    /// <summary>Its strings: built by the notch's controller with <c>new</c>, so looked up here (see <see cref="Strings"/>).</summary>
+    static readonly PanelViewLocalized L = new(Strings.For<PanelView>());
 
     readonly Action<NotchTab> select;
     readonly Action<NotchTab> toggleStrip;
@@ -364,7 +370,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     {
         var zone = new Grid { HeightRequest = HandleHeight, BackgroundColor = Colors.Transparent, Children = { this.grabber } };
         this.handle = zone;
-        ToolTipProperties.SetText(zone, "Drag to show more. Double-click to go back to the tab's own size.");
+        ToolTipProperties.SetText(zone, L.HandleHint);
         Ui.Platform.TrackHover(zone, over => this.grabber.Color = over || this.drag != null ? Ui.Secondary : Ui.Secondary.WithAlpha(0.5f));
 
         var pan = new PanGestureRecognizer();
@@ -519,7 +525,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             var row = new HorizontalStackLayout { Spacing = TabTextGap, Children = { Ui.Symbol(t.Symbol, size, ink), label } };
             var pill = new Border
             {
-                AutomationId = t.Name,
+                AutomationId = t.Tab.ToString(),
                 StrokeThickness = on ? 1 : 0,
                 Stroke = on ? Ui.Teal.WithAlpha(0.6f) : Colors.Transparent,
                 StrokeShape = new RoundRectangle { CornerRadius = 8 },
@@ -551,7 +557,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             // The strip's full: nothing more goes on until something comes off (Settings, or a star in All tabs).
             var roomForIt = tabs.Count < AppSettings.MaxStripTabs;
             var star = Ui.SymbolButton("star", () => this.toggleStrip(keep), size - 2, Ui.Teal,
-                roomForIt ? $"Keep {visiting.Name} on the strip" : "The strip is full: take a tab off to keep this one", padding: new Thickness(MinTabInset, 4));
+                roomForIt ? L.KeepOnStripFormat(visiting.Name) : L.StripIsFull, padding: new Thickness(MinTabInset, 4));
             if (!roomForIt)
                 star.Opacity = 0.35;
             left.Children.Add(star);
@@ -564,8 +570,8 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             : Tab(NotchTabInfo.AllTabs.Symbol, () => this.select(NotchTab.AllTabs), false, NotchTabInfo.AllTabs.Name));
 
         var right = new HorizontalStackLayout { Spacing = 0, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
-        right.Children.Add(Tab(pinned ? "pin.fill" : "pin", this.togglePin, pinned, pinned ? "Unpin" : "Keep open", Ui.Orange));
-        right.Children.Add(Tab("gearshape.fill", this.openSettings, false, "Settings"));
+        right.Children.Add(Tab(pinned ? "pin.fill" : "pin", this.togglePin, pinned, pinned ? L.Unpin : L.KeepOpen, Ui.Orange));
+        right.Children.Add(Tab("gearshape.fill", this.openSettings, false, L.Settings));
 
         var strip = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
         strip.Children.Add(left.At(column: 0));

@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{Lang}}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Shared folder</title>
+    <title>{{SharedFolder}}</title>
     <link rel="icon" href="/_/icon.svg">
     <link rel="stylesheet" href="/_/app.css">
+    {{Strings}}
     <script src="/_/enter.js" defer></script>
 </head>
 <body>
@@ -15,12 +16,12 @@
             <div class="entry-icon">
                 <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
             </div>
-            <h1>Enter the access code</h1>
-            <p>This folder is shared with a code. Ask whoever shared it.</p>
-            <input class="code-input" id="code" name="code" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXX-XXXX" aria-label="Access code" autofocus>
+            <h1>{{EnterCode}}</h1>
+            <p>{{SharedWithCode}}</p>
+            <input class="code-input" id="code" name="code" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXX-XXXX" aria-label="{{AccessCode}}" autofocus>
             <div class="entry-error" id="error" role="alert"></div>
-            <button class="primary" id="go" type="submit">Open folder</button>
-            <div class="footnote">Shared from Notcho</div>
+            <button class="primary" id="go" type="submit">{{OpenFolder}}</button>
+            <div class="footnote">{{SharedFromNotcho}}</div>
         </form>
     </main>
 </body>

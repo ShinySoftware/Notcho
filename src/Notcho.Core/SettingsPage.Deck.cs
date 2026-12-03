@@ -76,18 +76,18 @@ public sealed partial class SettingsPage
     TableSection DeckGridSection(DeckService deck, DeckFolder folder)
     {
         var layout = deck.Layout;
-        var section = Section("Deck", "Click a key or dial to set it up. Drag a key to move it, or pick one and use Move. The same deck shows in the notch's Deck tab and on paired phones.");
+        var section = Section(this.l.DeckTitle, this.l.DeckGridFooter);
 
         var sizes = new HorizontalStackLayout { Spacing = 6 };
         foreach (var size in Enum.GetValues<DeckGridSize>())
             sizes.Children.Add(Chip(DeckGrid.Name(size), () => this.ResizeDeck(deck, size, layout.DialCount), size == layout.GridSize));
         sizes.Children.Add(new BoxView { WidthRequest = 1, HeightRequest = 18, Color = Ui.Separator, Margin = new Thickness(6, 0) });
         foreach (var count in DeckGrid.DialCounts)
-            sizes.Children.Add(Chip(count == 0 ? "No dials" : $"{count} dials", () => this.ResizeDeck(deck, layout.GridSize, count), count == layout.DialCount));
+            sizes.Children.Add(Chip(count == 0 ? this.l.DeckNoDials : this.l.DeckDialsFormat(count), () => this.ResizeDeck(deck, layout.GridSize, count), count == layout.DialCount));
 
         var path = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         if (!folder.IsRoot)
-            path.Children.Add(Chip("Back", () => this.OpenDeckFolder(folder.ParentId), symbol: "chevron.left"));
+            path.Children.Add(Chip(this.l.DeckBack, () => this.OpenDeckFolder(folder.ParentId), symbol: "chevron.left"));
         path.Children.Add(Ui.Label(FolderPath(layout, folder), 13, bold: true));
 
         var grid = new DeckGridView(deck, folder, DeckEditorWidth, DeckGridMode.Edit, deckSelected, slot => this.OnDeckSlotTapped(deck, slot));
@@ -95,19 +95,19 @@ public sealed partial class SettingsPage
         var tools = new List<View>();
         if (deckSelected is { IsDial: false } slot && DeckLayoutEditor.KeyAt(layout, slot) is { } key)
         {
-            tools.Add(Chip(deckMoving ? "Click where it goes…" : "Move", () => { deckMoving = !deckMoving; this.Rebuild(); }, deckMoving, Ui.Blue, "arrow.left.and.right.square"));
+            tools.Add(Chip(deckMoving ? this.l.DeckClickWhere : this.l.DeckMove, () => { deckMoving = !deckMoving; this.Rebuild(); }, deckMoving, Ui.Blue, "arrow.left.and.right.square"));
             tools.Add(Chip("←", () => this.NudgeKey(deck, slot, -1)));
             tools.Add(Chip("→", () => this.NudgeKey(deck, slot, 1)));
             if (!folder.IsRoot)
-                tools.Add(Chip("Up a level", () => this.SaveDeck(deck, DeckLayoutEditor.MoveUp(layout, slot))));
+                tools.Add(Chip(this.l.DeckUpLevel, () => this.SaveDeck(deck, DeckLayoutEditor.MoveUp(layout, slot))));
             if (key.ActionId == DeckActionIds.Folder)
-                tools.Add(Chip("Open folder", () => this.OpenDeckFolder(key.FolderId), symbol: "folder.fill"));
+                tools.Add(Chip(this.l.DeckOpenFolder, () => this.OpenDeckFolder(key.FolderId), symbol: "folder.fill"));
             foreach (var target in folder.Keys.OfType<DeckKey>().Where(k => k.ActionId == DeckActionIds.Folder && k.Id != key.Id && k.FolderId != null))
-                tools.Add(Chip($"Into {target.Label ?? "folder"}", () => this.SaveDeck(deck, DeckLayoutEditor.MoveIntoFolder(layout, slot, target.FolderId!))));
+                tools.Add(Chip(target.Label is { } into ? this.l.DeckIntoFormat(into) : this.l.DeckIntoFolder, () => this.SaveDeck(deck, DeckLayoutEditor.MoveIntoFolder(layout, slot, target.FolderId!))));
         }
         else if (deckSelected is { IsDial: true } dialSlot && DeckLayoutEditor.DialAt(layout, dialSlot) != null)
         {
-            tools.Add(Chip(deckMoving ? "Click where it goes…" : "Move", () => { deckMoving = !deckMoving; this.Rebuild(); }, deckMoving, Ui.Blue, "arrow.left.and.right.square"));
+            tools.Add(Chip(deckMoving ? this.l.DeckClickWhere : this.l.DeckMove, () => { deckMoving = !deckMoving; this.Rebuild(); }, deckMoving, Ui.Blue, "arrow.left.and.right.square"));
         }
 
         var body = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(0, 8), Children = { sizes, path, grid } };
@@ -115,7 +115,7 @@ public sealed partial class SettingsPage
             body.Children.Add(ChipRows(tools, DeckEditorWidth));
         section.Cells.Add(new CustomCell { CustomContent = body, IsSelectable = false });
 
-        var reset = Button("Reset the deck", () =>
+        var reset = Button(this.l.DeckReset, () =>
         {
             deck.Reset();
             deckSelected = null;
@@ -196,36 +196,36 @@ public sealed partial class SettingsPage
 
         if (key == null || deckChoosingAction)
         {
-            var empty = Section(key == null ? "Empty slot" : "Change what this key does", "Pick what the key does. You can change its icon and colours after.");
+            var empty = Section(key == null ? this.l.DeckEmptySlot : this.l.DeckChangeKey, this.l.DeckPickAction);
             empty.Cells.Add(new CustomCell { CustomContent = this.ActionPicker(deck, slot, key), IsSelectable = false });
             if (key != null)
-                empty.Cells.Add(Button("Cancel", () => { deckChoosingAction = false; this.Rebuild(); }));
+                empty.Cells.Add(Button(this.l.DeckCancel, () => { deckChoosingAction = false; this.Rebuild(); }));
             return empty;
         }
 
         var isFolder = key.ActionId == DeckActionIds.Folder;
-        var section = Section(isFolder ? "Folder" : action?.Name ?? "Key", isFolder
-            ? "A folder opens another page of keys. Its first key is always Back."
-            : action?.NeedsScripts == true ? $"Runs only while scripts and Shortcuts are turned on below. Scripts run with {launcher.ScriptKind}." : null);
+        var section = Section(isFolder ? this.l.DeckFolder : action?.Name ?? this.l.DeckKey, isFolder
+            ? this.l.DeckFolderFooter
+            : action?.NeedsScripts == true ? this.l.DeckNeedsScriptsFormat(launcher.ScriptKind) : null);
 
         if (!isFolder)
             section.Cells.Add(new CustomCell
             {
-                Title = "Does",
+                Title = this.l.DeckDoes,
                 IsSelectable = false,
                 CustomContent = new HorizontalStackLayout
                 {
                     Spacing = 8,
                     HorizontalOptions = LayoutOptions.End,
-                    Children = { Ui.Label(action?.Name ?? "Unknown action", 13, color: Ui.Secondary), Chip("Change", () => { deckChoosingAction = true; this.Rebuild(); }) }
+                    Children = { Ui.Label(action?.Name ?? this.l.DeckUnknownAction, 13, color: Ui.Secondary), Chip(this.l.DeckChange, () => { deckChoosingAction = true; this.Rebuild(); }) }
                 }
             });
 
-        section.Cells.Add(this.DebouncedEntry(isFolder ? "Name" : "Label", key.Label ?? "", "None", text => deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k with { Label = text.Length == 0 ? null : text }))));
+        section.Cells.Add(this.DebouncedEntry(isFolder ? this.l.DeckName : this.l.DeckLabel, key.Label ?? "", this.l.DeckNone, text => deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k with { Label = text.Length == 0 ? null : text }))));
         if (isFolder && key.FolderId != null)
         {
             // The folder's own name follows the key's.
-            section.Cells.Add(Button("Open this folder", () => this.OpenDeckFolder(key.FolderId)));
+            section.Cells.Add(Button(this.l.DeckOpenThisFolder, () => this.OpenDeckFolder(key.FolderId)));
         }
 
         foreach (var parameter in action?.Parameters ?? [])
@@ -234,7 +234,7 @@ public sealed partial class SettingsPage
             this.AddStepsEditor(section, deck, key, dialogs);
 
         if (!isFolder)
-            section.Cells.Add(Switch("Ask before running", "questionmark.circle", Ui.Orange, key.Confirm, on => deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k with { Confirm = on }))));
+            section.Cells.Add(Switch(this.l.DeckAskFirst, "questionmark.circle", Ui.Orange, key.Confirm, on => deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k with { Confirm = on }))));
 
         var look = deck.LookOf(key);
         this.AddFaceEditor(section, deck, look.Stateful,
@@ -243,7 +243,7 @@ public sealed partial class SettingsPage
             (state, face) => deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k.WithFace(state, face))),
             dialogs);
 
-        var clear = Button(isFolder ? "Remove this folder and everything in it" : "Remove this key", () =>
+        var clear = Button(isFolder ? this.l.DeckRemoveFolder : this.l.DeckRemoveKey, () =>
         {
             deckSelected = null;
             this.SaveDeck(deck, DeckLayoutEditor.Clear(deck.Layout, slot));
@@ -266,10 +266,10 @@ public sealed partial class SettingsPage
 
         if (existing == null)
         {
-            stack.Children.Add(Ui.Caption("Folder", Ui.Secondary));
-            stack.Children.Add(ChipRows([Chip("Folder", () =>
+            stack.Children.Add(Ui.Caption(this.l.DeckFolder, Ui.Secondary));
+            stack.Children.Add(ChipRows([Chip(this.l.DeckFolder, () =>
             {
-                this.SaveDeck(deck, DeckLayoutEditor.AddFolder(deck.Layout, slot, "Folder", out _));
+                this.SaveDeck(deck, DeckLayoutEditor.AddFolder(deck.Layout, slot, this.l.DeckFolder, out _));
             }, symbol: "folder.fill")]));
         }
         return stack;
@@ -370,11 +370,11 @@ public sealed partial class SettingsPage
                 return new CustomCell
                 {
                     Title = parameter.Title,
-                    Description = current.Length > 0 ? current : "None chosen",
+                    Description = current.Length > 0 ? current : this.l.DeckNoneChosen,
                     IsSelectable = false,
-                    CustomContent = Chip("Choose…", async () =>
+                    CustomContent = Chip(this.l.DeckChoose, async () =>
                     {
-                        var path = await dialogs.PickAnyAsync(parameter.Kind == DeckParameterKind.Script ? "Choose a script" : "Choose an app or file");
+                        var path = await dialogs.PickAnyAsync(parameter.Kind == DeckParameterKind.Script ? this.l.DeckChooseScript : this.l.DeckChooseAppOrFile);
                         if (path == null)
                             return;
                         set(path);
@@ -393,8 +393,8 @@ public sealed partial class SettingsPage
             default:
                 var hint = parameter.Kind switch
                 {
-                    DeckParameterKind.Url => "e.g. github.com",
-                    DeckParameterKind.Arguments => "Separated by spaces; quote one with spaces in it",
+                    DeckParameterKind.Url => this.l.DeckUrlHint,
+                    DeckParameterKind.Arguments => this.l.DeckArgumentsHint,
                     DeckParameterKind.Number => $"{parameter.Default} {parameter.Unit}",
                     _ => ""
                 };
@@ -442,11 +442,11 @@ public sealed partial class SettingsPage
                 tools.Add(Chip("↑", () => SaveSteps(Swap(key.Steps, index, index - 1), true)));
             if (index < key.Steps.Count - 1)
                 tools.Add(Chip("↓", () => SaveSteps(Swap(key.Steps, index, index + 1), true)));
-            tools.Add(Chip("Remove", () => SaveSteps(key.Steps.Where((_, n) => n != index).ToList(), true), tint: Ui.Red));
+            tools.Add(Chip(this.l.DeckRemove, () => SaveSteps(key.Steps.Where((_, n) => n != index).ToList(), true), tint: Ui.Red));
             section.Cells.Add(new CustomCell
             {
-                Title = $"Step {index + 1}: {action?.Name ?? step.ActionId}",
-                Description = action == null ? "Not in this version of Notcho" : "",
+                Title = this.l.DeckStepTitleFormat(index + 1, action?.Name ?? step.ActionId),
+                Description = action == null ? this.l.DeckNotInVersion : "",
                 IsSelectable = false,
                 CustomContent = tools
             });
@@ -461,7 +461,7 @@ public sealed partial class SettingsPage
                 }));
             }
 
-            var delay = this.DebouncedEntry("Then wait (ms)", step.DelayMs > 0 ? step.DelayMs.ToString(System.Globalization.CultureInfo.InvariantCulture) : "", "0", text =>
+            var delay = this.DebouncedEntry(this.l.DeckThenWait, step.DelayMs > 0 ? step.DelayMs.ToString(System.Globalization.CultureInfo.InvariantCulture) : "", "0", text =>
             {
                 var ms = Int32.TryParse(text, out var n) ? Math.Clamp(n, 0, DeckCatalog.MaxStepDelayMs) : 0;
                 var latest = deck.Layout.FindKey(key.Id) is { } at ? at.Folder.Keys[at.Slot]!.Steps[index] : step;
@@ -484,12 +484,12 @@ public sealed partial class SettingsPage
                     SaveSteps([.. key.Steps, new DeckStep(action.Id, defaults)], true);
                 }))));
             }
-            section.Cells.Add(Captioned("Add a step", picker));
-            section.Cells.Add(Button("Cancel", () => { deckAddingStep = false; this.Rebuild(); }));
+            section.Cells.Add(Captioned(this.l.DeckAddStep, picker));
+            section.Cells.Add(Button(this.l.DeckCancel, () => { deckAddingStep = false; this.Rebuild(); }));
         }
         else
         {
-            section.Cells.Add(Button(key.Steps.Count == 0 ? "Add the first step" : "Add a step", () => { deckAddingStep = true; this.Rebuild(); }));
+            section.Cells.Add(Button(key.Steps.Count == 0 ? this.l.DeckAddFirstStep : this.l.DeckAddStep, () => { deckAddingStep = true; this.Rebuild(); }));
         }
     }
 
@@ -552,12 +552,12 @@ public sealed partial class SettingsPage
 
         var states = new HorizontalStackLayout { Spacing = 6 };
         foreach (var each in Enum.GetValues<KeyState>().Where(s => stateful || s != KeyState.Active))
-            states.Children.Add(Chip(each.ToString(), () => { deckFace = each; this.Rebuild(); }, each == state, Ui.Blue));
+            states.Children.Add(Chip(this.FaceName(each), () => { deckFace = each; this.Rebuild(); }, each == state, Ui.Blue));
         var explain = state switch
         {
-            KeyState.Active => "While it's on: playing, muted, running. Unset, it takes the Inactive look with the action's \"on\" icon and colour.",
-            KeyState.Pressed => "While it's held down and running. Unset, it takes the look it was pressed from, a little lighter.",
-            _ => "Its resting look."
+            KeyState.Active => this.l.DeckFaceActiveNote,
+            KeyState.Pressed => this.l.DeckFacePressedNote,
+            _ => this.l.DeckFaceRestingNote
         };
         var explanation = Ui.Label(explain, 11, color: Ui.Secondary);
         explanation.MaxLines = 3;
@@ -578,16 +578,16 @@ public sealed partial class SettingsPage
         section.Cells.Add(this.IconPicker(face, Save, dialogs));
 
         // Colours
-        section.Cells.Add(this.ColorCell("Icon colour", face.IconColor, color => Save(face with { IconColor = color })));
-        section.Cells.Add(this.ColorCell("Background", face.BackgroundColor, color => Save(face with { BackgroundColor = color })));
+        section.Cells.Add(this.ColorCell(this.l.DeckIconColour, face.IconColor, color => Save(face with { IconColor = color })));
+        section.Cells.Add(this.ColorCell(this.l.DeckBackground, face.BackgroundColor, color => Save(face with { BackgroundColor = color })));
 
         if (state != KeyState.Inactive)
-            section.Cells.Add(this.DebouncedEntry("Label while " + (state == KeyState.Active ? "on" : "pressed"), face.Label ?? "", "Same as the key's", text =>
+            section.Cells.Add(this.DebouncedEntry(state == KeyState.Active ? this.l.DeckLabelWhileOn : this.l.DeckLabelWhilePressed, face.Label ?? "", this.l.DeckSameAsKey, text =>
             {
                 save(state, stored(state) with { Label = text.Length == 0 ? null : text });
             }));
 
-        section.Cells.Add(Button("Use this look for every state", () =>
+        section.Cells.Add(Button(this.l.DeckSameLook, () =>
         {
             var current = stored(state);
             foreach (var other in Enum.GetValues<KeyState>().Where(s => s != state && (stateful || s != KeyState.Active)))
@@ -596,9 +596,16 @@ public sealed partial class SettingsPage
         }));
     }
 
+    string FaceName(KeyState state) => state switch
+    {
+        KeyState.Active => this.l.DeckFaceActive,
+        KeyState.Pressed => this.l.DeckFacePressed,
+        _ => this.l.DeckFaceInactive
+    };
+
     CustomCell IconPicker(KeyFace face, Action<KeyFace> save, IFileDialogs dialogs)
     {
-        var search = new Entry { Text = deckIconSearch, Placeholder = "Search icons", WidthRequest = 220, FontSize = 13, TextColor = Ui.Text, PlaceholderColor = Ui.Tertiary };
+        var search = new Entry { Text = deckIconSearch, Placeholder = this.l.DeckSearchIcons, WidthRequest = 220, FontSize = 13, TextColor = Ui.Text, PlaceholderColor = Ui.Tertiary };
         var token = 0;
         search.TextChanged += (_, e) =>
         {
@@ -619,10 +626,10 @@ public sealed partial class SettingsPage
             Children =
             {
                 search,
-                Chip("Default", () => save(face with { Icon = null, Image = null }), face.Icon == null && face.Image == null),
-                Chip(face.Image != null ? "Change picture…" : "Picture…", async () =>
+                Chip(this.l.DeckDefault, () => save(face with { Icon = null, Image = null }), face.Icon == null && face.Image == null),
+                Chip(face.Image != null ? this.l.DeckChangePicture : this.l.DeckPicture, async () =>
                 {
-                    var path = await dialogs.PickAnyAsync("Choose a picture, or an app to use its icon");
+                    var path = await dialogs.PickAnyAsync(this.l.DeckChoosePicture);
                     if (path != null)
                         save(face with { Image = path, Icon = null });
                 }, face.Image != null, symbol: "photo")
@@ -661,11 +668,11 @@ public sealed partial class SettingsPage
         var body = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(0, 6), Children = { actions } };
         if (face.Image != null)
             body.Children.Add(Ui.Label(face.Image, 11, color: Ui.Secondary));
-        body.Children.Add(names.Count == 0 ? Ui.Label("No icons match.", 12, color: Ui.Secondary) : grid);
+        body.Children.Add(names.Count == 0 ? Ui.Label(this.l.DeckNoIcons, 12, color: Ui.Secondary) : grid);
         var total = MotionIconLibrary.Names.Count(n => query.Length == 0 || n.Contains(query, StringComparison.OrdinalIgnoreCase));
         if (total > names.Count)
-            body.Children.Add(Ui.Label($"{names.Count} of {total} shown. Search to find the rest.", 11, color: Ui.Secondary));
-        return Captioned("Icon", body);
+            body.Children.Add(Ui.Label(this.l.DeckIconsShownFormat(names.Count, total), 11, color: Ui.Secondary));
+        return Captioned(this.l.DeckIcon, body);
     }
 
     /// <summary>Preset swatches, a #RRGGBB box and Default, which goes back to what the colour falls back to.</summary>
@@ -696,7 +703,7 @@ public sealed partial class SettingsPage
             if (KeyFaces.NormalizeColor(hex.Text) is { } normalized)
                 save(normalized);
         };
-        var custom = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Start, Children = { hex, Chip("Default", () => save(null), color == null) } };
+        var custom = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Start, Children = { hex, Chip(this.l.DeckDefault, () => save(null), color == null) } };
         return Captioned(title, new VerticalStackLayout { Spacing = 8, Children = { row, custom } });
     }
 
@@ -711,7 +718,7 @@ public sealed partial class SettingsPage
 
         if (dial == null || deckChoosingAction)
         {
-            var empty = Section(dial == null ? "Empty dial" : "Change what this dial controls", "A dial turns a value up and down, and runs something when it's pressed.");
+            var empty = Section(dial == null ? this.l.DeckEmptyDial : this.l.DeckChangeDial, this.l.DeckDialAbout);
             var chips = deck.Catalog.Dials.Select(d => Chip(d.Name, () =>
             {
                 deckChoosingAction = false;
@@ -720,24 +727,24 @@ public sealed partial class SettingsPage
             }, dial?.ActionId == d.Id));
             empty.Cells.Add(new CustomCell { CustomContent = new VerticalStackLayout { Padding = new Thickness(0, 8), WidthRequest = CellContentWidth, Children = { ChipRows(chips) } }, IsSelectable = false });
             if (dial != null)
-                empty.Cells.Add(Button("Cancel", () => { deckChoosingAction = false; this.Rebuild(); }));
+                empty.Cells.Add(Button(this.l.DeckCancel, () => { deckChoosingAction = false; this.Rebuild(); }));
             return empty;
         }
 
-        var section = Section(action?.Name ?? "Dial", "Drag its slider, or swipe across it on a phone. Pressing it runs its press.");
+        var section = Section(action?.Name ?? this.l.DeckDial, this.l.DeckDialFooter);
         section.Cells.Add(new CustomCell
         {
-            Title = "Controls",
+            Title = this.l.DeckControls,
             IsSelectable = false,
             CustomContent = new HorizontalStackLayout
             {
                 Spacing = 8,
                 HorizontalOptions = LayoutOptions.End,
-                Children = { Ui.Label(action?.Name ?? "Unknown", 13, color: Ui.Secondary), Chip("Change", () => { deckChoosingAction = true; this.Rebuild(); }) }
+                Children = { Ui.Label(action?.Name ?? this.l.DeckUnknown, 13, color: Ui.Secondary), Chip(this.l.DeckChange, () => { deckChoosingAction = true; this.Rebuild(); }) }
             }
         });
-        section.Cells.Add(this.DebouncedEntry("Label", dial.Label ?? "", action?.Name ?? "", text => deck.Save(DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { Label = text.Length == 0 ? null : text }))));
-        var step = this.DebouncedEntry("Step", dial.Step?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "", DeckCatalog.Text(action?.DefaultStep ?? 1), text =>
+        section.Cells.Add(this.DebouncedEntry(this.l.DeckLabel, dial.Label ?? "", action?.Name ?? "", text => deck.Save(DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { Label = text.Length == 0 ? null : text }))));
+        var step = this.DebouncedEntry(this.l.DeckStepSize, dial.Step?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "", DeckCatalog.Text(action?.DefaultStep ?? 1), text =>
         {
             double? value = Double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
             deck.Save(DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { Step = value }));
@@ -749,14 +756,14 @@ public sealed partial class SettingsPage
         var press = dial.PressActionId;
         var presses = new List<View>
         {
-            Chip("Its own", () => this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { PressActionId = null })), press == null),
-            Chip("Nothing", () => this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { PressActionId = DeckActionIds.None })), press == DeckActionIds.None)
+            Chip(this.l.DeckItsOwn, () => this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { PressActionId = null })), press == null),
+            Chip(this.l.DeckNothing, () => this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { PressActionId = DeckActionIds.None })), press == DeckActionIds.None)
         };
         presses.AddRange(deck.Catalog.Actions.Where(a => a.Parameters.Count == 0 && !a.NeedsScripts).Select(a => Chip(a.Name, () =>
             this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { PressActionId = a.Id })), press == a.Id)));
-        section.Cells.Add(Captioned("When pressed", ChipRows(presses)));
+        section.Cells.Add(Captioned(this.l.DeckWhenPressed, ChipRows(presses)));
 
-        section.Cells.Add(this.ColorCell("Slider colour", dial.TrackColor, color => this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { TrackColor = color }))));
+        section.Cells.Add(this.ColorCell(this.l.DeckSliderColour, dial.TrackColor, color => this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { TrackColor = color }))));
 
         this.AddFaceEditor(section, deck, deck.LookOf(dial).Stateful,
             state => deck.FaceOf(dial, state, state == KeyState.Active),
@@ -764,7 +771,7 @@ public sealed partial class SettingsPage
             (state, face) => deck.Save(DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d.WithFace(state, face))),
             new NoPictures());
 
-        var clear = Button("Remove this dial", () =>
+        var clear = Button(this.l.DeckRemoveDial, () =>
         {
             deckSelected = null;
             this.SaveDeck(deck, DeckLayoutEditor.Clear(deck.Layout, slot));
@@ -792,81 +799,83 @@ public sealed partial class SettingsPage
 
     TableSection DeckRemoteSection(DeckRemote remote, AppSettings settings)
     {
-        var footer = "Remote serves the deck to phones on this computer's local network. They pair once with the code shown in the notch's Deck tab. Only the keys on your deck can be pressed; a phone can't send anything else to run.";
+        var footer = this.l.DeckRemoteFooter;
         if (settings.DeckUseHttps)
-            footer += "\n\nTrusting the certificate on an iPhone: open the certificate's address in Safari and allow the download, install it in Settings ▸ Profile Downloaded, then turn it on in Settings ▸ General ▸ About ▸ Certificate Trust Settings. On Android: download it, then Settings ▸ Security ▸ Encryption & credentials ▸ Install a certificate ▸ CA certificate. A new certificate (or a new address for this computer) needs trusting again; the .local address keeps working when the address changes.";
-        var section = Section("Remote", footer);
+            footer += "\n\n" + this.l.DeckRemoteHttpsFooter;
+        var section = Section(this.l.DeckRemote, footer);
 
         var status = remote.IsOn
-            ? remote.Url is { } url ? $"On at {url.TrimEnd('/')} (or {remote.LocalUrl?.TrimEnd('/')})" : "On, but there's no local network"
-            : remote.Error ?? "Off";
-        section.Cells.Add(Switch("Remote", "dot.radiowaves.up.forward", Ui.Green, remote.IsOn, on =>
+            ? remote.Url is { } url ? this.l.DeckRemoteOnAtFormat(url.TrimEnd('/'), remote.LocalUrl?.TrimEnd('/') ?? "") : this.l.DeckRemoteNoNetwork
+            : remote.Error ?? this.l.DeckOff;
+        section.Cells.Add(Switch(this.l.DeckRemote, "dot.radiowaves.up.forward", Ui.Green, remote.IsOn, on =>
         {
             _ = on ? remote.TurnOnAsync() : remote.TurnOffAsync();
         }));
-        section.Cells.Add(new LabelCell { Title = "Status", ValueText = status, IsSelectable = false });
-        section.Cells.Add(Switch("Turn Remote on when Notcho starts", "power", Ui.Green, settings.DeckRemoteAtLaunch, on => settings.DeckRemoteAtLaunch = on));
-        section.Cells.Add(Switch("Ask before a new phone pairs", "hand.raised.fill", Ui.Orange, settings.DeckAskBeforePairing, on => settings.DeckAskBeforePairing = on));
+        section.Cells.Add(new LabelCell { Title = this.l.DeckStatus, ValueText = status, IsSelectable = false });
+        section.Cells.Add(Switch(this.l.DeckRemoteAtLaunch, "power", Ui.Green, settings.DeckRemoteAtLaunch, on => settings.DeckRemoteAtLaunch = on));
+        section.Cells.Add(Switch(this.l.DeckAskPairing, "hand.raised.fill", Ui.Orange, settings.DeckAskBeforePairing, on => settings.DeckAskBeforePairing = on));
 
         var offAfter = new List<View>();
         foreach (var minutes in new[] { 15d, 60, 240, 0 })
-            offAfter.Add(Chip(minutes == 0 ? "Never" : minutes >= 60 ? $"{minutes / 60:0} h" : $"{minutes:0} min", () => { settings.DeckRemoteAutoOff = minutes; this.Rebuild(); }, settings.DeckRemoteAutoOff == minutes));
-        section.Cells.Add(Captioned("Turn off with no phone connected after", ChipRows(offAfter)));
+            offAfter.Add(Chip(minutes == 0 ? this.l.DeckNever : minutes >= 60 ? this.l.DeckHoursFormat((minutes / 60).ToString("0")) : this.l.DeckMinutesFormat(minutes.ToString("0")), () => { settings.DeckRemoteAutoOff = minutes; this.Rebuild(); }, settings.DeckRemoteAutoOff == minutes));
+        section.Cells.Add(Captioned(this.l.DeckAutoOff, ChipRows(offAfter)));
 
-        var port = this.DebouncedEntry("Port", ((int)settings.DeckPort).ToString(System.Globalization.CultureInfo.InvariantCulture), AppSettings.DefaultDeckPort.ToString(System.Globalization.CultureInfo.InvariantCulture), text =>
+        var port = this.DebouncedEntry(this.l.DeckPort, ((int)settings.DeckPort).ToString(System.Globalization.CultureInfo.InvariantCulture), AppSettings.DefaultDeckPort.ToString(System.Globalization.CultureInfo.InvariantCulture), text =>
         {
             if (Int32.TryParse(text, out var value))
                 settings.DeckPort = value;
         });
         port.Keyboard = Keyboard.Numeric;
-        port.Description = "Used the next time Remote turns on. Taken by something else, Remote picks another.";
+        port.Description = this.l.DeckPortNote;
         section.Cells.Add(port);
 
-        var https = Switch("Use HTTPS", "lock.fill", Ui.Blue, settings.DeckUseHttps, on =>
+        var https = Switch(this.l.DeckUseHttps, "lock.fill", Ui.Blue, settings.DeckUseHttps, on =>
         {
             settings.DeckUseHttps = on;
             this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(600), () => this.Rebuild());
         });
-        https.Description = "Encrypts the deck on the network with a certificate of this computer's own. Each phone warns about it until you trust it there; plain HTTP works without that step.";
+        https.Description = this.l.DeckHttpsNote;
         section.Cells.Add(https);
         if (settings.DeckUseHttps && remote.CertificateFingerprint is { } fingerprint)
         {
-            var certificate = new LabelCell { Title = "Certificate", ValueText = fingerprint[..23] + "…", IsSelectable = false };
+            var certificate = new LabelCell { Title = this.l.DeckCertificate, ValueText = fingerprint[..23] + "…", IsSelectable = false };
             certificate.Description = remote.CertificateUrl is { } download
-                ? $"Get it on a phone from {download}. Check the fingerprint starts the same."
-                : "Turn Remote on to get it on a phone.";
+                ? this.l.DeckCertificateGetFormat(download)
+                : this.l.DeckCertificateTurnOn;
             section.Cells.Add(certificate);
-            section.Cells.Add(Button("Make a new certificate", () => _ = remote.NewCertificateAsync().ContinueWith(_ => this.Dispatcher.Dispatch(() => this.Rebuild()))));
+            section.Cells.Add(Button(this.l.DeckNewCertificate, () => _ = remote.NewCertificateAsync().ContinueWith(_ => this.Dispatcher.Dispatch(() => this.Rebuild()))));
         }
 
-        var scripts = Switch("Allow scripts and Shortcuts", "terminal.fill", Ui.Red, settings.DeckScriptsEnabled, on => settings.DeckScriptsEnabled = on);
-        scripts.Description = "Keys that run a script or a Shortcut only work while this is on. It's never turned on by restoring a backup.";
+        var scripts = Switch(this.l.DeckAllowScripts, "terminal.fill", Ui.Red, settings.DeckScriptsEnabled, on => settings.DeckScriptsEnabled = on);
+        scripts.Description = this.l.DeckAllowScriptsNote;
         section.Cells.Add(scripts);
         return section;
     }
 
     TableSection DeckDevicesSection(DeckRemote remote)
     {
-        var section = Section("Paired phones", "Removing a phone stops its deck working until it pairs again.");
+        var section = Section(this.l.DeckPairedPhones, this.l.DeckPairedFooter);
         var connected = remote.ConnectedDeviceIds;
         foreach (var device in remote.Devices.OrderByDescending(d => d.LastSeen))
         {
             var cell = new CustomCell
             {
                 Title = device.Name,
-                Description = (connected.Contains(device.Id) ? "Connected now · " : $"Last used {device.LastSeen.ToLocalTime():g} · ") + $"paired {device.PairedAt.ToLocalTime():d}",
+                Description = connected.Contains(device.Id)
+                    ? this.l.DeckConnectedPairedFormat(device.PairedAt.ToLocalTime().ToString("d"))
+                    : this.l.DeckLastUsedPairedFormat(device.LastSeen.ToLocalTime().ToString("g"), device.PairedAt.ToLocalTime().ToString("d")),
                 IsSelectable = false,
                 CustomContent = new HorizontalStackLayout
                 {
                     Spacing = 6,
                     Children =
                     {
-                        Chip("Mouse & keyboard", () =>
+                        Chip(this.l.DeckMouseKeyboard, () =>
                         {
                             remote.Input.Allow(device.Id, !remote.Input.IsAllowed(device.Id));
                             this.Rebuild();
                         }, remote.Input.IsAllowed(device.Id), tint: Ui.Orange),
-                        Chip("Remove", () =>
+                        Chip(this.l.DeckRemove, () =>
                         {
                             remote.Input.Allow(device.Id, false);
                             remote.Revoke(device.Id);
@@ -879,7 +888,7 @@ public sealed partial class SettingsPage
         }
         if (remote.Devices.Count > 1)
         {
-            var all = Button("Remove every phone", () =>
+            var all = Button(this.l.DeckRemoveEveryPhone, () =>
             {
                 foreach (var device in remote.Devices)
                     remote.Input.Allow(device.Id, false);
@@ -899,27 +908,27 @@ public sealed partial class SettingsPage
     TableSection DeckInputSection(DeckInput input, AppSettings settings)
     {
         var footer = input.IsAvailable
-            ? "A paired phone's Remote page becomes a touchpad and keyboard for this computer: it moves the pointer, clicks and types into whatever is in front, like you could. Only phones you turn it on for below, only while this is on, and the notch's Deck tab shows when a phone is driving. The deck's keystroke keys (the slide keys, Press keys) need the system's permission but not this switch."
-            : "Using this computer's mouse and keyboard from a phone isn't available here yet. The rest of the deck, and the slide keys' presentation mode, still work.";
-        var section = Section("Mouse & keyboard", footer);
+            ? this.l.DeckInputFooter
+            : this.l.DeckInputUnavailable;
+        var section = Section(this.l.DeckMouseKeyboard, footer);
         if (!input.IsAvailable)
             return section;
 
         input.CheckTrust();
-        var enabled = Switch("Let paired phones use the mouse and keyboard", "keyboard", Ui.Orange, settings.DeckInputEnabled, on => settings.DeckInputEnabled = on);
+        var enabled = Switch(this.l.DeckLetPhones, "keyboard", Ui.Orange, settings.DeckInputEnabled, on => settings.DeckInputEnabled = on);
         section.Cells.Add(enabled);
         if (input.TrustLocation is { } location)
         {
             var permission = new LabelCell
             {
-                Title = "Permission",
-                ValueText = input.IsTrusted ? "Allowed" : "Not allowed yet",
-                Description = input.IsTrusted ? "" : $"The system has to let Notcho control this computer, for phones and for keystroke keys: {location}. A new build of Notcho may need allowing again.",
+                Title = this.l.DeckPermission,
+                ValueText = input.IsTrusted ? this.l.DeckAllowed : this.l.DeckNotAllowed,
+                Description = input.IsTrusted ? "" : this.l.DeckTrustNoteFormat(location),
                 IsSelectable = false
             };
             section.Cells.Add(permission);
             if (!input.IsTrusted)
-                section.Cells.Add(Button("Allow Notcho…", () =>
+                section.Cells.Add(Button(this.l.DeckAllowNotcho, () =>
                 {
                     input.RequestTrust();
                     this.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.Rebuild());

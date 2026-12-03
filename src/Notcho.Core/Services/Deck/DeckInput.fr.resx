@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="InputOff" xml:space="preserve">
+    <value>La souris et le clavier sont désactivés sur l'ordinateur. Activez-les dans Paramètres ▸ Deck de Notcho.</value>
+  </data>
+  <data name="InputNotAllowed" xml:space="preserve">
+    <value>Ce téléphone n'a pas accès à la souris et au clavier. Activez-le pour ce téléphone dans Paramètres ▸ Deck ▸ Téléphones jumelés de Notcho.</value>
+  </data>
+  <data name="InputNeedsPermissionFormat" xml:space="preserve">
+    <value>L'ordinateur n'a pas encore autorisé Notcho à le contrôler. Autorisez Notcho dans {0}.</value>
+  </data>
+  <data name="SystemSettings" xml:space="preserve">
+    <value>les réglages du système</value>
+  </data>
+  <data name="InputUnsupported" xml:space="preserve">
+    <value>Cet ordinateur ne peut pas encore être piloté depuis un téléphone.</value>
+  </data>
+  <data name="CantPressKeys" xml:space="preserve">
+    <value>Cet ordinateur ne peut pas encore appuyer sur des touches pour le deck.</value>
+  </data>
+  <data name="NeedsKeyPermissionFormat" xml:space="preserve">
+    <value>Notcho a besoin d'une autorisation pour appuyer sur des touches. Autorisez-le dans {0}, puis réessayez.</value>
+  </data>
+  <data name="NotAKey" xml:space="preserve">
+    <value>Cette touche ne peut pas être pressée.</value>
+  </data>
+</root>

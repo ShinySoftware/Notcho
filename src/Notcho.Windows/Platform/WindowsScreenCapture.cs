@@ -19,6 +19,9 @@ namespace Notcho.Windows;
 [Singleton]
 sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
 {
+    // Thrown from the static capture helpers and the recording as well: no instance to take it from there.
+    static readonly WindowsScreenCaptureLocalized L = new(Strings.For<WindowsScreenCapture>());
+
     bool Records => recorder.Capabilities.HasFlag(ScreenRecorderCapabilities.Recording);
 
     public bool Supports(CaptureMode mode, CaptureScope scope)
@@ -27,7 +30,7 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     public CaptureExtras Extras(CaptureMode mode)
         => mode == CaptureMode.Screenshot || recorder.Capabilities.HasFlag(ScreenRecorderCapabilities.CursorToggle) ? CaptureExtras.Cursor : CaptureExtras.None;
 
-    public string? Note => "Picking an area, and sound in recordings, are on the Mac only for now.";
+    public string? Note => L.Note;
 
     public bool ChoosesWindowsOnScreen => false;
 
@@ -55,7 +58,7 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     /// <summary>The displays, by Shiny.ScreenRecorder's id for them ("Display:" and the monitor's handle), the primary first.</summary>
     public IReadOnlyList<CaptureDisplay> Displays => Monitors()
         .OrderByDescending(m => m.Primary)
-        .Select((m, i) => new CaptureDisplay($"Display:{m.Handle.ToInt64()}", $"Display {i + 1}", m.Primary))
+        .Select((m, i) => new CaptureDisplay($"Display:{m.Handle.ToInt64()}", L.DisplayFormat(i + 1), m.Primary))
         .ToList();
 
     /// <summary>Where ⊞ PrtScn saves: Pictures\Screenshots, once Windows has made it.</summary>
@@ -78,7 +81,7 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     {
         using var hidden = new HiddenFromCapture();
         var png = target.Scope == CaptureScope.Window
-            ? Window(Handle(target.WindowId) ?? throw new InvalidOperationException("That window has closed"), settings.ShowCursor)
+            ? Window(Handle(target.WindowId) ?? throw new InvalidOperationException(L.WindowClosed), settings.ShowCursor)
             : Screen(MonitorBounds(Handle(target.DisplayId)), settings.ShowCursor);
         File.WriteAllBytes(path, png);
     }, cancellationToken);
@@ -143,7 +146,7 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
         var width = outer.Right - outer.Left;
         var height = outer.Bottom - outer.Top;
         if (width <= 0 || height <= 0)
-            throw new InvalidOperationException("That window has nothing to capture");
+            throw new InvalidOperationException(L.NothingToCapture);
 
         var screen = GetDC(IntPtr.Zero);
         var memory = CreateCompatibleDC(screen);
@@ -191,7 +194,7 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
         };
         var pixels = new byte[width * height * 4];
         if (GetDIBits(dc, bitmap, 0, (uint)height, pixels, ref header, 0) == 0)
-            throw new IOException("Couldn't read the screen");
+            throw new IOException(L.ScreenNotRead);
 
         using var image = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque));
         Marshal.Copy(pixels, 0, image.GetPixels(), pixels.Length);
@@ -291,8 +294,8 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
             session.Faulted += (_, e) => this.Ended?.Invoke(this, e.Reason switch
             {
                 ScreenRecordingFaultReason.RevokedByUser => null,
-                ScreenRecordingFaultReason.TargetLost => "The window or display being recorded went away",
-                _ => e.Exception?.Message ?? "The recording stopped"
+                ScreenRecordingFaultReason.TargetLost => L.TargetLost,
+                _ => e.Exception?.Message ?? L.RecordingStopped
             });
         }
 

@@ -6,10 +6,18 @@
         <TargetFramework>net11.0</TargetFramework>
         <IsPackable>false</IsPackable>
         <RootNamespace>Notcho.Deck.Server</RootNamespace>
+        <!-- What phones are told (errors, in their browser's language) and the status the computer shows:
+             DeckServer.resx (with .fr and .es) becomes DeckServerLocalized. -->
+        <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
+        <!-- Named after the folder and file, as the generator expects, not after the first class in the .cs beside
+             it (DeckServer.cs opens with DeckServerOptions, which would name the resources after that class instead). -->
+        <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="Shiny.Net.HttpServer" />
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>

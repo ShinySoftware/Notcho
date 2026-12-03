@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TitlePlaceholder" xml:space="preserve">
+    <value>Title</value>
+    <comment>Placeholder of a new calendar event's title.</comment>
+  </data>
+  <data name="LocationPlaceholder" xml:space="preserve">
+    <value>Location (optional)</value>
+  </data>
+  <data name="Calendar" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Row label and picker title: which calendar the event goes in.</comment>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>to</value>
+    <comment>Between the start and end time: 9:00 to 10:00.</comment>
+  </data>
+  <data name="DefaultCalendar" xml:space="preserve">
+    <value>Default</value>
+    <comment>The calendar choice meaning wherever the system puts new events.</comment>
+  </data>
+  <data name="GiveItATitle" xml:space="preserve">
+    <value>Give it a title.</value>
+  </data>
+  <data name="EndsBeforeStart" xml:space="preserve">
+    <value>It ends before it starts.</value>
+  </data>
+  <data name="CouldntAddFormat" xml:space="preserve">
+    <value>Couldn't add it: {0}</value>
+    <comment>{0} is the system's error message.</comment>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="NewEvent" xml:space="preserve">
+    <value>New Event</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>Location</value>
+    <comment>Row label; keep short.</comment>
+  </data>
+  <data name="Day" xml:space="preserve">
+    <value>Day</value>
+    <comment>Row label; keep short.</comment>
+  </data>
+  <data name="AllDay" xml:space="preserve">
+    <value>All day</value>
+    <comment>Beside a switch: the event lasts all day.</comment>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>Time</value>
+    <comment>Row label; keep short.</comment>
+  </data>
+</root>

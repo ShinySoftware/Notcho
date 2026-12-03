@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChooseInSettings" xml:space="preserve">
+    <value>Choose in Settings</value>
+    <comment>Tooltip of the pencil button beside a tab's chips</comment>
+  </data>
+  <data name="JustNow" xml:space="preserve">
+    <value>just now</value>
+    <comment>How long ago something was posted</comment>
+  </data>
+  <data name="MinutesAgo" xml:space="preserve">
+    <value>{0}m ago</value>
+    <comment>Short age, {0} = minutes</comment>
+  </data>
+  <data name="HoursAgo" xml:space="preserve">
+    <value>{0}h ago</value>
+    <comment>Short age, {0} = hours</comment>
+  </data>
+  <data name="DaysAgo" xml:space="preserve">
+    <value>{0}d ago</value>
+    <comment>Short age, {0} = days</comment>
+  </data>
+  <data name="MonthsAgo" xml:space="preserve">
+    <value>{0}mo ago</value>
+    <comment>Short age, {0} = months</comment>
+  </data>
+  <data name="Thousands" xml:space="preserve">
+    <value>{0}K</value>
+    <comment>A count in thousands, {0} already formatted like 1.2</comment>
+  </data>
+  <data name="Millions" xml:space="preserve">
+    <value>{0}M</value>
+    <comment>A count in millions, {0} already formatted like 1.2</comment>
+  </data>
+</root>

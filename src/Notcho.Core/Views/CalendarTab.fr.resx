@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoCalendar" xml:space="preserve">
+    <value>Aucun calendrier à afficher sur ce système.</value>
+  </data>
+  <data name="AccessOff" xml:space="preserve">
+    <value>L'accès au calendrier est désactivé.</value>
+  </data>
+  <data name="OpenPrivacySettings" xml:space="preserve">
+    <value>Ouvrir les réglages de confidentialité</value>
+  </data>
+  <data name="SeeNextEvents" xml:space="preserve">
+    <value>Voyez vos prochains événements directement dans l'encoche.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser l'accès au calendrier</value>
+  </data>
+  <data name="NothingElse" xml:space="preserve">
+    <value>Rien d'autre aujourd'hui ni demain</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Aujourd'hui</value>
+  </data>
+  <data name="Tomorrow" xml:space="preserve">
+    <value>Demain</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Hier</value>
+  </data>
+  <data name="DayPattern" xml:space="preserve">
+    <value>dddd d MMMM</value>
+  </data>
+  <data name="MonthPattern" xml:space="preserve">
+    <value>MMMM yyyy</value>
+  </data>
+  <data name="NoEvents" xml:space="preserve">
+    <value>Aucun événement</value>
+  </data>
+  <data name="PreviousWeek" xml:space="preserve">
+    <value>Semaine précédente</value>
+  </data>
+  <data name="NextWeek" xml:space="preserve">
+    <value>Semaine suivante</value>
+  </data>
+  <data name="NewEvent" xml:space="preserve">
+    <value>Nouvel événement</value>
+  </data>
+  <data name="AllDay" xml:space="preserve">
+    <value>Toute la journée</value>
+  </data>
+  <data name="TimeRange" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>En cours</value>
+  </data>
+  <data name="InMinutes" xml:space="preserve">
+    <value>dans {0} min</value>
+  </data>
+</root>

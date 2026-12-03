@@ -72,6 +72,8 @@ public sealed class TabFactory
     readonly CaptureService capture;
     readonly IPlatformShell shell;
     readonly TimeProvider time;
+    /// <summary>For each tab's strings: its generated FooLocalized, in the language Notcho is shown in.</summary>
+    readonly IServiceProvider services;
 
     public TabFactory(
         AppSettings settings,
@@ -113,8 +115,10 @@ public sealed class TabFactory
         IEnumerable<ICameraControls> cameraControls,
         CaptureService capture,
         IPlatformShell shell,
-        TimeProvider time)
+        TimeProvider time,
+        IServiceProvider services)
     {
+        this.services = services;
         this.settings = settings;
         this.media = media;
         this.stats = stats;
@@ -166,42 +170,48 @@ public sealed class TabFactory
 
     public View Build(NotchTab tab, TabHost host) => tab switch
     {
-        NotchTab.Media => new MediaTab(this.media),
-        NotchTab.Deck => new DeckTab(this.deck, this.remote, this.presentation, this.settings, host.OpenSettings, host.Rebuild),
-        NotchTab.Weather => new WeatherTab(this.weather, host.OpenSettings),
-        NotchTab.Sports => new SportsTab(this.sports, host.OpenSettings),
-        NotchTab.News => new FeedTab(this.news, "News", "newspaper.fill", Ui.Red, "Pick your news networks and the categories you want, like World, Politics or Sports.", host.OpenSettings, this.time),
-        NotchTab.Rss => new FeedTab(this.rss, "RSS", "dot.radiowaves.up.forward", Ui.Orange, "Add the feeds you follow: a blog, a podcast, a site's news. Paste a feed's address or just the site's.", host.OpenSettings, this.time),
-        NotchTab.Social => new SocialTab(this.social, this.images, host.OpenSettings, this.time),
-        NotchTab.Code => new CodeTab(this.code, this.images, host.OpenSettings, this.time),
-        NotchTab.Stocks => new StocksTab(this.stocks, host.OpenSettings),
-        NotchTab.Contacts => new ContactsTab(this.contacts, this.contactSearch.Show),
+        NotchTab.Media => new MediaTab(this.media, this.L<MediaTabLocalized>()),
+        NotchTab.Deck => new DeckTab(this.deck, this.remote, this.presentation, this.settings, host.OpenSettings, host.Rebuild, this.L<DeckTabLocalized>())
+,
+        NotchTab.Weather => new WeatherTab(this.weather, host.OpenSettings, this.L<WeatherTabLocalized>()),
+        NotchTab.Sports => new SportsTab(this.sports, host.OpenSettings, this.L<SportsTabLocalized>()),
+        NotchTab.News => new FeedTab(this.news, this.L<FeedTabLocalized>().News, "newspaper.fill", Ui.Red, this.L<FeedTabLocalized>().NewsEmpty, host.OpenSettings, this.time, this.L<FeedTabLocalized>()),
+        NotchTab.Rss => new FeedTab(this.rss, this.L<FeedTabLocalized>().Rss, "dot.radiowaves.up.forward", Ui.Orange, this.L<FeedTabLocalized>().RssEmpty, host.OpenSettings, this.time, this.L<FeedTabLocalized>()),
+        NotchTab.Social => new SocialTab(this.social, this.images, host.OpenSettings, this.time, this.L<SocialTabLocalized>()),
+        NotchTab.Code => new CodeTab(this.code, this.images, host.OpenSettings, this.time, this.L<CodeTabLocalized>()),
+        NotchTab.Stocks => new StocksTab(this.stocks, host.OpenSettings, this.L<StocksTabLocalized>()),
+        NotchTab.Contacts => new ContactsTab(this.contacts, this.contactSearch.Show, this.L<ContactsTabLocalized>()),
         NotchTab.Tray => this.BuildTray(host.Drag),
-        NotchTab.Stats => new StatsTab(this.stats),
-        NotchTab.Processes => new ProcessesTab(this.processes),
-        NotchTab.Calendar => new CalendarTab(this.calendar, this.time, this.shell, host.Rebuild, this.eventEntry.Show),
-        NotchTab.Timer => new TimerTab(this.countdown),
-        NotchTab.Awake => new KeepAwakeTab(this.awake, this.settings, this.presentation),
-        NotchTab.Capture when this.capture.IsAvailable => new CaptureTab(this.capture, host.FoldAway, host.OpenTab),
-        NotchTab.Mirror => new MirrorTab(this.settings, this.tray, this.cameraControls),
-        NotchTab.Notes => new NotesTab(this.notes, this.tray),
-        NotchTab.Tasks => new TasksTab(this.tasks, this.taskEntry.Show),
-        NotchTab.Clipboard => new ClipboardTab(this.clipboard, this.time),
-        NotchTab.Calculator => new CalculatorTab(this.calculator, this.settings),
-        NotchTab.Units => new UnitsTab(this.units),
-        NotchTab.Passwords => new PasswordTab(this.passwords),
-        NotchTab.Share => new ShareTab(this.share),
-        NotchTab.AllTabs => new AllTabsView(host.Usable, this.settings.StripTabs.Where(n => host.Usable.Any(t => t.Tab.ToString() == n)).ToList(), host.OpenTab, host.ToggleStrip),
-        NotchTab.Converter => new ConverterTab(this.converter, this.tray, this.metadataEntry),
-        NotchTab.Translation => new TranslationTab(this.translation, this.translationEntry.Show),
-        NotchTab.Display => new DisplayTab(this.display),
-        _ => new PrompterTab(this.prompter, this.presentation, host.OpenSettings)
+        NotchTab.Stats => new StatsTab(this.stats, this.L<StatsTabLocalized>()),
+        NotchTab.Processes => new ProcessesTab(this.processes, this.L<ProcessesTabLocalized>()),
+        NotchTab.Calendar => new CalendarTab(this.calendar, this.time, this.shell, host.Rebuild, this.eventEntry.Show, this.L<CalendarTabLocalized>()),
+        NotchTab.Timer => new TimerTab(this.countdown, this.L<TimerTabLocalized>()),
+        NotchTab.Awake => new KeepAwakeTab(this.awake, this.settings, this.presentation, this.L<KeepAwakeTabLocalized>()),
+        NotchTab.Capture when this.capture.IsAvailable => new CaptureTab(this.capture, host.FoldAway, host.OpenTab, this.L<CaptureTabLocalized>()),
+        NotchTab.Mirror => new MirrorTab(this.settings, this.tray, this.cameraControls, this.L<MirrorTabLocalized>()),
+        NotchTab.Notes => new NotesTab(this.notes, this.tray, this.L<NotesTabLocalized>()),
+        NotchTab.Tasks => new TasksTab(this.tasks, this.taskEntry.Show, this.L<TasksTabLocalized>()),
+        NotchTab.Clipboard => new ClipboardTab(this.clipboard, this.time, this.L<ClipboardTabLocalized>()),
+        NotchTab.Calculator => new CalculatorTab(this.calculator, this.settings, this.L<CalculatorTabLocalized>()),
+        NotchTab.Units => new UnitsTab(this.units, this.L<UnitsTabLocalized>()),
+        NotchTab.Passwords => new PasswordTab(this.passwords, this.L<PasswordTabLocalized>()),
+        NotchTab.Share => new ShareTab(this.share, this.L<ShareTabLocalized>()),
+        NotchTab.AllTabs => new AllTabsView(host.Usable, this.settings.StripTabs.Where(n => host.Usable.Any(t => t.Tab.ToString() == n)).ToList(), host.OpenTab, host.ToggleStrip, this.L<AllTabsViewLocalized>()),
+        NotchTab.Converter => new ConverterTab(this.converter, this.tray, this.metadataEntry, this.L<ConverterTabLocalized>()),
+        NotchTab.Translation => new TranslationTab(this.translation, this.translationEntry.Show, this.L<TranslationTabLocalized>())
+,
+        NotchTab.Display => new DisplayTab(this.display, this.L<DisplayTabLocalized>()),
+        _ => new PrompterTab(this.prompter, this.presentation, host.OpenSettings, this.L<PrompterTabLocalized>())
     };
+
+    /// <summary>A tab's strings (see <see cref="services"/>).</summary>
+    T L<T>() where T : notnull => this.services.GetRequiredService<T>();
 
     TrayTab BuildTray(TrayDrag? drag)
     {
         this.tray.Prune();
-        return new TrayTab(this.tray, drag);
+        return new TrayTab(this.tray, this.L<TrayTabLocalized>(), drag)
+;
     }
 
     /// <summary>

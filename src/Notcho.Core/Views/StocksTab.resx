@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Stocks" xml:space="preserve">
+    <value>Stocks</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Add the stocks, funds, indexes, currencies or crypto you follow, by symbol or by name.</value>
+  </data>
+  <data name="AddSymbolsInSettings" xml:space="preserve">
+    <value>Add symbols in Settings</value>
+  </data>
+  <data name="MarketsOpen" xml:space="preserve">
+    <value>Markets open</value>
+  </data>
+  <data name="MarketsClosed" xml:space="preserve">
+    <value>Markets closed</value>
+  </data>
+  <data name="PricesFromYahoo" xml:space="preserve">
+    <value>Prices from Yahoo Finance, may be delayed</value>
+  </data>
+  <data name="ChooseInSettings" xml:space="preserve">
+    <value>Choose in Settings</value>
+  </data>
+  <data name="CouldNotLoadSymbol" xml:space="preserve">
+    <value>Couldn't load this symbol</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>{0} ({1}%)</value>
+    <comment>The day's change: {0} the amount, {1} the percent, both already signed, e.g. +1.23 (+0.45%)</comment>
+  </data>
+  <data name="UpDescription" xml:space="preserve">
+    <value>{0}, {1}, up {2} percent. Opens Yahoo Finance.</value>
+    <comment>Screen reader description: {0} name, {1} price, {2} percent change</comment>
+  </data>
+  <data name="DownDescription" xml:space="preserve">
+    <value>{0}, {1}, down {2} percent. Opens Yahoo Finance.</value>
+    <comment>Screen reader description: {0} name, {1} price, {2} percent change</comment>
+  </data>
+</root>

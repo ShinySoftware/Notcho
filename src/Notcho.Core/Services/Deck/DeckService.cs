@@ -28,6 +28,7 @@ public sealed class DeckService : IDeckHost
     readonly DeckCatalog catalog;
     readonly IDispatcher dispatcher;
     readonly ILogger<DeckService> logger;
+    readonly DeckServiceLocalized l;
     readonly HashSet<string> pressing = [];
     readonly Dictionary<string, StateEvent> states = new();
     readonly Dictionary<string, DialEvent> dialValues = new();
@@ -38,8 +39,9 @@ public sealed class DeckService : IDeckHost
     string? savedJson;
     long revision;
 
-    public DeckService(AppSettings settings, DeckCatalog catalog, IDispatcher dispatcher, ILogger<DeckService> logger)
+    public DeckService(AppSettings settings, DeckCatalog catalog, IDispatcher dispatcher, ILogger<DeckService> logger, Notcho.Services.Deck.DeckServiceLocalized l)
     {
+        this.l = l;
         this.settings = settings;
         this.catalog = catalog;
         this.dispatcher = dispatcher;
@@ -196,16 +198,16 @@ public sealed class DeckService : IDeckHost
     public string? WhyNot(DeckAction? action, DeckKey? key = null)
     {
         if (action == null)
-            return "This key's action isn't in this version of Notcho.";
+            return this.l.ActionMissing;
         if (action.NeedsScripts && !this.settings.DeckScriptsEnabled)
-            return "Scripts and Shortcuts are turned off. Turn them on in Settings ▸ Deck.";
+            return this.l.ScriptsOff;
         if (!action.IsAvailable)
-            return "This computer can't do that.";
+            return this.l.CantDoThat;
         if (action.Id == DeckActionIds.Multi && key != null)
         {
             var steps = key.Steps.Select(s => this.catalog.Action(s.ActionId)).ToList();
             if (steps.Any(a => a == null || a.Id == DeckActionIds.Multi))
-                return "One of its steps isn't in this version of Notcho.";
+                return this.l.StepMissing;
             return steps.Select(a => this.WhyNot(a)).FirstOrDefault(reason => reason != null);
         }
         return null;
@@ -214,13 +216,13 @@ public sealed class DeckService : IDeckHost
     public DialEvent DialStateOf(DeckDial dial, string? source = null)
     {
         if (this.catalog.Dial(dial.ActionId) is not { } action)
-            return new DialEvent(dial.Id, 0, 1, null, "Not available", false, source);
+            return new DialEvent(dial.Id, 0, 1, null, this.l.NotAvailable, false, source);
         var available = action.IsAvailable;
         var value = available ? action.Value() : null;
         var min = action.Minimum();
         var max = Math.Max(action.Maximum(), min + 1e-6);
         var clamped = value is { } v ? Math.Clamp(v, min, max) : (double?)null;
-        return new DialEvent(dial.Id, min, max, clamped, clamped is { } c ? action.Format(c) : available ? "—" : "Not available", available && clamped != null, source);
+        return new DialEvent(dial.Id, min, max, clamped, clamped is { } c ? action.Format(c) : available ? "—" : this.l.NotAvailable, available && clamped != null, source);
     }
 
     public double StepOf(DeckDial dial) => dial.Step is > 0 ? dial.Step.Value : this.catalog.Dial(dial.ActionId)?.DefaultStep ?? 1;
@@ -257,7 +259,7 @@ public sealed class DeckService : IDeckHost
             var action = this.catalog.Dial(dial.ActionId);
             var press = dial.PressActionId ?? action?.DefaultPressActionId;
             if (press == DeckActionIds.None || (press == null && action?.Press == null))
-                return new PressResult(PressStatus.Disabled, "This dial does nothing when pressed.");
+                return new PressResult(PressStatus.Disabled, this.l.DialNoPress);
             if (press != null)
                 return await this.RunAsync(id, new DeckKey { Id = dial.Id, ActionId = press }, this.catalog.Action(press));
             return await this.RunAsync(id, null, null, action!.Press);
@@ -305,7 +307,7 @@ public sealed class DeckService : IDeckHost
             return PressResult.NotFound;
         var dial = at.Folder.Dials[at.Slot]!;
         if (this.catalog.Dial(dial.ActionId) is not { } action || !action.IsAvailable || action.Value() == null || !Double.IsFinite(value))
-            return new PressResult(PressStatus.Disabled, "That dial can't be turned now.");
+            return new PressResult(PressStatus.Disabled, this.l.DialCantTurn);
 
         var clamped = Math.Clamp(value, action.Minimum(), action.Maximum());
         try
@@ -409,7 +411,7 @@ public sealed class DeckService : IDeckHost
         {
             var status = this.StatusOf(key);
             var stateful = this.LookOf(key).Stateful;
-            var name = key.Label ?? this.catalog.Action(key.ActionId)?.Name ?? (kind == KeyKind.Back ? "Back" : "Folder");
+            var name = key.Label ?? this.catalog.Action(key.ActionId)?.Name ?? (kind == KeyKind.Back ? this.l.Back : this.l.Folder);
             return new KeyView(
                 key.Id,
                 kind,
@@ -446,7 +448,7 @@ public sealed class DeckService : IDeckHost
                 value.Value,
                 value.Display,
                 dial.TrackColor ?? DeckStyle.DefaultTrackColor,
-                dial.Label ?? action?.Name ?? "Dial");
+                dial.Label ?? action?.Name ?? this.l.Dial);
         }
 
         var folders = this.Layout.Folders.Select(folder =>
@@ -454,7 +456,7 @@ public sealed class DeckService : IDeckHost
             var keys = folder.Keys.Select((key, slot) =>
             {
                 if (slot == 0 && !folder.IsRoot)
-                    return Key(new DeckKey { Id = $"back.{folder.Id}", ActionId = DeckActionIds.Back, Label = "Back" }, KeyKind.Back);
+                    return Key(new DeckKey { Id = $"back.{folder.Id}", ActionId = DeckActionIds.Back, Label = this.l.Back }, KeyKind.Back);
                 if (key == null)
                     return null;
                 return Key(key, key.ActionId == DeckActionIds.Folder ? KeyKind.Folder : KeyKind.Action);

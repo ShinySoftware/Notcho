@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="StopFollowingVoice" xml:space="preserve">
+    <value>Stop following my voice</value>
+  </data>
+  <data name="FollowVoice" xml:space="preserve">
+    <value>Follow my voice</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="Slower" xml:space="preserve">
+    <value>Slower</value>
+  </data>
+  <data name="Faster" xml:space="preserve">
+    <value>Faster</value>
+  </data>
+  <data name="SmallerText" xml:space="preserve">
+    <value>Smaller text</value>
+  </data>
+  <data name="LargerText" xml:space="preserve">
+    <value>Larger text</value>
+  </data>
+  <data name="EditScript" xml:space="preserve">
+    <value>Edit script</value>
+  </data>
+  <data name="StopPresenting" xml:space="preserve">
+    <value>Stop presenting, and put everything back</value>
+  </data>
+  <data name="StartPresenting" xml:space="preserve">
+    <value>Start presenting. {0}</value>
+    <comment>{0} is a sentence saying what presentation mode does</comment>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>{0} pt/s</value>
+    <comment>Scroll speed in points per second</comment>
+  </data>
+</root>

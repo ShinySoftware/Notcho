@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Button to Notcho's Settings</comment>
+  </data>
+  <data name="WhisperModel" xml:space="preserve">
+    <value>Whisper model</value>
+  </data>
+  <data name="WhisperPercent" xml:space="preserve">
+    <value>Whisper {0}%</value>
+    <comment>Download progress, {0} = percent number</comment>
+  </data>
+  <data name="Verifying" xml:space="preserve">
+    <value>Verifying…</value>
+  </data>
+  <data name="WhisperPaused" xml:space="preserve">
+    <value>Whisper paused</value>
+  </data>
+  <data name="WhisperWaiting" xml:space="preserve">
+    <value>Whisper waiting</value>
+  </data>
+  <data name="NeedsModel" xml:space="preserve">
+    <value>Whisper needs its model ({0}, {1}) before it can listen. Download it in Settings.</value>
+    <comment>{0} = model name, {1} = its size</comment>
+  </data>
+</root>

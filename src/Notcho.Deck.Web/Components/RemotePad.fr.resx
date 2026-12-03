@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="HintMove" xml:space="preserve">
+    <value>Déplacez avec un doigt · touchez pour cliquer</value>
+  </data>
+  <data name="HintScroll" xml:space="preserve">
+    <value>deux doigts pour défiler · touche à deux doigts pour un clic droit</value>
+  </data>
+  <data name="HintDrag" xml:space="preserve">
+    <value>touchez puis glissez, ou maintenez, pour faire glisser</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="PreviousSlide" xml:space="preserve">
+    <value>Diapositive précédente</value>
+  </data>
+  <data name="NextSlide" xml:space="preserve">
+    <value>Diapositive suivante</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>‹ Retour</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Suivante ›</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Lancer</value>
+  </data>
+  <data name="Black" xml:space="preserve">
+    <value>Noir</value>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>Fin</value>
+  </data>
+  <data name="Keyboard" xml:space="preserve">
+    <value>Clavier</value>
+  </data>
+  <data name="TypeOnComputer" xml:space="preserve">
+    <value>Écrire sur l'ordinateur</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Connecté · contrôle de l'ordinateur</value>
+  </data>
+  <data name="StatusDenied" xml:space="preserve">
+    <value>Pas encore autorisé</value>
+  </data>
+  <data name="StatusOffline" xml:space="preserve">
+    <value>Impossible de joindre Notcho</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Ce téléphone n'est pas jumelé.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Impossible de joindre Notcho. « À distance » est-il activé, et ce téléphone est-il sur le même Wi-Fi ?</value>
+  </data>
+</root>

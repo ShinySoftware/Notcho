@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="FewSecondsLeft" xml:space="preserve">
+    <value>quedan unos segundos</value>
+  </data>
+  <data name="SecondsLeftFormat" xml:space="preserve">
+    <value>quedan {0} s</value>
+  </data>
+  <data name="MinutesLeftFormat" xml:space="preserve">
+    <value>quedan {0} min</value>
+  </data>
+  <data name="HoursLeftFormat" xml:space="preserve">
+    <value>quedan {0} h</value>
+  </data>
+  <data name="HoursMinutesLeftFormat" xml:space="preserve">
+    <value>quedan {0} h {1} min</value>
+  </data>
+  <data name="AmountFormat" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="WaitingToStart" xml:space="preserve">
+    <value>Esperando para empezar</value>
+  </data>
+  <data name="WaitingForNetworkFormat" xml:space="preserve">
+    <value>Esperando la red · {0}</value>
+  </data>
+  <data name="WaitingForWifiFormat" xml:space="preserve">
+    <value>Esperando Wi-Fi · {0}</value>
+  </data>
+  <data name="PausedAtFormat" xml:space="preserve">
+    <value>En pausa en {0}</value>
+  </data>
+  <data name="Verifying" xml:space="preserve">
+    <value>Verificando…</value>
+  </data>
+  <data name="Downloaded" xml:space="preserve">
+    <value>Descargado</value>
+  </data>
+  <data name="DownloadFailed" xml:space="preserve">
+    <value>La descarga falló.</value>
+  </data>
+  <data name="NotDownloaded" xml:space="preserve">
+    <value>No descargado</value>
+  </data>
+  <data name="DownloadingFormat" xml:space="preserve">
+    <value>Descargando {0} · {1}</value>
+  </data>
+  <data name="DownloadingLeftFormat" xml:space="preserve">
+    <value>Descargando {0} · {1} · {2}</value>
+  </data>
+  <data name="DownloadingStartingFormat" xml:space="preserve">
+    <value>Descargando {0} · iniciando</value>
+  </data>
+  <data name="DownloadingNoNetworkFormat" xml:space="preserve">
+    <value>Descargando {0} · {1} · esperando la red</value>
+  </data>
+  <data name="DownloadingNoWifiFormat" xml:space="preserve">
+    <value>Descargando {0} · {1} · esperando Wi-Fi</value>
+  </data>
+  <data name="DownloadingPausedFormat" xml:space="preserve">
+    <value>Descargando {0} · en pausa en {1}</value>
+  </data>
+  <data name="VerifyingModelFormat" xml:space="preserve">
+    <value>Verificando {0}…</value>
+  </data>
+  <data name="CouldntDownloadFormat" xml:space="preserve">
+    <value>No se pudo descargar {0}: {1}</value>
+  </data>
+  <data name="ItFailed" xml:space="preserve">
+    <value>falló.</value>
+  </data>
+  <data name="DidntArrive" xml:space="preserve">
+    <value>La descarga no llegó. Vuelve a intentarlo.</value>
+  </data>
+  <data name="StoppedShortFormat" xml:space="preserve">
+    <value>La descarga se detuvo antes de terminar ({0} de {1}). Vuelve a intentarlo.</value>
+  </data>
+  <data name="NotAModel" xml:space="preserve">
+    <value>Lo descargado no es un modelo de Whisper. Vuelve a intentarlo más tarde.</value>
+  </data>
+  <data name="ServerAnsweredFormat" xml:space="preserve">
+    <value>El servidor respondió {0} ({1}). Vuelve a intentarlo más tarde.</value>
+  </data>
+  <data name="CouldntReachServer" xml:space="preserve">
+    <value>No se pudo conectar con el servidor. Revisa la conexión y vuelve a intentarlo.</value>
+  </data>
+  <data name="CouldntPlaceModel" xml:space="preserve">
+    <value>No se pudo colocar el modelo. Vuelve a intentarlo.</value>
+  </data>
+  <data name="CouldntCheck" xml:space="preserve">
+    <value>No se pudo comprobar la descarga. Vuelve a intentarlo.</value>
+  </data>
+  <data name="Damaged" xml:space="preserve">
+    <value>La descarga está dañada: su suma de comprobación no coincide. Vuelve a intentarlo.</value>
+  </data>
+</root>

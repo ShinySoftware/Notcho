@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Reading" xml:space="preserve">
+    <value>Lecture de vos contacts…</value>
+  </data>
+  <data name="NoOneMatches" xml:space="preserve">
+    <value>Personne ne correspond à « {0} ».</value>
+  </data>
+  <data name="NoContactsYet" xml:space="preserve">
+    <value>Aucun contact sur ce Mac pour l'instant.</value>
+  </data>
+  <data name="NoOneHere" xml:space="preserve">
+    <value>Personne ici.</value>
+  </data>
+  <data name="Contacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>Notcho n'est pas autorisé à lire vos contacts. Activez-le dans Réglages Système &gt; Confidentialité et sécurité &gt; Contacts.</value>
+  </data>
+  <data name="AskText" xml:space="preserve">
+    <value>Trouvez n'importe quel contact et appelez-le, écrivez-lui ou envoyez-lui un e-mail depuis l'encoche. Rien ne quitte votre Mac.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser l'accès aux contacts</value>
+  </data>
+  <data name="SearchChip" xml:space="preserve">
+    <value>« {0} »</value>
+  </data>
+  <data name="Favourites" xml:space="preserve">
+    <value>Favoris</value>
+  </data>
+  <data name="SearchContacts" xml:space="preserve">
+    <value>Rechercher des contacts</value>
+  </data>
+  <data name="RemoveFromFavourites" xml:space="preserve">
+    <value>Retirer des favoris</value>
+  </data>
+  <data name="AddToFavourites" xml:space="preserve">
+    <value>Ajouter aux favoris</value>
+  </data>
+  <data name="OpensDetails" xml:space="preserve">
+    <value>{0}. Ouvre sa fiche.</value>
+  </data>
+  <data name="BackToContacts" xml:space="preserve">
+    <value>Retour aux contacts</value>
+  </data>
+  <data name="Call" xml:space="preserve">
+    <value>Appeler</value>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="ShowOnMap" xml:space="preserve">
+    <value>Afficher sur un plan</value>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>Site web</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="Birthday" xml:space="preserve">
+    <value>Anniversaire</value>
+  </data>
+  <data name="BirthdayWithYearPattern" xml:space="preserve">
+    <value>d MMMM yyyy</value>
+  </data>
+  <data name="BirthdayPattern" xml:space="preserve">
+    <value>d MMMM</value>
+  </data>
+  <data name="NothingMore" xml:space="preserve">
+    <value>Rien de plus pour ce contact.</value>
+  </data>
+  <data name="KindHome" xml:space="preserve">
+    <value>Domicile</value>
+  </data>
+  <data name="KindWork" xml:space="preserve">
+    <value>Travail</value>
+  </data>
+  <data name="KindMobile" xml:space="preserve">
+    <value>Portable</value>
+  </data>
+  <data name="KindMain" xml:space="preserve">
+    <value>Principal</value>
+  </data>
+  <data name="KindPager" xml:space="preserve">
+    <value>Pager</value>
+  </data>
+  <data name="KindHomeFax" xml:space="preserve">
+    <value>Fax domicile</value>
+  </data>
+  <data name="KindWorkFax" xml:space="preserve">
+    <value>Fax travail</value>
+  </data>
+  <data name="KindSchool" xml:space="preserve">
+    <value>École</value>
+  </data>
+  <data name="KindOther" xml:space="preserve">
+    <value>Autre</value>
+  </data>
+  <data name="KindCustom" xml:space="preserve">
+    <value>Personnalisé</value>
+  </data>
+</root>

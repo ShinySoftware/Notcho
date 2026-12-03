@@ -21,6 +21,8 @@ enum DeckGridMode
 sealed class DeckKeyView : Border
 {
     static readonly Dictionary<string, ImageSource?> Pictures = new();
+    /// <summary>Its strings: built by the grid, in the notch and in Settings, with nothing to inject them from.</summary>
+    static readonly DeckKeyViewLocalized L = new(Strings.For<DeckKeyView>());
 
     readonly DeckService deck;
     readonly MotionIconView icon;
@@ -138,7 +140,7 @@ sealed class DeckKeyView : Border
         var status = this.deck.StatusOf(this.Key);
         this.BackgroundColor = Color.FromArgb(face.BackgroundColor);
 
-        var text = this.message ?? (this.armed ? "Tap again" : status.LabelOverride ?? face.Label);
+        var text = this.message ?? (this.armed ? L.TapAgain : status.LabelOverride ?? face.Label);
         this.label.Text = text;
         this.label.IsVisible = !String.IsNullOrEmpty(text);
         var iconSize = this.size * (this.label.IsVisible ? DeckStyle.IconWithLabelRatio : DeckStyle.IconRatio);
@@ -432,6 +434,11 @@ sealed class DeckDialView : Border
 /// </summary>
 sealed class DeckGridView : Border, IDisposable
 {
+    /// <summary>Its strings: built in the notch and in Settings, with nothing to inject them from.</summary>
+    static readonly DeckGridViewLocalized L = new(Strings.For<DeckGridView>());
+    /// <summary>The deck's own reasons, to tell "off in Settings" from the rest in any language.</summary>
+    static readonly DeckServiceLocalized DeckReasons = new(Strings.For<DeckService>());
+
     readonly DeckService deck;
     readonly DeckFolder folder;
     readonly DeckGridMode mode;
@@ -481,9 +488,13 @@ sealed class DeckGridView : Border, IDisposable
         {
             var slot = new DeckSlot(folder.Id, i);
             var key = i == 0 && !folder.IsRoot
-                ? new DeckKey { Id = $"back.{folder.Id}", ActionId = DeckActionIds.Back, Label = "Back" }
+                ? new DeckKey { Id = $"back.{folder.Id}", ActionId = DeckActionIds.Back, Label = L.Back }
                 : folder.Keys[i];
             var view = new DeckKeyView(deck, key, slot, this.keySize) { IsSelected = selected == slot };
+            // The back key's automation id stays the same in every language.
+            if (i == 0 && !folder.IsRoot)
+                view.AutomationId = "Back";
+
             this.Wire(view);
             this.slots.Add(view);
             if (key != null)
@@ -596,7 +607,8 @@ sealed class DeckGridView : Border, IDisposable
         var action = this.deck.Catalog.Action(key.ActionId);
         if (this.deck.WhyNot(action, key) is { } reason)
         {
-            view.Say(reason.Contains("Settings", StringComparison.Ordinal) ? "Off in Settings" : "Not here");
+            view.Say(reason == DeckReasons.ScriptsOff ? L.OffInSettings : L.NotHere);
+
             return;
         }
         if (key.Confirm && !view.Arm())
@@ -612,7 +624,8 @@ sealed class DeckGridView : Border, IDisposable
         view.Scale = 1;
         view.Flash(result.Status == Notcho.Deck.Server.PressStatus.Ok);
         if (result.Status != Notcho.Deck.Server.PressStatus.Ok)
-            view.Say("Didn't work");
+            view.Say(L.DidntWork);
+
     }
 
     async Task PressDialAsync(DeckDialView view)

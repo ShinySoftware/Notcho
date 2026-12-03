@@ -48,14 +48,17 @@ public sealed partial class SettingsPage : ContentPage
 
     readonly UpdateService updates;
     readonly Notches notches;
+    /// <summary>The page's strings, in the language Notcho shows.</summary>
+    readonly SettingsPageLocalized l;
     readonly SpeechToText speech;
     /// <summary>The release the Update section was built for, so only a different one rebuilds the page.</summary>
     readonly string? shownUpdate;
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, Notcho.SettingsPageLocalized l)
     {
+        this.l = l;
         this.updates = updates;
         this.speech = speech;
         this.notches = notch;
@@ -97,37 +100,38 @@ public sealed partial class SettingsPage : ContentPage
         {
             case SettingsCategory.General:
                 // A pending update comes first.
-                if (UpdateSection(updates) is { } update)
+                if (this.UpdateSection(updates) is { } update)
                     sections.Add(update);
-                sections.Add(GeneralSection(startup, shell));
+                sections.Add(this.GeneralSection(startup, shell));
+                sections.Add(this.LanguageSection(settings));
                 if (calendar.IsSupported || contacts.IsSupported)
                     sections.Add(this.PermissionsSection(calendar, contacts));
                 sections.Add(this.BackupSection(settings, dialogs, time));
                 break;
             case SettingsCategory.Notch:
                 // Only with a choice to make: a second display connected.
-                if (DisplaysSection(settings, notch) is { } displays)
+                if (this.DisplaysSection(settings, notch) is { } displays)
                     sections.Add(displays);
                 // Only where there's a display to move it on: one without a camera notch.
-                if (PositionSection(settings, notch) is { } position)
+                if (this.PositionSection(settings, notch) is { } position)
                     sections.Add(position);
                 sections.Add(this.NotchSection(settings));
                 sections.Add(this.FillSection(settings, closed: true));
                 sections.Add(this.FillSection(settings, closed: false));
-                sections.Add(StandInSection(settings));
-                sections.Add(PeekSection(settings, notch.AvailableTabs.Any(t => t.Tab == NotchTab.Capture)));
+                sections.Add(this.StandInSection(settings));
+                sections.Add(this.PeekSection(settings, notch.AvailableTabs.Any(t => t.Tab == NotchTab.Capture)));
                 break;
             case SettingsCategory.Tabs:
-                sections.Add(TabsSection(settings, notch.AvailableTabs, widgets.IsSupported));
+                sections.Add(this.TabsSection(settings, notch.AvailableTabs, widgets.IsSupported));
                 break;
             case SettingsCategory.Teleprompter:
                 sections.Add(this.TeleprompterSection(settings, prompter));
                 break;
             case SettingsCategory.Calculator:
-                sections.Add(CalculatorSection(settings, calculator));
+                sections.Add(this.CalculatorSection(settings, calculator));
                 break;
             case SettingsCategory.KeepAwake:
-                sections.Add(KeepAwakeSection(settings));
+                sections.Add(this.KeepAwakeSection(settings));
                 break;
             case SettingsCategory.Weather:
                 // Nothing to ask for where the platform can't locate: the places are the whole story.
@@ -139,11 +143,11 @@ public sealed partial class SettingsPage : ContentPage
             case SettingsCategory.Sports:
                 // Teams first, so the team box is near the top of the window (see TeamsSection).
                 sections.Add(this.TeamsSection(sports));
-                sections.Add(LeaguesSection(sports));
+                sections.Add(this.LeaguesSection(sports));
                 break;
             case SettingsCategory.News:
-                sections.Add(NewsNetworksSection(settings, news));
-                sections.Add(NewsCategoriesSection(settings, news));
+                sections.Add(this.NewsNetworksSection(settings, news));
+                sections.Add(this.NewsCategoriesSection(settings, news));
                 sections.Add(this.RssSection(rss));
                 break;
             case SettingsCategory.Social:
@@ -170,7 +174,7 @@ public sealed partial class SettingsPage : ContentPage
                 this.AddPresentationSections(sections, presentation, settings, deck, remote);
                 break;
             default:
-                sections.Add(AboutSection(shell, updates));
+                sections.Add(this.AboutSection(shell, updates));
                 break;
         }
 
@@ -213,19 +217,19 @@ public sealed partial class SettingsPage : ContentPage
     /// A switch for each connected display, with more than one: the notch can be on any of them, and on
     /// more than one at once. Null with only one display. The last one on can't be turned off.
     /// </summary>
-    static TableSection? DisplaysSection(AppSettings settings, Notches notches)
+    TableSection? DisplaysSection(AppSettings settings, Notches notches)
     {
         var displays = notches.Displays;
         if (displays.Count < 2)
             return null;
 
-        var section = Section("Displays", "The displays the notch shows on. Each opens and closes on its own; a new song, a finished countdown or the volume keys show on all of them. A display with a camera notch gets the notch around its camera.");
+        var section = Section(this.l.DisplaysTitle, this.l.DisplaysFooter);
         foreach (var display in displays)
         {
             var on = Notches.Chosen(displays, settings.NotchDisplays).Any(d => d.Id == display.Id);
             var cell = NewSwitchCell(display.Name, Ui.SymbolSource(display.HasHardwareNotch ? "laptopcomputer" : "display", 16, Ui.Blue), on);
             if (display.IsPrimary)
-                cell.Description = "Main display";
+                cell.Description = this.l.MainDisplay;
             cell.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName != SwitchCell.OnProperty.PropertyName)
@@ -257,17 +261,17 @@ public sealed partial class SettingsPage : ContentPage
     /// Lock or unlock where the notch sits, and put it back in the middle. Null when every display has a
     /// camera notch, which the notch always stays around.
     /// </summary>
-    static TableSection? PositionSection(AppSettings settings, Notches notches)
+    TableSection? PositionSection(AppSettings settings, Notches notches)
     {
         var displays = notches.Displays;
         if (displays.Count > 0 && displays.All(d => d.HasHardwareNotch))
             return null;
 
-        var section = Section("Position", "Unlocked, drag the closed notch along the top of a display without a camera notch to put it where you want. Each display remembers its own spot. While it's unlocked the notch opens on a click instead of a hover, so you can grab it. On a display with a camera notch it always stays around the camera.");
-        section.Cells.Add(Switch("Lock position", "lock.fill", Ui.Orange, settings.NotchPositionLocked, locked => settings.NotchPositionLocked = locked));
+        var section = Section(this.l.PositionTitle, this.l.PositionFooter);
+        section.Cells.Add(Switch(this.l.LockPosition, "lock.fill", Ui.Orange, settings.NotchPositionLocked, locked => settings.NotchPositionLocked = locked));
         section.Cells.Add(new CommandCell
         {
-            Title = "Move Back to the Middle",
+            Title = this.l.MoveBackToMiddle,
             IconSource = Ui.SymbolSource("arrow.left.and.right", 16, Ui.Blue),
             Command = new Command(() => settings.NotchPositions = [])
         });
@@ -276,23 +280,23 @@ public sealed partial class SettingsPage : ContentPage
 
     TableSection NotchSection(AppSettings settings)
     {
-        var section = Section("Notch", "The size of the closed notch, either side of the camera. Each side still grows to fit what it's showing: what's playing and any system readings on the left; the weather, a countdown or a meeting on the right. At 0 and 0 with nothing to show, it's just the camera. Hovering opens the notch once the pointer has rested on it for as long as you set, so passing over it on the way to the menu bar doesn't.");
+        var section = Section(this.l.Notch, this.l.NotchFooter);
 
         var sliders = new List<Slider>();
         // All three sliders are always there, the ones the lock doesn't want hidden (see Optional).
-        var both = SliderCell("Width each side", "arrow.left.and.right.square", Ui.Teal, settings.NotchLeftWidth, AppSettings.MaxNotchWingWidth, sliders, v =>
+        var both = SliderCell(this.l.WidthEachSide, "arrow.left.and.right.square", Ui.Teal, settings.NotchLeftWidth, AppSettings.MaxNotchWingWidth, sliders, v =>
         {
             settings.NotchLeftWidth = v;
             settings.NotchRightWidth = v;
         });
-        var left = SliderCell("Left of camera", "arrow.left.square", Ui.Teal, settings.NotchLeftWidth, AppSettings.MaxNotchWingWidth, sliders, v => settings.NotchLeftWidth = v);
-        var right = SliderCell("Right of camera", "arrow.right.square", Ui.Teal, settings.NotchRightWidth, AppSettings.MaxNotchWingWidth, sliders, v => settings.NotchRightWidth = v);
+        var left = SliderCell(this.l.LeftOfCamera, "arrow.left.square", Ui.Teal, settings.NotchLeftWidth, AppSettings.MaxNotchWingWidth, sliders, v => settings.NotchLeftWidth = v);
+        var right = SliderCell(this.l.RightOfCamera, "arrow.right.square", Ui.Teal, settings.NotchRightWidth, AppSettings.MaxNotchWingWidth, sliders, v => settings.NotchRightWidth = v);
         var (bothSlider, leftSlider, rightSlider) = (sliders[0], sliders[1], sliders[2]);
         var showBoth = Optional(both, settings.NotchWidthsLocked);
         var showLeft = Optional(left, !settings.NotchWidthsLocked);
         var showRight = Optional(right, !settings.NotchWidthsLocked);
 
-        section.Cells.Add(Switch("Same width both sides", "arrow.left.and.right", Ui.Blue, settings.NotchWidthsLocked, locked =>
+        section.Cells.Add(Switch(this.l.SameWidthBothSides, "arrow.left.and.right", Ui.Blue, settings.NotchWidthsLocked, locked =>
         {
             // Locking evens the sides at the left's width; unlocking starts both from where they are.
             if (locked)
@@ -310,9 +314,9 @@ public sealed partial class SettingsPage : ContentPage
         section.Cells.Add(right);
 
         var heights = new List<Slider>();
-        section.Cells.Add(SliderCell("Extra height", "arrow.up.and.down.square", Ui.Indigo, settings.NotchExtraHeight, AppSettings.MaxNotchExtraHeight, heights, v => settings.NotchExtraHeight = v));
+        section.Cells.Add(SliderCell(this.l.ExtraHeight, "arrow.up.and.down.square", Ui.Indigo, settings.NotchExtraHeight, AppSettings.MaxNotchExtraHeight, heights, v => settings.NotchExtraHeight = v));
 
-        section.Cells.Add(Button("Reset size", () =>
+        section.Cells.Add(Button(this.l.ResetSize, () =>
         {
             foreach (var slider in sliders)
                 slider.Value = AppSettings.DefaultNotchWingWidth;
@@ -321,9 +325,9 @@ public sealed partial class SettingsPage : ContentPage
         }));
 
         // Clicking opens it at once; only hovering waits.
-        var hover = StepperCell("Hover this long to open", "timer", Ui.Orange, settings.HoverOpenDelay, 0, AppSettings.MaxHoverOpenDelay, 50, "ms", v => settings.HoverOpenDelay = v);
+        var hover = StepperCell(this.l.HoverToOpen, "timer", Ui.Orange, settings.HoverOpenDelay, 0, AppSettings.MaxHoverOpenDelay, 50, "ms", v => settings.HoverOpenDelay = v);
         var showHover = Optional(hover, !settings.ClickToOpen);
-        section.Cells.Add(Switch("Click the notch to open it", "cursorarrow.click", Ui.Blue, settings.ClickToOpen, v =>
+        section.Cells.Add(Switch(this.l.ClickToOpen, "cursorarrow.click", Ui.Blue, settings.ClickToOpen, v =>
         {
             settings.ClickToOpen = v;
             showHover(!v);
@@ -335,7 +339,7 @@ public sealed partial class SettingsPage : ContentPage
             foreach (var info in PeekMusicButtonInfo.All)
             {
                 var name = info.Button.ToString();
-                section.Cells.Add(Switch($"{info.Name} button on the closed notch", info.Symbol, Ui.Red, settings.PeekMusicButtons.Contains(name), on =>
+                section.Cells.Add(Switch(this.l.ClosedNotchButtonFormat(info.Name), info.Symbol, Ui.Red, settings.PeekMusicButtons.Contains(name), on =>
                 {
                     var buttons = settings.PeekMusicButtons.Where(b => b != name).ToList();
                     if (on)
@@ -344,11 +348,11 @@ public sealed partial class SettingsPage : ContentPage
                 }));
             }
         }
-        section.Cells.Add(Switch("Show the new song when it changes", "music.note", Ui.Red, settings.ShowTrackChanges, v => settings.ShowTrackChanges = v));
-        section.Cells.Add(Switch("Show volume changes", "speaker.wave.2.fill", Ui.Pink, settings.ShowVolumeHud, v => settings.ShowVolumeHud = v));
-        section.Cells.Add(Switch("Show brightness changes", "sun.max.fill", Ui.Yellow, settings.ShowBrightnessHud, v => settings.ShowBrightnessHud = v));
-        section.Cells.Add(Switch("Volume slider in the open notch", "speaker.wave.2.fill", Ui.Teal, settings.ShowVolumeSlider, v => settings.ShowVolumeSlider = v));
-        section.Cells.Add(Switch("Brightness slider in the open notch", "sun.max.fill", Ui.Orange, settings.ShowBrightnessSlider, v => settings.ShowBrightnessSlider = v));
+        section.Cells.Add(Switch(this.l.ShowNewSong, "music.note", Ui.Red, settings.ShowTrackChanges, v => settings.ShowTrackChanges = v));
+        section.Cells.Add(Switch(this.l.ShowVolumeChanges, "speaker.wave.2.fill", Ui.Pink, settings.ShowVolumeHud, v => settings.ShowVolumeHud = v));
+        section.Cells.Add(Switch(this.l.ShowBrightnessChanges, "sun.max.fill", Ui.Yellow, settings.ShowBrightnessHud, v => settings.ShowBrightnessHud = v));
+        section.Cells.Add(Switch(this.l.VolumeSlider, "speaker.wave.2.fill", Ui.Teal, settings.ShowVolumeSlider, v => settings.ShowVolumeSlider = v));
+        section.Cells.Add(Switch(this.l.BrightnessSlider, "sun.max.fill", Ui.Orange, settings.ShowBrightnessSlider, v => settings.ShowBrightnessSlider = v));
         return section;
     }
 
@@ -371,24 +375,22 @@ public sealed partial class SettingsPage : ContentPage
         // Frosted glass is only offered where the head really blurs behind the window: elsewhere it would be
         // a see-through tint, which reads badly over a busy desktop.
         var canFrost = Ui.Platform.CanFrost;
-        var glass = canFrost ? " Frosted glass blurs what's behind the notch under a light tint." : "";
+        var glass = canFrost ? " " + this.l.FrostedGlassFooter : "";
         var section = Section(
-            closed ? "Closed Notch Colour" : "Open Notch Colour",
-            (closed
-                ? "The closed notch, and the volume and brightness it shows when they change. On a MacBook the camera's own cut-out always stays black, so a colour shows either side of it - a gradient from black at the top blends into it."
-                : "The panel the notch opens into. A gradient runs from the top to the bottom. The notch's text is white, so deeper colours read best.") + glass
+            closed ? this.l.ClosedColourTitle : this.l.OpenColourTitle,
+            (closed ? this.l.ClosedColourFooter : this.l.OpenColourFooter) + glass
         );
         var fill = Current();
         // Glass saved where it isn't offered (settings brought over from a Mac) becomes its tint, as a colour.
         if (fill.IsGlass && !canFrost)
             Save(fill = fill.From == Colors.Black ? NotchFill.Black : new NotchFill(NotchFillKind.Color, fill.From, fill.From));
-        var (fromCell, showFromColor) = ColorCell("Colour", fill.From, c => Save(Current() with { From = c }));
-        var (toCell, showToColor) = ColorCell("Bottom", fill.To, c => Save(Current() with { To = c }));
+        var (fromCell, showFromColor) = this.ColorCell(this.l.FillColour, fill.From, c => Save(Current() with { From = c }));
+        var (toCell, showToColor) = this.ColorCell(this.l.FillBottom, fill.To, c => Save(Current() with { To = c }));
         var showFrom = Optional(fromCell, fill.Kind != NotchFillKind.Black);
         var showTo = Optional(toCell, fill.Kind == NotchFillKind.Gradient);
         void ShowRows(NotchFill shown)
         {
-            fromCell.Title = shown.Kind switch { NotchFillKind.Gradient => "Top", NotchFillKind.Glass => "Tint", _ => "Colour" };
+            fromCell.Title = shown.Kind switch { NotchFillKind.Gradient => this.l.FillTop, NotchFillKind.Glass => this.l.FillTint, _ => this.l.FillColour };
             showFromColor(shown.From);
             showToColor(shown.To);
             showFrom(shown.Kind != NotchFillKind.Black);
@@ -396,8 +398,8 @@ public sealed partial class SettingsPage : ContentPage
         }
         ShowRows(fill);
 
-        section.Cells.Add(ChoiceCell("Style", "paintbrush.fill", Ui.Pink,
-            [(NotchFillKind.Black, "Black"), (NotchFillKind.Color, "Colour"), (NotchFillKind.Gradient, "Gradient"), .. (canFrost ? [(NotchFillKind.Glass, "Frosted Glass")] : Array.Empty<(NotchFillKind, string)>())],
+        section.Cells.Add(ChoiceCell(this.l.FillStyle, "paintbrush.fill", Ui.Pink,
+            [(NotchFillKind.Black, this.l.FillBlack), (NotchFillKind.Color, this.l.FillColour), (NotchFillKind.Gradient, this.l.FillGradient), .. (canFrost ? [(NotchFillKind.Glass, this.l.FillFrostedGlass)] : Array.Empty<(NotchFillKind, string)>())],
             fill.Kind,
             kind =>
             {
@@ -438,7 +440,7 @@ public sealed partial class SettingsPage : ContentPage
     /// The swatches, and the colour as hex for any other: typing a valid one picks it. The ring marks the
     /// swatch matching the colour, when one does. Also returns a way to show another colour without picking it.
     /// </summary>
-    static (CustomCell Cell, Action<Color> Show) ColorCell(string title, Color value, Action<Color> changed)
+    (CustomCell Cell, Action<Color> Show) ColorCell(string title, Color value, Action<Color> changed)
     {
         const double Size = 20;
         var swatches = new List<(Color Color, Border View)>();
@@ -491,7 +493,7 @@ public sealed partial class SettingsPage : ContentPage
         {
             Title = title,
             IconSource = Ui.SymbolSource("paintpalette.fill", 16, Ui.Orange),
-            Description = "Or type a hex colour and press Return",
+            Description = this.l.HexColourHint,
             IsSelectable = false,
             CustomContent = new HorizontalStackLayout { Spacing = 12, HorizontalOptions = LayoutOptions.End, Children = { grid, hex } }
         };
@@ -562,11 +564,11 @@ public sealed partial class SettingsPage : ContentPage
     /// The closed notch on a display without a camera notch. Its sliders show the change on the notch as
     /// they move, but only there: around a real camera they change nothing.
     /// </summary>
-    static TableSection StandInSection(AppSettings settings)
+    TableSection StandInSection(AppSettings settings)
     {
-        var section = Section("Without a Camera Notch", "On a display with no camera notch, such as an external monitor, there's no camera to leave room for, so the closed notch is only as wide as what it shows. Height is how tall it is before any extra height set above. It never gets narrower than the narrowest width, even with nothing to show, so there's always something to hover.");
-        section.Cells.Add(SliderCell("Height", "arrow.up.and.down.square", Ui.Purple, settings.StandInCameraHeight, AppSettings.MaxStandInCameraHeight, [], v => settings.StandInCameraHeight = v, AppSettings.MinStandInCameraHeight));
-        section.Cells.Add(SliderCell("Narrowest width", "arrow.left.and.right.square", Ui.Indigo, settings.StandInMinWidth, AppSettings.MaxStandInNotchWidth, [], v => settings.StandInMinWidth = v, AppSettings.MinStandInNotchWidth));
+        var section = Section(this.l.StandInTitle, this.l.StandInFooter);
+        section.Cells.Add(SliderCell(this.l.Height, "arrow.up.and.down.square", Ui.Purple, settings.StandInCameraHeight, AppSettings.MaxStandInCameraHeight, [], v => settings.StandInCameraHeight = v, AppSettings.MinStandInCameraHeight));
+        section.Cells.Add(SliderCell(this.l.NarrowestWidth, "arrow.left.and.right.square", Ui.Indigo, settings.StandInMinWidth, AppSettings.MaxStandInNotchWidth, [], v => settings.StandInMinWidth = v, AppSettings.MinStandInNotchWidth));
         return section;
     }
 
@@ -575,9 +577,9 @@ public sealed partial class SettingsPage : ContentPage
     /// each change up as it's made.
     /// </summary>
     /// <param name="hasCapture">There's a Capture tab, so a screen recording can be shown.</param>
-    static TableSection PeekSection(AppSettings settings, bool hasCapture)
+    TableSection PeekSection(AppSettings settings, bool hasCapture)
     {
-        var section = Section("Closed Notch", "What shows beside the camera when the notch is closed. A countdown, or a meeting about to start, shows whatever you pick here. System readings update every second while they show. Recordings, the teleprompter and the counts show only while there's something to show.");
+        var section = Section(this.l.PeekTitle, this.l.PeekFooter);
         foreach (var info in PeekItemInfo.All.Where(i => hasCapture || i.Item != PeekItem.ScreenRecording))
         {
             var name = info.Item.ToString();
@@ -590,19 +592,19 @@ public sealed partial class SettingsPage : ContentPage
             });
             cell.Description = info.Item switch
             {
-                PeekItem.Sports => "Pick it with Show on notch on the game's page in the Sports tab. It shows while the game is on, every 20 seconds, and comes off when it's over.",
-                PeekItem.Builds => "The latest runs across your Code accounts: running, failed or passed. Fetched every couple of minutes while it's on.",
-                PeekItem.Inbox => "Across every Code inbox you have a token for: GitHub, GitLab to-dos and Gitea.",
-                PeekItem.Stock => "The first symbol on the Stocks tab, and how it's moved today.",
-                PeekItem.Battery => "Nothing shows on a computer without one.",
-                PeekItem.Share => "While you're sharing a folder and someone's on it: how many people, and while files are moving, how fast and which way. Someone counts as on it for two minutes after they last did anything.",
+                PeekItem.Sports => this.l.PeekSportsNote,
+                PeekItem.Builds => this.l.PeekBuildsNote,
+                PeekItem.Inbox => this.l.PeekInboxNote,
+                PeekItem.Stock => this.l.PeekStockNote,
+                PeekItem.Battery => this.l.PeekBatteryNote,
+                PeekItem.Share => this.l.PeekShareNote,
                 _ => cell.Description
             };
             section.Cells.Add(cell);
         }
 
-        var opensTheirTab = Switch("Clicking an icon opens its tab", "cursorarrow.click", Ui.Blue, settings.PeekIconsOpenTheirTab, on => settings.PeekIconsOpenTheirTab = on);
-        opensTheirTab.Description = "With click to open: the countdown opens Timer, the weather opens Weather, and so on. Off, a click anywhere on the closed notch opens the tab you had open last. The red dot of a screen recording still stops it.";
+        var opensTheirTab = Switch(this.l.IconsOpenTabs, "cursorarrow.click", Ui.Blue, settings.PeekIconsOpenTheirTab, on => settings.PeekIconsOpenTheirTab = on);
+        opensTheirTab.Description = this.l.IconsOpenTabsNote;
         section.Cells.Add(opensTheirTab);
         return section;
     }
@@ -617,12 +619,12 @@ public sealed partial class SettingsPage : ContentPage
     /// is a slot, and a change shows the tabs in their new slots, in place. Building the page again for it
     /// flickered the whole window.
     /// </remarks>
-    static TableSection TabsSection(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs, bool widgetsSupported)
+    TableSection TabsSection(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs, bool widgetsSupported)
     {
-        var section = Section("Tabs", TabsFooter(widgetsSupported));
+        var section = Section(this.l.Tabs, this.TabsFooter(widgetsSupported));
         var rows = new List<TabRow>();
         // Ahead of the slots, so it's never one of them.
-        section.Cells.Add(Switch("Strip Along the Bottom", "dock.rectangle", Ui.Blue, settings.TabStripAtBottom, bottom => settings.TabStripAtBottom = bottom));
+        section.Cells.Add(Switch(this.l.StripAlongBottom, "dock.rectangle", Ui.Blue, settings.TabStripAtBottom, bottom => settings.TabStripAtBottom = bottom));
 
         void Show()
         {
@@ -633,7 +635,7 @@ public sealed partial class SettingsPage : ContentPage
                 .ToList();
             foreach (var (row, at) in rows.Zip(placed))
                 row.Show(at.Tab, at.Place, at.Index, strip.Count, full, settings.DesktopWidgets.Contains(at.Tab.Tab.ToString()));
-            section.Title = $"Tabs · {strip.Count} of {AppSettings.MaxStripTabs} on the strip".ToUpperInvariant();
+            section.Title = this.l.TabsCountFormat(strip.Count, AppSettings.MaxStripTabs).ToUpper();
         }
 
         void Place(NotchTabInfo t, TabPlace place)
@@ -669,7 +671,7 @@ public sealed partial class SettingsPage : ContentPage
 
         foreach (var slot in Enumerable.Range(0, tabs.Count))
         {
-            var row = new TabRow(slot, widgetsSupported, Place, Move, Widget);
+            var row = new TabRow(this.l, slot, widgetsSupported, Place, Move, Widget);
             rows.Add(row);
             section.Cells.Add(row.Cell);
         }
@@ -677,9 +679,8 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    static string TabsFooter(bool widgetsSupported)
-        => "On the strip: your favourites, full size along the bottom of the open notch (or across its top, with the switch off), in the order listed. All tabs: a click away at the end of the strip, where a star puts a tab on the strip too; tabs added in later versions of Notcho arrive there."
-            + (widgetsSupported ? " The switch at the end puts a tab on the desktop as a widget, behind your windows and on every desktop, as well as in the notch; drag one by its header to move it, and it stays where you leave it." : "");
+    string TabsFooter(bool widgetsSupported)
+        => this.l.TabsFooter + (widgetsSupported ? " " + this.l.TabsWidgetFooter : "");
 
     /// <summary>
     /// One slot in the Tabs list: built once, with every control it can need, and shown with whichever tab is
@@ -694,13 +695,15 @@ public sealed partial class SettingsPage : ContentPage
         readonly View down;
         readonly List<(TabPlace Place, Border Segment, Border Fill, Label Text)> segments = [];
         readonly Switch? widget;
+        readonly SettingsPageLocalized l;
         NotchTabInfo? tab;
         bool showing;
 
         public CustomCell Cell { get; }
 
-        public TabRow(int slot, bool widgetsSupported, Action<NotchTabInfo, TabPlace> place, Action<NotchTabInfo, int> move, Action<NotchTabInfo, bool> widget)
+        public TabRow(SettingsPageLocalized l, int slot, bool widgetsSupported, Action<NotchTabInfo, TabPlace> place, Action<NotchTabInfo, int> move, Action<NotchTabInfo, bool> widget)
         {
+            this.l = l;
             var tools = new HorizontalStackLayout { Spacing = 4, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
             this.up = Ui.SymbolButton("chevron.up", () => this.Act(t => move(t, -1)), 12, Ui.Secondary, background: Ui.Separator);
             this.down = Ui.SymbolButton("chevron.down", () => this.Act(t => move(t, 1)), 12, Ui.Secondary, background: Ui.Separator);
@@ -713,7 +716,7 @@ public sealed partial class SettingsPage : ContentPage
             // quiet. The fill is a Border inside the pressable one: hovering colours the outer, which would
             // otherwise put back the colour the segment had when it was made.
             var track = new HorizontalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
-            foreach (var (choice, text) in new[] { (TabPlace.Strip, "On the strip"), (TabPlace.All, "All tabs") })
+            foreach (var (choice, text) in new[] { (TabPlace.Strip, l.OnTheStrip), (TabPlace.All, NotchTabInfo.AllTabs.Name) })
             {
                 var label = Ui.Label(text, 12, bold: true, color: Ui.Secondary).Centered();
                 label.VerticalOptions = LayoutOptions.Center;
@@ -778,13 +781,13 @@ public sealed partial class SettingsPage : ContentPage
 
             this.up.IsVisible = place == TabPlace.Strip && index > 0;
             this.down.IsVisible = place == TabPlace.Strip && index < stripCount - 1;
-            SemanticProperties.SetDescription(this.up, $"Move {tab.Name} left");
-            SemanticProperties.SetDescription(this.down, $"Move {tab.Name} right");
+            SemanticProperties.SetDescription(this.up, this.l.MoveTabLeftFormat(tab.Name));
+            SemanticProperties.SetDescription(this.down, this.l.MoveTabRightFormat(tab.Name));
 
             foreach (var (choice, segment, fill, text) in this.segments)
             {
                 var chosen = choice == place;
-                SemanticProperties.SetDescription(segment, $"{tab.Name}: {choice}");
+                SemanticProperties.SetDescription(segment, this.l.TabPlaceChoiceFormat(tab.Name, text.Text));
                 fill.BackgroundColor = chosen ? Ui.Blue : Colors.Transparent;
                 text.TextColor = chosen ? Ui.Text : Ui.Secondary;
                 // The strip's full: nothing more goes on it until something comes off.
@@ -797,7 +800,7 @@ public sealed partial class SettingsPage : ContentPage
             {
                 this.widget.IsVisible = TabFactory.CanBeWidget(tab.Tab);
                 this.widget.IsToggled = isWidget;
-                SemanticProperties.SetDescription(this.widget, $"{tab.Name} on the desktop");
+                SemanticProperties.SetDescription(this.widget, this.l.TabOnDesktopFormat(tab.Name));
             }
             this.showing = false;
         }
@@ -814,7 +817,7 @@ public sealed partial class SettingsPage : ContentPage
 
     TableSection TeleprompterSection(AppSettings settings, TeleprompterService prompter)
     {
-        var section = Section("Teleprompter", "Your script scrolls right under the camera, so you read while looking at the lens.");
+        var section = Section(TabName(NotchTab.Prompter), this.l.TeleprompterFooter);
 
         var script = new Editor
         {
@@ -851,43 +854,40 @@ public sealed partial class SettingsPage : ContentPage
         };
 
         section.Cells.Add(new CustomCell { UseFullSize = true, IsSelectable = false, CustomContent = new ContentView { Padding = new Thickness(12, 10), Content = script } });
-        section.Cells.Add(StepperCell("Text size", "textformat.size", Ui.Orange, settings.TeleprompterFontSize, 12, 48, 2, "pt", v => settings.TeleprompterFontSize = v));
-        section.Cells.Add(StepperCell("Speed", "speedometer", Ui.Green, settings.TeleprompterSpeed, 5, 200, 4, "pt/s", v => settings.TeleprompterSpeed = v));
-        section.Cells.Add(StepperCell("Width", "arrow.left.and.right.square", Ui.Teal, settings.TeleprompterWidth, AppSettings.MinTeleprompterWidth, AppSettings.MaxTeleprompterWidth, 40, "pt", v => settings.TeleprompterWidth = v));
-        section.Cells.Add(StepperCell("Height", "arrow.up.and.down.square", Ui.Indigo, settings.TeleprompterHeight, AppSettings.MinTeleprompterHeight, AppSettings.MaxTeleprompterHeight, 20, "pt", v => settings.TeleprompterHeight = v));
+        section.Cells.Add(StepperCell(this.l.TextSize, "textformat.size", Ui.Orange, settings.TeleprompterFontSize, 12, 48, 2, "pt", v => settings.TeleprompterFontSize = v));
+        section.Cells.Add(StepperCell(this.l.Speed, "speedometer", Ui.Green, settings.TeleprompterSpeed, 5, 200, 4, "pt/s", v => settings.TeleprompterSpeed = v));
+        section.Cells.Add(StepperCell(this.l.Width, "arrow.left.and.right.square", Ui.Teal, settings.TeleprompterWidth, AppSettings.MinTeleprompterWidth, AppSettings.MaxTeleprompterWidth, 40, "pt", v => settings.TeleprompterWidth = v));
+        section.Cells.Add(StepperCell(this.l.Height, "arrow.up.and.down.square", Ui.Indigo, settings.TeleprompterHeight, AppSettings.MinTeleprompterHeight, AppSettings.MaxTeleprompterHeight, 20, "pt", v => settings.TeleprompterHeight = v));
         // Only where there's a recognizer to follow with (Linux has no OS speech engine).
         if (prompter.CanListen)
-            section.Cells.Add(Switch("Follow my voice with speech-to-text", "mic.fill", Ui.Red, settings.TeleprompterFollowVoice, v => settings.TeleprompterFollowVoice = v));
+            section.Cells.Add(Switch(this.l.FollowVoice, "mic.fill", Ui.Red, settings.TeleprompterFollowVoice, v => settings.TeleprompterFollowVoice = v));
         return section;
     }
 
-    static TableSection CalculatorSection(AppSettings settings, CalculatorService calculator)
+    TableSection CalculatorSection(AppSettings settings, CalculatorService calculator)
     {
-        var section = Section("Calculator", "Clicked, not typed: the notch never takes the keyboard. Copying (the button beside the number) leaves out the thousands separators, so it pastes as a number anywhere.");
-        section.Cells.Add(Switch("Group thousands (1,234,567)", "textformat.123", Ui.Orange, settings.CalculatorGroupDigits, v => settings.CalculatorGroupDigits = v));
-        section.Cells.Add(Switch("Show the history beside the keypad", "clock.arrow.circlepath", Ui.Teal, settings.CalculatorShowTape, v => settings.CalculatorShowTape = v));
-        section.Cells.Add(Switch("Copy each answer when I press =", "doc.on.doc", Ui.Blue, settings.CalculatorCopyOnEquals, v => settings.CalculatorCopyOnEquals = v));
-        section.Cells.Add(Button("Clear the history", calculator.ClearTape));
+        var section = Section(TabName(NotchTab.Calculator), this.l.CalculatorFooter);
+        section.Cells.Add(Switch(this.l.GroupThousands, "textformat.123", Ui.Orange, settings.CalculatorGroupDigits, v => settings.CalculatorGroupDigits = v));
+        section.Cells.Add(Switch(this.l.ShowHistory, "clock.arrow.circlepath", Ui.Teal, settings.CalculatorShowTape, v => settings.CalculatorShowTape = v));
+        section.Cells.Add(Switch(this.l.CopyOnEquals, "doc.on.doc", Ui.Blue, settings.CalculatorCopyOnEquals, v => settings.CalculatorCopyOnEquals = v));
+        section.Cells.Add(Button(this.l.ClearHistory, calculator.ClearTape));
         return section;
     }
 
     TableSection TranslationSection(Secrets secrets)
     {
-        var section = Section("Translation", "What you translate is sent to the service that translates it, and nowhere else, and isn't kept. "
-            + "Without a key that's MyMemory (mymemory.translated.net), which needs no account and gives each network a free allowance of about 5,000 characters a day. "
-            + "With a DeepL key, DeepL translates instead, except Hebrew, Hindi, Vietnamese and Thai, which still go to MyMemory. "
-            + "A free DeepL API plan translates 500,000 characters a month. The key is kept in your Keychain, and never in a backup.");
-        this.AddTokenCells(section, "DeepL", "DeepL API key", secrets.DeepLKey != null, key => secrets.DeepLKey = key);
-        section.Cells.Add(Link("Get a DeepL API key", "Sign up for DeepL API Free, then copy the key from your account's API Keys page", "https://www.deepl.com/pro-api"));
+        var section = Section(TabName(NotchTab.Translation), this.l.TranslationFooter);
+        this.AddTokenCells(section, "DeepL", this.l.DeepLKey, secrets.DeepLKey != null, key => secrets.DeepLKey = key);
+        section.Cells.Add(Link(this.l.GetDeepLKey, this.l.GetDeepLKeyNote, "https://www.deepl.com/pro-api"));
         return section;
     }
 
-    static TableSection KeepAwakeSection(AppSettings settings)
+    TableSection KeepAwakeSection(AppSettings settings)
     {
-        var section = Section("Keep Awake", "Stops the computer going to sleep, or the screen going dark, while you're away from the keyboard. Start it from the Keep Awake tab, or click the ring there, for a while or until you stop it. Closing the lid or choosing Sleep still sleeps it.");
-        section.Cells.Add(Switch("Keep the screen on too", "display", Ui.Yellow, settings.AwakeKeepDisplayOn, v => settings.AwakeKeepDisplayOn = v));
-        section.Cells.Add(Switch("Start keeping awake when Notcho opens", "power", Ui.Green, settings.AwakeOnLaunch, v => settings.AwakeOnLaunch = v));
-        section.Cells.Add(Switch("Show a cup on the closed notch while it's on", "cup.and.saucer.fill", Ui.Yellow, settings.AwakeShowInPeek, v => settings.AwakeShowInPeek = v));
+        var section = Section(TabName(NotchTab.Awake), this.l.KeepAwakeFooter);
+        section.Cells.Add(Switch(this.l.KeepScreenOn, "display", Ui.Yellow, settings.AwakeKeepDisplayOn, v => settings.AwakeKeepDisplayOn = v));
+        section.Cells.Add(Switch(this.l.AwakeOnLaunch, "power", Ui.Green, settings.AwakeOnLaunch, v => settings.AwakeOnLaunch = v));
+        section.Cells.Add(Switch(this.l.AwakeCup, "cup.and.saucer.fill", Ui.Yellow, settings.AwakeShowInPeek, v => settings.AwakeShowInPeek = v));
         return section;
     }
 
@@ -895,18 +895,18 @@ public sealed partial class SettingsPage : ContentPage
     {
         // On Windows and Linux your location's name comes from OpenStreetMap, whose terms ask for this wherever
         // it's shown. The Mac names it with Apple's geocoder.
-        var section = Section("Weather", OperatingSystem.IsMacOS() ? null : $"Place names for your location: {Shiny.Locations.NominatimOptions.Attribution}");
+        var section = Section(TabName(NotchTab.Weather), OperatingSystem.IsMacOS() ? null : this.l.WeatherAttributionFormat(Shiny.Locations.NominatimOptions.Attribution));
 
-        var allow = Button("Allow location access", weather.RequestLocationAccess);
+        var allow = Button(this.l.AllowLocation, weather.RequestLocationAccess);
         var showAllow = Optional(allow, false);
         SwitchCell? here = null;
         // The location access note and button that go with the switch.
         void ShowAccess(bool on)
         {
-            here!.Description = on && weather.IsLocationDenied ? "Location access is off: allow it in your system's privacy settings." : "";
+            here!.Description = on && weather.IsLocationDenied ? this.l.LocationOff : "";
             showAllow(on && !weather.IsLocationDenied && !weather.IsLocationAuthorized);
         }
-        here = Switch("Show the weather where I am", "location.fill", Ui.Blue, settings.WeatherUseCurrentLocation, v =>
+        here = Switch(this.l.WeatherHere, "location.fill", Ui.Blue, settings.WeatherUseCurrentLocation, v =>
         {
             settings.WeatherUseCurrentLocation = v;
             if (v)
@@ -922,8 +922,8 @@ public sealed partial class SettingsPage : ContentPage
 
     TableSection TemperatureSection(AppSettings settings, WeatherService weather)
     {
-        var section = Section("Temperature", "Automatic follows your region. You can also tap the temperature in the notch to switch.");
-        foreach (var (key, text) in new[] { ("auto", "Automatic"), ("c", "Celsius (°C)"), ("f", "Fahrenheit (°F)") })
+        var section = Section(this.l.TemperatureTitle, this.l.TemperatureFooter);
+        foreach (var (key, text) in new[] { ("auto", this.l.TemperatureAuto), ("c", this.l.Celsius), ("f", this.l.Fahrenheit) })
             section.Cells.Add(new RadioCell { Title = text, Value = key });
 
         RadioCell.SetSelectedValue(section, settings.TemperatureUnit);
@@ -938,7 +938,7 @@ public sealed partial class SettingsPage : ContentPage
     TableSection PlacesSection(AppSettings settings, WeatherService weather)
     {
         var places = settings.WeatherPlaces;
-        var section = Section("Places", places.Count == 0 ? "No other places yet." : "Use ‹ › in the notch to switch between them.");
+        var section = Section(this.l.PlacesTitle, places.Count == 0 ? this.l.NoPlaces : this.l.PlacesFooter);
 
         foreach (var place in places)
         {
@@ -951,7 +951,7 @@ public sealed partial class SettingsPage : ContentPage
             section.Cells.Add(new CustomCell { Title = place.Name, IconSource = Ui.SymbolSource("mappin.circle.fill", 16, Ui.Red), IsSelectable = false, CustomContent = remove });
         }
 
-        var search = new EntryCell { Title = "Add a city", Placeholder = "e.g. Toronto", ValueText = searchText, IconSource = Ui.SymbolSource("magnifyingglass", 16, Ui.Secondary) };
+        var search = new EntryCell { Title = this.l.AddCity, Placeholder = this.l.AddCityPlaceholder, ValueText = searchText, IconSource = Ui.SymbolSource("magnifyingglass", 16, Ui.Secondary) };
         async void Search()
         {
             searchText = search.ValueText ?? "";
@@ -969,7 +969,7 @@ public sealed partial class SettingsPage : ContentPage
         {
             if (result.Name.Length == 0)
             {
-                section.Cells.Add(new LabelCell { Title = $"Nothing found for \"{searchText}\"", IsSelectable = false, TitleColor = Ui.Secondary });
+                section.Cells.Add(new LabelCell { Title = this.l.NothingFoundFormat(searchText), IsSelectable = false, TitleColor = Ui.Secondary });
                 continue;
             }
 
@@ -990,9 +990,9 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    static TableSection LeaguesSection(SportsService sports)
+    TableSection LeaguesSection(SportsService sports)
     {
-        var section = Section("Leagues", "The leagues across the top of the Sports tab. Scores, schedules, stats, standings and logos come from ESPN.");
+        var section = Section(this.l.LeaguesTitle, this.l.LeaguesFooter);
         var followed = sports.Leagues.Select(l => l.Key).ToHashSet();
         foreach (var league in SportsLeague.All)
         {
@@ -1031,9 +1031,7 @@ public sealed partial class SettingsPage : ContentPage
     TableSection TeamsSection(SportsService sports)
     {
         var favourites = sports.Favourites;
-        var section = Section("My Teams", favourites.Count == 0
-            ? "No teams yet. Start typing a team from a league you follow and pick it from the list, or tap the star on a team's page in the notch."
-            : "Your teams' games come first, and the closed notch can show their live scores.");
+        var section = Section(this.l.MyTeams, favourites.Count == 0 ? this.l.NoTeams : this.l.TeamsFooter);
 
         // The box first, above the teams: its suggestions open below it and don't flip up when the window
         // runs out, so it has to sit high in the window however many teams there are.
@@ -1077,7 +1075,7 @@ public sealed partial class SettingsPage : ContentPage
         {
             AutomationId = "TeamPicker",
             BackgroundColor = Colors.Transparent,
-            Placeholder = "Add a team, e.g. Maple Leafs",
+            Placeholder = this.l.TeamPlaceholder,
             PlaceholderColor = Ui.Secondary,
             TextColor = Ui.Text,
             FontSize = 13,
@@ -1161,7 +1159,7 @@ public sealed partial class SettingsPage : ContentPage
                     SetSuggestionLogo(sports, rows[index], team, () => shown[index]);
                 }
             }
-            none.Title = $"No team called \"{text.Trim()}\" in the leagues you follow";
+            none.Title = this.l.NoTeamCalledFormat(text.Trim());
             showNone(text.Trim().Length > 0 && teams.Count == 0);
         }
 
@@ -1208,9 +1206,9 @@ public sealed partial class SettingsPage : ContentPage
             row.IconSource = SportsLogo.FromBytes(bytes);
     }
 
-    static TableSection NewsNetworksSection(AppSettings settings, NewsService news)
+    TableSection NewsNetworksSection(AppSettings settings, NewsService news)
     {
-        var section = Section("News networks", "Where the News tab's headlines come from. A click opens the story on the network's own site.");
+        var section = Section(this.l.NewsNetworksTitle, this.l.NewsNetworksFooter);
         var chosen = settings.NewsNetworks;
         foreach (var network in NewsNetwork.All)
         {
@@ -1225,9 +1223,9 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    static TableSection NewsCategoriesSection(AppSettings settings, NewsService news)
+    TableSection NewsCategoriesSection(AppSettings settings, NewsService news)
     {
-        var section = Section("News categories", "A chip on the News tab for each, with that category's stories from every network above that covers it.");
+        var section = Section(this.l.NewsCategoriesTitle, this.l.NewsCategoriesFooter);
         var chosen = settings.NewsCategories;
         foreach (var newsCategory in NewsCategory.All)
         {
@@ -1241,9 +1239,7 @@ public sealed partial class SettingsPage : ContentPage
     TableSection RssSection(RssService rss)
     {
         var feeds = rss.Feeds;
-        var section = Section("RSS feeds", feeds.Count == 0
-            ? "No feeds yet. Paste a feed's address, or just a site's, and press Return: Notcho finds the feed a site advertises."
-            : "Each feed is a chip on the RSS tab, after All.");
+        var section = Section(this.l.RssTitle, feeds.Count == 0 ? this.l.NoRssFeeds : this.l.RssFooter);
 
         foreach (var feed in feeds)
         {
@@ -1257,13 +1253,13 @@ public sealed partial class SettingsPage : ContentPage
             section.Cells.Add(new CustomCell { Title = feed.Title, Description = host, IconSource = Ui.SymbolSource("dot.radiowaves.up.forward", 16, Ui.Orange), IsSelectable = false, CustomContent = remove });
         }
 
-        var add = new EntryCell { Title = "Add a feed", Placeholder = "e.g. daringfireball.net", ValueText = rssText, IconSource = Ui.SymbolSource("link", 16, Ui.Secondary) };
+        var add = new EntryCell { Title = this.l.AddRssFeed, Placeholder = this.l.RssPlaceholder, ValueText = rssText, IconSource = Ui.SymbolSource("link", 16, Ui.Secondary) };
         async void Add()
         {
             rssText = add.ValueText ?? "";
             if (rssText.Trim().Length == 0)
                 return;
-            add.Description = "Looking for a feed…";
+            add.Description = this.l.LookingForRss;
             rssError = await rss.AddAsync(rssText);
             if (rssError == null)
                 rssText = "";
@@ -1283,32 +1279,32 @@ public sealed partial class SettingsPage : ContentPage
     /// </summary>
     TableSection BackupSection(AppSettings settings, IFileDialogs dialogs, TimeProvider time)
     {
-        var section = Section("Backup & Restore", "Save your settings to a file, or put them back from one: on another computer too. A file is checked before anything changes, and one that's damaged or edited is turned away. Your tasks, clipboard history and tray files aren't included.");
+        var section = Section(this.l.BackupTitle, this.l.BackupFooter);
 
-        section.Cells.Add(Button("Back Up to File…", async () =>
+        section.Cells.Add(Button(this.l.BackUpToFile, async () =>
         {
             var now = time.GetLocalNow();
-            var path = await dialogs.SaveAsync("Back Up Notcho Settings", $"Notcho Settings {now:yyyy-MM-dd}.json");
+            var path = await dialogs.SaveAsync(this.l.BackUpDialogTitle, $"Notcho Settings {now:yyyy-MM-dd}.json");
             if (path == null)
                 return;
             try
             {
                 await File.WriteAllTextAsync(path, settings.Export(now));
-                backupStatus = $"Backed up to {Path.GetFileName(path)}.";
+                backupStatus = this.l.BackedUpToFormat(Path.GetFileName(path));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                backupStatus = $"Couldn't save the backup: {ex.Message}";
+                backupStatus = this.l.BackupSaveFailedFormat(ex.Message);
             }
             this.Rebuild();
         }));
 
-        section.Cells.Add(Button("Restore from File…", async () =>
+        section.Cells.Add(Button(this.l.RestoreFromFile, async () =>
         {
-            var path = await dialogs.OpenAsync("Restore Notcho Settings");
+            var path = await dialogs.OpenAsync(this.l.RestoreDialogTitle);
             if (path == null)
                 return;
-            backupStatus = await RestoreAsync(settings, path);
+            backupStatus = await this.RestoreAsync(settings, path);
             this.Rebuild();
         }));
 
@@ -1318,47 +1314,48 @@ public sealed partial class SettingsPage : ContentPage
     }
 
     /// <summary>Verifies the file, and only then restores it. What happened, to show under the buttons.</summary>
-    static async Task<string> RestoreAsync(AppSettings settings, string path)
+    async Task<string> RestoreAsync(AppSettings settings, string path)
     {
         var name = Path.GetFileName(path);
         try
         {
             if (new FileInfo(path).Length > AppSettings.MaxBackupBytes)
-                return $"Didn't restore {name}: it's far too big to be a Notcho settings backup.";
+                return this.l.RestoreTooBigFormat(name);
             var backup = settings.Verify(await File.ReadAllTextAsync(path));
             var count = settings.Restore(backup);
-            var made = backup.Created is { } created ? $" (backed up {created.LocalDateTime:g})" : "";
-            var skipped = backup.Unknown > 0 ? $" {backup.Unknown} from a newer version of Notcho were left out." : "";
-            return $"Restored {count} settings from {name}{made}.{skipped}";
+            var restored = backup.Created is { } created
+                ? this.l.RestoredDatedFormat(count, name, created.LocalDateTime.ToString("g"))
+                : this.l.RestoredFormat(count, name);
+            return backup.Unknown > 0 ? $"{restored} {this.l.RestoreSkippedFormat(backup.Unknown)}" : restored;
         }
         catch (FormatException ex)
         {
-            return $"Didn't restore {name}. {ex.Message} Nothing was changed.";
+            return this.l.RestoreFailedFormat(name, ex.Message);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return $"Couldn't read {name}: {ex.Message}";
+            return this.l.RestoreReadFailedFormat(name, ex.Message);
         }
     }
 
     TableSection PermissionsSection(CalendarService calendar, ContactsService contacts)
     {
-        var section = Section("Permissions", "Now Playing asks once for permission to talk to Music and Spotify, the first time either is open.");
+        var section = Section(this.l.PermissionsTitle, this.l.PermissionsFooter);
 
         if (calendar.IsSupported)
         {
             section.Cells.Add(new LabelCell
             {
-                Title = "Calendar",
+                Title = TabName(NotchTab.Calendar),
                 IconSource = Ui.SymbolSource("calendar", 16, Ui.Red),
                 IsSelectable = false,
-                ValueText = calendar.IsAuthorized ? "Allowed" : calendar.IsDenied ? "Turned off" : "Not asked yet",
-                Description = calendar.IsDenied ? "Allow it in your system's privacy settings." : ""
+                ValueText = calendar.IsAuthorized ? this.l.Allowed : calendar.IsDenied ? this.l.TurnedOff : this.l.NotAskedYet,
+                Description = calendar.IsDenied ? this.l.AllowInPrivacy : ""
             });
 
             if (!calendar.IsAuthorized && !calendar.IsDenied)
             {
-                section.Cells.Add(Button("Allow calendar access", async () =>
+                section.Cells.Add(Button(this.l.AllowCalendar, async () =>
                 {
                     await calendar.RequestAccessAsync();
                     this.Rebuild();
@@ -1370,16 +1367,16 @@ public sealed partial class SettingsPage : ContentPage
         {
             section.Cells.Add(new LabelCell
             {
-                Title = "Contacts",
+                Title = TabName(NotchTab.Contacts),
                 IconSource = Ui.SymbolSource("person.crop.circle", 16, Ui.Blue),
                 IsSelectable = false,
-                ValueText = contacts.IsAuthorized ? "Allowed" : contacts.IsDenied ? "Turned off" : "Not asked yet",
-                Description = contacts.IsDenied ? "Allow it in your system's privacy settings." : ""
+                ValueText = contacts.IsAuthorized ? this.l.Allowed : contacts.IsDenied ? this.l.TurnedOff : this.l.NotAskedYet,
+                Description = contacts.IsDenied ? this.l.AllowInPrivacy : ""
             });
 
             if (!contacts.IsAuthorized && !contacts.IsDenied)
             {
-                section.Cells.Add(Button("Allow contacts access", async () =>
+                section.Cells.Add(Button(this.l.AllowContacts, async () =>
                 {
                     await contacts.RequestAccessAsync();
                     this.Rebuild();
@@ -1393,32 +1390,32 @@ public sealed partial class SettingsPage : ContentPage
     /// A newer release, whenever there is one - "Don't show again" only stops the window asking. The
     /// install runs here too, its progress in the version row; a failure stays there to read.
     /// </summary>
-    static TableSection? UpdateSection(UpdateService updates)
+    TableSection? UpdateSection(UpdateService updates)
     {
         if (updates.Available is not { } release)
             return null;
 
-        var section = Section("Update", null);
+        var section = Section(this.l.UpdateTitle, null);
         var version = new LabelCell
         {
-            Title = $"Notcho {release.DisplayVersion} is available",
-            Description = $"You have {updates.CurrentVersion}.",
+            Title = this.l.UpdateAvailableFormat(release.DisplayVersion),
+            Description = this.l.YouHaveFormat(updates.CurrentVersion),
             IconSource = Ui.SymbolSource("arrow.down.circle.fill", 16, Ui.Blue),
             IsSelectable = false
         };
-        var install = Button("Install and Restart", () => { });
+        var install = Button(this.l.InstallAndRestart, () => { });
         install.Command = new Command(async () =>
         {
             install.IsEnabled = false;
-            version.Description = "Downloading…";
+            version.Description = this.l.Downloading;
             try
             {
                 await updates.InstallAsync(new Progress<double>(p =>
-                    version.Description = p >= 1 ? "Installing…" : $"Downloading… {p:P0}"));
+                    version.Description = p >= 1 ? this.l.Installing : this.l.DownloadingPercentFormat(p.ToString("P0"))));
             }
             catch (Exception ex)
             {
-                version.Description = $"Couldn't install the update: {ex.Message}";
+                version.Description = this.l.InstallFailedFormat(ex.Message);
                 install.IsEnabled = true;
             }
         });
@@ -1427,7 +1424,7 @@ public sealed partial class SettingsPage : ContentPage
         section.Cells.Add(version);
         section.Cells.Add(new CommandCell
         {
-            Title = "Release Notes",
+            Title = this.l.ReleaseNotes,
             IconSource = Ui.SymbolSource("doc.text", 16, Ui.Secondary),
             Command = new Command(() => updates.ShowRelease?.Invoke(release))
         });
@@ -1481,19 +1478,19 @@ public sealed partial class SettingsPage : ContentPage
     /// registration usually needs approving in System Settings, and the user can turn the login item off
     /// there at any time. So the state is read fresh each time the page is built, never cached.
     /// </summary>
-    static TableSection GeneralSection(IAppStartupInstaller startup, IPlatformShell shell)
+    TableSection GeneralSection(IAppStartupInstaller startup, IPlatformShell shell)
     {
-        var section = Section("General", null);
+        var section = Section(this.l.General, null);
         if (!startup.IsSupported)
         {
-            section.Cells.Add(new LabelCell { Title = "Open at login", Description = "Not available on this system.", IsSelectable = false });
-            section.Cells.Add(QuitButton(shell));
+            section.Cells.Add(new LabelCell { Title = this.l.OpenAtLogin, Description = this.l.NotAvailable, IsSelectable = false });
+            section.Cells.Add(this.QuitButton(shell));
             return section;
         }
 
         var syncing = false;
-        var login = NewSwitchCell("Open Notcho when you log in", Ui.SymbolSource("power", 16, Ui.Green), false);
-        var openSettings = Button("Open Login Items", async () => await startup.OpenSettings());
+        var login = NewSwitchCell(this.l.OpenWhenLogIn, Ui.SymbolSource("power", 16, Ui.Green), false);
+        var openSettings = Button(this.l.OpenLoginItems, async () => await startup.OpenSettings());
 
         void Show(AppStartupState state)
         {
@@ -1503,9 +1500,9 @@ public sealed partial class SettingsPage : ContentPage
 
             login.Description = state switch
             {
-                AppStartupState.RequiresApproval => $"Almost: allow Notcho in {shell.LoginItemsLocation}.",
-                AppStartupState.DisabledByUser => $"Turned off in {shell.LoginItemsLocation}.",
-                AppStartupState.DisabledByPolicy => "Your organisation's settings don't allow this.",
+                AppStartupState.RequiresApproval => this.l.LoginAlmostFormat(shell.LoginItemsLocation),
+                AppStartupState.DisabledByUser => this.l.LoginTurnedOffFormat(shell.LoginItemsLocation),
+                AppStartupState.DisabledByPolicy => this.l.LoginPolicy,
                 _ => ""
             };
             openSettings.IsEnabled = state is AppStartupState.RequiresApproval or AppStartupState.DisabledByUser;
@@ -1522,7 +1519,7 @@ public sealed partial class SettingsPage : ContentPage
             }
             catch (Exception ex)
             {
-                login.Description = $"Couldn't change the login item: {ex.Message}";
+                login.Description = this.l.LoginFailedFormat(ex.Message);
             }
         };
 
@@ -1533,7 +1530,19 @@ public sealed partial class SettingsPage : ContentPage
 
         section.Cells.Add(login);
         section.Cells.Add(openSettings);
-        section.Cells.Add(QuitButton(shell));
+        section.Cells.Add(this.QuitButton(shell));
+        return section;
+    }
+
+    /// <summary>
+    /// The language Notcho shows itself in: the system's, or one picked here. Read as Notcho starts (see
+    /// <see cref="AppLanguage"/>), so a change shows the next time it opens.
+    /// </summary>
+    TableSection LanguageSection(AppSettings settings)
+    {
+        var section = Section(this.l.Language, this.l.LanguageFooter);
+        var choices = AppLanguage.Supported.Prepend(("", this.l.LanguageSystem)).ToList();
+        section.Cells.Add(ChoiceCell(this.l.Language, "globe", Ui.Blue, choices, settings.Language, code => settings.Language = code));
         return section;
     }
 
@@ -1541,31 +1550,31 @@ public sealed partial class SettingsPage : ContentPage
     /// Check for Updates says how it went in the version row. A newer release rebuilds the page (see
     /// <see cref="OnUpdatesChanged"/>) with the Update section at the top.
     /// </summary>
-    static TableSection AboutSection(IPlatformShell shell, UpdateService updates)
+    TableSection AboutSection(IPlatformShell shell, UpdateService updates)
     {
-        var section = Section("About", "Notcho is built on the open-source Shiny .NET libraries.");
-        var version = new LabelCell { Title = "Version", ValueText = updates.CurrentVersion, Description = "", IconSource = Ui.SymbolSource("info.circle.fill", 16, Ui.Secondary), IsSelectable = false };
+        var section = Section(this.l.About, this.l.AboutFooter);
+        var version = new LabelCell { Title = this.l.Version, ValueText = updates.CurrentVersion, Description = "", IconSource = Ui.SymbolSource("info.circle.fill", 16, Ui.Secondary), IsSelectable = false };
         section.Cells.Add(version);
         if (updates.IsSupported)
         {
-            var check = Button("Check for Updates", () => { });
+            var check = Button(this.l.CheckForUpdates, () => { });
             check.Command = new Command(async () =>
             {
                 check.IsEnabled = false;
-                version.Description = "Checking…";
+                version.Description = this.l.Checking;
                 var reached = await updates.CheckAsync();
                 version.Description = !reached
-                    ? "Couldn't reach GitHub. Try again in a bit."
+                    ? this.l.CouldntReachGitHub
                     : updates.Available is { } release
-                        ? $"Notcho {release.DisplayVersion} is available - see the top of this page."
-                        : "You're up to date.";
+                        ? this.l.UpdateAvailableSeeTopFormat(release.DisplayVersion)
+                        : this.l.UpToDate;
                 check.IsEnabled = true;
             });
             section.Cells.Add(check);
         }
         section.Cells.Add(new CommandCell
         {
-            Title = "Notcho Website",
+            Title = this.l.NotchoWebsite,
             ValueText = "shinysoftware.github.io/Notcho",
             IconSource = Ui.SymbolSource("globe", 16, Ui.Orange),
             Command = new Command(() => _ = Launcher.OpenAsync("https://shinysoftware.github.io/Notcho/"))
@@ -1591,9 +1600,9 @@ public sealed partial class SettingsPage : ContentPage
     /// Quitting, in General - the first thing Settings shows. With no Dock or menu-bar icon, Settings is
     /// the only way out, so it shouldn't be hidden at the end of About.
     /// </summary>
-    static ButtonCell QuitButton(IPlatformShell shell)
+    ButtonCell QuitButton(IPlatformShell shell)
     {
-        var quit = Button("Quit Notcho", shell.Quit);
+        var quit = Button(this.l.QuitNotcho, shell.Quit);
         quit.ButtonTextColor = Ui.Red;
         return quit;
     }
@@ -1636,7 +1645,7 @@ public sealed partial class SettingsPage : ContentPage
         // Two rows of chips: fourteen words don't fit across the window, and a sideways scroller measured short
         // on the AppKit head (see below).
         var chips = new VerticalStackLayout { Spacing = 6 };
-        foreach (var line in CategoryInfo.Chunk(CategoriesPerRow))
+        foreach (var line in this.CategoryInfo().Chunk(CategoriesPerRow))
         {
             var row = new HorizontalStackLayout { Spacing = 6 };
             foreach (var info in line)
@@ -1665,26 +1674,30 @@ public sealed partial class SettingsPage : ContentPage
         };
     }
 
-    static readonly (SettingsCategory Category, string Name)[] CategoryInfo =
+    /// <summary>The category chips, in order: named as their tab is, where there's a tab of the same name.</summary>
+    (SettingsCategory Category, string Name)[] CategoryInfo() =>
     [
-        (SettingsCategory.General, "General"),
-        (SettingsCategory.Notch, "Notch"),
-        (SettingsCategory.Tabs, "Tabs"),
-        (SettingsCategory.Deck, "Deck"),
-        (SettingsCategory.Teleprompter, "Teleprompter"),
-        (SettingsCategory.Calculator, "Calculator"),
-        (SettingsCategory.KeepAwake, "Keep Awake"),
-        (SettingsCategory.Weather, "Weather"),
-        (SettingsCategory.Sports, "Sports"),
-        (SettingsCategory.News, "News"),
-        (SettingsCategory.Social, "Social"),
-        (SettingsCategory.Code, "Code"),
-        (SettingsCategory.Stocks, "Stocks"),
-        (SettingsCategory.Translation, "Translation"),
-        (SettingsCategory.Speech, "Speech to Text"),
-        (SettingsCategory.Presentation, "Presentation"),
-        (SettingsCategory.About, "About")
+        (SettingsCategory.General, this.l.General),
+        (SettingsCategory.Notch, this.l.Notch),
+        (SettingsCategory.Tabs, this.l.Tabs),
+        (SettingsCategory.Deck, TabName(NotchTab.Deck)),
+        (SettingsCategory.Teleprompter, TabName(NotchTab.Prompter)),
+        (SettingsCategory.Calculator, TabName(NotchTab.Calculator)),
+        (SettingsCategory.KeepAwake, TabName(NotchTab.Awake)),
+        (SettingsCategory.Weather, TabName(NotchTab.Weather)),
+        (SettingsCategory.Sports, TabName(NotchTab.Sports)),
+        (SettingsCategory.News, TabName(NotchTab.News)),
+        (SettingsCategory.Social, TabName(NotchTab.Social)),
+        (SettingsCategory.Code, TabName(NotchTab.Code)),
+        (SettingsCategory.Stocks, TabName(NotchTab.Stocks)),
+        (SettingsCategory.Translation, TabName(NotchTab.Translation)),
+        (SettingsCategory.Speech, this.l.CategorySpeech),
+        (SettingsCategory.Presentation, this.l.CategoryPresentation),
+        (SettingsCategory.About, this.l.About)
     ];
+
+    /// <summary>A tab's name, in the language Notcho shows, for the sections and chips named after it.</summary>
+    static string TabName(NotchTab tab) => NotchTabInfo.All.First(t => t.Tab == tab).Name;
 
     /// <summary>Category chips in a row under the header; the rest go on the row after.</summary>
     const int CategoriesPerRow = 7;
@@ -1694,7 +1707,7 @@ public sealed partial class SettingsPage : ContentPage
 
     static TableSection Section(string title, string? footer)
     {
-        var section = new TableSection(title.ToUpperInvariant());
+        var section = new TableSection(title.ToUpper());
         if (footer != null)
             section.FooterText = footer;
         return section;

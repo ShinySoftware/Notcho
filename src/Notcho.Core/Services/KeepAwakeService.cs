@@ -157,9 +157,6 @@ public sealed class KeepAwakeService : IDisposable
         this.Stop();
     }
 
-    /// <summary>A session's length the way the presets name it: "15 min", "1 hour", "2 hours".</summary>
-    public static string Name(TimeSpan t)
-        => t.TotalHours >= 1 ? $"{t.TotalHours:0.#} {(t.TotalHours == 1 ? "hour" : "hours")}" : $"{t.TotalMinutes:0} min";
 
     public void Dispose()
     {

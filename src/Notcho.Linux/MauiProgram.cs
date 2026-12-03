@@ -37,6 +37,12 @@ public static class MauiProgram
         // Everything marked [Singleton] in this head: the Platform implementations, and a calendar store
         // that says there's no calendar (Shiny.Calendar has none for plain net11.0).
         builder.Services.AddPlatformServices();
+        // This head's own strings (Linux/*.resx), for the classes above. Core's generator made a class of the same
+        // name in the same namespace, which InternalsVisibleTo shows here, so the extension method call would be
+        // ambiguous: this head's class is named instead, and wins over Core's (that's what CS0436 reports).
+#pragma warning disable CS0436
+        ServiceCollectionExtensions_Generated.AddStronglyTypedLocalizations(builder.Services);
+#pragma warning restore CS0436
 
 #if DEBUG
         builder.Logging.SetMinimumLevel(LogLevel.Debug);

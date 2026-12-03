@@ -28,21 +28,26 @@ public sealed record NotchFill(NotchFillKind Kind, Color From, Color To)
     /// <summary>Frosted glass with a black tint: the open panel's fill until one is chosen.</summary>
     public static readonly NotchFill Frosted = new(NotchFillKind.Glass, Colors.Black, Colors.Black);
 
-    /// <summary>The colours Settings offers. Deep enough that the notch's white text stays readable.</summary>
-    public static readonly IReadOnlyList<(string Name, Color Color)> Swatches =
+    static readonly NotchFillLocalized L = new(Strings.For<NotchFill>());
+
+    /// <summary>
+    /// The colours Settings offers. Deep enough that the notch's white text stays readable. Name is the
+    /// swatch's identifier (its automation id); Title is what it's called in the chosen language.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Name, string Title, Color Color)> Swatches =
     [
-        ("Black", Colors.Black),
-        ("Graphite", Color.FromArgb("#3A3A3C")),
-        ("Midnight", Color.FromArgb("#0B1D3A")),
-        ("Ocean", Color.FromArgb("#0A5BC4")),
-        ("Turquoise", Color.FromArgb("#0E8A80")),
-        ("Guacamole", Color.FromArgb("#4C7F14")),
-        ("Nacho Cheese", Color.FromArgb("#D99A0B")),
-        ("Pumpkin", Color.FromArgb("#D9590B")),
-        ("Salsa", Color.FromArgb("#C62A1F")),
-        ("Raspberry", Color.FromArgb("#B0245A")),
-        ("Grape", Color.FromArgb("#6A2BB0")),
-        ("Refried Bean", Color.FromArgb("#4A2412"))
+        ("Black", L.Black, Colors.Black),
+        ("Graphite", L.Graphite, Color.FromArgb("#3A3A3C")),
+        ("Midnight", L.Midnight, Color.FromArgb("#0B1D3A")),
+        ("Ocean", L.Ocean, Color.FromArgb("#0A5BC4")),
+        ("Turquoise", L.Turquoise, Color.FromArgb("#0E8A80")),
+        ("Guacamole", L.Guacamole, Color.FromArgb("#4C7F14")),
+        ("Nacho Cheese", L.NachoCheese, Color.FromArgb("#D99A0B")),
+        ("Pumpkin", L.Pumpkin, Color.FromArgb("#D9590B")),
+        ("Salsa", L.Salsa, Color.FromArgb("#C62A1F")),
+        ("Raspberry", L.Raspberry, Color.FromArgb("#B0245A")),
+        ("Grape", L.Grape, Color.FromArgb("#6A2BB0")),
+        ("Refried Bean", L.RefriedBean, Color.FromArgb("#4A2412"))
     ];
 
     /// <summary>

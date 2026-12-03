@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoCalendar" xml:space="preserve">
+    <value>There's no calendar to show on this system.</value>
+  </data>
+  <data name="AccessOff" xml:space="preserve">
+    <value>Calendar access is turned off.</value>
+  </data>
+  <data name="OpenPrivacySettings" xml:space="preserve">
+    <value>Open Privacy Settings</value>
+  </data>
+  <data name="SeeNextEvents" xml:space="preserve">
+    <value>See your next events right in the notch.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow calendar access</value>
+  </data>
+  <data name="NothingElse" xml:space="preserve">
+    <value>Nothing else today or tomorrow</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="DayPattern" xml:space="preserve">
+    <value>dddd, MMMM d</value>
+    <comment>.NET date format pattern for a picked day's heading; keep the letters d and M as they are</comment>
+  </data>
+  <data name="MonthPattern" xml:space="preserve">
+    <value>MMMM yyyy</value>
+    <comment>.NET date format pattern for the week's month heading; keep the letters M and y as they are</comment>
+  </data>
+  <data name="NoEvents" xml:space="preserve">
+    <value>No events</value>
+  </data>
+  <data name="PreviousWeek" xml:space="preserve">
+    <value>Previous week</value>
+  </data>
+  <data name="NextWeek" xml:space="preserve">
+    <value>Next week</value>
+  </data>
+  <data name="NewEvent" xml:space="preserve">
+    <value>New event</value>
+  </data>
+  <data name="AllDay" xml:space="preserve">
+    <value>All day</value>
+  </data>
+  <data name="TimeRange" xml:space="preserve">
+    <value>{0} – {1}</value>
+    <comment>An event's start and end times</comment>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>Now</value>
+    <comment>Badge on an event happening now; short</comment>
+  </data>
+  <data name="InMinutes" xml:space="preserve">
+    <value>in {0}m</value>
+    <comment>Badge on an event starting soon: in {0} minutes; short</comment>
+  </data>
+</root>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PairHelp" xml:space="preserve">
+    <value>Enter the code shown on the notch. Open the Deck tab and turn on {0} if you don't see one.</value>
+    <comment>{0} is the switch's name (RemoteSwitch), shown in bold</comment>
+  </data>
+  <data name="RemoteSwitch" xml:space="preserve">
+    <value>Remote</value>
+    <comment>The switch in the computer's Deck tab that lets phones use the deck; must match its name there</comment>
+  </data>
+  <data name="Pairing" xml:space="preserve">
+    <value>Pairing…</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+    <comment>Accessibility label of the back button</comment>
+  </data>
+  <data name="DeckTab" xml:space="preserve">
+    <value>Deck</value>
+    <comment>Tab showing the deck's keys</comment>
+  </data>
+  <data name="RemoteTab" xml:space="preserve">
+    <value>Remote</value>
+    <comment>Tab showing the touchpad, slide controls and keyboard</comment>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can't reach Notcho. Is Remote on, and is this phone on the same Wi-Fi?</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Reconnecting" xml:space="preserve">
+    <value>Reconnecting…</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>This phone was removed from the deck. Pair again with the code on the notch.</value>
+  </data>
+  <data name="RunConfirm" xml:space="preserve">
+    <value>Run {0}?</value>
+    <comment>{0} is a deck key's name</comment>
+  </data>
+  <data name="Run" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+</root>

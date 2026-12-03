@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SharedFolder" xml:space="preserve">
+    <value>Dossier partagé</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Se déconnecter</value>
+  </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Dossiers</value>
+  </data>
+  <data name="DropToUpload" xml:space="preserve">
+    <value>Déposez ici pour envoyer</value>
+  </data>
+  <data name="Uploads" xml:space="preserve">
+    <value>Envois</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="EnterCode" xml:space="preserve">
+    <value>Saisissez le code d'accès</value>
+  </data>
+  <data name="SharedWithCode" xml:space="preserve">
+    <value>Ce dossier est partagé avec un code. Demandez-le à la personne qui l'a partagé.</value>
+  </data>
+  <data name="AccessCode" xml:space="preserve">
+    <value>Code d'accès</value>
+  </data>
+  <data name="OpenFolder" xml:space="preserve">
+    <value>Ouvrir le dossier</value>
+  </data>
+  <data name="SharedFromNotcho" xml:space="preserve">
+    <value>Partagé depuis Notcho</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Ça n'a pas marché. Réessayez.</value>
+  </data>
+  <data name="CantReach" xml:space="preserve">
+    <value>Impossible de joindre l'ordinateur qui partage ce dossier.</value>
+  </data>
+  <data name="Upload" xml:space="preserve">
+    <value>Envoyer</value>
+  </data>
+  <data name="NewFolder" xml:space="preserve">
+    <value>Nouveau dossier</value>
+  </data>
+  <data name="Units" xml:space="preserve">
+    <value>o,Ko,Mo,Go,To</value>
+  </data>
+  <data name="SecondsLeft" xml:space="preserve">
+    <value>{0} s restantes</value>
+  </data>
+  <data name="MinutesLeft" xml:space="preserve">
+    <value>{0} min restantes</value>
+  </data>
+  <data name="HoursLeft" xml:space="preserve">
+    <value>{0} h {1} min restantes</value>
+  </data>
+  <data name="SomethingWrong" xml:space="preserve">
+    <value>Un problème est survenu ({0}).</value>
+  </data>
+  <data name="CantShow" xml:space="preserve">
+    <value>Ce dossier ne peut pas être affiché</value>
+  </data>
+  <data name="CanWrite" xml:space="preserve">
+    <value>Vous pouvez télécharger, envoyer et supprimer</value>
+  </data>
+  <data name="CanRead" xml:space="preserve">
+    <value>Vous pouvez télécharger</value>
+  </data>
+  <data name="NothingYet" xml:space="preserve">
+    <value>Rien ici pour l'instant</value>
+  </data>
+  <data name="DropOrUpload" xml:space="preserve">
+    <value>Déposez des fichiers n'importe où sur cette page, ou utilisez Envoyer.</value>
+  </data>
+  <data name="EmptyFolder" xml:space="preserve">
+    <value>Ce dossier est vide.</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="Modified" xml:space="preserve">
+    <value>Modifié</value>
+  </data>
+  <data name="Download" xml:space="preserve">
+    <value>Télécharger</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="DeleteFolder" xml:space="preserve">
+    <value>Supprimer le dossier « {0} » et tout son contenu ? Cette action est irréversible.</value>
+  </data>
+  <data name="DeleteFile" xml:space="preserve">
+    <value>Supprimer « {0} » ? Cette action est irréversible.</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>{0} supprimé</value>
+  </data>
+  <data name="NameNewFolder" xml:space="preserve">
+    <value>Nommez le nouveau dossier</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Reprendre</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>En attente</value>
+  </data>
+  <data name="UploadingCount" xml:space="preserve">
+    <value>Envoi de {0} sur {1}</value>
+  </data>
+  <data name="Progress" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>{0} · {1}/s</value>
+  </data>
+  <data name="Retrying" xml:space="preserve">
+    <value>{0} · connexion perdue, nouvel essai</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>{0} · en pause</value>
+  </data>
+  <data name="Uploaded" xml:space="preserve">
+    <value>{0} · envoyé</value>
+  </data>
+  <data name="CouldntUpload" xml:space="preserve">
+    <value>Envoi impossible</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Annulé</value>
+  </data>
+  <data name="ResumingAt" xml:space="preserve">
+    <value>Reprise à {0}</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Démarrage</value>
+  </data>
+  <data name="NoAnswer" xml:space="preserve">
+    <value>L'ordinateur n'a pas répondu</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>L'ordinateur a refusé cet envoi.</value>
+  </data>
+</root>

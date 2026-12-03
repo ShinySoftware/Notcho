@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tbd" xml:space="preserve">
+    <value>TBD</value>
+    <comment>A scheduled game whose start time isn't known yet</comment>
+  </data>
+  <data name="ColGamesPlayed" xml:space="preserve">
+    <value>GP</value>
+    <comment>Standings column: games played (keep very short)</comment>
+  </data>
+  <data name="ColWins" xml:space="preserve">
+    <value>W</value>
+    <comment>Standings column: wins (one letter)</comment>
+  </data>
+  <data name="ColLosses" xml:space="preserve">
+    <value>L</value>
+    <comment>Standings column: losses (one letter)</comment>
+  </data>
+  <data name="ColTies" xml:space="preserve">
+    <value>T</value>
+    <comment>Standings column: ties (one letter)</comment>
+  </data>
+  <data name="ColDraws" xml:space="preserve">
+    <value>D</value>
+    <comment>Soccer standings column: draws (one letter)</comment>
+  </data>
+  <data name="ColOtLosses" xml:space="preserve">
+    <value>OTL</value>
+    <comment>Hockey standings column: overtime losses</comment>
+  </data>
+  <data name="ColPoints" xml:space="preserve">
+    <value>PTS</value>
+    <comment>Standings column: points</comment>
+  </data>
+  <data name="ColDiff" xml:space="preserve">
+    <value>DIFF</value>
+    <comment>Standings column: point differential</comment>
+  </data>
+  <data name="ColGoalDiff" xml:space="preserve">
+    <value>GD</value>
+    <comment>Soccer standings column: goal difference</comment>
+  </data>
+  <data name="ColPct" xml:space="preserve">
+    <value>PCT</value>
+    <comment>Standings column: win percentage</comment>
+  </data>
+  <data name="ColGamesBehind" xml:space="preserve">
+    <value>GB</value>
+    <comment>Standings column: games behind the leader</comment>
+  </data>
+  <data name="ColLastTen" xml:space="preserve">
+    <value>L10</value>
+    <comment>Standings column: record in the last ten games</comment>
+  </data>
+  <data name="ColStreak" xml:space="preserve">
+    <value>STRK</value>
+    <comment>Standings column: current win/loss streak</comment>
+  </data>
+  <data name="Shots" xml:space="preserve">
+    <value>Shots</value>
+    <comment>Box score figure</comment>
+  </data>
+  <data name="PowerPlayPct" xml:space="preserve">
+    <value>Power Play %</value>
+    <comment>Hockey box score figure</comment>
+  </data>
+  <data name="FaceoffPct" xml:space="preserve">
+    <value>Faceoff %</value>
+    <comment>Hockey box score figure</comment>
+  </data>
+  <data name="Hits" xml:space="preserve">
+    <value>Hits</value>
+    <comment>Hockey box score figure: body checks</comment>
+  </data>
+  <data name="BlockedShots" xml:space="preserve">
+    <value>Blocked Shots</value>
+    <comment>Box score figure</comment>
+  </data>
+  <data name="Takeaways" xml:space="preserve">
+    <value>Takeaways</value>
+    <comment>Hockey box score figure</comment>
+  </data>
+  <data name="Giveaways" xml:space="preserve">
+    <value>Giveaways</value>
+    <comment>Hockey box score figure</comment>
+  </data>
+  <data name="PenaltyMinutes" xml:space="preserve">
+    <value>Penalty Minutes</value>
+    <comment>Hockey box score figure</comment>
+  </data>
+  <data name="FieldGoalPct" xml:space="preserve">
+    <value>Field Goal %</value>
+    <comment>Basketball box score figure</comment>
+  </data>
+  <data name="ThreePointPct" xml:space="preserve">
+    <value>3-Point %</value>
+    <comment>Basketball box score figure</comment>
+  </data>
+  <data name="FreeThrowPct" xml:space="preserve">
+    <value>Free Throw %</value>
+    <comment>Basketball box score figure</comment>
+  </data>
+  <data name="Rebounds" xml:space="preserve">
+    <value>Rebounds</value>
+    <comment>Basketball box score figure</comment>
+  </data>
+  <data name="Assists" xml:space="preserve">
+    <value>Assists</value>
+    <comment>Basketball box score figure</comment>
+  </data>
+  <data name="Steals" xml:space="preserve">
+    <value>Steals</value>
+    <comment>Basketball box score figure</comment>
+  </data>
+  <data name="Blocks" xml:space="preserve">
+    <value>Blocks</value>
+    <comment>Basketball box score figure</comment>
+  </data>
+  <data name="Turnovers" xml:space="preserve">
+    <value>Turnovers</value>
+    <comment>Box score figure</comment>
+  </data>
+  <data name="PointsInPaint" xml:space="preserve">
+    <value>Points in Paint</value>
+    <comment>Basketball box score figure</comment>
+  </data>
+  <data name="TotalYards" xml:space="preserve">
+    <value>Total Yards</value>
+    <comment>Football box score figure</comment>
+  </data>
+  <data name="PassingYards" xml:space="preserve">
+    <value>Passing Yards</value>
+    <comment>Football box score figure</comment>
+  </data>
+  <data name="RushingYards" xml:space="preserve">
+    <value>Rushing Yards</value>
+    <comment>Football box score figure</comment>
+  </data>
+  <data name="FirstDowns" xml:space="preserve">
+    <value>First Downs</value>
+    <comment>Football box score figure</comment>
+  </data>
+  <data name="ThirdDown" xml:space="preserve">
+    <value>3rd Down</value>
+    <comment>Football box score figure: third-down conversions</comment>
+  </data>
+  <data name="Penalties" xml:space="preserve">
+    <value>Penalties</value>
+    <comment>Football box score figure</comment>
+  </data>
+  <data name="Possession" xml:space="preserve">
+    <value>Possession</value>
+    <comment>Football box score figure: time of possession</comment>
+  </data>
+  <data name="PossessionPct" xml:space="preserve">
+    <value>Possession %</value>
+    <comment>Soccer box score figure</comment>
+  </data>
+  <data name="ShotsOnTarget" xml:space="preserve">
+    <value>Shots on Target</value>
+    <comment>Soccer box score figure</comment>
+  </data>
+  <data name="Corners" xml:space="preserve">
+    <value>Corners</value>
+    <comment>Soccer box score figure</comment>
+  </data>
+  <data name="Saves" xml:space="preserve">
+    <value>Saves</value>
+    <comment>Soccer box score figure</comment>
+  </data>
+  <data name="Fouls" xml:space="preserve">
+    <value>Fouls</value>
+    <comment>Soccer box score figure</comment>
+  </data>
+  <data name="Offsides" xml:space="preserve">
+    <value>Offsides</value>
+    <comment>Soccer box score figure</comment>
+  </data>
+  <data name="YellowCards" xml:space="preserve">
+    <value>Yellow Cards</value>
+    <comment>Soccer box score figure</comment>
+  </data>
+  <data name="BaseHits" xml:space="preserve">
+    <value>Hits</value>
+    <comment>Baseball box score figure</comment>
+  </data>
+  <data name="HomeRuns" xml:space="preserve">
+    <value>Home Runs</value>
+    <comment>Baseball box score figure</comment>
+  </data>
+  <data name="Rbis" xml:space="preserve">
+    <value>RBIs</value>
+    <comment>Baseball box score figure: runs batted in</comment>
+  </data>
+  <data name="Walks" xml:space="preserve">
+    <value>Walks</value>
+    <comment>Baseball box score figure</comment>
+  </data>
+  <data name="Strikeouts" xml:space="preserve">
+    <value>Strikeouts</value>
+    <comment>Baseball box score figure</comment>
+  </data>
+  <data name="LeftOnBase" xml:space="preserve">
+    <value>Left on Base</value>
+    <comment>Baseball box score figure</comment>
+  </data>
+  <data name="BattingAvg" xml:space="preserve">
+    <value>Batting Avg</value>
+    <comment>Baseball box score figure</comment>
+  </data>
+</root>

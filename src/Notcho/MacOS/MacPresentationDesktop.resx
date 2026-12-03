@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AllowSystemEvents" xml:space="preserve">
+    <value>Allow Notcho to control System Events in System Settings ▸ Privacy &amp; Security ▸ Automation.</value>
+    <comment>System Events is the name of a macOS app; keep it</comment>
+  </data>
+  <data name="AppearanceUnchanged" xml:space="preserve">
+    <value>System Events didn't change the appearance.</value>
+  </data>
+  <data name="CouldntRun" xml:space="preserve">
+    <value>Couldn't run {0}.</value>
+    <comment>{0} is a system tool's name, e.g. defaults</comment>
+  </data>
+  <data name="DidntFinish" xml:space="preserve">
+    <value>{0} didn't finish.</value>
+    <comment>{0} is a system tool's name</comment>
+  </data>
+  <data name="ToolFailed" xml:space="preserve">
+    <value>{0} failed: {1}</value>
+    <comment>{0} is a system tool's name, {1} what it said</comment>
+  </data>
+</root>

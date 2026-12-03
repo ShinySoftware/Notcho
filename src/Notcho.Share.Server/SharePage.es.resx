@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SharedFolder" xml:space="preserve">
+    <value>Carpeta compartida</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Cerrar sesión</value>
+  </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Carpetas</value>
+  </data>
+  <data name="DropToUpload" xml:space="preserve">
+    <value>Suelta aquí para subir</value>
+  </data>
+  <data name="Uploads" xml:space="preserve">
+    <value>Subidas</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="EnterCode" xml:space="preserve">
+    <value>Escribe el código de acceso</value>
+  </data>
+  <data name="SharedWithCode" xml:space="preserve">
+    <value>Esta carpeta se comparte con un código. Pídeselo a quien la compartió.</value>
+  </data>
+  <data name="AccessCode" xml:space="preserve">
+    <value>Código de acceso</value>
+  </data>
+  <data name="OpenFolder" xml:space="preserve">
+    <value>Abrir carpeta</value>
+  </data>
+  <data name="SharedFromNotcho" xml:space="preserve">
+    <value>Compartido desde Notcho</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Eso no funcionó. Vuelve a intentarlo.</value>
+  </data>
+  <data name="CantReach" xml:space="preserve">
+    <value>No se pudo conectar con la computadora que comparte esta carpeta.</value>
+  </data>
+  <data name="Upload" xml:space="preserve">
+    <value>Subir</value>
+  </data>
+  <data name="NewFolder" xml:space="preserve">
+    <value>Nueva carpeta</value>
+  </data>
+  <data name="Units" xml:space="preserve">
+    <value>B,KB,MB,GB,TB</value>
+  </data>
+  <data name="SecondsLeft" xml:space="preserve">
+    <value>quedan {0} s</value>
+  </data>
+  <data name="MinutesLeft" xml:space="preserve">
+    <value>quedan {0} min</value>
+  </data>
+  <data name="HoursLeft" xml:space="preserve">
+    <value>quedan {0} h {1} min</value>
+  </data>
+  <data name="SomethingWrong" xml:space="preserve">
+    <value>Algo salió mal ({0}).</value>
+  </data>
+  <data name="CantShow" xml:space="preserve">
+    <value>Esta carpeta no se puede mostrar</value>
+  </data>
+  <data name="CanWrite" xml:space="preserve">
+    <value>Puedes descargar, subir y eliminar</value>
+  </data>
+  <data name="CanRead" xml:space="preserve">
+    <value>Puedes descargar</value>
+  </data>
+  <data name="NothingYet" xml:space="preserve">
+    <value>Aún no hay nada aquí</value>
+  </data>
+  <data name="DropOrUpload" xml:space="preserve">
+    <value>Suelta archivos en cualquier parte de esta página o usa Subir.</value>
+  </data>
+  <data name="EmptyFolder" xml:space="preserve">
+    <value>Esta carpeta está vacía.</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Tamaño</value>
+  </data>
+  <data name="Modified" xml:space="preserve">
+    <value>Modificado</value>
+  </data>
+  <data name="Download" xml:space="preserve">
+    <value>Descargar</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="DeleteFolder" xml:space="preserve">
+    <value>¿Eliminar la carpeta "{0}" y todo su contenido? No se puede deshacer.</value>
+  </data>
+  <data name="DeleteFile" xml:space="preserve">
+    <value>¿Eliminar "{0}"? No se puede deshacer.</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>Se eliminó {0}</value>
+  </data>
+  <data name="NameNewFolder" xml:space="preserve">
+    <value>Ponle nombre a la nueva carpeta</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pausar</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Reanudar</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>En espera</value>
+  </data>
+  <data name="UploadingCount" xml:space="preserve">
+    <value>Subiendo {0} de {1}</value>
+  </data>
+  <data name="Progress" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>{0} · {1}/s</value>
+  </data>
+  <data name="Retrying" xml:space="preserve">
+    <value>{0} · conexión perdida, reintentando</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>{0} · en pausa</value>
+  </data>
+  <data name="Uploaded" xml:space="preserve">
+    <value>{0} · subido</value>
+  </data>
+  <data name="CouldntUpload" xml:space="preserve">
+    <value>No se pudo subir</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Cancelado</value>
+  </data>
+  <data name="ResumingAt" xml:space="preserve">
+    <value>Reanudando en {0}</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Iniciando</value>
+  </data>
+  <data name="NoAnswer" xml:space="preserve">
+    <value>La computadora no respondió</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>La computadora rechazó esta subida.</value>
+  </data>
+</root>

@@ -74,6 +74,7 @@ public sealed class DisplayService
     readonly IDisplayControls? controls;
     readonly SystemControlsService system;
     readonly INotchWindowFactory factory;
+    readonly DisplayServiceLocalized l;
     /// <summary>One conversation with the monitors at a time: reads, writes and mode changes alike.</summary>
     readonly SemaphoreSlim gate = new(1, 1);
     readonly Dictionary<(string Id, Feature Feature), float> wanted = new();
@@ -84,8 +85,9 @@ public sealed class DisplayService
     bool refreshAgain;
     bool writing;
 
-    public DisplayService(IDispatcher dispatcher, TimeProvider time, IEnumerable<IDisplayControls> controls, SystemControlsService system, INotchWindowFactory factory)
+    public DisplayService(IDispatcher dispatcher, TimeProvider time, IEnumerable<IDisplayControls> controls, SystemControlsService system, INotchWindowFactory factory, Notcho.Services.DisplayServiceLocalized l)
     {
+        this.l = l;
         this.dispatcher = dispatcher;
         this.time = time;
         this.controls = controls.FirstOrDefault();
@@ -373,7 +375,7 @@ public sealed class DisplayService
             this.StopCountdown();
             this.Pending = null;
             monitor.MarkCurrent(previous);
-            this.Problem = $"{monitor.Name} couldn't be set to {DisplayModes.Describe(mode)}";
+            this.Problem = this.l.ModeRefusedFormat(monitor.Name, DisplayModes.Describe(mode));
             this.Changed?.Invoke(this, EventArgs.Empty);
         });
     }

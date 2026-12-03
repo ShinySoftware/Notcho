@@ -12,8 +12,11 @@ namespace Notcho.MacOS;
 [Singleton]
 sealed class MacPlatformShell : IPlatformShell
 {
+    readonly MacPlatformShellLocalized l;
     NSObject? screensObserver;
     EventHandler? screensChanged;
+
+    public MacPlatformShell(Notcho.MacOS.MacPlatformShellLocalized l) => this.l = l;
 
     public void Hide(Window window)
     {
@@ -51,7 +54,7 @@ sealed class MacPlatformShell : IPlatformShell
     public bool OpenCalendarPrivacySettings()
         => NSWorkspace.SharedWorkspace.OpenUrl(new NSUrl("x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"));
 
-    public string LoginItemsLocation => "System Settings ▸ General ▸ Login Items";
+    public string LoginItemsLocation => this.l.LoginItemsLocation;
 
     /// <summary>From the top of the window's screen (the notch covers the menu bar) down to the top of the Dock.</summary>
     public double? RoomBelowTop(Window? notch)

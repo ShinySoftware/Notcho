@@ -23,15 +23,17 @@ sealed class TranslationTab : Grid, IDisposable
     const double CellHeight = 22;
 
     readonly TranslationService translation;
+    readonly TranslationTabLocalized l;
     readonly Action type;
     readonly Label translationBody = Ui.Label("", 13);
     /// <summary>The text box, where the panel takes the keyboard: Clear empties it directly, since the tab isn't built again while it's typed in.</summary>
     Editor? editor;
     readonly HorizontalStackLayout translationTools = new() { Spacing = 6, VerticalOptions = LayoutOptions.Center };
 
-    public TranslationTab(TranslationService translation, Action type)
+    public TranslationTab(TranslationService translation, Action type, TranslationTabLocalized l)
     {
         this.translation = translation;
+        this.l = l;
         this.type = type;
         this.HeightRequest = TabHeight;
         this.RowSpacing = 8;
@@ -71,21 +73,21 @@ sealed class TranslationTab : Grid, IDisposable
     View Header()
     {
         var from = this.translation.From;
-        var fromName = from == TranslationLanguage.Auto && this.translation.Detected is { } found ? $"{found.Name} (detected)" : from.Name;
+        var fromName = from == TranslationLanguage.Auto && this.translation.Detected is { } found ? this.l.DetectedFormat(found.Name) : from.Name;
         var fromChip = Ui.Chip(fromName, () => this.translation.SetPicking(TranslationPicking.From), symbol: from == TranslationLanguage.Auto ? "sparkles" : "chevron.down");
-        SemanticProperties.SetDescription(fromChip, $"Translate from {fromName}. Change");
+        SemanticProperties.SetDescription(fromChip, this.l.TranslateFromChangeFormat(fromName));
 
         var canSwap = this.translation.OriginalLanguage is { } original && original.Code != this.translation.To.Code;
-        var swap = Ui.SymbolButton("arrow.left.arrow.right", this.translation.Swap, 13, canSwap ? Ui.Text : Ui.Tertiary, "Swap languages", Ui.Raised);
+        var swap = Ui.SymbolButton("arrow.left.arrow.right", this.translation.Swap, 13, canSwap ? Ui.Text : Ui.Tertiary, this.l.SwapLanguages, Ui.Raised);
         swap.Opacity = canSwap ? 1 : 0.5;
 
         var toChip = Ui.Chip(this.translation.To.Name, () => this.translation.SetPicking(TranslationPicking.To), tint: Ui.Teal, symbol: "chevron.down");
-        SemanticProperties.SetDescription(toChip, $"Translate into {this.translation.To.Name}. Change");
+        SemanticProperties.SetDescription(toChip, this.l.TranslateIntoChangeFormat(this.translation.To.Name));
 
         var languages = new HorizontalStackLayout { Spacing = 8, Children = { fromChip, swap, toChip } };
-        var engine = Ui.Label($"Sent to {this.translation.EngineName}", 10, color: Ui.Tertiary);
+        var engine = Ui.Label(this.l.SentToFormat(this.translation.EngineName), 10, color: Ui.Tertiary);
         engine.HorizontalTextAlignment = TextAlignment.End;
-        SemanticProperties.SetDescription(engine, $"The text is sent to {this.translation.EngineName} to translate");
+        SemanticProperties.SetDescription(engine, this.l.SentToHintFormat(this.translation.EngineName));
 
         return new Grid
         {
@@ -99,17 +101,17 @@ sealed class TranslationTab : Grid, IDisposable
     {
         var text = this.translation.Text;
         var empty = String.IsNullOrWhiteSpace(text);
-        var language = this.translation.OriginalLanguage?.Name ?? "Original";
-        var caption = this.translation.Truncated ? $"{language} · first {TranslationService.MaxLength:N0} characters" : language;
+        var language = this.translation.OriginalLanguage?.Name ?? this.l.Original;
+        var caption = this.translation.Truncated ? this.l.FirstCharactersFormat(language, TranslationService.MaxLength.ToString("N0")) : language;
 
         var inPanel = Ui.Platform.CanTypeInPanel;
-        View body = inPanel ? this.Editor() : Text(empty ? "Type or paste something to translate." : text, empty ? Ui.Tertiary : Ui.Text);
+        View body = inPanel ? this.Editor() : Text(empty ? this.l.TypeOrPaste : text, empty ? Ui.Tertiary : Ui.Text);
 
         var tools = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         if (!inPanel)
-            tools.Children.Add(Ui.Chip(empty ? "Type…" : "Edit…", this.type, symbol: "keyboard"));
-        var paste = Ui.Chip("Paste", this.translation.Paste, symbol: "doc.on.clipboard");
-        SemanticProperties.SetDescription(paste, "Paste from the clipboard and translate");
+            tools.Children.Add(Ui.Chip(empty ? this.l.Type : this.l.Edit, this.type, symbol: "keyboard"));
+        var paste = Ui.Chip(this.l.Paste, this.translation.Paste, symbol: "doc.on.clipboard");
+        SemanticProperties.SetDescription(paste, this.l.PasteHint);
         tools.Children.Add(paste);
         // Whisper without its model yet: the button goes to Settings, and shows the download while there is one.
         var speech = this.translation.Speech;
@@ -121,30 +123,30 @@ sealed class TranslationTab : Grid, IDisposable
         // Whisper can listen instead.
         else if (this.translation.CanDictate && !speech.IsWhisper && Dictation.IsOff && !this.translation.IsDictating)
         {
-            var off = Ui.Chip("Dictation off", () => Ui.Platform.OpenDictationSettings(), tint: Ui.Orange, symbol: "mic.slash.fill");
+            var off = Ui.Chip(this.l.DictationOff, () => Ui.Platform.OpenDictationSettings(), tint: Ui.Orange, symbol: "mic.slash.fill");
             ToolTipProperties.SetText(off, Dictation.Note);
             tools.Children.Add(off);
             if (OperatingSystem.IsMacOS())
             {
-                var whisper = Ui.Chip("Whisper", () =>
+                var whisper = Ui.Chip(this.l.Whisper, () =>
                 {
                     speech.Use(SpeechEngine.Whisper);
                     if (!speech.Models.IsSelectedReady)
                         SpeechNote.OpenSettings?.Invoke();
                 }, tint: Ui.Teal, symbol: "waveform");
-                ToolTipProperties.SetText(whisper, "Use Whisper instead: it runs on this Mac and doesn't need Dictation.");
+                ToolTipProperties.SetText(whisper, this.l.UseWhisper);
                 tools.Children.Add(whisper);
             }
         }
         else if (this.translation.CanDictate)
         {
             var dictating = this.translation.IsDictating;
-            tools.Children.Add(Ui.Chip(dictating ? "Stop" : "Speak", () => _ = this.translation.ToggleDictationAsync(),
+            tools.Children.Add(Ui.Chip(dictating ? this.l.Stop : this.l.Speak, () => _ = this.translation.ToggleDictationAsync(),
                 selected: dictating, tint: Ui.Red, symbol: dictating ? "stop.fill" : "mic.fill"));
         }
         // Always there with a text box, which can be typed into without the tab being built again to show it.
         if (!empty || inPanel)
-            tools.Children.Add(Ui.SymbolButton("xmark", this.ClearText, 11, Ui.Secondary, "Clear"));
+            tools.Children.Add(Ui.SymbolButton("xmark", this.ClearText, 11, Ui.Secondary, this.l.Clear));
 
         return this.Card(caption, Ui.Secondary, body, tools, empty ? null : TranslationSide.Original);
     }
@@ -171,8 +173,8 @@ sealed class TranslationTab : Grid, IDisposable
             AutomationId = "translation-editor",
             Text = this.translation.Text,
             Placeholder = this.translation.From == TranslationLanguage.Auto
-                ? "Click and type, or paste, in any language."
-                : $"Click and type, or paste, in {this.translation.From.Name}.",
+                ? this.l.PlaceholderAny
+                : this.l.PlaceholderInFormat(this.translation.From.Name),
             FontSize = 13,
             TextColor = Ui.Text,
             PlaceholderColor = Ui.Tertiary,
@@ -223,10 +225,10 @@ sealed class TranslationTab : Grid, IDisposable
         var result = this.translation.Translation;
         var busy = this.translation.IsBusy;
         // While a new one is coming, the last translation stays, dimmed, rather than the card going blank.
-        var (text, color) = busy ? (result ?? "Translating…", Ui.Tertiary)
+        var (text, color) = busy ? (result ?? this.l.Translating, Ui.Tertiary)
             : problem != null ? (problem, Ui.Orange)
             : result != null ? (result, Ui.Text)
-            : ("The translation shows here.", Ui.Tertiary);
+            : (this.l.TranslationShowsHere, Ui.Tertiary);
         this.translationBody.Text = text;
         this.translationBody.TextColor = color;
 
@@ -234,23 +236,23 @@ sealed class TranslationTab : Grid, IDisposable
         if (busy)
         {
             this.translationTools.Children.Add(new ActivityIndicator { IsRunning = true, Color = Ui.Teal, WidthRequest = 16, HeightRequest = 16, VerticalOptions = LayoutOptions.Center });
-            this.translationTools.Children.Add(Ui.Label("Translating…", 11, color: Ui.Secondary).CenteredVertically());
+            this.translationTools.Children.Add(Ui.Label(this.l.Translating, 11, color: Ui.Secondary).CenteredVertically());
             return;
         }
         var ready = result != null;
         if (ready)
         {
-            this.translationTools.Children.Add(Ui.Chip("Copy", this.translation.CopyTranslation, selected: true, tint: Ui.Teal, symbol: "doc.on.doc"));
+            this.translationTools.Children.Add(Ui.Chip(this.l.Copy, this.translation.CopyTranslation, selected: true, tint: Ui.Teal, symbol: "doc.on.doc"));
             // Here as well as the card's corner: these follow the translation in place, even while typing.
             if (this.translation.CanSpeak)
             {
                 var speaking = this.translation.Speaking == TranslationSide.Translation;
-                this.translationTools.Children.Add(Ui.Chip(speaking ? "Stop" : "Listen", () => _ = this.translation.SpeakAsync(TranslationSide.Translation),
+                this.translationTools.Children.Add(Ui.Chip(speaking ? this.l.Stop : this.l.Listen, () => _ = this.translation.SpeakAsync(TranslationSide.Translation),
                     selected: speaking, tint: Ui.Orange, symbol: speaking ? "stop.fill" : "speaker.wave.2.fill"));
             }
         }
         else if (problem != null && !String.IsNullOrWhiteSpace(this.translation.Text))
-            this.translationTools.Children.Add(Ui.Chip("Try again", this.translation.TranslateNow, symbol: "arrow.clockwise"));
+            this.translationTools.Children.Add(Ui.Chip(this.l.TryAgain, this.translation.TranslateNow, symbol: "arrow.clockwise"));
     }
 
     /// <summary>A side: its language over the text, its buttons along the bottom, and a speak button where the head can read aloud.</summary>
@@ -265,7 +267,7 @@ sealed class TranslationTab : Grid, IDisposable
         {
             var speaking = this.translation.Speaking == side;
             var speak = Ui.SymbolButton(speaking ? "stop.fill" : "speaker.wave.2.fill", () => _ = this.translation.SpeakAsync(side), 12, speaking ? Ui.Orange : tint,
-                speaking ? "Stop reading aloud" : side == TranslationSide.Original ? "Read the original aloud" : "Read the translation aloud",
+                speaking ? this.l.StopReading : side == TranslationSide.Original ? this.l.ReadOriginal : this.l.ReadTranslation,
                 padding: new Thickness(4));
             top.Children.Add(speak.At(column: 1));
         }
@@ -297,8 +299,9 @@ sealed class TranslationTab : Grid, IDisposable
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children =
             {
-                Ui.Caption(from ? "Translate from" : "Translate into").CenteredVertically().At(column: 0),
-                Ui.Chip("Done", () => this.translation.SetPicking(TranslationPicking.None)).At(column: 1)
+                Ui.Caption(from ? this.l.TranslateFrom : this.l.TranslateInto).CenteredVertically().At(column: 0),
+                Ui.Chip(this.l.Done,
+ () => this.translation.SetPicking(TranslationPicking.None)).At(column: 1)
             }
         };
         this.Children.Add(header.At(row: 0));

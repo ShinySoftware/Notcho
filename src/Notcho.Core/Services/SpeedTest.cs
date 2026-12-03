@@ -63,6 +63,8 @@ public readonly record struct TransferBatch(long Bytes, double Seconds)
 /// </summary>
 public static class SpeedTestMath
 {
+    static readonly SpeedTesterLocalized L = new(Strings.For<SpeedTester>());
+
     /// <summary>
     /// The sizes a test steps up through. It starts small, so a slow link answers in a second rather than
     /// taking minutes, and moves up as soon as a size is over too quickly to measure. Cloudflare refuses
@@ -179,23 +181,23 @@ public static class SpeedTestMath
     /// <summary>"just now", "1 minute ago", "2 hours ago", "3 days ago": how long ago a test was taken.</summary>
     public static string Ago(TimeSpan ago)
     {
-        static string Count(int n, string unit) => n == 1 ? $"1 {unit} ago" : $"{n} {unit}s ago";
+        static string Count(int n, string one, Func<object, string> many) => n == 1 ? one : many(n);
 
         return ago switch
         {
-            { TotalMinutes: < 1 } => "just now",
-            { TotalHours: < 1 } => Count((int)ago.TotalMinutes, "minute"),
-            { TotalDays: < 1 } => Count((int)ago.TotalHours, "hour"),
-            { TotalDays: < 30 } => Count((int)ago.TotalDays, "day"),
-            _ => Count((int)(ago.TotalDays / 30), "month")
+            { TotalMinutes: < 1 } => L.JustNow,
+            { TotalHours: < 1 } => Count((int)ago.TotalMinutes, L.MinuteAgo, L.MinutesAgoFormat),
+            { TotalDays: < 1 } => Count((int)ago.TotalHours, L.HourAgo, L.HoursAgoFormat),
+            { TotalDays: < 30 } => Count((int)ago.TotalDays, L.DayAgo, L.DaysAgoFormat),
+            _ => Count((int)(ago.TotalDays / 30), L.MonthAgo, L.MonthsAgoFormat)
         };
     }
 
     /// <summary>"4.2 Mbps", "245 Mbps", "1.24 Gbps".</summary>
     public static string Format(double mbps)
-        => mbps >= 1000 ? $"{mbps / 1000:0.00} Gbps"
-            : mbps >= 9.95 ? $"{mbps:0} Mbps"
-            : $"{mbps:0.0} Mbps";
+        => mbps >= 1000 ? L.GbpsFormat($"{mbps / 1000:0.00}")
+            : mbps >= 9.95 ? L.MbpsFormat($"{mbps:0}")
+            : L.MbpsFormat($"{mbps:0.0}");
 }
 
 /// <summary>

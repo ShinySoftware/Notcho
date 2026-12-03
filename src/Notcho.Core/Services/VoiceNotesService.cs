@@ -57,6 +57,7 @@ public sealed class VoiceNotesService
     readonly List<string> heard = [];
     string hearing = "";
     readonly ILogger<VoiceNotesService> logger;
+    readonly VoiceNotesServiceLocalized l;
     /// <summary>The notes being transcribed now, by path.</summary>
     readonly HashSet<string> transcribing = [];
     /// <summary>Why a note couldn't be transcribed, by path, until it's tried again.</summary>
@@ -65,8 +66,9 @@ public sealed class VoiceNotesService
     /// <summary>The file being recorded, kept out of the list until it is finished.</summary>
     string? recording;
 
-    public VoiceNotesService(IAudioRecorder recorder, IAudioPlayer player, IEnumerable<IAudioDevices> devices, AppSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, IInputVolume inputVolume, ILogger<VoiceNotesService> logger)
+    public VoiceNotesService(IAudioRecorder recorder, IAudioPlayer player, IEnumerable<IAudioDevices> devices, AppSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, IInputVolume inputVolume, ILogger<VoiceNotesService> logger, Notcho.Services.VoiceNotesServiceLocalized l)
     {
+        this.l = l;
         this.inputVolume = inputVolume;
         this.logger = logger;
         // One recognizer for the app, shared with the Teleprompter and Translation: each acts only on what it started.
@@ -381,7 +383,7 @@ public sealed class VoiceNotesService
             this.logger.LogWarning(ex, "Couldn't transcribe {Note}", Path.GetFileName(path));
             if (!this.speech.IsWhisper)
                 Views.Dictation.Report(ex.Message);
-            this.failures[path] = ex is InvalidOperationException ? VoiceNotesText.Explain(ex.Message) : "Couldn't turn this note into text.";
+            this.failures[path] = ex is InvalidOperationException ? VoiceNotesText.Explain(ex.Message) : this.l.CouldntTranscribe;
         }
         finally
         {
@@ -470,10 +472,10 @@ public sealed class VoiceNotesService
     public string Describe(VoiceNote note)
     {
         var today = this.time.GetLocalNow().Date;
-        var day = note.Recorded.Date == today ? "Today"
-            : note.Recorded.Date == today.AddDays(-1) ? "Yesterday"
+        var day = note.Recorded.Date == today ? this.l.Today
+            : note.Recorded.Date == today.AddDays(-1) ? this.l.Yesterday
             : note.Recorded.ToString("ddd d MMM");
-        return $"{day}, {note.Recorded:t}";
+        return this.l.WhenFormat(day, note.Recorded.ToString("t"));
     }
 
     public static string Format(TimeSpan t) => $"{(int)t.TotalMinutes}:{t.Seconds:00}";
@@ -495,14 +497,16 @@ public sealed class VoiceNotesService
 /// <summary>What the speech recognizer's errors mean for someone recording a note, and what to do about them.</summary>
 public static class VoiceNotesText
 {
+    static readonly VoiceNotesServiceLocalized L = new(Strings.For<VoiceNotesService>());
+
     public static string Explain(string? message)
     {
         var text = message ?? "";
         // macOS's recognizer, on the Mac or Apple's servers, only runs while Dictation is on.
         if (text.Contains("Dictation", StringComparison.OrdinalIgnoreCase) || text.Contains("Siri", StringComparison.OrdinalIgnoreCase))
             return OperatingSystem.IsMacOS()
-                ? "Turn on Dictation in System Settings ▸ Keyboard to transcribe notes."
-                : "Turn on speech recognition in the system's settings to transcribe notes.";
-        return text.Length > 0 ? text : "Couldn't turn this note into text.";
+                ? L.TurnOnDictationMac
+                : L.TurnOnRecognition;
+        return text.Length > 0 ? text : L.CouldntTranscribe;
     }
 }

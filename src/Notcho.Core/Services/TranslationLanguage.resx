@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DetectLanguage" xml:space="preserve">
+    <value>Detect language</value>
+    <comment>Translation source: work the language out from the text</comment>
+  </data>
+  <data name="LangEn" xml:space="preserve">
+    <value>English</value>
+    <comment>Language name (en) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangEs" xml:space="preserve">
+    <value>Spanish</value>
+    <comment>Language name (es) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangFr" xml:space="preserve">
+    <value>French</value>
+    <comment>Language name (fr) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangDe" xml:space="preserve">
+    <value>German</value>
+    <comment>Language name (de) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangIt" xml:space="preserve">
+    <value>Italian</value>
+    <comment>Language name (it) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangPt" xml:space="preserve">
+    <value>Portuguese</value>
+    <comment>Language name (pt) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangPtBr" xml:space="preserve">
+    <value>Portuguese (BR)</value>
+    <comment>Language name (pt-BR) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangNl" xml:space="preserve">
+    <value>Dutch</value>
+    <comment>Language name (nl) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangPl" xml:space="preserve">
+    <value>Polish</value>
+    <comment>Language name (pl) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangRu" xml:space="preserve">
+    <value>Russian</value>
+    <comment>Language name (ru) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangUk" xml:space="preserve">
+    <value>Ukrainian</value>
+    <comment>Language name (uk) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangTr" xml:space="preserve">
+    <value>Turkish</value>
+    <comment>Language name (tr) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangEl" xml:space="preserve">
+    <value>Greek</value>
+    <comment>Language name (el) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangSv" xml:space="preserve">
+    <value>Swedish</value>
+    <comment>Language name (sv) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangDa" xml:space="preserve">
+    <value>Danish</value>
+    <comment>Language name (da) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangNo" xml:space="preserve">
+    <value>Norwegian</value>
+    <comment>Language name (no) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangFi" xml:space="preserve">
+    <value>Finnish</value>
+    <comment>Language name (fi) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangCs" xml:space="preserve">
+    <value>Czech</value>
+    <comment>Language name (cs) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangSk" xml:space="preserve">
+    <value>Slovak</value>
+    <comment>Language name (sk) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangRo" xml:space="preserve">
+    <value>Romanian</value>
+    <comment>Language name (ro) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangHu" xml:space="preserve">
+    <value>Hungarian</value>
+    <comment>Language name (hu) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangBg" xml:space="preserve">
+    <value>Bulgarian</value>
+    <comment>Language name (bg) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangAr" xml:space="preserve">
+    <value>Arabic</value>
+    <comment>Language name (ar) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangHe" xml:space="preserve">
+    <value>Hebrew</value>
+    <comment>Language name (he) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangHi" xml:space="preserve">
+    <value>Hindi</value>
+    <comment>Language name (hi) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangZhCn" xml:space="preserve">
+    <value>Chinese (Simp.)</value>
+    <comment>Language name (zh-CN) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangZhTw" xml:space="preserve">
+    <value>Chinese (Trad.)</value>
+    <comment>Language name (zh-TW) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangJa" xml:space="preserve">
+    <value>Japanese</value>
+    <comment>Language name (ja) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangKo" xml:space="preserve">
+    <value>Korean</value>
+    <comment>Language name (ko) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangId" xml:space="preserve">
+    <value>Indonesian</value>
+    <comment>Language name (id) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangVi" xml:space="preserve">
+    <value>Vietnamese</value>
+    <comment>Language name (vi) in the Translation tab's picker; keep it short</comment>
+  </data>
+  <data name="LangTh" xml:space="preserve">
+    <value>Thai</value>
+    <comment>Language name (th) in the Translation tab's picker; keep it short</comment>
+  </data>
+</root>

@@ -14,12 +14,15 @@ public sealed class App : Application
     readonly IPlatformShell shell;
     readonly Services.UpdateService updates;
     readonly Services.DesktopWidgets widgets;
+    /// <summary>The window titles, in the language Notcho shows.</summary>
+    readonly AppLocalized l;
     Window? settingsWindow;
     Window? updateWindow;
     bool started;
 
-    public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates, Services.DesktopWidgets widgets)
+    public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates, Services.DesktopWidgets widgets, Notcho.AppLocalized l)
     {
+        this.l = l;
         this.widgets = widgets;
         this.services = services;
         this.notch = notch;
@@ -72,7 +75,7 @@ public sealed class App : Application
     {
         var window = new Window(this.services.GetRequiredService<SettingsPage>())
         {
-            Title = "Notcho Settings",
+            Title = this.l.SettingsWindowTitle,
             Width = SettingsPage.WindowWidth,
             Height = 720
         };
@@ -121,9 +124,10 @@ public sealed class App : Application
         if (this.updateWindow != null)
             this.CloseWindow(this.updateWindow);
 
-        var window = new Window(new UpdatePage(this.updates, release))
+        var page = new UpdatePage(this.updates, release, this.services.GetRequiredService<UpdatePageLocalized>());
+        var window = new Window(page)
         {
-            Title = "Notcho Update",
+            Title = page.Title,
             Width = 560,
             Height = 620
         };

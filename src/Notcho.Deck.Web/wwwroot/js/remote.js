@@ -259,7 +259,7 @@
         var token = null;
         try { token = localStorage.getItem(TokenKey); } catch (e) { }
         if (!token) {
-            this.status('offline', 'This phone isn\'t paired.');
+            this.status('unpaired');
             return;
         }
         var self = this;
@@ -295,7 +295,7 @@
             self.socket = null;
             self.ready = false;
             if (self.stopped) return;
-            self.status('offline', 'Can\'t reach Notcho. Is Remote on, and is this phone on the same Wi-Fi?');
+            self.status('offline');
             self.scheduleRetry();
         };
     };

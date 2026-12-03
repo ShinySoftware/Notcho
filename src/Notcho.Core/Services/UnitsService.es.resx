@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="QuantityLength" xml:space="preserve">
+    <value>Longitud</value>
+  </data>
+  <data name="QuantityMass" xml:space="preserve">
+    <value>Masa</value>
+  </data>
+  <data name="QuantityTemperature" xml:space="preserve">
+    <value>Temperatura</value>
+  </data>
+  <data name="QuantityVolume" xml:space="preserve">
+    <value>Volumen</value>
+  </data>
+  <data name="QuantityArea" xml:space="preserve">
+    <value>Área</value>
+  </data>
+  <data name="QuantitySpeed" xml:space="preserve">
+    <value>Velocidad</value>
+  </data>
+  <data name="QuantityTime" xml:space="preserve">
+    <value>Tiempo</value>
+  </data>
+  <data name="QuantityData" xml:space="preserve">
+    <value>Datos</value>
+  </data>
+  <data name="QuantityEnergy" xml:space="preserve">
+    <value>Energía</value>
+  </data>
+  <data name="QuantityPower" xml:space="preserve">
+    <value>Potencia</value>
+  </data>
+  <data name="QuantityPressure" xml:space="preserve">
+    <value>Presión</value>
+  </data>
+  <data name="QuantityAngle" xml:space="preserve">
+    <value>Ángulo</value>
+  </data>
+  <data name="QuantityFuel" xml:space="preserve">
+    <value>Combustible</value>
+  </data>
+  <data name="QuantityFrequency" xml:space="preserve">
+    <value>Frecuencia</value>
+  </data>
+  <data name="UnitLengthMillimeter" xml:space="preserve">
+    <value>Milímetros</value>
+  </data>
+  <data name="UnitLengthCentimeter" xml:space="preserve">
+    <value>Centímetros</value>
+  </data>
+  <data name="UnitLengthMeter" xml:space="preserve">
+    <value>Metros</value>
+  </data>
+  <data name="UnitLengthKilometer" xml:space="preserve">
+    <value>Kilómetros</value>
+  </data>
+  <data name="UnitLengthInch" xml:space="preserve">
+    <value>Pulgadas</value>
+  </data>
+  <data name="UnitLengthFoot" xml:space="preserve">
+    <value>Pies</value>
+  </data>
+  <data name="UnitLengthYard" xml:space="preserve">
+    <value>Yardas</value>
+  </data>
+  <data name="UnitLengthMile" xml:space="preserve">
+    <value>Millas</value>
+  </data>
+  <data name="UnitLengthNauticalMile" xml:space="preserve">
+    <value>Millas náuticas</value>
+  </data>
+  <data name="UnitMassMilligram" xml:space="preserve">
+    <value>Miligramos</value>
+  </data>
+  <data name="UnitMassGram" xml:space="preserve">
+    <value>Gramos</value>
+  </data>
+  <data name="UnitMassKilogram" xml:space="preserve">
+    <value>Kilogramos</value>
+  </data>
+  <data name="UnitMassTonne" xml:space="preserve">
+    <value>Toneladas</value>
+  </data>
+  <data name="UnitMassOunce" xml:space="preserve">
+    <value>Onzas</value>
+  </data>
+  <data name="UnitMassPound" xml:space="preserve">
+    <value>Libras</value>
+  </data>
+  <data name="UnitMassStone" xml:space="preserve">
+    <value>Stones</value>
+  </data>
+  <data name="UnitMassShortTon" xml:space="preserve">
+    <value>Toneladas cortas</value>
+  </data>
+  <data name="UnitTemperatureDegreeCelsius" xml:space="preserve">
+    <value>Celsius</value>
+  </data>
+  <data name="UnitTemperatureDegreeFahrenheit" xml:space="preserve">
+    <value>Fahrenheit</value>
+  </data>
+  <data name="UnitTemperatureKelvin" xml:space="preserve">
+    <value>Kelvins</value>
+  </data>
+  <data name="UnitVolumeMilliliter" xml:space="preserve">
+    <value>Mililitros</value>
+  </data>
+  <data name="UnitVolumeLiter" xml:space="preserve">
+    <value>Litros</value>
+  </data>
+  <data name="UnitVolumeCubicMeter" xml:space="preserve">
+    <value>Metros cúbicos</value>
+  </data>
+  <data name="UnitVolumeUsTeaspoon" xml:space="preserve">
+    <value>Cucharaditas (EE. UU.)</value>
+  </data>
+  <data name="UnitVolumeUsTablespoon" xml:space="preserve">
+    <value>Cucharadas (EE. UU.)</value>
+  </data>
+  <data name="UnitVolumeUsCustomaryCup" xml:space="preserve">
+    <value>Tazas (EE. UU.)</value>
+  </data>
+  <data name="UnitVolumeUsOunce" xml:space="preserve">
+    <value>Onzas (EE. UU.)</value>
+  </data>
+  <data name="UnitVolumeUsGallon" xml:space="preserve">
+    <value>Galones (EE. UU.)</value>
+  </data>
+  <data name="UnitVolumeImperialGallon" xml:space="preserve">
+    <value>Galones imperiales</value>
+  </data>
+  <data name="UnitAreaSquareCentimeter" xml:space="preserve">
+    <value>Centímetros cuadrados</value>
+  </data>
+  <data name="UnitAreaSquareMeter" xml:space="preserve">
+    <value>Metros cuadrados</value>
+  </data>
+  <data name="UnitAreaHectare" xml:space="preserve">
+    <value>Hectáreas</value>
+  </data>
+  <data name="UnitAreaSquareKilometer" xml:space="preserve">
+    <value>Kilómetros cuadrados</value>
+  </data>
+  <data name="UnitAreaSquareInch" xml:space="preserve">
+    <value>Pulgadas cuadradas</value>
+  </data>
+  <data name="UnitAreaSquareFoot" xml:space="preserve">
+    <value>Pies cuadrados</value>
+  </data>
+  <data name="UnitAreaAcre" xml:space="preserve">
+    <value>Acres</value>
+  </data>
+  <data name="UnitAreaSquareMile" xml:space="preserve">
+    <value>Millas cuadradas</value>
+  </data>
+  <data name="UnitSpeedMeterPerSecond" xml:space="preserve">
+    <value>Metros por segundo</value>
+  </data>
+  <data name="UnitSpeedKilometerPerHour" xml:space="preserve">
+    <value>Kilómetros por hora</value>
+  </data>
+  <data name="UnitSpeedMilePerHour" xml:space="preserve">
+    <value>Millas por hora</value>
+  </data>
+  <data name="UnitSpeedFootPerSecond" xml:space="preserve">
+    <value>Pies por segundo</value>
+  </data>
+  <data name="UnitSpeedKnot" xml:space="preserve">
+    <value>Nudos</value>
+  </data>
+  <data name="UnitDurationMillisecond" xml:space="preserve">
+    <value>Milisegundos</value>
+  </data>
+  <data name="UnitDurationSecond" xml:space="preserve">
+    <value>Segundos</value>
+  </data>
+  <data name="UnitDurationMinute" xml:space="preserve">
+    <value>Minutos</value>
+  </data>
+  <data name="UnitDurationHour" xml:space="preserve">
+    <value>Horas</value>
+  </data>
+  <data name="UnitDurationDay" xml:space="preserve">
+    <value>Días</value>
+  </data>
+  <data name="UnitDurationWeek" xml:space="preserve">
+    <value>Semanas</value>
+  </data>
+  <data name="UnitDurationMonth30" xml:space="preserve">
+    <value>Meses</value>
+  </data>
+  <data name="UnitDurationYear365" xml:space="preserve">
+    <value>Años</value>
+  </data>
+  <data name="UnitInformationBit" xml:space="preserve">
+    <value>Bits</value>
+  </data>
+  <data name="UnitInformationByte" xml:space="preserve">
+    <value>Bytes</value>
+  </data>
+  <data name="UnitInformationKilobyte" xml:space="preserve">
+    <value>Kilobytes</value>
+  </data>
+  <data name="UnitInformationMegabyte" xml:space="preserve">
+    <value>Megabytes</value>
+  </data>
+  <data name="UnitInformationGigabyte" xml:space="preserve">
+    <value>Gigabytes</value>
+  </data>
+  <data name="UnitInformationTerabyte" xml:space="preserve">
+    <value>Terabytes</value>
+  </data>
+  <data name="UnitInformationKibibyte" xml:space="preserve">
+    <value>Kibibytes</value>
+  </data>
+  <data name="UnitInformationMebibyte" xml:space="preserve">
+    <value>Mebibytes</value>
+  </data>
+  <data name="UnitInformationGibibyte" xml:space="preserve">
+    <value>Gibibytes</value>
+  </data>
+  <data name="UnitInformationTebibyte" xml:space="preserve">
+    <value>Tebibytes</value>
+  </data>
+  <data name="UnitEnergyJoule" xml:space="preserve">
+    <value>Julios</value>
+  </data>
+  <data name="UnitEnergyKilojoule" xml:space="preserve">
+    <value>Kilojulios</value>
+  </data>
+  <data name="UnitEnergyCalorie" xml:space="preserve">
+    <value>Calorías</value>
+  </data>
+  <data name="UnitEnergyKilocalorie" xml:space="preserve">
+    <value>Kilocalorías</value>
+  </data>
+  <data name="UnitEnergyWattHour" xml:space="preserve">
+    <value>Vatios hora</value>
+  </data>
+  <data name="UnitEnergyKilowattHour" xml:space="preserve">
+    <value>Kilovatios hora</value>
+  </data>
+  <data name="UnitEnergyBritishThermalUnit" xml:space="preserve">
+    <value>BTU</value>
+  </data>
+  <data name="UnitPowerWatt" xml:space="preserve">
+    <value>Vatios</value>
+  </data>
+  <data name="UnitPowerKilowatt" xml:space="preserve">
+    <value>Kilovatios</value>
+  </data>
+  <data name="UnitPowerMegawatt" xml:space="preserve">
+    <value>Megavatios</value>
+  </data>
+  <data name="UnitPowerMechanicalHorsepower" xml:space="preserve">
+    <value>Caballos de fuerza mecánicos</value>
+  </data>
+  <data name="UnitPowerMetricHorsepower" xml:space="preserve">
+    <value>Caballos de vapor</value>
+  </data>
+  <data name="UnitPowerBritishThermalUnitPerHour" xml:space="preserve">
+    <value>BTU por hora</value>
+  </data>
+  <data name="UnitPressurePascal" xml:space="preserve">
+    <value>Pascales</value>
+  </data>
+  <data name="UnitPressureKilopascal" xml:space="preserve">
+    <value>Kilopascales</value>
+  </data>
+  <data name="UnitPressureBar" xml:space="preserve">
+    <value>Bares</value>
+  </data>
+  <data name="UnitPressureMillibar" xml:space="preserve">
+    <value>Milibares</value>
+  </data>
+  <data name="UnitPressureAtmosphere" xml:space="preserve">
+    <value>Atmósferas</value>
+  </data>
+  <data name="UnitPressurePoundForcePerSquareInch" xml:space="preserve">
+    <value>Libras-fuerza por pulgada cuadrada</value>
+  </data>
+  <data name="UnitPressureMillimeterOfMercury" xml:space="preserve">
+    <value>Milímetros de mercurio</value>
+  </data>
+  <data name="UnitPressureInchOfMercury" xml:space="preserve">
+    <value>Pulgadas de mercurio</value>
+  </data>
+  <data name="UnitAngleDegree" xml:space="preserve">
+    <value>Grados</value>
+  </data>
+  <data name="UnitAngleRadian" xml:space="preserve">
+    <value>Radianes</value>
+  </data>
+  <data name="UnitAngleGradian" xml:space="preserve">
+    <value>Gradianes</value>
+  </data>
+  <data name="UnitAngleArcminute" xml:space="preserve">
+    <value>Minutos de arco</value>
+  </data>
+  <data name="UnitAngleArcsecond" xml:space="preserve">
+    <value>Segundos de arco</value>
+  </data>
+  <data name="UnitAngleRevolution" xml:space="preserve">
+    <value>Revoluciones</value>
+  </data>
+  <data name="UnitFuelEfficiencyLiterPer100Kilometers" xml:space="preserve">
+    <value>Litros por cada 100 km</value>
+  </data>
+  <data name="UnitFuelEfficiencyKilometerPerLiter" xml:space="preserve">
+    <value>Kilómetros por litro</value>
+  </data>
+  <data name="UnitFuelEfficiencyMilePerUsGallon" xml:space="preserve">
+    <value>Millas por galón (EE. UU.)</value>
+  </data>
+  <data name="UnitFuelEfficiencyMilePerUkGallon" xml:space="preserve">
+    <value>Millas por galón (R. U.)</value>
+  </data>
+  <data name="UnitFrequencyHertz" xml:space="preserve">
+    <value>Hercios</value>
+  </data>
+  <data name="UnitFrequencyKilohertz" xml:space="preserve">
+    <value>Kilohercios</value>
+  </data>
+  <data name="UnitFrequencyMegahertz" xml:space="preserve">
+    <value>Megahercios</value>
+  </data>
+  <data name="UnitFrequencyGigahertz" xml:space="preserve">
+    <value>Gigahercios</value>
+  </data>
+  <data name="UnitFrequencyBeatPerMinute" xml:space="preserve">
+    <value>Pulsaciones por minuto</value>
+  </data>
+</root>

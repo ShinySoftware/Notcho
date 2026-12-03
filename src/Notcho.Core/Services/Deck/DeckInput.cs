@@ -17,6 +17,7 @@ public sealed class DeckInput : IDeckInput
     readonly IRemoteInput platform;
     readonly AppSettings settings;
     readonly ILogger<DeckInput> logger;
+    readonly DeckInputLocalized l;
     readonly Lock gate = new();
     readonly ClickCounter clicks = new();
     readonly long started = Environment.TickCount64;
@@ -24,8 +25,9 @@ public sealed class DeckInput : IDeckInput
     volatile IReadOnlySet<string> allowed;
     bool trusted;
 
-    public DeckInput(IRemoteInput platform, AppSettings settings, ILogger<DeckInput> logger)
+    public DeckInput(IRemoteInput platform, AppSettings settings, ILogger<DeckInput> logger, Notcho.Services.Deck.DeckInputLocalized l)
     {
+        this.l = l;
         this.platform = platform;
         this.settings = settings;
         this.logger = logger;
@@ -66,10 +68,10 @@ public sealed class DeckInput : IDeckInput
 
     public string Explain(InputAccess access) => access switch
     {
-        InputAccess.Off => "Mouse and keyboard are off on the computer. Turn them on in Notcho's Settings ▸ Deck.",
-        InputAccess.NotAllowed => "This phone hasn't been given the mouse and keyboard. Turn it on for this phone in Notcho's Settings ▸ Deck ▸ Paired phones.",
-        InputAccess.NeedsPermission => $"The computer hasn't let Notcho control it yet. Allow Notcho in {this.platform.TrustLocation ?? "the system's settings"}.",
-        InputAccess.Unsupported => "This computer can't be driven from a phone yet.",
+        InputAccess.Off => this.l.InputOff,
+        InputAccess.NotAllowed => this.l.InputNotAllowed,
+        InputAccess.NeedsPermission => this.l.InputNeedsPermissionFormat(this.platform.TrustLocation ?? this.l.SystemSettings),
+        InputAccess.Unsupported => this.l.InputUnsupported,
         _ => ""
     };
 
@@ -134,13 +136,13 @@ public sealed class DeckInput : IDeckInput
     public void Press(KeyCombo combo)
     {
         if (!this.platform.IsAvailable)
-            throw new InvalidOperationException("This computer can't press keys for the deck yet.");
+            throw new InvalidOperationException(this.l.CantPressKeys);
         if (!this.platform.IsTrusted)
         {
             this.platform.RequestTrust();
-            throw new InvalidOperationException($"Notcho needs permission to press keys. Allow it in {this.platform.TrustLocation ?? "the system's settings"}, then try again.");
+            throw new InvalidOperationException(this.l.NeedsKeyPermissionFormat(this.platform.TrustLocation ?? this.l.SystemSettings));
         }
-        var key = InputKeys.Find(combo.Code) ?? throw new InvalidOperationException("That isn't a key that can be pressed.");
+        var key = InputKeys.Find(combo.Code) ?? throw new InvalidOperationException(this.l.NotAKey);
         this.logger.LogDebug("Pressing {Keys}", combo.Format(OperatingSystem.IsMacOS()));
         lock (this.gate)
             this.platform.Key(key, combo.Modifiers);

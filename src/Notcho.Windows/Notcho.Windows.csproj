@@ -22,6 +22,10 @@
         <WindowsPackageType>None</WindowsPackageType>
         <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
         <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+        <!-- This head's own strings: each Windows/Foo.resx becomes Notcho.Windows.FooLocalized. The tables sit in
+             Windows/ rather than beside the classes because the generator takes the namespace from the folder,
+             and these classes are in Notcho.Windows while they live in Platform/. -->
+        <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
     </PropertyGroup>
 
     <ItemGroup>
@@ -30,6 +34,8 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Maui.Controls" />
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
         <!-- Brightness lives in WMI, GPU load in the performance counters, display changes in SystemEvents. -->
         <PackageReference Include="System.Management" />
         <PackageReference Include="System.Diagnostics.PerformanceCounter" />

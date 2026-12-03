@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AllDone" xml:space="preserve">
+    <value>All done</value>
+  </data>
+  <data name="Tasks" xml:space="preserve">
+    <value>Tasks</value>
+  </data>
+  <data name="OneToDo" xml:space="preserve">
+    <value>1 to do</value>
+  </data>
+  <data name="ToDo" xml:space="preserve">
+    <value>{0} to do</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="NothingToDo" xml:space="preserve">
+    <value>Nothing to do. Add a task and check it off when it's done.</value>
+  </data>
+  <data name="CheckedOffClear" xml:space="preserve">
+    <value>Checked-off tasks clear away after a day.</value>
+  </data>
+  <data name="NotDone" xml:space="preserve">
+    <value>Not done</value>
+    <comment>Button description: mark the task as not done</comment>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+    <comment>Button description: mark the task as done</comment>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+</root>

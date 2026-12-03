@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="HandleHint" xml:space="preserve">
+    <value>Drag to show more. Double-click to go back to the tab's own size.</value>
+  </data>
+  <data name="KeepOnStrip" xml:space="preserve">
+    <value>Keep {0} on the strip</value>
+    <comment>{0} = tab name</comment>
+  </data>
+  <data name="StripIsFull" xml:space="preserve">
+    <value>The strip is full: take a tab off to keep this one</value>
+  </data>
+  <data name="Unpin" xml:space="preserve">
+    <value>Unpin</value>
+    <comment>Lets the panel close again</comment>
+  </data>
+  <data name="KeepOpen" xml:space="preserve">
+    <value>Keep open</value>
+    <comment>Pins the panel open</comment>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+</root>

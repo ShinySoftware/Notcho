@@ -12,6 +12,8 @@ namespace Notcho.Views;
 sealed class ControlsBar : Grid, ILiveView
 {
     const double PlaySize = 13;
+    /// <summary>Its strings: built by the notch's controller with <c>new</c>, so looked up here (see <see cref="Strings"/>).</summary>
+    static readonly ControlsBarLocalized L = new(Strings.For<ControlsBar>());
 
     readonly INowPlayingService media;
     readonly SystemControlsService controls;
@@ -34,7 +36,7 @@ sealed class ControlsBar : Grid, ILiveView
         var cards = new List<View>();
         if (showVolume)
         {
-            this.mute = Ui.SymbolButton(this.VolumeSymbol(), controls.ToggleMute, 13, Ui.Secondary, "Mute", padding: new Thickness(2));
+            this.mute = Ui.SymbolButton(this.VolumeSymbol(), controls.ToggleMute, 13, Ui.Secondary, L.Mute, padding: new Thickness(2));
             cards.Add(this.SliderCard(this.mute, controls.Volume ?? 0, Ui.Teal, Ui.Purple, v => controls.SetVolume((float)v), out var volume));
             this.volume = volume;
         }
@@ -54,7 +56,7 @@ sealed class ControlsBar : Grid, ILiveView
 
         if (showPlay && media.Current is { } now)
         {
-            this.play = Ui.SymbolButton(now.IsPlaying ? "pause.fill" : "play.fill", media.PlayPause, PlaySize, hint: "Play or pause", background: Ui.Surface, padding: new Thickness(9));
+            this.play = Ui.SymbolButton(now.IsPlaying ? "pause.fill" : "play.fill", media.PlayPause, PlaySize, hint: L.PlayOrPause, background: Ui.Surface, padding: new Thickness(9));
             // With no sliders beside it, it sits at the start of the bar rather than stretched across it.
             this.play.HorizontalOptions = LayoutOptions.Start;
             this.Children.Add(this.play.At(column: 0));

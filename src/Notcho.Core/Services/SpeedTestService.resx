@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Stopped" xml:space="preserve">
+    <value>Stopped</value>
+    <comment>Speed test was stopped</comment>
+  </data>
+  <data name="ServerSaidNo" xml:space="preserve">
+    <value>The test server said no ({0})</value>
+    <comment>{0} is an HTTP status code number</comment>
+  </data>
+  <data name="ServerUnreachable" xml:space="preserve">
+    <value>Couldn't reach the test server</value>
+  </data>
+  <data name="ConnectionDropped" xml:space="preserve">
+    <value>The connection dropped</value>
+  </data>
+</root>

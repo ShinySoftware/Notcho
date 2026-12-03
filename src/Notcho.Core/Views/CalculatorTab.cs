@@ -27,15 +27,17 @@ sealed class CalculatorTab : Grid
     ];
 
     readonly CalculatorService calculator;
+    readonly CalculatorTabLocalized l;
     readonly Label expression;
     readonly Label display;
     readonly Label clear;
     readonly Dictionary<char, Border> operators = new();
     readonly VerticalStackLayout? tapeRows;
 
-    public CalculatorTab(CalculatorService calculator, AppSettings settings)
+    public CalculatorTab(CalculatorService calculator, AppSettings settings, CalculatorTabLocalized l)
     {
         this.calculator = calculator;
+        this.l = l;
         this.ColumnSpacing = 14;
         this.ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)];
 
@@ -46,7 +48,7 @@ sealed class CalculatorTab : Grid
         this.display = Ui.Label("", 30, bold: true);
         this.display.HorizontalTextAlignment = TextAlignment.End;
         this.display.LineBreakMode = LineBreakMode.HeadTruncation;
-        var copy = Ui.SymbolButton("doc.on.doc", calculator.Copy, 12, Ui.Tertiary, "Copy", padding: new Thickness(4));
+        var copy = Ui.SymbolButton("doc.on.doc", calculator.Copy, 12, Ui.Tertiary, l.Copy, padding: new Thickness(4));
         copy.HorizontalOptions = LayoutOptions.Start;
         copy.VerticalOptions = LayoutOptions.Start;
         var screen = Ui.Card(new Grid
@@ -116,9 +118,9 @@ sealed class CalculatorTab : Grid
         });
         SemanticProperties.SetDescription(key, text switch
         {
-            "⌫" => "Delete",
-            "±" => "Change sign",
-            "AC" => "Clear",
+            "⌫" => this.l.Delete,
+            "±" => this.l.ChangeSign,
+            "AC" => this.l.Clear,
             _ => text
         });
         if (op && text != "=")
@@ -172,15 +174,15 @@ sealed class CalculatorTab : Grid
             HeightRequest = TapeRowHeight,
             Padding = new Thickness(6, 0, 0, 0),
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children = { Ui.Caption("History").CenteredVertically().At(column: 0) }
+            Children = { Ui.Caption(this.l.History).CenteredVertically().At(column: 0) }
         };
         if (tape.Count > 0)
-            header.Children.Add(Ui.SymbolButton("trash", this.calculator.ClearTape, 10, Ui.Tertiary, "Clear history", padding: new Thickness(5)).At(column: 1));
+            header.Children.Add(Ui.SymbolButton("trash", this.calculator.ClearTape, 10, Ui.Tertiary, this.l.ClearHistory, padding: new Thickness(5)).At(column: 1));
         this.tapeRows.Children.Add(header);
 
         if (tape.Count == 0)
         {
-            this.tapeRows.Children.Add(Ui.Label("Sums show up here once you press =.", 11, color: Ui.Tertiary).Centered());
+            this.tapeRows.Children.Add(Ui.Label(this.l.TapeEmpty, 11, color: Ui.Tertiary).Centered());
             return;
         }
 
@@ -208,7 +210,8 @@ sealed class CalculatorTab : Grid
                 this.calculator.Use(item);
                 this.Refresh();
             });
-            SemanticProperties.SetDescription(row, $"Use {this.calculator.Format(item.Result)}");
+            SemanticProperties.SetDescription(row, this.l.UseFormat(this.calculator.Format(item.Result))
+);
             this.tapeRows.Children.Add(row);
         }
     }

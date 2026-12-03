@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="All" xml:space="preserve">
+    <value>Tous</value>
+  </data>
+  <data name="OnX" xml:space="preserve">
+    <value>@{0} sur X</value>
+  </data>
+  <data name="BlueskyUnknownAccount" xml:space="preserve">
+    <value>Bluesky ne connaît pas ce compte.</value>
+  </data>
+  <data name="BlueskyNoAnswer" xml:space="preserve">
+    <value>Bluesky n'a pas répondu.</value>
+  </data>
+  <data name="BlueskyUnreachable" xml:space="preserve">
+    <value>Impossible de joindre Bluesky.</value>
+  </data>
+  <data name="SharedPhotoOrLink" xml:space="preserve">
+    <value>A partagé une photo ou un lien.</value>
+  </data>
+  <data name="XNeedsToken" xml:space="preserve">
+    <value>X exige un jeton d'API (bearer). Ajoutez-en un dans Paramètres &gt; Social.</value>
+  </data>
+  <data name="XUnreachable" xml:space="preserve">
+    <value>Impossible de joindre X.</value>
+  </data>
+  <data name="XUnknownAccount" xml:space="preserve">
+    <value>X ne connaît pas ce compte.</value>
+  </data>
+  <data name="XTokenRefused" xml:space="preserve">
+    <value>X a refusé le jeton.</value>
+  </data>
+  <data name="XPlanNoReading" xml:space="preserve">
+    <value>L'offre d'API X de ce jeton ne permet pas de lire les publications.</value>
+  </data>
+  <data name="XLimitUsedUp" xml:space="preserve">
+    <value>La limite X de ce jeton est atteinte pour le moment.</value>
+  </data>
+  <data name="XNoAnswer" xml:space="preserve">
+    <value>X n'a pas répondu.</value>
+  </data>
+  <data name="TypeHandleFirst" xml:space="preserve">
+    <value>Saisissez d'abord un identifiant.</value>
+  </data>
+  <data name="Following" xml:space="preserve">
+    <value>Abonnements</value>
+  </data>
+  <data name="BlueskyUnknownHandle" xml:space="preserve">
+    <value>Bluesky ne connaît pas @{0}.</value>
+  </data>
+  <data name="AddXTokenFirst" xml:space="preserve">
+    <value>Ajoutez d'abord un jeton d'API X ci-dessous : X ne laisse rien lire sans lui.</value>
+  </data>
+  <data name="AlreadyHere" xml:space="preserve">
+    <value>@{0} est déjà là.</value>
+  </data>
+</root>

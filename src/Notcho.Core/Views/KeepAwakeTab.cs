@@ -14,14 +14,16 @@ sealed class KeepAwakeTab : Grid, ILiveView
     static readonly TimeSpan More = TimeSpan.FromMinutes(15);
 
     readonly KeepAwakeService awake;
+    readonly KeepAwakeTabLocalized l;
     readonly RingDrawable ring = new() { Fill = Ui.Yellow, Thickness = 8 };
     readonly GraphicsView ringView;
     readonly Label remaining;
     readonly Label caption;
 
-    public KeepAwakeTab(KeepAwakeService awake, AppSettings settings, PresentationService presentation)
+    public KeepAwakeTab(KeepAwakeService awake, AppSettings settings, PresentationService presentation, KeepAwakeTabLocalized l)
     {
         this.awake = awake;
+        this.l = l;
         this.ColumnSpacing = 16;
         this.ColumnDefinitions = [new ColumnDefinition(RingSize), new ColumnDefinition(GridLength.Star)];
 
@@ -56,30 +58,30 @@ sealed class KeepAwakeTab : Grid, ILiveView
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
             RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)]
         };
-        presets.Children.Add(Ui.Chip("Until I stop", () => awake.Start(null), selected: awake.IsIndefinite, tint: Ui.Yellow, symbol: "infinity").At(row: 0, column: 0));
+        presets.Children.Add(Ui.Chip(l.UntilIStop, () => awake.Start(null), selected: awake.IsIndefinite, tint: Ui.Yellow, symbol: "infinity").At(row: 0, column: 0));
         for (var i = 0; i < Presets.Length; i++)
         {
             var length = Presets[i];
             var cell = i + 1;
-            presets.Children.Add(Ui.Chip(KeepAwakeService.Name(length), () => awake.Start(length), selected: awake.Duration == length && awake.IsActive, tint: Ui.Yellow).At(row: cell / 3, column: cell % 3));
+            presets.Children.Add(Ui.Chip(this.Name(length), () => awake.Start(length), selected: awake.Duration == length && awake.IsActive, tint: Ui.Yellow).At(row: cell / 3, column: cell % 3));
         }
 
         var options = new HorizontalStackLayout { Spacing = 8 };
         if (awake.IsActive && !awake.IsIndefinite)
-            options.Children.Add(Ui.Chip(KeepAwakeService.Name(More), () => awake.Add(More), symbol: "plus"));
+            options.Children.Add(Ui.Chip(this.Name(More), () => awake.Add(More), symbol: "plus"));
         if (awake.IsActive)
-            options.Children.Add(Ui.Chip("Stop", awake.Stop, tint: Ui.Red, symbol: "xmark"));
+            options.Children.Add(Ui.Chip(l.Stop, awake.Stop, tint: Ui.Red, symbol: "xmark"));
         // The same profile as the Deck tab's Present card and the deck's key; edited on that card.
-        var present = Ui.Chip(presentation.IsOn ? "Presenting" : "Present", presentation.Toggle, selected: presentation.IsOn, tint: Ui.Orange, symbol: "play.rectangle.fill");
-        ToolTipProperties.SetText(present, presentation.IsOn ? "Stop presenting, and put everything back" : presentation.Summary);
+        var present = Ui.Chip(presentation.IsOn ? l.Presenting : l.Present, presentation.Toggle, selected: presentation.IsOn, tint: Ui.Orange, symbol: "play.rectangle.fill");
+        ToolTipProperties.SetText(present, presentation.IsOn ? l.StopPresenting : presentation.Summary);
         options.Children.Add(present);
-        options.Children.Add(Ui.Chip("Screen stays on", () => settings.AwakeKeepDisplayOn = !settings.AwakeKeepDisplayOn, selected: settings.AwakeKeepDisplayOn, tint: Ui.Yellow, symbol: "display"));
+        options.Children.Add(Ui.Chip(l.ScreenStaysOn, () => settings.AwakeKeepDisplayOn = !settings.AwakeKeepDisplayOn, selected: settings.AwakeKeepDisplayOn, tint: Ui.Yellow, symbol: "display"));
 
         var side = new VerticalStackLayout
         {
             Spacing = 12,
             VerticalOptions = LayoutOptions.Center,
-            Children = { Ui.Caption("Keep this computer awake"), presets, options }
+            Children = { Ui.Caption(l.KeepAwake), presets, options }
         };
         this.Children.Add(side.At(column: 1));
 
@@ -89,13 +91,19 @@ sealed class KeepAwakeTab : Grid, ILiveView
     public void Tick()
     {
         var on = this.awake.IsActive;
-        this.remaining.Text = !on ? "Off" : this.awake.IsIndefinite ? "On" : CountdownService.Format(this.awake.Remaining);
+        this.remaining.Text = !on ? this.l.Off : this.awake.IsIndefinite ? this.l.On : CountdownService.Format(this.awake.Remaining);
         this.remaining.TextColor = on ? Ui.Text : Ui.Tertiary;
-        this.caption.Text = !on ? "CLICK TO START"
-            : this.awake.EndsAt is { } ends ? $"UNTIL {ends:t}".ToUpperInvariant()
-            : "UNTIL YOU STOP";
+        this.caption.Text = !on ? this.l.ClickToStart
+            : this.awake.EndsAt is { } ends ? this.l.UntilFormat(ends.ToString("t")).ToUpper()
+            : this.l.UntilYouStop;
 
         this.ring.Value = this.awake.Fraction;
         this.ringView.Invalidate();
     }
+
+    /// <summary>A session's length the way the presets name it: "15 min", "1 hour", "2 hours".</summary>
+    string Name(TimeSpan t)
+        => t.TotalHours >= 1
+            ? t.TotalHours == 1 ? this.l.OneHour : this.l.HoursFormat(t.TotalHours.ToString("0.#"))
+            : this.l.MinutesFormat(t.TotalMinutes.ToString("0"));
 }

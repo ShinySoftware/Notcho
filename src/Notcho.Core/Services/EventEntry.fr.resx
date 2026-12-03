@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TitlePlaceholder" xml:space="preserve">
+    <value>Titre</value>
+  </data>
+  <data name="LocationPlaceholder" xml:space="preserve">
+    <value>Lieu (facultatif)</value>
+  </data>
+  <data name="Calendar" xml:space="preserve">
+    <value>Calendrier</value>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>à</value>
+  </data>
+  <data name="DefaultCalendar" xml:space="preserve">
+    <value>Par défaut</value>
+  </data>
+  <data name="GiveItATitle" xml:space="preserve">
+    <value>Donnez-lui un titre.</value>
+  </data>
+  <data name="EndsBeforeStart" xml:space="preserve">
+    <value>Il se termine avant de commencer.</value>
+  </data>
+  <data name="CouldntAddFormat" xml:space="preserve">
+    <value>Impossible de l'ajouter : {0}</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="NewEvent" xml:space="preserve">
+    <value>Nouvel événement</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>Lieu</value>
+  </data>
+  <data name="Day" xml:space="preserve">
+    <value>Jour</value>
+  </data>
+  <data name="AllDay" xml:space="preserve">
+    <value>Journée</value>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>Heure</value>
+  </data>
+</root>

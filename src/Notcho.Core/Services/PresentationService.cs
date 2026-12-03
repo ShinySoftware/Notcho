@@ -54,6 +54,7 @@ public sealed class PresentationService
     readonly IDispatcher dispatcher;
     readonly IServiceProvider services;
     readonly ILogger<PresentationService> logger;
+    readonly PresentationServiceLocalized l;
     readonly List<string> done = [];
     readonly List<string> problems = [];
     bool iconsHidden;
@@ -61,8 +62,9 @@ public sealed class PresentationService
     DateTimeOffset readAt = DateTimeOffset.MinValue;
     Session? session;
 
-    public PresentationService(IPresentationDesktop desktop, KeepAwakeService awake, AppSettings settings, TimeProvider time, IDispatcher dispatcher, IServiceProvider services, ILogger<PresentationService> logger)
+    public PresentationService(IPresentationDesktop desktop, KeepAwakeService awake, AppSettings settings, TimeProvider time, IDispatcher dispatcher, IServiceProvider services, ILogger<PresentationService> logger, Notcho.Services.PresentationServiceLocalized l)
     {
+        this.l = l;
         this.desktop = desktop;
         this.awake = awake;
         this.settings = settings;
@@ -98,6 +100,27 @@ public sealed class PresentationService
 
     /// <summary>"Dock", "taskbar" or "dock".</summary>
     public string DockName => this.desktop.DockName;
+
+    /// <summary>The Dock, taskbar or panel with its article, in the language Notcho is shown in: "the Dock".</summary>
+    public string DockPhrase => PresentationPlan.DockPhrase(this.DockName);
+
+    /// <summary>The Dock, taskbar or panel on its own, for a key: "Dock".</summary>
+    public string DockLabel => this.DockName switch
+    {
+        "taskbar" => this.l.Taskbar,
+        "panel" => this.l.Panel,
+        var name => Capitalised(name)
+    };
+
+    /// <summary>"Hide the Dock", "Hide the taskbar"…</summary>
+    public string HideDockTitle => this.l.HideFormat(this.DockPhrase);
+
+    string DockHiddenText => this.DockName switch
+    {
+        "taskbar" => this.l.TaskbarHidden,
+        "panel" => this.l.PanelHidden,
+        var name => this.l.DockHiddenFormat(Capitalised(name))
+    };
 
     /// <summary>What the running mode changed, to show on the deck's card. Empty while it's off.</summary>
     public IReadOnlyList<string> Done => this.done;
@@ -169,22 +192,22 @@ public sealed class PresentationService
 
         if (steps.SetAppearance is { } appearance)
             this.StartAppearance(session, before.Appearance, appearance);
-        if (steps.HideIcons && this.Do("hide the desktop's icons", "Desktop icons hidden", () => this.SetIcons(true)))
+        if (steps.HideIcons && this.Do("hide the desktop's icons", this.l.IconsHidden, this.l.CouldntHideIconsFormat, () => this.SetIcons(true)))
             session.Changes = session.Changes with { IconsHidden = true };
-        if (steps.HideDock && this.Do($"hide the {this.DockName}", $"{Capitalised(this.DockName)} hidden", () => this.SetDock(true)))
+        if (steps.HideDock && this.Do($"hide the {this.DockName}", this.DockHiddenText, reason => this.l.CouldntHideDockFormat(this.DockPhrase, reason), () => this.SetDock(true)))
             session.Changes = session.Changes with { DockHidden = true };
         if (steps.StartAwake)
         {
             this.awake.Start(null, keepDisplayOn: true);
             session.Changes = session.Changes with { AwakeStarted = true };
-            this.done.Add("Kept awake, screen on");
+            this.done.Add(this.l.KeptAwake);
         }
         if (steps.EnableInput)
         {
             this.settings.DeckInputEnabled = true;
             this.settings.PresentRestoreInput = true;
             session.Changes = session.Changes with { InputTurnedOn = true };
-            this.done.Add("Phones can use the mouse and keyboard");
+            this.done.Add(this.l.PhonesHaveInput);
         }
         if (profile.PhoneInput)
             this.CheckInput(remote);
@@ -197,7 +220,7 @@ public sealed class PresentationService
         if (steps.TurnOnRemote)
         {
             session.Changes = session.Changes with { RemoteTurnedOn = true };
-            this.done.Add("Remote on");
+            this.done.Add(this.l.RemoteOn);
             _ = this.TurnOnRemoteAsync(session);
         }
         if (steps.ChangeDisplays)
@@ -275,12 +298,12 @@ public sealed class PresentationService
     {
         if (was is not { } original)
         {
-            this.problems.Add("The appearance couldn't be read, so it was left alone");
+            this.problems.Add(this.l.AppearanceUnread);
             return;
         }
         // Written first: a crash between the change and the record would leave nothing to put it back by.
         this.settings.PresentRestoreAppearance = PresentationPlan.AppearanceRecord(original);
-        if (this.Do($"turn on {Name(appearance)}", $"{Capitalised(Name(appearance))} on", () => this.desktop.SetAppearance(appearance)))
+        if (this.Do($"turn on {Name(appearance)}", this.AppearanceOn(appearance), reason => this.AppearanceFailed(appearance, reason), () => this.desktop.SetAppearance(appearance)))
             session.Changes = session.Changes with { AppearanceWas = original, AppearanceSet = appearance };
         else
             this.settings.PresentRestoreAppearance = "";
@@ -291,9 +314,9 @@ public sealed class PresentationService
         var input = remote.Input;
         input.CheckTrust();
         if (!input.IsTrusted)
-            this.problems.Add("Phones can't use the mouse and keyboard until Notcho is allowed in Accessibility");
+            this.problems.Add(this.l.NeedsAccessibility);
         else if (remote.Devices.Count > 0 && remote.Devices.All(d => !input.IsAllowed(d.Id)))
-            this.problems.Add("No paired phone has Mouse & keyboard: turn it on in Settings ▸ Deck ▸ Paired phones");
+            this.problems.Add(this.l.NoPhoneHasInput);
     }
 
     /// <summary>The deck's Presentation folder, added if it's missing and there's room, and opened in the notch.</summary>
@@ -308,11 +331,11 @@ public sealed class PresentationService
         }
         if (folder == null)
         {
-            this.problems.Add("No room on the deck's first page for the slide keys: free a key and start again");
+            this.problems.Add(this.l.NoRoomForSlideKeys);
             return false;
         }
         deck.OpenNotchFolder(folder);
-        this.done.Add("Slide keys open on the Deck tab");
+        this.done.Add(this.l.SlideKeysOpen);
         return true;
     }
 
@@ -331,7 +354,7 @@ public sealed class PresentationService
         {
             if (!ReferenceEquals(this.session, session) || remote.Status != DeckServerStatus.Failed)
                 return;
-            this.problems.Add($"Remote couldn't start: {remote.Error ?? "something went wrong"}");
+            this.problems.Add(this.l.RemoteFailedFormat(remote.Error ?? this.l.SomethingWentWrong));
             this.Changed?.Invoke(this, EventArgs.Empty);
         });
     }
@@ -348,8 +371,8 @@ public sealed class PresentationService
             return;
 
         var match = PresentationPlan.MatchDisplays(saved, Connected(monitors));
-        this.problems.AddRange(match.Problems.Select(p => $"Display: {p}"));
-        this.done.AddRange(match.Skipped.Select(s => $"{s}: skipped"));
+        this.problems.AddRange(match.Problems.Select(p => this.l.DisplayProblemFormat(p)));
+        this.done.AddRange(match.Skipped.Select(s => this.l.SkippedFormat(s)));
         foreach (var change in match.Changes)
         {
             var applied = await displays.SetSessionModeAsync(change.MonitorId, change.Target);
@@ -362,9 +385,9 @@ public sealed class PresentationService
             // Said only while this run is still on: a stopped one has cleared its lists.
             var current = ReferenceEquals(this.session, session);
             if (current && applied)
-                this.done.Add($"{change.MonitorName} at {DisplayModes.Describe(change.Target)}");
+                this.done.Add(this.l.MonitorAtFormat(change.MonitorName, DisplayModes.Describe(change.Target)));
             else if (current)
-                this.problems.Add($"Display: {change.MonitorName} couldn't be set to {DisplayModes.Describe(change.Target)}");
+                this.problems.Add(this.l.MonitorNotSetFormat(change.MonitorName, DisplayModes.Describe(change.Target)));
         }
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -481,7 +504,10 @@ public sealed class PresentationService
     }
 
     /// <summary>Does one piece of the mode, saying on the card that it's done or why it isn't.</summary>
-    bool Do(string what, string doneText, Action action)
+    /// <param name="what">For the log.</param>
+    /// <param name="doneText">For the card when it's done.</param>
+    /// <param name="failed">For the card when it isn't, given the system's reason.</param>
+    bool Do(string what, string doneText, Func<string, string> failed, Action action)
     {
         try
         {
@@ -492,7 +518,7 @@ public sealed class PresentationService
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Couldn't {What}", what);
-            this.problems.Add($"Couldn't {what}. {ex.Message}");
+            this.problems.Add(failed(ex.Message));
             return false;
         }
     }
@@ -516,6 +542,20 @@ public sealed class PresentationService
         DesktopAppearance.Dark => "dark mode",
         DesktopAppearance.Light => "light mode",
         _ => "the automatic appearance"
+    };
+
+    string AppearanceOn(DesktopAppearance appearance) => appearance switch
+    {
+        DesktopAppearance.Dark => this.l.DarkModeOn,
+        DesktopAppearance.Light => this.l.LightModeOn,
+        _ => this.l.AutoAppearanceOn
+    };
+
+    string AppearanceFailed(DesktopAppearance appearance, string reason) => appearance switch
+    {
+        DesktopAppearance.Dark => this.l.CouldntDarkModeFormat(reason),
+        DesktopAppearance.Light => this.l.CouldntLightModeFormat(reason),
+        _ => this.l.CouldntAutoAppearanceFormat(reason)
     };
 
     static string Capitalised(string text) => text.Length == 0 ? text : Char.ToUpperInvariant(text[0]) + text[1..];

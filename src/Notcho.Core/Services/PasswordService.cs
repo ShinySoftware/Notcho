@@ -54,11 +54,13 @@ public sealed class PasswordService
 
     readonly AppSettings settings;
     readonly IClipboardWatcher clipboard;
+    readonly PasswordServiceLocalized l;
 
-    public PasswordService(AppSettings settings, IClipboardWatcher clipboard)
+    public PasswordService(AppSettings settings, IClipboardWatcher clipboard, Notcho.Services.PasswordServiceLocalized l)
     {
         this.settings = settings;
         this.clipboard = clipboard;
+        this.l = l;
         this.Password = this.Generate();
     }
 
@@ -136,10 +138,10 @@ public sealed class PasswordService
     /// <summary>The strength in words, and how full its bar is.</summary>
     public (string Name, double Level) Strength => this.Entropy switch
     {
-        < 45 => ("Weak", 0.2),
-        < 64 => ("Fair", 0.45),
-        < 90 => ("Strong", 0.75),
-        _ => ("Very strong", 1)
+        < 45 => (this.l.Weak, 0.2),
+        < 64 => (this.l.Fair, 0.45),
+        < 90 => (this.l.Strong, 0.75),
+        _ => (this.l.VeryStrong, 1)
     };
 
     public void Regenerate() => this.Password = this.Generate();

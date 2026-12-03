@@ -20,6 +20,8 @@ namespace Notcho.MacOS;
 sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
 {
     const int FrameRate = 30;
+    // Thrown from the static start as well as the instance: no instance to take it from there.
+    static readonly MacCaptureRecordingLocalized L = new(Strings.For<MacCaptureRecording>());
 
     readonly AVAssetWriter writer;
     readonly AVAssetWriterInput video;
@@ -55,7 +57,7 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
             File.Delete(path); // AVAssetWriter refuses to overwrite
 
         var writer = AVAssetWriter.FromUrl(NSUrl.FromFilename(path), AVFileTypes.QuickTimeMovie.GetConstant()!, out var error)
-            ?? throw new IOException($"Couldn't create the recording: {error?.LocalizedDescription}");
+            ?? throw new IOException(L.NotCreatedFormat(error?.LocalizedDescription ?? ""));
 
         var video = new AVAssetWriterInput(AVMediaTypes.Video.GetConstant()!, new AVVideoSettingsCompressed(new NSDictionary(
             AVVideo.CodecKey, AVVideoCodecType.H264.GetConstant()!,
@@ -109,7 +111,7 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
             AddOutput(stream, recording, SCStreamOutputType.Microphone);
 
         if (!writer.StartWriting())
-            throw new IOException($"Couldn't start the recording: {writer.Error?.LocalizedDescription}");
+            throw new IOException(L.NotStartedFormat(writer.Error?.LocalizedDescription ?? ""));
 
         var capturing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         stream.StartCapture(e =>
@@ -148,14 +150,14 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
     static void Add(AVAssetWriter writer, AVAssetWriterInput input)
     {
         if (!writer.CanAddInput(input))
-            throw new InvalidOperationException("AVFoundation rejected the recording's settings");
+            throw new InvalidOperationException(L.SettingsRejected);
         writer.AddInput(input);
     }
 
     void AddOutputTo(SCStream stream, SCStreamOutputType type)
     {
         if (!stream.AddStreamOutput(this, type, this.queue, out var error))
-            throw new InvalidOperationException($"ScreenCaptureKit wouldn't record that: {error?.LocalizedDescription}");
+            throw new InvalidOperationException(L.RefusedFormat(error?.LocalizedDescription ?? ""));
     }
 
     static void AddOutput(SCStream stream, MacCaptureRecording recording, SCStreamOutputType type) => recording.AddOutputTo(stream, type);
@@ -242,7 +244,7 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
         if (!any)
         {
             this.writer.CancelWriting();
-            throw new InvalidOperationException("Nothing was recorded");
+            throw new InvalidOperationException(L.NothingRecorded);
         }
 
         this.video.MarkAsFinished();
@@ -250,7 +252,7 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
         this.microphone?.MarkAsFinished();
         await this.writer.FinishWritingAsync();
         if (this.writer.Status != AVAssetWriterStatus.Completed)
-            throw new IOException($"The recording couldn't be finished: {this.writer.Error?.LocalizedDescription}");
+            throw new IOException(L.NotFinishedFormat(this.writer.Error?.LocalizedDescription ?? ""));
     }
 
     /// <summary>The stream stopped without being asked: the menu bar's stop control, the window closing, an error.</summary>

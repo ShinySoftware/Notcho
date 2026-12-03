@@ -9,6 +9,10 @@ namespace Notcho.MacOS;
 [Singleton]
 sealed class MacFileDialogs : IFileDialogs
 {
+    readonly MacFileDialogsLocalized l;
+
+    public MacFileDialogs(Notcho.MacOS.MacFileDialogsLocalized l) => this.l = l;
+
     public Task<string?> SaveAsync(string title, string suggestedName)
     {
         var panel = NSSavePanel.SavePanel;
@@ -46,7 +50,7 @@ sealed class MacFileDialogs : IFileDialogs
     {
         var panel = NSOpenPanel.OpenPanel;
         panel.Title = title;
-        panel.Prompt = "Share";
+        panel.Prompt = this.l.Share;
         panel.CanChooseFiles = false;
         panel.CanChooseDirectories = true;
         panel.CanCreateDirectories = true;

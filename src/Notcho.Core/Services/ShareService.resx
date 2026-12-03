@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoFolderChosen" xml:space="preserve">
+    <value>No folder chosen</value>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Choose a folder to share</value>
+    <comment>Folder picker title</comment>
+  </data>
+  <data name="InviteSharing" xml:space="preserve">
+    <value>I'm sharing a folder with you: "{0}".</value>
+    <comment>Invitation copied for someone else; {0} is the folder's name</comment>
+  </data>
+  <data name="InviteOpen" xml:space="preserve">
+    <value>Open it here: {0}</value>
+    <comment>Invitation; {0} is a link</comment>
+  </data>
+  <data name="InviteCode" xml:space="preserve">
+    <value>Access code: {0}</value>
+    <comment>Invitation; {0} is the code</comment>
+  </data>
+  <data name="InviteNoCode" xml:space="preserve">
+    <value>No code needed: the link is all you need.</value>
+  </data>
+  <data name="InviteUpload" xml:space="preserve">
+    <value>You can download files, and upload your own (big uploads pick up where they left off if the connection drops).</value>
+  </data>
+  <data name="InviteDownload" xml:space="preserve">
+    <value>You can download anything in it. If a big download stops part way, your browser can resume it.</value>
+  </data>
+  <data name="InvitePublic" xml:space="preserve">
+    <value>The link works from anywhere, for as long as I'm sharing.</value>
+  </data>
+  <data name="InviteLocal" xml:space="preserve">
+    <value>The link works on the same network as me (the same Wi-Fi).</value>
+  </data>
+  <data name="InviteCertificate" xml:space="preserve">
+    <value>Your browser may say the connection isn't private the first time. That's this computer's own certificate, so it's fine to continue.</value>
+  </data>
+</root>

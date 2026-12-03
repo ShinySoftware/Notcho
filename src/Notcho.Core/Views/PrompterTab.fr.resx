@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Lecture</value>
+  </data>
+  <data name="StopFollowingVoice" xml:space="preserve">
+    <value>Ne plus suivre ma voix</value>
+  </data>
+  <data name="FollowVoice" xml:space="preserve">
+    <value>Suivre ma voix</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>Recommencer</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Reculer</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Avancer</value>
+  </data>
+  <data name="Slower" xml:space="preserve">
+    <value>Plus lent</value>
+  </data>
+  <data name="Faster" xml:space="preserve">
+    <value>Plus rapide</value>
+  </data>
+  <data name="SmallerText" xml:space="preserve">
+    <value>Texte plus petit</value>
+  </data>
+  <data name="LargerText" xml:space="preserve">
+    <value>Texte plus grand</value>
+  </data>
+  <data name="EditScript" xml:space="preserve">
+    <value>Modifier le texte</value>
+  </data>
+  <data name="StopPresenting" xml:space="preserve">
+    <value>Arrêter la présentation et tout rétablir</value>
+  </data>
+  <data name="StartPresenting" xml:space="preserve">
+    <value>Commencer la présentation. {0}</value>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>{0} pt/s</value>
+  </data>
+</root>

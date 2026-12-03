@@ -24,10 +24,14 @@ public static class DeckDefaults
             layout = DeckLayoutEditor.SetKey(layout, new DeckSlot(root, slot), NewKey(action!, parameters));
 
         layout = AddPresentationFolder(layout, catalog, new DeckSlot(root, 13));
-        layout = DeckLayoutEditor.AddFolder(layout, new DeckSlot(root, 14), "More", out _);
+        layout = DeckLayoutEditor.AddFolder(layout, new DeckSlot(root, 14), catalog.Localized.MoreFolder, out _);
         return layout;
     }
 
+    /// <summary>
+    /// The Presentation folder's label, which is also how it's found again, so it stays the same in every
+    /// language.
+    /// </summary>
     public const string PresentationFolderName = "Presentation";
 
     /// <summary>The actions the Presentation folder holds, in order after its Back key.</summary>

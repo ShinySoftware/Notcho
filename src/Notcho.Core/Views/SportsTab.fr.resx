@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Sports" xml:space="preserve">
+    <value>Sports</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Suivez vos ligues et choisissez vos équipes pour voir ici scores, calendriers et classements.</value>
+  </data>
+  <data name="ChooseInSettings" xml:space="preserve">
+    <value>Choisir dans Paramètres</value>
+  </data>
+  <data name="Leagues" xml:space="preserve">
+    <value>Ligues</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="Favourite" xml:space="preserve">
+    <value>Favori</value>
+  </data>
+  <data name="AddToMyTeams" xml:space="preserve">
+    <value>Ajouter à Mes équipes</value>
+  </data>
+  <data name="OnTheNotch" xml:space="preserve">
+    <value>Sur l'encoche</value>
+  </data>
+  <data name="ShowOnNotch" xml:space="preserve">
+    <value>Afficher sur l'encoche</value>
+  </data>
+  <data name="ShowOnNotchWhenStarts" xml:space="preserve">
+    <value>Afficher sur l'encoche au coup d'envoi</value>
+  </data>
+  <data name="MyTeams" xml:space="preserve">
+    <value>Mes équipes</value>
+  </data>
+  <data name="ChooseLeagues" xml:space="preserve">
+    <value>Choisir les ligues</value>
+  </data>
+  <data name="Scores" xml:space="preserve">
+    <value>Scores</value>
+  </data>
+  <data name="Standings" xml:space="preserve">
+    <value>Classements</value>
+  </data>
+  <data name="GameTitle" xml:space="preserve">
+    <value>{0} @ {1}</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Aujourd'hui</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Hier</value>
+  </data>
+  <data name="Tomorrow" xml:space="preserve">
+    <value>Demain</value>
+  </data>
+  <data name="DayPattern" xml:space="preserve">
+    <value>d MMM</value>
+  </data>
+  <data name="ShortDatePattern" xml:space="preserve">
+    <value>ddd d MMM</value>
+  </data>
+  <data name="PreviousDay" xml:space="preserve">
+    <value>Jour précédent</value>
+  </data>
+  <data name="NextDay" xml:space="preserve">
+    <value>Jour suivant</value>
+  </data>
+  <data name="LoadingScores" xml:space="preserve">
+    <value>Chargement des scores…</value>
+  </data>
+  <data name="CouldNotReachEspn" xml:space="preserve">
+    <value>Impossible de joindre ESPN pour les scores.</value>
+  </data>
+  <data name="NoneOfYourTeams" xml:space="preserve">
+    <value>Aucune de vos équipes ne joue ce jour-là.</value>
+  </data>
+  <data name="NoGames" xml:space="preserve">
+    <value>Aucun match ce jour-là.</value>
+  </data>
+  <data name="UpNext" xml:space="preserve">
+    <value>À venir</value>
+  </data>
+  <data name="LoadingGame" xml:space="preserve">
+    <value>Chargement du match…</value>
+  </data>
+  <data name="LoadingBoxScore" xml:space="preserve">
+    <value>Chargement des statistiques…</value>
+  </data>
+  <data name="StatsOnceStarts" xml:space="preserve">
+    <value>Les statistiques des équipes s'afficheront ici au début du match.</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>T</value>
+  </data>
+  <data name="Overtime" xml:space="preserve">
+    <value>Prol.</value>
+  </data>
+  <data name="OvertimeNumber" xml:space="preserve">
+    <value>Prol.{0}</value>
+  </data>
+  <data name="Shootout" xml:space="preserve">
+    <value>TB</value>
+  </data>
+  <data name="FirstHalf" xml:space="preserve">
+    <value>MT1</value>
+  </data>
+  <data name="SecondHalf" xml:space="preserve">
+    <value>MT2</value>
+  </data>
+  <data name="ExtraTime" xml:space="preserve">
+    <value>Prol.</value>
+  </data>
+  <data name="Penalties" xml:space="preserve">
+    <value>TAB</value>
+  </data>
+  <data name="TeamStats" xml:space="preserve">
+    <value>Stats des équipes</value>
+  </data>
+  <data name="Leaders" xml:space="preserve">
+    <value>Meilleurs joueurs</value>
+  </data>
+  <data name="ClickALeague" xml:space="preserve">
+    <value>Cliquez sur une ligue pour l'afficher ou la masquer en haut de l'onglet.</value>
+  </data>
+  <data name="FollowALeague" xml:space="preserve">
+    <value>Suivez une ligue dans Paramètres pour voir son classement.</value>
+  </data>
+  <data name="LoadingStandings" xml:space="preserve">
+    <value>Chargement du classement {0}…</value>
+  </data>
+  <data name="NoStandings" xml:space="preserve">
+    <value>Aucun classement pour cette ligue pour l'instant.</value>
+  </data>
+  <data name="LoadingSchedule" xml:space="preserve">
+    <value>Chargement du calendrier…</value>
+  </data>
+  <data name="NoGamesScheduled" xml:space="preserve">
+    <value>Aucun match prévu pour l'instant.</value>
+  </data>
+  <data name="Schedule" xml:space="preserve">
+    <value>Calendrier</value>
+  </data>
+  <data name="Draw" xml:space="preserve">
+    <value>N</value>
+  </data>
+  <data name="Win" xml:space="preserve">
+    <value>V</value>
+  </data>
+  <data name="Loss" xml:space="preserve">
+    <value>D</value>
+  </data>
+  <data name="Versus" xml:space="preserve">
+    <value>vs</value>
+  </data>
+</root>

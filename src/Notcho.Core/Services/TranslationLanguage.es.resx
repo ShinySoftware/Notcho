@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DetectLanguage" xml:space="preserve">
+    <value>Detectar idioma</value>
+  </data>
+  <data name="LangEn" xml:space="preserve">
+    <value>Inglés</value>
+  </data>
+  <data name="LangEs" xml:space="preserve">
+    <value>Español</value>
+  </data>
+  <data name="LangFr" xml:space="preserve">
+    <value>Francés</value>
+  </data>
+  <data name="LangDe" xml:space="preserve">
+    <value>Alemán</value>
+  </data>
+  <data name="LangIt" xml:space="preserve">
+    <value>Italiano</value>
+  </data>
+  <data name="LangPt" xml:space="preserve">
+    <value>Portugués</value>
+  </data>
+  <data name="LangPtBr" xml:space="preserve">
+    <value>Portugués (BR)</value>
+  </data>
+  <data name="LangNl" xml:space="preserve">
+    <value>Neerlandés</value>
+  </data>
+  <data name="LangPl" xml:space="preserve">
+    <value>Polaco</value>
+  </data>
+  <data name="LangRu" xml:space="preserve">
+    <value>Ruso</value>
+  </data>
+  <data name="LangUk" xml:space="preserve">
+    <value>Ucraniano</value>
+  </data>
+  <data name="LangTr" xml:space="preserve">
+    <value>Turco</value>
+  </data>
+  <data name="LangEl" xml:space="preserve">
+    <value>Griego</value>
+  </data>
+  <data name="LangSv" xml:space="preserve">
+    <value>Sueco</value>
+  </data>
+  <data name="LangDa" xml:space="preserve">
+    <value>Danés</value>
+  </data>
+  <data name="LangNo" xml:space="preserve">
+    <value>Noruego</value>
+  </data>
+  <data name="LangFi" xml:space="preserve">
+    <value>Finés</value>
+  </data>
+  <data name="LangCs" xml:space="preserve">
+    <value>Checo</value>
+  </data>
+  <data name="LangSk" xml:space="preserve">
+    <value>Eslovaco</value>
+  </data>
+  <data name="LangRo" xml:space="preserve">
+    <value>Rumano</value>
+  </data>
+  <data name="LangHu" xml:space="preserve">
+    <value>Húngaro</value>
+  </data>
+  <data name="LangBg" xml:space="preserve">
+    <value>Búlgaro</value>
+  </data>
+  <data name="LangAr" xml:space="preserve">
+    <value>Árabe</value>
+  </data>
+  <data name="LangHe" xml:space="preserve">
+    <value>Hebreo</value>
+  </data>
+  <data name="LangHi" xml:space="preserve">
+    <value>Hindi</value>
+  </data>
+  <data name="LangZhCn" xml:space="preserve">
+    <value>Chino (simpl.)</value>
+  </data>
+  <data name="LangZhTw" xml:space="preserve">
+    <value>Chino (trad.)</value>
+  </data>
+  <data name="LangJa" xml:space="preserve">
+    <value>Japonés</value>
+  </data>
+  <data name="LangKo" xml:space="preserve">
+    <value>Coreano</value>
+  </data>
+  <data name="LangId" xml:space="preserve">
+    <value>Indonesio</value>
+  </data>
+  <data name="LangVi" xml:space="preserve">
+    <value>Vietnamita</value>
+  </data>
+  <data name="LangTh" xml:space="preserve">
+    <value>Tailandés</value>
+  </data>
+</root>

@@ -26,6 +26,8 @@ public sealed record SystemStats(
 [Singleton]
 public sealed class SystemStatsService
 {
+    static readonly SystemStatsServiceLocalized L = new(Strings.For<SystemStatsService>());
+
     /// <summary>Showing the readings again within this long carries on, rather than starting them over.</summary>
     static readonly TimeSpan ResumeWindow = TimeSpan.FromSeconds(3);
 
@@ -177,7 +179,7 @@ public sealed class SystemStatsService
 
     public static string Bytes(double bytes)
     {
-        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        string[] units = [L.UnitB, L.UnitKB, L.UnitMB, L.UnitGB, L.UnitTB];
         var i = 0;
         while (bytes >= 1024 && i < units.Length - 1)
         {

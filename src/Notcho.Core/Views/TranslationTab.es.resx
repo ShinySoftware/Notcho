@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Detected" xml:space="preserve">
+    <value>{0} (detectado)</value>
+  </data>
+  <data name="TranslateFromChange" xml:space="preserve">
+    <value>Traducir de: {0}. Cambiar</value>
+  </data>
+  <data name="SwapLanguages" xml:space="preserve">
+    <value>Intercambiar idiomas</value>
+  </data>
+  <data name="TranslateIntoChange" xml:space="preserve">
+    <value>Traducir a: {0}. Cambiar</value>
+  </data>
+  <data name="SentTo" xml:space="preserve">
+    <value>Enviado a {0}</value>
+  </data>
+  <data name="SentToHint" xml:space="preserve">
+    <value>El texto se envía a {0} para traducirlo</value>
+  </data>
+  <data name="Original" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="FirstCharacters" xml:space="preserve">
+    <value>{0} · primeros {1} caracteres</value>
+  </data>
+  <data name="TypeOrPaste" xml:space="preserve">
+    <value>Escribe o pega algo para traducir.</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Escribir…</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Editar…</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>Pegar</value>
+  </data>
+  <data name="PasteHint" xml:space="preserve">
+    <value>Pegar del portapapeles y traducir</value>
+  </data>
+  <data name="DictationOff" xml:space="preserve">
+    <value>Dictado desactivado</value>
+  </data>
+  <data name="Whisper" xml:space="preserve">
+    <value>Whisper</value>
+  </data>
+  <data name="UseWhisper" xml:space="preserve">
+    <value>Usa Whisper en su lugar: funciona en esta Mac y no necesita Dictado.</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Detener</value>
+  </data>
+  <data name="Speak" xml:space="preserve">
+    <value>Hablar</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="PlaceholderAny" xml:space="preserve">
+    <value>Haz clic y escribe, o pega, en cualquier idioma.</value>
+  </data>
+  <data name="PlaceholderIn" xml:space="preserve">
+    <value>Haz clic y escribe, o pega, en {0}.</value>
+  </data>
+  <data name="Translating" xml:space="preserve">
+    <value>Traduciendo…</value>
+  </data>
+  <data name="TranslationShowsHere" xml:space="preserve">
+    <value>La traducción aparece aquí.</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="Listen" xml:space="preserve">
+    <value>Escuchar</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Reintentar</value>
+  </data>
+  <data name="StopReading" xml:space="preserve">
+    <value>Dejar de leer en voz alta</value>
+  </data>
+  <data name="ReadOriginal" xml:space="preserve">
+    <value>Leer el original en voz alta</value>
+  </data>
+  <data name="ReadTranslation" xml:space="preserve">
+    <value>Leer la traducción en voz alta</value>
+  </data>
+  <data name="TranslateFrom" xml:space="preserve">
+    <value>Traducir de</value>
+  </data>
+  <data name="TranslateInto" xml:space="preserve">
+    <value>Traducir a</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Listo</value>
+  </data>
+</root>

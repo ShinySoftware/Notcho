@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="MicrophoneBusy" xml:space="preserve">
+    <value>Le micro écoute déjà autre chose (le prompteur ou une note vocale). Arrêtez-le d'abord.</value>
+  </data>
+  <data name="AllowMicrophone" xml:space="preserve">
+    <value>Autorisez le micro et la reconnaissance vocale pour Notcho dans les réglages du système.</value>
+  </data>
+  <data name="CouldntStartListening" xml:space="preserve">
+    <value>Impossible de commencer l'écoute.</value>
+  </data>
+  <data name="PickTwoLanguages" xml:space="preserve">
+    <value>Choisissez deux langues différentes.</value>
+  </data>
+  <data name="CouldntReach" xml:space="preserve">
+    <value>Impossible de joindre {0}. Vérifiez la connexion et réessayez.</value>
+  </data>
+  <data name="MyMemoryQuota" xml:space="preserve">
+    <value>Le quota quotidien gratuit de MyMemory pour ce réseau est épuisé. Il repart demain, ou ajoutez une clé DeepL dans Paramètres.</value>
+  </data>
+  <data name="NoDeepLKey" xml:space="preserve">
+    <value>Aucune clé DeepL.</value>
+  </data>
+  <data name="MyMemoryNotATranslation" xml:space="preserve">
+    <value>MyMemory a renvoyé autre chose qu'une traduction.</value>
+  </data>
+  <data name="MyMemoryNothing" xml:space="preserve">
+    <value>MyMemory n'a rien renvoyé.</value>
+  </data>
+  <data name="MyMemoryCouldntTranslate" xml:space="preserve">
+    <value>MyMemory n'a pas pu traduire cela.</value>
+  </data>
+  <data name="AlreadyInTarget" xml:space="preserve">
+    <value>C'est déjà dans la langue vers laquelle vous traduisez.</value>
+  </data>
+  <data name="DeepLNotATranslation" xml:space="preserve">
+    <value>DeepL a renvoyé autre chose qu'une traduction.</value>
+  </data>
+  <data name="DeepLNoTranslation" xml:space="preserve">
+    <value>DeepL n'a renvoyé aucune traduction.</value>
+  </data>
+  <data name="DeepLKeyRefused" xml:space="preserve">
+    <value>DeepL a refusé la clé. Vérifiez-la dans Paramètres &gt; Traduction.</value>
+  </data>
+  <data name="DeepLBusy" xml:space="preserve">
+    <value>DeepL est occupé. Réessayez dans un instant.</value>
+  </data>
+  <data name="DeepLAllowanceUsedUp" xml:space="preserve">
+    <value>Le quota DeepL de ce mois est épuisé.</value>
+  </data>
+  <data name="DeepLPairUnsupported" xml:space="preserve">
+    <value>DeepL ne traduit pas entre ces deux langues.</value>
+  </data>
+  <data name="DeepLCouldntTranslate" xml:space="preserve">
+    <value>DeepL n'a pas pu traduire cela ({0}).</value>
+  </data>
+</root>

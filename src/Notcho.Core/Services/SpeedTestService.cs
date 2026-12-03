@@ -12,12 +12,14 @@ public sealed class SpeedTestService
 {
     readonly AppSettings settings;
     readonly TimeProvider time;
+    readonly SpeedTestServiceLocalized l;
     readonly HttpClient http = SpeedTester.CreateClient();
     CancellationTokenSource? running;
 
-    public SpeedTestService(AppSettings settings, TimeProvider time)
+    public SpeedTestService(AppSettings settings, TimeProvider time, Notcho.Services.SpeedTestServiceLocalized l)
     {
         this.settings = settings;
+        this.l = l;
         this.time = time;
     }
 
@@ -69,15 +71,15 @@ public sealed class SpeedTestService
         }
         catch (OperationCanceledException)
         {
-            this.Problem = "Stopped";
+            this.Problem = this.l.Stopped;
         }
         catch (HttpRequestException ex)
         {
-            this.Problem = ex.StatusCode is { } status ? $"The test server said no ({(int)status})" : "Couldn't reach the test server";
+            this.Problem = ex.StatusCode is { } status ? this.l.ServerSaidNoFormat((int)status) : this.l.ServerUnreachable;
         }
         catch (IOException)
         {
-            this.Problem = "The connection dropped";
+            this.Problem = this.l.ConnectionDropped;
         }
         finally
         {

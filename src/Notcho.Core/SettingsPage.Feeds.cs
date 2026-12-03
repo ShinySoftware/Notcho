@@ -33,9 +33,9 @@ public sealed partial class SettingsPage
     TableSection SocialAccountsSection(SocialService social)
     {
         var accounts = social.Accounts;
-        var section = Section("Social accounts", accounts.Count == 0
-            ? "No accounts yet. Pick the network, type a handle and a category of your own (Tech, Friends, News…), then press Return. Each category is a chip on the Social tab."
-            : "Each category is a chip on the Social tab, after All. To file an account under another category, remove it and add it again. LinkedIn isn't here: it has no way for apps to read feeds.");
+        var section = Section(this.l.FeedSocialAccounts, accounts.Count == 0
+            ? this.l.FeedSocialEmpty
+            : this.l.FeedSocialFooter);
 
         foreach (var account in accounts)
         {
@@ -50,14 +50,14 @@ public sealed partial class SettingsPage
             });
         }
 
-        section.Cells.Add(ChoiceCell("Network", "network", Ui.Blue, [(SocialNetwork.Bluesky, "Bluesky"), (SocialNetwork.X, "X")], socialNetwork, n => socialNetwork = n));
+        section.Cells.Add(ChoiceCell(this.l.FeedNetwork, "network", Ui.Blue, [(SocialNetwork.Bluesky, "Bluesky"), (SocialNetwork.X, "X")], socialNetwork, n => socialNetwork = n));
 
         var categories = social.Categories;
-        var handle = new EntryCell { Title = "Handle", Placeholder = "e.g. bsky.app or @someone", ValueText = socialHandle, IconSource = Ui.SymbolSource("at", 16, Ui.Secondary) };
+        var handle = new EntryCell { Title = this.l.FeedHandle, Placeholder = this.l.FeedHandlePlaceholder, ValueText = socialHandle, IconSource = Ui.SymbolSource("at", 16, Ui.Secondary) };
         var category = new EntryCell
         {
-            Title = "Category",
-            Placeholder = categories.Count > 0 ? $"e.g. {String.Join(", ", categories.Take(3))}" : "e.g. Tech",
+            Title = this.l.FeedCategory,
+            Placeholder = categories.Count > 0 ? this.l.FeedCategoryExampleFormat(String.Join(", ", categories.Take(3))) : this.l.FeedCategoryPlaceholder,
             ValueText = socialCategory,
             IconSource = Ui.SymbolSource("tag", 16, Ui.Secondary)
         };
@@ -68,7 +68,7 @@ public sealed partial class SettingsPage
             socialCategory = category.ValueText ?? "";
             if (socialHandle.Trim().Length == 0)
                 return;
-            handle.Description = "Looking up the account…";
+            handle.Description = this.l.FeedLookingUpAccount;
             socialError = await social.AddAsync(socialNetwork, socialHandle, socialCategory);
             // The category stays for the next account; the handle is done with.
             if (socialError == null)
@@ -83,15 +83,15 @@ public sealed partial class SettingsPage
         if (socialError != null)
             section.Cells.Add(new LabelCell { Title = socialError, IsSelectable = false, TitleColor = Ui.Orange });
 
-        section.Cells.Add(Link("Find people on Bluesky", "Search Bluesky for handles to follow, or make an account", "https://bsky.app/search"));
+        section.Cells.Add(Link(this.l.FeedFindBluesky, this.l.FeedFindBlueskyNote, "https://bsky.app/search"));
         return section;
     }
 
     TableSection XTokenSection(SocialService social, Secrets secrets)
     {
-        var section = Section("X API", "X has no free way to read posts, so X accounts need a bearer token from an X developer account on a plan that allows reading posts, which X charges for. Each X account is fetched at most every 15 minutes to keep the reads down. Kept in your Keychain, and never in a backup. Bluesky needs nothing.");
-        this.AddTokenCells(section, "X", "Bearer token", social.HasXToken, token => secrets.XBearerToken = token);
-        section.Cells.Add(Link("Open the X Developer Portal", "Make an app there, then copy its bearer token from Keys and tokens", "https://developer.x.com/en/portal/dashboard"));
+        var section = Section(this.l.FeedXApi, this.l.FeedXApiFooter);
+        this.AddTokenCells(section, "X", this.l.FeedBearerToken, social.HasXToken, token => secrets.XBearerToken = token);
+        section.Cells.Add(Link(this.l.FeedXPortal, this.l.FeedXPortalNote, "https://developer.x.com/en/portal/dashboard"));
         return section;
     }
 
@@ -102,9 +102,9 @@ public sealed partial class SettingsPage
     TableSection CodeAccountsSection(CodeService code)
     {
         var accounts = code.Accounts;
-        var section = Section("Code accounts", accounts.Count == 0
-            ? "No accounts yet. Pick where your code lives, type the account and press Return. The Code tab lists its open issues, pull requests and CI builds, and with a token, your notifications inbox."
-            : "Each account is a chip on the Code tab, after All, with its open issues, pull requests and CI builds. The Inbox needs a token for the server (below).");
+        var section = Section(this.l.FeedCodeAccounts, accounts.Count == 0
+            ? this.l.FeedCodeEmpty
+            : this.l.FeedCodeFooter);
 
         foreach (var account in accounts)
         {
@@ -119,7 +119,7 @@ public sealed partial class SettingsPage
         }
 
         // Picking another provider builds the page again, for its own boxes and examples.
-        section.Cells.Add(ChoiceCell("Where", "network", Ui.Purple,
+        section.Cells.Add(ChoiceCell(this.l.FeedWhere, "network", Ui.Purple,
             [(CodeProvider.GitHub, "GitHub"), (CodeProvider.GitLab, "GitLab"), (CodeProvider.AzureDevOps, "Azure DevOps"), (CodeProvider.Gitea, "Gitea")],
             codeProvider,
             p =>
@@ -137,8 +137,8 @@ public sealed partial class SettingsPage
         {
             server = new EntryCell
             {
-                Title = "Server",
-                Placeholder = CodeSources.DefaultHost(codeProvider) + (codeProvider == CodeProvider.Gitea ? ", or your Gitea / Forgejo" : ", or your own"),
+                Title = this.l.FeedServer,
+                Placeholder = codeProvider == CodeProvider.Gitea ? this.l.FeedServerGiteaFormat(CodeSources.DefaultHost(codeProvider)) : this.l.FeedServerOwnFormat(CodeSources.DefaultHost(codeProvider)),
                 ValueText = codeHost,
                 IconSource = Ui.SymbolSource("network", 16, Ui.Secondary)
             };
@@ -147,10 +147,10 @@ public sealed partial class SettingsPage
 
         var (title, example) = codeProvider switch
         {
-            CodeProvider.GitLab => ("Group or project", "e.g. gitlab-org or gitlab-org/cli"),
-            CodeProvider.AzureDevOps => ("Project", "organisation/project, e.g. contoso/website"),
-            CodeProvider.Gitea => ("User or organisation", "e.g. forgejo"),
-            _ => ("User or organisation", "e.g. shinyorg")
+            CodeProvider.GitLab => (this.l.FeedGroupOrProject, this.l.FeedGitLabExample),
+            CodeProvider.AzureDevOps => (this.l.FeedProject, this.l.FeedAzureExample),
+            CodeProvider.Gitea => (this.l.FeedUserOrOrg, this.l.FeedGiteaExample),
+            _ => (this.l.FeedUserOrOrg, this.l.FeedGitHubExample)
         };
         var add = new EntryCell { Title = title, Placeholder = example, ValueText = codeText, IconSource = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green) };
         async void Add()
@@ -159,7 +159,7 @@ public sealed partial class SettingsPage
             codeHost = server?.ValueText ?? "";
             if (codeText.Trim().Length == 0)
                 return;
-            add.Description = "Looking it up…";
+            add.Description = this.l.FeedLookingUp;
             codeError = await code.AddAsync(codeProvider, codeHost, codeText);
             if (codeError == null)
             {
@@ -185,13 +185,13 @@ public sealed partial class SettingsPage
     /// <summary>A token row per server the accounts are on, each with a link to the page that makes one.</summary>
     TableSection CodeTokensSection(CodeService code)
     {
-        var section = Section("Tokens", "Kept in your Keychain, never in a backup. The row under each opens the page that makes one, with what it needs filled in where the site allows. Azure DevOps reads nothing without one; the others only need one for private repositories and higher rate limits.");
+        var section = Section(this.l.FeedTokens, this.l.FeedTokensFooter);
         foreach (var (provider, host) in code.TokenServers(codePendingServer))
         {
             var source = CodeSources.For(provider);
             var name = $"{CodeSources.Name(provider)} ({host})";
-            this.AddTokenCells(section, name, $"{CodeSources.Name(provider)} token", code.HasToken(provider, host), token => code.SetToken(provider, host, token));
-            section.Cells.Add(Link($"Create a token on {host}", source.TokenHint, source.TokenPage(host)));
+            this.AddTokenCells(section, name, this.l.FeedProviderTokenFormat(CodeSources.Name(provider)), code.HasToken(provider, host), token => code.SetToken(provider, host, token));
+            section.Cells.Add(Link(this.l.FeedCreateTokenFormat(host), source.TokenHint, source.TokenPage(host)));
         }
         return section;
     }
@@ -203,16 +203,16 @@ public sealed partial class SettingsPage
     TableSection StocksSection(StocksService stocks)
     {
         var symbols = stocks.Symbols;
-        var section = Section("Stocks", "A row each on the Stocks tab, in this order. Type a symbol as Yahoo Finance writes it (AAPL, SHOP.TO, ^GSPC, BTC-USD, CAD=X) or a company's name, and press Return. Prices may be delayed.");
+        var section = Section(this.l.FeedStocks, this.l.FeedStocksFooter);
 
         for (var i = 0; i < symbols.Count; i++)
         {
             var symbol = symbols[i];
             var buttons = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
             if (i > 0)
-                buttons.Children.Add(Ui.SymbolButton("chevron.up", () => { stocks.Move(symbol, 1); this.Rebuild(); }, 12, Ui.Secondary, "Move up", Ui.Separator));
+                buttons.Children.Add(Ui.SymbolButton("chevron.up", () => { stocks.Move(symbol, 1); this.Rebuild(); }, 12, Ui.Secondary, this.l.FeedMoveUp, Ui.Separator));
             if (i < symbols.Count - 1)
-                buttons.Children.Add(Ui.SymbolButton("chevron.down", () => { stocks.Move(symbol, -1); this.Rebuild(); }, 12, Ui.Secondary, "Move down", Ui.Separator));
+                buttons.Children.Add(Ui.SymbolButton("chevron.down", () => { stocks.Move(symbol, -1); this.Rebuild(); }, 12, Ui.Secondary, this.l.FeedMoveDown, Ui.Separator));
             buttons.Children.Add(this.RemoveButton(() => stocks.Remove(symbol)));
 
             section.Cells.Add(new CustomCell
@@ -225,13 +225,13 @@ public sealed partial class SettingsPage
             });
         }
 
-        var add = new EntryCell { Title = "Add a symbol", Placeholder = "e.g. MSFT or Shopify", ValueText = stockText, IconSource = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green) };
+        var add = new EntryCell { Title = this.l.FeedAddSymbol, Placeholder = this.l.FeedSymbolPlaceholder, ValueText = stockText, IconSource = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green) };
         async void Add()
         {
             stockText = add.ValueText ?? "";
             if (stockText.Trim().Length == 0)
                 return;
-            add.Description = "Looking it up…";
+            add.Description = this.l.FeedLookingUp;
             stockError = await stocks.AddAsync(stockText);
             if (stockError == null)
                 stockText = "";
@@ -242,7 +242,7 @@ public sealed partial class SettingsPage
 
         if (stockError != null)
             section.Cells.Add(new LabelCell { Title = stockError, IsSelectable = false, TitleColor = Ui.Orange });
-        section.Cells.Add(Link("Look up a symbol on Yahoo Finance", "For the exact symbol of a fund, an index or a stock on another exchange", "https://finance.yahoo.com/lookup"));
+        section.Cells.Add(Link(this.l.FeedYahooLookup, this.l.FeedYahooLookupNote, "https://finance.yahoo.com/lookup"));
         return section;
     }
 
@@ -260,7 +260,7 @@ public sealed partial class SettingsPage
 
     Button RemoveButton(Action remove)
     {
-        var button = new Button { Text = "Remove", FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
+        var button = new Button { Text = this.l.FeedRemove, FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
         button.Clicked += (_, _) =>
         {
             remove();
@@ -279,7 +279,7 @@ public sealed partial class SettingsPage
         {
             section.Cells.Add(new CustomCell
             {
-                Title = $"{name}: token saved",
+                Title = this.l.FeedTokenSavedFormat(name),
                 IconSource = Ui.SymbolSource("key.fill", 16, Ui.Yellow),
                 IsSelectable = false,
                 CustomContent = this.RemoveButton(() => save(null))
@@ -291,7 +291,7 @@ public sealed partial class SettingsPage
         {
             IsPassword = true,
             BackgroundColor = Colors.Transparent,
-            Placeholder = placeholder + ", then Return",
+            Placeholder = this.l.FeedTokenPlaceholderFormat(placeholder),
             PlaceholderColor = Ui.Secondary,
             TextColor = Ui.Text,
             FontSize = 13,

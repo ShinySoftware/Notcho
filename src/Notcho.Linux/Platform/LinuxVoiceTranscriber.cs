@@ -7,8 +7,12 @@ namespace Notcho.Linux;
 [Singleton]
 sealed class LinuxVoiceTranscriber : IVoiceTranscriber
 {
+    readonly LinuxVoiceTranscriberLocalized l;
+
+    public LinuxVoiceTranscriber(Notcho.Linux.LinuxVoiceTranscriberLocalized l) => this.l = l;
+
     public bool IsAvailable => false;
 
     public Task<string> TranscribeAsync(string path, CancellationToken cancellationToken)
-        => throw new InvalidOperationException("Voice notes can't be transcribed on Linux.");
+        => throw new InvalidOperationException(this.l.NotOnLinux);
 }

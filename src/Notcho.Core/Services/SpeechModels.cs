@@ -60,6 +60,8 @@ public sealed record ModelDownload(WhisperModelInfo Model, ModelDownloadState St
 /// <summary>The words and numbers for Whisper models and their downloads, kept apart from the service so they can be tested.</summary>
 public static class SpeechModelText
 {
+    static readonly SpeechModelsLocalized L = new(Strings.For<SpeechModels>());
+
     /// <summary>What each download is called in Shiny.Net.Http: whisper-, then the model's file name.</summary>
     public const string IdentifierPrefix = "whisper-";
 
@@ -126,10 +128,10 @@ public static class SpeechModelText
     /// <summary>Time left, rounded the way a person says it: "a few seconds left", "40 sec left", "3 min left", "1 hr 5 min left".</summary>
     public static string TimeLeft(TimeSpan left) => left.TotalSeconds switch
     {
-        < 10 => "a few seconds left",
-        < 60 => $"{Math.Ceiling(left.TotalSeconds / 10) * 10:0} sec left",
-        < 3600 => $"{Math.Ceiling(left.TotalMinutes):0} min left",
-        _ => left.Minutes == 0 ? $"{(int)left.TotalHours} hr left" : $"{(int)left.TotalHours} hr {left.Minutes} min left"
+        < 10 => L.FewSecondsLeft,
+        < 60 => L.SecondsLeftFormat(Math.Ceiling(left.TotalSeconds / 10) * 10),
+        < 3600 => L.MinutesLeftFormat(Math.Ceiling(left.TotalMinutes)),
+        _ => left.Minutes == 0 ? L.HoursLeftFormat((int)left.TotalHours) : L.HoursMinutesLeftFormat((int)left.TotalHours, left.Minutes)
     };
 
     /// <summary>
@@ -138,23 +140,23 @@ public static class SpeechModelText
     /// </summary>
     public static string Status(ModelDownload download)
     {
-        var amount = $"{Bytes(download.Bytes)} of {Bytes(download.Total)}";
+        var amount = L.AmountFormat(Bytes(download.Bytes), Bytes(download.Total));
         return download.State switch
         {
-            ModelDownloadState.Queued => "Waiting to start",
+            ModelDownloadState.Queued => L.WaitingToStart,
             ModelDownloadState.Downloading => String.Join(" · ", new[]
             {
                 amount,
                 download.BytesPerSecond > 0 ? Speed(download.BytesPerSecond) : null,
                 download.TimeLeft is { } left ? TimeLeft(left) : null
             }.OfType<string>()),
-            ModelDownloadState.WaitingForNetwork => $"Waiting for the network · {amount}",
-            ModelDownloadState.WaitingForWifi => $"Waiting for Wi-Fi · {amount}",
-            ModelDownloadState.Paused => $"Paused at {amount}",
-            ModelDownloadState.Verifying => "Verifying…",
-            ModelDownloadState.Downloaded => "Downloaded",
-            ModelDownloadState.Failed => download.Problem ?? "The download failed.",
-            _ => "Not downloaded"
+            ModelDownloadState.WaitingForNetwork => L.WaitingForNetworkFormat(amount),
+            ModelDownloadState.WaitingForWifi => L.WaitingForWifiFormat(amount),
+            ModelDownloadState.Paused => L.PausedAtFormat(amount),
+            ModelDownloadState.Verifying => L.Verifying,
+            ModelDownloadState.Downloaded => L.Downloaded,
+            ModelDownloadState.Failed => download.Problem ?? L.DownloadFailed,
+            _ => L.NotDownloaded
         };
     }
 
@@ -168,33 +170,39 @@ public static class SpeechModelText
         var percent = $"{download.Fraction * 100:0}%";
         return download.State switch
         {
-            ModelDownloadState.Downloading when download.TimeLeft is { } left => $"Downloading {name} · {percent} · {TimeLeft(left)}",
-            ModelDownloadState.Downloading => $"Downloading {name} · {percent}",
-            ModelDownloadState.Queued => $"Downloading {name} · starting",
-            ModelDownloadState.WaitingForNetwork => $"Downloading {name} · {percent} · waiting for the network",
-            ModelDownloadState.WaitingForWifi => $"Downloading {name} · {percent} · waiting for Wi-Fi",
-            ModelDownloadState.Paused => $"Downloading {name} · paused at {percent}",
-            ModelDownloadState.Verifying => $"Verifying Whisper {download.Model.DisplayName}…",
-            ModelDownloadState.Failed => $"Couldn't download {name}: {download.Problem ?? "it failed."}",
+            ModelDownloadState.Downloading when download.TimeLeft is { } left => L.DownloadingLeftFormat(name, percent, TimeLeft(left)),
+            ModelDownloadState.Downloading => L.DownloadingFormat(name, percent),
+            ModelDownloadState.Queued => L.DownloadingStartingFormat(name),
+            ModelDownloadState.WaitingForNetwork => L.DownloadingNoNetworkFormat(name, percent),
+            ModelDownloadState.WaitingForWifi => L.DownloadingNoWifiFormat(name, percent),
+            ModelDownloadState.Paused => L.DownloadingPausedFormat(name, percent),
+            ModelDownloadState.Verifying => L.VerifyingModelFormat(name),
+            ModelDownloadState.Failed => L.CouldntDownloadFormat(name, download.Problem ?? L.ItFailed),
             _ => name
         };
     }
 
+    internal static string CouldntPlaceModel => L.CouldntPlaceModel;
+
+    internal static string CouldntCheck => L.CouldntCheck;
+
+    internal static string Damaged => L.Damaged;
+
     /// <summary>Why a finished download can't be used, from what's on disk; null when it's a model of the right size.</summary>
     public static string? FileProblem(WhisperModelFileState state, long size, long expected) => state switch
     {
-        WhisperModelFileState.Missing => "The download didn't arrive. Try again.",
-        WhisperModelFileState.WrongSize => $"The download stopped short ({Bytes(size)} of {Bytes(expected)}). Try again.",
-        WhisperModelFileState.NotAModel => "What downloaded isn't a Whisper model. Try again later.",
+        WhisperModelFileState.Missing => L.DidntArrive,
+        WhisperModelFileState.WrongSize => L.StoppedShortFormat(Bytes(size), Bytes(expected)),
+        WhisperModelFileState.NotAModel => L.NotAModel,
         _ => null
     };
 
     /// <summary>Why a download failed, in a sentence: the server's answer when it gave one.</summary>
     public static string Explain(Exception? exception) => exception switch
     {
-        HttpRequestException { StatusCode: { } code } => $"The server answered {(int)code} ({code}). Try again later.",
-        HttpRequestException => "Couldn't reach the server. Check the connection and try again.",
-        null => "The download failed.",
+        HttpRequestException { StatusCode: { } code } => L.ServerAnsweredFormat((int)code, code),
+        HttpRequestException => L.CouldntReachServer,
+        null => L.DownloadFailed,
         _ => exception.Message
     };
 }
@@ -442,13 +450,13 @@ public sealed class SpeechModels : IDisposable
             {
                 File.Move(partial, this.store.GetModelPath(model), overwrite: true);
                 if (!this.store.IsDownloaded(model))
-                    problem = "The model couldn't be put in place. Try again.";
+                    problem = SpeechModelText.CouldntPlaceModel;
             }
         }
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Couldn't check the Whisper model {Model}", model.FileName);
-            problem = "The download couldn't be checked. Try again.";
+            problem = SpeechModelText.CouldntCheck;
         }
 
         if (problem != null)
@@ -483,7 +491,7 @@ public sealed class SpeechModels : IDisposable
         var hash = Convert.ToHexStringLower(SHA256.HashData(stream));
         return String.Equals(hash, model.Sha256, StringComparison.OrdinalIgnoreCase)
             ? null
-            : "The download is damaged: its checksum doesn't match. Try again.";
+            : SpeechModelText.Damaged;
     }
 
     /// <summary>

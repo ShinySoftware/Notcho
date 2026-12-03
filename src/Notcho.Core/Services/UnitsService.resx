@@ -1,0 +1,447 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="QuantityLength" xml:space="preserve">
+    <value>Length</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityMass" xml:space="preserve">
+    <value>Mass</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityTemperature" xml:space="preserve">
+    <value>Temperature</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityVolume" xml:space="preserve">
+    <value>Volume</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityArea" xml:space="preserve">
+    <value>Area</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantitySpeed" xml:space="preserve">
+    <value>Speed</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityTime" xml:space="preserve">
+    <value>Time</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityData" xml:space="preserve">
+    <value>Data</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityEnergy" xml:space="preserve">
+    <value>Energy</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityPower" xml:space="preserve">
+    <value>Power</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityPressure" xml:space="preserve">
+    <value>Pressure</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityAngle" xml:space="preserve">
+    <value>Angle</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityFuel" xml:space="preserve">
+    <value>Fuel</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="QuantityFrequency" xml:space="preserve">
+    <value>Frequency</value>
+    <comment>Kind of measurement in the Units tab</comment>
+  </data>
+  <data name="UnitLengthMillimeter" xml:space="preserve">
+    <value>Millimeters</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitLengthCentimeter" xml:space="preserve">
+    <value>Centimeters</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitLengthMeter" xml:space="preserve">
+    <value>Meters</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitLengthKilometer" xml:space="preserve">
+    <value>Kilometers</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitLengthInch" xml:space="preserve">
+    <value>Inches</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitLengthFoot" xml:space="preserve">
+    <value>Feet</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitLengthYard" xml:space="preserve">
+    <value>Yards</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitLengthMile" xml:space="preserve">
+    <value>Miles</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitLengthNauticalMile" xml:space="preserve">
+    <value>Nautical Miles</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitMassMilligram" xml:space="preserve">
+    <value>Milligrams</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitMassGram" xml:space="preserve">
+    <value>Grams</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitMassKilogram" xml:space="preserve">
+    <value>Kilograms</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitMassTonne" xml:space="preserve">
+    <value>Tonnes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitMassOunce" xml:space="preserve">
+    <value>Ounces</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitMassPound" xml:space="preserve">
+    <value>Pounds</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitMassStone" xml:space="preserve">
+    <value>Stone</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitMassShortTon" xml:space="preserve">
+    <value>Short Tons</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitTemperatureDegreeCelsius" xml:space="preserve">
+    <value>Celsius</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitTemperatureDegreeFahrenheit" xml:space="preserve">
+    <value>Fahrenheit</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitTemperatureKelvin" xml:space="preserve">
+    <value>Kelvins</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitVolumeMilliliter" xml:space="preserve">
+    <value>Milliliters</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitVolumeLiter" xml:space="preserve">
+    <value>Liters</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitVolumeCubicMeter" xml:space="preserve">
+    <value>Cubic Meters</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitVolumeUsTeaspoon" xml:space="preserve">
+    <value>US Teaspoons</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitVolumeUsTablespoon" xml:space="preserve">
+    <value>US Tablespoons</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitVolumeUsCustomaryCup" xml:space="preserve">
+    <value>US Cups</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitVolumeUsOunce" xml:space="preserve">
+    <value>US Ounces</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitVolumeUsGallon" xml:space="preserve">
+    <value>US Gallons</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitVolumeImperialGallon" xml:space="preserve">
+    <value>Imperial Gallons</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAreaSquareCentimeter" xml:space="preserve">
+    <value>Square Centimeters</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAreaSquareMeter" xml:space="preserve">
+    <value>Square Meters</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAreaHectare" xml:space="preserve">
+    <value>Hectares</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAreaSquareKilometer" xml:space="preserve">
+    <value>Square Kilometers</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAreaSquareInch" xml:space="preserve">
+    <value>Square Inches</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAreaSquareFoot" xml:space="preserve">
+    <value>Square Feet</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAreaAcre" xml:space="preserve">
+    <value>Acres</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAreaSquareMile" xml:space="preserve">
+    <value>Square Miles</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitSpeedMeterPerSecond" xml:space="preserve">
+    <value>Meters per Second</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitSpeedKilometerPerHour" xml:space="preserve">
+    <value>Kilometers per Hour</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitSpeedMilePerHour" xml:space="preserve">
+    <value>Miles per Hour</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitSpeedFootPerSecond" xml:space="preserve">
+    <value>Feet per Second</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitSpeedKnot" xml:space="preserve">
+    <value>Knots</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitDurationMillisecond" xml:space="preserve">
+    <value>Milliseconds</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitDurationSecond" xml:space="preserve">
+    <value>Seconds</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitDurationMinute" xml:space="preserve">
+    <value>Minutes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitDurationHour" xml:space="preserve">
+    <value>Hours</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitDurationDay" xml:space="preserve">
+    <value>Days</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitDurationWeek" xml:space="preserve">
+    <value>Weeks</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitDurationMonth30" xml:space="preserve">
+    <value>Months</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitDurationYear365" xml:space="preserve">
+    <value>Years</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitInformationBit" xml:space="preserve">
+    <value>Bits</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitInformationByte" xml:space="preserve">
+    <value>Bytes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitInformationKilobyte" xml:space="preserve">
+    <value>Kilobytes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitInformationMegabyte" xml:space="preserve">
+    <value>Megabytes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitInformationGigabyte" xml:space="preserve">
+    <value>Gigabytes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitInformationTerabyte" xml:space="preserve">
+    <value>Terabytes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitInformationKibibyte" xml:space="preserve">
+    <value>Kibibytes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitInformationMebibyte" xml:space="preserve">
+    <value>Mebibytes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitInformationGibibyte" xml:space="preserve">
+    <value>Gibibytes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitInformationTebibyte" xml:space="preserve">
+    <value>Tebibytes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitEnergyJoule" xml:space="preserve">
+    <value>Joules</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitEnergyKilojoule" xml:space="preserve">
+    <value>Kilojoules</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitEnergyCalorie" xml:space="preserve">
+    <value>Calories</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitEnergyKilocalorie" xml:space="preserve">
+    <value>Kilocalories</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitEnergyWattHour" xml:space="preserve">
+    <value>Watt Hours</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitEnergyKilowattHour" xml:space="preserve">
+    <value>Kilowatt Hours</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitEnergyBritishThermalUnit" xml:space="preserve">
+    <value>British Thermal Units</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPowerWatt" xml:space="preserve">
+    <value>Watts</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPowerKilowatt" xml:space="preserve">
+    <value>Kilowatts</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPowerMegawatt" xml:space="preserve">
+    <value>Megawatts</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPowerMechanicalHorsepower" xml:space="preserve">
+    <value>Mechanical Horsepower</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPowerMetricHorsepower" xml:space="preserve">
+    <value>Metric Horsepower</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPowerBritishThermalUnitPerHour" xml:space="preserve">
+    <value>British Thermal Units per Hour</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPressurePascal" xml:space="preserve">
+    <value>Pascals</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPressureKilopascal" xml:space="preserve">
+    <value>Kilopascals</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPressureBar" xml:space="preserve">
+    <value>Bars</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPressureMillibar" xml:space="preserve">
+    <value>Millibars</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPressureAtmosphere" xml:space="preserve">
+    <value>Atmospheres</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPressurePoundForcePerSquareInch" xml:space="preserve">
+    <value>Pounds-force per Square Inch</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPressureMillimeterOfMercury" xml:space="preserve">
+    <value>Millimeters of Mercury</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitPressureInchOfMercury" xml:space="preserve">
+    <value>Inches of Mercury</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAngleDegree" xml:space="preserve">
+    <value>Degrees</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAngleRadian" xml:space="preserve">
+    <value>Radians</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAngleGradian" xml:space="preserve">
+    <value>Gradians</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAngleArcminute" xml:space="preserve">
+    <value>Arcminutes</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAngleArcsecond" xml:space="preserve">
+    <value>Arcseconds</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitAngleRevolution" xml:space="preserve">
+    <value>Revolutions</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitFuelEfficiencyLiterPer100Kilometers" xml:space="preserve">
+    <value>Liters per 100 km</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitFuelEfficiencyKilometerPerLiter" xml:space="preserve">
+    <value>Kilometers per Liter</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitFuelEfficiencyMilePerUsGallon" xml:space="preserve">
+    <value>Miles per US Gallon</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitFuelEfficiencyMilePerUkGallon" xml:space="preserve">
+    <value>Miles per UK Gallon</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitFrequencyHertz" xml:space="preserve">
+    <value>Hertz</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitFrequencyKilohertz" xml:space="preserve">
+    <value>Kilohertz</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitFrequencyMegahertz" xml:space="preserve">
+    <value>Megahertz</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitFrequencyGigahertz" xml:space="preserve">
+    <value>Gigahertz</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+  <data name="UnitFrequencyBeatPerMinute" xml:space="preserve">
+    <value>Beats per Minute</value>
+    <comment>Unit name in the Units tab (plural)</comment>
+  </data>
+</root>

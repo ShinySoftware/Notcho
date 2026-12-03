@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -10,6 +11,7 @@ using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shiny.Net.HttpServer;
+using Shiny.Net.HttpServer.Localization;
 using Shiny.Net.HttpServer.Security;
 using Shiny.Net.HttpServer.Sse;
 using Shiny.Net.HttpServer.StaticFiles;
@@ -89,6 +91,11 @@ public sealed class DeckServer : IAsyncDisposable
     const int MaxDeviceName = 40;
     static readonly TimeSpan LastSeenSaveEvery = TimeSpan.FromMinutes(1);
     static readonly TimeSpan Heartbeat = TimeSpan.FromSeconds(15);
+    /// <summary>
+    /// What a phone reads in its own language (from the request's Accept-Language, see <see cref="Build"/>), and
+    /// the status the computer shows in its own. Read when used, so one copy serves both.
+    /// </summary>
+    static readonly DeckServerLocalized L = new(Strings.For<DeckServer>());
 
     readonly IDeckHost host;
     readonly IDeckDeviceStore store;
@@ -198,7 +205,7 @@ public sealed class DeckServer : IAsyncDisposable
 
             if (started == null)
             {
-                this.SetStatus(DeckServerStatus.Failed, $"The deck couldn't start: {failure?.Message ?? "no port was free"}");
+                this.SetStatus(DeckServerStatus.Failed, L.CouldntStartFormat(failure?.Message ?? L.NoPortFree));
                 return;
             }
 
@@ -298,7 +305,7 @@ public sealed class DeckServer : IAsyncDisposable
         if (change.State != HttpServerState.Stopped || change.Reason is HttpServerStateReason.Requested or HttpServerStateReason.Restarting or HttpServerStateReason.Disposed)
             return;
         this.logger.LogError(change.Exception, "The deck server went down: {Reason}", change.Reason);
-        this.SetStatus(DeckServerStatus.Failed, $"The deck stopped: {change.Exception?.Message ?? change.Reason.ToString()}");
+        this.SetStatus(DeckServerStatus.Failed, L.StoppedFormat(change.Exception?.Message ?? change.Reason.ToString()));
     }
 
     static int? ReadPort(IEnumerable<string> urls, string scheme)
@@ -338,6 +345,13 @@ public sealed class DeckServer : IAsyncDisposable
             o.FrameOptions = "DENY";
             o.ReferrerPolicy = "no-referrer";
         });
+        // The phone's language for what it's told (French, Spanish, else English), for the length of each
+        // request. Only the UI culture: numbers and dates stay formatted as this computer's.
+        http.UseRequestLocalization(o =>
+        {
+            o.AddSupportedUICultures("en", "fr", "es");
+            o.DefaultRequestCulture = new RequestCulture(CultureInfo.CurrentCulture, CultureInfo.GetCultureInfo("en"));
+        });
         http.Use((Func<HttpContext, RequestDelegate, ValueTask>)this.ApiAsync);
 
         if (HasWebApp)
@@ -347,7 +361,7 @@ public sealed class DeckServer : IAsyncDisposable
         }
         else
         {
-            http.OnRequest(ctx => ctx.Response.WriteTextAsync("<!doctype html><title>Notcho Deck</title><p>This build of Notcho has no phone app in it.</p>", "text/html; charset=utf-8", ctx.RequestAborted));
+            http.OnRequest(ctx => ctx.Response.WriteTextAsync($"<!doctype html><title>Notcho Deck</title><p>{L.NoPhoneApp}</p>", "text/html; charset=utf-8", ctx.RequestAborted));
         }
         return http;
     }
@@ -415,7 +429,7 @@ public sealed class DeckServer : IAsyncDisposable
         var device = this.Authenticate(ctx);
         if (device == null)
         {
-            await SendError(ctx, 401, "This device isn't paired, or was removed. Pair again with the code on the notch.");
+            await SendError(ctx, 401, L.NotPaired);
             return;
         }
 
@@ -430,7 +444,7 @@ public sealed class DeckServer : IAsyncDisposable
         else if (get && Tail(path, DeckRoutes.ImagePrefix) is { } imageId)
             await this.ImageAsync(ctx, imageId);
         else
-            await SendError(ctx, 404, "There's nothing here.");
+            await SendError(ctx, 404, L.NothingHere);
     }
 
     static string? Tail(string path, string prefix)
@@ -444,19 +458,19 @@ public sealed class DeckServer : IAsyncDisposable
     {
         if (!this.AllowPairAttempt(ctx.Connection.RemoteIpAddress))
         {
-            await SendError(ctx, 429, "Too many tries. Wait a minute, then try the code again.");
+            await SendError(ctx, 429, L.TooManyTries);
             return;
         }
 
         var request = await ReadAsync(ctx, DeckJson.Default.PairRequest);
         if (request == null)
         {
-            await SendError(ctx, 400, "Send the code and a name for this device.");
+            await SendError(ctx, 400, L.SendCodeAndName);
             return;
         }
         if (!this.Pairing.TryUse(request.Code))
         {
-            await SendError(ctx, 403, "That code isn't right, or it's expired. Check the code on the notch and try again.");
+            await SendError(ctx, 403, L.WrongCode);
             return;
         }
 
@@ -466,7 +480,7 @@ public sealed class DeckServer : IAsyncDisposable
 
         if (this.options.ApprovePairing is { } approve && !await approve(name, ctx.RequestAborted))
         {
-            await SendError(ctx, 403, "Pairing was declined on the computer.");
+            await SendError(ctx, 403, L.Declined);
             return;
         }
 
@@ -550,7 +564,7 @@ public sealed class DeckServer : IAsyncDisposable
         var request = await ReadAsync(ctx, DeckJson.Default.DialRequest);
         if (request == null || !Double.IsFinite(request.Value))
         {
-            await SendError(ctx, 400, "Send the dial's value as a number.");
+            await SendError(ctx, 400, L.DialValue);
             return;
         }
 
@@ -605,7 +619,7 @@ public sealed class DeckServer : IAsyncDisposable
         if (this.host.Image(imageId) is { } image)
             await SendJson(ctx, 200, image, DeckJson.Default.ImageResponse);
         else
-            await SendError(ctx, 404, "There's no such image.");
+            await SendError(ctx, 404, L.NoImage);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -669,7 +683,7 @@ public sealed class DeckServer : IAsyncDisposable
     {
         if (this.options.Input is not { } input)
         {
-            await SendError(ctx, 404, "There's nothing here.");
+            await SendError(ctx, 404, L.NothingHere);
             return;
         }
         if (!ctx.Request.IsWebSocketRequest())
@@ -679,7 +693,7 @@ public sealed class DeckServer : IAsyncDisposable
         }
         if (!InputOrigin.IsSameOrigin(ctx.Request.Headers.GetFirst("Origin"), ctx.Request.Host))
         {
-            await SendError(ctx, 403, "Only the deck's own page can use the mouse and keyboard.");
+            await SendError(ctx, 403, L.OnlyDeckPage);
             return;
         }
 
@@ -912,11 +926,11 @@ public sealed class DeckServer : IAsyncDisposable
                 ctx.Response.StatusCode = 204;
                 return Task.CompletedTask;
             case PressStatus.NotFound:
-                return SendError(ctx, 404, result.Message ?? "There's no such key on the deck.");
+                return SendError(ctx, 404, result.Message ?? L.NoSuchKey);
             case PressStatus.Disabled:
-                return SendError(ctx, 409, result.Message ?? "That key is turned off.");
+                return SendError(ctx, 409, result.Message ?? L.KeyOff);
             default:
-                return SendError(ctx, 500, result.Message ?? "That didn't work.");
+                return SendError(ctx, 500, result.Message ?? L.DidntWork);
         }
     }
 

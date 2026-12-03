@@ -10,6 +10,10 @@ namespace Notcho.MacOS;
 [Singleton]
 sealed class MacFileActions : IFileActions
 {
+    readonly MacFileActionsLocalized l;
+
+    public MacFileActions(Notcho.MacOS.MacFileActionsLocalized l) => this.l = l;
+
     /// <summary>File URLs on the pasteboard, so ⌘V in Finder copies the files there.</summary>
     public void Copy(IReadOnlyList<string> paths)
     {
@@ -66,7 +70,7 @@ sealed class MacFileActions : IFileActions
     {
         var name = Path.GetFileNameWithoutExtension(path);
         var result = await Run("/bin/sh", "-c", TrustScript, "sh", path).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("the shell couldn't be started.");
+            ?? throw new InvalidOperationException(this.l.ShellNotStarted);
 
         if (result.ExitCode != 0 && result.Error.Contains("Permission denied", StringComparison.Ordinal))
         {
@@ -76,28 +80,28 @@ sealed class MacFileActions : IFileActions
                 "-e", "do shell script \"/bin/sh -c \" & quoted form of item 1 of argv & \" sh \" & quoted form of item 2 of argv with administrator privileges",
                 "-e", "end run",
                 TrustScript, path).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("the administrator prompt couldn't be shown.");
+                ?? throw new InvalidOperationException(this.l.PromptNotShown);
             if (result.Error.Contains("(-128)", StringComparison.Ordinal))
-                throw new InvalidOperationException("cancelled.");
+                throw new InvalidOperationException(this.l.Cancelled);
         }
 
         if (result.ExitCode != 0)
         {
             // macOS guards apps against changes by other apps unless allowed under App Management.
             if (result.Error.Contains("Operation not permitted", StringComparison.Ordinal))
-                throw new InvalidOperationException("macOS wouldn't let Notcho change it. Allow Notcho under Privacy & Security → App Management, then try again.");
+                throw new InvalidOperationException(this.l.AppManagement);
             var detail = result.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault();
-            throw new InvalidOperationException(detail ?? $"{name} couldn't be changed.");
+            throw new InvalidOperationException(detail ?? this.l.NotChangedFormat(name));
         }
 
         var quarantined = result.Output.Contains("quarantined", StringComparison.Ordinal);
         var resigned = result.Output.Contains("resigned", StringComparison.Ordinal);
         return (quarantined, resigned) switch
         {
-            (true, true) => $"{name} is trusted: quarantine removed and re-signed ad hoc.",
-            (true, false) => $"{name} is trusted: quarantine removed.",
-            (false, true) => $"{name} wasn't quarantined, but its signature was broken: re-signed ad hoc.",
-            _ => $"{name} wasn't quarantined and its signature checks out. Nothing to do."
+            (true, true) => this.l.TrustedResignedFormat(name),
+            (true, false) => this.l.TrustedFormat(name),
+            (false, true) => this.l.ResignedFormat(name),
+            _ => this.l.NothingToDoFormat(name)
         };
     }
 

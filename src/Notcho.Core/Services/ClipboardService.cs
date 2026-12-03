@@ -23,6 +23,7 @@ sealed partial class ClipboardJson : JsonSerializerContext;
 [Singleton]
 public sealed class ClipboardService
 {
+    static readonly ClipboardServiceLocalized L = new(Strings.For<ClipboardService>());
     /// <summary>Longer copies are kept cut short, so one huge paste doesn't bloat the settings.</summary>
     const int MaxLength = 20_000;
 
@@ -165,7 +166,7 @@ public sealed class ClipboardService
 
     /// <summary>How an entry is read out, or named in one line: its text, or what kind of image it is.</summary>
     public static string Describe(ClipboardItem item, int max = 60)
-        => item.IsImage ? $"Image, {item.Width} by {item.Height}" : Preview(item.Text, max);
+        => item.IsImage ? L.ImageSizeFormat(item.Width, item.Height) : Preview(item.Text, max);
 
     void Record(string text)
     {

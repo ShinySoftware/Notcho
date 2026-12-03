@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PlaceholderAny" xml:space="preserve">
+    <value>Type or paste the text to translate, in any language.</value>
+  </data>
+  <data name="PlaceholderFromFormat" xml:space="preserve">
+    <value>Type or paste the text to translate from {0}.</value>
+    <comment>{0} is a language's name. es: language names are masculine (del inglés).</comment>
+  </data>
+  <data name="IntoFormat" xml:space="preserve">
+    <value>Into {0}</value>
+    <comment>{0} is a language's name: Into French. fr: En français; es: Al francés.</comment>
+  </data>
+  <data name="Translating" xml:space="preserve">
+    <value>Translating…</value>
+  </data>
+  <data name="ShowsHere" xml:space="preserve">
+    <value>The translation shows here as you pause typing.</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Translate" xml:space="preserve">
+    <value>Translate</value>
+  </data>
+  <data name="SentToFormat" xml:space="preserve">
+    <value>Sent to {0} to translate.</value>
+    <comment>{0} is the translation service's name.</comment>
+  </data>
+  <data name="TranslateFromFormat" xml:space="preserve">
+    <value>Translate from {0}</value>
+    <comment>{0} is a language's name.</comment>
+  </data>
+</root>

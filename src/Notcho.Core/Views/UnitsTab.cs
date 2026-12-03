@@ -27,12 +27,14 @@ sealed class UnitsTab : Grid
     ];
 
     readonly UnitsService units;
+    readonly UnitsTabLocalized l;
     readonly Label display;
     readonly List<(UnitChoice Unit, Label Value)> results = [];
 
-    public UnitsTab(UnitsService units)
+    public UnitsTab(UnitsService units, UnitsTabLocalized l)
     {
         this.units = units;
+        this.l = l;
         this.ColumnSpacing = 12;
         this.HeightRequest = TabHeight;
         this.ColumnDefinitions = [new ColumnDefinition(QuantityWidth), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)];
@@ -111,7 +113,7 @@ sealed class UnitsTab : Grid
             Children =
             {
                 Ui.Symbol(quantity.Symbol, 12, selected ? Colors.Black : Ui.Teal),
-                Ui.Label(quantity.Name, 12, bold: selected, color: ink)
+                Ui.Label(quantity.Title, 12, bold: selected, color: ink)
             }
         };
         foreach (var label in row.Children.OfType<View>())
@@ -140,7 +142,7 @@ sealed class UnitsTab : Grid
         name.MaxLines = 1;
         var abbreviation = Ui.Label(unit.Abbreviation, 11, color: Ui.Tertiary);
 
-        var copy = Ui.SymbolButton("doc.on.doc", () => this.units.Copy(unit), 10, Ui.Tertiary, "Copy", padding: new Thickness(4));
+        var copy = Ui.SymbolButton("doc.on.doc", () => this.units.Copy(unit), 10, Ui.Tertiary, this.l.Copy, padding: new Thickness(4));
         var grid = new Grid
         {
             AutomationId = $"unit-{unit.Id}",
@@ -193,10 +195,11 @@ sealed class UnitsTab : Grid
         });
         SemanticProperties.SetDescription(key, text switch
         {
-            "⌫" => "Delete",
-            "±" => "Change sign",
-            "AC" => "Clear",
-            "copy" => "Copy",
+            "⌫" => this.l.Delete,
+            "±" => this.l.ChangeSign,
+            "AC" => this.l.Clear,
+            "copy" => this.l.Copy,
+
             _ => text
         });
         return key;

@@ -11,6 +11,7 @@ sealed class PrompterTab : VerticalStackLayout
     const double FadeHeight = 18;
 
     readonly TeleprompterService prompter;
+    readonly PrompterTabLocalized l;
     readonly ScrollView scroller;
     readonly VerticalStackLayout script;
     /// <summary>One label per line of the script, so the line a word is on can be found and redrawn alone.</summary>
@@ -19,9 +20,10 @@ sealed class PrompterTab : VerticalStackLayout
     /// <summary>The words drawn read and highlighted: up to this one.</summary>
     int shownWord = -1;
 
-    public PrompterTab(TeleprompterService prompter, PresentationService presentation, Action openSettings)
+    public PrompterTab(TeleprompterService prompter, PresentationService presentation, Action openSettings, PrompterTabLocalized l)
     {
         this.prompter = prompter;
+        this.l = l;
         this.viewportHeight = prompter.Height;
         this.Spacing = 10;
 
@@ -71,14 +73,14 @@ sealed class PrompterTab : VerticalStackLayout
         };
         this.Children.Add(new Grid { Children = { this.scroller, Fade(true), Fade(false) } });
 
-        var speed = Ui.Label(SpeedText(prompter.Speed), 10, bold: true, color: Ui.Secondary, width: 54);
+        var speed = Ui.Label(this.SpeedText(prompter.Speed), 10, bold: true, color: Ui.Secondary, width: 54);
         speed.HorizontalTextAlignment = TextAlignment.Center;
         speed.VerticalOptions = LayoutOptions.Center;
         void ChangeSpeed(double delta)
         {
             // The speed isn't worth a rebuild: the label is updated here, in place.
             prompter.ChangeSpeed(delta);
-            speed.Text = SpeedText(prompter.Speed);
+            speed.Text = this.SpeedText(prompter.Speed);
         }
 
         var running = prompter.IsRunning;
@@ -87,7 +89,7 @@ sealed class PrompterTab : VerticalStackLayout
             Spacing = 6,
             Children =
             {
-                Ui.SymbolButton(running ? "pause.fill" : "play.fill", prompter.Toggle, 16, Colors.Black, running ? "Pause" : "Play", Ui.Text, new Thickness(14, 6))
+                Ui.SymbolButton(running ? "pause.fill" : "play.fill", prompter.Toggle, 16, Colors.Black, running ? l.Pause : l.Play, Ui.Text, new Thickness(14, 6))
             }
         };
         // Offered when turned on in Settings: follow the voice rather than the clock.
@@ -99,7 +101,7 @@ sealed class PrompterTab : VerticalStackLayout
                 () => _ = prompter.ToggleListening(),
                 15,
                 listening ? Colors.White : Ui.Secondary,
-                listening ? "Stop following my voice" : "Follow my voice",
+                listening ? l.StopFollowingVoice : l.FollowVoice,
                 listening ? Ui.Red : Ui.Raised,
                 new Thickness(12, 6)));
         }
@@ -115,10 +117,10 @@ sealed class PrompterTab : VerticalStackLayout
                     VerticalOptions = LayoutOptions.Center,
                     Children =
                     {
-                        Ui.SymbolButton("backward.end.fill", prompter.Restart, 13, Ui.Secondary, "Restart"),
-                        Ui.SymbolButton("chevron.up", () => prompter.Nudge(-40), 13, Ui.Secondary, "Back"),
-                        Ui.SymbolButton("chevron.down", () => prompter.Nudge(40), 13, Ui.Secondary, "Forward"),
-                        PresentButton(presentation)
+                        Ui.SymbolButton("backward.end.fill", prompter.Restart, 13, Ui.Secondary, l.Restart),
+                        Ui.SymbolButton("chevron.up", () => prompter.Nudge(-40), 13, Ui.Secondary, l.Back),
+                        Ui.SymbolButton("chevron.down", () => prompter.Nudge(40), 13, Ui.Secondary, l.Forward),
+                        this.PresentButton(presentation)
                     }
                 }.At(column: 0),
                 transport.At(column: 1),
@@ -129,12 +131,12 @@ sealed class PrompterTab : VerticalStackLayout
                     VerticalOptions = LayoutOptions.Center,
                     Children =
                     {
-                        Ui.SymbolButton("tortoise.fill", () => ChangeSpeed(-4), 13, Ui.Secondary, "Slower"),
+                        Ui.SymbolButton("tortoise.fill", () => ChangeSpeed(-4), 13, Ui.Secondary, l.Slower),
                         speed,
-                        Ui.SymbolButton("hare.fill", () => ChangeSpeed(4), 13, Ui.Secondary, "Faster"),
-                        Ui.SymbolButton("textformat.size.smaller", () => prompter.ChangeFontSize(-2), 13, Ui.Secondary, "Smaller text"),
-                        Ui.SymbolButton("textformat.size.larger", () => prompter.ChangeFontSize(2), 13, Ui.Secondary, "Larger text"),
-                        Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, "Edit script")
+                        Ui.SymbolButton("hare.fill", () => ChangeSpeed(4), 13, Ui.Secondary, l.Faster),
+                        Ui.SymbolButton("textformat.size.smaller", () => prompter.ChangeFontSize(-2), 13, Ui.Secondary, l.SmallerText),
+                        Ui.SymbolButton("textformat.size.larger", () => prompter.ChangeFontSize(2), 13, Ui.Secondary, l.LargerText),
+                        Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, l.EditScript)
                     }
                 }.At(column: 2)
             }
@@ -156,10 +158,10 @@ sealed class PrompterTab : VerticalStackLayout
     /// Presentation mode on or off, filled while it's on. Its tooltip says what the profile does, since the
     /// profile itself is on the Deck tab.
     /// </summary>
-    static Border PresentButton(PresentationService presentation)
+    Border PresentButton(PresentationService presentation)
     {
         var on = presentation.IsOn;
-        var hint = on ? "Stop presenting, and put everything back" : $"Start presenting. {presentation.Summary}";
+        var hint = on ? this.l.StopPresenting : this.l.StartPresentingFormat(presentation.Summary);
         var button = Ui.SymbolButton("play.rectangle.fill", presentation.Toggle, 13, on ? Colors.Black : Ui.Orange, hint, on ? Ui.Orange : null);
         button.Margin = new Thickness(4, 0, 0, 0);
         ToolTipProperties.SetText(button, hint);
@@ -245,7 +247,8 @@ sealed class PrompterTab : VerticalStackLayout
         this.prompter.SeekTo(y - this.viewportHeight / 3);
     }
 
-    static string SpeedText(double speed) => $"{speed:0} pt/s";
+    string SpeedText(double speed) => this.l.SpeedFormat(speed.ToString("0"));
+
 
     /// <summary>Follows the service's offset. Called on every teleprompter frame.</summary>
     public void Scroll()

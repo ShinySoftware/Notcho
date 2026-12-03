@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Social" xml:space="preserve">
+    <value>Social</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Suivez des comptes Bluesky et X, classés dans vos propres catégories, comme Tech ou Amis.</value>
+  </data>
+  <data name="AddAccountsInSettings" xml:space="preserve">
+    <value>Ajouter des comptes dans Paramètres</value>
+  </data>
+  <data name="Fetching" xml:space="preserve">
+    <value>Récupération des derniers posts…</value>
+  </data>
+  <data name="NoPosts" xml:space="preserve">
+    <value>Aucun post ici pour l'instant.</value>
+  </data>
+  <data name="ProblemAndMore" xml:space="preserve">
+    <value>{0} (et {1} de plus)</value>
+  </data>
+  <data name="RepostedBy" xml:space="preserve">
+    <value>Reposté par {0}</value>
+  </data>
+  <data name="PostDescription" xml:space="preserve">
+    <value>{0} : {1}. S'ouvre dans le navigateur.</value>
+  </data>
+</root>

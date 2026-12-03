@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Ready" xml:space="preserve">
+    <value>Ready</value>
+    <comment>The closed notch's text when a recording is ready to start.</comment>
+  </data>
+  <data name="CouldntListWindowsFormat" xml:space="preserve">
+    <value>Couldn't list the windows: {0}</value>
+    <comment>{0} is the system's error message.</comment>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Choose where captures are saved</value>
+    <comment>Folder picker title.</comment>
+  </data>
+  <data name="RecordingNotSavedFormat" xml:space="preserve">
+    <value>The recording couldn't be saved: {0}</value>
+    <comment>{0} is the system's error message.</comment>
+  </data>
+  <data name="CouldntCopyFormat" xml:space="preserve">
+    <value>Couldn't copy it: {0}</value>
+    <comment>{0} is the system's error message. "it" is a capture (fr: la capture).</comment>
+  </data>
+</root>

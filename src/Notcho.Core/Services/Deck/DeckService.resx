@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ActionMissing" xml:space="preserve">
+    <value>This key's action isn't in this version of Notcho.</value>
+  </data>
+  <data name="ScriptsOff" xml:space="preserve">
+    <value>Scripts and Shortcuts are turned off. Turn them on in Settings ▸ Deck.</value>
+  </data>
+  <data name="CantDoThat" xml:space="preserve">
+    <value>This computer can't do that.</value>
+  </data>
+  <data name="StepMissing" xml:space="preserve">
+    <value>One of its steps isn't in this version of Notcho.</value>
+  </data>
+  <data name="NotAvailable" xml:space="preserve">
+    <value>Not available</value>
+    <comment>A dial's value text.</comment>
+  </data>
+  <data name="DialNoPress" xml:space="preserve">
+    <value>This dial does nothing when pressed.</value>
+  </data>
+  <data name="DialCantTurn" xml:space="preserve">
+    <value>That dial can't be turned now.</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+    <comment>The key that leaves a deck folder.</comment>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Folder</value>
+    <comment>Fallback name of a deck folder key.</comment>
+  </data>
+  <data name="Dial" xml:space="preserve">
+    <value>Dial</value>
+    <comment>Fallback name of a deck dial.</comment>
+  </data>
+</root>

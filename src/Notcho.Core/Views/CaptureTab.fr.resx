@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Area" xml:space="preserve">
+    <value>Zone</value>
+  </data>
+  <data name="Window" xml:space="preserve">
+    <value>Fenêtre</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Écran</value>
+  </data>
+  <data name="CaptureArea" xml:space="preserve">
+    <value>Capturer une zone</value>
+  </data>
+  <data name="CaptureWindow" xml:space="preserve">
+    <value>Capturer une fenêtre</value>
+  </data>
+  <data name="CaptureScreen" xml:space="preserve">
+    <value>Capturer l'écran</value>
+  </data>
+  <data name="RecordingElapsed" xml:space="preserve">
+    <value>Enregistrement {0}</value>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Capture d'écran</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Movie" xml:space="preserve">
+    <value>Vidéo</value>
+  </data>
+  <data name="Gif" xml:space="preserve">
+    <value>GIF</value>
+  </data>
+  <data name="NoDelay" xml:space="preserve">
+    <value>Sans délai</value>
+  </data>
+  <data name="Delay" xml:space="preserve">
+    <value>Délai {0} s</value>
+  </data>
+  <data name="NotOnThisDesktop" xml:space="preserve">
+    <value>Indisponible sur ce bureau</value>
+  </data>
+  <data name="DragRectangle" xml:space="preserve">
+    <value>Tracez un rectangle</value>
+  </data>
+  <data name="ClickWindow" xml:space="preserve">
+    <value>Cliquez sur une fenêtre</value>
+  </data>
+  <data name="PickFromList" xml:space="preserve">
+    <value>Choisissez dans une liste</value>
+  </data>
+  <data name="WholeScreen" xml:space="preserve">
+    <value>Tout l'écran</value>
+  </data>
+  <data name="EverythingOnIt" xml:space="preserve">
+    <value>Tout son contenu</value>
+  </data>
+  <data name="PickWindow" xml:space="preserve">
+    <value>Choisissez une fenêtre</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="NoWindows" xml:space="preserve">
+    <value>Aucune fenêtre à capturer</value>
+  </data>
+  <data name="CaptureNamed" xml:space="preserve">
+    <value>Capturer {0}</value>
+  </data>
+  <data name="Pointer" xml:space="preserve">
+    <value>Pointeur</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Son</value>
+  </data>
+  <data name="Mic" xml:space="preserve">
+    <value>Micro</value>
+  </data>
+  <data name="SavingTo" xml:space="preserve">
+    <value>Enregistrement dans {0}. Choisir un autre dossier</value>
+  </data>
+  <data name="UseSystemFolder" xml:space="preserve">
+    <value>Enregistrer là où le système enregistre les captures</value>
+  </data>
+  <data name="NeedsPermission" xml:space="preserve">
+    <value>Notcho a besoin d'une autorisation pour voir l'écran. Activez-la dans {0}, puis quittez et rouvrez Notcho.</value>
+  </data>
+  <data name="Denied" xml:space="preserve">
+    <value>Ce bureau n'a pas autorisé Notcho à voir l'écran.</value>
+  </data>
+  <data name="AskAgain" xml:space="preserve">
+    <value>Redemander</value>
+  </data>
+  <data name="OpenSettings" xml:space="preserve">
+    <value>Ouvrir les réglages</value>
+  </data>
+  <data name="ScreenRecordingOff" xml:space="preserve">
+    <value>L'enregistrement de l'écran est désactivé</value>
+  </data>
+  <data name="Choosing" xml:space="preserve">
+    <value>Choisissez quoi capturer · Échap annule</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Appuyez sur Enregistrer à côté du contour pour commencer</value>
+  </data>
+  <data name="CapturingIn" xml:space="preserve">
+    <value>Capture dans {0}…</value>
+  </data>
+  <data name="SavingScreenshot" xml:space="preserve">
+    <value>Enregistrement de la capture…</value>
+  </data>
+  <data name="MakingGif" xml:space="preserve">
+    <value>Création du GIF · {0} %</value>
+  </data>
+  <data name="Finishing" xml:space="preserve">
+    <value>Finalisation de l'enregistrement…</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="ClickRedDot" xml:space="preserve">
+    <value>Vous pouvez aussi cliquer sur le point rouge de l'encoche pour arrêter</value>
+  </data>
+  <data name="Recent" xml:space="preserve">
+    <value>Récentes</value>
+  </data>
+  <data name="RecentEmpty" xml:space="preserve">
+    <value>Vos captures et enregistrements s'affichent ici</value>
+  </data>
+  <data name="CopyPicture" xml:space="preserve">
+    <value>Copier l'image</value>
+  </data>
+  <data name="CopyFile" xml:space="preserve">
+    <value>Copier le fichier</value>
+  </data>
+  <data name="ShowIn" xml:space="preserve">
+    <value>Afficher dans {0}</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="PutInTray" xml:space="preserve">
+    <value>Mettre dans le plateau de fichiers</value>
+  </data>
+  <data name="TakeOffList" xml:space="preserve">
+    <value>Retirer de la liste</value>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>Convertir</value>
+  </data>
+</root>

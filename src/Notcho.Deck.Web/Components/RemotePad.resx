@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="HintMove" xml:space="preserve">
+    <value>Move with one finger · tap to click</value>
+  </data>
+  <data name="HintScroll" xml:space="preserve">
+    <value>two fingers to scroll · two-finger tap to right-click</value>
+  </data>
+  <data name="HintDrag" xml:space="preserve">
+    <value>tap then drag, or hold, to drag</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="PreviousSlide" xml:space="preserve">
+    <value>Previous slide</value>
+  </data>
+  <data name="NextSlide" xml:space="preserve">
+    <value>Next slide</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>‹ Back</value>
+    <comment>Button for the previous slide</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next ›</value>
+    <comment>Button for the next slide</comment>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Start</value>
+    <comment>Starts the slideshow</comment>
+  </data>
+  <data name="Black" xml:space="preserve">
+    <value>Black</value>
+    <comment>Blacks out the slideshow</comment>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>End</value>
+    <comment>Ends the slideshow</comment>
+  </data>
+  <data name="Keyboard" xml:space="preserve">
+    <value>Keyboard</value>
+  </data>
+  <data name="TypeOnComputer" xml:space="preserve">
+    <value>Type on the computer</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Connected · driving the computer</value>
+  </data>
+  <data name="StatusDenied" xml:space="preserve">
+    <value>Not allowed yet</value>
+  </data>
+  <data name="StatusOffline" xml:space="preserve">
+    <value>Can't reach Notcho</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>This phone isn't paired.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can't reach Notcho. Is Remote on, and is this phone on the same Wi-Fi?</value>
+  </data>
+</root>

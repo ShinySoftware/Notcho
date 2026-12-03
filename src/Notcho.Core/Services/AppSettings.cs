@@ -15,15 +15,21 @@ namespace Notcho.Services;
 public sealed class AppSettings
 {
     readonly IKeyValueStore store;
+    /// <summary>The sample script and the reasons a backup is turned away, in the language Notcho shows.</summary>
+    readonly AppSettingsLocalized l;
 
-    public AppSettings(IKeyValueStore store) => this.store = store;
+    public AppSettings(IKeyValueStore store, Notcho.Services.AppSettingsLocalized l)
+    {
+        this.store = store;
+        this.l = l;
+    }
 
     /// <summary>A setting the user controls changed. The argument is the setting's name.</summary>
     public event EventHandler<string>? Changed;
 
     public string TeleprompterScript
     {
-        get => this.Text(nameof(this.TeleprompterScript)) ?? DefaultScript;
+        get => this.Text(nameof(this.TeleprompterScript)) ?? this.l.DefaultScript;
         set => this.Set(nameof(this.TeleprompterScript), value);
     }
 
@@ -529,6 +535,16 @@ public sealed class AppSettings
     {
         get => this.Text(nameof(this.TranslationTo)) ?? (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "en" : "es");
         set => this.Set(nameof(this.TranslationTo), value, notify: false);
+    }
+
+    /// <summary>
+    /// The language Notcho shows itself in, by <see cref="AppLanguage"/> code ("en", "fr", "es"); empty follows
+    /// the system. Applied as the app starts, so a change shows the next time Notcho opens.
+    /// </summary>
+    public string Language
+    {
+        get => this.Text(nameof(this.Language)) ?? "";
+        set => this.Set(nameof(this.Language), value);
     }
 
     /// <summary>The folder the Share tab shares. Empty until one is chosen.</summary>
@@ -1258,21 +1274,21 @@ public sealed class AppSettings
         JsonObject root;
         try
         {
-            root = JsonNode.Parse(json) as JsonObject ?? throw new FormatException("This isn't a Notcho settings backup.");
+            root = JsonNode.Parse(json) as JsonObject ?? throw new FormatException(this.l.NotABackup);
         }
         catch (JsonException ex)
         {
-            throw new FormatException("This isn't a Notcho settings backup: it isn't valid JSON.", ex);
+            throw new FormatException(this.l.NotJson, ex);
         }
 
         if (Text(root["app"]) != "Notcho" || root["settings"] is not JsonObject values)
-            throw new FormatException("This isn't a Notcho settings backup.");
+            throw new FormatException(this.l.NotABackup);
         if (root["format"] is not JsonValue formatValue || !formatValue.TryGetValue<int>(out var format) || format < 1)
-            throw new FormatException("This backup is damaged: it doesn't say which format it's in.");
+            throw new FormatException(this.l.NoFormat);
         if (format > BackupFormat)
-            throw new FormatException("This backup was made by a newer version of Notcho. Update Notcho, then restore it.");
+            throw new FormatException(this.l.NewerVersion);
         if (Text(root["checksum"]) is not { } checksum || !checksum.Equals(Checksum(values), StringComparison.OrdinalIgnoreCase))
-            throw new FormatException("This backup is damaged or has been edited: its checksum doesn't match its settings.");
+            throw new FormatException(this.l.BadChecksum);
 
         var known = this.StoredKinds();
         var restorable = new Dictionary<string, JsonNode>();
@@ -1286,7 +1302,7 @@ public sealed class AppSettings
             }
             else if (node == null || !IsKind(node, kind))
             {
-                throw new FormatException($"This backup is damaged: the setting \"{key}\" doesn't hold the kind of value it should.");
+                throw new FormatException(this.l.BadSettingFormat(key));
             }
             else
             {
@@ -1386,14 +1402,6 @@ public sealed class AppSettings
         if (notify)
             this.Changed?.Invoke(this, key);
     }
-
-    const string DefaultScript =
-        "Welcome to Notcho.\n\n" +
-        "This is the teleprompter. Your script scrolls right under the camera, so your eyes stay on " +
-        "the lens while you read.\n\n" +
-        "Open Settings (the ⚙ in the notch) to paste in your own script, then press play. " +
-        "Use the speed and size buttons to tune it while you talk.\n\n" +
-        "Hover away and the notch stays open while the script is running. Press pause to stop.";
 }
 
 /// <summary>A backup that passed <see cref="AppSettings.Verify"/>, ready to restore.</summary>

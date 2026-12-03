@@ -16,7 +16,8 @@ namespace Notcho.Linux;
 sealed class LinuxKeepAwake : IKeepAwake
 {
     const string App = "Notcho";
-    const string Reason = "Keeping the computer awake";
+    // Read in the static inhibit calls.
+    static readonly string Reason = new LinuxKeepAwakeLocalized(Strings.For<LinuxKeepAwake>()).Reason;
     /// <summary>GNOME's session manager: inhibit suspending (4) and the session going idle (8).</summary>
     const uint GnomeSuspendAndIdle = 4 | 8;
 

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AddToTray" xml:space="preserve">
+    <value>Ajouter au plateau</value>
+  </data>
+  <data name="AddToTrayDetail" xml:space="preserve">
+    <value>à garder ici pour l'ouvrir ou le copier</value>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>Convertir</value>
+  </data>
+  <data name="ConvertDetail" xml:space="preserve">
+    <value>vers un autre format d'image, de document ou de vidéo</value>
+  </data>
+  <data name="RemoveQuarantine" xml:space="preserve">
+    <value>Retirer la quarantaine</value>
+  </data>
+  <data name="RemoveQuarantineDetail" xml:space="preserve">
+    <value>lui faire confiance pour que macOS l'ouvre</value>
+  </data>
+  <data name="DropFiles" xml:space="preserve">
+    <value>Déposez des fichiers sur l'encoche</value>
+  </data>
+  <data name="DropThenShare" xml:space="preserve">
+    <value>puis copiez-les, {0} ou affichez-les d'ici</value>
+  </data>
+  <data name="DropThen" xml:space="preserve">
+    <value>puis copiez-les ou affichez-les d'ici</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="Reveal" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Vider</value>
+  </data>
+  <data name="OneFile" xml:space="preserve">
+    <value>1 fichier</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>{0} fichiers</value>
+  </data>
+  <data name="NotShown" xml:space="preserve">
+    <value>{0} · {1} masqués</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="RevealIn" xml:space="preserve">
+    <value>Afficher dans {0}</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="RemoveQuarantineFlags" xml:space="preserve">
+    <value>Retirer les attributs de quarantaine</value>
+  </data>
+  <data name="RemoveFromTray" xml:space="preserve">
+    <value>Retirer du plateau</value>
+  </data>
+</root>

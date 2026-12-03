@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoInbox" xml:space="preserve">
+    <value>Aquí no hay bandeja de notificaciones.</value>
+  </data>
+  <data name="TokenCantChangeNotifications" xml:space="preserve">
+    <value>El token no tiene permiso para cambiar notificaciones. Puede que necesite más permisos: consulta Ajustes &gt; Código.</value>
+  </data>
+  <data name="CouldntReach" xml:space="preserve">
+    <value>No se pudo conectar con {0}.</value>
+  </data>
+  <data name="TokenRefused" xml:space="preserve">
+    <value>El token fue rechazado. Revísalo en Ajustes &gt; Código.</value>
+  </data>
+  <data name="NeedsToken" xml:space="preserve">
+    <value>Esto necesita un token. Agrega uno en Ajustes &gt; Código.</value>
+  </data>
+  <data name="RateLimitUsedUp" xml:space="preserve">
+    <value>Por ahora se agotó el límite de solicitudes.</value>
+  </data>
+  <data name="RateLimitUsedUpNoToken" xml:space="preserve">
+    <value>Por ahora se agotó el límite de solicitudes. Un token en Ajustes &gt; Código lo aumenta.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>No se encontró. Puede que se haya renombrado, o que sea privado y necesite un token.</value>
+  </data>
+  <data name="ServerAnswered" xml:space="preserve">
+    <value>El servidor respondió {0}.</value>
+  </data>
+  <data name="GitHubTokenHint" xml:space="preserve">
+    <value>Un token de acceso personal clásico con repo, read:org y notifications (el botón los marca). Opcional para repositorios públicos: aumenta el límite de solicitudes y trae los privados. La bandeja de entrada necesita uno.</value>
+  </data>
+  <data name="TypeUserOrOrgFirst" xml:space="preserve">
+    <value>Primero escribe un usuario u organización.</value>
+  </data>
+  <data name="GitHubNoSuchUser" xml:space="preserve">
+    <value>GitHub no tiene ningún usuario ni organización llamado {0}.</value>
+  </data>
+  <data name="GitLabTokenHint" xml:space="preserve">
+    <value>Un token de acceso personal con read_api (el botón lo marca). Opcional para grupos y proyectos públicos. Con él, la bandeja de entrada muestra tus pendientes; marcarlos como hechos necesita api.</value>
+  </data>
+  <data name="TypeGroupOrProject" xml:space="preserve">
+    <value>Escribe un grupo o un proyecto, p. ej. gitlab-org/cli.</value>
+  </data>
+  <data name="GitLabNoSuchGroup" xml:space="preserve">
+    <value>{0} no tiene ningún grupo ni proyecto en {1}. Un espacio de nombres personal no es un grupo: agrega sus proyectos uno por uno.</value>
+  </data>
+  <data name="AzureTokenHint" xml:space="preserve">
+    <value>Un token de acceso personal para la organización, con Read en Work Items, Code y Build. Azure DevOps no lee nada sin uno.</value>
+  </data>
+  <data name="AzureNeedsToken" xml:space="preserve">
+    <value>Azure DevOps necesita un token para {0}. Agrega uno en Ajustes &gt; Código.</value>
+  </data>
+  <data name="TypeOrgAndProject" xml:space="preserve">
+    <value>Escribe la organización y el proyecto, p. ej. contoso/website, o pega la dirección del proyecto.</value>
+  </data>
+  <data name="AzureAddTokenFirst" xml:space="preserve">
+    <value>Primero agrega abajo un token para {0}: Azure DevOps no lee nada sin uno.</value>
+  </data>
+  <data name="GiteaTokenHint" xml:space="preserve">
+    <value>Un token de acceso con lectura de issues y repositorios, y lectura y escritura de notificaciones para la bandeja de entrada. Opcional para repositorios públicos.</value>
+  </data>
+  <data name="NoActionsRuns" xml:space="preserve">
+    <value>No hay ejecuciones de Actions en los repositorios actualizados más recientemente.</value>
+  </data>
+  <data name="GiteaNoSuchUser" xml:space="preserve">
+    <value>{0} no tiene ningún usuario ni organización llamado {1}.</value>
+  </data>
+</root>

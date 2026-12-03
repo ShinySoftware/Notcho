@@ -6,10 +6,18 @@
         <TargetFramework>net11.0</TargetFramework>
         <IsPackable>false</IsPackable>
         <RootNamespace>Notcho.Share.Server</RootNamespace>
+        <!-- The pages' text and what visitors are told, in their browser's language, and the status the
+             computer shows: SharePage.resx and ShareServer.resx (with .fr and .es) become FooLocalized. -->
+        <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
+        <!-- Named after the folder and file, as the generator expects, not after the first class in the .cs beside
+             it (ShareServer.cs opens with ShareServerOptions, which would name the resources after that class instead). -->
+        <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="Shiny.Net.HttpServer" />
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
         <PackageReference Include="Shiny.Net.HttpServer.Ssh" />
         <PackageReference Include="Shiny.Net.HttpServer.Tus" />
     </ItemGroup>

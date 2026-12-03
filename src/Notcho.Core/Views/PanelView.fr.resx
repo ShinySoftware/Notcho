@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="HandleHint" xml:space="preserve">
+    <value>Faites glisser pour en voir plus. Double-cliquez pour revenir à la taille de l'onglet.</value>
+  </data>
+  <data name="KeepOnStrip" xml:space="preserve">
+    <value>Garder {0} dans la barre</value>
+  </data>
+  <data name="StripIsFull" xml:space="preserve">
+    <value>La barre est pleine : retirez un onglet pour garder celui-ci</value>
+  </data>
+  <data name="Unpin" xml:space="preserve">
+    <value>Détacher</value>
+  </data>
+  <data name="KeepOpen" xml:space="preserve">
+    <value>Garder ouvert</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
+</root>

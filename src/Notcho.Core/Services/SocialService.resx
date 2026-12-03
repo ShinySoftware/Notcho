@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+    <comment>Chip showing every category together</comment>
+  </data>
+  <data name="OnX" xml:space="preserve">
+    <value>@{0} on X</value>
+    <comment>{0} is a handle; X is the social network</comment>
+  </data>
+  <data name="BlueskyUnknownAccount" xml:space="preserve">
+    <value>Bluesky doesn't know this account.</value>
+  </data>
+  <data name="BlueskyNoAnswer" xml:space="preserve">
+    <value>Bluesky didn't answer.</value>
+  </data>
+  <data name="BlueskyUnreachable" xml:space="preserve">
+    <value>Couldn't reach Bluesky.</value>
+  </data>
+  <data name="SharedPhotoOrLink" xml:space="preserve">
+    <value>Shared a photo or a link.</value>
+    <comment>Stands in for a post with no text</comment>
+  </data>
+  <data name="XNeedsToken" xml:space="preserve">
+    <value>X needs an API bearer token. Add one in Settings &gt; Social.</value>
+  </data>
+  <data name="XUnreachable" xml:space="preserve">
+    <value>Couldn't reach X.</value>
+  </data>
+  <data name="XUnknownAccount" xml:space="preserve">
+    <value>X doesn't know this account.</value>
+  </data>
+  <data name="XTokenRefused" xml:space="preserve">
+    <value>X turned down the bearer token.</value>
+  </data>
+  <data name="XPlanNoReading" xml:space="preserve">
+    <value>X's API plan for this token doesn't allow reading posts.</value>
+  </data>
+  <data name="XLimitUsedUp" xml:space="preserve">
+    <value>X's limit for this token is used up for now.</value>
+  </data>
+  <data name="XNoAnswer" xml:space="preserve">
+    <value>X didn't answer.</value>
+  </data>
+  <data name="TypeHandleFirst" xml:space="preserve">
+    <value>Type a handle first.</value>
+  </data>
+  <data name="Following" xml:space="preserve">
+    <value>Following</value>
+    <comment>Default category name for a new account</comment>
+  </data>
+  <data name="BlueskyUnknownHandle" xml:space="preserve">
+    <value>Bluesky doesn't know @{0}.</value>
+    <comment>{0} is a handle</comment>
+  </data>
+  <data name="AddXTokenFirst" xml:space="preserve">
+    <value>Add an X API bearer token below first: X doesn't let anything read posts without one.</value>
+  </data>
+  <data name="AlreadyHere" xml:space="preserve">
+    <value>@{0} is already here.</value>
+    <comment>{0} is a handle</comment>
+  </data>
+</root>

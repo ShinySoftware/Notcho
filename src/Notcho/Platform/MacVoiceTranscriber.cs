@@ -16,17 +16,21 @@ sealed class MacVoiceTranscriber : IVoiceTranscriber
     /// <summary>kAFAssistantErrorDomain's "no speech detected".</summary>
     const nint NoSpeech = 1110;
 
+    readonly MacVoiceTranscriberLocalized l;
+
+    public MacVoiceTranscriber(Notcho.MacOS.MacVoiceTranscriberLocalized l) => this.l = l;
+
     public bool IsAvailable => true;
 
     public async Task<string> TranscribeAsync(string path, CancellationToken cancellationToken)
     {
         var status = await Authorize().ConfigureAwait(false);
         if (status != SFSpeechRecognizerAuthorizationStatus.Authorized)
-            throw new InvalidOperationException("Allow speech recognition for Notcho in System Settings ▸ Privacy & Security ▸ Speech Recognition.");
+            throw new InvalidOperationException(this.l.AllowSpeech);
 
         using var recognizer = new SFSpeechRecognizer(NSLocale.CurrentLocale);
         if (!recognizer.Available)
-            throw new InvalidOperationException("Speech recognition isn't available for this Mac's language right now.");
+            throw new InvalidOperationException(this.l.NotAvailable);
 
         using var url = NSUrl.FromFilename(path);
         using var request = new SFSpeechUrlRecognitionRequest(url)

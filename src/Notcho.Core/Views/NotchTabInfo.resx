@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Media" xml:space="preserve">
+    <value>Now Playing</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Deck" xml:space="preserve">
+    <value>Deck</value>
+    <comment>Tab name: the grid of keys, also shown on a phone</comment>
+  </data>
+  <data name="Weather" xml:space="preserve">
+    <value>Weather</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Sports" xml:space="preserve">
+    <value>Sports</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Stocks" xml:space="preserve">
+    <value>Stocks</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="News" xml:space="preserve">
+    <value>News</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Rss" xml:space="preserve">
+    <value>RSS</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Social" xml:space="preserve">
+    <value>Social</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Tray" xml:space="preserve">
+    <value>File Tray</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Stats" xml:space="preserve">
+    <value>System</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Processes" xml:space="preserve">
+    <value>Processes</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Capture" xml:space="preserve">
+    <value>Capture</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Mirror" xml:space="preserve">
+    <value>Mirror</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>Voice Notes</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Tasks" xml:space="preserve">
+    <value>Tasks</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Clipboard" xml:space="preserve">
+    <value>Clipboard</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Calendar" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Contacts" xml:space="preserve">
+    <value>Contacts</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Timer" xml:space="preserve">
+    <value>Timer</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Awake" xml:space="preserve">
+    <value>Keep Awake</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Calculator" xml:space="preserve">
+    <value>Calculator</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Units" xml:space="preserve">
+    <value>Units</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Converter" xml:space="preserve">
+    <value>Converter</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Passwords" xml:space="preserve">
+    <value>Passwords</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Share" xml:space="preserve">
+    <value>Share</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Prompter" xml:space="preserve">
+    <value>Teleprompter</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Translation" xml:space="preserve">
+    <value>Translation</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Display</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="AllTabs" xml:space="preserve">
+    <value>All tabs</value>
+    <comment>The launcher at the end of the strip</comment>
+  </data>
+  <data name="GroupNow" xml:space="preserve">
+    <value>Now</value>
+    <comment>All tabs group</comment>
+  </data>
+  <data name="GroupInfo" xml:space="preserve">
+    <value>Info</value>
+    <comment>All tabs group</comment>
+  </data>
+  <data name="GroupTools" xml:space="preserve">
+    <value>Tools</value>
+    <comment>All tabs group</comment>
+  </data>
+  <data name="GroupFiles" xml:space="preserve">
+    <value>Files</value>
+    <comment>All tabs group</comment>
+  </data>
+  <data name="GroupSystem" xml:space="preserve">
+    <value>System</value>
+    <comment>All tabs group</comment>
+  </data>
+</root>

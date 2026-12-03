@@ -9,6 +9,8 @@ namespace Notcho.Services;
 /// </summary>
 public static class DriveFilter
 {
+    static readonly SystemStatsServiceLocalized L = new(Strings.For<SystemStatsService>());
+
     /// <summary>
     /// macOS: the startup disk ("/", whose space is the whole APFS container's, purgeable space counted as
     /// available), then other disks, external drives, disk images and network shares - whatever Finder
@@ -149,16 +151,16 @@ public static class DriveFilter
     /// label on the box count them.
     /// </summary>
     public static string Describe(VolumeReading volume)
-        => $"{Size(volume.Used)} of {Size(volume.Total)} used, {Size(volume.Available)} free";
+        => L.UsedOfTotalFormat(Size(volume.Used), Size(volume.Total), Size(volume.Available));
 
     /// <summary>"682 GB free of 994 GB": the short form, for a row with little room beside the drive's name.</summary>
     public static string Free(VolumeReading volume)
-        => $"{Size(volume.Available)} free of {Size(volume.Total)}";
+        => L.FreeOfTotalFormat(Size(volume.Available), Size(volume.Total));
 
     /// <summary>A size in decimal units (1 GB is 1000³ bytes), whole numbers from GB up to 999 and one decimal under 10.</summary>
     public static string Size(ulong bytes)
     {
-        string[] units = ["B", "KB", "MB", "GB", "TB", "PB"];
+        string[] units = [L.UnitB, L.UnitKB, L.UnitMB, L.UnitGB, L.UnitTB, L.UnitPB];
         double value = bytes;
         var i = 0;
         while (value >= 999.5 && i < units.Length - 1)

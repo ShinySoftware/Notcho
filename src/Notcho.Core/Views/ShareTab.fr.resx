@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Activity" xml:space="preserve">
+    <value>Activité</value>
+  </data>
+  <data name="StopSharing" xml:space="preserve">
+    <value>Arrêter le partage</value>
+  </data>
+  <data name="StartSharing" xml:space="preserve">
+    <value>Partager</value>
+  </data>
+  <data name="Choose" xml:space="preserve">
+    <value>Choisir…</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>Lecture seule</value>
+  </data>
+  <data name="ReadWrite" xml:space="preserve">
+    <value>Lecture et écriture</value>
+  </data>
+  <data name="ReadOnlyHint" xml:space="preserve">
+    <value>Les gens peuvent seulement télécharger</value>
+  </data>
+  <data name="ReadWriteHint" xml:space="preserve">
+    <value>Les gens peuvent envoyer, créer des dossiers et supprimer</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="NoCode" xml:space="preserve">
+    <value>Sans code</value>
+  </data>
+  <data name="CodeOnHint" xml:space="preserve">
+    <value>Code d'accès activé. Désactiver</value>
+  </data>
+  <data name="CodeOffHint" xml:space="preserve">
+    <value>Toute personne ayant l'adresse peut l'ouvrir. Activer le code</value>
+  </data>
+  <data name="AnyoneWithAddress" xml:space="preserve">
+    <value>Toute personne ayant l'adresse</value>
+  </data>
+  <data name="NewCode" xml:space="preserve">
+    <value>Nouveau code (déconnecte tout le monde)</value>
+  </data>
+  <data name="ThisNetwork" xml:space="preserve">
+    <value>Ce réseau</value>
+  </data>
+  <data name="StartToGetAddress" xml:space="preserve">
+    <value>Partagez pour obtenir une adresse</value>
+  </data>
+  <data name="CopyLocalInvite" xml:space="preserve">
+    <value>Copier une invitation avec l'adresse de ce réseau</value>
+  </data>
+  <data name="PublicLink" xml:space="preserve">
+    <value>Lien public</value>
+  </data>
+  <data name="CopyPublicInvite" xml:space="preserve">
+    <value>Copier une invitation avec le lien public</value>
+  </data>
+  <data name="Stopping" xml:space="preserve">
+    <value>Arrêt…</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Démarrage…</value>
+  </data>
+  <data name="NotSharing" xml:space="preserve">
+    <value>Pas de partage</value>
+  </data>
+  <data name="SharingReadWrite" xml:space="preserve">
+    <value>Partage · lecture et écriture · {0}</value>
+  </data>
+  <data name="SharingReadOnly" xml:space="preserve">
+    <value>Partage · lecture seule · {0}</value>
+  </data>
+  <data name="OpeningLink" xml:space="preserve">
+    <value>Ouverture d'un lien public…</value>
+  </data>
+  <data name="Reconnecting" xml:space="preserve">
+    <value>Reconnexion… (le lien peut changer)</value>
+  </data>
+  <data name="LinkFailed" xml:space="preserve">
+    <value>Le lien public n'a pas pu s'ouvrir</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="OffAnyoneWithCode" xml:space="preserve">
+    <value>Désactivé · tout internet, avec le code</value>
+  </data>
+  <data name="OffAnyone" xml:space="preserve">
+    <value>Désactivé · tout internet</value>
+  </data>
+  <data name="ActivityTransfer" xml:space="preserve">
+    <value>Activité · 1 transfert en cours</value>
+  </data>
+  <data name="ActivityTransfers" xml:space="preserve">
+    <value>Activité · {0} transferts en cours</value>
+  </data>
+  <data name="ActivityRequest" xml:space="preserve">
+    <value>Activité · 1 requête</value>
+  </data>
+  <data name="ActivityRequests" xml:space="preserve">
+    <value>Activité · {0} requêtes</value>
+  </data>
+  <data name="NobodyYet" xml:space="preserve">
+    <value>Personne n'a encore ouvert le partage.</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Partagez un dossier avec les téléphones et ordinateurs de ce réseau, ou avec n'importe qui via un lien public.</value>
+  </data>
+  <data name="Percent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="AmountOf" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="PerSecond" xml:space="preserve">
+    <value>{0}/s</value>
+  </data>
+  <data name="SpeedLeft" xml:space="preserve">
+    <value>{0}/s · {1}</value>
+  </data>
+  <data name="StateStarting" xml:space="preserve">
+    <value>démarrage</value>
+  </data>
+  <data name="StatePaused" xml:space="preserve">
+    <value>en pause, reprise possible</value>
+  </data>
+  <data name="StateDone" xml:space="preserve">
+    <value>terminé</value>
+  </data>
+  <data name="StateInterrupted" xml:space="preserve">
+    <value>interrompu, reprise possible</value>
+  </data>
+  <data name="StateFailed" xml:space="preserve">
+    <value>échec</value>
+  </data>
+  <data name="TransferStats" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>A ouvert le partage</value>
+  </data>
+  <data name="Browsed" xml:space="preserve">
+    <value>A parcouru {0}</value>
+  </data>
+  <data name="Downloaded" xml:space="preserve">
+    <value>A téléchargé {0}</value>
+  </data>
+  <data name="Uploading" xml:space="preserve">
+    <value>Envoi de {0}</value>
+  </data>
+  <data name="Uploaded" xml:space="preserve">
+    <value>A envoyé {0}</value>
+  </data>
+  <data name="MadeFolder" xml:space="preserve">
+    <value>A créé le dossier {0}</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>A supprimé {0}</value>
+  </data>
+  <data name="EnteredCode" xml:space="preserve">
+    <value>A saisi le code</value>
+  </data>
+  <data name="WrongCode" xml:space="preserve">
+    <value>Code erroné</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>Refusé : {0}</value>
+  </data>
+  <data name="Bytes" xml:space="preserve">
+    <value>{0} o</value>
+  </data>
+  <data name="KB" xml:space="preserve">
+    <value>Ko</value>
+  </data>
+  <data name="MB" xml:space="preserve">
+    <value>Mo</value>
+  </data>
+  <data name="GB" xml:space="preserve">
+    <value>Go</value>
+  </data>
+  <data name="TB" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="SecondsLeft" xml:space="preserve">
+    <value>{0} s restantes</value>
+  </data>
+  <data name="MinutesLeft" xml:space="preserve">
+    <value>{0} min restantes</value>
+  </data>
+  <data name="HoursLeft" xml:space="preserve">
+    <value>{0} h {1} min restantes</value>
+  </data>
+</root>

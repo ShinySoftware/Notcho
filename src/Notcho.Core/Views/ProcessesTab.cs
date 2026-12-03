@@ -19,6 +19,7 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
     static readonly TimeSpan ConfirmFor = TimeSpan.FromSeconds(3);
 
     readonly ProcessListService processes;
+    readonly ProcessesTabLocalized l;
     readonly Label count;
     readonly List<(ProcessSort Sort, string Text, Label Label)> headings = new();
     readonly VerticalStackLayout list;
@@ -41,9 +42,10 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
         public required Image QuitSymbol;
     }
 
-    public ProcessesTab(ProcessListService processes)
+    public ProcessesTab(ProcessListService processes, ProcessesTabLocalized l)
     {
         this.processes = processes;
+        this.l = l;
         this.Spacing = 8;
 
         this.count = Ui.Label("", 10, color: Ui.Tertiary);
@@ -51,16 +53,16 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
         this.Children.Add(new Grid
         {
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children = { Ui.Caption("Your processes").At(column: 0), this.count.At(column: 1) }
+            Children = { Ui.Caption(l.YourProcesses).At(column: 0), this.count.At(column: 1) }
         });
 
         var header = this.NewGrid();
-        header.Children.Add(this.Heading("Name", ProcessSort.Name).At(column: 0));
-        header.Children.Add(this.Heading("CPU", ProcessSort.Cpu).At(column: 1));
-        header.Children.Add(this.Heading("Memory", ProcessSort.Memory).At(column: 2));
-        header.Children.Add(this.Heading("Disk", ProcessSort.Disk).At(column: 3));
+        header.Children.Add(this.Heading(l.Name, "Name", ProcessSort.Name).At(column: 0));
+        header.Children.Add(this.Heading(l.Cpu, "CPU", ProcessSort.Cpu).At(column: 1));
+        header.Children.Add(this.Heading(l.Memory, "Memory", ProcessSort.Memory).At(column: 2));
+        header.Children.Add(this.Heading(l.Disk, "Disk", ProcessSort.Disk).At(column: 3));
         if (processes.HasNetwork)
-            header.Children.Add(this.Heading("Network", ProcessSort.Network).At(column: 4));
+            header.Children.Add(this.Heading(l.Network, "Network", ProcessSort.Network).At(column: 4));
 
         this.list = new VerticalStackLayout { Spacing = 0, Children = { header } };
         for (var i = 0; i < Rows; i++)
@@ -68,7 +70,7 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
         this.Children.Add(Ui.Card(this.list, new Thickness(12, 6, 6, 6)));
         GrowingList.Attach(this, () => Math.Max(0, (this.processes.Current?.Count ?? 0) - Rows) * RowHeight, this.Grow);
 
-        this.rows[0].NameLabel.Text = "Reading processes…";
+        this.rows[0].NameLabel.Text = l.ReadingProcesses;
         this.rows[0].NameLabel.TextColor = Ui.Tertiary;
         this.ShowHeadings();
 
@@ -104,7 +106,8 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
         return grid;
     }
 
-    View Heading(string text, ProcessSort sort)
+    /// <param name="id">The heading in English, for its AutomationId.</param>
+    View Heading(string text, string id, ProcessSort sort)
     {
         // Over the names, flush left like them; over the numbers, flush right.
         var isName = sort == ProcessSort.Name;
@@ -119,8 +122,8 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
             Padding = isName ? new Thickness(0, 3) : new Thickness(2, 3),
             Content = label
         };
-        SemanticProperties.SetDescription(button, $"Sort by {text}");
-        button.AutomationId = $"Sort by {text}";
+        SemanticProperties.SetDescription(button, this.l.SortByFormat(text));
+        button.AutomationId = $"Sort by {id}";
         return button.Pressable(() =>
         {
             // The column it's already sorted by flips; another starts biggest first.
@@ -175,7 +178,7 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
         // Its symbol is set once and never swapped: the AppKit head loads images asynchronously, and swaps
         // made close together can land out of order. It's hidden with the image's own opacity instead (the
         // button's is the click flash's).
-        var quit = Ui.SymbolButton("xmark", () => this.QuitTapped(row!), QuitSize, Ui.Tertiary, "Force quit", padding: new Thickness(5));
+        var quit = Ui.SymbolButton("xmark", () => this.QuitTapped(row!), QuitSize, Ui.Tertiary, this.l.ForceQuit, padding: new Thickness(5));
         var symbol = (Image)quit.Content!;
         symbol.Opacity = 0;
         var line = this.NewGrid();
@@ -234,7 +237,7 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
     {
         var sort = this.processes.Sort;
         var top = this.processes.Top(this.shown);
-        this.count.Text = this.processes.Current is { Count: var n } ? $"{n} running" : "";
+        this.count.Text = this.processes.Current is { Count: var n } ? this.l.RunningFormat(n) : "";
 
         for (var i = 0; i < this.rows.Count; i++)
         {
@@ -260,13 +263,13 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
     {
         row.Pid = p.Pid;
         var armed = p.Pid == this.armedPid;
-        row.NameLabel.Text = armed ? $"Force quit {p.Name}?" : p.Name;
+        row.NameLabel.Text = armed ? this.l.ForceQuitConfirmFormat(p.Name) : p.Name;
         row.NameLabel.TextColor = armed ? Ui.Red : Ui.Text;
 
         row.Cpu.Text = $"{p.CpuPercent:0.0}";
         row.Memory.Text = SystemStatsService.Bytes(p.Memory);
-        row.Disk.Text = PerSecond(p.DiskPerSec);
-        row.Network?.Text = PerSecond(p.NetPerSec);
+        row.Disk.Text = this.PerSecond(p.DiskPerSec);
+        row.Network?.Text = this.PerSecond(p.NetPerSec);
 
         row.Cpu.TextColor = sort == ProcessSort.Cpu ? Ui.Text : Ui.Secondary;
         row.Memory.TextColor = sort == ProcessSort.Memory ? Ui.Text : Ui.Secondary;
@@ -277,5 +280,5 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
         row.QuitSymbol.Opacity = p.Pid == Environment.ProcessId ? 0 : 1;
     }
 
-    static string PerSecond(double bytes) => bytes < 1 ? "—" : $"{SystemStatsService.Bytes(bytes)}/s";
+    string PerSecond(double bytes) => bytes < 1 ? "—" : this.l.PerSecondFormat(SystemStatsService.Bytes(bytes));
 }

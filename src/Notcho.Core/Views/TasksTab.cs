@@ -13,8 +13,11 @@ sealed class TasksTab : VerticalStackLayout
     const int RowsBeforeScrolling = 7;
     const double RowHeight = 30;
 
-    public TasksTab(TasksService tasks, Action addTask)
+    readonly TasksTabLocalized l;
+
+    public TasksTab(TasksService tasks, Action addTask, TasksTabLocalized l)
     {
+        this.l = l;
         this.Spacing = 8;
         var list = tasks.Tasks;
 
@@ -26,26 +29,26 @@ sealed class TasksTab : VerticalStackLayout
             {
                 Ui.Caption(remaining switch
                 {
-                    0 when list.Count > 0 => "All done",
-                    0 => "Tasks",
-                    1 => "1 to do",
-                    _ => $"{remaining} to do"
+                    0 when list.Count > 0 => l.AllDone,
+                    0 => l.Tasks,
+                    1 => l.OneToDo,
+                    _ => l.ToDoFormat(remaining)
                 }).CenteredVertically().At(column: 0),
-                Ui.Chip("Add", addTask, selected: true, tint: Ui.Blue, symbol: "plus").At(column: 1)
+                Ui.Chip(l.Add, addTask, selected: true, tint: Ui.Blue, symbol: "plus").At(column: 1)
             }
         });
 
         if (list.Count == 0)
         {
             this.Children.Add(Ui.Card(
-                Ui.Label("Nothing to do. Add a task and check it off when it's done.", 12, color: Ui.Secondary).Centered(),
+                Ui.Label(l.NothingToDo, 12, color: Ui.Secondary).Centered(),
                 new Thickness(12, 20)));
             return;
         }
 
         var rows = new VerticalStackLayout { Spacing = 0 };
         foreach (var task in list)
-            rows.Children.Add(Row(tasks, task));
+            rows.Children.Add(this.Row(tasks, task));
 
         View content = rows;
         if (list.Count > RowsBeforeScrolling)
@@ -53,10 +56,10 @@ sealed class TasksTab : VerticalStackLayout
         this.Children.Add(Ui.Card(content, new Thickness(6, 4)));
 
         if (list.Any(t => t.IsDone))
-            this.Children.Add(Ui.Label("Checked-off tasks clear away after a day.", 10, color: Ui.Tertiary));
+            this.Children.Add(Ui.Label(l.CheckedOffClear, 10, color: Ui.Tertiary));
     }
 
-    static View Row(TasksService tasks, TaskItem task)
+    View Row(TasksService tasks, TaskItem task)
     {
         var text = Ui.Label(task.Text, 13, color: task.IsDone ? Ui.Tertiary : Ui.Text);
         text.VerticalOptions = LayoutOptions.Center;
@@ -77,11 +80,11 @@ sealed class TasksTab : VerticalStackLayout
                     () => tasks.Toggle(task.Id),
                     14,
                     task.IsDone ? Ui.Green : Ui.Secondary,
-                    task.IsDone ? "Not done" : "Done",
+                    task.IsDone ? this.l.NotDone : this.l.Done,
                     padding: new Thickness(4)
                 ).At(column: 0),
                 text.At(column: 1),
-                Ui.SymbolButton("xmark", () => tasks.Delete(task.Id), 9, Ui.Tertiary, "Delete", padding: new Thickness(5)).At(column: 2)
+                Ui.SymbolButton("xmark", () => tasks.Delete(task.Id), 9, Ui.Tertiary, this.l.Delete, padding: new Thickness(5)).At(column: 2)
             }
         };
     }

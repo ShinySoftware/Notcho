@@ -27,6 +27,9 @@ sealed class LinuxPresentationDesktop : IPresentationDesktop
     readonly Lazy<bool> xfceDesktop = new(() => Xfconf("xfce4-desktop", XfceIcons) != null);
     readonly Lazy<bool> xfcePanel = new(() => Xfconf("xfce4-panel", XfcePanel) != null);
     readonly Lazy<bool> colorScheme = new(() => Gsettings("color-scheme") != null);
+    readonly LinuxPresentationDesktopLocalized l;
+
+    public LinuxPresentationDesktop(Notcho.Linux.LinuxPresentationDesktopLocalized l) => this.l = l;
 
     /// <summary>XFCE's icon style before Notcho hid them (0 is none), to put back.</summary>
     string xfceStyle = "2";
@@ -55,13 +58,13 @@ sealed class LinuxPresentationDesktop : IPresentationDesktop
     {
         if (this.iconExtension.Value is { } extension)
         {
-            Require(Command.Read("gnome-extensions", hidden ? "disable" : "enable", extension), "the desktop icons extension");
+            Require(Command.Read("gnome-extensions", hidden ? "disable" : "enable", extension), this.l.IconsExtensionNotChanged);
             return;
         }
 
         if (hidden)
             this.xfceStyle = Xfconf("xfce4-desktop", XfceIcons) is { } style && style != "0" ? style : "2";
-        Require(Command.Read("xfconf-query", "-c", "xfce4-desktop", "-p", XfceIcons, "-s", hidden ? "0" : this.xfceStyle), "XFCE's desktop");
+        Require(Command.Read("xfconf-query", "-c", "xfce4-desktop", "-p", XfceIcons, "-s", hidden ? "0" : this.xfceStyle), this.l.XfceDesktopNotChanged);
     }
 
     public void SetDockHidden(bool hidden)
@@ -69,11 +72,11 @@ sealed class LinuxPresentationDesktop : IPresentationDesktop
         if (this.dashToDock.Value)
         {
             // A fixed dock ignores auto-hide; unfixed, it slides away until the pointer reaches the edge.
-            Require(Command.Read("gsettings", "set", DockSchema, "autohide", hidden ? "true" : "false"), "the dock");
-            Require(Command.Read("gsettings", "set", DockSchema, "dock-fixed", hidden ? "false" : "true"), "the dock");
+            Require(Command.Read("gsettings", "set", DockSchema, "autohide", hidden ? "true" : "false"), this.l.DockNotChanged);
+            Require(Command.Read("gsettings", "set", DockSchema, "dock-fixed", hidden ? "false" : "true"), this.l.DockNotChanged);
             return;
         }
-        Require(Command.Read("xfconf-query", "-c", "xfce4-panel", "-p", XfcePanel, "-s", hidden ? "2" : "0"), "XFCE's panel");
+        Require(Command.Read("xfconf-query", "-c", "xfce4-panel", "-p", XfcePanel, "-s", hidden ? "2" : "0"), this.l.XfcePanelNotChanged);
     }
 
     public bool CanSetAppearance => this.colorScheme.Value;
@@ -85,7 +88,7 @@ sealed class LinuxPresentationDesktop : IPresentationDesktop
     public void SetAppearance(DesktopAppearance appearance)
     {
         var dark = appearance == DesktopAppearance.Dark;
-        Require(Command.Read("gsettings", "set", InterfaceSchema, "color-scheme", dark ? "prefer-dark" : "default"), "the colour scheme");
+        Require(Command.Read("gsettings", "set", InterfaceSchema, "color-scheme", dark ? "prefer-dark" : "default"), this.l.ColourSchemeNotChanged);
 
         // GTK 3 apps read the theme's name: Adwaita and Adwaita-dark, Yaru and Yaru-dark. Only a theme that
         // has a dark twin installed is swapped, and swapping back only takes the suffix off.
@@ -120,9 +123,9 @@ sealed class LinuxPresentationDesktop : IPresentationDesktop
 
     static string? Xfconf(string channel, string property) => Command.Read("xfconf-query", "-c", channel, "-p", property)?.Trim();
 
-    static void Require(string? output, string what)
+    static void Require(string? output, string failure)
     {
         if (output == null)
-            throw new InvalidOperationException($"Couldn't change {what}.");
+            throw new InvalidOperationException(failure);
     }
 }

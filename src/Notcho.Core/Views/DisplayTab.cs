@@ -19,19 +19,21 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
     const double CardHeight = 168;
 
     readonly DisplayService display;
+    readonly DisplayTabLocalized l;
     readonly List<Slider> systemSliders = [];
     readonly Label? countdown;
     bool syncing;
 
-    public DisplayTab(DisplayService display)
+    public DisplayTab(DisplayService display, DisplayTabLocalized l)
     {
         this.display = display;
+        this.l = l;
         this.Spacing = 8;
         display.RefreshIfStale();
 
         if (!display.IsSupported)
         {
-            this.Children.Add(TabParts.Message("Brightness, contrast and resolution can't be changed from here on this system."));
+            this.Children.Add(TabParts.Message(l.Unsupported));
             return;
         }
 
@@ -42,12 +44,12 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
 
         if (display.IsLoading)
         {
-            this.Children.Add(TabParts.Message("Reading your displays…"));
+            this.Children.Add(TabParts.Message(l.Reading));
             return;
         }
         if (display.Monitors.Count == 0)
         {
-            this.Children.Add(TabParts.Message("No displays answered. Try again in a moment."));
+            this.Children.Add(TabParts.Message(l.NoDisplays));
             return;
         }
 
@@ -72,7 +74,7 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
             VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                Ui.Label($"Keep {DisplayModes.Describe(pending.Mode)} on {pending.MonitorName}?", 13, bold: true),
+                Ui.Label(this.l.KeepModeOnFormat(DisplayModes.Describe(pending.Mode), pending.MonitorName), 13, bold: true),
                 countdown
             }
         };
@@ -82,8 +84,8 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
             VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                Ui.Chip("Revert", this.display.RevertMode, symbol: "arrow.uturn.backward"),
-                Ui.Chip("Keep", this.display.KeepMode, selected: true, tint: Ui.Green, symbol: "checkmark")
+                Ui.Chip(this.l.Revert, this.display.RevertMode, symbol: "arrow.uturn.backward"),
+                Ui.Chip(this.l.Keep, this.display.KeepMode, selected: true, tint: Ui.Green, symbol: "checkmark")
             }
         };
         return Ui.Card(new Grid
@@ -101,7 +103,7 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
 
         var current = monitor.Current;
         var detail = current == null ? ""
-            : current.RefreshRate > 0 ? $"{DisplayModes.Describe(current)} · {current.RefreshRate:0} Hz"
+            : current.RefreshRate > 0 ? this.l.ModeAtRateFormat(DisplayModes.Describe(current), current.RefreshRate.ToString("0"))
             : DisplayModes.Describe(current);
         var detailLabel = Ui.Label(detail, 11, color: Ui.Tertiary);
         detailLabel.HorizontalOptions = LayoutOptions.End;
@@ -117,9 +119,9 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
             }
         });
 
-        rows.Children.Add(this.SliderRow("sun.max.fill", info.CanControlBrightness, monitor.Brightness, info.BrightnessNote ?? "No brightness control", Ui.Red, Ui.Yellow,
+        rows.Children.Add(this.SliderRow("sun.max.fill", info.CanControlBrightness, monitor.Brightness, info.BrightnessNote ?? this.l.NoBrightness, Ui.Red, Ui.Yellow,
             v => this.display.SetBrightness(monitor, v), info.Brightness == BrightnessVia.System));
-        rows.Children.Add(this.SliderRow("circle.lefthalf.filled", info.CanControlContrast, monitor.Contrast, info.ContrastNote ?? "No contrast control", Ui.Indigo, Ui.Teal,
+        rows.Children.Add(this.SliderRow("circle.lefthalf.filled", info.CanControlContrast, monitor.Contrast, info.ContrastNote ?? this.l.NoContrast, Ui.Indigo, Ui.Teal,
             v => this.display.SetContrast(monitor, v), false));
 
         rows.Children.Add(this.Resolutions(monitor));
@@ -161,7 +163,7 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
     {
         var info = monitor.Info;
         if (!info.CanChangeResolution)
-            return Ui.Label(info.ResolutionNote ?? "Resolution can't be changed here", 11, color: Ui.Tertiary);
+            return Ui.Label(info.ResolutionNote ?? this.l.NoResolution, 11, color: Ui.Tertiary);
 
         var hiDpi = monitor.Modes.Any(m => m.IsHiDpi);
         var grid = new Grid { ColumnSpacing = 6, RowSpacing = 6 };
@@ -192,11 +194,11 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children =
             {
-                Ui.Caption(hiDpi ? "Looks like" : "Resolution").At(column: 0),
+                Ui.Caption(hiDpi ? this.l.LooksLike : this.l.Resolution).At(column: 0),
                 new HorizontalStackLayout
                 {
                     Spacing = 3,
-                    Children = { Ui.Symbol("star.fill", 8, Ui.Tertiary), Ui.Label(hiDpi ? "default" : "native", 10, color: Ui.Tertiary) }
+                    Children = { Ui.Symbol("star.fill", 8, Ui.Tertiary), Ui.Label(hiDpi ? this.l.Default : this.l.Native, 10, color: Ui.Tertiary) }
                 }.At(column: 1)
             }
         };
@@ -208,7 +210,8 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
         if (this.countdown != null)
         {
             var seconds = (int)Math.Ceiling(this.display.PendingRemaining.TotalSeconds);
-            this.countdown.Text = seconds == 1 ? "Going back in 1 second" : $"Going back in {seconds} seconds";
+            this.countdown.Text = seconds == 1 ? this.l.GoingBackOne : this.l.GoingBackFormat(seconds)
+;
         }
 
         // The keys and the controls bar move the built-in panel too; only a real difference is pushed, so

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SharedFolder" xml:space="preserve">
+    <value>Shared folder</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Folders</value>
+    <comment>Accessibility label of the folder path</comment>
+  </data>
+  <data name="DropToUpload" xml:space="preserve">
+    <value>Drop to upload here</value>
+  </data>
+  <data name="Uploads" xml:space="preserve">
+    <value>Uploads</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="EnterCode" xml:space="preserve">
+    <value>Enter the access code</value>
+  </data>
+  <data name="SharedWithCode" xml:space="preserve">
+    <value>This folder is shared with a code. Ask whoever shared it.</value>
+  </data>
+  <data name="AccessCode" xml:space="preserve">
+    <value>Access code</value>
+  </data>
+  <data name="OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="SharedFromNotcho" xml:space="preserve">
+    <value>Shared from Notcho</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>That didn't work. Try again.</value>
+  </data>
+  <data name="CantReach" xml:space="preserve">
+    <value>Couldn't reach the computer sharing this folder.</value>
+  </data>
+  <data name="Upload" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="NewFolder" xml:space="preserve">
+    <value>New folder</value>
+  </data>
+  <data name="Units" xml:space="preserve">
+    <value>B,KB,MB,GB,TB</value>
+    <comment>File size units, comma separated, smallest first</comment>
+  </data>
+  <data name="SecondsLeft" xml:space="preserve">
+    <value>{0}s left</value>
+  </data>
+  <data name="MinutesLeft" xml:space="preserve">
+    <value>{0} min left</value>
+  </data>
+  <data name="HoursLeft" xml:space="preserve">
+    <value>{0} h {1} min left</value>
+  </data>
+  <data name="SomethingWrong" xml:space="preserve">
+    <value>Something went wrong ({0}).</value>
+    <comment>{0} is an HTTP status code</comment>
+  </data>
+  <data name="CantShow" xml:space="preserve">
+    <value>This folder can't be shown</value>
+  </data>
+  <data name="CanWrite" xml:space="preserve">
+    <value>You can download, upload and delete</value>
+  </data>
+  <data name="CanRead" xml:space="preserve">
+    <value>You can download</value>
+  </data>
+  <data name="NothingYet" xml:space="preserve">
+    <value>Nothing here yet</value>
+  </data>
+  <data name="DropOrUpload" xml:space="preserve">
+    <value>Drop files anywhere on this page, or use Upload.</value>
+  </data>
+  <data name="EmptyFolder" xml:space="preserve">
+    <value>This folder is empty.</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Modified" xml:space="preserve">
+    <value>Modified</value>
+  </data>
+  <data name="Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteFolder" xml:space="preserve">
+    <value>Delete the folder "{0}" and everything in it? This can't be undone.</value>
+  </data>
+  <data name="DeleteFile" xml:space="preserve">
+    <value>Delete "{0}"? This can't be undone.</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>Deleted {0}</value>
+  </data>
+  <data name="NameNewFolder" xml:space="preserve">
+    <value>Name the new folder</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="UploadingCount" xml:space="preserve">
+    <value>Uploading {0} of {1}</value>
+  </data>
+  <data name="Progress" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>Bytes sent of the file's size, e.g. 2 MB of 10 MB</comment>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>{0} · {1}/s</value>
+    <comment>{0} is the progress, {1} a size per second</comment>
+  </data>
+  <data name="Retrying" xml:space="preserve">
+    <value>{0} · connection lost, retrying</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>{0} · paused</value>
+  </data>
+  <data name="Uploaded" xml:space="preserve">
+    <value>{0} · uploaded</value>
+  </data>
+  <data name="CouldntUpload" xml:space="preserve">
+    <value>Couldn't upload</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="ResumingAt" xml:space="preserve">
+    <value>Resuming at {0}</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Starting</value>
+  </data>
+  <data name="NoAnswer" xml:space="preserve">
+    <value>The computer didn't answer</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>The computer refused this upload.</value>
+  </data>
+</root>

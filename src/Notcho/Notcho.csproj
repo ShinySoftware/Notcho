@@ -23,6 +23,11 @@
              Release from building a universal app (whose per-RID osx-arm64 folder is an unsigned,
              incomplete intermediate - the real app would be one level up). -->
         <RuntimeIdentifier>osx-arm64</RuntimeIdentifier>
+        <!-- This head's own strings (the capture overlay, the recording bar, the platform's messages): each
+             MacOS/Foo.resx becomes Notcho.MacOS.FooLocalized. The tables sit in MacOS/ rather than beside the
+             classes because the generator takes the namespace from the folder, and these classes are in
+             Notcho.MacOS while they live in Capture/ and Platform/. -->
+        <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
     </PropertyGroup>
 
     <!-- Distribution outside the App Store: Developer ID signing with the hardened runtime, which
@@ -39,6 +44,8 @@
         <PackageReference Include="Microsoft.Maui.Controls" />
         <PackageReference Include="Microsoft.Maui.Platforms.MacOS" />
         <PackageReference Include="Microsoft.Maui.Platforms.MacOS.Essentials" />
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>

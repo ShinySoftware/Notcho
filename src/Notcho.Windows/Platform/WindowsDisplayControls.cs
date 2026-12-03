@@ -148,6 +148,9 @@ sealed unsafe partial class WindowsDisplayControls : IDisplayControls, IDisposab
     readonly object sync = new();
     readonly Dictionary<string, Reach> reach = new();
     readonly List<IntPtr> physical = [];
+    readonly WindowsDisplayControlsLocalized l;
+
+    public WindowsDisplayControls(Notcho.Windows.WindowsDisplayControlsLocalized l) => this.l = l;
 
     public IReadOnlyList<MonitorInfo> GetMonitors()
     {
@@ -166,7 +169,7 @@ sealed unsafe partial class WindowsDisplayControls : IDisplayControls, IDisposab
     MonitorInfo Describe((IntPtr Handle, string Device, bool Primary) monitor, IReadOnlyList<string> panels)
     {
         var modes = Modes(monitor.Device);
-        var resolutionNote = modes.Count > 1 ? null : "This monitor offers one resolution";
+        var resolutionNote = modes.Count > 1 ? null : this.l.OneResolution;
         var interfaceName = InterfaceName(monitor.Device);
         var name = DeviceString(monitor.Device) ?? monitor.Device;
 
@@ -176,14 +179,14 @@ sealed unsafe partial class WindowsDisplayControls : IDisplayControls, IDisposab
         {
             this.reach[monitor.Device] = new Reach(IntPtr.Zero, 0, 0);
             return new MonitorInfo(monitor.Device, name, true, monitor.Primary, BrightnessVia.System, false, null, null,
-                null, "Built-in displays have no contrast control", modes, resolutionNote);
+                null, this.l.BuiltInNoContrast, modes, resolutionNote);
         }
 
         var handle = this.OpenPhysical(monitor.Handle);
         var brightness = handle == IntPtr.Zero ? null : Read(handle, BrightnessCode);
         var contrast = handle == IntPtr.Zero ? null : Read(handle, ContrastCode);
         this.reach[monitor.Device] = new Reach(handle, brightness?.Max ?? 0, contrast?.Max ?? 0);
-        var silent = handle == IntPtr.Zero ? "Not reachable over DDC/CI" : "This monitor doesn't answer DDC/CI";
+        var silent = handle == IntPtr.Zero ? this.l.Unreachable : this.l.Silent;
         return new MonitorInfo(monitor.Device, name, false, monitor.Primary,
             brightness != null ? BrightnessVia.Monitor : BrightnessVia.None, contrast != null,
             brightness is { } b ? (float)b.Current / b.Max : null,

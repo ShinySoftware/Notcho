@@ -21,32 +21,34 @@ sealed class CalendarTab : VerticalStackLayout
     /// <summary>An event and a day's heading that show, to measure the hidden ones by: they're all one line, so all one height.</summary>
     View? eventShown;
     View? headingShown;
+    readonly CalendarTabLocalized l;
 
     /// <param name="addEvent">Opens the new event form on a day.</param>
-    public CalendarTab(CalendarService calendar, TimeProvider time, IPlatformShell shell, Action rebuild, Action<DateTime> addEvent)
+    public CalendarTab(CalendarService calendar, TimeProvider time, IPlatformShell shell, Action rebuild, Action<DateTime> addEvent, CalendarTabLocalized l)
     {
+        this.l = l;
         this.Spacing = Gap;
         var now = time.GetLocalNow().DateTime;
 
         var selected = calendar.SelectedDate ?? now.Date;
-        this.Children.Add(Week(now, selected, date => _ = calendar.SelectAsync(date), calendar.IsAuthorized ? () => addEvent(selected) : null));
+        this.Children.Add(this.Week(now, selected, date => _ = calendar.SelectAsync(date), calendar.IsAuthorized ? () => addEvent(selected) : null));
 
         if (!calendar.IsAuthorized)
         {
             var message = new VerticalStackLayout { Spacing = 8 };
             if (!calendar.IsSupported)
             {
-                message.Children.Add(Ui.Label("There's no calendar to show on this system.", 13, color: Ui.Secondary));
+                message.Children.Add(Ui.Label(l.NoCalendar, 13, color: Ui.Secondary));
             }
             else if (calendar.IsDenied)
             {
-                message.Children.Add(Ui.Label("Calendar access is turned off.", 13, color: Ui.Secondary));
-                message.Children.Add(Ui.Chip("Open Privacy Settings", () => shell.OpenCalendarPrivacySettings(), selected: true, symbol: "gearshape.fill"));
+                message.Children.Add(Ui.Label(l.AccessOff, 13, color: Ui.Secondary));
+                message.Children.Add(Ui.Chip(l.OpenPrivacySettings, () => shell.OpenCalendarPrivacySettings(), selected: true, symbol: "gearshape.fill"));
             }
             else
             {
-                message.Children.Add(Ui.Label("See your next events right in the notch.", 13, color: Ui.Secondary));
-                message.Children.Add(Ui.Chip("Allow calendar access", async () =>
+                message.Children.Add(Ui.Label(l.SeeNextEvents, 13, color: Ui.Secondary));
+                message.Children.Add(Ui.Chip(l.AllowAccess, async () =>
                 {
                     await calendar.RequestAccessAsync();
                     rebuild();
@@ -69,7 +71,7 @@ sealed class CalendarTab : VerticalStackLayout
             this.Children.Add(Ui.Card(new HorizontalStackLayout
             {
                 Spacing = 10,
-                Children = { Ui.Symbol("checkmark.circle.fill", 16, Ui.Green), Ui.Label("Nothing else today or tomorrow", 13, color: Ui.Secondary) }
+                Children = { Ui.Symbol("checkmark.circle.fill", 16, Ui.Green), Ui.Label(l.NothingElse, 13, color: Ui.Secondary) }
             }, new Thickness(14, 12)));
             return;
         }
@@ -82,12 +84,12 @@ sealed class CalendarTab : VerticalStackLayout
             if (day != e.Start.Date)
             {
                 day = e.Start.Date;
-                var header = e.Start.Date <= now.Date ? "Today" : e.Start.Date == now.Date.AddDays(1) ? "Tomorrow" : e.Start.ToString("dddd");
+                var header = e.Start.Date <= now.Date ? l.Today : e.Start.Date == now.Date.AddDays(1) ? l.Tomorrow : e.Start.ToString("dddd");
                 var caption = Ui.Caption(header);
                 caption.Margin = new Thickness(4, 4, 0, 0);
                 group.Add(caption);
             }
-            group.Add(Event(e, now));
+            group.Add(this.Event(e, now));
             this.Place(this, group, i < MaxShown);
         }
         this.Grows();
@@ -150,7 +152,7 @@ sealed class CalendarTab : VerticalStackLayout
     View Day(IReadOnlyList<CalendarItem> events, DateTime date, DateTime now)
     {
         var stack = new VerticalStackLayout { Spacing = Gap };
-        var caption = Ui.Caption(date == now.Date.AddDays(1) ? "Tomorrow" : date == now.Date.AddDays(-1) ? "Yesterday" : date.ToString("dddd, MMMM d"));
+        var caption = Ui.Caption(date == now.Date.AddDays(1) ? this.l.Tomorrow : date == now.Date.AddDays(-1) ? this.l.Yesterday : date.ToString(this.l.DayPattern));
         caption.Margin = new Thickness(4, 4, 0, 0);
         stack.Children.Add(caption);
         this.headingShown = caption;
@@ -160,13 +162,13 @@ sealed class CalendarTab : VerticalStackLayout
             stack.Children.Add(Ui.Card(new HorizontalStackLayout
             {
                 Spacing = 10,
-                Children = { Ui.Symbol("calendar", 16, Ui.Tertiary), Ui.Label("No events", 13, color: Ui.Secondary) }
+                Children = { Ui.Symbol("calendar", 16, Ui.Tertiary), Ui.Label(this.l.NoEvents, 13, color: Ui.Secondary) }
             }, new Thickness(14, 12)));
             return stack;
         }
 
         for (var i = 0; i < events.Count; i++)
-            this.Place(stack, [Event(events[i], now)], i < MaxShown);
+            this.Place(stack, [this.Event(events[i], now)], i < MaxShown);
         return stack;
     }
 
@@ -175,7 +177,7 @@ sealed class CalendarTab : VerticalStackLayout
     /// the picked one sits in a filled circle; arrows step a week either way.
     /// </summary>
     /// <param name="add">Adds an event; null without access to the calendar.</param>
-    static View Week(DateTime now, DateTime selected, Action<DateTime> select, Action? add)
+    View Week(DateTime now, DateTime selected, Action<DateTime> select, Action? add)
     {
         var first = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
         var start = selected.AddDays(-(((int)selected.DayOfWeek - (int)first + 7) % 7));
@@ -188,7 +190,7 @@ sealed class CalendarTab : VerticalStackLayout
             var today = date == now.Date;
             var picked = date == selected;
 
-            grid.Children.Add(Ui.Label(date.ToString("ddd")[..1].ToUpperInvariant(), 10, bold: true, color: today ? Ui.Red : Ui.Tertiary).Centered().At(row: 0, column: i));
+            grid.Children.Add(Ui.Label(date.ToString("ddd")[..1].ToUpper(), 10, bold: true, color: today ? Ui.Red : Ui.Tertiary).Centered().At(row: 0, column: i));
 
             // The circle and the number are siblings, each centred in the cell: a label filling a Border
             // draws its text at the top on AppKit, which left the number sitting high in the circle.
@@ -226,16 +228,16 @@ sealed class CalendarTab : VerticalStackLayout
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
             Children =
             {
-                Ui.Caption(selected.ToString("MMMM yyyy"), Ui.Red).At(column: 0),
-                Ui.SymbolButton("chevron.left", () => select(selected.AddDays(-7)), 11, Ui.Secondary, "Previous week", padding: new Thickness(6, 2)).At(column: 2),
-                Ui.SymbolButton("chevron.right", () => select(selected.AddDays(7)), 11, Ui.Secondary, "Next week", padding: new Thickness(6, 2)).At(column: 3)
+                Ui.Caption(selected.ToString(this.l.MonthPattern), Ui.Red).At(column: 0),
+                Ui.SymbolButton("chevron.left", () => select(selected.AddDays(-7)), 11, Ui.Secondary, this.l.PreviousWeek, padding: new Thickness(6, 2)).At(column: 2),
+                Ui.SymbolButton("chevron.right", () => select(selected.AddDays(7)), 11, Ui.Secondary, this.l.NextWeek, padding: new Thickness(6, 2)).At(column: 3)
             }
         };
         if (add != null)
-            header.Children.Add(Ui.SymbolButton("plus", add, 12, Ui.Red, "New event", padding: new Thickness(6, 2)).At(column: 4));
+            header.Children.Add(Ui.SymbolButton("plus", add, 12, Ui.Red, this.l.NewEvent, padding: new Thickness(6, 2)).At(column: 4));
         if (selected != now.Date)
         {
-            var back = Ui.Caption("Today", Ui.Red);
+            var back = Ui.Caption(this.l.Today, Ui.Red);
             back.Margin = new Thickness(0, 0, 6, 0);
             back.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => select(now.Date)) });
             header.Children.Add(back.At(column: 1));
@@ -244,10 +246,10 @@ sealed class CalendarTab : VerticalStackLayout
         return Ui.Card(new VerticalStackLayout { Spacing = 6, Children = { header, grid } }, new Thickness(12, 10));
     }
 
-    static View Event(CalendarItem e, DateTime now)
+    View Event(CalendarItem e, DateTime now)
     {
         var happening = !e.AllDay && e.Start <= now && e.End > now;
-        var when = e.AllDay ? "All day" : $"{e.Start:t} – {e.End:t}";
+        var when = e.AllDay ? this.l.AllDay : this.l.TimeRangeFormat(e.Start.ToString("t"), e.End.ToString("t"));
         var detail = e.Location == null ? when : $"{when}  ·  {e.Location}";
 
         var row = new Grid
@@ -268,7 +270,7 @@ sealed class CalendarTab : VerticalStackLayout
 
         if (!e.AllDay && (happening || (e.Start > now && e.Start - now <= TimeSpan.FromHours(1))))
         {
-            var text = happening ? "Now" : $"in {Math.Max(1, (int)Math.Ceiling((e.Start - now).TotalMinutes))}m";
+            var text = happening ? this.l.Now : this.l.InMinutesFormat(Math.Max(1, (int)Math.Ceiling((e.Start - now).TotalMinutes)));
             row.Children.Add(new Border
             {
                 StrokeThickness = 0,

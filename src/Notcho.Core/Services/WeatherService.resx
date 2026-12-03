@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="MyLocation" xml:space="preserve">
+    <value>My Location</value>
+    <comment>Name of the place where the user is, when it can't be named</comment>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="MostlyClear" xml:space="preserve">
+    <value>Mostly Clear</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="PartlyCloudy" xml:space="preserve">
+    <value>Partly Cloudy</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="Cloudy" xml:space="preserve">
+    <value>Cloudy</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="Fog" xml:space="preserve">
+    <value>Fog</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="Drizzle" xml:space="preserve">
+    <value>Drizzle</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="FreezingDrizzle" xml:space="preserve">
+    <value>Freezing Drizzle</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="Rain" xml:space="preserve">
+    <value>Rain</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="HeavyRain" xml:space="preserve">
+    <value>Heavy Rain</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="FreezingRain" xml:space="preserve">
+    <value>Freezing Rain</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="Snow" xml:space="preserve">
+    <value>Snow</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="HeavySnow" xml:space="preserve">
+    <value>Heavy Snow</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="SnowGrains" xml:space="preserve">
+    <value>Snow Grains</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="Showers" xml:space="preserve">
+    <value>Showers</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="HeavyShowers" xml:space="preserve">
+    <value>Heavy Showers</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="SnowShowers" xml:space="preserve">
+    <value>Snow Showers</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="Thunderstorms" xml:space="preserve">
+    <value>Thunderstorms</value>
+    <comment>Weather condition</comment>
+  </data>
+  <data name="ThunderstormsHail" xml:space="preserve">
+    <value>Thunderstorms, Hail</value>
+    <comment>Weather condition</comment>
+  </data>
+</root>

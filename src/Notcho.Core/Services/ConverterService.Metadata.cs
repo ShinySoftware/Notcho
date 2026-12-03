@@ -83,7 +83,7 @@ public sealed partial class ConverterService
             item.Metadata = metadata;
             item.MetadataChoices = ConverterMetadata.Choices(item.Kind, metadata, canRemoveAll: true);
             if (writable)
-                item.Targets = [.. item.Targets, new ConvertTarget(SameFormat, $"{item.Format} (same)", System.IO.Path.GetExtension(item.Path))];
+                item.Targets = [.. item.Targets, new ConvertTarget(SameFormat, L.SameFormat(item.Format), System.IO.Path.GetExtension(item.Path))];
         }
         catch (Exception ex)
         {
@@ -167,7 +167,7 @@ public sealed partial class ConverterService
 
             case DocumentType type:
                 if (choice == MetadataChoice.RemoveAll && item.KeepsHistory)
-                    throw new NotSupportedException("a PDF keeps its earlier properties when they're changed in place; convert it to remove them");
+                    throw new NotSupportedException(L.PdfKeepsHistory);
                 var document = choice == MetadataChoice.RemoveAll
                     ? ConverterMetadata.StripDocument(await this.documents.GetMetadataAsync(item.Path))
                     : ConverterMetadata.ToDocument(before, after);

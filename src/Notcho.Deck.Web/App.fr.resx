@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PairHelp" xml:space="preserve">
+    <value>Saisissez le code affiché sur l'encoche. Ouvrez l'onglet Deck et activez {0} si vous n'en voyez pas.</value>
+  </data>
+  <data name="RemoteSwitch" xml:space="preserve">
+    <value>À distance</value>
+  </data>
+  <data name="Pairing" xml:space="preserve">
+    <value>Jumelage…</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="DeckTab" xml:space="preserve">
+    <value>Deck</value>
+  </data>
+  <data name="RemoteTab" xml:space="preserve">
+    <value>Télécommande</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Impossible de joindre Notcho. « À distance » est-il activé, et ce téléphone est-il sur le même Wi-Fi ?</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
+  <data name="Reconnecting" xml:space="preserve">
+    <value>Reconnexion…</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>Ce téléphone a été retiré du Deck. Jumelez-le à nouveau avec le code sur l'encoche.</value>
+  </data>
+  <data name="RunConfirm" xml:space="preserve">
+    <value>Exécuter {0} ?</value>
+  </data>
+  <data name="Run" xml:space="preserve">
+    <value>Exécuter</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+</root>

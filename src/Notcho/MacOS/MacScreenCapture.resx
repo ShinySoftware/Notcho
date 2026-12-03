@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ScreenAndAudioSettings" xml:space="preserve">
+    <value>System Settings ▸ Privacy &amp; Security ▸ Screen &amp; System Audio Recording</value>
+    <comment>Where macOS 15+ grants screen recording; use the names macOS itself shows in that language</comment>
+  </data>
+  <data name="ScreenRecordingSettings" xml:space="preserve">
+    <value>System Settings ▸ Privacy &amp; Security ▸ Screen Recording</value>
+    <comment>Where macOS 14 grants screen recording; use the names macOS itself shows in that language</comment>
+  </data>
+  <data name="WindowClosed" xml:space="preserve">
+    <value>That window has closed</value>
+  </data>
+  <data name="NoDisplay" xml:space="preserve">
+    <value>There's no display to capture</value>
+  </data>
+  <data name="AreaOffDisplay" xml:space="preserve">
+    <value>That area is off the display</value>
+  </data>
+  <data name="ScreenshotNotWritten" xml:space="preserve">
+    <value>Couldn't write the screenshot</value>
+  </data>
+  <data name="ConfirmHint" xml:space="preserve">
+    <value>Click it to take · click outside to pick again · Esc cancels · {0}</value>
+    <comment>Hint drawn on the held pick; {0} is its size, e.g. 800 × 600</comment>
+  </data>
+  <data name="DragHint" xml:space="preserve">
+    <value>Drag to capture · Esc cancels</value>
+    <comment>Hint beside the pointer while picking an area</comment>
+  </data>
+  <data name="WindowHint" xml:space="preserve">
+    <value>Click a window · Esc cancels</value>
+    <comment>Hint beside the pointer while picking a window</comment>
+  </data>
+</root>

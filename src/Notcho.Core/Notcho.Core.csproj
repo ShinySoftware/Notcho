@@ -13,10 +13,18 @@
         <TargetFramework>net11.0</TargetFramework>
         <IsPackable>false</IsPackable>
         <RootNamespace>Notcho</RootNamespace>
+        <!-- Each Foo.resx (with Foo.fr.resx and Foo.es.resx beside it) becomes FooLocalized; internal, as most
+             of the classes the strings belong to are. -->
+        <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
+        <!-- Name each Foo.resx by its folder (Notcho.Views.Foo), not by the first class in Foo.cs: PanelView.cs
+             starts with NotchTabInfo and PeekView.cs with PeekMusicButtonInfo, which would misname theirs. -->
+        <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Maui.Controls" />
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
         <PackageReference Include="Shiny.Audio" />
         <PackageReference Include="Shiny.Calendar" />
         <PackageReference Include="Shiny.Contacts" />

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="MicrophoneBusy" xml:space="preserve">
+    <value>The microphone is listening for something else (the Teleprompter, or a voice note). Stop that first.</value>
+  </data>
+  <data name="AllowMicrophone" xml:space="preserve">
+    <value>Allow the microphone and speech recognition for Notcho in the system's settings.</value>
+  </data>
+  <data name="CouldntStartListening" xml:space="preserve">
+    <value>Couldn't start listening.</value>
+  </data>
+  <data name="PickTwoLanguages" xml:space="preserve">
+    <value>Pick two different languages.</value>
+  </data>
+  <data name="CouldntReach" xml:space="preserve">
+    <value>Couldn't reach {0}. Check the connection and try again.</value>
+    <comment>{0} is a translation service name (DeepL, MyMemory)</comment>
+  </data>
+  <data name="MyMemoryQuota" xml:space="preserve">
+    <value>MyMemory's free daily allowance for this network is used up. It resets tomorrow, or add a DeepL key in Settings.</value>
+  </data>
+  <data name="NoDeepLKey" xml:space="preserve">
+    <value>There's no DeepL key.</value>
+  </data>
+  <data name="MyMemoryNotATranslation" xml:space="preserve">
+    <value>MyMemory sent back something that isn't a translation.</value>
+  </data>
+  <data name="MyMemoryNothing" xml:space="preserve">
+    <value>MyMemory sent back nothing.</value>
+  </data>
+  <data name="MyMemoryCouldntTranslate" xml:space="preserve">
+    <value>MyMemory couldn't translate that.</value>
+  </data>
+  <data name="AlreadyInTarget" xml:space="preserve">
+    <value>That's already in the language you're translating into.</value>
+  </data>
+  <data name="DeepLNotATranslation" xml:space="preserve">
+    <value>DeepL sent back something that isn't a translation.</value>
+  </data>
+  <data name="DeepLNoTranslation" xml:space="preserve">
+    <value>DeepL sent back no translation.</value>
+  </data>
+  <data name="DeepLKeyRefused" xml:space="preserve">
+    <value>DeepL turned the key down. Check it in Settings &gt; Translation.</value>
+  </data>
+  <data name="DeepLBusy" xml:space="preserve">
+    <value>DeepL is busy. Try again in a moment.</value>
+  </data>
+  <data name="DeepLAllowanceUsedUp" xml:space="preserve">
+    <value>This month's DeepL allowance is used up.</value>
+  </data>
+  <data name="DeepLPairUnsupported" xml:space="preserve">
+    <value>DeepL doesn't translate between those two languages.</value>
+  </data>
+  <data name="DeepLCouldntTranslate" xml:space="preserve">
+    <value>DeepL couldn't translate that ({0}).</value>
+    <comment>{0} is an HTTP status code number</comment>
+  </data>
+</root>

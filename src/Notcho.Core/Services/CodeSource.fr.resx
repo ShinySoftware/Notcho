@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoInbox" xml:space="preserve">
+    <value>Il n'y a pas de boîte de notifications ici.</value>
+  </data>
+  <data name="TokenCantChangeNotifications" xml:space="preserve">
+    <value>Le jeton n'a pas le droit de modifier les notifications. Il lui faut peut-être plus de portées : voir Paramètres &gt; Code.</value>
+  </data>
+  <data name="CouldntReach" xml:space="preserve">
+    <value>Impossible de joindre {0}.</value>
+  </data>
+  <data name="TokenRefused" xml:space="preserve">
+    <value>Le jeton a été refusé. Vérifiez-le dans Paramètres &gt; Code.</value>
+  </data>
+  <data name="NeedsToken" xml:space="preserve">
+    <value>Un jeton est requis. Ajoutez-en un dans Paramètres &gt; Code.</value>
+  </data>
+  <data name="RateLimitUsedUp" xml:space="preserve">
+    <value>La limite de requêtes est atteinte pour le moment.</value>
+  </data>
+  <data name="RateLimitUsedUpNoToken" xml:space="preserve">
+    <value>La limite de requêtes est atteinte pour le moment. Un jeton dans Paramètres &gt; Code l'augmente.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>Introuvable. Il a peut-être été renommé, ou il est privé et exige un jeton.</value>
+  </data>
+  <data name="ServerAnswered" xml:space="preserve">
+    <value>Le serveur a répondu {0}.</value>
+  </data>
+  <data name="GitHubTokenHint" xml:space="preserve">
+    <value>Un jeton d'accès personnel classique avec repo, read:org et notifications (le bouton les coche). Facultatif pour les dépôts publics : il augmente la limite de requêtes et ajoute les dépôts privés. La boîte de réception en exige un.</value>
+  </data>
+  <data name="TypeUserOrOrgFirst" xml:space="preserve">
+    <value>Saisissez d'abord un utilisateur ou une organisation.</value>
+  </data>
+  <data name="GitHubNoSuchUser" xml:space="preserve">
+    <value>GitHub n'a aucun utilisateur ni organisation nommé {0}.</value>
+  </data>
+  <data name="GitLabTokenHint" xml:space="preserve">
+    <value>Un jeton d'accès personnel avec read_api (le bouton le coche). Facultatif pour les groupes et projets publics. Avec lui, la boîte de réception liste vos tâches ; les marquer comme faites exige plutôt api.</value>
+  </data>
+  <data name="TypeGroupOrProject" xml:space="preserve">
+    <value>Saisissez un groupe ou un projet, p. ex. gitlab-org/cli.</value>
+  </data>
+  <data name="GitLabNoSuchGroup" xml:space="preserve">
+    <value>{0} n'a aucun groupe ni projet à {1}. Un espace de noms personnel n'est pas un groupe : ajoutez ses projets un par un.</value>
+  </data>
+  <data name="AzureTokenHint" xml:space="preserve">
+    <value>Un jeton d'accès personnel pour l'organisation, avec Read sur Work Items, Code et Build. Azure DevOps ne lit rien sans lui.</value>
+  </data>
+  <data name="AzureNeedsToken" xml:space="preserve">
+    <value>Azure DevOps exige un jeton pour {0}. Ajoutez-en un dans Paramètres &gt; Code.</value>
+  </data>
+  <data name="TypeOrgAndProject" xml:space="preserve">
+    <value>Saisissez l'organisation et le projet, p. ex. contoso/website, ou collez l'adresse du projet.</value>
+  </data>
+  <data name="AzureAddTokenFirst" xml:space="preserve">
+    <value>Ajoutez d'abord un jeton pour {0} ci-dessous : Azure DevOps ne lit rien sans lui.</value>
+  </data>
+  <data name="GiteaTokenHint" xml:space="preserve">
+    <value>Un jeton d'accès avec lecture des tickets et des dépôts, et lecture et écriture des notifications pour la boîte de réception. Facultatif pour les dépôts publics.</value>
+  </data>
+  <data name="NoActionsRuns" xml:space="preserve">
+    <value>Aucune exécution Actions dans les dépôts mis à jour récemment.</value>
+  </data>
+  <data name="GiteaNoSuchUser" xml:space="preserve">
+    <value>{0} n'a aucun utilisateur ni organisation nommé {1}.</value>
+  </data>
+</root>

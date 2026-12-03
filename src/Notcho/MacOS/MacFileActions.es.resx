@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ShellNotStarted" xml:space="preserve">
+    <value>no se pudo iniciar el shell.</value>
+  </data>
+  <data name="PromptNotShown" xml:space="preserve">
+    <value>no se pudo mostrar la solicitud de administrador.</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>cancelado.</value>
+  </data>
+  <data name="AppManagement" xml:space="preserve">
+    <value>macOS no dejó que Notcho la cambiara. Permite Notcho en Privacidad y seguridad → Gestión de apps y vuelve a intentarlo.</value>
+  </data>
+  <data name="NotChanged" xml:space="preserve">
+    <value>No se pudo cambiar {0}.</value>
+  </data>
+  <data name="TrustedResigned" xml:space="preserve">
+    <value>{0} es de confianza: se quitó la cuarentena y se volvió a firmar ad hoc.</value>
+  </data>
+  <data name="Trusted" xml:space="preserve">
+    <value>{0} es de confianza: se quitó la cuarentena.</value>
+  </data>
+  <data name="Resigned" xml:space="preserve">
+    <value>{0} no estaba en cuarentena, pero su firma estaba dañada: se volvió a firmar ad hoc.</value>
+  </data>
+  <data name="NothingToDo" xml:space="preserve">
+    <value>{0} no estaba en cuarentena y su firma es válida. Nada que hacer.</value>
+  </data>
+</root>

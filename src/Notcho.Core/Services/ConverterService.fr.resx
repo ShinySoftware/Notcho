@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OriginalSize" xml:space="preserve">
+    <value>Taille d'origine</value>
+  </data>
+  <data name="MediumQuality" xml:space="preserve">
+    <value>Qualité moyenne</value>
+  </data>
+  <data name="LowQuality" xml:space="preserve">
+    <value>Basse qualité</value>
+  </data>
+  <data name="HighQuality" xml:space="preserve">
+    <value>Haute qualité</value>
+  </data>
+  <data name="AboutSameSize" xml:space="preserve">
+    <value>{0}, à peu près la même taille</value>
+  </data>
+  <data name="PercentSmaller" xml:space="preserve">
+    <value>{0}, {1} % plus petit</value>
+  </data>
+  <data name="PercentLarger" xml:space="preserve">
+    <value>{0}, {1} % plus gros</value>
+  </data>
+  <data name="CantConvertKind" xml:space="preserve">
+    <value>{0} · rien ici ne convertit ce type de fichier</value>
+  </data>
+  <data name="Frames" xml:space="preserve">
+    <value> · {0} images</value>
+  </data>
+  <data name="Smaller" xml:space="preserve">
+    <value>{0} (plus petit)</value>
+  </data>
+  <data name="Resized" xml:space="preserve">
+    <value>{0} (redimensionné)</value>
+  </data>
+  <data name="Same" xml:space="preserve">
+    <value>{0} (identique)</value>
+  </data>
+  <data name="NeedsFfmpeg" xml:space="preserve">
+    <value>{0} · convertir du {1} exige ffmpeg</value>
+  </data>
+  <data name="PdfKeepsHistory" xml:space="preserve">
+    <value>un PDF garde ses anciennes propriétés quand elles sont modifiées sur place ; convertissez-le pour les retirer</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Texte</value>
+  </data>
+  <data name="SizeBytes" xml:space="preserve">
+    <value>{0} o</value>
+  </data>
+  <data name="SizeKilobytes" xml:space="preserve">
+    <value>{0} Ko</value>
+  </data>
+  <data name="SizeMegabytes" xml:space="preserve">
+    <value>{0} Mo</value>
+  </data>
+  <data name="SizeGigabytes" xml:space="preserve">
+    <value>{0} Go</value>
+  </data>
+  <data name="Author" xml:space="preserve">
+    <value>Auteur</value>
+  </data>
+  <data name="Artist" xml:space="preserve">
+    <value>Artiste</value>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>Prise le</value>
+  </data>
+  <data name="Recorded" xml:space="preserve">
+    <value>Enregistré le</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Créé le</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Titre</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Copyright" xml:space="preserve">
+    <value>Droits d'auteur</value>
+  </data>
+  <data name="NoLocation" xml:space="preserve">
+    <value>Sans position</value>
+  </data>
+  <data name="RemoveAll" xml:space="preserve">
+    <value>Tout retirer</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Garder</value>
+  </data>
+  <data name="HasLocation" xml:space="preserve">
+    <value>Contient sa position</value>
+  </data>
+  <data name="ByAuthor" xml:space="preserve">
+    <value>par {0}</value>
+  </data>
+  <data name="NoMetadata" xml:space="preserve">
+    <value>Aucune métadonnée</value>
+  </data>
+</root>

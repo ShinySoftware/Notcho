@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+    <comment>Chip showing every feed together</comment>
+  </data>
+  <data name="NoFeedFound" xml:space="preserve">
+    <value>No feed found at {0}. Try the feed's own address.</value>
+    <comment>{0} is what the user typed (an address)</comment>
+  </data>
+  <data name="AlreadyAdded" xml:space="preserve">
+    <value>{0} is already in your feeds.</value>
+    <comment>{0} is the feed's title</comment>
+  </data>
+</root>

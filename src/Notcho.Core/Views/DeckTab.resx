@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="EditHelp" xml:space="preserve">
+    <value>Drag a key onto another slot to move it, or tap a key and then where it should go. Hold it over a folder to put it inside. Change what keys do in Settings ▸ Deck.</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Deck" xml:space="preserve">
+    <value>Deck</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Presenting" xml:space="preserve">
+    <value>Presenting</value>
+  </data>
+  <data name="Present" xml:space="preserve">
+    <value>Present</value>
+  </data>
+  <data name="StopPresenting" xml:space="preserve">
+    <value>Stop presenting: everything it changed is put back</value>
+  </data>
+  <data name="StartPresenting" xml:space="preserve">
+    <value>Start presentation mode, as set up in Settings ▸ Presentation</value>
+  </data>
+  <data name="SetUpPresentation" xml:space="preserve">
+    <value>Set up presentation mode</value>
+  </data>
+  <data name="Phones" xml:space="preserve">
+    <value>{0} phones</value>
+    <comment>More than one phone driving the computer</comment>
+  </data>
+  <data name="WhoStop" xml:space="preserve">
+    <value>{0} · Stop</value>
+    <comment>{0} is a phone's name or the phone count</comment>
+  </data>
+  <data name="Pair" xml:space="preserve">
+    <value>Pair</value>
+  </data>
+  <data name="Remote" xml:space="preserve">
+    <value>Remote</value>
+    <comment>Switch that lets phones use the deck</comment>
+  </data>
+  <data name="RemoteFailed" xml:space="preserve">
+    <value>Remote couldn't start</value>
+  </data>
+  <data name="SomethingWrong" xml:space="preserve">
+    <value>Something went wrong.</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="WantsToUse" xml:space="preserve">
+    <value>{0} wants to use the deck</value>
+    <comment>{0} is a phone's name</comment>
+  </data>
+  <data name="RightCode" xml:space="preserve">
+    <value>It gave the right code. Allow it?</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="Deny" xml:space="preserve">
+    <value>Deny</value>
+  </data>
+  <data name="UseOnPhone" xml:space="preserve">
+    <value>Use this deck on your phone</value>
+  </data>
+  <data name="NoNetwork" xml:space="preserve">
+    <value>No local network found. Connect this computer to Wi-Fi or Ethernet.</value>
+  </data>
+  <data name="ScanOrOpen" xml:space="preserve">
+    <value>Scan with the phone's camera, or open the address on a phone on the same Wi-Fi and enter the code.</value>
+  </data>
+  <data name="TrustCertificate" xml:space="preserve">
+    <value>Phones warn until they trust this computer. Get its certificate on the phone at {0} (steps in Settings ▸ Deck).</value>
+    <comment>{0} is an address</comment>
+  </data>
+  <data name="NoPhoneApp" xml:space="preserve">
+    <value>This build of Notcho has no phone app in it.</value>
+  </data>
+  <data name="NewCode" xml:space="preserve">
+    <value>New code</value>
+  </data>
+  <data name="Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="NewCodeIn" xml:space="preserve">
+    <value>New code in {0}:{1}</value>
+    <comment>minutes:seconds</comment>
+  </data>
+  <data name="Paired" xml:space="preserve">
+    <value>{0} paired</value>
+    <comment>{0} is a phone's name</comment>
+  </data>
+</root>

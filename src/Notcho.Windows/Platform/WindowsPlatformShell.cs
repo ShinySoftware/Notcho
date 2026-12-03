@@ -16,8 +16,11 @@ sealed partial class WindowsPlatformShell : IPlatformShell
 {
     const uint MB_ICONASTERISK = 0x40;
 
+    readonly WindowsPlatformShellLocalized l;
     EventHandler? screensChanged;
     bool observingScreens;
+
+    public WindowsPlatformShell(Notcho.Windows.WindowsPlatformShellLocalized l) => this.l = l;
 
     public void Hide(MauiWindow window)
     {
@@ -70,7 +73,7 @@ sealed partial class WindowsPlatformShell : IPlatformShell
         return true;
     }
 
-    public string LoginItemsLocation => "Settings ▸ Apps ▸ Startup";
+    public string LoginItemsLocation => this.l.LoginItemsLocation;
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

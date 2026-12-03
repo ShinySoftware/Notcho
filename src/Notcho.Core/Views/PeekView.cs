@@ -41,12 +41,15 @@ public enum PeekMusicButton
 /// <summary>A closed-notch music button as Settings and the notch show it.</summary>
 public sealed record PeekMusicButtonInfo(PeekMusicButton Button, string Name, string Symbol)
 {
+    /// <summary>The names, in the language Notcho shows: a static list (see <see cref="Strings"/>). Kept with the peek's strings.</summary>
+    static readonly PeekViewLocalized L = new(Strings.For<PeekView>());
+
     /// <summary>Every button, in Settings' order and the notch's.</summary>
     public static readonly IReadOnlyList<PeekMusicButtonInfo> All =
     [
-        new(PeekMusicButton.Previous, "Previous", "backward.fill"),
-        new(PeekMusicButton.PlayPause, "Play / pause", "playpause.fill"),
-        new(PeekMusicButton.Next, "Next", "forward.fill")
+        new(PeekMusicButton.Previous, L.Previous, "backward.fill"),
+        new(PeekMusicButton.PlayPause, L.PlayPause, "playpause.fill"),
+        new(PeekMusicButton.Next, L.Next, "forward.fill")
     ];
 
     /// <summary>The buttons turned on, from the names Settings keeps. A name no longer known is skipped.</summary>
@@ -60,33 +63,36 @@ public sealed record PeekMusicButtonInfo(PeekMusicButton Button, string Name, st
 /// </param>
 public sealed record PeekItemInfo(PeekItem Item, string Name, string Symbol, Color Color, string? Tag = null)
 {
+    /// <summary>The names, in the language Notcho shows: a static list (see <see cref="Strings"/>). Kept with the peek's strings.</summary>
+    static readonly PeekViewLocalized L = new(Strings.For<PeekView>());
+
     /// <summary>A system reading, sampled every second while it shows.</summary>
     public bool IsReading => this.Item is PeekItem.Cpu or PeekItem.Gpu or PeekItem.Memory or PeekItem.NetworkIn or PeekItem.NetworkOut or PeekItem.DiskRead or PeekItem.DiskWrite;
 
     /// <summary>Every item, in Settings' order - and, for the readings, the notch's.</summary>
     public static readonly IReadOnlyList<PeekItemInfo> All =
     [
-        new(PeekItem.Music, "What's playing", "music.note", Ui.Red),
-        new(PeekItem.Weather, "Weather", "cloud.sun.fill", Ui.Blue),
-        new(PeekItem.Sports, "Score of a picked game", "sportscourt.fill", Ui.Green),
-        new(PeekItem.Cpu, "CPU load", "cpu", Ui.Teal, "CPU"),
-        new(PeekItem.Gpu, "GPU load", "cpu", Ui.Purple, "GPU"),
-        new(PeekItem.Memory, "Memory used", "memorychip", Ui.Green, "MEM"),
-        new(PeekItem.NetworkIn, "Network in", "arrow.down.circle.fill", Ui.Blue),
-        new(PeekItem.NetworkOut, "Network out", "arrow.up.circle.fill", Ui.Pink),
-        new(PeekItem.DiskRead, "Disk reads", "arrow.down.doc.fill", Ui.Orange),
-        new(PeekItem.DiskWrite, "Disk writes", "arrow.up.doc.fill", Ui.Yellow),
-        new(PeekItem.VoiceRecording, "Voice note recording", "mic.fill", Ui.Red),
-        new(PeekItem.ScreenRecording, "Screen recording", "record.circle.fill", Ui.Red),
-        new(PeekItem.Teleprompter, "Teleprompter running", "text.alignleft", Ui.Orange),
-        new(PeekItem.Builds, "CI build status", "checkmark.circle.fill", Ui.Green),
-        new(PeekItem.Inbox, "Unread notifications", "bell.fill", Ui.Blue),
-        new(PeekItem.Tasks, "Tasks left", "checklist", Ui.Orange),
-        new(PeekItem.Tray, "Files in the tray", "tray.and.arrow.down.fill", Ui.Teal),
-        new(PeekItem.Stock, "Stock ticker", "chart.line.uptrend.xyaxis", Ui.Green),
-        new(PeekItem.Mute, "Muted", "speaker.slash.fill", Ui.Red),
-        new(PeekItem.Battery, "Battery", "battery.75percent", Ui.Green),
-        new(PeekItem.Share, "Who's on your share", "folder.badge.person.crop", Ui.Blue)
+        new(PeekItem.Music, L.ItemMusic, "music.note", Ui.Red),
+        new(PeekItem.Weather, L.ItemWeather, "cloud.sun.fill", Ui.Blue),
+        new(PeekItem.Sports, L.ItemSports, "sportscourt.fill", Ui.Green),
+        new(PeekItem.Cpu, L.ItemCpu, "cpu", Ui.Teal, "CPU"),
+        new(PeekItem.Gpu, L.ItemGpu, "cpu", Ui.Purple, "GPU"),
+        new(PeekItem.Memory, L.ItemMemory, "memorychip", Ui.Green, "MEM"),
+        new(PeekItem.NetworkIn, L.ItemNetworkIn, "arrow.down.circle.fill", Ui.Blue),
+        new(PeekItem.NetworkOut, L.ItemNetworkOut, "arrow.up.circle.fill", Ui.Pink),
+        new(PeekItem.DiskRead, L.ItemDiskRead, "arrow.down.doc.fill", Ui.Orange),
+        new(PeekItem.DiskWrite, L.ItemDiskWrite, "arrow.up.doc.fill", Ui.Yellow),
+        new(PeekItem.VoiceRecording, L.ItemVoiceRecording, "mic.fill", Ui.Red),
+        new(PeekItem.ScreenRecording, L.ItemScreenRecording, "record.circle.fill", Ui.Red),
+        new(PeekItem.Teleprompter, L.ItemTeleprompter, "text.alignleft", Ui.Orange),
+        new(PeekItem.Builds, L.ItemBuilds, "checkmark.circle.fill", Ui.Green),
+        new(PeekItem.Inbox, L.ItemInbox, "bell.fill", Ui.Blue),
+        new(PeekItem.Tasks, L.ItemTasks, "checklist", Ui.Orange),
+        new(PeekItem.Tray, L.ItemTray, "tray.and.arrow.down.fill", Ui.Teal),
+        new(PeekItem.Stock, L.ItemStock, "chart.line.uptrend.xyaxis", Ui.Green),
+        new(PeekItem.Mute, L.ItemMute, "speaker.slash.fill", Ui.Red),
+        new(PeekItem.Battery, L.ItemBattery, "battery.75percent", Ui.Green),
+        new(PeekItem.Share, L.ItemShare, "folder.badge.person.crop", Ui.Blue)
     ];
 
     /// <summary>The items turned on, from the names Settings keeps. A name no longer known is skipped.</summary>
@@ -168,6 +174,9 @@ interface IWinged
 /// </remarks>
 sealed class PeekView : Grid, ILiveView, IWinged
 {
+    /// <summary>Its strings: made by its own static Create, so looked up here (see <see cref="Strings"/>).</summary>
+    static readonly PeekViewLocalized L = new(Strings.For<PeekView>());
+
     readonly CountdownService countdown;
     readonly Border black;
     readonly CalendarService calendar;
@@ -349,7 +358,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
         if (status.ModelDownload is { } download && download() is { } coming)
         {
             var (symbol, tint) = DownloadLook(coming.State);
-            var part = Badge(symbol, tint, DownloadText(coming), Ui.Text, out var width, out var label, widest: "Verifying");
+            var part = Badge(symbol, tint, DownloadText(coming), Ui.Text, out var width, out var label, widest: L.Verifying);
             ToolTipProperties.SetText(part, SpeechModelText.Glance(coming));
             var badge = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, Padding = 0, VerticalOptions = LayoutOptions.Center, Content = part };
             badge.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => status.OpenModelDownload?.Invoke()) });
@@ -521,8 +530,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <summary>"42%", "Verifying" or "Paused": what fits beside the badge's symbol.</summary>
     static string DownloadText(ModelDownload download) => download.State switch
     {
-        ModelDownloadState.Verifying => "Verifying",
-        ModelDownloadState.Paused => "Paused",
+        ModelDownloadState.Verifying => L.Verifying,
+        ModelDownloadState.Paused => L.Paused,
         _ => $"{download.Fraction * 100:0}%"
     };
 
@@ -614,9 +623,9 @@ sealed class PeekView : Grid, ILiveView, IWinged
     {
         var (symbol, hint, act) = button switch
         {
-            PeekMusicButton.Previous => ("backward.fill", "Previous", (Action)media.Previous),
-            PeekMusicButton.Next => ("forward.fill", "Next", media.Next),
-            _ => (playing ? "pause.fill" : "play.fill", "Play or pause", media.PlayPause)
+            PeekMusicButton.Previous => ("backward.fill", L.Previous, (Action)media.Previous),
+            PeekMusicButton.Next => ("forward.fill", L.Next, media.Next),
+            _ => (playing ? "pause.fill" : "play.fill", L.PlayOrPause, media.PlayPause)
         };
         return Ui.SymbolButton(symbol, () =>
         {
@@ -706,7 +715,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
             return (countdown.IsPaused ? "pause.fill" : "timer", false, CountdownService.Format(countdown.Remaining), countdown.IsPaused ? Ui.Secondary : Ui.Orange);
 
         if (calendar.StartingWithin(TimeSpan.FromMinutes(15)) is { } next)
-            return ("calendar", false, $"in {Math.Max(1, (int)Math.Ceiling((next.Start - time.GetLocalNow().DateTime).TotalMinutes))}m", next.Color);
+            return ("calendar", false, L.InMinutesFormat(Math.Max(1, (int)Math.Ceiling((next.Start - time.GetLocalNow().DateTime).TotalMinutes))), next.Color);
 
         // Nothing more urgent: the weather where you are, the way the iPhone's island idles.
         if (showWeather && weather.Selected is { } report)

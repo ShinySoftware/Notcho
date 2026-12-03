@@ -211,10 +211,12 @@ public sealed class RssService : FeedListService
     public const string All = "all";
 
     readonly FeedService feeds;
+    readonly RssServiceLocalized l;
 
-    public RssService(AppSettings settings, FeedService feeds) : base(settings, feeds)
+    public RssService(AppSettings settings, FeedService feeds, Notcho.Services.RssServiceLocalized l) : base(settings, feeds)
     {
         this.feeds = feeds;
+        this.l = l;
         settings.Changed += (_, key) =>
         {
             if (key != nameof(AppSettings.RssFeeds))
@@ -237,7 +239,7 @@ public sealed class RssService : FeedListService
             var chips = new List<FeedChip>();
             // With one feed, "All" would only repeat it.
             if (feeds.Count > 1)
-                chips.Add(new FeedChip(All, "All"));
+                chips.Add(new FeedChip(All, this.l.All));
             chips.AddRange(feeds.Select(f => new FeedChip(f.Url, f.Title)));
             return chips;
         }
@@ -263,9 +265,9 @@ public sealed class RssService : FeedListService
     {
         var feed = await this.feeds.ProbeAsync(typed).ConfigureAwait(true);
         if (feed == null)
-            return $"No feed found at {typed.Trim()}. Try the feed's own address.";
+            return this.l.NoFeedFoundFormat(typed.Trim());
         if (this.Feeds.Any(f => f.Url == feed.Url))
-            return $"{feed.Title} is already in your feeds.";
+            return this.l.AlreadyAddedFormat(feed.Title);
         this.Settings.RssFeeds = [.. this.Feeds, new RssFeed(feed.Url, feed.Title)];
         return null;
     }

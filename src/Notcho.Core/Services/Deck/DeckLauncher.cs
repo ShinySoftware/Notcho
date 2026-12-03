@@ -14,17 +14,22 @@ namespace Notcho.Services.Deck;
 public sealed class DeckLauncher : IDeckLauncher
 {
     readonly ILogger<DeckLauncher> logger;
+    readonly DeckLauncherLocalized l;
 
-    public DeckLauncher(ILogger<DeckLauncher> logger) => this.logger = logger;
+    public DeckLauncher(ILogger<DeckLauncher> logger, Notcho.Services.Deck.DeckLauncherLocalized l)
+    {
+        this.logger = logger;
+        this.l = l;
+    }
 
     public bool HasShortcuts => OperatingSystem.IsMacOS();
 
-    public string ScriptKind => OperatingSystem.IsWindows() ? "PowerShell (.ps1) or batch (.bat, .cmd)" : OperatingSystem.IsMacOS() ? "zsh" : "sh";
+    public string ScriptKind => OperatingSystem.IsWindows() ? this.l.WindowsScripts : OperatingSystem.IsMacOS() ? "zsh" : "sh";
 
     public void OpenUrl(Uri url)
     {
         if (url.Scheme is "file" or "javascript")
-            throw new InvalidOperationException("That kind of address can't be opened from a key.");
+            throw new InvalidOperationException(this.l.BadAddressKind);
         this.Open(url.AbsoluteUri);
     }
 
@@ -37,20 +42,20 @@ public sealed class DeckLauncher : IDeckLauncher
         }
 
         var opener = OperatingSystem.IsMacOS() ? "/usr/bin/open" : "xdg-open";
-        using var started = Start(opener, [target]);
+        using var started = this.Start(opener, [target]);
     }
 
     public async Task RunShortcutAsync(string name, CancellationToken cancellationToken)
     {
         if (!this.HasShortcuts)
-            throw new PlatformNotSupportedException("Shortcuts are only on macOS.");
+            throw new PlatformNotSupportedException(this.l.ShortcutsMacOnly);
         await this.RunAsync("/usr/bin/shortcuts", ["run", name], TimeSpan.FromMinutes(5), cancellationToken);
     }
 
     public Task RunScriptAsync(string path, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
     {
         if (!File.Exists(path))
-            throw new FileNotFoundException("The script isn't there any more.", path);
+            throw new FileNotFoundException(this.l.ScriptGone, path);
 
         if (OperatingSystem.IsWindows())
         {
@@ -69,7 +74,7 @@ public sealed class DeckLauncher : IDeckLauncher
 
     async Task RunAsync(string program, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        using var process = Start(program, arguments, capture: true);
+        using var process = this.Start(program, arguments, capture: true);
         var error = process.StandardError.ReadToEndAsync(cancellationToken);
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
 
@@ -82,16 +87,16 @@ public sealed class DeckLauncher : IDeckLauncher
         catch (OperationCanceledException)
         {
             process.Kill(entireProcessTree: true);
-            throw new TimeoutException($"It was still running after {timeout.TotalSeconds:0} seconds, so it was stopped.");
+            throw new TimeoutException(this.l.TimedOutFormat(timeout.TotalSeconds.ToString("0")));
         }
 
         var stderr = (await error).Trim();
         this.logger.LogInformation("{Program} exited {Code}: {Output}", Path.GetFileName(program), process.ExitCode, (await output).Trim());
         if (process.ExitCode != 0)
-            throw new InvalidOperationException(stderr.Length > 0 ? stderr.Split('\n')[^1] : $"It exited with code {process.ExitCode}.");
+            throw new InvalidOperationException(stderr.Length > 0 ? stderr.Split('\n')[^1] : this.l.ExitCodeFormat(process.ExitCode));
     }
 
-    static Process Start(string program, IReadOnlyList<string> arguments, bool capture = false)
+    Process Start(string program, IReadOnlyList<string> arguments, bool capture = false)
     {
         var info = new ProcessStartInfo(program)
         {
@@ -102,6 +107,6 @@ public sealed class DeckLauncher : IDeckLauncher
         };
         foreach (var argument in arguments)
             info.ArgumentList.Add(argument);
-        return Process.Start(info) ?? throw new InvalidOperationException($"{Path.GetFileName(program)} didn't start.");
+        return Process.Start(info) ?? throw new InvalidOperationException(this.l.DidntStartFormat(Path.GetFileName(program)));
     }
 }

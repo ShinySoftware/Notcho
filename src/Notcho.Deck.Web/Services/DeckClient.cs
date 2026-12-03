@@ -11,7 +11,7 @@ namespace Notcho.Deck.Web.Services;
 public sealed class NotPairedException() : Exception("This device isn't paired.");
 
 /// <summary>Talks to Notcho: pairing, the deck, presses, dials, images, and the stream of changes.</summary>
-public sealed class DeckClient(HttpClient http, IJSRuntime js)
+public sealed class DeckClient(HttpClient http, IJSRuntime js, DeckClientLocalized l)
 {
     const string TokenKey = "notcho.deck.token";
     const string DeviceKey = "notcho.deck.device";
@@ -46,11 +46,11 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js)
         {
             using var response = await http.PostAsJsonAsync(DeckRoutes.Pair, new PairRequest(code, deviceName), DeckJson.Default.PairRequest);
             if (!response.IsSuccessStatusCode)
-                return await ErrorAsync(response);
+                return await this.ErrorAsync(response);
 
             var paired = await response.Content.ReadFromJsonAsync(DeckJson.Default.PairResponse);
             if (paired == null)
-                return "Notcho answered with something unexpected.";
+                return l.Unexpected;
             this.Token = paired.Token;
             this.DeviceId = paired.DeviceId;
             await js.InvokeVoidAsync("notchoDeck.setItem", TokenKey, paired.Token);
@@ -59,7 +59,7 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js)
         }
         catch (HttpRequestException)
         {
-            return "Can't reach Notcho. Check this phone is on the same Wi-Fi and Remote is on.";
+            return l.CantReachPairing;
         }
     }
 
@@ -80,11 +80,11 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js)
             using var request = this.Request(HttpMethod.Post, DeckRoutes.Press(id));
             using var response = await http.SendAsync(request);
             await ThrowIfUnauthorized(response);
-            return response.IsSuccessStatusCode ? null : await ErrorAsync(response);
+            return response.IsSuccessStatusCode ? null : await this.ErrorAsync(response);
         }
         catch (HttpRequestException)
         {
-            return "Can't reach Notcho.";
+            return l.CantReach;
         }
     }
 
@@ -96,11 +96,11 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js)
             request.Content = JsonContent.Create(new DialRequest(value), DeckJson.Default.DialRequest);
             using var response = await http.SendAsync(request);
             await ThrowIfUnauthorized(response);
-            return response.IsSuccessStatusCode ? null : await ErrorAsync(response);
+            return response.IsSuccessStatusCode ? null : await this.ErrorAsync(response);
         }
         catch (HttpRequestException)
         {
-            return "Can't reach Notcho.";
+            return l.CantReach;
         }
     }
 
@@ -186,16 +186,16 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js)
         await Task.CompletedTask;
     }
 
-    static async Task<string> ErrorAsync(HttpResponseMessage response)
+    async Task<string> ErrorAsync(HttpResponseMessage response)
     {
         try
         {
             var error = await response.Content.ReadFromJsonAsync(DeckJson.Default.ErrorResponse);
-            return error?.Error ?? $"Notcho said {(int)response.StatusCode}.";
+            return error?.Error ?? l.NotchoSaidFormat((int)response.StatusCode);
         }
         catch
         {
-            return $"Notcho said {(int)response.StatusCode}.";
+            return l.NotchoSaidFormat((int)response.StatusCode);
         }
     }
 }

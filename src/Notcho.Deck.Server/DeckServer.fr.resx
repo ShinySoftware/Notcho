@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CouldntStart" xml:space="preserve">
+    <value>Le Deck n'a pas pu démarrer : {0}</value>
+  </data>
+  <data name="NoPortFree" xml:space="preserve">
+    <value>aucun port n'était libre</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Le Deck s'est arrêté : {0}</value>
+  </data>
+  <data name="NoPhoneApp" xml:space="preserve">
+    <value>Cette version de Notcho ne contient pas l'app pour téléphone.</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Cet appareil n'est pas jumelé, ou a été retiré. Jumelez-le à nouveau avec le code affiché sur l'encoche.</value>
+  </data>
+  <data name="NothingHere" xml:space="preserve">
+    <value>Il n'y a rien ici.</value>
+  </data>
+  <data name="TooManyTries" xml:space="preserve">
+    <value>Trop d'essais. Attendez une minute, puis réessayez le code.</value>
+  </data>
+  <data name="SendCodeAndName" xml:space="preserve">
+    <value>Envoyez le code et un nom pour cet appareil.</value>
+  </data>
+  <data name="WrongCode" xml:space="preserve">
+    <value>Ce code est incorrect ou a expiré. Vérifiez le code sur l'encoche et réessayez.</value>
+  </data>
+  <data name="Declined" xml:space="preserve">
+    <value>Le jumelage a été refusé sur l'ordinateur.</value>
+  </data>
+  <data name="DialValue" xml:space="preserve">
+    <value>Envoyez la valeur de la molette sous forme de nombre.</value>
+  </data>
+  <data name="NoImage" xml:space="preserve">
+    <value>Cette image n'existe pas.</value>
+  </data>
+  <data name="OnlyDeckPage" xml:space="preserve">
+    <value>Seule la page du Deck peut utiliser la souris et le clavier.</value>
+  </data>
+  <data name="NoSuchKey" xml:space="preserve">
+    <value>Cette touche n'existe pas sur le Deck.</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Cette touche est désactivée.</value>
+  </data>
+  <data name="DidntWork" xml:space="preserve">
+    <value>Ça n'a pas marché.</value>
+  </data>
+</root>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="MyLocation" xml:space="preserve">
+    <value>Mi ubicación</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Despejado</value>
+  </data>
+  <data name="MostlyClear" xml:space="preserve">
+    <value>Mayormente despejado</value>
+  </data>
+  <data name="PartlyCloudy" xml:space="preserve">
+    <value>Parcialmente nublado</value>
+  </data>
+  <data name="Cloudy" xml:space="preserve">
+    <value>Nublado</value>
+  </data>
+  <data name="Fog" xml:space="preserve">
+    <value>Niebla</value>
+  </data>
+  <data name="Drizzle" xml:space="preserve">
+    <value>Llovizna</value>
+  </data>
+  <data name="FreezingDrizzle" xml:space="preserve">
+    <value>Llovizna helada</value>
+  </data>
+  <data name="Rain" xml:space="preserve">
+    <value>Lluvia</value>
+  </data>
+  <data name="HeavyRain" xml:space="preserve">
+    <value>Lluvia intensa</value>
+  </data>
+  <data name="FreezingRain" xml:space="preserve">
+    <value>Lluvia helada</value>
+  </data>
+  <data name="Snow" xml:space="preserve">
+    <value>Nieve</value>
+  </data>
+  <data name="HeavySnow" xml:space="preserve">
+    <value>Nevada intensa</value>
+  </data>
+  <data name="SnowGrains" xml:space="preserve">
+    <value>Granos de nieve</value>
+  </data>
+  <data name="Showers" xml:space="preserve">
+    <value>Chubascos</value>
+  </data>
+  <data name="HeavyShowers" xml:space="preserve">
+    <value>Chubascos fuertes</value>
+  </data>
+  <data name="SnowShowers" xml:space="preserve">
+    <value>Chubascos de nieve</value>
+  </data>
+  <data name="Thunderstorms" xml:space="preserve">
+    <value>Tormentas</value>
+  </data>
+  <data name="ThunderstormsHail" xml:space="preserve">
+    <value>Tormentas, granizo</value>
+  </data>
+</root>

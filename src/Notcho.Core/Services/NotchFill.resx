@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Black" xml:space="preserve">
+    <value>Black</value>
+    <comment>Notch colour swatch</comment>
+  </data>
+  <data name="Graphite" xml:space="preserve">
+    <value>Graphite</value>
+    <comment>Notch colour swatch</comment>
+  </data>
+  <data name="Midnight" xml:space="preserve">
+    <value>Midnight</value>
+    <comment>Notch colour swatch</comment>
+  </data>
+  <data name="Ocean" xml:space="preserve">
+    <value>Ocean</value>
+    <comment>Notch colour swatch</comment>
+  </data>
+  <data name="Turquoise" xml:space="preserve">
+    <value>Turquoise</value>
+    <comment>Notch colour swatch</comment>
+  </data>
+  <data name="Guacamole" xml:space="preserve">
+    <value>Guacamole</value>
+    <comment>Notch colour swatch (playful food name, keep the joke)</comment>
+  </data>
+  <data name="NachoCheese" xml:space="preserve">
+    <value>Nacho Cheese</value>
+    <comment>Notch colour swatch (playful food name, keep the joke)</comment>
+  </data>
+  <data name="Pumpkin" xml:space="preserve">
+    <value>Pumpkin</value>
+    <comment>Notch colour swatch</comment>
+  </data>
+  <data name="Salsa" xml:space="preserve">
+    <value>Salsa</value>
+    <comment>Notch colour swatch (playful food name)</comment>
+  </data>
+  <data name="Raspberry" xml:space="preserve">
+    <value>Raspberry</value>
+    <comment>Notch colour swatch</comment>
+  </data>
+  <data name="Grape" xml:space="preserve">
+    <value>Grape</value>
+    <comment>Notch colour swatch</comment>
+  </data>
+  <data name="RefriedBean" xml:space="preserve">
+    <value>Refried Bean</value>
+    <comment>Notch colour swatch (playful food name, keep the joke)</comment>
+  </data>
+</root>

@@ -15,10 +15,12 @@ sealed class ContactsTab : VerticalStackLayout
     const double AvatarSize = 30;
 
     readonly ContactsService contacts;
+    readonly ContactsTabLocalized l;
 
-    public ContactsTab(ContactsService contacts, Action search)
+    public ContactsTab(ContactsService contacts, Action search, ContactsTabLocalized l)
     {
         this.contacts = contacts;
+        this.l = l;
         this.Spacing = 10;
 
         if (!contacts.IsAuthorized)
@@ -29,7 +31,7 @@ sealed class ContactsTab : VerticalStackLayout
 
         if (contacts.All == null)
         {
-            this.Children.Add(TabParts.Message("Reading your contacts…"));
+            this.Children.Add(TabParts.Message(l.Reading));
             return;
         }
 
@@ -43,9 +45,9 @@ sealed class ContactsTab : VerticalStackLayout
         var shown = contacts.Shown;
         if (shown.Count == 0)
         {
-            var message = contacts.Search is { } text ? $"No one matches \"{text}\"."
-                : contacts.All.Count == 0 ? "No contacts on this Mac yet."
-                : "No one here.";
+            var message = contacts.Search is { } text ? l.NoOneMatchesFormat(text)
+                : contacts.All.Count == 0 ? l.NoContactsYet
+                : l.NoOneHere;
             this.Children.Add(TabParts.Message(message));
             return;
         }
@@ -59,17 +61,17 @@ sealed class ContactsTab : VerticalStackLayout
             Spacing = 8,
             Children =
             {
-                new HorizontalStackLayout { Spacing = 8, Children = { Ui.Symbol("person.crop.circle", 16, Ui.Blue), Ui.Label("Contacts", 16, bold: true) } }
+                new HorizontalStackLayout { Spacing = 8, Children = { Ui.Symbol("person.crop.circle", 16, Ui.Blue), Ui.Label(this.l.Contacts, 16, bold: true) } }
             }
         };
         if (this.contacts.IsDenied)
         {
-            body.Children.Add(TabParts.Wrapped(Ui.Label("Notcho isn't allowed to read your contacts. Turn it on in System Settings > Privacy & Security > Contacts.", 12, color: Ui.Secondary)));
+            body.Children.Add(TabParts.Wrapped(Ui.Label(this.l.NotAllowed, 12, color: Ui.Secondary)));
         }
         else
         {
-            body.Children.Add(TabParts.Wrapped(Ui.Label("Look up anyone in your contacts and call, message or email them from the notch. Nothing leaves your Mac.", 12, color: Ui.Secondary)));
-            body.Children.Add(new HorizontalStackLayout { Children = { Ui.Chip("Allow Access to Contacts", () => _ = this.contacts.RequestAccessAsync(), selected: true, symbol: "person.crop.circle") } });
+            body.Children.Add(TabParts.Wrapped(Ui.Label(this.l.AskText, 12, color: Ui.Secondary)));
+            body.Children.Add(new HorizontalStackLayout { Children = { Ui.Chip(this.l.AllowAccess, () => _ = this.contacts.RequestAccessAsync(), selected: true, symbol: "person.crop.circle") } });
         }
         return Ui.Card(body, new Thickness(14, 12));
     }
@@ -79,9 +81,9 @@ sealed class ContactsTab : VerticalStackLayout
         var strip = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         var filter = this.contacts.Search == null ? this.contacts.Filter : null;
         if (this.contacts.Search is { } text)
-            strip.Children.Add(Ui.Chip($"\"{text}\"", () => this.contacts.SetSearch(null), selected: true, tint: Ui.Blue, symbol: "xmark"));
+            strip.Children.Add(Ui.Chip(this.l.SearchChipFormat(text), () => this.contacts.SetSearch(null), selected: true, tint: Ui.Blue, symbol: "xmark"));
         if (this.contacts.All!.Any(this.contacts.IsFavourite))
-            strip.Children.Add(Ui.Chip("Favourites", () => this.contacts.SetFilter(ContactsService.Favourites), filter == ContactsService.Favourites, Ui.Yellow, "star.fill"));
+            strip.Children.Add(Ui.Chip(this.l.Favourites, () => this.contacts.SetFilter(ContactsService.Favourites), filter == ContactsService.Favourites, Ui.Yellow, "star.fill"));
         foreach (var letter in this.contacts.Letters)
         {
             var key = letter;
@@ -100,7 +102,7 @@ sealed class ContactsTab : VerticalStackLayout
                     HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
                     Content = strip
                 }.At(column: 0),
-                Ui.SymbolButton("magnifyingglass", search, 13, Ui.Secondary, "Search contacts", Ui.Raised, new Thickness(7, 5)).At(column: 1)
+                Ui.SymbolButton("magnifyingglass", search, 13, Ui.Secondary, this.l.SearchContacts, Ui.Raised, new Thickness(7, 5)).At(column: 1)
             }
         };
     }
@@ -123,10 +125,10 @@ sealed class ContactsTab : VerticalStackLayout
             {
                 Avatar(contact, AvatarSize).At(column: 0),
                 names.At(column: 1),
-                Ui.SymbolButton(favourite ? "star.fill" : "star", () => this.contacts.ToggleFavourite(contact), 12, favourite ? Ui.Yellow : Ui.Tertiary, favourite ? "Remove from favourites" : "Add to favourites").At(column: 2)
+                Ui.SymbolButton(favourite ? "star.fill" : "star", () => this.contacts.ToggleFavourite(contact), 12, favourite ? Ui.Yellow : Ui.Tertiary, favourite ? this.l.RemoveFromFavourites : this.l.AddToFavourites).At(column: 2)
             }
         };
-        return TabParts.Row(grid, () => this.contacts.Select(contact), $"{ContactsService.Name(contact)}. Opens their details.");
+        return TabParts.Row(grid, () => this.contacts.Select(contact), this.l.OpensDetailsFormat(ContactsService.Name(contact)));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -149,10 +151,10 @@ sealed class ContactsTab : VerticalStackLayout
             ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children =
             {
-                Ui.SymbolButton("chevron.left", () => this.contacts.Select(null), 14, Ui.Secondary, "Back to contacts", Ui.Raised, new Thickness(7, 5)).At(column: 0),
+                Ui.SymbolButton("chevron.left", () => this.contacts.Select(null), 14, Ui.Secondary, this.l.BackToContacts, Ui.Raised, new Thickness(7, 5)).At(column: 0),
                 Avatar(contact, 44).At(column: 1),
                 titles.At(column: 2),
-                Ui.SymbolButton(favourite ? "star.fill" : "star", () => this.contacts.ToggleFavourite(contact), 15, favourite ? Ui.Yellow : Ui.Secondary, favourite ? "Remove from favourites" : "Add to favourites").At(column: 3)
+                Ui.SymbolButton(favourite ? "star.fill" : "star", () => this.contacts.ToggleFavourite(contact), 15, favourite ? Ui.Yellow : Ui.Secondary, favourite ? this.l.RemoveFromFavourites : this.l.AddToFavourites).At(column: 3)
             }
         });
 
@@ -161,38 +163,38 @@ sealed class ContactsTab : VerticalStackLayout
         {
             var number = phone.Number!;
             var dial = new string(number.Where(c => Char.IsDigit(c) || c == '+').ToArray());
-            rows.Children.Add(Detail(Kind(phone.Label, phone.Type.ToString()), number,
-                ("phone.fill", "Call", () => TabParts.Open("tel:" + dial)),
-                ("message.fill", "Message", () => TabParts.Open("sms:" + dial)),
-                ("doc.on.doc", "Copy", () => Copy(number))));
+            rows.Children.Add(Detail(this.Kind(phone.Label, phone.Type.ToString()), number,
+                ("phone.fill", this.l.Call, () => TabParts.Open("tel:" + dial)),
+                ("message.fill", this.l.Message, () => TabParts.Open("sms:" + dial)),
+                ("doc.on.doc", this.l.Copy, () => Copy(number))));
         }
         foreach (var email in contact.Emails.Where(e => !String.IsNullOrWhiteSpace(e.Address)))
         {
             var address = email.Address!;
-            rows.Children.Add(Detail(Kind(email.Label, email.Type.ToString()), address,
-                ("envelope.fill", "Email", () => TabParts.Open("mailto:" + address)),
-                ("doc.on.doc", "Copy", () => Copy(address))));
+            rows.Children.Add(Detail(this.Kind(email.Label, email.Type.ToString()), address,
+                ("envelope.fill", this.l.Email, () => TabParts.Open("mailto:" + address)),
+                ("doc.on.doc", this.l.Copy, () => Copy(address))));
         }
         var addresses = contact.Addresses
-            .Select(a => (Kind: Kind(a.Label, a.Type.ToString()), Lines: String.Join(", ", new[] { a.Street, a.City, a.State, a.PostalCode, a.Country }.Where(s => !String.IsNullOrWhiteSpace(s)))))
+            .Select(a => (Kind: this.Kind(a.Label, a.Type.ToString()), Lines: String.Join(", ", new[] { a.Street, a.City, a.State, a.PostalCode, a.Country }.Where(s => !String.IsNullOrWhiteSpace(s)))))
             .Where(a => a.Lines.Length > 0);
         foreach (var (kind, lines) in addresses)
         {
             rows.Children.Add(Detail(kind, lines,
-                ("map.fill", "Show on a map", () => TabParts.Open("https://maps.apple.com/?q=" + Uri.EscapeDataString(lines))),
-                ("doc.on.doc", "Copy", () => Copy(lines))));
+                ("map.fill", this.l.ShowOnMap, () => TabParts.Open("https://maps.apple.com/?q=" + Uri.EscapeDataString(lines))),
+                ("doc.on.doc", this.l.Copy, () => Copy(lines))));
         }
         foreach (var site in contact.Websites.Where(w => !String.IsNullOrWhiteSpace(w.Url)))
         {
             var url = site.Url!;
             var full = url.Contains("://", StringComparison.Ordinal) ? url : "https://" + url;
-            rows.Children.Add(Detail("Website", url, ("arrow.up.right", "Open", () => TabParts.Open(full))));
+            rows.Children.Add(Detail(this.l.Website, url, ("arrow.up.right", this.l.Open, () => TabParts.Open(full))));
         }
         foreach (var date in contact.Dates.Where(d => d.Type == ContactDateType.Birthday))
-            rows.Children.Add(Detail("Birthday", date.HasYear ? date.Date.ToString("MMMM d, yyyy") : date.Date.ToString("MMMM d")));
+            rows.Children.Add(Detail(this.l.Birthday, date.Date.ToString(date.HasYear ? this.l.BirthdayWithYearPattern : this.l.BirthdayPattern)));
 
         if (rows.Children.Count == 0)
-            page.Children.Add(TabParts.Message("Nothing more for this contact."));
+            page.Children.Add(TabParts.Message(this.l.NothingMore));
         else
             page.Children.Add(Ui.Card(GrowingList.Attach(this, rows, Math.Min(ListHeight - 50, rows.Children.Count * 46 + 8)), new Thickness(6, 6)));
         return page;
@@ -220,9 +222,28 @@ sealed class ContactsTab : VerticalStackLayout
         };
     }
 
-    /// <summary>The contact's own label for a value ("work", without the "_$!&lt;…&gt;!$_" Contacts wraps its own in), else its type's name.</summary>
-    static string Kind(string? label, string type)
-        => (label?.Replace("_$!<", "").Replace(">!$_", "") is { Length: > 0 } l ? l : type).ToUpperInvariant();
+    /// <summary>
+    /// The contact's own label for a value ("work", without the "_$!&lt;…&gt;!$_" Contacts wraps its own in), else its
+    /// type's name; Contacts' own labels and the type names in the language Notcho is shown in.
+    /// </summary>
+    string Kind(string? label, string type)
+        => this.KindName(label?.Replace("_$!<", "").Replace(">!$_", "") is { Length: > 0 } own ? own : type).ToUpper();
+
+    /// <summary>A label Contacts or <see cref="PhoneType"/> / <see cref="EmailType"/> / <see cref="AddressType"/> names, translated; any other kept as typed.</summary>
+    string KindName(string name) => name.ToLowerInvariant() switch
+    {
+        "home" => this.l.KindHome,
+        "work" => this.l.KindWork,
+        "mobile" => this.l.KindMobile,
+        "main" => this.l.KindMain,
+        "pager" => this.l.KindPager,
+        "homefax" or "faxhome" => this.l.KindHomeFax,
+        "workfax" or "faxwork" => this.l.KindWorkFax,
+        "school" => this.l.KindSchool,
+        "other" => this.l.KindOther,
+        "custom" => this.l.KindCustom,
+        _ => name
+    };
 
     static void Copy(string text) => _ = Clipboard.Default.SetTextAsync(text);
 

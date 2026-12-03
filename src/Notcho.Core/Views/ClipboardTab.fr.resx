@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Clipboard" xml:space="preserve">
+    <value>Presse-papiers</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="NoImages" xml:space="preserve">
+    <value>Aucune image copiée pour l'instant.</value>
+  </data>
+  <data name="NoFiles" xml:space="preserve">
+    <value>Aucun fichier copié pour l'instant.</value>
+  </data>
+  <data name="NoText" xml:space="preserve">
+    <value>Aucun texte copié pour l'instant.</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Copiez un texte ou une image : il s'affiche ici, prêt à être recopié.</value>
+  </data>
+  <data name="CountOf" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="RangeOf" xml:space="preserve">
+    <value>{0}–{1} sur {2}</value>
+  </data>
+  <data name="Newer" xml:space="preserve">
+    <value>Plus récents</value>
+  </data>
+  <data name="Older" xml:space="preserve">
+    <value>Plus anciens</value>
+  </data>
+  <data name="FilterAll" xml:space="preserve">
+    <value>Tout</value>
+  </data>
+  <data name="FilterImages" xml:space="preserve">
+    <value>Images</value>
+  </data>
+  <data name="FilterFiles" xml:space="preserve">
+    <value>Fichiers</value>
+  </data>
+  <data name="FilterText" xml:space="preserve">
+    <value>Texte</value>
+  </data>
+  <data name="CopyItem" xml:space="preserve">
+    <value>Copier : {0}</value>
+  </data>
+  <data name="Unpin" xml:space="preserve">
+    <value>Désépingler</value>
+  </data>
+  <data name="Pin" xml:space="preserve">
+    <value>Épingler</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="OpenLink" xml:space="preserve">
+    <value>Ouvrir le lien</value>
+  </data>
+  <data name="AgeNow" xml:space="preserve">
+    <value>maintenant</value>
+  </data>
+  <data name="AgeMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="AgeHours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="AgeDays" xml:space="preserve">
+    <value>{0} j</value>
+  </data>
+</root>

@@ -10,8 +10,12 @@ namespace Notcho.Windows;
 [Singleton]
 sealed class WindowsVoiceTranscriber : IVoiceTranscriber
 {
+    readonly WindowsVoiceTranscriberLocalized l;
+
+    public WindowsVoiceTranscriber(Notcho.Windows.WindowsVoiceTranscriberLocalized l) => this.l = l;
+
     public bool IsAvailable => false;
 
     public Task<string> TranscribeAsync(string path, CancellationToken cancellationToken)
-        => throw new InvalidOperationException("A recorded voice note can't be transcribed on Windows.");
+        => throw new InvalidOperationException(this.l.NotOnWindows);
 }

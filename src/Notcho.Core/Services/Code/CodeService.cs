@@ -28,6 +28,7 @@ public sealed class CodeService
     readonly AppSettings settings;
     readonly Secrets secrets;
     readonly TimeProvider time;
+    readonly CodeServiceLocalized l;
     readonly Dictionary<string, Fetched> results = new();
     readonly Dictionary<string, Task<bool>> loads = new();
     readonly Dictionary<string, Inbox> inboxes = new();
@@ -41,9 +42,10 @@ public sealed class CodeService
 
     sealed record Inbox(IReadOnlyList<CodeNotification> Items, DateTime FetchedUtc, string? Error);
 
-    public CodeService(AppSettings settings, Secrets secrets, TimeProvider time)
+    public CodeService(AppSettings settings, Secrets secrets, TimeProvider time, Notcho.Services.CodeServiceLocalized l)
     {
         this.settings = settings;
+        this.l = l;
         this.secrets = secrets;
         this.time = time;
 
@@ -83,7 +85,7 @@ public sealed class CodeService
                 return [];
             var chips = new List<FeedChip>();
             if (accounts.Count > 1)
-                chips.Add(new FeedChip(All, "All"));
+                chips.Add(new FeedChip(All, this.l.All));
             chips.AddRange(accounts.Select(a => new FeedChip(a.Key, a.Display)));
             return chips;
         }
@@ -410,7 +412,7 @@ public sealed class CodeService
         {
             var token = this.secrets.CodeToken(n.Provider, n.Host);
             if (token == null)
-                return "There's no token to change it with.";
+                return this.l.NoTokenToChange;
             var source = CodeSources.For(n.Provider);
             return await (done ? source.MarkDoneAsync(n.Host, n.Id, token) : source.MarkReadAsync(n.Host, n.Id, token)).ConfigureAwait(true);
         })).ConfigureAwait(true);
@@ -422,8 +424,14 @@ public sealed class CodeService
         // Put back what the server turned down, and say why.
         foreach (var (n, _) in failed)
             this.marked.Remove(n.Key);
-        var what = done ? "done" : "read";
-        this.inboxProblem = failed.Count == 1 ? $"Couldn't mark it {what}: {failed[0].Second}" : $"Couldn't mark {failed.Count} {what}: {failed[0].Second}";
+        var why = failed[0].Second!;
+        this.inboxProblem = (failed.Count == 1, done) switch
+        {
+            (true, true) => this.l.CouldntMarkOneDoneFormat(why),
+            (true, false) => this.l.CouldntMarkOneReadFormat(why),
+            (false, true) => this.l.CouldntMarkManyDoneFormat(failed.Count, why),
+            (false, false) => this.l.CouldntMarkManyReadFormat(failed.Count, why)
+        };
         this.Raise();
     }
 
@@ -492,13 +500,13 @@ public sealed class CodeService
             ? AzureDevOpsSource.Split(typed).Org is { } org ? AzureDevOpsSource.OrgHost(org) : CodeSources.DefaultHost(provider)
             : CodeSource.CleanHost(host.Length > 0 ? host : CodeSources.DefaultHost(provider));
         if (typed.Trim().Length == 0)
-            return "Type an account first.";
+            return this.l.TypeAccountFirst;
 
         var (account, error) = await CodeSources.For(provider).ResolveAsync(host, typed, this.secrets.CodeToken(provider, host)).ConfigureAwait(true);
         if (account == null)
-            return error ?? "Couldn't find that account.";
+            return error ?? this.l.AccountNotFound;
         if (this.Accounts.Any(a => a.Key == account.Key))
-            return $"{account.Display} is already here.";
+            return this.l.AlreadyHereFormat(account.Display);
         this.settings.CodeAccounts = [.. this.Accounts, account];
         return null;
     }

@@ -8,14 +8,16 @@ sealed class TimerTab : Grid, ILiveView
     const double RingSize = 124;
 
     readonly CountdownService countdown;
+    readonly TimerTabLocalized l;
     readonly RingDrawable ring = new() { Fill = Ui.Orange, Thickness = 8 };
     readonly GraphicsView ringView;
     readonly Label remaining;
     readonly Label caption;
 
-    public TimerTab(CountdownService countdown)
+    public TimerTab(CountdownService countdown, TimerTabLocalized l)
     {
         this.countdown = countdown;
+        this.l = l;
         this.ColumnSpacing = 16;
         this.ColumnDefinitions = [new ColumnDefinition(RingSize), new ColumnDefinition(GridLength.Star)];
 
@@ -45,10 +47,10 @@ sealed class TimerTab : Grid, ILiveView
         for (var i = 0; i < minutes.Length; i++)
         {
             var m = minutes[i];
-            presets.Children.Add(Ui.Chip($"{m} min", () => countdown.Start(TimeSpan.FromMinutes(m))).At(row: i / 3, column: i % 3));
+            presets.Children.Add(Ui.Chip(l.MinutesFormat(m), () => countdown.Start(TimeSpan.FromMinutes(m))).At(row: i / 3, column: i % 3));
         }
 
-        var side = new VerticalStackLayout { Spacing = 12, VerticalOptions = LayoutOptions.Center, Children = { Ui.Caption("Start a timer"), presets } };
+        var side = new VerticalStackLayout { Spacing = 12, VerticalOptions = LayoutOptions.Center, Children = { Ui.Caption(l.StartATimer), presets } };
         if (countdown.IsActive)
         {
             side.Children.Add(new HorizontalStackLayout
@@ -56,9 +58,9 @@ sealed class TimerTab : Grid, ILiveView
                 Spacing = 8,
                 Children =
                 {
-                    Ui.Chip(countdown.IsPaused ? "Resume" : "Pause", countdown.TogglePause, selected: true, tint: Ui.Orange, symbol: countdown.IsPaused ? "play.fill" : "pause.fill"),
-                    Ui.Chip("1 min", () => countdown.Add(TimeSpan.FromMinutes(1)), symbol: "plus"),
-                    Ui.Chip("Cancel", countdown.Cancel, tint: Ui.Red, symbol: "xmark")
+                    Ui.Chip(countdown.IsPaused ? l.Resume : l.Pause, countdown.TogglePause, selected: true, tint: Ui.Orange, symbol: countdown.IsPaused ? "play.fill" : "pause.fill"),
+                    Ui.Chip(l.MinutesFormat(1), () => countdown.Add(TimeSpan.FromMinutes(1)), symbol: "plus"),
+                    Ui.Chip(l.Cancel, countdown.Cancel, tint: Ui.Red, symbol: "xmark")
                 }
             });
         }
@@ -72,7 +74,7 @@ sealed class TimerTab : Grid, ILiveView
         var active = this.countdown.IsActive;
         this.remaining.Text = active ? CountdownService.Format(this.countdown.Remaining) : "0:00";
         this.remaining.TextColor = active ? Ui.Text : Ui.Tertiary;
-        this.caption.Text = !active ? "READY" : this.countdown.IsPaused ? "PAUSED" : $"OF {CountdownService.Format(this.countdown.Duration)}";
+        this.caption.Text = !active ? this.l.Ready : this.countdown.IsPaused ? this.l.Paused : this.l.OfDurationFormat(CountdownService.Format(this.countdown.Duration));
 
         this.ring.Value = active ? this.countdown.Fraction : 0;
         this.ring.Fill = this.countdown.IsPaused ? Ui.Secondary : Ui.Orange;

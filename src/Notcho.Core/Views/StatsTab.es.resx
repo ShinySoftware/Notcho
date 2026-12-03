@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Gpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="Memory" xml:space="preserve">
+    <value>Memoria</value>
+  </data>
+  <data name="CpuHistory" xml:space="preserve">
+    <value>CPU · últimos 24 segundos</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="Disk" xml:space="preserve">
+    <value>Disco</value>
+  </data>
+  <data name="Drives" xml:space="preserve">
+    <value>Unidades</value>
+  </data>
+  <data name="TestSpeed" xml:space="preserve">
+    <value>Probar velocidad</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Detener</value>
+  </data>
+  <data name="Percent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="InUse" xml:space="preserve">
+    <value>en uso</value>
+  </data>
+  <data name="NotReported" xml:space="preserve">
+    <value>no disponible</value>
+  </data>
+  <data name="UsedOfTotal" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="PerSecond" xml:space="preserve">
+    <value>{0}/s</value>
+  </data>
+  <data name="ReadingDrives" xml:space="preserve">
+    <value>Leyendo unidades…</value>
+  </data>
+  <data name="NoDrives" xml:space="preserve">
+    <value>No hay unidades que mostrar.</value>
+  </data>
+  <data name="Download" xml:space="preserve">
+    <value>Descarga</value>
+  </data>
+  <data name="Upload" xml:space="preserve">
+    <value>Subida</value>
+  </data>
+  <data name="Latency" xml:space="preserve">
+    <value>Latencia</value>
+  </data>
+  <data name="SpeedTest" xml:space="preserve">
+    <value>Prueba de velocidad</value>
+  </data>
+  <data name="Milliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="MeasuringLatency" xml:space="preserve">
+    <value>Midiendo latencia…</value>
+  </data>
+  <data name="TestingDownload" xml:space="preserve">
+    <value>Probando descarga…</value>
+  </data>
+  <data name="TestingUpload" xml:space="preserve">
+    <value>Probando subida…</value>
+  </data>
+  <data name="DoingLastTested" xml:space="preserve">
+    <value>{0} Última prueba {1}.</value>
+  </data>
+  <data name="Jitter" xml:space="preserve">
+    <value>jitter {0} ms</value>
+  </data>
+  <data name="WithProblem" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
+  <data name="NeverTested" xml:space="preserve">
+    <value>Mide con speed.cloudflare.com, solo cuando pulsas Probar velocidad.</value>
+  </data>
+  <data name="Tested" xml:space="preserve">
+    <value>Probado {0} · speed.cloudflare.com</value>
+  </data>
+</root>

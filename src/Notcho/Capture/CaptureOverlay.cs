@@ -19,6 +19,9 @@ namespace Notcho.MacOS;
 /// </remarks>
 static class CaptureOverlay
 {
+    // The hints drawn on the overlay. A static class can't own a table, so they're in the capture's.
+    static readonly MacScreenCaptureLocalized L = new(Strings.For<MacScreenCapture>());
+
     /// <summary>An area dragged out on a display, in points from its top-left corner.</summary>
     public readonly record struct AreaPick(NSScreen Screen, CaptureRect Rect);
 
@@ -321,7 +324,7 @@ static class CaptureOverlay
             context.SetLineWidth(3);
             context.StrokeRect(frame.Inset(1.5f, 1.5f));
             var size = $"{Math.Round(held.Width):0} × {Math.Round(held.Height):0}";
-            Pill(context, $"Click it to take · click outside to pick again · Esc cancels · {size}", new CGPoint(frame.X + 10, frame.Y + 10), this.Bounds);
+            Pill(context, L.ConfirmHintFormat(size), new CGPoint(frame.X + 10, frame.Y + 10), this.Bounds);
         }
 
         void DrawArea(CGContext context)
@@ -331,7 +334,7 @@ static class CaptureOverlay
             if (this.dragged is not { } rect)
             {
                 // Before the drag, the size readout follows the pointer as a hint of what to do.
-                Pill(context, "Drag to capture · Esc cancels", new CGPoint(this.pointer.X + 14, this.pointer.Y + 18), this.Bounds);
+                Pill(context, L.DragHint, new CGPoint(this.pointer.X + 14, this.pointer.Y + 18), this.Bounds);
                 return;
             }
 
@@ -349,7 +352,7 @@ static class CaptureOverlay
         {
             if (this.session.Hovered is not { } window)
             {
-                Pill(context, "Click a window · Esc cancels", new CGPoint(this.pointer.X + 14, this.pointer.Y + 18), this.Bounds);
+                Pill(context, L.WindowHint, new CGPoint(this.pointer.X + 14, this.pointer.Y + 18), this.Bounds);
                 return;
             }
 

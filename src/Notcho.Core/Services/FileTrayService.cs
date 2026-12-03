@@ -12,10 +12,12 @@ public sealed class FileTrayService
 {
     readonly AppSettings settings;
     readonly List<string> files;
+    readonly FileTrayServiceLocalized l;
 
-    public FileTrayService(AppSettings settings, IFileActions actions)
+    public FileTrayService(AppSettings settings, IFileActions actions, Notcho.Services.FileTrayServiceLocalized l)
     {
         this.settings = settings;
+        this.l = l;
         this.Actions = actions;
         this.files = settings.TrayFiles.Where(Exists).ToList();
     }
@@ -66,7 +68,7 @@ public sealed class FileTrayService
     /// <summary>Trusts a dropped app (see <see cref="IFileActions.RemoveQuarantineAsync"/>) and says how it went.</summary>
     public async Task RemoveQuarantineAsync(string path)
     {
-        this.Notice = new TrayNotice($"Trusting {System.IO.Path.GetFileNameWithoutExtension(path)}…", Working: true);
+        this.Notice = new TrayNotice(this.l.TrustingFormat(System.IO.Path.GetFileNameWithoutExtension(path)), Working: true);
         this.Changed?.Invoke(this, EventArgs.Empty);
         try
         {
@@ -74,7 +76,7 @@ public sealed class FileTrayService
         }
         catch (Exception ex)
         {
-            this.Notice = new TrayNotice($"Couldn't trust {System.IO.Path.GetFileNameWithoutExtension(path)}: {ex.Message}", Failed: true);
+            this.Notice = new TrayNotice(this.l.CouldntTrustFormat(System.IO.Path.GetFileNameWithoutExtension(path), ex.Message), Failed: true);
         }
         this.Changed?.Invoke(this, EventArgs.Empty);
     }

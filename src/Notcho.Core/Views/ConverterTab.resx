@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ConvertAll" xml:space="preserve">
+    <value>Convert all {0}</value>
+  </data>
+  <data name="Reveal" xml:space="preserve">
+    <value>Reveal</value>
+    <comment>Shows the files in the file manager</comment>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="OneFile" xml:space="preserve">
+    <value>1 file</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>{0} files</value>
+  </data>
+  <data name="CountConverting" xml:space="preserve">
+    <value>{0} · converting</value>
+    <comment>{0} is the file count text</comment>
+  </data>
+  <data name="CountDropMore" xml:space="preserve">
+    <value>{0} · drop more on the notch</value>
+    <comment>{0} is the file count text</comment>
+  </data>
+  <data name="ReadsPictures" xml:space="preserve">
+    <value>Pictures: {0}</value>
+    <comment>{0} is a list of formats</comment>
+  </data>
+  <data name="ReadsDocuments" xml:space="preserve">
+    <value>Documents: {0}</value>
+  </data>
+  <data name="ReadsMovies" xml:space="preserve">
+    <value>Movies: {0}</value>
+  </data>
+  <data name="DropToConvert" xml:space="preserve">
+    <value>Drop files on the notch to convert them</value>
+  </data>
+  <data name="DropToConvertDetail" xml:space="preserve">
+    <value>a picture, a document or a movie: Notcho works out what it is and what it can become</value>
+  </data>
+  <data name="LookingAtIt" xml:space="preserve">
+    <value>Looking at it…</value>
+  </data>
+  <data name="WaitingToConvert" xml:space="preserve">
+    <value>Waiting to convert to {0}</value>
+    <comment>{0} is a format name like PNG</comment>
+  </data>
+  <data name="ConvertingToNoProgress" xml:space="preserve">
+    <value>Converting to {0}…</value>
+  </data>
+  <data name="ConvertingTo" xml:space="preserve">
+    <value>Converting to {0} · {1}</value>
+    <comment>{0} is a format, {1} the progress like 42% · about 1:10 left</comment>
+  </data>
+  <data name="ProgressLeft" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>{0} is a percentage, {1} the time left</comment>
+  </data>
+  <data name="AboutMinutesLeft" xml:space="preserve">
+    <value>about {0}:{1} left</value>
+    <comment>minutes:seconds</comment>
+  </data>
+  <data name="AboutSecondsLeft" xml:space="preserve">
+    <value>about {0}s left</value>
+  </data>
+  <data name="SavedAs" xml:space="preserve">
+    <value>Saved as {0}</value>
+    <comment>{0} is a file name</comment>
+  </data>
+  <data name="CouldNotConvert" xml:space="preserve">
+    <value>Couldn't convert it: {0}</value>
+  </data>
+  <data name="NothingConverts" xml:space="preserve">
+    <value>Nothing here converts this kind of file</value>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>to</value>
+    <comment>Before the format chips: convert to PNG, JPEG…</comment>
+  </data>
+  <data name="Metadata" xml:space="preserve">
+    <value>metadata</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>Convert</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="AddToTray" xml:space="preserve">
+    <value>Add to the tray</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+</root>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AllowSpeech" xml:space="preserve">
+    <value>Allow speech recognition for Notcho in System Settings ▸ Privacy &amp; Security ▸ Speech Recognition.</value>
+    <comment>Use the names macOS itself shows in that language</comment>
+  </data>
+  <data name="NotAvailable" xml:space="preserve">
+    <value>Speech recognition isn't available for this Mac's language right now.</value>
+  </data>
+</root>

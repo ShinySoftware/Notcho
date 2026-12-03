@@ -23,14 +23,17 @@ sealed class RecordingControls : IRecordingControls
     readonly NSButton primary;
     readonly NSButton secondary;
     readonly NSTextField time;
+    readonly RecordingControlsLocalized l;
     NSTimer? clock;
     DateTimeOffset started;
     RecordingControlsState state = RecordingControlsState.Ready;
     bool closed;
 
     /// <param name="frame">What's recorded, from the primary display's top-left, in points; null to show the bar alone.</param>
-    public RecordingControls(CGRect? frame)
+    /// <param name="l">The bar's words.</param>
+    public RecordingControls(CGRect? frame, RecordingControlsLocalized l)
     {
+        this.l = l;
         if (frame is { } outlined)
         {
             foreach (var screen in NSScreen.Screens)
@@ -60,9 +63,9 @@ sealed class RecordingControls : IRecordingControls
         content.Layer.BorderColor = new CGColor(1, 1, 1, 0.12f);
         content.Layer.BorderWidth = 1;
 
-        this.primary = new NSButton(new CGRect(8, 8, 110, 28)) { BezelStyle = NSBezelStyle.Rounded, Title = "Record" };
+        this.primary = new NSButton(new CGRect(8, 8, 110, 28)) { BezelStyle = NSBezelStyle.Rounded, Title = l.Record };
         this.primary.Activated += (_, _) => this.OnPrimary();
-        this.secondary = new NSButton(new CGRect(124, 8, 80, 28)) { BezelStyle = NSBezelStyle.Rounded, Title = "Cancel" };
+        this.secondary = new NSButton(new CGRect(124, 8, 80, 28)) { BezelStyle = NSBezelStyle.Rounded, Title = l.Cancel };
         this.secondary.Activated += (_, _) => this.CancelPressed?.Invoke(this, EventArgs.Empty);
         this.time = NSTextField.CreateLabel("");
         this.time.Frame = new CGRect(206, 12, BarWidth - 214, 20);
@@ -126,10 +129,10 @@ sealed class RecordingControls : IRecordingControls
     {
         var (title, enabled) = this.state switch
         {
-            RecordingControlsState.Ready => ("● Record", true),
-            RecordingControlsState.CountingDown => ($"Starting in {countdown}", false),
-            RecordingControlsState.Recording => ("■ Stop", true),
-            _ => ("Saving…", false)
+            RecordingControlsState.Ready => (this.l.Record, true),
+            RecordingControlsState.CountingDown => (this.l.StartingInFormat(countdown), false),
+            RecordingControlsState.Recording => (this.l.Stop, true),
+            _ => (this.l.Saving, false)
         };
         this.primary.Title = title;
         this.primary.Enabled = enabled;

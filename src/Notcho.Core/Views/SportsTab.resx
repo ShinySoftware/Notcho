@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Sports" xml:space="preserve">
+    <value>Sports</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Follow your leagues and pick your teams for scores, schedules and standings here.</value>
+  </data>
+  <data name="ChooseInSettings" xml:space="preserve">
+    <value>Choose in Settings</value>
+  </data>
+  <data name="Leagues" xml:space="preserve">
+    <value>Leagues</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Favourite" xml:space="preserve">
+    <value>Favourite</value>
+  </data>
+  <data name="AddToMyTeams" xml:space="preserve">
+    <value>Add to My Teams</value>
+  </data>
+  <data name="OnTheNotch" xml:space="preserve">
+    <value>On the notch</value>
+  </data>
+  <data name="ShowOnNotch" xml:space="preserve">
+    <value>Show on notch</value>
+  </data>
+  <data name="ShowOnNotchWhenStarts" xml:space="preserve">
+    <value>Show on notch when it starts</value>
+  </data>
+  <data name="MyTeams" xml:space="preserve">
+    <value>My Teams</value>
+  </data>
+  <data name="ChooseLeagues" xml:space="preserve">
+    <value>Choose leagues</value>
+  </data>
+  <data name="Scores" xml:space="preserve">
+    <value>Scores</value>
+  </data>
+  <data name="Standings" xml:space="preserve">
+    <value>Standings</value>
+  </data>
+  <data name="GameTitle" xml:space="preserve">
+    <value>{0} at {1}</value>
+    <comment>A game's title: {0} the away team, {1} the home team</comment>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="DayPattern" xml:space="preserve">
+    <value>MMM d</value>
+    <comment>.NET date format pattern beside the day's name; keep the letters M and d as they are</comment>
+  </data>
+  <data name="ShortDatePattern" xml:space="preserve">
+    <value>ddd, MMM d</value>
+    <comment>.NET date format pattern for a game's date; keep the letters d and M as they are</comment>
+  </data>
+  <data name="PreviousDay" xml:space="preserve">
+    <value>Previous day</value>
+  </data>
+  <data name="NextDay" xml:space="preserve">
+    <value>Next day</value>
+  </data>
+  <data name="LoadingScores" xml:space="preserve">
+    <value>Loading scores…</value>
+  </data>
+  <data name="CouldNotReachEspn" xml:space="preserve">
+    <value>Couldn't reach ESPN for the scores.</value>
+  </data>
+  <data name="NoneOfYourTeams" xml:space="preserve">
+    <value>None of your teams play on this day.</value>
+  </data>
+  <data name="NoGames" xml:space="preserve">
+    <value>No games on this day.</value>
+  </data>
+  <data name="UpNext" xml:space="preserve">
+    <value>Up next</value>
+  </data>
+  <data name="LoadingGame" xml:space="preserve">
+    <value>Loading the game…</value>
+  </data>
+  <data name="LoadingBoxScore" xml:space="preserve">
+    <value>Loading the box score…</value>
+  </data>
+  <data name="StatsOnceStarts" xml:space="preserve">
+    <value>Team stats show here once it starts.</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>T</value>
+    <comment>Line score column heading: the total; one letter</comment>
+  </data>
+  <data name="Overtime" xml:space="preserve">
+    <value>OT</value>
+    <comment>Line score column: overtime; very short</comment>
+  </data>
+  <data name="OvertimeNumber" xml:space="preserve">
+    <value>{0}OT</value>
+    <comment>Line score column: the 2nd, 3rd… overtime; very short</comment>
+  </data>
+  <data name="Shootout" xml:space="preserve">
+    <value>SO</value>
+    <comment>Line score column (hockey): shootout; very short</comment>
+  </data>
+  <data name="FirstHalf" xml:space="preserve">
+    <value>1H</value>
+    <comment>Line score column (soccer): first half; very short</comment>
+  </data>
+  <data name="SecondHalf" xml:space="preserve">
+    <value>2H</value>
+    <comment>Line score column (soccer): second half; very short</comment>
+  </data>
+  <data name="ExtraTime" xml:space="preserve">
+    <value>ET</value>
+    <comment>Line score column (soccer): extra time; very short</comment>
+  </data>
+  <data name="Penalties" xml:space="preserve">
+    <value>PK</value>
+    <comment>Line score column (soccer): penalty shootout; very short</comment>
+  </data>
+  <data name="TeamStats" xml:space="preserve">
+    <value>Team stats</value>
+  </data>
+  <data name="Leaders" xml:space="preserve">
+    <value>Leaders</value>
+  </data>
+  <data name="ClickALeague" xml:space="preserve">
+    <value>Click a league to show or hide it across the top of the tab.</value>
+  </data>
+  <data name="FollowALeague" xml:space="preserve">
+    <value>Follow a league in Settings to see its standings.</value>
+  </data>
+  <data name="LoadingStandings" xml:space="preserve">
+    <value>Loading the {0} standings…</value>
+    <comment>{0} is a league's name</comment>
+  </data>
+  <data name="NoStandings" xml:space="preserve">
+    <value>No standings for this league right now.</value>
+  </data>
+  <data name="LoadingSchedule" xml:space="preserve">
+    <value>Loading the schedule…</value>
+  </data>
+  <data name="NoGamesScheduled" xml:space="preserve">
+    <value>No games scheduled right now.</value>
+  </data>
+  <data name="Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Draw" xml:space="preserve">
+    <value>D</value>
+    <comment>A game's result: draw; one letter</comment>
+  </data>
+  <data name="Win" xml:space="preserve">
+    <value>W</value>
+    <comment>A game's result: win; one letter</comment>
+  </data>
+  <data name="Loss" xml:space="preserve">
+    <value>L</value>
+    <comment>A game's result: loss; one letter</comment>
+  </data>
+  <data name="Versus" xml:space="preserve">
+    <value>vs</value>
+    <comment>Before the opponent in a home game; the away game shows @</comment>
+  </data>
+</root>

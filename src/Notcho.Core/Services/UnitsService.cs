@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Localization;
 using Shiny;
 using Notcho.Platform;
 using UnitsNet;
@@ -8,7 +9,9 @@ using UnitsNet.Units;
 namespace Notcho.Services;
 
 /// <summary>A kind of measurement the Units tab converts, with the units worth offering for it.</summary>
-public sealed record UnitQuantity(string Name, string Symbol, IReadOnlyList<Enum> Units);
+/// <param name="Name">Its identifier, kept in settings and automation ids.</param>
+/// <param name="Title">What the tab calls it, in the chosen language.</param>
+public sealed record UnitQuantity(string Name, string Title, string Symbol, IReadOnlyList<Enum> Units);
 
 /// <summary>A unit as the tab shows it.</summary>
 public sealed record UnitChoice(Enum Unit, string Name, string Abbreviation)
@@ -29,23 +32,26 @@ public sealed record UnitChoice(Enum Unit, string Name, string Abbreviation)
 public sealed partial class UnitsService
 {
     const int MaxDigits = 15;
+    static readonly UnitsServiceLocalized L = new(Strings.For<UnitsService>());
+    /// <summary>The same table, looked up by each unit's own key ("UnitLengthMeter").</summary>
+    static readonly IStringLocalizer UnitNames = Strings.For<UnitsService>();
 
     public static readonly IReadOnlyList<UnitQuantity> Quantities =
     [
-        new("Length", "ruler", [LengthUnit.Millimeter, LengthUnit.Centimeter, LengthUnit.Meter, LengthUnit.Kilometer, LengthUnit.Inch, LengthUnit.Foot, LengthUnit.Yard, LengthUnit.Mile, LengthUnit.NauticalMile]),
-        new("Mass", "scalemass.fill", [MassUnit.Milligram, MassUnit.Gram, MassUnit.Kilogram, MassUnit.Tonne, MassUnit.Ounce, MassUnit.Pound, MassUnit.Stone, MassUnit.ShortTon]),
-        new("Temperature", "thermometer.medium", [TemperatureUnit.DegreeCelsius, TemperatureUnit.DegreeFahrenheit, TemperatureUnit.Kelvin]),
-        new("Volume", "drop.fill", [VolumeUnit.Milliliter, VolumeUnit.Liter, VolumeUnit.CubicMeter, VolumeUnit.UsTeaspoon, VolumeUnit.UsTablespoon, VolumeUnit.UsCustomaryCup, VolumeUnit.UsOunce, VolumeUnit.UsGallon, VolumeUnit.ImperialGallon]),
-        new("Area", "square.dashed", [AreaUnit.SquareCentimeter, AreaUnit.SquareMeter, AreaUnit.Hectare, AreaUnit.SquareKilometer, AreaUnit.SquareInch, AreaUnit.SquareFoot, AreaUnit.Acre, AreaUnit.SquareMile]),
-        new("Speed", "speedometer", [SpeedUnit.MeterPerSecond, SpeedUnit.KilometerPerHour, SpeedUnit.MilePerHour, SpeedUnit.FootPerSecond, SpeedUnit.Knot]),
-        new("Time", "clock.fill", [DurationUnit.Millisecond, DurationUnit.Second, DurationUnit.Minute, DurationUnit.Hour, DurationUnit.Day, DurationUnit.Week, DurationUnit.Month30, DurationUnit.Year365]),
-        new("Data", "externaldrive.fill", [InformationUnit.Bit, InformationUnit.Byte, InformationUnit.Kilobyte, InformationUnit.Megabyte, InformationUnit.Gigabyte, InformationUnit.Terabyte, InformationUnit.Kibibyte, InformationUnit.Mebibyte, InformationUnit.Gibibyte, InformationUnit.Tebibyte]),
-        new("Energy", "bolt.fill", [EnergyUnit.Joule, EnergyUnit.Kilojoule, EnergyUnit.Calorie, EnergyUnit.Kilocalorie, EnergyUnit.WattHour, EnergyUnit.KilowattHour, EnergyUnit.BritishThermalUnit]),
-        new("Power", "powerplug.fill", [PowerUnit.Watt, PowerUnit.Kilowatt, PowerUnit.Megawatt, PowerUnit.MechanicalHorsepower, PowerUnit.MetricHorsepower, PowerUnit.BritishThermalUnitPerHour]),
-        new("Pressure", "gauge.with.dots.needle.50percent", [PressureUnit.Pascal, PressureUnit.Kilopascal, PressureUnit.Bar, PressureUnit.Millibar, PressureUnit.Atmosphere, PressureUnit.PoundForcePerSquareInch, PressureUnit.MillimeterOfMercury, PressureUnit.InchOfMercury]),
-        new("Angle", "angle", [AngleUnit.Degree, AngleUnit.Radian, AngleUnit.Gradian, AngleUnit.Arcminute, AngleUnit.Arcsecond, AngleUnit.Revolution]),
-        new("Fuel", "fuelpump.fill", [FuelEfficiencyUnit.LiterPer100Kilometers, FuelEfficiencyUnit.KilometerPerLiter, FuelEfficiencyUnit.MilePerUsGallon, FuelEfficiencyUnit.MilePerUkGallon]),
-        new("Frequency", "waveform.path", [FrequencyUnit.Hertz, FrequencyUnit.Kilohertz, FrequencyUnit.Megahertz, FrequencyUnit.Gigahertz, FrequencyUnit.BeatPerMinute])
+        new("Length", L.QuantityLength, "ruler", [LengthUnit.Millimeter, LengthUnit.Centimeter, LengthUnit.Meter, LengthUnit.Kilometer, LengthUnit.Inch, LengthUnit.Foot, LengthUnit.Yard, LengthUnit.Mile, LengthUnit.NauticalMile]),
+        new("Mass", L.QuantityMass, "scalemass.fill", [MassUnit.Milligram, MassUnit.Gram, MassUnit.Kilogram, MassUnit.Tonne, MassUnit.Ounce, MassUnit.Pound, MassUnit.Stone, MassUnit.ShortTon]),
+        new("Temperature", L.QuantityTemperature, "thermometer.medium", [TemperatureUnit.DegreeCelsius, TemperatureUnit.DegreeFahrenheit, TemperatureUnit.Kelvin]),
+        new("Volume", L.QuantityVolume, "drop.fill", [VolumeUnit.Milliliter, VolumeUnit.Liter, VolumeUnit.CubicMeter, VolumeUnit.UsTeaspoon, VolumeUnit.UsTablespoon, VolumeUnit.UsCustomaryCup, VolumeUnit.UsOunce, VolumeUnit.UsGallon, VolumeUnit.ImperialGallon]),
+        new("Area", L.QuantityArea, "square.dashed", [AreaUnit.SquareCentimeter, AreaUnit.SquareMeter, AreaUnit.Hectare, AreaUnit.SquareKilometer, AreaUnit.SquareInch, AreaUnit.SquareFoot, AreaUnit.Acre, AreaUnit.SquareMile]),
+        new("Speed", L.QuantitySpeed, "speedometer", [SpeedUnit.MeterPerSecond, SpeedUnit.KilometerPerHour, SpeedUnit.MilePerHour, SpeedUnit.FootPerSecond, SpeedUnit.Knot]),
+        new("Time", L.QuantityTime, "clock.fill", [DurationUnit.Millisecond, DurationUnit.Second, DurationUnit.Minute, DurationUnit.Hour, DurationUnit.Day, DurationUnit.Week, DurationUnit.Month30, DurationUnit.Year365]),
+        new("Data", L.QuantityData, "externaldrive.fill", [InformationUnit.Bit, InformationUnit.Byte, InformationUnit.Kilobyte, InformationUnit.Megabyte, InformationUnit.Gigabyte, InformationUnit.Terabyte, InformationUnit.Kibibyte, InformationUnit.Mebibyte, InformationUnit.Gibibyte, InformationUnit.Tebibyte]),
+        new("Energy", L.QuantityEnergy, "bolt.fill", [EnergyUnit.Joule, EnergyUnit.Kilojoule, EnergyUnit.Calorie, EnergyUnit.Kilocalorie, EnergyUnit.WattHour, EnergyUnit.KilowattHour, EnergyUnit.BritishThermalUnit]),
+        new("Power", L.QuantityPower, "powerplug.fill", [PowerUnit.Watt, PowerUnit.Kilowatt, PowerUnit.Megawatt, PowerUnit.MechanicalHorsepower, PowerUnit.MetricHorsepower, PowerUnit.BritishThermalUnitPerHour]),
+        new("Pressure", L.QuantityPressure, "gauge.with.dots.needle.50percent", [PressureUnit.Pascal, PressureUnit.Kilopascal, PressureUnit.Bar, PressureUnit.Millibar, PressureUnit.Atmosphere, PressureUnit.PoundForcePerSquareInch, PressureUnit.MillimeterOfMercury, PressureUnit.InchOfMercury]),
+        new("Angle", L.QuantityAngle, "angle", [AngleUnit.Degree, AngleUnit.Radian, AngleUnit.Gradian, AngleUnit.Arcminute, AngleUnit.Arcsecond, AngleUnit.Revolution]),
+        new("Fuel", L.QuantityFuel, "fuelpump.fill", [FuelEfficiencyUnit.LiterPer100Kilometers, FuelEfficiencyUnit.KilometerPerLiter, FuelEfficiencyUnit.MilePerUsGallon, FuelEfficiencyUnit.MilePerUkGallon]),
+        new("Frequency", L.QuantityFrequency, "waveform.path", [FrequencyUnit.Hertz, FrequencyUnit.Kilohertz, FrequencyUnit.Megahertz, FrequencyUnit.Gigahertz, FrequencyUnit.BeatPerMinute])
     ];
 
     readonly AppSettings settings;
@@ -194,7 +200,14 @@ public sealed partial class UnitsService
         return Math.Max(index, 0);
     }
 
+    /// <summary>The unit's translated name; worked out from UnitsNet's English name for one without an entry.</summary>
     static string Name(Enum unit)
+    {
+        var name = UnitNames[$"Unit{unit.GetType().Name.Replace("Unit", "", StringComparison.Ordinal)}{unit}"];
+        return name.ResourceNotFound ? EnglishName(unit) : name.Value;
+    }
+
+    static string EnglishName(Enum unit)
     {
         var plural = UnitsNet.Quantity.TryGetUnitInfo(unit, out var info) ? info.PluralName : unit.ToString();
         var words = Words().Replace(plural, " $1").Trim();

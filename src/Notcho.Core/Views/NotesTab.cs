@@ -13,14 +13,16 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
     const int Shown = 4;
 
     readonly VoiceNotesService notes;
+    readonly NotesTabLocalized l;
     readonly CapsuleDrawable meter = new() { Fill = Ui.Red };
     readonly GraphicsView meterView;
     readonly Label elapsed;
     readonly Label live;
 
-    public NotesTab(VoiceNotesService notes, FileTrayService tray)
+    public NotesTab(VoiceNotesService notes, FileTrayService tray, NotesTabLocalized l)
     {
         this.notes = notes;
+        this.l = l;
         this.Spacing = 10;
 
         var recording = notes.IsRecording;
@@ -29,7 +31,7 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
             () => _ = notes.ToggleRecordingAsync(),
             18,
             recording ? Colors.Black : Ui.Text,
-            recording ? "Stop recording" : "Record a note",
+            recording ? l.StopRecording : l.RecordNote,
             recording ? Ui.Red : Ui.Raised,
             new Thickness(10)
         );
@@ -50,14 +52,14 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
         {
             ColumnSpacing = 12,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children = { record.At(column: 0), status.At(column: 1), Microphone(notes).At(column: 2) }
+            Children = { record.At(column: 0), status.At(column: 1), this.Microphone(notes).At(column: 2) }
         };
         this.live = Ui.Label("", 12, color: Ui.Secondary);
         this.live.MaxLines = 3;
         this.live.LineBreakMode = LineBreakMode.HeadTruncation;
         this.live.IsVisible = false;
         var card = new VerticalStackLayout { Spacing = 8, Children = { top } };
-        if (MicLevel(notes) is { } level)
+        if (this.MicLevel(notes) is { } level)
             card.Children.Add(level);
         card.Children.Add(this.live);
         this.Children.Add(Ui.Card(card, new Thickness(12, 10)));
@@ -67,28 +69,28 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
             this.Children.Add(problem);
 
         if (notes.IsDenied)
-            this.Children.Add(Ui.Label("Microphone access is off. Allow it in your system's privacy settings.", 12, color: Ui.Secondary));
+            this.Children.Add(Ui.Label(l.MicDenied, 12, color: Ui.Secondary));
 
         var list = notes.Notes;
         if (list.Count == 0)
         {
             if (!recording)
-                this.Children.Add(Ui.Label("Tap the microphone to record a note.", 12, color: Ui.Secondary).Centered());
+                this.Children.Add(Ui.Label(l.Empty, 12, color: Ui.Secondary).Centered());
         }
         else
         {
             var rows = new VerticalStackLayout { Spacing = 2 };
             foreach (var note in list.Take(Shown))
-                rows.Children.Add(Row(notes, tray, note));
+                rows.Children.Add(this.Row(notes, tray, note));
             this.Children.Add(Ui.Card(rows, new Thickness(6, 4)));
 
         }
 
         var chips = new HorizontalStackLayout { Spacing = 8 };
         if (list.Count > Shown)
-            chips.Children.Add(Ui.Chip($"All {list.Count} notes", () => tray.Actions.Reveal([list[0].Path]), symbol: "folder.fill"));
+            chips.Children.Add(Ui.Chip(l.AllNotesFormat(list.Count), () => tray.Actions.Reveal([list[0].Path]), symbol: "folder.fill"));
         if (notes.CanTranscribe)
-            chips.Children.Add(Ui.Chip("Transcribe", notes.ToggleTranscribing, selected: notes.TranscribesNew, tint: Ui.Teal, symbol: "text.bubble"));
+            chips.Children.Add(Ui.Chip(l.Transcribe, notes.ToggleTranscribing, selected: notes.TranscribesNew, tint: Ui.Teal, symbol: "text.bubble"));
         if (chips.Children.Count > 0)
             this.Children.Add(chips);
 
@@ -98,14 +100,14 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
     }
 
     /// <summary>Which microphone: a chip that moves to the next one when there's a choice, else just its name.</summary>
-    static View Microphone(VoiceNotesService notes)
+    View Microphone(VoiceNotesService notes)
     {
-        var name = notes.Input?.Name ?? "Default microphone";
+        var name = notes.Input?.Name ?? this.l.DefaultMicrophone;
         if (notes.Inputs.Count < 2)
             return Ui.Label(name, 11, color: Ui.Secondary);
 
         var chip = Ui.Chip(Shorten(name), notes.NextInput, symbol: "mic");
-        SemanticProperties.SetDescription(chip, $"Microphone: {name}. Tap for the next one.");
+        SemanticProperties.SetDescription(chip, this.l.MicrophoneNextFormat(name));
         return chip;
     }
 
@@ -113,13 +115,13 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
     /// The microphone's input level: the system's own, so it's the same slider as the sound settings', and
     /// what every app hears. Nothing where the head can't set it.
     /// </summary>
-    static View? MicLevel(VoiceNotesService notes)
+    View? MicLevel(VoiceNotesService notes)
     {
         if (notes.MicVolume is not { } volume)
             return null;
         var slider = Ui.Slider(0, 1, volume, 0.01, Ui.Teal, Ui.Red);
         slider.ValueChangedEvent += (_, v) => notes.SetMicVolume((float)v);
-        SemanticProperties.SetDescription(slider, "Microphone level");
+        SemanticProperties.SetDescription(slider, this.l.MicrophoneLevel);
         return new Grid
         {
             ColumnSpacing = 8,
@@ -130,7 +132,7 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
 
     static string Shorten(string name) => name.Length > 22 ? name[..21] + "…" : name;
 
-    static View Row(VoiceNotesService notes, FileTrayService tray, VoiceNote note)
+    View Row(VoiceNotesService notes, FileTrayService tray, VoiceNote note)
     {
         var playing = notes.Playing == note.Path;
         var row = new Grid
@@ -146,7 +148,7 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
             ],
             Children =
             {
-                Ui.SymbolButton(playing ? "stop.fill" : "play.fill", () => _ = notes.TogglePlayAsync(note), 12, playing ? Ui.Red : Ui.Text, playing ? "Stop" : "Play").At(column: 0),
+                Ui.SymbolButton(playing ? "stop.fill" : "play.fill", () => _ = notes.TogglePlayAsync(note), 12, playing ? Ui.Red : Ui.Text, playing ? this.l.Stop : this.l.Play).At(column: 0),
                 Ui.Label(notes.Describe(note), 12, bold: playing).At(column: 1),
                 Ui.Label(VoiceNotesService.Format(note.Duration), 11, color: Ui.Secondary).At(column: 2),
                 new HorizontalStackLayout
@@ -154,31 +156,31 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
                     Spacing = 0,
                     Children =
                     {
-                        Ui.SymbolButton("tray.and.arrow.down", () => tray.Add([note.Path]), 11, Ui.Secondary, "Put in the File Tray", padding: new Thickness(4)),
-                        Ui.SymbolButton("magnifyingglass", () => tray.Actions.Reveal([note.Path]), 11, Ui.Secondary, $"Reveal in {tray.Actions.FileManagerName}", padding: new Thickness(4)),
-                        Delete(notes, note)
+                        Ui.SymbolButton("tray.and.arrow.down", () => tray.Add([note.Path]), 11, Ui.Secondary, this.l.PutInTray, padding: new Thickness(4)),
+                        Ui.SymbolButton("magnifyingglass", () => tray.Actions.Reveal([note.Path]), 11, Ui.Secondary, this.l.RevealInFormat(tray.Actions.FileManagerName), padding: new Thickness(4)),
+                        this.Delete(notes, note)
                     }
                 }.At(column: 3)
             }
         };
 
-        var transcript = Transcript(notes, note);
+        var transcript = this.Transcript(notes, note);
         return transcript == null ? row : new VerticalStackLayout { Spacing = 0, Children = { row, transcript } };
     }
 
     /// <summary>The bin, which asks first: a click turns it into Delete and Keep, and only Delete loses the note.</summary>
-    static View Delete(VoiceNotesService notes, VoiceNote note)
+    View Delete(VoiceNotesService notes, VoiceNote note)
     {
         if (notes.ConfirmingDelete != note.Path)
-            return Ui.SymbolButton("trash", () => notes.AskToDelete(note), 11, Ui.Secondary, "Delete", padding: new Thickness(4));
+            return Ui.SymbolButton("trash", () => notes.AskToDelete(note), 11, Ui.Secondary, this.l.Delete, padding: new Thickness(4));
 
         return new HorizontalStackLayout
         {
             Spacing = 4,
             Children =
             {
-                Ui.Chip("Delete?", () => _ = notes.DeleteAsync(note), selected: true, tint: Ui.Red, symbol: "trash.fill"),
-                Ui.Chip("Keep", () => notes.AskToDelete(null))
+                Ui.Chip(this.l.DeleteConfirm, () => _ = notes.DeleteAsync(note), selected: true, tint: Ui.Red, symbol: "trash.fill"),
+                Ui.Chip(this.l.Keep, () => notes.AskToDelete(null))
             }
         };
     }
@@ -187,7 +189,7 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
     /// Under a note: its words (with Copy), that they're being worked out, why they couldn't be, or a button
     /// to work them out for a note from before transcribing. Nothing where the computer can't transcribe.
     /// </summary>
-    static View? Transcript(VoiceNotesService notes, VoiceNote note)
+    View? Transcript(VoiceNotesService notes, VoiceNote note)
     {
         if (!notes.CanTranscribe)
             return null;
@@ -195,18 +197,18 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
         var text = notes.Transcript(note);
         var error = notes.TranscriptionError(note);
         View? retry = notes.CanTranscribeFile && !notes.IsTranscribing(note) && (text == null || error != null)
-            ? Ui.SymbolButton(error != null ? "arrow.clockwise" : "text.bubble", () => _ = notes.TranscribeAsync(note), 10, Ui.Secondary, error != null ? "Try again" : "Transcribe", padding: new Thickness(4))
+            ? Ui.SymbolButton(error != null ? "arrow.clockwise" : "text.bubble", () => _ = notes.TranscribeAsync(note), 10, Ui.Secondary, error != null ? this.l.TryAgain : this.l.Transcribe, padding: new Thickness(4))
             : null;
         View? copy = text is { Length: > 0 } words
-            ? Ui.SymbolButton("doc.on.doc", () => _ = Clipboard.Default.SetTextAsync(words), 10, Ui.Secondary, "Copy the transcript", padding: new Thickness(4))
+            ? Ui.SymbolButton("doc.on.doc", () => _ = Clipboard.Default.SetTextAsync(words), 10, Ui.Secondary, this.l.CopyTranscript, padding: new Thickness(4))
             : null;
 
-        var message = notes.IsTranscribing(note) ? "Transcribing…"
-            : error ?? (text == null ? null : text.Length == 0 ? "No words heard." : text);
+        var message = notes.IsTranscribing(note) ? this.l.Transcribing
+            : error ?? (text == null ? null : text.Length == 0 ? this.l.NoWords : text);
         if (message == null && retry == null)
             return null;
 
-        var label = Ui.Label(message ?? "Not transcribed", 11, color: text is { Length: > 0 } && error == null ? Ui.Text : Ui.Tertiary);
+        var label = Ui.Label(message ?? this.l.NotTranscribed, 11, color: text is { Length: > 0 } && error == null ? Ui.Text : Ui.Tertiary);
         label.MaxLines = 2;
         label.LineBreakMode = LineBreakMode.TailTruncation;
         var line = new Grid
@@ -229,7 +231,8 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
     {
         var words = this.notes.LiveTranscript;
         var problem = this.notes.ListenProblem;
-        this.live.Text = problem ?? (words.Length > 0 ? words : "Listening…");
+        this.live.Text = problem ?? (words.Length > 0 ? words : this.l.Listening
+);
         this.live.TextColor = problem != null ? Ui.Orange : words.Length > 0 ? Ui.Text : Ui.Secondary;
         this.live.IsVisible = this.notes.IsRecording && this.notes.IsListening;
     }

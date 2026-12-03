@@ -69,6 +69,7 @@ public sealed class TranslationService
     /// <summary>The text before the phrase being dictated, which each new hearing of it is added to.</summary>
     string dictatedBefore = "";
     readonly ILogger logger;
+    readonly TranslationServiceLocalized l;
     readonly HttpClient http = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(15) };
     /// <summary>Cancels the translation waiting on a pause in typing, or on its way, when a newer one starts.</summary>
     CancellationTokenSource? pending;
@@ -86,8 +87,10 @@ public sealed class TranslationService
         IDispatcher dispatcher,
         IEnumerable<ITextToSpeechService> speech,
         SpeechToText listener,
-        ILogger<TranslationService> logger)
+        ILogger<TranslationService> logger,
+        Notcho.Services.TranslationServiceLocalized l)
     {
+        this.l = l;
         this.listener = listener;
         this.listener.ResultReceived += (_, result) => dispatcher.Dispatch(() => this.OnDictated(result));
         this.listener.Error += (_, error) => dispatcher.Dispatch(() =>
@@ -162,7 +165,7 @@ public sealed class TranslationService
         }
         if (this.listener.IsListening)
         {
-            this.Problem = "The microphone is listening for something else (the Teleprompter, or a voice note). Stop that first.";
+            this.Problem = this.l.MicrophoneBusy;
             this.Raise();
             return;
         }
@@ -171,7 +174,7 @@ public sealed class TranslationService
         {
             if (await this.listener.RequestAccess() != AccessState.Available)
             {
-                this.Problem = "Allow the microphone and speech recognition for Notcho in the system's settings.";
+                this.Problem = this.l.AllowMicrophone;
                 this.Raise();
                 return;
             }
@@ -188,7 +191,7 @@ public sealed class TranslationService
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Couldn't start listening for the text to translate");
-            this.Problem = "Couldn't start listening.";
+            this.Problem = this.l.CouldntStartListening;
         }
         this.Raise();
     }
@@ -492,7 +495,7 @@ public sealed class TranslationService
         }
         if (from.Code == to.Code)
         {
-            this.Show(null, null, "Pick two different languages.");
+            this.Show(null, null, this.l.PickTwoLanguages);
             return;
         }
 
@@ -520,7 +523,7 @@ public sealed class TranslationService
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
         {
             this.logger.LogDebug(ex, "Translation with {Engine} failed", engine);
-            problem = $"Couldn't reach {engine}. Check the connection and try again.";
+            problem = this.l.CouldntReachFormat(engine);
         }
 
         if (cancel.IsCancellationRequested)
@@ -560,7 +563,7 @@ public sealed class TranslationService
                 var url = $"{MyMemoryUrl}?q={Uri.EscapeDataString(trimmed)}&langpair={Uri.EscapeDataString(TranslationText.MyMemoryPair(source, to.Code))}";
                 using var response = await this.http.GetAsync(url, cancel).ConfigureAwait(true);
                 if (response.StatusCode == HttpStatusCode.TooManyRequests)
-                    throw new TranslationException("MyMemory's free daily allowance for this network is used up. It resets tomorrow, or add a DeepL key in Settings.");
+                    throw new TranslationException(this.l.MyMemoryQuota);
                 var json = await response.Content.ReadAsStringAsync(cancel).ConfigureAwait(true);
                 var piece = TranslationText.ParseMyMemory(json);
                 detected ??= piece.DetectedLanguage;
@@ -574,7 +577,7 @@ public sealed class TranslationService
     /// <summary>DeepL, in one request, with the saved key.</summary>
     async Task<TranslationResult> DeepLAsync(string text, TranslationLanguage from, TranslationLanguage to, CancellationToken cancel)
     {
-        var key = this.secrets.DeepLKey ?? throw new TranslationException("There's no DeepL key.");
+        var key = this.secrets.DeepLKey ?? throw new TranslationException(this.l.NoDeepLKey);
         var source = from == TranslationLanguage.Auto ? null : from.DeepLSource;
         using var request = new HttpRequestMessage(HttpMethod.Post, TranslationText.DeepLEndpoint(key))
         {

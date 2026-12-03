@@ -147,6 +147,8 @@ public sealed partial class ConvertItem
 [Singleton]
 public sealed partial class ConverterService
 {
+    static readonly ConverterServiceLocalized L = new(Strings.For<ConverterService>());
+
     /// <summary>
     /// The longest edge for each size, for images and movies. A share of the original needs the original's
     /// width and height, and is null without them.
@@ -174,7 +176,7 @@ public sealed partial class ConverterService
 
     public static string SizeName(ConvertSize size, ConvertKind kind, int? width = null, int? height = null) => size switch
     {
-        ConvertSize.Original => "Original size",
+        ConvertSize.Original => L.OriginalSize,
         ConvertSize.ThreeQuarters or ConvertSize.Half or ConvertSize.Quarter => Edge(size, kind, width, height) is { } edge
             ? $"{Percent(size)} · {edge} px"
             : Percent(size),
@@ -213,9 +215,9 @@ public sealed partial class ConverterService
 
     public static string QualityName(ConvertQuality quality) => quality switch
     {
-        ConvertQuality.Medium => "Medium quality",
-        ConvertQuality.Low => "Low quality",
-        _ => "High quality"
+        ConvertQuality.Medium => L.MediumQuality,
+        ConvertQuality.Low => L.LowQuality,
+        _ => L.HighQuality
     };
 
     /// <summary>The library's 0..100 compression quality for a picture: high is the library's own default.</summary>
@@ -244,8 +246,8 @@ public sealed partial class ConverterService
             return size;
         var change = Math.Abs(1 - (double)after / before);
         return change < 0.005
-            ? $"{size}, about the same size"
-            : $"{size}, {change * 100:0}% {(after < before ? "smaller" : "larger")}";
+            ? L.AboutSameSizeFormat(size)
+            : after < before ? L.PercentSmallerFormat(size, $"{change * 100:0}") : L.PercentLargerFormat(size, $"{change * 100:0}");
     }
 
     readonly IImageConverter images = new ImageConverter();
@@ -373,7 +375,7 @@ public sealed partial class ConverterService
             if (!identified)
             {
                 item.State = ConvertState.Unsupported;
-                item.Details = $"{Bytes(size)} · nothing here converts this kind of file";
+                item.Details = L.CantConvertKindFormat(Bytes(size));
             }
         }
         catch (Exception ex)
@@ -415,7 +417,7 @@ public sealed partial class ConverterService
         item.Kind = ConvertKind.Image;
         item.Source = info.Format;
         item.Format = ImageName(info.Format);
-        item.Details = $"{info.Width} × {info.Height}{(info.FrameCount > 1 ? $" · {info.FrameCount} frames" : "")} · {Bytes(size)}";
+        item.Details = $"{info.Width} × {info.Height}{(info.FrameCount > 1 ? L.FramesFormat(info.FrameCount) : "")} · {Bytes(size)}";
         item.Width = info.Width;
         item.Height = info.Height;
         item.Targets = Enum.GetValues<ImageFormat>()
@@ -460,12 +462,12 @@ public sealed partial class ConverterService
         // The same container too: converting to it makes a smaller copy (a lower size or quality).
         item.Targets = Enum.GetValues<VideoContainer>()
             .Where(c => this.movies.CanConvert(from, c))
-            .Select(c => new ConvertTarget(c.ToString(), c == from ? $"{c.ToString().ToUpperInvariant()} (smaller)" : c.ToString().ToUpperInvariant(), c.GetFileExtension()))
+            .Select(c => new ConvertTarget(c.ToString(), c == from ? L.SmallerFormat(c.ToString().ToUpperInvariant()) : c.ToString().ToUpperInvariant(), c.GetFileExtension()))
             .ToList();
         if (item.Targets.Count == 0)
         {
             item.State = ConvertState.Unsupported;
-            item.Details = $"{item.Details} · converting {item.Format} needs ffmpeg installed";
+            item.Details = L.NeedsFfmpegFormat(item.Details ?? "", item.Format ?? "");
             return true;
         }
         this.Ready(item);
@@ -502,7 +504,7 @@ public sealed partial class ConverterService
     {
         if (!this.images.CanEncode(format))
             return [];
-        var name = $"{ImageName(format)} ({(format.IsLossy() ? "smaller" : "resized")})";
+        var name = format.IsLossy() ? L.SmallerFormat(ImageName(format)) : L.ResizedFormat(ImageName(format));
         return [new ConvertTarget(format.ToString(), name, format.GetFileExtension())];
     }
 
@@ -653,15 +655,15 @@ public sealed partial class ConverterService
         DocumentType.Html => "HTML",
         DocumentType.Pdf => "PDF",
         DocumentType.Markdown => "Markdown",
-        _ => "Text"
+        _ => L.Text
     };
 
     public static string Bytes(long bytes) => bytes switch
     {
-        < 1024 => $"{bytes} B",
-        < 1024 * 1024 => $"{bytes / 1024.0:0.#} KB",
-        < 1024L * 1024 * 1024 => $"{bytes / 1024.0 / 1024:0.#} MB",
-        _ => $"{bytes / 1024.0 / 1024 / 1024:0.##} GB"
+        < 1024 => L.SizeBytesFormat(bytes),
+        < 1024 * 1024 => L.SizeKilobytesFormat($"{bytes / 1024.0:0.#}"),
+        < 1024L * 1024 * 1024 => L.SizeMegabytesFormat($"{bytes / 1024.0 / 1024:0.#}"),
+        _ => L.SizeGigabytesFormat($"{bytes / 1024.0 / 1024 / 1024:0.##}")
     };
 
     static string Duration(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{(int)t.TotalMinutes}:{t.Seconds:00}";

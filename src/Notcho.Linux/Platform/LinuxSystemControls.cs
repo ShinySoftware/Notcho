@@ -279,10 +279,12 @@ sealed class LinuxSystemCounters : ISystemCounters
         return DriveFilter.Linux(mounts.Select(m => ReadMount(m.Device, m.Mount, m.Format, labels)));
     }
 
+    static readonly LinuxSystemCountersLocalized L = new(Strings.For<LinuxSystemCounters>());
+
     static VolumeReading ReadMount(string device, string mount, string format, IReadOnlyDictionary<string, string> labels)
     {
         var kind = DriveFilter.LinuxKind(mount, format);
-        var name = labels.GetValueOrDefault(Canonical(device)) ?? (mount == "/" ? "System" : Path.GetFileName(mount));
+        var name = labels.GetValueOrDefault(Canonical(device)) ?? (mount == "/" ? L.System : Path.GetFileName(mount));
         try
         {
             var drive = new DriveInfo(mount);

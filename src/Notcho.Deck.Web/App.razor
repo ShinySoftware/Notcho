@@ -4,6 +4,7 @@
 @inject IDialogService Dialogs
 @inject IToastService Toasts
 @inject ISplashScreen Splash
+@inject AppLocalized L
 
 <ToastHost />
 <DialogHost />
@@ -13,13 +14,13 @@
     <main class="pair">
         <img class="pair-icon" src="icon-256.png" alt="" />
         <h1>Notcho Deck</h1>
-        <p class="pair-help">Enter the code shown on the notch. Open the Deck tab and turn on <b>Remote</b> if you don't see one.</p>
+        <p class="pair-help">@this.PairHelp</p>
         <SecurityPin @ref="this.pin" Length="6" IsNumeric="true" CellSize="46" CellSpacing="8" FontSize="24"
                      CellBackgroundColor="#1C1C1E" CellBorderColor="#38383A" CellFocusedBorderColor="#0A84FF" CellTextColor="#FFFFFF"
                      @bind-Value="this.code" Completed="this.OnCodeCompleted" />
         @if (this.pairing)
         {
-            <p class="pair-status">Pairing…</p>
+            <p class="pair-status">@L.Pairing</p>
         }
         else if (this.pairError != null)
         {
@@ -33,12 +34,12 @@ else if (this.screen == Screen.Deck && this.deck != null && this.Folder is { } f
         <header class="bar">
             @if (folder.ParentId != null && this.page == Page.Deck)
             {
-                <button class="bar-back" @onclick="() => this.Open(folder.ParentId)" aria-label="Back">‹</button>
+                <button class="bar-back" @onclick="() => this.Open(folder.ParentId)" aria-label="@L.Back">‹</button>
             }
             <span class="bar-title">@(folder.ParentId == null || this.page == Page.Remote ? this.deck.ComputerName : folder.Name)</span>
             <span class="bar-tabs" role="tablist">
-                <button role="tab" class="@(this.page == Page.Deck ? "on" : "")" @onclick="() => this.ShowAsync(Page.Deck)">Deck</button>
-                <button role="tab" class="@(this.page == Page.Remote ? "on" : "")" @onclick="() => this.ShowAsync(Page.Remote)">Remote</button>
+                <button role="tab" class="@(this.page == Page.Deck ? "on" : "")" @onclick="() => this.ShowAsync(Page.Deck)">@L.DeckTab</button>
+                <button role="tab" class="@(this.page == Page.Remote ? "on" : "")" @onclick="() => this.ShowAsync(Page.Remote)">@L.RemoteTab</button>
             </span>
             <span class="bar-status @this.StatusClass" title="@this.StatusText"><span class="bar-status-text">@this.StatusText</span></span>
         </header>
@@ -92,7 +93,7 @@ else if (this.screen == Screen.Deck)
 {
     <main class="waiting">
         <img class="pair-icon" src="icon-256.png" alt="" />
-        <p>@(this.unreachable ? "Can't reach Notcho. Is Remote on, and is this phone on the same Wi-Fi?" : "Connecting…")</p>
+        <p>@(this.unreachable ? L.Unreachable : L.Connecting)</p>
     </main>
 }
 
@@ -133,7 +134,10 @@ else if (this.screen == Screen.Deck)
 
     FolderView? Folder => this.deck?.Folders.FirstOrDefault(f => f.Id == this.folderId) ?? this.deck?.Folders.FirstOrDefault(f => f.Id == this.deck.RootId);
 
-    string StatusText => this.connected ? "Connected" : "Reconnecting…";
+    string StatusText => this.connected ? L.Connected : L.Reconnecting;
+
+    /// <summary>The pairing help, with the computer's switch named in bold.</summary>
+    MarkupString PairHelp => new(L.PairHelpFormat($"<b>{System.Net.WebUtility.HtmlEncode(L.RemoteSwitch)}</b>"));
 
     string StatusClass => this.connected ? "on" : "off";
 
@@ -309,7 +313,7 @@ else if (this.screen == Screen.Deck)
         this.deck = null;
         this.connected = false;
         this.screen = Screen.Pair;
-        this.pairError = "This phone was removed from the deck. Pair again with the code on the notch.";
+        this.pairError = L.Removed;
         StateHasChanged();
     }
 
@@ -339,7 +343,7 @@ else if (this.screen == Screen.Deck)
             return null;
         }
 
-        if (key.Confirm && !await Dialogs.Confirm($"Run {key.Name}?", "", "Run", "Cancel", null))
+        if (key.Confirm && !await Dialogs.Confirm(L.RunConfirmFormat(key.Name), "", L.Run, L.Cancel, null))
             return null;
         return await this.ReportAsync(await Client.PressAsync(key.Id));
     }

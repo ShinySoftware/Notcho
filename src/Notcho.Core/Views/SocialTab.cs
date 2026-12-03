@@ -12,8 +12,11 @@ sealed class SocialTab : VerticalStackLayout
     const double ListHeight = 330;
     static readonly Color BlueskyBlue = Color.FromArgb("#1185FE");
 
-    public SocialTab(SocialService social, RemoteImages images, Action openSettings, TimeProvider time)
+    readonly SocialTabLocalized l;
+
+    public SocialTab(SocialService social, RemoteImages images, Action openSettings, TimeProvider time, SocialTabLocalized l)
     {
+        this.l = l;
         this.Spacing = 10;
 
         var chips = social.Chips;
@@ -22,9 +25,9 @@ sealed class SocialTab : VerticalStackLayout
             this.Children.Add(TabParts.Empty(
                 "bubble.left.and.bubble.right.fill",
                 BlueskyBlue,
-                "Social",
-                "Follow Bluesky and X accounts, filed under categories of your own like Tech or Friends.",
-                "Add accounts in Settings",
+                l.Social,
+                l.EmptyText,
+                l.AddAccountsInSettings,
                 openSettings));
             return;
         }
@@ -34,21 +37,21 @@ sealed class SocialTab : VerticalStackLayout
         var posts = social.Posts(out var loading, out var problems);
         if (posts.Count == 0)
         {
-            var message = loading ? "Fetching the latest posts…"
+            var message = loading ? l.Fetching
                 : problems.Count > 0 ? String.Join("\n", problems)
-                : "No posts here yet.";
+                : l.NoPosts;
             this.Children.Add(TabParts.Message(message));
             return;
         }
 
         var now = time.GetUtcNow();
-        this.Children.Add(TabParts.List(this, posts, p => Row(p, images, now), problems.Count > 0 ? ListHeight - 24 : ListHeight));
+        this.Children.Add(TabParts.List(this, posts, p => this.Row(p, images, now), problems.Count > 0 ? ListHeight - 24 : ListHeight));
         // Some accounts answered and some didn't: say so under the posts.
         if (problems.Count > 0)
-            this.Children.Add(Ui.Label(problems[0] + (problems.Count > 1 ? $" (and {problems.Count - 1} more)" : ""), 11, color: Ui.Orange));
+            this.Children.Add(Ui.Label(problems.Count > 1 ? l.ProblemAndMoreFormat(problems[0], problems.Count - 1) : problems[0], 11, color: Ui.Orange));
     }
 
-    static View Row(SocialPost post, RemoteImages images, DateTimeOffset now)
+    View Row(SocialPost post, RemoteImages images, DateTimeOffset now)
     {
         var tint = post.Network == SocialNetwork.X ? Ui.Secondary : BlueskyBlue;
         var avatar = TabParts.Avatar(images, post.Avatar, post.Author.Length > 0 ? post.Author[..1].ToUpperInvariant() : "?", 32, tint);
@@ -67,7 +70,7 @@ sealed class SocialTab : VerticalStackLayout
             body.Children.Add(new HorizontalStackLayout
             {
                 Spacing = 4,
-                Children = { Ui.Symbol("arrow.2.squarepath", 9, Ui.Green), Ui.Label($"Reposted by {post.RepostedBy}", 10, color: Ui.Green) }
+                Children = { Ui.Symbol("arrow.2.squarepath", 9, Ui.Green), Ui.Label(this.l.RepostedByFormat(post.RepostedBy), 10, color: Ui.Green) }
             });
         }
         body.Children.Add(meta);
@@ -89,7 +92,7 @@ sealed class SocialTab : VerticalStackLayout
             ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
             Children = { avatar.At(column: 0), body.At(column: 1) }
         };
-        return TabParts.Row(grid, () => TabParts.Open(post.Link), $"{post.Author}: {post.Text}. Opens in the browser.");
+        return TabParts.Row(grid, () => TabParts.Open(post.Link), this.l.PostDescriptionFormat(post.Author, post.Text));
     }
 
     static View Stat(string symbol, int count)

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Area" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="Window" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Screen</value>
+  </data>
+  <data name="CaptureArea" xml:space="preserve">
+    <value>Capture area</value>
+  </data>
+  <data name="CaptureWindow" xml:space="preserve">
+    <value>Capture window</value>
+  </data>
+  <data name="CaptureScreen" xml:space="preserve">
+    <value>Capture screen</value>
+  </data>
+  <data name="RecordingElapsed" xml:space="preserve">
+    <value>Recording {0}</value>
+    <comment>{0} is the elapsed time like 1:23</comment>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Screenshot</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="Movie" xml:space="preserve">
+    <value>Movie</value>
+  </data>
+  <data name="Gif" xml:space="preserve">
+    <value>GIF</value>
+  </data>
+  <data name="NoDelay" xml:space="preserve">
+    <value>No delay</value>
+  </data>
+  <data name="Delay" xml:space="preserve">
+    <value>{0}s delay</value>
+  </data>
+  <data name="NotOnThisDesktop" xml:space="preserve">
+    <value>Not on this desktop</value>
+  </data>
+  <data name="DragRectangle" xml:space="preserve">
+    <value>Drag out a rectangle</value>
+  </data>
+  <data name="ClickWindow" xml:space="preserve">
+    <value>Click a window</value>
+  </data>
+  <data name="PickFromList" xml:space="preserve">
+    <value>Pick from a list</value>
+  </data>
+  <data name="WholeScreen" xml:space="preserve">
+    <value>The whole screen</value>
+  </data>
+  <data name="EverythingOnIt" xml:space="preserve">
+    <value>Everything on it</value>
+  </data>
+  <data name="PickWindow" xml:space="preserve">
+    <value>Pick a window</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="NoWindows" xml:space="preserve">
+    <value>No windows to capture</value>
+  </data>
+  <data name="CaptureNamed" xml:space="preserve">
+    <value>Capture {0}</value>
+    <comment>{0} is a window title</comment>
+  </data>
+  <data name="Pointer" xml:space="preserve">
+    <value>Pointer</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Sound</value>
+  </data>
+  <data name="Mic" xml:space="preserve">
+    <value>Mic</value>
+  </data>
+  <data name="SavingTo" xml:space="preserve">
+    <value>Saving to {0}. Choose another folder</value>
+  </data>
+  <data name="UseSystemFolder" xml:space="preserve">
+    <value>Save where the system saves screenshots</value>
+  </data>
+  <data name="NeedsPermission" xml:space="preserve">
+    <value>Notcho needs permission to see the screen. Turn it on in {0}, then quit and reopen Notcho.</value>
+    <comment>{0} is where the system setting is, e.g. System Settings &gt; Privacy &amp; Security</comment>
+  </data>
+  <data name="Denied" xml:space="preserve">
+    <value>This desktop didn't let Notcho see the screen.</value>
+  </data>
+  <data name="AskAgain" xml:space="preserve">
+    <value>Ask again</value>
+  </data>
+  <data name="OpenSettings" xml:space="preserve">
+    <value>Open Settings</value>
+    <comment>Opens the operating system's settings</comment>
+  </data>
+  <data name="ScreenRecordingOff" xml:space="preserve">
+    <value>Screen Recording is off</value>
+  </data>
+  <data name="Choosing" xml:space="preserve">
+    <value>Pick what to capture · Esc cancels</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Press Record beside what's outlined to start</value>
+  </data>
+  <data name="CapturingIn" xml:space="preserve">
+    <value>Capturing in {0}…</value>
+  </data>
+  <data name="SavingScreenshot" xml:space="preserve">
+    <value>Saving the screenshot…</value>
+  </data>
+  <data name="MakingGif" xml:space="preserve">
+    <value>Making the GIF · {0}%</value>
+  </data>
+  <data name="Finishing" xml:space="preserve">
+    <value>Finishing the recording…</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ClickRedDot" xml:space="preserve">
+    <value>Click the red dot in the notch to stop, too</value>
+  </data>
+  <data name="Recent" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="RecentEmpty" xml:space="preserve">
+    <value>Your screenshots and recordings show up here</value>
+  </data>
+  <data name="CopyPicture" xml:space="preserve">
+    <value>Copy the picture</value>
+  </data>
+  <data name="CopyFile" xml:space="preserve">
+    <value>Copy the file</value>
+  </data>
+  <data name="ShowIn" xml:space="preserve">
+    <value>Show in {0}</value>
+    <comment>{0} is the file manager's name: Finder, File Explorer, Files</comment>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="PutInTray" xml:space="preserve">
+    <value>Put in the File Tray</value>
+  </data>
+  <data name="TakeOffList" xml:space="preserve">
+    <value>Take off the list</value>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>Convert</value>
+  </data>
+</root>

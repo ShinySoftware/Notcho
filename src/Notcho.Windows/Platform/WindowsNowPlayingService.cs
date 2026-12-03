@@ -233,6 +233,8 @@ sealed class WindowsNowPlayingService : INowPlayingService, IDisposable
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    static readonly WindowsNowPlayingServiceLocalized L = new(Strings.For<WindowsNowPlayingService>());
+
     /// <summary>"Spotify.exe" or "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify" → "Spotify".</summary>
     static string AppName(string appUserModelId)
     {
@@ -242,7 +244,7 @@ sealed class WindowsNowPlayingService : INowPlayingService, IDisposable
             name = name[(bang + 1)..];
         if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             name = name[..^4];
-        return String.IsNullOrWhiteSpace(name) ? "Media" : name;
+        return String.IsNullOrWhiteSpace(name) ? L.Media : name;
     }
 
     public void Dispose()

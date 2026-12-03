@@ -18,6 +18,9 @@ sealed class WindowsFileActions : IFileActions
     /// <summary>The window whose share manager is hooked up. One handler per manager, reading <see cref="sharing"/>.</summary>
     IntPtr hooked;
     IReadOnlyList<string> sharing = [];
+    readonly WindowsFileActionsLocalized l;
+
+    public WindowsFileActions(Notcho.Windows.WindowsFileActionsLocalized l) => this.l = l;
 
     /// <summary>Storage items on the clipboard, so Ctrl+V in File Explorer copies the files there.</summary>
     public async void Copy(IReadOnlyList<string> paths)
@@ -42,7 +45,7 @@ sealed class WindowsFileActions : IFileActions
             Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
     }
 
-    public string FileManagerName => "File Explorer";
+    public string FileManagerName => this.l.FileManagerName;
 
     public async void Open(string path)
     {
@@ -52,7 +55,7 @@ sealed class WindowsFileActions : IFileActions
             await Launcher.LaunchFileAsync(await StorageFile.GetFileFromPathAsync(path));
     }
 
-    public string? ShareName => "Share";
+    public string? ShareName => this.l.Share;
 
     public string ShareSymbol => "square.and.arrow.up";
 
@@ -81,7 +84,7 @@ sealed class WindowsFileActions : IFileActions
                 var deferral = e.Request.GetDeferral();
                 try
                 {
-                    e.Request.Data.Properties.Title = files.Count == 1 ? Path.GetFileName(files[0]) : $"{files.Count} files";
+                    e.Request.Data.Properties.Title = files.Count == 1 ? Path.GetFileName(files[0]) : this.l.FilesFormat(files.Count);
                     e.Request.Data.SetStorageItems(await Items(files));
                 }
                 finally

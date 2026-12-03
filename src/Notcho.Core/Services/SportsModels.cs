@@ -9,6 +9,8 @@ namespace Notcho.Services;
 /// </param>
 public sealed record SportsLeague(string Key, string Name, string Short, string Logo)
 {
+    static readonly SportsLeagueLocalized L = new(Strings.For<SportsLeague>());
+
     public string Sport => this.Key.Split('/')[0];
 
     public bool IsSoccer => this.Sport == "soccer";
@@ -29,9 +31,9 @@ public sealed record SportsLeague(string Key, string Name, string Short, string 
         new("soccer/ita.1", "Serie A", "Serie A", "https://a.espncdn.com/i/leaguelogos/soccer/500-dark/12.png"),
         new("soccer/fra.1", "Ligue 1", "Ligue 1", "https://a.espncdn.com/i/leaguelogos/soccer/500-dark/9.png"),
         new("soccer/uefa.champions", "UEFA Champions League", "UCL", "https://a.espncdn.com/i/leaguelogos/soccer/500-dark/2.png"),
-        new("football/college-football", "College Football", "NCAAF", "https://a.espncdn.com/redesign/assets/img/icons/NCAASports_Football.png"),
-        new("basketball/mens-college-basketball", "Men's College Basketball", "NCAAM", "https://a.espncdn.com/redesign/assets/img/icons/NCAASports_MensBasketball.png"),
-        new("basketball/womens-college-basketball", "Women's College Basketball", "NCAAW", "https://a.espncdn.com/redesign/assets/img/icons/NCAASports_WomensBasketball.png")
+        new("football/college-football", L.CollegeFootball, "NCAAF", "https://a.espncdn.com/redesign/assets/img/icons/NCAASports_Football.png"),
+        new("basketball/mens-college-basketball", L.MensCollegeBasketball, "NCAAM", "https://a.espncdn.com/redesign/assets/img/icons/NCAASports_MensBasketball.png"),
+        new("basketball/womens-college-basketball", L.WomensCollegeBasketball, "NCAAW", "https://a.espncdn.com/redesign/assets/img/icons/NCAASports_WomensBasketball.png")
     ];
 
     /// <summary>Followed until changed in Settings.</summary>

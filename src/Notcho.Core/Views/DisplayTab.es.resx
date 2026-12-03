@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Unsupported" xml:space="preserve">
+    <value>El brillo, el contraste y la resolución no se pueden cambiar desde aquí en este sistema.</value>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Leyendo tus pantallas…</value>
+  </data>
+  <data name="NoDisplays" xml:space="preserve">
+    <value>Ninguna pantalla respondió. Vuelve a intentarlo en un momento.</value>
+  </data>
+  <data name="KeepModeOn" xml:space="preserve">
+    <value>¿Mantener {0} en {1}?</value>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Revertir</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Mantener</value>
+  </data>
+  <data name="ModeAtRate" xml:space="preserve">
+    <value>{0} · {1} Hz</value>
+  </data>
+  <data name="NoBrightness" xml:space="preserve">
+    <value>Sin control de brillo</value>
+  </data>
+  <data name="NoContrast" xml:space="preserve">
+    <value>Sin control de contraste</value>
+  </data>
+  <data name="NoResolution" xml:space="preserve">
+    <value>La resolución no se puede cambiar aquí</value>
+  </data>
+  <data name="LooksLike" xml:space="preserve">
+    <value>Se ve como</value>
+  </data>
+  <data name="Resolution" xml:space="preserve">
+    <value>Resolución</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>predeterminada</value>
+  </data>
+  <data name="Native" xml:space="preserve">
+    <value>nativa</value>
+  </data>
+  <data name="GoingBackOne" xml:space="preserve">
+    <value>Se revierte en 1 segundo</value>
+  </data>
+  <data name="GoingBack" xml:space="preserve">
+    <value>Se revierte en {0} segundos</value>
+  </data>
+</root>

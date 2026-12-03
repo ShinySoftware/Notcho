@@ -58,6 +58,7 @@ public sealed class SocialService
     readonly AppSettings settings;
     readonly Secrets secrets;
     readonly TimeProvider time;
+    readonly SocialServiceLocalized l;
     readonly HttpClient http = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(15) };
     readonly Dictionary<string, Fetched> feeds = new();
     readonly Dictionary<string, Task<bool>> loads = new();
@@ -66,9 +67,10 @@ public sealed class SocialService
 
     sealed record Fetched(IReadOnlyList<SocialPost> Posts, DateTime FetchedUtc, string? Error = null);
 
-    public SocialService(AppSettings settings, Secrets secrets, TimeProvider time)
+    public SocialService(AppSettings settings, Secrets secrets, TimeProvider time, Notcho.Services.SocialServiceLocalized l)
     {
         this.settings = settings;
+        this.l = l;
         this.secrets = secrets;
         this.time = time;
         this.http.DefaultRequestHeaders.UserAgent.ParseAdd("Notcho/1.0");
@@ -114,7 +116,7 @@ public sealed class SocialService
                 return [];
             var chips = new List<FeedChip>();
             if (categories.Count > 1)
-                chips.Add(new FeedChip(All, "All"));
+                chips.Add(new FeedChip(All, this.l.All));
             chips.AddRange(categories.Select(c => new FeedChip(c, c)));
             return chips;
         }
@@ -164,7 +166,7 @@ public sealed class SocialService
             .ToList();
     }
 
-    public static string Display(SocialAccount account) => account.Network == SocialNetwork.X ? $"@{account.Handle} on X" : $"@{account.Handle}";
+    public string Display(SocialAccount account) => account.Network == SocialNetwork.X ? this.l.OnXFormat(account.Handle) : $"@{account.Handle}";
 
     /// <summary>
     /// Fetches the chosen chip's stale accounts, all at once, raising <see cref="Changed"/> once at the end
@@ -244,7 +246,7 @@ public sealed class SocialService
             var url = $"{BlueskyApi}app.bsky.feed.getAuthorFeed?actor={Uri.EscapeDataString(handle)}&limit=30&filter=posts_no_replies";
             using var response = await this.http.GetAsync(url).ConfigureAwait(true);
             if (!response.IsSuccessStatusCode)
-                return this.Failed(response.StatusCode == HttpStatusCode.BadRequest ? "Bluesky doesn't know this account." : "Bluesky didn't answer.");
+                return this.Failed(response.StatusCode == HttpStatusCode.BadRequest ? this.l.BlueskyUnknownAccount : this.l.BlueskyNoAnswer);
 
             var root = JsonNode.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(true));
             var posts = (root?["feed"] as JsonArray ?? [])
@@ -255,11 +257,11 @@ public sealed class SocialService
         }
         catch
         {
-            return this.Failed("Couldn't reach Bluesky.");
+            return this.Failed(this.l.BlueskyUnreachable);
         }
     }
 
-    static SocialPost? ParseBluesky(JsonNode? item)
+    SocialPost? ParseBluesky(JsonNode? item)
     {
         var post = item?["post"];
         var author = post?["author"];
@@ -273,7 +275,7 @@ public sealed class SocialService
         var record = post["record"];
         var text = Str(record?["text"]) ?? "";
         if (text.Length == 0)
-            text = post["embed"] != null ? "Shared a photo or a link." : "";
+            text = post["embed"] != null ? this.l.SharedPhotoOrLink : "";
 
         // A repost goes in when it was reposted, not when it was first written.
         var reason = item!["reason"];
@@ -303,7 +305,7 @@ public sealed class SocialService
     async Task<Fetched> FetchXAsync(string handle)
     {
         if (this.secrets.XBearerToken is not { } token)
-            return this.Failed("X needs an API bearer token. Add one in Settings > Social.");
+            return this.Failed(this.l.XNeedsToken);
 
         try
         {
@@ -324,7 +326,7 @@ public sealed class SocialService
         }
         catch
         {
-            return this.Failed("Couldn't reach X.");
+            return this.Failed(this.l.XUnreachable);
         }
     }
 
@@ -343,7 +345,7 @@ public sealed class SocialService
             return new XUser(null, handle, handle, null, error);
         var data = root?["data"];
         if (Str(data?["id"]) is not { } id)
-            return new XUser(null, handle, handle, null, "X doesn't know this account.");
+            return new XUser(null, handle, handle, null, this.l.XUnknownAccount);
 
         var user = new XUser(id, Str(data!["name"]) ?? handle, Str(data["username"]) ?? handle, Str(data["profile_image_url"]));
         this.xUsers[handle] = user;
@@ -359,11 +361,11 @@ public sealed class SocialService
         {
             return (null, response.StatusCode switch
             {
-                HttpStatusCode.Unauthorized => "X turned down the bearer token.",
-                HttpStatusCode.PaymentRequired or HttpStatusCode.Forbidden => "X's API plan for this token doesn't allow reading posts.",
-                HttpStatusCode.TooManyRequests => "X's limit for this token is used up for now.",
-                HttpStatusCode.NotFound => "X doesn't know this account.",
-                _ => "X didn't answer."
+                HttpStatusCode.Unauthorized => this.l.XTokenRefused,
+                HttpStatusCode.PaymentRequired or HttpStatusCode.Forbidden => this.l.XPlanNoReading,
+                HttpStatusCode.TooManyRequests => this.l.XLimitUsedUp,
+                HttpStatusCode.NotFound => this.l.XUnknownAccount,
+                _ => this.l.XNoAnswer
             });
         }
         return (JsonNode.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(true)), null);
@@ -402,20 +404,20 @@ public sealed class SocialService
     {
         var handle = Normalize(network, typed);
         if (handle.Length == 0)
-            return "Type a handle first.";
-        category = category.Trim() is { Length: > 0 } c ? c : "Following";
+            return this.l.TypeHandleFirst;
+        category = category.Trim() is { Length: > 0 } c ? c : this.l.Following;
 
         string? canonical;
         if (network == SocialNetwork.Bluesky)
         {
             canonical = await this.BlueskyHandleAsync(handle).ConfigureAwait(true);
             if (canonical == null)
-                return $"Bluesky doesn't know @{handle}.";
+                return this.l.BlueskyUnknownHandleFormat(handle);
         }
         else
         {
             if (this.secrets.XBearerToken is not { } token)
-                return "Add an X API bearer token below first: X doesn't let anything read posts without one.";
+                return this.l.AddXTokenFirst;
             var user = await this.XUserAsync(handle, token).ConfigureAwait(true);
             if (user.Error != null)
                 return user.Error;
@@ -424,7 +426,7 @@ public sealed class SocialService
 
         var account = new SocialAccount(network, canonical, category);
         if (this.Accounts.Any(a => a.Key == account.Key))
-            return $"@{canonical} is already here.";
+            return this.l.AlreadyHereFormat(canonical);
         this.settings.SocialAccounts = [.. this.Accounts, account];
         return null;
     }

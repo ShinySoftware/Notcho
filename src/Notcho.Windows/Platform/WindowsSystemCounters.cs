@@ -131,6 +131,8 @@ sealed partial class WindowsSystemCounters : ISystemCounters
     public IReadOnlyList<VolumeReading> Volumes()
         => DriveFilter.Windows(DriveInfo.GetDrives().Select(ReadDrive));
 
+    static readonly WindowsSystemCountersLocalized L = new(Strings.For<WindowsSystemCounters>());
+
     static VolumeReading ReadDrive(DriveInfo drive)
     {
         var kind = drive.DriveType switch
@@ -147,7 +149,7 @@ sealed partial class WindowsSystemCounters : ISystemCounters
             if (!drive.IsReady)
                 return new VolumeReading(drive.Name, letter, "", "", kind, true, false, 0, 0);
 
-            var label = String.IsNullOrWhiteSpace(drive.VolumeLabel) ? kind == VolumeKind.External ? "USB Drive" : "Local Disk" : drive.VolumeLabel;
+            var label = String.IsNullOrWhiteSpace(drive.VolumeLabel) ? kind == VolumeKind.External ? L.UsbDrive : L.LocalDisk : drive.VolumeLabel;
             return new VolumeReading(drive.Name, $"{label} ({letter})", drive.DriveFormat, drive.Name, kind, true, true, (ulong)drive.TotalSize, (ulong)drive.AvailableFreeSpace);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

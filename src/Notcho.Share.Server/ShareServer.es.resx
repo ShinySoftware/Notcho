@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CouldntStart" xml:space="preserve">
+    <value>No se pudo empezar a compartir: {0}</value>
+  </data>
+  <data name="NoPortFree" xml:space="preserve">
+    <value>no había ningún puerto libre</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Se dejó de compartir: {0}</value>
+  </data>
+  <data name="NotFromPage" xml:space="preserve">
+    <value>No viene de la página de la carpeta compartida.</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>Esta carpeta compartida es de solo lectura.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>No se encontró.</value>
+  </data>
+  <data name="EnterCodeFirst" xml:space="preserve">
+    <value>Primero escribe el código de acceso.</value>
+  </data>
+  <data name="TooManyTries" xml:space="preserve">
+    <value>Demasiados intentos. Espera un minuto y vuelve a intentarlo.</value>
+  </data>
+  <data name="WrongCode" xml:space="preserve">
+    <value>Ese código no es correcto.</value>
+  </data>
+  <data name="NoFolder" xml:space="preserve">
+    <value>Esa carpeta no existe.</value>
+  </data>
+  <data name="NoFile" xml:space="preserve">
+    <value>Ese archivo no existe.</value>
+  </data>
+  <data name="BadFolderName" xml:space="preserve">
+    <value>Ese nombre de carpeta no se puede usar aquí.</value>
+  </data>
+  <data name="CantDelete" xml:space="preserve">
+    <value>Eso no se puede eliminar.</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Eso ya no existe.</value>
+  </data>
+  <data name="CouldntDelete" xml:space="preserve">
+    <value>No se pudo eliminar: {0}</value>
+  </data>
+  <data name="NeedsFileName" xml:space="preserve">
+    <value>La subida necesita un nombre de archivo.</value>
+  </data>
+</root>

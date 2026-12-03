@@ -7,6 +7,9 @@ namespace Notcho.Linux;
 [Singleton]
 sealed class LinuxFileDialogs : IFileDialogs
 {
+    // The static dialog builder's filter as well as the folder picker's button.
+    static readonly LinuxFileDialogsLocalized L = new(Strings.For<LinuxFileDialogs>());
+
     public async Task<string?> SaveAsync(string title, string suggestedName)
     {
         var dialog = Dialog(title);
@@ -58,7 +61,7 @@ sealed class LinuxFileDialogs : IFileDialogs
         var dialog = Gtk.FileDialog.New();
         dialog.SetTitle(title);
         dialog.SetModal(true);
-        dialog.SetAcceptLabel("Share");
+        dialog.SetAcceptLabel(L.Share);
         try
         {
             var folder = await dialog.SelectFolderAsync(null);
@@ -73,7 +76,7 @@ sealed class LinuxFileDialogs : IFileDialogs
     static Gtk.FileDialog Dialog(string title)
     {
         var json = Gtk.FileFilter.New();
-        json.SetName("JSON files");
+        json.SetName(L.JsonFiles);
         json.AddPattern("*.json");
         var filters = Gio.ListStore.New(Gtk.FileFilter.GetGType());
         filters.Append(json);

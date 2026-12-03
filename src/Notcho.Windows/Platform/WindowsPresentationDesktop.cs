@@ -23,6 +23,10 @@ sealed partial class WindowsPresentationDesktop : IPresentationDesktop
     const int AutoHide = 1;
     const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     const uint SettingChange = 0x001A;
+
+    readonly WindowsPresentationDesktopLocalized l;
+
+    public WindowsPresentationDesktop(Notcho.Windows.WindowsPresentationDesktopLocalized l) => this.l = l;
     const uint AbortIfHung = 0x0002;
     static readonly IntPtr Broadcast = 0xFFFF;
 
@@ -86,7 +90,7 @@ sealed partial class WindowsPresentationDesktop : IPresentationDesktop
     {
         var view = DesktopView();
         if (view == IntPtr.Zero)
-            throw new InvalidOperationException("Couldn't find the desktop.");
+            throw new InvalidOperationException(this.l.DesktopNotFound);
         if (this.IconsHidden != hidden)
             SendMessage(view, Command, ToggleDesktopIcons, 0);
     }
@@ -115,7 +119,7 @@ sealed partial class WindowsPresentationDesktop : IPresentationDesktop
     {
         var light = appearance == DesktopAppearance.Dark ? 0 : 1;
         using var key = Registry.CurrentUser.CreateSubKey(PersonalizeKey, writable: true)
-            ?? throw new InvalidOperationException("Couldn't open Windows' colour settings.");
+            ?? throw new InvalidOperationException(this.l.ColourSettingsNotOpened);
         key.SetValue("AppsUseLightTheme", light, RegistryValueKind.DWord);
         key.SetValue("SystemUsesLightTheme", light, RegistryValueKind.DWord);
         SendMessageTimeout(Broadcast, SettingChange, 0, "ImmersiveColorSet", AbortIfHung, 1000, out _);

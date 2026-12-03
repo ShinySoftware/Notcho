@@ -4,8 +4,14 @@ using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>Pieces the Social, Code, Stocks and Contacts tabs share.</summary>
-static class TabParts
+/// <remarks>Not a static class only so its strings can be looked up by it (see <see cref="L"/>).</remarks>
+sealed class TabParts
 {
+    /// <summary>The shared pieces' strings, for every tab that uses them (see <see cref="Strings"/>).</summary>
+    internal static readonly TabPartsLocalized L = new(Strings.For<TabParts>());
+
+    TabParts() { }
+
     /// <summary>What a tab says before anything is set up in Settings, with the way there.</summary>
     public static View Empty(string symbol, Color tint, string title, string text, string action, Action tapped)
         => Ui.Card(new VerticalStackLayout
@@ -39,7 +45,7 @@ static class TabParts
         var right = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         if (extra != null)
             right.Children.Add(extra);
-        right.Children.Add(Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, "Choose in Settings", Ui.Raised, new Thickness(7, 5)));
+        right.Children.Add(Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, L.ChooseInSettings, Ui.Raised, new Thickness(7, 5)));
 
         return new Grid
         {
@@ -163,18 +169,18 @@ static class TabParts
 
     public static string Age(TimeSpan ago) => ago switch
     {
-        { TotalMinutes: < 1 } => "just now",
-        { TotalHours: < 1 } => $"{(int)ago.TotalMinutes}m ago",
-        { TotalDays: < 1 } => $"{(int)ago.TotalHours}h ago",
-        { TotalDays: < 30 } => $"{(int)ago.TotalDays}d ago",
-        _ => $"{(int)(ago.TotalDays / 30)}mo ago"
+        { TotalMinutes: < 1 } => L.JustNow,
+        { TotalHours: < 1 } => L.MinutesAgoFormat((int)ago.TotalMinutes),
+        { TotalDays: < 1 } => L.HoursAgoFormat((int)ago.TotalHours),
+        { TotalDays: < 30 } => L.DaysAgoFormat((int)ago.TotalDays),
+        _ => L.MonthsAgoFormat((int)(ago.TotalDays / 30))
     };
 
     /// <summary>1234 as 1.2K, 1234567 as 1.2M.</summary>
     public static string Count(int n) => n switch
     {
-        >= 1_000_000 => $"{n / 1_000_000d:0.#}M",
-        >= 1_000 => $"{n / 1_000d:0.#}K",
+        >= 1_000_000 => L.MillionsFormat((n / 1_000_000d).ToString("0.#")),
+        >= 1_000 => L.ThousandsFormat((n / 1_000d).ToString("0.#")),
         _ => n.ToString()
     };
 

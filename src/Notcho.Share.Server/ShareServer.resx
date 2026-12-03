@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CouldntStart" xml:space="preserve">
+    <value>Couldn't start sharing: {0}</value>
+    <comment>Shown on the computer; {0} is the reason</comment>
+  </data>
+  <data name="NoPortFree" xml:space="preserve">
+    <value>no port was free</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Sharing stopped: {0}</value>
+    <comment>Shown on the computer; {0} is the reason</comment>
+  </data>
+  <data name="NotFromPage" xml:space="preserve">
+    <value>Not from the share's own page.</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>This share is read only.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>Not found.</value>
+  </data>
+  <data name="EnterCodeFirst" xml:space="preserve">
+    <value>Enter the access code first.</value>
+  </data>
+  <data name="TooManyTries" xml:space="preserve">
+    <value>Too many tries. Wait a minute and try again.</value>
+  </data>
+  <data name="WrongCode" xml:space="preserve">
+    <value>That code isn't right.</value>
+  </data>
+  <data name="NoFolder" xml:space="preserve">
+    <value>That folder isn't there.</value>
+  </data>
+  <data name="NoFile" xml:space="preserve">
+    <value>That file isn't there.</value>
+  </data>
+  <data name="BadFolderName" xml:space="preserve">
+    <value>That isn't a folder name that can be used here.</value>
+  </data>
+  <data name="CantDelete" xml:space="preserve">
+    <value>That can't be deleted.</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>That isn't there any more.</value>
+  </data>
+  <data name="CouldntDelete" xml:space="preserve">
+    <value>Couldn't delete it: {0}</value>
+    <comment>{0} is the system's reason</comment>
+  </data>
+  <data name="NeedsFileName" xml:space="preserve">
+    <value>The upload needs a file name.</value>
+  </data>
+</root>

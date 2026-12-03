@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StopRecording" xml:space="preserve">
+    <value>Detener grabación</value>
+  </data>
+  <data name="RecordNote" xml:space="preserve">
+    <value>Grabar una nota</value>
+  </data>
+  <data name="MicDenied" xml:space="preserve">
+    <value>El acceso al micrófono está desactivado. Permítelo en la configuración de privacidad del sistema.</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Toca el micrófono para grabar una nota.</value>
+  </data>
+  <data name="AllNotes" xml:space="preserve">
+    <value>Las {0} notas</value>
+  </data>
+  <data name="Transcribe" xml:space="preserve">
+    <value>Transcribir</value>
+  </data>
+  <data name="DefaultMicrophone" xml:space="preserve">
+    <value>Micrófono predeterminado</value>
+  </data>
+  <data name="MicrophoneNext" xml:space="preserve">
+    <value>Micrófono: {0}. Toca para el siguiente.</value>
+  </data>
+  <data name="MicrophoneLevel" xml:space="preserve">
+    <value>Nivel del micrófono</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Detener</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Reproducir</value>
+  </data>
+  <data name="PutInTray" xml:space="preserve">
+    <value>Poner en la bandeja de archivos</value>
+  </data>
+  <data name="RevealIn" xml:space="preserve">
+    <value>Mostrar en {0}</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="DeleteConfirm" xml:space="preserve">
+    <value>¿Eliminar?</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Conservar</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Reintentar</value>
+  </data>
+  <data name="CopyTranscript" xml:space="preserve">
+    <value>Copiar la transcripción</value>
+  </data>
+  <data name="Transcribing" xml:space="preserve">
+    <value>Transcribiendo…</value>
+  </data>
+  <data name="NoWords" xml:space="preserve">
+    <value>No se oyeron palabras.</value>
+  </data>
+  <data name="NotTranscribed" xml:space="preserve">
+    <value>Sin transcribir</value>
+  </data>
+  <data name="Listening" xml:space="preserve">
+    <value>Escuchando…</value>
+  </data>
+</root>
