@@ -69,7 +69,10 @@ sealed class KeepAwakeTab : Grid, ILiveView
             options.Children.Add(Ui.Chip(KeepAwakeService.Name(More), () => awake.Add(More), symbol: "plus"));
         if (awake.IsActive)
             options.Children.Add(Ui.Chip("Stop", awake.Stop, tint: Ui.Red, symbol: "xmark"));
-        options.Children.Add(Ui.Chip("Present", presentation.Toggle, selected: presentation.IsOn, tint: Ui.Orange, symbol: "play.rectangle.fill"));
+        // The same profile as the Deck tab's Present card and the deck's key; edited on that card.
+        var present = Ui.Chip(presentation.IsOn ? "Presenting" : "Present", presentation.Toggle, selected: presentation.IsOn, tint: Ui.Orange, symbol: "play.rectangle.fill");
+        ToolTipProperties.SetText(present, presentation.IsOn ? "Stop presenting, and put everything back" : presentation.Summary);
+        options.Children.Add(present);
         options.Children.Add(Ui.Chip("Screen stays on", () => settings.AwakeKeepDisplayOn = !settings.AwakeKeepDisplayOn, selected: settings.AwakeKeepDisplayOn, tint: Ui.Yellow, symbol: "display"));
 
         var side = new VerticalStackLayout

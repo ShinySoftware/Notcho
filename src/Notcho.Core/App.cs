@@ -31,6 +31,7 @@ public sealed class App : Application
         Services.NotchFill.GlassOpacity = ui.CanFrost ? 0.3f : 0.8f;
         this.notch.OpenSettings = this.ShowSettings;
         this.widgets.OpenSettings = this.ShowSettings;
+        Views.SpeechNote.OpenSettings = this.ShowSpeechSettings;
         this.UserAppTheme = AppTheme.Dark;
     }
 
@@ -96,6 +97,18 @@ public sealed class App : Application
 
         if (this.settingsWindow != null)
             this.shell.Present(this.settingsWindow);
+    }
+
+    /// <summary>
+    /// Settings at Speech to Text: from the notes that say Whisper needs a model, and the closed notch's download.
+    /// A window already open on another category shows this one instead.
+    /// </summary>
+    public void ShowSpeechSettings()
+    {
+        SettingsPage.StartOnSpeech();
+        if (this.settingsWindow != null)
+            this.settingsWindow.Page = this.services.GetRequiredService<SettingsPage>();
+        this.ShowSettings();
     }
 
     /// <summary>

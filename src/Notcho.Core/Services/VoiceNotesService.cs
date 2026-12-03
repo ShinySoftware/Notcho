@@ -23,14 +23,16 @@ public sealed record VoiceNote(string Path, DateTime Recorded, TimeSpan Duration
 /// simply there or not the next time the tab opens.
 /// </para>
 /// <para>
-/// Each note is transcribed as it's recorded: the system's speech recognizer listens alongside the recorder,
+/// Each note is transcribed as it's recorded: the speech recognizer Settings picks (the computer's own, or
+/// Whisper) listens alongside the recorder,
 /// and what it heard is written when recording stops, to a text file of the same name beside the note. It
 /// goes wherever the note goes, and opens in any editor. An empty file is a note in which nothing was heard,
 /// so it isn't tried again.
 /// </para>
 /// <para>
 /// Where the recognizer couldn't listen (the Teleprompter had it, or it heard nothing), the recorded file is
-/// transcribed instead, on a head that can (<see cref="IVoiceTranscriber"/>); so are notes from before.
+/// transcribed instead: by Whisper when it's picked, on any head, else by the head's own
+/// (<see cref="IVoiceTranscriber"/>, macOS only). So are notes from before.
 /// </para>
 /// </remarks>
 [Singleton]
@@ -47,9 +49,8 @@ public sealed class VoiceNotesService
     readonly AppSettings settings;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
-    readonly IVoiceTranscriber transcriber;
     readonly IInputVolume inputVolume;
-    readonly ISpeechToTextService? speech;
+    readonly SpeechToText speech;
     /// <summary>The recognizer is listening for this recording, not for the Teleprompter.</summary>
     bool listening;
     /// <summary>What it has heard so far: each finished phrase, and the one being said.</summary>
@@ -64,26 +65,27 @@ public sealed class VoiceNotesService
     /// <summary>The file being recorded, kept out of the list until it is finished.</summary>
     string? recording;
 
-    public VoiceNotesService(IAudioRecorder recorder, IAudioPlayer player, IEnumerable<IAudioDevices> devices, AppSettings settings, IDispatcher dispatcher, TimeProvider time, IVoiceTranscriber transcriber, IEnumerable<ISpeechToTextService> speech, IInputVolume inputVolume, ILogger<VoiceNotesService> logger)
+    public VoiceNotesService(IAudioRecorder recorder, IAudioPlayer player, IEnumerable<IAudioDevices> devices, AppSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, IInputVolume inputVolume, ILogger<VoiceNotesService> logger)
     {
         this.inputVolume = inputVolume;
-        this.transcriber = transcriber;
         this.logger = logger;
-        // One recognizer for the app, shared with the Teleprompter: each acts only on what it started.
-        this.speech = speech.FirstOrDefault();
-        if (this.speech != null)
+        // One recognizer for the app, shared with the Teleprompter and Translation: each acts only on what it started.
+        this.speech = speech;
+        this.speech.ResultReceived += (_, result) => dispatcher.Dispatch(() => this.OnHeard(result));
+        this.speech.Error += (_, error) => dispatcher.Dispatch(() =>
         {
-            this.speech.ResultReceived += (_, result) => dispatcher.Dispatch(() => this.OnHeard(result));
-            this.speech.Error += (_, error) => dispatcher.Dispatch(() =>
-            {
+            if (!this.speech.IsWhisper)
                 Views.Dictation.Report(error.Message);
-                if (!this.listening)
-                    return;
-                // Passing errors are got over by the recognizer itself; say so only when it has given up.
-                this.ListenProblem = this.speech.IsListening ? null : VoiceNotesText.Explain(error.Message);
-                this.HeardChanged?.Invoke(this, EventArgs.Empty);
-            });
-        }
+            if (!this.listening)
+                return;
+            // Passing errors are got over by the recognizer itself; say so only when it has given up.
+            this.ListenProblem = this.speech.IsListening ? null : VoiceNotesText.Explain(error.Message);
+            if (this.ListenProblem != null)
+                this.listening = false;
+            this.HeardChanged?.Invoke(this, EventArgs.Empty);
+        });
+        // Another engine, or Whisper's model arriving: the tab says whether notes can be transcribed.
+        this.speech.Changed += (_, _) => dispatcher.Dispatch(() => this.Changed?.Invoke(this, EventArgs.Empty));
         this.recorder = recorder;
         this.player = player;
         // Not every platform can list microphones; without it, notes record from the default one.
@@ -230,9 +232,12 @@ public sealed class VoiceNotesService
             // Nothing heard (stopped straight away): no empty note.
             if (result == null || result.Duration < TimeSpan.FromSeconds(0.5))
                 TryDelete(result?.Path ?? this.recording);
+            // Whisper reads the whole note better than the phrases it heard live: it keeps the context across it.
+            else if (this.TranscribesNew && this.speech.IsWhisper && this.speech.CanTranscribeFile)
+                _ = this.TranscribeAsync(result.Path);
             else if (words.Length > 0)
                 await this.SaveTranscriptAsync(result.Path, words).ConfigureAwait(true);
-            else if (this.TranscribesNew && this.transcriber.IsAvailable)
+            else if (this.TranscribesNew && this.speech.CanTranscribeFile)
                 _ = this.TranscribeAsync(result.Path);
         }
         finally
@@ -309,11 +314,14 @@ public sealed class VoiceNotesService
     // Transcripts
     // ---------------------------------------------------------------------------------------------
 
-    /// <summary>This computer can turn notes into text: as they're recorded, or from the file.</summary>
-    public bool CanTranscribe => this.speech != null || this.transcriber.IsAvailable;
+    /// <summary>The recognizer every speech-to-text part of Notcho shares, for the notes it shows when it can't listen.</summary>
+    public SpeechToText Speech => this.speech;
 
-    /// <summary>A note already recorded can be turned into text: for notes from before, or to try again.</summary>
-    public bool CanTranscribeFile => this.transcriber.IsAvailable;
+    /// <summary>This computer can turn notes into text: as they're recorded, or from the file.</summary>
+    public bool CanTranscribe => this.speech.IsSupported || this.speech.TranscribesFiles;
+
+    /// <summary>A note already recorded can be turned into text now: for notes from before, or to try again.</summary>
+    public bool CanTranscribeFile => this.speech.CanTranscribeFile;
 
     /// <summary>What's been heard of the note being recorded, so far; empty when nothing (yet), or not listening.</summary>
     public string LiveTranscript => String.Join(" ", this.heard.Append(this.hearing).Where(t => t.Length > 0));
@@ -357,13 +365,13 @@ public sealed class VoiceNotesService
 
     async Task TranscribeAsync(string path)
     {
-        if (!this.transcriber.IsAvailable || !this.transcribing.Add(path))
+        if (!this.speech.CanTranscribeFile || !this.transcribing.Add(path))
             return;
         this.failures.Remove(path);
         this.Changed?.Invoke(this, EventArgs.Empty);
         try
         {
-            var text = await this.transcriber.TranscribeAsync(path, CancellationToken.None).ConfigureAwait(true);
+            var text = await this.speech.TranscribeFileAsync(path, CancellationToken.None).ConfigureAwait(true);
             // Only for a note that's still there: deleted while it was being heard, it stays deleted.
             if (File.Exists(path))
                 await this.SaveTranscriptAsync(path, text).ConfigureAwait(true);
@@ -371,7 +379,8 @@ public sealed class VoiceNotesService
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Couldn't transcribe {Note}", Path.GetFileName(path));
-            Views.Dictation.Report(ex.Message);
+            if (!this.speech.IsWhisper)
+                Views.Dictation.Report(ex.Message);
             this.failures[path] = ex is InvalidOperationException ? VoiceNotesText.Explain(ex.Message) : "Couldn't turn this note into text.";
         }
         finally
@@ -396,7 +405,8 @@ public sealed class VoiceNotesService
         this.heard.Clear();
         this.hearing = "";
         this.ListenProblem = null;
-        if (!this.settings.VoiceNotesTranscribe || this.speech == null || this.speech.IsListening)
+        // Whisper without its model yet: the note is transcribed from the file once there is one.
+        if (!this.settings.VoiceNotesTranscribe || !this.speech.IsSupported || !this.speech.IsReady || this.speech.IsListening)
             return;
         try
         {
@@ -421,7 +431,7 @@ public sealed class VoiceNotesService
     /// <summary>Stops listening, and returns what was heard.</summary>
     async Task<string> StopListeningAsync()
     {
-        if (!this.listening || this.speech == null)
+        if (!this.listening)
             return "";
         this.listening = false;
         try

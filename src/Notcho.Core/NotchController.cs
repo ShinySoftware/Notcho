@@ -86,6 +86,7 @@ public sealed class NotchController : IDisposable
     readonly UnitsService units;
     readonly PasswordService passwords;
     readonly ShareService share;
+    readonly SpeechModels speechModels;
     readonly TranslationService translation;
     readonly DisplayService display;
     readonly bool hasMirror;
@@ -190,10 +191,12 @@ public sealed class NotchController : IDisposable
         TabFactory tabs,
         DeckService deck,
         DeckRemote remote,
+        SpeechModels speechModels,
         IPlatformShell shell,
         IDispatcher dispatcher,
         TimeProvider time)
     {
+        this.speechModels = speechModels;
         this.notch = notch;
         this.fileDrop = fileDrop;
         this.settings = settings;
@@ -392,8 +395,13 @@ public sealed class NotchController : IDisposable
             this.RefreshNeck();
             this.ScheduleTick();
         });
-        // Presentation mode's chip on the Keep Awake tab.
-        this.On<EventHandler>(h => this.presentation.Changed += h, h => this.presentation.Changed -= h, (_, _) => this.Rebuild(NotchTab.Awake));
+        // Presentation mode's chips on the Keep Awake and Teleprompter tabs, and its card on the Deck tab.
+        this.On<EventHandler>(h => this.presentation.Changed += h, h => this.presentation.Changed -= h, (_, _) =>
+        {
+            this.Rebuild(NotchTab.Awake);
+            this.Rebuild(NotchTab.Deck);
+            this.Rebuild(NotchTab.Prompter);
+        });
         this.On<EventHandler>(h => this.deck.LayoutChanged += h, h => this.deck.LayoutChanged -= h, (_, _) =>
         {
             this.Rebuild(NotchTab.Deck);
@@ -472,6 +480,8 @@ public sealed class NotchController : IDisposable
                 this.ScheduleClose();
             this.displayTrial = trying;
         });
+        // A Whisper model starting or finishing its download shows on the closed notch at once.
+        this.On<EventHandler>(h => this.speechModels.Changed += h, h => this.speechModels.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnModelDownload));
         // Someone arriving on the share shows on the closed notch at once, not at the next minute's tick.
         this.On<EventHandler>(h => this.share.Activity.Changed += h, h => this.share.Activity.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnShareActivity));
         // Typing a task holds the panel open behind the popup; done typing, it closes as usual.
@@ -721,6 +731,12 @@ public sealed class NotchController : IDisposable
             return;
 
         this.partPressedAt = this.time.GetUtcNow();
+        // Settings can have every click open the last tab, whichever icon it landed on.
+        if (!this.settings.PeekIconsOpenTheirTab)
+        {
+            this.Open(this.tab);
+            return;
+        }
         var usable = this.UsableTabs;
         NotchTab?[] wanted = [tab, Cousin(tab)];
         var open = wanted.OfType<NotchTab>().Where(t => usable.Any(u => u.Tab == t)).Cast<NotchTab?>().FirstOrDefault();
@@ -1050,8 +1066,9 @@ public sealed class NotchController : IDisposable
     PeekStatus PeekStatus(IReadOnlySet<PeekItem> items)
     {
         int? deckRemote = this.remote.IsOn ? this.remote.ConnectedCount : null;
+        var (download, downloadState, openDownload) = this.PeekDownload();
         if (items.Count == 0)
-            return deckRemote == null ? Views.PeekStatus.None : new PeekStatus(DeckRemote: deckRemote);
+            return deckRemote == null && download == null ? Views.PeekStatus.None : new PeekStatus(DeckRemote: deckRemote, ModelDownload: download, ModelDownloadState: downloadState, OpenModelDownload: openDownload);
 
         var (build, going) = items.Contains(PeekItem.Builds) ? this.code.BuildSummary : (null, 0);
         var shareGlance = items.Contains(PeekItem.Share) ? this.share.Glance : null;
@@ -1070,7 +1087,10 @@ public sealed class NotchController : IDisposable
             Battery: items.Contains(PeekItem.Battery) ? this.ReadBattery() : null,
             DeckRemote: deckRemote,
             Share: shareGlance != null ? () => this.share.Glance : null,
-            ShareShape: shareGlance is { } glance ? $"{glance.People}|{PeekView.ShareLook(glance).Symbol}" : null
+            ShareShape: shareGlance is { } glance ? $"{glance.People}|{PeekView.ShareLook(glance).Symbol}" : null,
+            ModelDownload: download,
+            ModelDownloadState: downloadState,
+            OpenModelDownload: openDownload
         );
     }
 
@@ -1289,6 +1309,32 @@ public sealed class NotchController : IDisposable
             _ = this.RenderAsync();
         this.RefreshNeck();
         this.ScheduleTick();
+    }
+
+    /// <summary>A model download started, moved on a step (paused, verifying) or ended: the closed notch shows it as it is now.</summary>
+    void OnModelDownload()
+    {
+        if (this.disposed)
+            return;
+        if (this.mode == Mode.Peek && this.Key() != this.shownKey)
+            _ = this.RenderAsync();
+        this.RefreshNeck();
+        this.ScheduleTick();
+    }
+
+    /// <summary>
+    /// The Whisper download the closed notch shows, while one is under way, and clicking it: Settings at Speech to
+    /// Text. Taken as a part's click, so the notch doesn't also open on it.
+    /// </summary>
+    (Func<ModelDownload?>? Download, ModelDownloadState? State, Action? Open) PeekDownload()
+    {
+        if (this.speechModels.Current is not { IsInFlight: true } download)
+            return (null, null, null);
+        return (() => this.speechModels.Current is { IsInFlight: true } now ? now : null, download.State, () =>
+        {
+            this.partPressedAt = this.time.GetUtcNow();
+            SpeechNote.OpenSettings?.Invoke();
+        });
     }
 
     void ScheduleTick()

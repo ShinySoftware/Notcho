@@ -1032,6 +1032,51 @@ public sealed class AppSettings
         set => this.Set(nameof(this.PresentKeepAwake), value);
     }
 
+    /// <summary>Presentation mode turns on the deck's Remote, for phones, when it's off.</summary>
+    public bool PresentRemote
+    {
+        get => this.Bool(nameof(this.PresentRemote), true);
+        set => this.Set(nameof(this.PresentRemote), value);
+    }
+
+    /// <summary>Presentation mode sets the monitors' resolutions in <see cref="PresentDisplayModes"/>.</summary>
+    public bool PresentDisplays
+    {
+        get => this.Bool(nameof(this.PresentDisplays), false);
+        set => this.Set(nameof(this.PresentDisplays), value);
+    }
+
+    /// <summary>The resolution presentation mode sets on each monitor that has one, by monitor id (see <see cref="SavedDisplayMode"/>).</summary>
+    public IReadOnlyList<SavedDisplayMode> PresentDisplayModes
+    {
+        get => SavedDisplayMode.ParseAll(this.List(nameof(this.PresentDisplayModes)) ?? []);
+        set => this.Set(nameof(this.PresentDisplayModes), value.Select(m => m.Serialize()).ToArray());
+    }
+
+    /// <summary>Presentation mode turns on light or dark mode, or leaves the appearance as it is.</summary>
+    public PresentAppearance PresentAppearance
+    {
+        get => Enum.TryParse<PresentAppearance>(this.Text(nameof(this.PresentAppearance)), out var appearance) && Enum.IsDefined(appearance) ? appearance : PresentAppearance.Leave;
+        set => this.Set(nameof(this.PresentAppearance), value.ToString());
+    }
+
+    /// <summary>Presentation mode makes sure the deck has its Presentation folder, and opens it in the notch.</summary>
+    public bool PresentSlideKeys
+    {
+        get => this.Bool(nameof(this.PresentSlideKeys), true);
+        set => this.Set(nameof(this.PresentSlideKeys), value);
+    }
+
+    /// <summary>
+    /// Presentation mode lets paired phones use the mouse and keyboard (<see cref="DeckInputEnabled"/>) while it
+    /// runs. Never restored from a backup, for the same reason as that switch.
+    /// </summary>
+    public bool PresentPhoneInput
+    {
+        get => this.Bool(nameof(this.PresentPhoneInput), false);
+        set => this.Set(nameof(this.PresentPhoneInput), value);
+    }
+
     /// <summary>Notcho hid the desktop's icons and hasn't shown them again yet: put right at the next start if it quit first.</summary>
     public bool PresentRestoreIcons
     {
@@ -1046,11 +1091,70 @@ public sealed class AppSettings
         set => this.Set(nameof(this.PresentRestoreDock), value, notify: false);
     }
 
+    /// <summary>The appearance presentation mode changed from and hasn't put back yet; empty when there's none.</summary>
+    public string PresentRestoreAppearance
+    {
+        get => this.Text(nameof(this.PresentRestoreAppearance)) ?? "";
+        set => this.Set(nameof(this.PresentRestoreAppearance), value, notify: false);
+    }
+
+    /// <summary>Presentation mode turned on phones' mouse and keyboard and hasn't turned it off again yet.</summary>
+    public bool PresentRestoreInput
+    {
+        get => this.Bool(nameof(this.PresentRestoreInput), false);
+        set => this.Set(nameof(this.PresentRestoreInput), value, notify: false);
+    }
+
+    /// <summary>
+    /// The resolutions monitors go back to, where presentation mode changed them and a mode outlives the app
+    /// (Windows, Linux). On a Mac, macOS puts them back itself.
+    /// </summary>
+    public string[] PresentRestoreDisplays
+    {
+        get => this.List(nameof(this.PresentRestoreDisplays)) ?? [];
+        set => this.Set(nameof(this.PresentRestoreDisplays), value, notify: false);
+    }
+
     /// <summary>Voice notes are turned into text once they're recorded, where the computer can do it.</summary>
     public bool VoiceNotesTranscribe
     {
         get => this.Bool(nameof(this.VoiceNotesTranscribe), true);
         set => this.Set(nameof(this.VoiceNotesTranscribe), value);
+    }
+
+    /// <summary>
+    /// What turns speech into text everywhere Notcho listens (voice notes, Translation's Speak, the Teleprompter):
+    /// the computer's own recognizer, or Whisper on this computer. Linux has no recognizer of its own, so
+    /// there it's always Whisper, whatever this says (see <see cref="SpeechToText.Engine"/>).
+    /// </summary>
+    public SpeechEngine SpeechEngine
+    {
+        get => Enum.TryParse<SpeechEngine>(this.Text(nameof(this.SpeechEngine)), out var engine) ? engine : SpeechEngine.Platform;
+        set => this.Set(nameof(this.SpeechEngine), value.ToString());
+    }
+
+    /// <summary>The Whisper model to use, by its file name (ggml-base.en.bin); null for the recommended one.</summary>
+    public string? WhisperModel
+    {
+        get => this.Text(nameof(this.WhisperModel)) is { Length: > 0 } name ? name : null;
+        set => this.Set(nameof(this.WhisperModel), value ?? "");
+    }
+
+    /// <summary>Whisper models download only over Wi-Fi, waiting for it on any other connection. Off unless asked for.</summary>
+    public bool WhisperWifiOnly
+    {
+        get => this.Bool(nameof(this.WhisperWifiOnly), false);
+        set => this.Set(nameof(this.WhisperWifiOnly), value);
+    }
+
+    /// <summary>
+    /// With click to open, clicking an icon on the closed notch opens that icon's tab (the countdown opens Timer,
+    /// the weather Weather); off, every click opens the tab that was open last.
+    /// </summary>
+    public bool PeekIconsOpenTheirTab
+    {
+        get => this.Bool(nameof(this.PeekIconsOpenTheirTab), true);
+        set => this.Set(nameof(this.PeekIconsOpenTheirTab), value);
     }
 
     public string LastTab
@@ -1083,7 +1187,9 @@ public sealed class AppSettings
         // Phones paired with this computer; and scripts, which a backup must never turn on elsewhere.
         nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices),
         // What Notcho changed on this computer's desktop and still has to put back.
-        nameof(PresentRestoreIcons), nameof(PresentRestoreDock),
+        nameof(PresentRestoreIcons), nameof(PresentRestoreDock), nameof(PresentRestoreAppearance), nameof(PresentRestoreInput), nameof(PresentRestoreDisplays),
+        // This computer's monitors, and phones driving it (as with DeckInputEnabled).
+        nameof(PresentDisplayModes), nameof(PresentPhoneInput),
         // A folder on this computer, and the code that opens it.
         nameof(ShareFolder), nameof(ShareCode),
         // Files and a display on this computer.

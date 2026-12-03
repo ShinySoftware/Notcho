@@ -73,7 +73,7 @@ sealed class FeedTab : VerticalStackLayout
         if (rest.Count > 0)
             this.Loaded += OnLoaded;
 
-        this.Children.Add(Ui.Card(new ScrollView { Content = rows, HeightRequest = ListHeight }, new Thickness(6, 6)));
+        this.Children.Add(Ui.Card(GrowingList.Attach(this, rows, ListHeight), new Thickness(6, 6)));
     }
 
     /// <summary>The chips, scrolling sideways when there are many, and the way to Settings after them.</summary>

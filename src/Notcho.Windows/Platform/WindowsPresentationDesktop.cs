@@ -1,13 +1,16 @@
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 using Shiny;
 using Notcho.Platform;
+using Notcho.Services;
 
 namespace Notcho.Windows;
 
 /// <summary>
 /// The desktop's icons and the taskbar, by Windows' own settings: View ▸ Show desktop icons (the command the
 /// desktop's context menu sends to the desktop window, which also saves it), and the taskbar's auto-hide.
-/// Neither needs Explorer to restart.
+/// Neither needs Explorer to restart. Light and dark mode are Settings ▸ Personalization ▸ Colors' own two
+/// values (apps, and Windows itself), followed by the broadcast Settings sends so open windows repaint.
 /// </summary>
 [Singleton]
 sealed partial class WindowsPresentationDesktop : IPresentationDesktop
@@ -18,6 +21,10 @@ sealed partial class WindowsPresentationDesktop : IPresentationDesktop
     const uint GetState = 4;
     const uint SetState = 10;
     const int AutoHide = 1;
+    const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    const uint SettingChange = 0x001A;
+    const uint AbortIfHung = 0x0002;
+    static readonly IntPtr Broadcast = 0xFFFF;
 
     [StructLayout(LayoutKind.Sequential)]
     struct Rect
@@ -51,6 +58,9 @@ sealed partial class WindowsPresentationDesktop : IPresentationDesktop
 
     [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
     private static partial IntPtr SendMessage(IntPtr window, uint message, nint wParam, nint lParam);
+
+    [LibraryImport("user32.dll", EntryPoint = "SendMessageTimeoutW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial IntPtr SendMessageTimeout(IntPtr window, uint message, nint wParam, string lParam, uint flags, uint timeout, out IntPtr result);
 
     [LibraryImport("shell32.dll")]
     private static partial UIntPtr SHAppBarMessage(uint message, ref AppBarData data);
@@ -87,6 +97,28 @@ sealed partial class WindowsPresentationDesktop : IPresentationDesktop
         var data = Taskbar();
         data.Param = hidden ? state | AutoHide : state & ~AutoHide;
         SHAppBarMessage(SetState, ref data);
+    }
+
+    public bool CanSetAppearance => true;
+
+    public DesktopAppearance? Appearance
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(PersonalizeKey);
+            // No value is Windows' default: light.
+            return key?.GetValue("AppsUseLightTheme") is int light && light == 0 ? DesktopAppearance.Dark : DesktopAppearance.Light;
+        }
+    }
+
+    public void SetAppearance(DesktopAppearance appearance)
+    {
+        var light = appearance == DesktopAppearance.Dark ? 0 : 1;
+        using var key = Registry.CurrentUser.CreateSubKey(PersonalizeKey, writable: true)
+            ?? throw new InvalidOperationException("Couldn't open Windows' colour settings.");
+        key.SetValue("AppsUseLightTheme", light, RegistryValueKind.DWord);
+        key.SetValue("SystemUsesLightTheme", light, RegistryValueKind.DWord);
+        SendMessageTimeout(Broadcast, SettingChange, 0, "ImmersiveColorSet", AbortIfHung, 1000, out _);
     }
 
     static AppBarData Taskbar() => new() { Size = (uint)Marshal.SizeOf<AppBarData>(), Window = FindWindow("Shell_TrayWnd", null) };

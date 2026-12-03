@@ -48,14 +48,16 @@ public sealed partial class SettingsPage : ContentPage
 
     readonly UpdateService updates;
     readonly Notches notches;
+    readonly SpeechToText speech;
     /// <summary>The release the Update section was built for, so only a different one rebuilds the page.</summary>
     readonly string? shownUpdate;
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech)
     {
         this.updates = updates;
+        this.speech = speech;
         this.notches = notch;
         this.shownUpdate = updates.Available?.Version;
         this.Title = "Notcho";
@@ -160,6 +162,12 @@ public sealed partial class SettingsPage : ContentPage
                 break;
             case SettingsCategory.Translation:
                 sections.Add(this.TranslationSection(secrets));
+                break;
+            case SettingsCategory.Speech:
+                this.AddSpeechSections(sections, speech, settings);
+                break;
+            case SettingsCategory.Presentation:
+                this.AddPresentationSections(sections, presentation, settings, deck, remote);
                 break;
             default:
                 sections.Add(AboutSection(shell, updates));
@@ -592,6 +600,10 @@ public sealed partial class SettingsPage : ContentPage
             };
             section.Cells.Add(cell);
         }
+
+        var opensTheirTab = Switch("Clicking an icon opens its tab", "cursorarrow.click", Ui.Blue, settings.PeekIconsOpenTheirTab, on => settings.PeekIconsOpenTheirTab = on);
+        opensTheirTab.Description = "With click to open: the countdown opens Timer, the weather opens Weather, and so on. Off, a click anywhere on the closed notch opens the tab you had open last. The red dot of a screen recording still stops it.";
+        section.Cells.Add(opensTheirTab);
         return section;
     }
 
@@ -1428,6 +1440,7 @@ public sealed partial class SettingsPage : ContentPage
         base.OnAppearing();
         this.updates.Changed += this.OnUpdatesChanged;
         this.notches.DisplaysChanged += this.OnDisplaysChanged;
+        this.speech.Changed += this.OnSpeechChanged;
         // Found while the page was away.
         this.OnUpdatesChanged(this, EventArgs.Empty);
     }
@@ -1437,6 +1450,17 @@ public sealed partial class SettingsPage : ContentPage
         base.OnDisappearing();
         this.updates.Changed -= this.OnUpdatesChanged;
         this.notches.DisplaysChanged -= this.OnDisplaysChanged;
+        this.speech.Changed -= this.OnSpeechChanged;
+    }
+
+    /// <summary>
+    /// A model picked, a download started, paused, finished or failed, or the engine changed: Speech to Text's
+    /// rows get the buttons for where each model is now. The numbers in between are drawn in place.
+    /// </summary>
+    void OnSpeechChanged(object? sender, EventArgs e)
+    {
+        if (category == SettingsCategory.Speech)
+            this.Dispatcher.Dispatch(() => this.Rebuild());
     }
 
     /// <summary>A display plugged in or out: the Displays section lists what's connected now.</summary>
@@ -1657,6 +1681,8 @@ public sealed partial class SettingsPage : ContentPage
         (SettingsCategory.Code, "Code"),
         (SettingsCategory.Stocks, "Stocks"),
         (SettingsCategory.Translation, "Translation"),
+        (SettingsCategory.Speech, "Speech to Text"),
+        (SettingsCategory.Presentation, "Presentation"),
         (SettingsCategory.About, "About")
     ];
 
@@ -1810,5 +1836,7 @@ enum SettingsCategory
     Code,
     Stocks,
     About,
-    Translation
+    Translation,
+    Speech,
+    Presentation
 }

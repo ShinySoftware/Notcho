@@ -10,6 +10,8 @@ A macOS app that turns the MacBook camera notch into a live panel. It's built wi
 
 Hover the notch to open it, and move away to let it fold back into the camera. Apple silicon only.
 
+> **New in 4.0: the works.** Every topping on the menu, and then some. **Presentation**: one key on the Deck hides the desktop icons and the Dock, keeps the screen on and puts it all back afterwards, slide keys move PowerPoint and Keynote along, and the Deck's phone app gains a **Remote** page that's a touchpad and keyboard for the computer. **Speech to Text** with **Whisper**, on your computer, offline and free. New **Translation** and **Display** tabs, our own **Capture** tab, a speed test and drive space in **System**, a **Clipboard** of cards with pictures, metadata in the **Converter**, voice notes written out as you speak, and a panel you can drag taller. [Presentation](#presentation) · [Translation](#translation) · [Display](#display) · [Speech to Text](#speech-to-text) · [Capture](#capture).
+>
 > **New in 3.0: a bigger plate.** We piled on so many toppings the strip couldn't hold them, so we got a bigger plate. Your favourite tabs sit on the strip at full size, and **All tabs** puts every other one a click away. Plus **Share**: share a folder with phones and computers on your network, or with anyone through a public link, with an optional access code, uploads and downloads that pick up where they left off, and every transfer's speed in the notch. And **Passwords**, a generator with exact rules. [Favourites and All tabs](#favourites-and-all-tabs) · [Share](#share) · [Passwords](#passwords).
 >
 > **New in 2.1: Converter and Units.** Drop a picture, a document or a movie on the notch and turn it into another format: PNG to JPEG, Markdown to Word, MOV to MP4, with the progress as it goes. And a unit converter, clicked rather than typed, for lengths, weights, temperatures, data sizes and ten more. [Converter](#converter) · [Units](#units).
@@ -93,6 +95,18 @@ New in 2.0. The **NotchoDeck** tab is a deck of square keys (3 × 2, 5 × 3 or 8
 - **Local network only.** Remote listens on your local network (port 47800 unless you change it), turns itself off after an hour with no phone connected (or whenever you like), and an antenna in the closed notch shows whenever it's on.
 - **HTTPS (optional).** Settings ▸ Deck ▸ **Use HTTPS** serves the deck over HTTPS with a certificate made for your computer and kept in the Keychain. Plain HTTP on port 47800 then redirects to HTTPS on 47801. Phones warn about the certificate until you trust it: get it from `http://<your computer>:47800/notcho-deck.cer`, then on an iPhone install it (Settings ▸ Profile Downloaded) and turn on full trust (Settings ▸ General ▸ About ▸ Certificate Trust Settings); on Android, install it as a CA certificate. The computer's `.local` name keeps working when its address changes.
 
+### Presentation
+New in 4.0, on NotchoDeck. Getting the computer ready to present, and driving the talk from your phone.
+
+- **Presentation mode.** One switch, made of the pieces you pick on the Deck tab's **Present** card: turn on Remote for your phone, set each monitor's resolution, turn on light or dark mode, hide the desktop's icons and the Dock (the taskbar on Windows, the dock or panel on Linux), keep the computer awake with the screen on, open the slide keys in the notch, and let phones use the mouse and keyboard. Start it from that card, the deck's key, the Keep Awake tab's **Present** chip or the Teleprompter's bar. Stop it and everything goes back exactly as it was, and only what Notcho changed: icons you'd already hidden stay hidden, and Remote you'd turned on stays on. Everything it did change goes back to its original setting, even if you changed it again during the talk. A resolution a monitor no longer offers, or a monitor that isn't plugged in, is skipped and said on the card. A quit puts it all back on the way out, and if Notcho is ever stopped mid-talk, it puts things right the next time it starts (a Mac puts the resolution back by itself). Hide desktop icons and Hide the Dock are keys of their own too.
+- **Slide keys.** Next, Previous, Black screen, Start and End the slide show press the keys PowerPoint, Keynote, Google Slides and PDF viewers all share (→, ←, B, Esc, and ⌘⇧↩ or F5 to start), in whatever app is in front. Each is a preset of **Press keys**, a key that presses any combination you type (`Cmd+Shift+4`), so any of them can be changed. New decks come with a **Presentation** folder holding them all; Settings ▸ Deck adds it to an existing deck.
+- **Remote page.** The Deck's phone app gets a second page, **Remote**: a touchpad (one finger moves, tap clicks, two-finger tap right-clicks, two fingers scroll, tap and drag or touch and hold drags), big Back and Next buttons with Black, Start and End, and a keyboard with a strip of what phones lack (Esc, Tab, the arrows and sticky ⌘/Ctrl, ⌥/Alt, ⇧). It drives the computer's real pointer and keyboard, so it works in any app.
+- **Only when you say so.** A paired phone can press keys, nothing more. To use the mouse and keyboard it takes three things: **Let paired phones use the mouse and keyboard** on in Settings ▸ Deck (off by default, never turned on by a restored backup), that phone's own **Mouse and keyboard** permission, and the system's Accessibility permission on a Mac. The notch's Deck tab shows which phone is driving, with **Stop**. Buttons a phone was holding are let go the moment it disconnects.
+
+Mouse and keyboard from a phone work on macOS and Windows; on Linux the rest of Presentation does. The slide keys and Press keys need the Accessibility permission on a Mac, and ask for it the first time.
+
+<img src="docs/screenshots/keepawake.png" width="668" alt="Keep Awake tab: off, with Until I stop, 15 and 30 minutes, 1, 2 and 4 hours, and the Present and Screen stays on chips" />
+
 ### Peek
 
 While collapsed, the notch shows a "wing" either side of the camera. From the left edge round to the right:
@@ -103,6 +117,7 @@ While collapsed, the notch shows a "wing" either side of the camera. From the le
 - a cup while Keep Awake is on;
 - an antenna while NotchoDeck's Remote is on, green once a phone is connected;
 - who's on your share (new in 3.0, turn on **Who's on your share**): how many people, and while files are moving, how fast and which way;
+- a Whisper model downloading: how far it's got, or that it's paused or being verified. It's always shown while one downloads, and clicking it opens Settings ▸ Speech to Text;
 - last, at the right edge: a running timer, a meeting starting in the next 15 minutes, or the weather where you are, in that order.
 
 They're split across the camera so the two wings come out as even as they can, so one side never gets crowded while the other sits empty. With nothing to show, the notch disappears into the camera housing.
@@ -156,19 +171,32 @@ Drop files onto the notch to shelve them (or onto **Convert**, beside the tray a
 ### System
 CPU, GPU and memory as rings, a chart of the last 24 seconds of CPU, and network and disk rates, updated once a second while the tab is open.
 
-<img src="docs/screenshots/stats.png" width="668" alt="System stats tab" />
+New in 4.0, side by side under them: **Drives**, each with its free space on a bar (up to six; drives coming and going show up straight away), and a **Speed test**. Click **Test speed** and Shiny's gauge revs with the readings as it measures download and upload in megabits a second, then latency and jitter, against Cloudflare's speed test. The last result stays on the gauge with when it was taken.
+
+<img src="docs/screenshots/stats.png" width="668" alt="System tab: CPU, GPU and memory rings, the CPU chart, network and disk rates, then Macintosh HD with 1.2 TB free of 2.0 TB beside a speed test gauge at 440 Mbps download, 185 Mbps upload and 34 ms latency" />
 
 ### Processes
 The ten busiest of your own processes, sorted by name, CPU, memory, disk or network (click a heading to sort by it, and again to reverse it), updated once a second while the tab is open. The cross at the end of a row force quits it: the first click asks, the second kills it.
 
 <img src="docs/screenshots/processes.png" width="668" alt="Processes tab" />
 
-### Capture
-Screenshots and screen recordings, without another app. Pick **Screenshot** or **Record** (and for a recording, a **Movie** or a **GIF**), then click **Area**, **Window** or **Screen**: for an area the screen dims and you drag out a rectangle, its size beside it; for a window, the one under the pointer lights up and a click takes it, as ⇧⌘4 then Space does. Esc calls either off. The notch folds away first, and Notcho's own windows are left out of the capture altogether, so nothing of the notch is ever in the shot.
+### Display
+New in 4.0. Every connected monitor on a card of its own: its name, resolution and refresh rate, sliders for **brightness** and **contrast**, and its resolutions as chips (a Retina display's "looks like" sizes, as System Settings shows them, with the default starred). External monitors are changed over DDC/CI, the way their own buttons do it; Apple's Studio Display and Pro Display XDR, and the built-in screen, through macOS itself. A monitor that doesn't answer says so where its slider would be.
 
-Options sit under the tiles: the pointer in or out, the computer's sound and the microphone for a movie (the microphone from macOS 15), a 3, 5 or 10 second delay, and which display when there's more than one. While it records, the closed notch shows a red dot and the time; click the dot, or **Stop** on the tab, to finish. A GIF is recorded as a movie and made into a GIF when it stops, at 15 frames a second and no wider than 960 pixels, with fewer frames and a smaller size for a longer clip, so the file stays a sensible size.
+A new resolution is a trial: a banner asks **Keep 1512 × 982?** and counts down 15 seconds, then goes back by itself unless you press **Keep**, so a mode a monitor can't show never strands you. The panel stays open while it counts down, wherever the pointer goes.
+
+On Windows, external monitors use DDC/CI through the Monitor Configuration API and resolutions through Windows' own display settings API. On Linux, DDC/CI needs `ddcutil` (and access to the I2C buses), and resolutions are changed with `xrandr` on X11; on Wayland the tab points you to the desktop's own settings.
+
+<img src="docs/screenshots/display.png" width="668" alt="Display tab: the built-in Retina display at 1800 × 1169 and 120 Hz, a brightness slider, a note that built-in displays have no contrast control, and its looks-like sizes as chips" />
+
+### Capture
+Screenshots and screen recordings, without another app. New in 4.0, it's Notcho's own, replacing the shortcuts into macshot. Pick **Screenshot** or **Record** (and for a recording, a **Movie** or a **GIF**), then click **Area**, **Window** or **Screen**: for an area the screen dims and you drag out a rectangle, its size beside it; for a window, the one under the pointer lights up and a click takes it, as ⇧⌘4 then Space does. Esc calls either off. A pick stays highlighted, everything around it dimmed, until you click it to take it (click outside it to pick again). The notch folds away first, and Notcho's own windows are left out of the capture altogether, so nothing of the notch is ever in the shot.
+
+Options sit under the tiles: the pointer in or out, the computer's sound and the microphone for a movie (the microphone from macOS 15), a 3, 5 or 10 second delay, and which display when there's more than one. A recording gets small floating controls beside what it's recording, which stays outlined: **Record** and **Cancel**, then **Stop** and the time. They float over everything and never take the focus, so you can keep working while it records, and like the outline they're left out of the recording. The closed notch shows a red dot and the time too; click the dot, the floating **Stop**, or **Stop** on the tab, to finish. A GIF is recorded as a movie and made into a GIF when it stops, at 15 frames a second and no wider than 960 pixels, with fewer frames and a smaller size for a longer clip, so the file stays a sensible size.
 
 Captures are saved where macOS saves its own screenshots (`defaults read com.apple.screencapture location`, else the Desktop), or a folder you choose on the tab, named as macOS names its own. The latest are listed with thumbnails: copy one (a screenshot as a picture, ready to paste), show it in Finder, open it, put it in the File Tray, or **Convert** it, which hands it to the Converter to shrink or turn into another format. The first capture asks for Screen Recording permission; until it's on, the tab says where to turn it on.
+
+<img src="docs/screenshots/capture.png" width="668" alt="Capture tab: Screenshot or Record, no delay, then Area, Window and Screen tiles, the Pointer option, Desktop as where captures go, and the recent captures" />
 
 On Windows, windows are picked from a list, there's no area, and recordings have no sound (Windows.Graphics.Capture records pictures only). On Linux the desktop's own dialog picks the screen, window or area; recording needs xdg-desktop-portal with GStreamer's PipeWire plugin, or ffmpeg on X11. GIFs need ffmpeg on both.
 
@@ -178,11 +206,13 @@ Your camera as a mirror, flipped the way a mirror is. Step through looks (Mono, 
 <img src="docs/screenshots/mirror.png" width="668" alt="Mirror tab (the camera picture is blurred here)" />
 
 ### Voice Notes
-Record a note with one click, with the time and a level meter while it runs, from whichever microphone you pick. The latest notes are listed to play, put in the tray, reveal or delete. The panel stays open while you record.
+Record a note with one click, with the time and a level meter while it runs, from whichever microphone you pick. A slider sets the microphone's input level (the system's own, the same as in its sound settings). The latest notes are listed to play, put in the tray, reveal or delete; the bin asks first, turning into **Delete** and **Keep**. The panel stays open while you record.
 
-Notes are transcribed as you speak: the words appear under the timer while you record, and are saved beside the note as a text file of the same name, which goes wherever the note goes. Each note shows its transcript, with Copy. On a Mac, a note recorded before this (or one the live recognizer heard nothing in) can be transcribed from the file, on the Mac itself where it can. The **Transcribe** chip turns it off. Linux has no speech recognizer, so notes aren't transcribed there.
+New in 4.0, notes are transcribed as you speak: the words appear under the timer while you record, and are saved beside the note as a text file of the same name, which goes wherever the note goes. Each note shows its transcript, with Copy. The **Transcribe** chip turns it off.
 
-<img src="docs/screenshots/notes.png" width="668" alt="Voice Notes tab" />
+Transcription uses the speech to text picked in Settings ▸ Speech to Text: the computer's own recognizer, or Whisper. With Whisper, the words appear a phrase at a time while you record, and the finished note is then transcribed from its file, which reads it best. Whisper transcribes notes on every platform, Windows and Linux included, and notes recorded before can be transcribed from the file too (on a Mac, Apple's recognizer can do that as well). With Whisper picked but its model not downloaded yet, the tab says so, with the download's progress while there is one, and a button to Settings. With Apple's recognizer picked and Dictation off on a Mac, the tab says that too, with a shortcut to Settings ▸ Speech to Text.
+
+<img src="docs/screenshots/notes.png" width="668" alt="Voice Notes tab: the record button, the MacBook Pro Microphone, its input level slider, and the Transcribe chip" />
 
 ### Tasks
 A to-do list. Check a task off and it's struck through, then cleared away a day later on its own. New tasks are typed into a quick entry popup over whatever app you're in (the notch never takes the keyboard): Return adds one and clears the box for the next.
@@ -190,7 +220,7 @@ A to-do list. Check a task off and it's struck through, then cleared away a day 
 <img src="docs/screenshots/tasks.png" width="668" alt="Tasks tab" />
 
 ### Clipboard
-What you've copied lately, newest first. Click an entry to put it back on the clipboard, ready to paste. Pin the ones you reuse to keep them at the top and out of reach of Clear; up to 50 others are kept. Copies a password manager marks as concealed are never recorded (nor passwords copied from the Passwords tab).
+What you've copied lately, newest first, as a carousel of cards that scrolls sideways a page at a time (new in 4.0). Text shows a few lines; links, colours and file paths get a look of their own, and pictures you copy are kept too, each card showing a thumbnail. Chips across the top show **All**, or only **Images**, **Files** or **Text**. Click a card to put it back on the clipboard, ready to paste. Pin the ones you reuse to keep them first and out of reach of Clear; up to 50 others are kept. Pictures are kept as files of their own, the same picture copied twice once. Copies a password manager marks as concealed are never recorded (nor passwords copied from the Passwords tab).
 
 <img src="docs/screenshots/clipboard.png" width="668" alt="Clipboard tab" />
 
@@ -225,11 +255,17 @@ New in 2.1. Drop files on the notch and pick **Convert** (or drop them on the Co
 - **Movies:** MP4, MOV, M4V, MKV, AVI and WebM, at the original size, 1080p, 720p or 480p, or as a smaller copy in the same format. macOS converts MP4, MOV and M4V with AVFoundation; MKV, AVI and WebM need [ffmpeg](https://ffmpeg.org) installed (`brew install ffmpeg`).
 - **GIFs:** a movie can become an animated GIF, and an animated GIF a smaller GIF or an MP4 a fraction of its size. The quality sets a GIF's frame rate (15, 12 or 10 a second, fewer for a long clip). macOS does it with ImageIO; elsewhere it needs ffmpeg.
 
+New in 4.0, under the formats:
+
+- **Size:** a chip that steps through the sizes that make it smaller: 2048, 1280 or 640 px, or 75%, 50% or 25% of the original for a picture; 1080p, 720p or 480p, or a share of the original, for a movie.
+- **Quality:** High, Medium or Low, for the formats that give up detail to be smaller (JPEG, WebP, HEIC, AVIF and movies). Done, the file says how big it came out against the original: "1.2 MB, 73% smaller".
+- **Metadata:** what a file carries, and whether it records where it was taken (in orange when it does). Keep it, **Remove location**, **Remove all** (camera, dates, location, author, comments; a picture keeps its orientation and colour profile), or **Edit** the title, author, description, copyright and date. Pick **(same)** as the format to change only the metadata: the file is rewritten in its own format without being re-encoded, so nothing is lost.
+
 Screenshots and recordings from the Capture tab land here with its **Convert** button.
 
 The converted file is saved beside the original (or in Downloads, if that folder can't be written to), and never over anything: a name that's taken becomes `name (2)`. Movies show how far along they are and roughly how long is left. Done, a file can be opened, revealed in Finder or put in the File Tray.
 
-<img src="docs/screenshots/converter.png" width="668" alt="Converter tab: a movie 86% of the way to MP4, a Markdown file ready to become Word, and a photo saved as JPEG" />
+<img src="docs/screenshots/converter.png" width="668" alt="Converter tab: Team offsite.png ready to become JPEG, WebP, BMP, ICO, HEIC, a resized PNG or PNG (same), with Original size, High quality, and Keep, Remove all or Edit for its metadata" />
 
 ### Share
 New in 3.0. Share a folder with the phones and computers on your network, or with anyone, anywhere, through a public link. Pick the folder, choose **Read only** or **Read & write**, and press **Start sharing**.
@@ -253,14 +289,29 @@ New in 3.0. A random password from the system's secure generator, made to your r
 <img src="docs/screenshots/passwords.png" width="668" alt="Passwords tab: a 21-character password, very strong at 136 bits, with the length and at-least rules for each kind of character" />
 
 ### Translation
-Type or paste text in one language and read it in another. The notch never takes the keyboard, so **Type…** opens a small window to type or paste into, with the translation appearing under it as you pause; **Paste** takes whatever's on the clipboard and translates it straight away. Pick the languages from a grid of 32 (the source can be **Detect language**), and swap them with the arrows, which also turns the translation into the text to translate back. **Copy** puts the translation on the clipboard. On macOS and Windows each side has a speaker button that reads it aloud in a voice for its language (Linux has no speech engine, so there are no speaker buttons there). The pair of languages is remembered; the text isn't.
+New in 4.0. Type or paste text in one language and read it in another. On a Mac you type right in the notch, in the text's own card, with the translation appearing beside it as you pause (the one place the notch takes the keyboard). On Windows and Linux, **Type…** opens a small window to type or paste into instead. **Paste** takes whatever's on the clipboard and translates it straight away. Pick the languages from a grid of 32 (the source can be **Detect language**), and swap them with the arrows, which also turns the translation into the text to translate back. **Copy** puts the translation on the clipboard. On macOS and Windows each side has a speaker button that reads it aloud in a voice for its language (Linux has no speech engine, so there are no speaker buttons there). **Speak** lets you say the text instead of typing it, with the speech to text picked in Settings ▸ Speech to Text, on Linux too with Whisper. With Dictation off on a Mac, the tab offers Whisper instead, which doesn't need it. The pair of languages is remembered; the text isn't.
 
 Without any setup it translates with [MyMemory](https://mymemory.translated.net), which needs no account and gives each network a free allowance of about 5,000 characters a day. Save a [DeepL API](https://www.deepl.com/pro-api) key in Settings ▸ Translation (the free plan is 500,000 characters a month) and DeepL translates instead, except for the few languages it doesn't have, which still go to MyMemory. Either way the text you translate is sent to that service, and the tab says which; nothing else is sent, and nothing is kept. It translates when you pause, not on every key, and the same text isn't sent twice.
 
+<img src="docs/screenshots/translation.png" width="668" alt="Translation tab: English (detected) to Spanish, a sentence about the quarterly review and its Spanish translation, with Paste, Speak, Copy and Listen, sent to MyMemory" />
+
+### Speech to Text
+New in 4.0. Everything that listens (voice notes, Translation's **Speak**, the Teleprompter following your voice) uses one engine, picked in Settings ▸ Speech to Text and switched straight away, no restart:
+
+- **Apple** on a Mac, or **Windows** on Windows: the computer's own recognizer. Words appear as you say them. On a Mac it only runs while Dictation is on in System Settings ▸ Keyboard, and each place that listens says so, with **Use Whisper instead**.
+- **Whisper**: OpenAI's speech recognition, run on your computer by [whisper.cpp](https://github.com/ggerganov/whisper.cpp). It's free and MIT licensed, works offline once its model is downloaded, and your audio never leaves the computer. It hears a phrase at a time, once you pause. Linux has no recognizer of its own, so there it's Whisper.
+
+Whisper needs a model, and nothing downloads until you ask. Settings lists the models that suit a desktop, from Tiny (78 MB) to Large v3 Turbo (1.6 GB), each with its size, whether it's English only or multilingual, and what it's good for; the one recommended for your computer (Base, or Base English on an English system) is marked. Each has **Download**, then **Pause**, **Resume** and **Cancel** while it comes down, with a progress bar, the amount, the speed and the time left, and **Delete** once it's there. A download carries on where it left off after a dropped connection, and after quitting Notcho (a paused one stays paused). Once it's finished it's checked against its exact size and SHA-256 before it's used, and a damaged one is deleted and reported. **Download models only on Wi-Fi** waits for Wi-Fi on any other connection. Models are kept in `~/Library/Application Support/shiny.speech/whisper` on a Mac, `%LOCALAPPDATA%\shiny.speech\whisper` on Windows and `~/.local/share/shiny.speech/whisper` on Linux.
+
 ### Teleprompter
-Your script scrolls right under the camera, so you read while looking at the lens. There's play/pause, nudge, speed and text size, and the notch stays open while it runs. Edit the script in Settings, and make the teleprompter wider or taller there too.
+Your script scrolls right under the camera, so you read while looking at the lens. There's play/pause, nudge, speed and text size, and the notch stays open while it runs. Edit the script in Settings, and make the teleprompter wider or taller there too. Turn on **Follow my voice** and it scrolls with you as you read, marking the word you're on, with the speech to text picked in Settings ▸ Speech to Text (Whisper moves a phrase at a time). That works on Linux too, with Whisper.
 
 <img src="docs/screenshots/teleprompter.png" width="668" alt="Teleprompter tab" />
+
+### The panel
+New in 4.0. Drag the panel's bottom edge to make it taller: every tab gets that height, and the room goes to the tab (the System tab's drives and speed test, the Clipboard's cards) while the controls and the strip stay put. It's never shorter than the tab needs, each display remembers its own height, and a double-click on the edge goes back to fitting each tab. The Teleprompter keeps its own size, so dragging changes that instead.
+
+The tab strip runs along the bottom of the panel, or along the top: **Strip Along the Bottom** in Settings ▸ Tabs. The open panel is frosted glass unless you pick another style.
 
 ### Controls on every tab
 Play/pause, volume and display brightness sit under every tab, and follow the keys and Control Centre. The sliders are Shiny's: their colour warms as the level rises. Either slider can be turned off in Settings ▸ Notch, and the other then takes the whole width.
@@ -287,13 +338,26 @@ On a display without a camera notch you can move the notch along the top edge. T
 ### And
 - **Pin** (⦿) keeps the panel open.
 - **Open at login** is turned on the first time the app runs, and after that it's yours to change in Settings. If macOS asks you to approve it in System Settings ▸ General ▸ Login Items, Settings says so and opens that page. If you turn it off there later, Settings shows that too, rather than a switch that's lying.
-- **Settings** (⚙ in the panel) is split into categories, a chip each under the Notcho logo, which stays at the top while the settings below it scroll: **General** (open at login, permissions, backup and restore, and any update waiting), **Notch** (its size, its colours, how long to hover before it opens, which displays it's on, which sliders sit under every tab, and where it sits on a display without a camera notch), **Tabs** (one list of every tab: on the strip or in All tabs, the strip's order, and which are desktop widgets), **Deck** (NotchoDeck's editor, Remote, HTTPS and the paired phones), **Teleprompter** (the script, its size, speed and following your voice), **Calculator**, **Keep Awake**, **Weather** (places and units), **Sports** (leagues and teams), **News** (networks, categories and RSS feeds), **Social** (accounts, categories and an X token), **Code** (accounts and tokens), **Stocks** (symbols), **Translation** (an optional DeepL key) and **About**. Put your favourite tabs on the strip; everything else is a click away under All tabs.
+- **Settings** (⚙ in the panel) is split into categories, a chip each under the Notcho logo, which stays at the top while the settings below it scroll: **General** (open at login, permissions, backup and restore, and any update waiting), **Notch** (its size, its colours, how long to hover before it opens, which displays it's on, which sliders sit under every tab, and where it sits on a display without a camera notch), **Tabs** (one list of every tab: on the strip or in All tabs, the strip's order, which are desktop widgets, and whether the strip runs along the bottom or the top), **Deck** (NotchoDeck's editor, Remote, HTTPS, the paired phones, presentation mode and the mouse and keyboard), **Teleprompter** (the script, its size, speed and following your voice), **Calculator**, **Keep Awake**, **Weather** (places and units), **Sports** (leagues and teams), **News** (networks, categories and RSS feeds), **Social** (accounts, categories and an X token), **Code** (accounts and tokens), **Stocks** (symbols), **Translation** (an optional DeepL key), **Speech to Text** (the computer's own recognizer or Whisper, and Whisper's models) and **About**. Put your favourite tabs on the strip; everything else is a click away under All tabs.
 - **Backup & Restore** (Settings ▸ General): **Back Up to File…** saves your settings to a JSON file wherever you choose, and **Restore from File…** puts them back from one, on this computer or another. A backup carries a SHA-256 checksum of its settings, and a restore checks the whole file before changing anything: that it's a Notcho backup, in a format this version reads, that the checksum matches, and that every setting holds the kind of value it should. A file that fails any of that is turned away with the reason, and nothing changes. Settings from a newer version of Notcho are left out and counted. Tasks, clipboard history, the calculator's tape and the tray's files aren't included.
 - It's an agent app (`LSUIElement`) with no Dock or menu-bar icon. To get back to Settings when the notch isn't handy, open Notcho again (from Finder, Spotlight or Launchpad) while it's running. Quit it from Settings ▸ General.
 
 ## Release history
 
 What came in each version, newest first. Downloads for every one are on the [releases page](https://github.com/ShinySoftware/Notcho/releases).
+
+### 4.0: The works
+- **Presentation**: one key gets the computer ready to present (desktop icons hidden, the Dock or taskbar hidden, the screen kept on) and puts it all back afterwards, with slide keys (Next, Previous, Black, Start, End) and a Press keys action on the Deck
+- **Remote page** in the Deck's phone app: a touchpad, a keyboard and slide buttons driving the computer's real mouse and keyboard, for the paired phones you allow
+- **Translation**: type or dictate text, translated by MyMemory or, with your own key, DeepL, and either side read aloud
+- **Display**: brightness, contrast and resolution for each monitor (DDC/CI for external ones), with a keep-or-revert countdown
+- **Speech to Text**: the computer's own recognizer or **Whisper**, on your computer, offline and free, with a model you pick and downloads that resume
+- **Capture**, now our own: screenshots, movies and GIFs of an area, a window or a screen; a pick stays highlighted until you click it, and floating Record and Stop controls let you keep working while it records
+- **System**: drive space and a network speed test with a revving gauge, side by side
+- **Clipboard**: a carousel of cards, pictures included, filtered by All, Images, Files or Text
+- **Converter**: size presets, quality, metadata (remove all, remove the location, edit the fields, lossless rewrites in the same format), and animated GIFs in and out
+- **Voice notes** transcribed as you record and saved as text beside the note, with a microphone level slider and a delete that asks first
+- The panel: drag its bottom edge to make it taller, the tab strip along the bottom or the top, frosted glass by default, and typing right in the notch (Translation, on a Mac)
 
 ### 3.0: A bigger plate
 - **Favourites + All tabs**: too many toppings, so we got a bigger plate. Your favourite tabs sit on the strip at full size, up to fourteen
@@ -397,7 +461,7 @@ dotnet build -c Release
 open src/Notcho/bin/Release/net11.0-macos/osx-arm64/Notcho.app
 ```
 
-Debug builds accept `--open <Media|Deck|Weather|Sports|Stocks|News|Rss|Social|Code|Tray|Stats|Capture|Mirror|Notes|Tasks|Clipboard|Calendar|Contacts|Timer|Awake|Calculator|Units|Converter|Passwords|Share|Prompter|Translation|AllTabs>` to start with the panel pinned open on a tab, which makes the UI drivable without a mouse. They skip the update check when given it: a debug build is always behind the latest release, and the update window opening would fold the panel away.
+Debug builds accept `--open <Media|Deck|Weather|Sports|Stocks|News|Rss|Social|Code|Tray|Stats|Capture|Mirror|Notes|Tasks|Clipboard|Calendar|Contacts|Timer|Awake|Calculator|Units|Converter|Passwords|Share|Prompter|Translation|Display|AllTabs>` to start with the panel pinned open on a tab, which makes the UI drivable without a mouse. They skip the update check when given it: a debug build is always behind the latest release, and the update window opening would fold the panel away.
 
 ```bash
 src/Notcho/bin/Debug/net11.0-macos/osx-arm64/Notcho.app/Contents/MacOS/Notcho --open Weather
@@ -422,17 +486,17 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | [Microsoft.Maui.Controls](https://www.nuget.org/packages/Microsoft.Maui.Controls) | 11.0.10 | The UI framework |
 | [Microsoft.Maui.Platforms.MacOS](https://github.com/dotnet/maui-labs) | 0.1.0-preview.16 | .NET MAUI on native AppKit (`net11.0-macos`), not Mac Catalyst |
 | [Microsoft.Maui.Platforms.MacOS.Essentials](https://github.com/dotnet/maui-labs) | 0.1.0-preview.16 | MAUI Essentials for the AppKit head |
-| [Shiny.Core](https://www.nuget.org/packages/Shiny.Core) | 7.2.0 | `IAppStartupInstaller`: open at login (an `SMAppService` login item), with the approval and turned-off states |
-| [Shiny.Calendar](https://www.nuget.org/packages/Shiny.Calendar) | 7.2.0 | The Calendar tab and the meeting peek: calendars and today's and tomorrow's events, with permissions through Shiny.Core |
-| [Shiny.Contacts](https://www.nuget.org/packages/Shiny.Contacts) | 7.2.0 | The Contacts tab on macOS: contacts, thumbnails and change notifications from the Contacts framework, with permissions through Shiny.Core |
+| [Shiny.Core](https://www.nuget.org/packages/Shiny.Core) | 7.2.2 | `IAppStartupInstaller`: open at login (an `SMAppService` login item), with the approval and turned-off states |
+| [Shiny.Calendar](https://www.nuget.org/packages/Shiny.Calendar) | 7.2.2 | The Calendar tab and the meeting peek: calendars and today's and tomorrow's events, with permissions through Shiny.Core |
+| [Shiny.Contacts](https://www.nuget.org/packages/Shiny.Contacts) | 7.2.2 | The Contacts tab on macOS: contacts, thumbnails and change notifications from the Contacts framework, with permissions through Shiny.Core |
 | [Shiny.Maui.Controls](https://www.nuget.org/packages/Shiny.Maui.Controls) | 3.0.0 | `NotchView`, the surface that morphs to fit its content; `MotionIconView` for the music bars; `TableView` for Settings |
 | [Shiny.Maui.Controls.Desktop](https://www.nuget.org/packages/Shiny.Maui.Controls.Desktop) | 3.0.1 | `INotchWindowService` (the notch window, hover tracking, camera cut-out size, one per display, dragging), window-level file drop, and the quick entry window tasks are typed into |
 | [Shiny.Maui.Controls.Camera](https://www.nuget.org/packages/Shiny.Maui.Controls.Camera) | 3.0.0 | `CameraView` for the mirror: preview, looks, camera choice and photos |
 | [Shiny.Maui.Controls.Analysis.Barcode](https://www.nuget.org/packages/Shiny.Maui.Controls.Analysis.Barcode) | 3.0.0 | The mirror's QR reader: spots a web link in view and offers to open it |
-| [Shiny.Audio](https://www.nuget.org/packages/Shiny.Audio) | 3.0.0 | Voice notes: recording from a chosen microphone, and playback |
-| [Shiny.Gps](https://www.nuget.org/packages/Shiny.Gps) | 7.2.0 | The weather's "where I am": `IGpsManager` for the fix (CoreLocation on macOS) and `IGeocoder` to name it (MapKit on macOS 26+, OpenStreetMap Nominatim on Windows and Linux) |
-| [Shiny.Gps.Linux](https://www.nuget.org/packages/Shiny.Gps.Linux) | 7.2.0 | The GTK head's `IGpsManager`, over GeoClue |
-| [Shiny.Hosting.Maui](https://www.nuget.org/packages/Shiny.Hosting.Maui) | 7.2.0 | `UseShiny()`: Shiny's host, stores and startup tasks |
+| [Shiny.Audio](https://www.nuget.org/packages/Shiny.Audio) | 4.0.0-beta.1 | Voice notes: recording from a chosen microphone, and playback; the microphone Whisper listens to |
+| [Shiny.Gps](https://www.nuget.org/packages/Shiny.Gps) | 7.2.2 | The weather's "where I am": `IGpsManager` for the fix (CoreLocation on macOS) and `IGeocoder` to name it (MapKit on macOS 26+, OpenStreetMap Nominatim on Windows and Linux) |
+| [Shiny.Gps.Linux](https://www.nuget.org/packages/Shiny.Gps.Linux) | 7.2.2 | The GTK head's `IGpsManager`, over GeoClue |
+| [Shiny.Hosting.Maui](https://www.nuget.org/packages/Shiny.Hosting.Maui) | 7.2.2 | `UseShiny()`: Shiny's host, stores and startup tasks |
 | [Shiny.Extensions.Stores](https://www.nuget.org/packages/Shiny.Extensions.Stores) | 6.0.2 | Settings, on NSUserDefaults (a settings file on other platforms); access tokens on the secure store (the Keychain on macOS, DPAPI on Windows) |
 | [Shiny.Net.HttpServer](https://www.nuget.org/packages/Shiny.Net.HttpServer) | 3.2.0 | NotchoDeck's Remote: serving the phone app and its API on the local network, the live event stream (SSE), host filtering, security headers and HTTPS. Share: its page, ranged downloads and HTTPS |
 | [Shiny.Net.HttpServer.Tus](https://www.nuget.org/packages/Shiny.Net.HttpServer.Tus) | 3.2.0 | Share's resumable uploads (tus 1.0.0) |
@@ -441,8 +505,10 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | [Shiny.Maui.Controls.Barcodes](https://www.nuget.org/packages/Shiny.Maui.Controls.Barcodes) | 3.0.1 | The pairing QR code in the Deck tab |
 | [Microsoft.AspNetCore.Components.WebAssembly](https://www.nuget.org/packages/Microsoft.AspNetCore.Components.WebAssembly) | 11.0.0 | NotchoDeck's phone app runs as Blazor WebAssembly in the phone's browser |
 | [UnitsNet](https://www.nuget.org/packages/UnitsNet) | 5.75.1 | The Units tab's conversions and unit abbreviations |
-| [Shiny.ScreenRecorder](https://www.nuget.org/packages/Shiny.ScreenRecorder) | 7.2.0 | The Capture tab's recordings on Windows (Windows.Graphics.Capture) and, with Shiny.ScreenRecorder.Linux, on Linux (the desktop portal's ScreenCast) |
-| [Shiny.Speech](https://www.nuget.org/packages/Shiny.Speech) | 3.0.0 | The teleprompter following your voice (speech to text), and the Translation tab reading each side aloud (text to speech), on macOS and Windows |
+| [Shiny.ScreenRecorder](https://www.nuget.org/packages/Shiny.ScreenRecorder) | 7.2.2 | The Capture tab's recordings on Windows (Windows.Graphics.Capture) and, with Shiny.ScreenRecorder.Linux, on Linux (the desktop portal's ScreenCast) |
+| [Shiny.Speech](https://www.nuget.org/packages/Shiny.Speech) | 4.0.0-beta.1 | Speech to text with the computer's own recognizer (voice notes, Translation's Speak, the teleprompter following your voice), and the Translation tab reading each side aloud (text to speech), on macOS and Windows |
+| [Shiny.Speech.Whisper](https://www.nuget.org/packages/Shiny.Speech.Whisper) | 4.0.0-beta.1 | Speech to text with Whisper on every platform, live and from a recorded note's file, through [Whisper.net](https://github.com/sandrohanea/whisper.net) and whisper.cpp (MIT); its model catalog and checks |
+| [Shiny.Net.Http](https://www.nuget.org/packages/Shiny.Net.Http) | 7.2.2 | Downloading Whisper's models: resumable, retried when the connection comes back, and carried on after a restart |
 | Shiny.ImageConvert, Shiny.DocumentConvert, Shiny.MovieConvert | in `src/` | The Converter tab. Copied in from Shiny's conversion libraries (MIT) and built with Notcho; see below |
 | [SkiaSharp](https://www.nuget.org/packages/SkiaSharp) | 4.155.0 | Shiny.ImageConvert's decoding, resizing and encoding |
 | [MetadataExtractor](https://www.nuget.org/packages/MetadataExtractor) | 2.9.3 | Shiny.ImageConvert's EXIF reading, so pictures come out the right way up |
@@ -475,6 +541,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | GitHub, GitLab, Azure DevOps, Gitea / Forgejo REST APIs | Open issues, pull requests and CI runs (GitHub Actions, GitLab pipelines, Azure Pipelines, Gitea Actions) |
 | [MyMemory](https://mymemory.translated.net) | The Translation tab, by default: free, no account or key, a daily allowance per network |
 | [DeepL API](https://www.deepl.com/pro-api) | The Translation tab, with your own key (free or paid plan), when one is saved |
+| [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) | Whisper's models, from the whisper.cpp repository, only when you download one |
 | [OpenStreetMap Nominatim](https://nominatim.org) | The name of where you are on Windows and Linux, through Shiny.Gps's geocoder. © OpenStreetMap contributors |
 
 ## Permissions
@@ -486,9 +553,12 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | Calendar | Calendars, full access | From the Calendar tab or Settings. |
 | Mirror | Camera | The first time the Mirror tab opens. |
 | Voice Notes | Microphone | The first time you record. |
+| Speech to text with Apple's recognizer | Microphone and Speech Recognition, and Dictation turned on | The first time something listens. Whisper needs only the microphone. |
 | Contacts | Contacts | From the Contacts tab or Settings ▸ General. macOS only. |
 | NotchoDeck Remote | Incoming network connections | Only with the macOS firewall on, the first time Remote turns on. Remote is off until you turn it on. |
 | Share | Incoming network connections, and Keychain access | Only with the macOS firewall on, the first time sharing starts. The Keychain holds the HTTPS certificate it shares with Remote. Sharing is off until you start it, and stops when Notcho quits. |
+| Presentation's slide keys, Press keys, and a phone's mouse and keyboard | Accessibility (macOS) | The first time one is used. A phone also needs **Let paired phones use the mouse and keyboard** on, and its own permission, in Settings ▸ Deck. A new build of Notcho may need allowing again. |
+| Presentation mode | nothing | Hiding the desktop's icons relaunches Finder, and hiding the Dock relaunches the Dock, as changing them by hand does. Light or dark mode needs no permission on current macOS; where it falls back to System Events, it asks for Automation the first time. |
 | NotchoDeck keys that run Shortcuts or scripts | nothing, but off by default | Turn on **Allow scripts and Shortcuts** in Settings ▸ Deck first. |
 | Everything else | nothing | |
 
@@ -508,21 +578,25 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 - **Contacts** are read once through Shiny.Contacts, thumbnails only, and kept until the Contacts framework says they changed. The search is typed into the quick entry popup, like tasks, since the notch can't take the keyboard.
 - **Colours and glass** are painted by each head's own Border handler (`NotchSurfaceHandler`). The AppKit and GTK backends paint a Border's solid colour but leave a gradient clear, so the Mac draws gradients as a `CAGradientLayer` and Linux as a CSS `linear-gradient`. On the Mac, frosted glass is an `NSVisualEffectView` behind the Border's content, blurring behind the window, cut to the notch's shape with a mask image.
 - **Settings shows and hides rows in place.** A switch or choice that brings rows with it (the two width sliders, the hover delay, the colour pickers) changes them without rebuilding the page, so the window doesn't flash or lose its place. Every such row is drawn when the page opens and hidden right after if it isn't wanted, since the AppKit head won't draw a row first shown on a page already on screen.
-- **Text entry** lives in Settings, an ordinary window, and in the quick entry popup for tasks, events and the contacts search. The notch window is borderless and can never take keyboard focus.
+- **Text entry** lives in Settings, an ordinary window, and in the quick entry popup for tasks, events and the contacts search. The notch window is borderless and doesn't take keyboard focus; the one exception is the Translation tab on a Mac, whose text box the panel lets take the keyboard while you type in it.
 - **NotchoDeck** is four projects. `Notcho.Deck.Contracts` holds the layout model, the one rule that turns a key's three faces into what's drawn (`KeyFaces.Resolve`, used for the notch and the phone alike), layout editing (move, swap, folders, resizing without losing a key) and the wire format. `Notcho.Deck.Server` serves it with Shiny.Net.HttpServer, knows nothing of MAUI, and talks to the deck through `IDeckHost`: the API, pairing, device tokens, the event stream, coalescing a dial drag into a few changes, and the embedded phone app. `Notcho.Deck.Web` is the Blazor WebAssembly phone app. In Core, `DeckCatalog` turns Notcho's services into key and dial actions, and `DeckService` owns the layout, runs presses on the main thread and tells the notch and the phones what changed. The phone app's files are served with `no-cache` and ETags, so an updated Notcho never leaves a phone running old files; and since browsers only give `crypto.subtle` to secure pages, which .NET's WebAssembly runtime insists on, the page supplies the one SHA-256 it needs over plain HTTP.
 - **The Converter** is built on three of Shiny's conversion libraries, copied into `src/` (`Shiny.ImageConvert`, `Shiny.DocumentConvert`, `Shiny.MovieConvert`, MIT licensed) and built for Notcho by `src/Shiny.Convert.props`: `net11.0` for every head, plus `net11.0-macos` on a Mac so their Apple code (ImageIO, AVFoundation) compiles in. `ConverterService` sniffs each file (pictures by their header, documents by their contents, movies by their container) and asks each library what it can write on this computer, so a format is only offered when it'll work. Conversions run one at a time, off the main thread, into memory or a temporary file first, so a failed conversion leaves nothing half-written behind.
 - **Units** keeps the number as typed, digits and all, so a trailing point or zero survives, and converts with `UnitConverter`. Typing redraws the numbers in place; only a new quantity or unit rebuilds the tab.
 - **Share** is its own project, `Notcho.Share.Server`, which like the deck's server knows nothing of MAUI. One middleware sits in front of everything: it sends the network to HTTPS, serves the page's own files, checks the session, and requires the page's `X-Notcho-Share` header on anything that changes the folder, which a page on another site can't add without asking first (and it's never allowed). Sessions are a random token in an HttpOnly, Secure, SameSite=Strict cookie, kept only in memory. Every path a browser names goes through one resolver that refuses `..`, hidden files and symbolic links that lead outside the folder. Uploads are counted as they're written by wrapping the tus store, downloads by wrapping the file stream the ranged download reads, and speeds are smoothed once a second for the notch.
 - **The strip** holds `StripTabs` (the favourites, in order, at most 14); everything else is in All tabs, which is a pseudo-tab (`NotchTab.AllTabs`) the controller opens like any other but never keeps as the last tab. The strip's buttons share the room left after what has a fixed width (the open tab's pill, a visiting tab and its star, All tabs with its name): All tabs gives up its name before the favourites give up any room, and only past that do the symbols come down.
 - **Passwords** draws every character with `RandomNumberGenerator.GetInt32`: each kind's count first, from its own characters, then the rest of the length from the kinds set to "at least", then a shuffle so the required characters aren't bunched at the front. Strength is the bits each character carries, summed over the password.
-- **Capture** is `CaptureService` over each head's `IScreenCapture`. On macOS it's ScreenCaptureKit directly rather than Shiny.ScreenRecorder, which can't crop to an area or leave the app out: a content filter that excludes Notcho's own app, the stream's source rectangle for an area, `SCScreenshotManager` for stills, and an `SCStream` whose frames (and system audio and microphone) AVAssetWriter writes as they arrive. Area and window picking are see-through windows over each display above everything; windows come from the window server front to back, and only ordinary windows of other apps can be picked. A GIF goes through Shiny.MovieConvert, which treats GIF as one more container: ImageIO on macOS, ffmpeg's palette filters elsewhere.
+- **Capture** is `CaptureService` over each head's `IScreenCapture`. On macOS it's ScreenCaptureKit directly rather than Shiny.ScreenRecorder, which can't crop to an area or leave the app out: a content filter that excludes Notcho's own app, the stream's source rectangle for an area, `SCScreenshotManager` for stills, and an `SCStream` whose frames (and system audio and microphone) AVAssetWriter writes as they arrive. Area and window picking are see-through windows over each display above everything, which then hold the pick lit until it's clicked; a recording's Record and Stop bar is a non-activating panel, so the app you're working in keeps the focus; windows come from the window server front to back, and only ordinary windows of other apps can be picked. A GIF goes through Shiny.MovieConvert, which treats GIF as one more container: ImageIO on macOS, ffmpeg's palette filters elsewhere.
+- **Presentation** is a profile run by `PresentationService` over each head's `IPresentationDesktop`, the deck's Remote and the display service: Finder's `CreateDesktop`, the Dock's `autohide` and SkyLight's appearance calls on a Mac, Explorer's Hide icons, the taskbar's auto-hide and the Personalize registry values on Windows, GNOME's or XFCE's settings on Linux. What to change and put back is decided by `PresentationPlan`, which is tested on its own. What it changed is written down as settings, so a crash is put right at the next start; a resolution on a Mac is set for Notcho only, so macOS puts it back itself. A phone's mouse and keyboard is a WebSocket on the Deck's port (`/api/input`), refused unless its `Origin` names the host and its first frame is a paired phone's token; moves, clicks, scrolls, keys and text become `CGEvent`s posted to the HID tap on a Mac and `SendInput` on Windows. On the phone a plain script owns the socket and every touch, so a pointer move never goes through Blazor.
+- **Display** is `DisplayService` over each head's `IDisplayControls`, every call off the main thread, since DDC/CI blocks for tens of milliseconds at least. On Apple silicon DDC/CI goes through `IOAVService`, matched to each display by its EDID, writing only brightness (VCP 0x10) and contrast (0x12) within the maximum the monitor reported. A trial resolution is set with `kCGConfigureForAppOnly`, which macOS undoes itself if Notcho quits, and kept with `kCGConfigurePermanently`.
+- **The speed test** downloads and uploads growing chunks over several connections at once from `speed.cloudflare.com`, stepping up until a step takes long enough to measure, and leaves out steps short enough to be mostly connection start-up.
 - **One codebase, three desktops.** `Notcho.Core` holds the views, the controller, Settings and the services; each head (`Notcho` for macOS, `Notcho.Windows`, `Notcho.Linux`) implements a handful of `Platform` interfaces (volume, brightness, system counters, now playing, files, location, icons) and registers them with Shiny's DI source generator. The Contacts tab (Shiny.Contacts has no Windows or Linux implementation) is the one feature only the Mac has; the Capture tab is on all three, through each head's `IScreenCapture`.
 
 ## Known limits
 
 - Now Playing only sees Apple Music and Spotify (see above).
 - Frosted glass is macOS only: Windows and Linux can't blur what's behind a window, so Settings doesn't offer it there.
-- Brightness is the built-in display only; most external monitors don't report it.
+- The brightness slider under every tab is the built-in display's. The Display tab reaches external monitors over DDC/CI, which most support but some turn off in their own menus, and a few (and many docks and adapters) don't pass on. Resolution can't be changed on Linux under Wayland.
+- A phone's mouse and keyboard aren't available on Linux yet, and on Windows they can't reach a window running as administrator.
 - The mirror can only change the camera's own brightness on a USB (UVC) webcam. A MacBook's built-in camera has no setting an app can change, so there the slider brightens the mirror alone.
 - Open at login registers the app wherever it is when you switch it on. Move it to `/Applications` first, or the login item points at the old location.
 - The Processes tab lists only your own processes: other users' and the system's can't be read (or quit) without elevation. Network per process is macOS only (through `nettop`); Windows and Linux keep no per-process network counters an app can read. On Windows the disk column is all of a process's I/O, as Task Manager counts it.
@@ -546,7 +620,7 @@ Notcho is a showcase for **[Shiny .NET](https://www.shinylib.net)**, the free, M
 
 | Shiny library | What Notcho uses it for | Docs | Source |
 |---|---|---|---|
-| **Shiny.Maui.Controls** | `NotchView`: the black surface that grows out of the camera housing and morphs to fit the peek, the panel and the HUD | [shinylib.net/controls](https://www.shinylib.net/controls/) | [shinyorg/controls](https://github.com/shinyorg/controls) |
+| **Shiny.Maui.Controls** | The System tab's speed gauge, and `NotchView`: the black surface that grows out of the camera housing and morphs to fit the peek, the panel and the HUD | [shinylib.net/controls](https://www.shinylib.net/controls/) | [shinyorg/controls](https://github.com/shinyorg/controls) |
 | **Shiny.Maui.Controls.Desktop** | `INotchWindowService` (the borderless notch window, hover tracking and the camera cut-out's size), and file drop onto the tray | [Desktop controls](https://www.shinylib.net/controls/) | [shinyorg/controls](https://github.com/shinyorg/controls) |
 | **Shiny.Core** | Hosting and DI, platform permissions, and `IAppStartupInstaller` for open at login | [Core](https://www.shinylib.net/client/core/) | [shinyorg/shiny](https://github.com/shinyorg/shiny) |
 | **Shiny.Calendar** | Every calendar you have, and the events in the Calendar tab and the "meeting soon" peek | [Calendar](https://www.shinylib.net/client/calendarstore/) | [shinyorg/shiny](https://github.com/shinyorg/shiny) |

@@ -50,7 +50,19 @@
         <PackageReference Include="Shiny.Hosting.Maui" />
         <PackageReference Include="Shiny.Maui.Controls" />
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
+        <!-- Speech to text on Linux is Whisper only: there is no OS recognizer. -->
+        <PackageReference Include="Shiny.Speech.Whisper" />
+        <PackageReference Include="Shiny.Net.Http" />
         <!-- The Capture tab's recordings: the portal's ScreenCast stream, encoded by GStreamer (or ffmpeg on X11). -->
         <PackageReference Include="Shiny.ScreenRecorder.Linux" />
     </ItemGroup>
+
+    <!-- Whisper's natives: only Linux's (x64, arm64 and arm, under runtimes/linux-*). A plain net11.0 project also
+         gets the Windows and macOS ones from Whisper.net.Runtime's targets. -->
+    <Target Name="OnlyLinuxWhisperNatives" BeforeTargets="AssignTargetPaths">
+        <ItemGroup>
+            <_WhisperOtherNatives Include="@(None)" Condition="$([System.String]::Copy('%(None.FullPath)').ToLowerInvariant().Contains('whisper.net.runtime')) And !$([System.String]::Copy('%(None.FullPath)').ToLowerInvariant().Contains('linux-'))" />
+            <None Remove="@(_WhisperOtherNatives)" />
+        </ItemGroup>
+    </Target>
 </Project>

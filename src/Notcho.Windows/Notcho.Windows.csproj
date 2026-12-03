@@ -54,6 +54,8 @@
         <PackageReference Include="Shiny.Maui.Controls.Analysis.Barcode" />
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
         <PackageReference Include="Shiny.Speech" />
+        <PackageReference Include="Shiny.Speech.Whisper" />
+        <PackageReference Include="Shiny.Net.Http" />
         <!-- The Capture tab's recordings (Windows.Graphics.Capture). -->
         <PackageReference Include="Shiny.ScreenRecorder" />
     </ItemGroup>

@@ -284,7 +284,8 @@
 .dk-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 34px; }
 .dk-tools .btn.on { background: var(--cheese); color: #1a0d05; }
 
-.dk-bit { position: fixed; z-index: 999; font-size: 18px; pointer-events: none; }
+.dk-bit { position: fixed; z-index: 999; width: 10px; height: 10px; border-radius: 3px; pointer-events: none; }
+.dk-bit.tri { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 13px; height: 12px; }
 
 /* What it does, in tiles */
 .dk-feats {

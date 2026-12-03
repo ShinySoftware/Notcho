@@ -87,7 +87,8 @@ static class TabParts
         if (rest.Count > 0)
             owner.Loaded += OnLoaded;
 
-        return Ui.Card(new ScrollView { Content = rows, HeightRequest = height }, new Thickness(6, 6));
+        // It grows when the panel is dragged taller, up to its whole content (see GrowingList).
+        return Ui.Card(GrowingList.Attach(owner, rows, height), new Thickness(6, 6));
     }
 
     /// <summary>A row of a list that opens something when clicked: lightens on hover, like every button here.</summary>

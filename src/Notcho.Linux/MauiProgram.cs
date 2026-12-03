@@ -27,7 +27,9 @@ public static class MauiProgram
 
         // Before anything else from Shiny.Audio: PulseAudio/PipeWire capture and playback for voice notes.
         builder.Services.AddLinuxAudio();
-        // No speech-to-text: Linux has no OS recognizer, so the teleprompter doesn't offer to follow a voice.
+        // Speech to text is Whisper only (from UseNotcho): Linux has no OS recognizer. It listens through the
+        // IAudioSource registered above. Its model downloads: resumable, and carried on after a restart.
+        builder.Services.AddHttpClientTransfers<Services.SpeechModelDownloads>();
 
         // The Capture tab's recordings, through the desktop portal (see LinuxScreenCapture).
         builder.Services.AddLinuxScreenRecorder();

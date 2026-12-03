@@ -56,6 +56,14 @@ public static class DeckDefaults
         return layout;
     }
 
+    /// <summary>The deck's Presentation folder: on the first page if there's one there, else anywhere; null when there's none.</summary>
+    public static string? PresentationFolderId(DeckLayout layout)
+    {
+        bool IsPresentation(DeckKey? k) => k is { ActionId: DeckActionIds.Folder, Label: PresentationFolderName, FolderId: { } id } && layout.Folder(id) != null;
+        return layout.Root.Keys.FirstOrDefault(IsPresentation)?.FolderId
+            ?? layout.Folders.SelectMany(f => f.Keys).FirstOrDefault(IsPresentation)?.FolderId;
+    }
+
     /// <summary>Whether a Presentation folder can be added to the root: there's room, and there isn't one already.</summary>
     public static bool CanAddPresentationFolder(DeckLayout layout, out DeckSlot slot)
     {

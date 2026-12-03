@@ -55,20 +55,46 @@ public static class Dictation
         reportedOff = false;
     }
 
-    /// <summary>The note, in orange, and a button to the setting where the head can open it.</summary>
-    public static View NoteView()
+    /// <summary>
+    /// The note, in orange, and a button to the setting where the head can open it. On macOS, also a button to
+    /// use Whisper instead, which needs no Dictation: it switches engines, and opens Settings ▸ Speech to Text
+    /// when its model isn't downloaded yet (choosing it downloads nothing by itself).
+    /// </summary>
+    public static View NoteView(Services.SpeechToText speech)
     {
         var label = Ui.Label(Note, 11, color: Ui.Orange);
         label.LineBreakMode = LineBreakMode.WordWrap;
         label.MaxLines = 2;
-        var row = new Grid
+        var buttons = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
+        if (Ui.Platform.CanOpenDictationSettings)
+            buttons.Children.Add(Ui.Chip("Open Settings", () => Ui.Platform.OpenDictationSettings(), tint: Ui.Orange, symbol: "keyboard"));
+        if (OperatingSystem.IsMacOS())
+        {
+            buttons.Children.Add(Ui.Chip("Use Whisper instead", () =>
+            {
+                speech.Use(Services.SpeechEngine.Whisper);
+                if (!speech.Models.IsSelectedReady)
+                    SpeechNote.OpenSettings?.Invoke();
+            }, tint: Ui.Teal, symbol: "waveform"));
+        }
+        return new Grid
         {
             ColumnSpacing = 8,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children = { label.CenteredVertically().At(column: 0) }
+            Children = { label.CenteredVertically().At(column: 0), buttons.At(column: 1) }
         };
-        if (Ui.Platform.CanOpenDictationSettings)
-            row.Children.Add(Ui.Chip("Open Settings", () => Ui.Platform.OpenDictationSettings(), tint: Ui.Orange, symbol: "keyboard").At(column: 1));
-        return row;
+    }
+
+    /// <summary>
+    /// What a place that turns speech into text shows when it can't, or null when it can: Whisper's note while
+    /// its model isn't ready, else (with the computer's own recognizer) Dictation's while it's off.
+    /// </summary>
+    public static View? Problem(Services.SpeechToText speech)
+    {
+        if (speech.NeedsModel)
+            return SpeechNote.Create(speech);
+        if (!speech.IsWhisper && IsOff)
+            return NoteView(speech);
+        return null;
     }
 }

@@ -167,7 +167,7 @@ public sealed class TabFactory
     public View Build(NotchTab tab, TabHost host) => tab switch
     {
         NotchTab.Media => new MediaTab(this.media),
-        NotchTab.Deck => new DeckTab(this.deck, this.remote, host.OpenSettings, host.Rebuild),
+        NotchTab.Deck => new DeckTab(this.deck, this.remote, this.presentation, this.settings, host.OpenSettings, host.Rebuild),
         NotchTab.Weather => new WeatherTab(this.weather, host.OpenSettings),
         NotchTab.Sports => new SportsTab(this.sports, host.OpenSettings),
         NotchTab.News => new FeedTab(this.news, "News", "newspaper.fill", Ui.Red, "Pick your news networks and the categories you want, like World, Politics or Sports.", host.OpenSettings, this.time),
@@ -195,7 +195,7 @@ public sealed class TabFactory
         NotchTab.Converter => new ConverterTab(this.converter, this.tray, this.metadataEntry),
         NotchTab.Translation => new TranslationTab(this.translation, this.translationEntry.Show),
         NotchTab.Display => new DisplayTab(this.display),
-        _ => new PrompterTab(this.prompter, host.OpenSettings)
+        _ => new PrompterTab(this.prompter, this.presentation, host.OpenSettings)
     };
 
     TrayTab BuildTray(TrayDrag? drag)

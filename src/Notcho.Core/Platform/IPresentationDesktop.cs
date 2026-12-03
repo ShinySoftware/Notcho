@@ -1,7 +1,10 @@
+using Notcho.Services;
+
 namespace Notcho.Platform;
 
 /// <summary>
-/// The desktop's own settings a presentation changes: the icons on the desktop, and the Dock (taskbar, panel).
+/// The desktop's own settings a presentation changes: the icons on the desktop, the Dock (taskbar, panel), and
+/// light or dark mode.
 /// Each is the system's real setting, the one a person would change by hand. One per head; on the main thread.
 /// </summary>
 public interface IPresentationDesktop
@@ -22,4 +25,16 @@ public interface IPresentationDesktop
     void SetIconsHidden(bool hidden);
 
     void SetDockHidden(bool hidden);
+
+    /// <summary>Light or dark mode can be read and set here.</summary>
+    bool CanSetAppearance { get; }
+
+    /// <summary>The desktop's appearance now, read from the system; null when it can't be read.</summary>
+    DesktopAppearance? Appearance { get; }
+
+    /// <summary>
+    /// Sets the desktop's appearance (<see cref="DesktopAppearance.Auto"/> only where the system has it).
+    /// Throws with a sentence to show when the system won't, such as a permission it needs.
+    /// </summary>
+    void SetAppearance(DesktopAppearance appearance);
 }

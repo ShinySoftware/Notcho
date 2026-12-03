@@ -158,20 +158,114 @@ public sealed class DisplayService
 
     void Loaded(IReadOnlyList<MonitorInfo> read, Dictionary<string, string> names)
     {
-        var brightness = this.system.DisplayBrightness;
-        this.monitors = read
-            .Select(info => new MonitorState(info, names.GetValueOrDefault(info.Id) ?? info.Name))
-            .ToList();
-        foreach (var monitor in this.monitors.Where(m => m.Info.Brightness == BrightnessVia.System))
-            monitor.Brightness = brightness;
-
-        this.lastRefresh = this.time.GetUtcNow();
+        this.Store(read, names);
         this.refreshing = false;
         this.Changed?.Invoke(this, EventArgs.Empty);
         if (this.refreshAgain)
         {
             this.refreshAgain = false;
             this.Refresh();
+        }
+    }
+
+    void Store(IReadOnlyList<MonitorInfo> read, Dictionary<string, string> names)
+    {
+        var brightness = this.system.DisplayBrightness;
+        this.monitors = read
+            .Select(info => new MonitorState(info, names.GetValueOrDefault(info.Id) ?? info.Name))
+            .ToList();
+        foreach (var monitor in this.monitors.Where(m => m.Info.Brightness == BrightnessVia.System))
+            monitor.Brightness = brightness;
+        this.lastRefresh = this.time.GetUtcNow();
+    }
+
+    /// <summary>
+    /// Reads every monitor now, off the main thread, and hands back what was read (kept as <see cref="Monitors"/>
+    /// too). For presentation mode, which needs each monitor's mode as it is before it changes one. Called on
+    /// the main thread.
+    /// </summary>
+    public Task<IReadOnlyList<MonitorState>> ReadNowAsync()
+    {
+        var done = new TaskCompletionSource<IReadOnlyList<MonitorState>>();
+        if (this.controls is not { } controls)
+        {
+            done.SetResult([]);
+            return done.Task;
+        }
+
+        var names = this.factory.GetDisplays().ToDictionary(d => d.Id, d => d.Name);
+        _ = Task.Run(async () =>
+        {
+            IReadOnlyList<MonitorInfo> read = [];
+            await this.gate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                read = controls.GetMonitors();
+            }
+            catch (Exception)
+            {
+                // Nothing read is nothing to change.
+            }
+            finally
+            {
+                this.gate.Release();
+            }
+            this.dispatcher.Dispatch(() =>
+            {
+                this.Store(read, names);
+                this.Changed?.Invoke(this, EventArgs.Empty);
+                done.TrySetResult(this.monitors);
+            });
+        });
+        return done.Task;
+    }
+
+    /// <summary>A mode set for presentation mode ends with Notcho on this platform, a crash included.</summary>
+    public bool SessionModesEndWithApp => this.controls?.ModesEndWithApp ?? false;
+
+    /// <summary>
+    /// Sets a mode for presentation mode: at once and not saved, with no trial to keep, since the profile was
+    /// chosen on purpose. True when the monitor took it. Called on the main thread; answers on it.
+    /// </summary>
+    public Task<bool> SetSessionModeAsync(string id, DisplayMode mode)
+    {
+        var done = new TaskCompletionSource<bool>();
+        if (this.controls == null)
+        {
+            done.SetResult(false);
+            return done.Task;
+        }
+        _ = this.ApplyAsync(id, mode, false, applied =>
+        {
+            if (applied)
+                this.monitors.FirstOrDefault(m => m.Info.Id == id)?.MarkCurrent(mode);
+            this.Changed?.Invoke(this, EventArgs.Empty);
+            done.TrySetResult(applied);
+        });
+        return done.Task;
+    }
+
+    /// <summary>
+    /// Sets a mode on this thread, for the way out of the app, when there's no later to answer on. Waits a
+    /// moment at most for anything else talking to the monitors.
+    /// </summary>
+    public bool SetSessionModeNow(string id, DisplayMode mode)
+    {
+        if (this.controls == null)
+            return false;
+        var entered = this.gate.Wait(TimeSpan.FromSeconds(2));
+        try
+        {
+            return this.controls.SetMode(id, mode, false);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        finally
+        {
+            if (entered)
+                this.gate.Release();
         }
     }
 

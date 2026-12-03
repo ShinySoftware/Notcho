@@ -9,7 +9,7 @@ namespace Notcho.Views;
 /// </summary>
 sealed class TasksTab : VerticalStackLayout
 {
-    /// <summary>Rows shown before the list scrolls, so a long list doesn't push the panel off the screen.</summary>
+    /// <summary>Rows shown before the list scrolls, so a long list doesn't push the panel off the screen. Dragging the panel taller shows more.</summary>
     const int RowsBeforeScrolling = 7;
     const double RowHeight = 30;
 
@@ -49,7 +49,7 @@ sealed class TasksTab : VerticalStackLayout
 
         View content = rows;
         if (list.Count > RowsBeforeScrolling)
-            content = new ScrollView { Content = rows, HeightRequest = RowsBeforeScrolling * RowHeight };
+            content = GrowingList.Attach(this, rows, RowsBeforeScrolling * RowHeight);
         this.Children.Add(Ui.Card(content, new Thickness(6, 4)));
 
         if (list.Any(t => t.IsDone))

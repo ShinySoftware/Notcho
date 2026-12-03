@@ -98,6 +98,7 @@ sealed class ClipboardTab : Grid
         };
         this.Children.Add(scroll.At(row: 1));
         carousel.Fitted += (_, _) => this.FitLines(carousel.TileHeight);
+        Grows(this, scroll, carousel, list.Count);
 
         var now = time.GetUtcNow();
         var current = clipboard.CurrentId;
@@ -183,6 +184,24 @@ sealed class ClipboardTab : Grid
                 Restore();
         }
         this.Loaded += OnLoaded;
+    }
+
+    /// <summary>
+    /// When the panel is dragged taller the carousel is given the height: past its own two rows that's a third
+    /// row, then taller tiles that show more of what's on them, as far as there are tiles to fill the rows.
+    /// At its own size it's given none, and fits itself as it always has.
+    /// </summary>
+    static void Grows(View tab, ScrollView scroll, TileCarousel carousel, int count)
+    {
+        var (rows, tile) = carousel.Fit(Double.PositiveInfinity, count);
+        var natural = rows * tile + (rows - 1) * carousel.Spacing;
+        var most = Math.Min(carousel.MaxRows, (count + ColumnsShown - 1) / ColumnsShown);
+        var tallest = most * carousel.MaxTileHeight + (most - 1) * carousel.Spacing;
+        GrowingList.Attach(tab, () => tallest - natural, extra =>
+        {
+            scroll.HeightRequest = extra > 0 ? natural + extra : -1;
+            return extra;
+        });
     }
 
     /// <summary>The chips that pick what shows: All, Images, Files, Text.</summary>

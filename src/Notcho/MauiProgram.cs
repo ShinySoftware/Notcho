@@ -30,8 +30,12 @@ public static class MauiProgram
         // and have no Contacts tab.
         builder.Services.AddContactStore();
         builder.Services.AddAudioServices();
-        // The teleprompter follows your voice, when that's turned on in Settings.
+        // Apple's speech to text, for voice notes, Translation's Speak and the teleprompter following your voice;
+        // Whisper (from UseNotcho) is the other choice in Settings, and works with Dictation off.
         builder.Services.AddSpeechToText();
+        // Whisper's model downloads: resumable, and carried on after a restart. Shiny.Net.Http has no macOS build of
+        // its own, so this is its managed HttpClient loop.
+        builder.Services.AddHttpClientTransfers<Services.SpeechModelDownloads>();
         // The Translation tab reads the text and its translation aloud, each in a voice for its language.
         builder.Services.AddTextToSpeech();
         // Everything marked [Singleton] in this head: the Platform implementations, the Capture tab's

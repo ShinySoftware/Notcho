@@ -6,8 +6,9 @@ the Deck already serves gains a **Remote** page with a touchpad, a keyboard and 
 
 This plan covers:
 
-1. **Presentation mode.** Hide the desktop icons, hide the Dock (taskbar, panel), keep the screen on - one
-   switch, or each on its own, always put back the way they were.
+1. **Presentation mode.** A profile: turn on Remote, set the monitors' resolutions, light or dark mode, hide
+   the desktop icons and the Dock (taskbar, panel), keep the screen on, open the slide keys, let phones use the
+   mouse and keyboard - one switch, each piece optional, always put back the way it was.
 2. **Slide keys.** Next, Back, Black, End and Start as keys, sending the keystrokes PowerPoint, Keynote, Google
    Slides and PDF viewers all share, plus a key that presses any combination.
 3. **Mouse and keyboard from a paired phone.** A touchpad and keyboard on the phone moving the computer's own
@@ -65,18 +66,73 @@ the computer from outside the local network.
 
 ## Presentation mode
 
-`PresentationService` (Core) owns it, over `IPresentationDesktop` (one per head):
+`PresentationService` (Core) owns it, over `IPresentationDesktop` (one per head) and the deck, Keep Awake and
+display services:
 
 ```
-IPresentationDesktop { CanHideIcons, CanHideDock, DockName, IconsHidden, DockHidden, SetIconsHidden(bool), SetDockHidden(bool) }
+IPresentationDesktop { CanHideIcons, CanHideDock, DockName, IconsHidden, DockHidden, SetIconsHidden(bool), SetDockHidden(bool),
+                       CanSetAppearance, Appearance, SetAppearance(DesktopAppearance) }
 ```
 
-- **Mode on**: for each piece Settings includes (all three by default), if it isn't already the way a
-  presentation wants it, change it and note that Notcho did. **Mode off**: undo what's noted, nothing else.
-- **Each piece on its own**: Hide desktop icons and Hide the Dock are keys too. Hiding notes it; showing clears
-  the note.
-- **Notes are settings** (`PresentRestoreIcons`, `PresentRestoreDock`), left out of backups. Notcho starting
-  with a note still there undoes it. A normal quit undoes them on the way out (`ProcessExit`).
+### The profile
+
+Presentation mode is a profile: one switch applies every piece that's on, and stopping puts each back. It's
+edited on the Deck tab's **Present** card; the card's Start, the Keep Awake tab's **Present** chip, the
+Teleprompter's Present button and the deck's `present.mode` key all run the same profile.
+
+| Piece | Setting | On start | On stop |
+|---|---|---|---|
+| Turn on Remote | `PresentRemote` (on) | `DeckRemote.TurnOnAsync` if it's off | Off again, if the mode turned it on |
+| Resolutions | `PresentDisplays` (off), `PresentDisplayModes` | Each saved monitor's mode, at once, no 15-second trial, panel not pinned | Each monitor back to its original mode, even if it was changed during the talk |
+| Appearance | `PresentAppearance`: Leave, Light or Dark | The system's light or dark mode, Auto turned off | The original (Auto included), even if it was changed during the talk |
+| Hide desktop icons | `PresentHideIcons` (on) | Hidden if shown | Shown, by the leftover record |
+| Hide the Dock | `PresentHideDock` (on) | Hidden if shown | Shown, by the leftover record |
+| Keep awake, screen on | `PresentKeepAwake` (on) | `KeepAwakeService.Start(null, keepDisplayOn: true)` if no session runs | Stopped, if the mode started it (even if given a length during the talk) |
+| Slide keys | `PresentSlideKeys` (on) | The Presentation folder added if missing (when the first page has room), then opened in the notch | The notch back on the folder it showed before |
+| Phones use mouse and keyboard | `PresentPhoneInput` (off, never backed up) | `DeckInputEnabled` on | Off again, if the mode turned it on |
+
+The decisions are `PresentationPlan`'s, pure and tested: `Steps` (what to change, given how things are and what
+the computer can do), `MatchDisplays`, `Restore` (what to put back, given what changed and how things are now),
+and the leftover records.
+
+- **Monitors** are saved by their id (macOS: vendor, model and serial; Windows: `\\.\DISPLAYn`; Linux: the
+  connector) and name. A saved id that isn't connected falls back to the name when exactly one unclaimed monitor
+  has it (Windows renumbers displays). The mode is the monitor's own: the same one, else the same size at the
+  nearest refresh rate. One it doesn't offer any more is skipped and said on the card ("1512 × 982 isn't
+  available on DELL U2720Q"); a monitor not connected is skipped. A Display tab trial waiting to be kept is put
+  back first, so its countdown can't undo the profile.
+- **The card** has Start or Stop at the top, then while presenting what was done and what couldn't be, then a
+  row per piece with an On/Off chip. Resolutions open a chip per monitor that steps through its sensible modes
+  and back to Leave (the notch never takes the keyboard). Appearance is three chips. The rows scroll when the
+  panel is short.
+- **Phones** don't have the slide keys opened for them: the deck's phone protocol has no host-driven
+  navigation, and the card says so. Per-phone permission for mouse and keyboard stays in Settings ▸ Deck ▸
+  Paired phones; the card says when no phone has it.
+
+### Appearance per head
+
+- **macOS**: SkyLight's `SLSSetAppearanceThemeLegacy` and `SLSSetAppearanceThemeSwitchesAutomatically` (and
+  their getters), the window server's own calls behind System Settings' Appearance. Private, but no
+  permission. Where they're missing, System Events through AppleScript (`set dark mode to …`), which needs
+  the Automation permission; a refusal (-1743) is said on the card with where to allow it. That route can't
+  put Auto back.
+- **Windows**: `AppsUseLightTheme` and `SystemUsesLightTheme` under HKCU `…\Themes\Personalize`, then
+  `WM_SETTINGCHANGE` "ImmersiveColorSet" broadcast.
+- **Linux**: GNOME's `org.gnome.desktop.interface color-scheme` (`prefer-dark` or `default`), with the GTK
+  theme's `-dark` twin swapped in where one is installed. Hidden where the key doesn't exist.
+
+### Putting things back
+
+- **Every setting Notcho changed goes back to its original**, even if it was changed again during the talk.
+  A setting that was already the way the profile wants it was never changed, so it stays as it was.
+- **Leftover records are settings**, left out of backups: `PresentRestoreIcons`, `PresentRestoreDock`,
+  `PresentRestoreAppearance` (what to put back), `PresentRestoreInput`, and `PresentRestoreDisplays` (each
+  monitor's mode to go back to). A normal quit puts them back on the way out (`ProcessExit`); Notcho starting
+  with any still there puts them back first thing.
+- **Resolutions on a Mac need no record**: they're set with `kCGConfigureForAppOnly`, which macOS itself undoes
+  when Notcho quits or crashes (`IDisplayControls.ModesEndWithApp`). Windows (`ChangeDisplaySettingsEx`
+  without saving) and Linux (xrandr) keep a session mode after a crash, so there the record is written.
+- **Remote and Keep Awake** end with the app, so they need none.
 - State is read from the system when asked and cached for a few seconds: the Deck reads key states every
   second while it's shown.
 

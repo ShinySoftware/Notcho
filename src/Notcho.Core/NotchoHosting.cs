@@ -2,6 +2,7 @@ using Shiny;
 using Shiny.Calendar;
 using Shiny.Maui.Controls;
 using Shiny.Maui.Controls.Camera;
+using Shiny.Speech.Whisper;
 using Notcho.Platform;
 using Notcho.Services;
 
@@ -17,8 +18,9 @@ public static class NotchoHosting
 
     /// <summary>
     /// The notch, its window and everything shared behind it. The head registers the Platform
-    /// implementations, an <see cref="ICalendarStore"/> (Shiny.Calendar has none for plain net11.0) and
-    /// Shiny.Audio's services, and may register an <see cref="IScreenCapture"/> (the Capture tab) and call <see cref="UseNotchMirror"/>.
+    /// implementations, an <see cref="ICalendarStore"/> (Shiny.Calendar has none for plain net11.0),
+    /// Shiny.Audio's services and Shiny.Net.Http's transfers with <see cref="SpeechModelDownloads"/> (for Whisper's
+    /// models), and may register an <see cref="IScreenCapture"/> (the Capture tab) and call <see cref="UseNotchMirror"/>.
     /// </summary>
     public static MauiAppBuilder UseNotcho(this MauiAppBuilder builder)
     {
@@ -58,6 +60,11 @@ public static class NotchoHosting
         // The weather's "where I am": a fix from Shiny.Gps (where it has GPS for the platform), named by its geocoder.
         builder.Services.AddGps();
         builder.Services.AddGeocoding();
+        // Whisper, for speech to text on every head without the OS recognizer (and the only one on Linux). Models
+        // are never downloaded by themselves: SpeechModels downloads one when it's picked in Settings, through the
+        // head's Shiny.Net.Http transfers. Live recognition reads the microphone through Shiny.Audio's IAudioSource.
+        builder.Services.AddWhisperTranscriber(new WhisperConfig { AutoDownloadModel = false });
+        builder.Services.AddSingleton<WhisperSpeechToTextProvider>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IDispatcherProvider>().GetForCurrentThread()!);
         // Everything marked [Singleton] / [Transient] in Core.

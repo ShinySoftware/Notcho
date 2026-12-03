@@ -65,7 +65,7 @@ public sealed class TranslationService
     readonly IDispatcher dispatcher;
     readonly ITextToSpeechService? speech;
     /// <summary>The app's one speech recognizer, shared with the Teleprompter and voice notes: each acts only on what it started.</summary>
-    readonly ISpeechToTextService? listener;
+    readonly SpeechToText listener;
     /// <summary>The text before the phrase being dictated, which each new hearing of it is added to.</summary>
     string dictatedBefore = "";
     readonly ILogger logger;
@@ -85,24 +85,25 @@ public sealed class TranslationService
         TimeProvider time,
         IDispatcher dispatcher,
         IEnumerable<ITextToSpeechService> speech,
-        IEnumerable<ISpeechToTextService> listener,
+        SpeechToText listener,
         ILogger<TranslationService> logger)
     {
-        this.listener = listener.FirstOrDefault();
-        if (this.listener != null)
+        this.listener = listener;
+        this.listener.ResultReceived += (_, result) => dispatcher.Dispatch(() => this.OnDictated(result));
+        this.listener.Error += (_, error) => dispatcher.Dispatch(() =>
         {
-            this.listener.ResultReceived += (_, result) => dispatcher.Dispatch(() => this.OnDictated(result));
-            this.listener.Error += (_, error) => dispatcher.Dispatch(() =>
-            {
+            if (!this.listener.IsWhisper)
                 Views.Dictation.Report(error.Message);
-                // A passing error the recognizer gets over by itself; one it couldn't, it has stopped.
-                if (this.IsDictating && this.listener.IsListening != true)
-                {
-                    this.IsDictating = false;
-                    this.Raise();
-                }
-            });
-        }
+            // A passing error the recognizer gets over by itself; one it couldn't, it has stopped.
+            if (this.IsDictating && !this.listener.IsListening)
+            {
+                this.IsDictating = false;
+                this.Problem = error.Message == SpeechText.Switched ? null : VoiceNotesText.Explain(error.Message);
+                this.Raise();
+            }
+        });
+        // Another engine, or Whisper's model arriving: Speak shows whether it can listen.
+        this.listener.Changed += (_, _) => dispatcher.Dispatch(this.Raise);
         this.settings = settings;
         this.secrets = secrets;
         this.clipboard = clipboard;
@@ -129,8 +130,11 @@ public sealed class TranslationService
     /// <summary>What the tab shows changed: it's built again.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>The text can be spoken instead of typed: the head has a speech recognizer.</summary>
-    public bool CanDictate => this.listener != null;
+    /// <summary>The recognizer every speech-to-text part of Notcho shares, for the notes it shows when it can't listen.</summary>
+    public SpeechToText Speech => this.listener;
+
+    /// <summary>The text can be spoken instead of typed: there's a recognizer (the computer's own, or Whisper).</summary>
+    public bool CanDictate => this.listener.IsSupported;
 
     /// <summary>The recognizer is listening for the text to translate.</summary>
     public bool IsDictating { get; private set; }
@@ -141,13 +145,19 @@ public sealed class TranslationService
     /// </summary>
     public async Task ToggleDictationAsync()
     {
-        if (this.listener == null)
+        if (!this.CanDictate)
             return;
         if (this.IsDictating)
         {
             this.IsDictating = false;
             this.Raise();
             await this.StopListeningAsync();
+            return;
+        }
+        if (!this.listener.IsReady)
+        {
+            this.Problem = SpeechText.NeedsModel;
+            this.Raise();
             return;
         }
         if (this.listener.IsListening)
@@ -187,8 +197,7 @@ public sealed class TranslationService
     {
         try
         {
-            if (this.listener != null)
-                await this.listener.Stop();
+            await this.listener.Stop();
         }
         catch (Exception ex)
         {

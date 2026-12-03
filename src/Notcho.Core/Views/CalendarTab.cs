@@ -8,16 +8,24 @@ namespace Notcho.Views;
 /// <summary>
 /// The week across the top with today in red and the picked day ringed, then what's left of today and
 /// tomorrow - or, with another day picked, everything on that day. With access, + adds an event on the
-/// picked day.
+/// picked day. Dragging the panel taller shows more of the events, up to all of them.
 /// </summary>
 sealed class CalendarTab : VerticalStackLayout
 {
+    /// <summary>Events shown at the tab's own size.</summary>
     const int MaxShown = 5;
+    const double Gap = 8;
+
+    /// <summary>The events past the first few, each with the day's heading it starts (if any): hidden until the panel is dragged taller.</summary>
+    readonly List<View[]> more = [];
+    /// <summary>An event and a day's heading that show, to measure the hidden ones by: they're all one line, so all one height.</summary>
+    View? eventShown;
+    View? headingShown;
 
     /// <param name="addEvent">Opens the new event form on a day.</param>
     public CalendarTab(CalendarService calendar, TimeProvider time, IPlatformShell shell, Action rebuild, Action<DateTime> addEvent)
     {
-        this.Spacing = 8;
+        this.Spacing = Gap;
         var now = time.GetLocalNow().DateTime;
 
         var selected = calendar.SelectedDate ?? now.Date;
@@ -50,7 +58,8 @@ sealed class CalendarTab : VerticalStackLayout
 
         if (calendar.SelectedDate is { } date)
         {
-            this.Children.Add(Day(calendar.SelectedEvents, date, now));
+            this.Children.Add(this.Day(calendar.SelectedEvents, date, now));
+            this.Grows();
             return;
         }
 
@@ -66,27 +75,85 @@ sealed class CalendarTab : VerticalStackLayout
         }
 
         DateTime? day = null;
-        foreach (var e in events.Take(MaxShown))
+        for (var i = 0; i < events.Count; i++)
         {
+            var e = events[i];
+            var group = new List<View>();
             if (day != e.Start.Date)
             {
                 day = e.Start.Date;
                 var header = e.Start.Date <= now.Date ? "Today" : e.Start.Date == now.Date.AddDays(1) ? "Tomorrow" : e.Start.ToString("dddd");
                 var caption = Ui.Caption(header);
                 caption.Margin = new Thickness(4, 4, 0, 0);
-                this.Children.Add(caption);
+                group.Add(caption);
             }
-            this.Children.Add(Event(e, now));
+            group.Add(Event(e, now));
+            this.Place(this, group, i < MaxShown);
+        }
+        this.Grows();
+    }
+
+    /// <summary>Adds an event (with its day's heading) to <paramref name="into"/>, showing or kept for a taller panel.</summary>
+    void Place(Layout into, IReadOnlyList<View> group, bool shown)
+    {
+        foreach (var view in group)
+        {
+            view.IsVisible = shown;
+            into.Children.Add(view);
+        }
+        if (shown)
+        {
+            this.headingShown ??= group.FirstOrDefault(v => v is Label);
+            this.eventShown ??= group.FirstOrDefault(v => v is not Label);
+        }
+        else
+        {
+            this.more.Add([.. group]);
         }
     }
 
-    /// <summary>Everything on a day other than today, under its date.</summary>
-    static View Day(IReadOnlyList<CalendarItem> events, DateTime date, DateTime now)
+    /// <summary>With events past the first few, the panel dragged taller shows them, as many as fit whole.</summary>
+    void Grows()
     {
-        var stack = new VerticalStackLayout { Spacing = 8 };
+        if (this.more.Count == 0)
+            return;
+        GrowingList.Attach(this, () => this.more.Sum(this.HeightOf), extra =>
+        {
+            var used = 0.0;
+            var fits = true;
+            foreach (var group in this.more)
+            {
+                var height = this.HeightOf(group);
+                fits = fits && height > 0 && used + height <= extra + 0.5;
+                if (fits)
+                    used += height;
+                foreach (var view in group)
+                    view.IsVisible = fits;
+            }
+            return used;
+        });
+    }
+
+    /// <summary>What a hidden event (and its heading) adds when it shows, going by the ones that show; nothing until they've been measured.</summary>
+    double HeightOf(View[] group)
+    {
+        var heading = Measured(this.headingShown);
+        var item = Measured(this.eventShown);
+        if (item <= 0)
+            return 0;
+        return group.Sum(v => (v is Label ? heading : item) + Gap);
+    }
+
+    static double Measured(View? view) => view == null ? 0 : view.Measure(Ui.ContentWidth, Double.PositiveInfinity).Height;
+
+    /// <summary>Everything on a day other than today, under its date.</summary>
+    View Day(IReadOnlyList<CalendarItem> events, DateTime date, DateTime now)
+    {
+        var stack = new VerticalStackLayout { Spacing = Gap };
         var caption = Ui.Caption(date == now.Date.AddDays(1) ? "Tomorrow" : date == now.Date.AddDays(-1) ? "Yesterday" : date.ToString("dddd, MMMM d"));
         caption.Margin = new Thickness(4, 4, 0, 0);
         stack.Children.Add(caption);
+        this.headingShown = caption;
 
         if (events.Count == 0)
         {
@@ -98,8 +165,8 @@ sealed class CalendarTab : VerticalStackLayout
             return stack;
         }
 
-        foreach (var e in events.Take(MaxShown))
-            stack.Children.Add(Event(e, now));
+        for (var i = 0; i < events.Count; i++)
+            this.Place(stack, [Event(events[i], now)], i < MaxShown);
         return stack;
     }
 

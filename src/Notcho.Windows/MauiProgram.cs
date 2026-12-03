@@ -15,8 +15,11 @@ public static class MauiProgram
 
         builder.Services.AddCalendarStore();
         builder.Services.AddAudioServices();
-        // The teleprompter follows your voice, when that's turned on in Settings.
+        // Windows' speech to text, for voice notes, Translation's Speak and the teleprompter following your voice;
+        // Whisper (from UseNotcho) is the other choice in Settings, and the one that can transcribe a recorded note.
         builder.Services.AddSpeechToText();
+        // Whisper's model downloads: resumable, and carried on after a restart (the managed HttpClient loop).
+        builder.Services.AddHttpTransfers<Services.SpeechModelDownloads>();
         // The Translation tab reads the text and its translation aloud, each in a voice for its language.
         builder.Services.AddTextToSpeech();
         // The Capture tab's recordings: Windows.Graphics.Capture, through Shiny.ScreenRecorder.

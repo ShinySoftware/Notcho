@@ -26,30 +26,34 @@
         <PackageVersion Include="Microsoft.Maui.Platforms.MacOS" Version="0.1.0-preview.16.26575.3" />
         <PackageVersion Include="Microsoft.Maui.Platforms.MacOS.Essentials" Version="0.1.0-preview.16.26575.3" />
         <PackageVersion Include="Microsoft.Win32.SystemEvents" Version="11.0.0" />
-        <PackageVersion Include="Shiny.Audio" Version="3.0.0" />
-        <PackageVersion Include="Shiny.Audio.Linux" Version="3.0.0" />
+        <PackageVersion Include="Shiny.Audio" Version="4.0.0-beta.2" />
+        <PackageVersion Include="Shiny.Audio.Linux" Version="4.0.0-beta.2" />
         <PackageVersion Include="Shiny.Blazor.Controls" Version="3.0.1" />
-        <PackageVersion Include="Shiny.Calendar" Version="7.2.0" />
-        <PackageVersion Include="Shiny.Contacts" Version="7.2.0" />
-        <PackageVersion Include="Shiny.Core" Version="7.2.0" />
+        <PackageVersion Include="Shiny.Calendar" Version="7.2.2" />
+        <PackageVersion Include="Shiny.Contacts" Version="7.2.2" />
+        <PackageVersion Include="Shiny.Core" Version="7.2.2" />
         <PackageVersion Include="Shiny.Extensions.DependencyInjection" Version="6.0.2" />
         <PackageVersion Include="Shiny.Extensions.Stores" Version="6.0.2" />
-        <PackageVersion Include="Shiny.Gps" Version="7.2.0" />
-        <PackageVersion Include="Shiny.Gps.Linux" Version="7.2.0" />
-        <PackageVersion Include="Shiny.Hosting.Maui" Version="7.2.0" />
+        <PackageVersion Include="Shiny.Gps" Version="7.2.2" />
+        <PackageVersion Include="Shiny.Gps.Linux" Version="7.2.2" />
+        <PackageVersion Include="Shiny.Hosting.Maui" Version="7.2.2" />
         <PackageVersion Include="Shiny.Maui.Controls" Version="3.0.1" />
         <PackageVersion Include="Shiny.Maui.Controls.Analysis.Barcode" Version="3.0.0" />
         <PackageVersion Include="Shiny.Maui.Controls.Barcodes" Version="3.0.1" />
         <PackageVersion Include="Shiny.Maui.Controls.Camera" Version="3.0.0" />
         <PackageVersion Include="Shiny.Maui.Controls.Desktop" Version="3.0.1" />
         <PackageVersion Include="Shiny.Maui.Controls.Markdown" Version="3.0.0" />
+        <!-- Whisper model downloads: resumable, persisted across restarts. -->
+        <PackageVersion Include="Shiny.Net.Http" Version="7.2.2" />
         <PackageVersion Include="Shiny.Net.HttpServer" Version="3.2.0" />
         <PackageVersion Include="Shiny.Net.HttpServer.Ssh" Version="3.2.0" />
         <PackageVersion Include="Shiny.Net.HttpServer.Tus" Version="3.2.0" />
         <!-- The Capture tab's recordings on Windows and Linux (macOS goes to ScreenCaptureKit itself). -->
-        <PackageVersion Include="Shiny.ScreenRecorder" Version="7.2.0" />
-        <PackageVersion Include="Shiny.ScreenRecorder.Linux" Version="7.2.0" />
-        <PackageVersion Include="Shiny.Speech" Version="3.0.0" />
+        <PackageVersion Include="Shiny.ScreenRecorder" Version="7.2.2" />
+        <PackageVersion Include="Shiny.ScreenRecorder.Linux" Version="7.2.2" />
+        <PackageVersion Include="Shiny.Speech" Version="4.0.0-beta.2" />
+        <!-- Speech to text on every head without the OS recognizer: on-device Whisper (whisper.cpp). -->
+        <PackageVersion Include="Shiny.Speech.Whisper" Version="4.0.0-beta.2" />
         <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="11.0.0" />
         <PackageVersion Include="System.Management" Version="11.0.0" />
         <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />

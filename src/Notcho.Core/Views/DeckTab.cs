@@ -2,6 +2,7 @@ using Microsoft.Maui.Controls.Shapes;
 using Shiny.Maui.Controls.Barcodes;
 using Notcho.Deck;
 using Notcho.Deck.Server;
+using Notcho.Services;
 using Notcho.Services.Deck;
 
 namespace Notcho.Views;
@@ -9,7 +10,9 @@ namespace Notcho.Views;
 /// <summary>
 /// The deck in the notch: the grid of keys (and dials) fills the tab, and they run right here. A slim bar
 /// above it has the folder (with Back), Edit, and the Remote switch with how many phones are connected.
-/// With Remote on, a card over the grid holds the QR code and pairing code for a phone.
+/// With Remote on, a card over the grid holds the QR code and pairing code for a phone. Present turns presentation
+/// mode on and off, as set up in Settings ▸ Presentation (the button beside it goes there); while it runs, anything
+/// it couldn't do shows under the bar.
 /// </summary>
 sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
 {
@@ -20,15 +23,19 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
 
     readonly DeckService deck;
     readonly DeckRemote remote;
+    readonly PresentationService presentation;
+    readonly AppSettings settings;
     readonly Action rebuild;
     readonly DeckGridView grid;
     readonly Label? countdown;
     readonly Label? pairedNote;
 
-    public DeckTab(DeckService deck, DeckRemote remote, Action openSettings, Action rebuild)
+    public DeckTab(DeckService deck, DeckRemote remote, PresentationService presentation, AppSettings settings, Action openSettings, Action rebuild)
     {
         this.deck = deck;
         this.remote = remote;
+        this.presentation = presentation;
+        this.settings = settings;
         this.rebuild = rebuild;
         this.Spacing = 10;
 
@@ -42,6 +49,8 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         var cardShows = remote.IsOn && (showPairing || remote.Devices.Count == 0 || remote.PendingPairing != null || remote.Status == DeckServerStatus.Failed);
 
         this.Children.Add(this.Bar(folder, openSettings));
+        if (presentation.IsOn && presentation.Problems.Count > 0)
+            this.Children.Add(Wrapped(String.Join(" · ", presentation.Problems), Ui.Orange));
 
         this.grid = new DeckGridView(deck, folder, Ui.ContentWidth, deck.NotchEditing ? DeckGridMode.Edit : DeckGridMode.Play, picked, this.OnEditTap);
         if (cardShows)
@@ -75,6 +84,16 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         else
         {
             right.Children.Add(Ui.Chip("Edit", () => this.deck.SetNotchEditing(true), symbol: "square.and.pencil"));
+            // Presentation mode on and off from the deck; what it does is set up in Settings ▸ Presentation.
+            var present = Ui.Chip(this.presentation.IsOn ? "Presenting" : "Present", () => { this.presentation.Toggle(); this.rebuild(); },
+                selected: this.presentation.IsOn, tint: Ui.Orange, symbol: this.presentation.IsOn ? "stop.fill" : "play.rectangle.fill");
+            ToolTipProperties.SetText(present, this.presentation.IsOn ? "Stop presenting: everything it changed is put back" : "Start presentation mode, as set up in Settings ▸ Presentation");
+            right.Children.Add(present);
+            right.Children.Add(Ui.SymbolButton("slider.horizontal.3", () =>
+            {
+                SettingsPage.StartOnPresentation();
+                openSettings();
+            }, 12, Ui.Secondary, "Set up presentation mode", Ui.Raised, new Thickness(7, 5)));
             // A phone moving the pointer and typing: whoever is here sees which, and can stop it.
             if (this.remote.IsOn && this.remote.Driving is { Count: > 0 } driving)
             {

@@ -111,12 +111,30 @@ sealed class TranslationTab : Grid, IDisposable
         var paste = Ui.Chip("Paste", this.translation.Paste, symbol: "doc.on.clipboard");
         SemanticProperties.SetDescription(paste, "Paste from the clipboard and translate");
         tools.Children.Add(paste);
-        // Dictation off: the button says so and goes to the setting, rather than failing when pressed.
-        if (this.translation.CanDictate && Dictation.IsOff && !this.translation.IsDictating)
+        // Whisper without its model yet: the button goes to Settings, and shows the download while there is one.
+        var speech = this.translation.Speech;
+        if (this.translation.CanDictate && speech.NeedsModel && !this.translation.IsDictating)
+        {
+            tools.Children.Add(SpeechNote.Chip(speech));
+        }
+        // Dictation off: the button says so and goes to the setting, rather than failing when pressed; on macOS,
+        // Whisper can listen instead.
+        else if (this.translation.CanDictate && !speech.IsWhisper && Dictation.IsOff && !this.translation.IsDictating)
         {
             var off = Ui.Chip("Dictation off", () => Ui.Platform.OpenDictationSettings(), tint: Ui.Orange, symbol: "mic.slash.fill");
             ToolTipProperties.SetText(off, Dictation.Note);
             tools.Children.Add(off);
+            if (OperatingSystem.IsMacOS())
+            {
+                var whisper = Ui.Chip("Whisper", () =>
+                {
+                    speech.Use(SpeechEngine.Whisper);
+                    if (!speech.Models.IsSelectedReady)
+                        SpeechNote.OpenSettings?.Invoke();
+                }, tint: Ui.Teal, symbol: "waveform");
+                ToolTipProperties.SetText(whisper, "Use Whisper instead: it runs on this Mac and doesn't need Dictation.");
+                tools.Children.Add(whisper);
+            }
         }
         else if (this.translation.CanDictate)
         {
@@ -126,7 +144,7 @@ sealed class TranslationTab : Grid, IDisposable
         }
         // Always there with a text box, which can be typed into without the tab being built again to show it.
         if (!empty || inPanel)
-            tools.Children.Add(Ui.SymbolButton("xmark", this.Clear, 11, Ui.Secondary, "Clear"));
+            tools.Children.Add(Ui.SymbolButton("xmark", this.ClearText, 11, Ui.Secondary, "Clear"));
 
         return this.Card(caption, Ui.Secondary, body, tools, empty ? null : TranslationSide.Original);
     }
@@ -136,7 +154,7 @@ sealed class TranslationTab : Grid, IDisposable
     /// it has the keyboard the panel stays open, and the tab isn't built again under it.
     /// </summary>
     /// <summary>Empties the text box (which the service can't reach) as well as the text and its translation.</summary>
-    void Clear()
+    void ClearText()
     {
         if (this.editor != null)
         {

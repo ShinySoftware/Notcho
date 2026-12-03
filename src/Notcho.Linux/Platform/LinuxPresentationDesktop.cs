@@ -1,18 +1,22 @@
 using Shiny;
 using Notcho.Platform;
+using Notcho.Services;
 
 namespace Notcho.Linux;
 
 /// <summary>
 /// The desktop's icons and the dock, where the desktop has a setting for them: GNOME's desktop icons
 /// extension (Ubuntu's) or XFCE's icon style, and Ubuntu Dock / Dash to Dock or XFCE's first panel. Anything
-/// else (KDE's panels, Cinnamon) isn't offered.
+/// else (KDE's panels, Cinnamon) isn't offered. Light and dark mode is GNOME's <c>color-scheme</c> (GNOME 42
+/// and later, and desktops built on it), with the GTK theme's dark variant alongside where it has one, so
+/// GTK 3 apps follow too.
 /// </summary>
 [Singleton]
 sealed class LinuxPresentationDesktop : IPresentationDesktop
 {
     static readonly string[] IconExtensions = ["ding@rastersoft.com", "gtk4-ding@smedius.gitlab.com"];
     const string DockSchema = "org.gnome.shell.extensions.dash-to-dock";
+    const string InterfaceSchema = "org.gnome.desktop.interface";
     const string XfceIcons = "/desktop-icons/style";
     const string XfcePanel = "/panels/panel-1/autohide-behavior";
 
@@ -22,6 +26,7 @@ sealed class LinuxPresentationDesktop : IPresentationDesktop
     readonly Lazy<bool> dashToDock = new(HasDashToDock);
     readonly Lazy<bool> xfceDesktop = new(() => Xfconf("xfce4-desktop", XfceIcons) != null);
     readonly Lazy<bool> xfcePanel = new(() => Xfconf("xfce4-panel", XfcePanel) != null);
+    readonly Lazy<bool> colorScheme = new(() => Gsettings("color-scheme") != null);
 
     /// <summary>XFCE's icon style before Notcho hid them (0 is none), to put back.</summary>
     string xfceStyle = "2";
@@ -69,6 +74,37 @@ sealed class LinuxPresentationDesktop : IPresentationDesktop
             return;
         }
         Require(Command.Read("xfconf-query", "-c", "xfce4-panel", "-p", XfcePanel, "-s", hidden ? "2" : "0"), "XFCE's panel");
+    }
+
+    public bool CanSetAppearance => this.colorScheme.Value;
+
+    public DesktopAppearance? Appearance => Gsettings("color-scheme") is { } scheme
+        ? scheme == "prefer-dark" ? DesktopAppearance.Dark : DesktopAppearance.Light
+        : null;
+
+    public void SetAppearance(DesktopAppearance appearance)
+    {
+        var dark = appearance == DesktopAppearance.Dark;
+        Require(Command.Read("gsettings", "set", InterfaceSchema, "color-scheme", dark ? "prefer-dark" : "default"), "the colour scheme");
+
+        // GTK 3 apps read the theme's name: Adwaita and Adwaita-dark, Yaru and Yaru-dark. Only a theme that
+        // has a dark twin installed is swapped, and swapping back only takes the suffix off.
+        if (Gsettings("gtk-theme") is not { Length: > 0 } theme)
+            return;
+        var isDark = theme.EndsWith("-dark", StringComparison.OrdinalIgnoreCase);
+        var wanted = dark ? (isDark ? theme : theme + "-dark") : (isDark ? theme[..^5] : theme);
+        if (wanted != theme && ThemeInstalled(wanted))
+            Command.Read("gsettings", "set", InterfaceSchema, "gtk-theme", wanted);
+    }
+
+    static string? Gsettings(string key) => Command.Read("gsettings", "get", InterfaceSchema, key)?.Trim().Trim('\'');
+
+    static bool ThemeInstalled(string name)
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string[] roots = ["/usr/share/themes", Path.Combine(home, ".themes"), Path.Combine(home, ".local/share/themes")];
+        // Adwaita's dark variant is built into GTK 3, so it has no folder.
+        return name.Equals("Adwaita-dark", StringComparison.OrdinalIgnoreCase) || roots.Any(r => Directory.Exists(Path.Combine(r, name)));
     }
 
     static string? IconExtension()

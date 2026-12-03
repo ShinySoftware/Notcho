@@ -62,8 +62,9 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
         card.Children.Add(this.live);
         this.Children.Add(Ui.Card(card, new Thickness(12, 10)));
 
-        if (notes.TranscribesNew && Dictation.IsOff)
-            this.Children.Add(Dictation.NoteView());
+        // Whisper still fetching its model, or Dictation off for the computer's own: said here, with the way to fix it.
+        if (notes.TranscribesNew && Dictation.Problem(notes.Speech) is { } problem)
+            this.Children.Add(problem);
 
         if (notes.IsDenied)
             this.Children.Add(Ui.Label("Microphone access is off. Allow it in your system's privacy settings.", 12, color: Ui.Secondary));

@@ -58,7 +58,7 @@ sealed class StocksTab : VerticalStackLayout
         foreach (var symbol in symbols)
             rows.Children.Add(Row(symbol, stocks.Get(symbol), stocks.Failed(symbol)));
         var height = Math.Min(ListHeight, symbols.Count * (RowHeight + 14) + 12);
-        this.Children.Add(Ui.Card(new ScrollView { Content = rows, HeightRequest = height }, new Thickness(6, 6)));
+        this.Children.Add(Ui.Card(GrowingList.Attach(this, rows, height), new Thickness(6, 6)));
     }
 
     static View Row(string symbol, StockQuote? quote, bool failed)

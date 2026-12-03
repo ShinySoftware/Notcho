@@ -105,6 +105,9 @@ public sealed record PeekItemInfo(PeekItem Item, string Name, string Symbol, Col
 /// <param name="Stock">The Stocks tab's first symbol.</param>
 /// <param name="Share">Someone's on the shared folder: read again every second for the speed.</param>
 /// <param name="ShareShape">What the share's badge looks like (people, and which way files are moving), which rebuilds it when it changes.</param>
+/// <param name="ModelDownload">A Whisper model is downloading (shown whatever's turned on, like a Live Activity): read again every second for its progress.</param>
+/// <param name="ModelDownloadState">Where that download is, which picks the badge's symbol and so rebuilds it when it changes.</param>
+/// <param name="OpenModelDownload">Clicking the download's badge: Settings, at Speech to Text.</param>
 public sealed record PeekStatus(
     Func<TimeSpan>? Recording = null,
     Func<string>? ScreenRecording = null,
@@ -119,7 +122,10 @@ public sealed record PeekStatus(
     BatteryReading? Battery = null,
     int? DeckRemote = null,
     Func<Share.Server.ShareGlance?>? Share = null,
-    string? ShareShape = null
+    string? ShareShape = null,
+    Func<ModelDownload?>? ModelDownload = null,
+    ModelDownloadState? ModelDownloadState = null,
+    Action? OpenModelDownload = null
 )
 {
     public static readonly PeekStatus None = new();
@@ -128,7 +134,7 @@ public sealed record PeekStatus(
     public string Key => String.Join('|',
         this.Recording != null, this.ScreenRecording != null, this.Prompting, this.Build, this.BuildsGoing, this.Unread, this.Tasks, this.TrayFiles,
         this.Stock?.Symbol, this.Stock?.Price.ToString("0.00"), this.Stock?.ChangePercent.ToString("0.0"),
-        this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote, this.ShareShape);
+        this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote, this.ShareShape, this.ModelDownloadState);
 }
 
 /// <summary>
@@ -339,6 +345,17 @@ sealed class PeekView : Grid, ILiveView, IWinged
         }
         if (status.Prompting)
             Add(Glyph("text.alignleft", Ui.Orange), Ui.SymbolBox(BadgeSymbolSize), NotchTab.Prompter);
+        // A Whisper model coming down: how far, ticking each second; clicking it goes to its row in Settings.
+        if (status.ModelDownload is { } download && download() is { } coming)
+        {
+            var (symbol, tint) = DownloadLook(coming.State);
+            var part = Badge(symbol, tint, DownloadText(coming), Ui.Text, out var width, out var label, widest: "Verifying");
+            ToolTipProperties.SetText(part, SpeechModelText.Glance(coming));
+            var badge = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, Padding = 0, VerticalOptions = LayoutOptions.Center, Content = part };
+            badge.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => status.OpenModelDownload?.Invoke()) });
+            Add(badge, width);
+            ticking.Add((label, () => download() is { } d ? DownloadText(d) : ""));
+        }
 
         var readings = new List<(PeekItem, Label)>();
         var shownReadings = PeekItemInfo.All.Where(i => i.IsReading && items.Contains(i.Item)).ToList();
@@ -492,6 +509,22 @@ sealed class PeekView : Grid, ILiveView, IWinged
         width = Ui.SymbolBox(BadgeSymbolSize) + RightSpacing + textWidth;
         return new HorizontalStackLayout { Spacing = RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { Glyph(symbol, color), label } };
     }
+
+    /// <summary>The download badge's symbol: coming down, waiting (paused, or for a connection), or being checked.</summary>
+    public static (string Symbol, Color Tint) DownloadLook(ModelDownloadState state) => state switch
+    {
+        ModelDownloadState.Downloading or ModelDownloadState.Queued => ("arrow.down.circle.fill", Ui.Purple),
+        ModelDownloadState.Verifying => ("checkmark.shield.fill", Ui.Teal),
+        _ => ("pause.circle.fill", Ui.Secondary)
+    };
+
+    /// <summary>"42%", "Verifying" or "Paused": what fits beside the badge's symbol.</summary>
+    static string DownloadText(ModelDownload download) => download.State switch
+    {
+        ModelDownloadState.Verifying => "Verifying",
+        ModelDownloadState.Paused => "Paused",
+        _ => $"{download.Fraction * 100:0}%"
+    };
 
     /// <summary>The share's badge symbol: which way files are moving, or the share itself while nothing is.</summary>
     public static (string Symbol, Color Tint) ShareLook(Share.Server.ShareGlance glance)

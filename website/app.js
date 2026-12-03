@@ -1,4 +1,4 @@
-/* Notcho, the browser copy. Peek, panel and HUD modes, twenty-three tabs (NotchoDeck's new in 2.0), the controls bar,
+/* Notcho, the browser copy. Peek, panel and HUD modes, twenty-nine tabs (Translation and Display new in 4.0), the controls bar,
    the quick entry popup and Settings, plus the site's own animations at the bottom. */
 (() => {
   'use strict';
@@ -90,7 +90,9 @@
     { id: 'converter', icon: 'refresh-cw', name: 'Converter', c: '#BF5AF2', side: 'r' },
     { id: 'passwords', icon: 'key-round', name: 'Passwords', c: '#FFD60A', side: 'r' },
     { id: 'share', icon: 'folder-up', name: 'Share', c: '#0A84FF', side: 'r' },
-    { id: 'prompter', icon: 'align-left', name: 'Teleprompter', c: '#FFD60A', side: 'r' }
+    { id: 'prompter', icon: 'align-left', name: 'Teleprompter', c: '#FFD60A', side: 'r' },
+    { id: 'translation', icon: 'languages', name: 'Translation', c: '#64D2FF', side: 'r' },
+    { id: 'display', icon: 'monitor', name: 'Display', c: '#0A84FF', side: 'r' }
   ];
   // New in 3.0: the strip holds your favourites (up to 14, full size); every other tab is in All tabs,
   // grouped as in the app; Off hides a tab everywhere.
@@ -99,9 +101,9 @@
   const TAB_GROUPS = [
     ['Now', ['media', 'deck', 'weather', 'calendar', 'sports', 'timer', 'awake']],
     ['Info', ['stocks', 'news', 'rss', 'social', 'code', 'contacts']],
-    ['Tools', ['calculator', 'units', 'converter', 'passwords', 'prompter']],
+    ['Tools', ['calculator', 'units', 'converter', 'passwords', 'prompter', 'translation']],
     ['Files', ['tray', 'share', 'clipboard', 'notes', 'tasks']],
-    ['System', ['stats', 'processes', 'capture', 'mirror']]
+    ['System', ['stats', 'processes', 'capture', 'mirror', 'display']]
   ];
   const tabById = id => TABS.find(t => t.id === id);
   function loadTabPrefs() {
@@ -137,7 +139,10 @@
     hudBright: store.get('hudBright', true),
     ctlVol: store.get('ctlVol', true),
     ctlBright: store.get('ctlBright', true),
-    opened: false
+    opened: false,
+    // New in 4.0: the strip along the bottom (the app's default) or the top, and a panel height of your own.
+    stripBottom: store.get('stripBottom', true),
+    panelH: store.get('panelH', 0)
   };
   if (!TABS.some(t => t.id === S.tab)) S.tab = 'media';
 
@@ -717,9 +722,13 @@
         <div class="st-io">
           <div class="n-card"><div class="n-cap">Network</div><div class="vals"><span><i class="dotico" style="background:#1d3a6e;color:#0a84ff">${ic('arrow-down')}</i><b id="ioDown"></b></span><span><i class="dotico" style="background:#5a1f2a;color:#ff453a">${ic('arrow-up')}</i><b id="ioUp"></b></span></div></div>
           <div class="n-card"><div class="n-cap">Disk</div><div class="vals"><span><i class="dotico" style="background:#4a3412;color:#ff9f0a">${ic('arrow-down')}</i><b id="ioR"></b></span><span><i class="dotico" style="background:#4a4512;color:#ffd60a">${ic('arrow-up')}</i><b id="ioW"></b></span></div></div>
+        </div>
+        <div class="st-low">
+          <div class="n-card"><div class="n-cap" style="margin-bottom:10px">Drives</div>${drivesHtml()}</div>
+          <div class="n-card st-speed"><div class="row"><span class="n-cap grow">Speed test</span><button class="n-btn sp-go" type="button" data-act="stSpeed" data-st="btn"></button></div>${speedHtml()}<div class="n-ter sp-when" data-st="when"></div></div>
         </div>`;
     },
-    mount() { requestAnimationFrame(sysPaint); this.iv = setInterval(() => { sysStep(); sysPaint(); }, 1000); },
+    mount() { requestAnimationFrame(sysPaint); this.iv = setInterval(() => { sysStep(); sysPaint(); }, 1000); ST.shown = 0; ST.target = ST.running ? ST.target : ST.last.down; gaugeLoop(); },
     unmount() { clearInterval(this.iv); }
   };
 
@@ -778,27 +787,77 @@
     return cv.toDataURL('image/png');
   }
   function foldAway() { S.sticky = false; setMode('peek'); }
-  function snapSelect(onDone) {
-    const snap = $('#snap'), r = $('#snapRect');
-    snap.hidden = false; r.style.display = 'none';
-    let start = null, rect = null;
-    const finish = (ok) => {
-      snap.hidden = true;
-      snap.onpointerdown = snap.onpointermove = snap.onpointerup = null;
-      document.removeEventListener('keydown', onKey);
-      if (ok && rect && rect.w > 6 && rect.h > 6) onDone(rect);
-    };
-    const onKey = e => { if (e.key === 'Escape') finish(false); };
-    document.addEventListener('keydown', onKey);
-    snap.onpointerdown = e => { start = { x: e.clientX, y: e.clientY }; snap.setPointerCapture(e.pointerId); };
-    snap.onpointermove = e => {
-      if (!start) return;
-      rect = { x: Math.min(start.x, e.clientX), y: Math.min(start.y, e.clientY), w: Math.abs(e.clientX - start.x), h: Math.abs(e.clientY - start.y) };
+  // New in 4.0: a pick stays highlighted, everything else dimmed, until it's clicked to take it. A click
+  // outside picks again; Esc calls it off. A window pick starts held, as the window under the pointer lights up.
+  function snapSelect(onDone, preset) {
+    const snap = $('#snap'), r = $('#snapRect'), tip = $('#snapTip');
+    snap.hidden = false; r.style.display = 'none'; r.classList.remove('held');
+    let start = null, rect = null, held = false;
+    const draw = () => {
       Object.assign(r.style, { display: 'block', left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
       r.dataset.size = `${Math.round(rect.w)} × ${Math.round(rect.h)}`;
     };
-    snap.onpointerup = () => finish(true);
+    const hold = () => { held = true; r.classList.add('held'); tip.textContent = `Click it to take it${C.mode === 'rec' ? ' and record' : ''} · click outside to pick again · Esc to cancel`; };
+    const finish = (ok) => {
+      snap.hidden = true; r.classList.remove('held');
+      snap.onpointerdown = snap.onpointermove = snap.onpointerup = null;
+      document.removeEventListener('keydown', onKey);
+      tip.textContent = 'Drag to select an area · Esc to cancel';
+      if (ok && rect) onDone(rect);
+    };
+    const onKey = e => { if (e.key === 'Escape') finish(false); };
+    document.addEventListener('keydown', onKey);
+    tip.textContent = 'Drag to select an area · Esc to cancel';
+    if (preset) { rect = preset; draw(); hold(); }
+    snap.onpointerdown = e => {
+      if (e.button === 2) { finish(false); return; }
+      if (held) {
+        const inside = e.clientX >= rect.x && e.clientX <= rect.x + rect.w && e.clientY >= rect.y && e.clientY <= rect.y + rect.h;
+        if (inside) { finish(true); return; }
+        held = false; r.classList.remove('held'); r.style.display = 'none'; rect = null;
+        tip.textContent = 'Drag to select an area · Esc to cancel';
+      }
+      start = { x: e.clientX, y: e.clientY }; snap.setPointerCapture(e.pointerId);
+    };
+    snap.onpointermove = e => {
+      if (!start) return;
+      rect = { x: Math.min(start.x, e.clientX), y: Math.min(start.y, e.clientY), w: Math.abs(e.clientX - start.x), h: Math.abs(e.clientY - start.y) };
+      draw();
+    };
+    snap.onpointerup = () => { start = null; if (rect && rect.w > 6 && rect.h > 6) hold(); else { rect = null; r.style.display = 'none'; } };
   }
+  // The recording's own controls, floating beside what's recorded (which stays outlined): Record and Cancel,
+  // then Stop and the time. The rest of the page stays usable while it records.
+  function recControls(rect) {
+    recClose();
+    const box = rect || { x: 8, y: 42, w: innerWidth - 16, h: innerHeight - 50 };
+    const out = document.createElement('div');
+    out.className = 'rec-outline'; out.id = 'recOutline';
+    Object.assign(out.style, { left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px' });
+    const bar = document.createElement('div');
+    bar.className = 'rec-bar'; bar.id = 'recBar';
+    const below = box.y + box.h + 60 < innerHeight;
+    bar.style.left = clamp(box.x + box.w / 2 - 140, 8, innerWidth - 288) + 'px';
+    bar.style.top = (below ? box.y + box.h + 10 : Math.max(44, box.y + box.h - 54)) + 'px';
+    document.body.append(out, bar);
+    recBarPaint();
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-rb]');
+      if (!b) return;
+      if (b.dataset.rb === 'go') { C.recording = true; C.recStart = Date.now(); renderPeek(); recBarPaint(); if (S.tab === 'capture') refresh(); }
+      if (b.dataset.rb === 'cancel') recClose();
+      if (b.dataset.rb === 'stop') stopRecording();
+    });
+  }
+  function recBarPaint() {
+    const bar = $('#recBar');
+    if (!bar) return;
+    bar.classList.toggle('live', C.recording);
+    bar.innerHTML = C.recording
+      ? `<span class="rec"></span><b class="tnum" id="recBarT">${mss((Date.now() - C.recStart) / 1000)}</b><span class="rb-what">${C.gif ? 'GIF' : 'Movie'}</span><button type="button" class="rb-stop" data-rb="stop">${ic('square')}Stop</button>`
+      : `<button type="button" class="rb-go" data-rb="go">${ic('circle')}Record</button><button type="button" data-rb="cancel">Cancel</button><span class="rb-what">${C.gif ? 'GIF' : 'Movie'} · keeps the page usable</span>`;
+  }
+  function recClose() { ['#recOutline', '#recBar'].forEach(q => { const el = $(q); if (el) el.remove(); }); }
   function flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   function saveCapture(name, rect, ext = 'png') {
     C.recent.unshift({ name: `${name}.${ext}`, ext, thumb: captureThumb(name, rect) });
@@ -810,6 +869,7 @@
   function stopRecording() {
     if (!C.recording) return;
     C.recording = false;
+    recClose();
     const t = new Date(), secs = (Date.now() - C.recStart) / 1000;
     saveCapture(`Screen Recording ${stamp(t)}`, C.rect, C.gif ? 'gif' : 'mov');
     toast(`Recorded ${mss(secs)}${C.gif ? ', made into a GIF' : ''}`, { icon: 'video' });
@@ -821,17 +881,13 @@
     foldAway();
     setTimeout(() => {
       const go = rect => {
-        if (C.mode === 'rec') {
-          C.recording = true; C.recStart = Date.now(); C.rect = rect;
-          renderPeek();
-          toast('Recording. Click the red dot in the notch, or Stop on the tab, to finish.', { icon: 'video' });
-          return;
-        }
+        if (C.mode === 'rec') { C.rect = rect; recControls(rect); return; }
         flash();
         saveCapture(`Screenshot ${stamp(t)}`, rect);
       };
       if (kind === 'area') snapSelect(go);
-      else go(kind === 'window' ? { x: innerWidth * .2, y: innerHeight * .18, w: innerWidth * .6, h: innerHeight * .6 } : null);
+      else if (kind === 'window') snapSelect(go, { x: Math.round(innerWidth * .2), y: Math.round(innerHeight * .18), w: Math.round(innerWidth * .6), h: Math.round(innerHeight * .6) });
+      else go(null);
     }, 450);
   }
   const captureView = {
@@ -846,11 +902,11 @@
       const recent = C.recent.length
         ? `<div class="cap-recent">${C.recent.map(f => `<span style="background-image:url(${f.thumb})" title="${f.name}"></span>`).join('')}</div>
           <div class="row" style="justify-content:space-between;margin-top:8px"><span class="n-ter" style="font-size:12px">${latest.name}</span><span class="row" style="gap:6px">
-          <button class="n-btn" type="button" data-act="capTray">${ic('inbox')}Tray</button><button class="n-btn white" type="button" data-act="capConvert">${ic('refresh-cw')}Convert</button></span></div>`
+          <button class="n-btn" type="button" data-act="capCopy">${ic('copy')}Copy</button><button class="n-btn" type="button" data-act="capTray">${ic('inbox')}Tray</button><button class="n-btn white" type="button" data-act="capConvert">${ic('refresh-cw')}Convert</button></span></div>`
         : '<p class="n-ter" style="margin:6px 2px;font-size:12px">Your screenshots and recordings show up here.</p>';
       return `${head}${tiles}
         <div class="n-card" style="margin-top:10px"><div class="n-cap">Recent</div>${recent}</div>
-        <p class="n-ter" style="margin:8px 2px 0;font-size:11px">The notch folds away first, and Notcho's own windows are left out of the capture.</p>`;
+        <p class="n-ter" style="margin:8px 2px 0;font-size:11px">The notch folds away first. A pick stays lit until you click it; a recording gets floating Record and Stop controls.</p>`;
     }
   };
 
@@ -947,9 +1003,11 @@
   const N = {
     rec: false, start: 0, mic: 0, recorder: null, chunks: [], analyser: null, stream: null, raf: 0,
     notes: [
-      { id: uid(), at: Date.now() - 2.3 * 3600e3, dur: 95 },
-      { id: uid(), at: Date.now() - 6.8 * 3600e3, dur: 42 }
+      { id: uid(), at: Date.now() - 2.3 * 3600e3, dur: 95, tx: 'Ideas for the 4.0 launch: lead with presentation mode, then Whisper. Show the speed test gauge revving.' },
+      { id: uid(), at: Date.now() - 6.8 * 3600e3, dur: 42, tx: 'Pick up tortilla chips, extra cheese and the good salsa.' }
     ],
+    // New in 4.0: the words as you speak, the microphone's level, and a bin that asks first.
+    tx: store.get('notesTx', true), gain: 70, live: '', ask: null, sr: null, sim: 0,
     playing: null, audio: null, playStart: 0, playRaf: 0
   };
   function noteWhen(at) { const d = new Date(at); return `${dayLabel(d)}, ${clock(d)}`; }
@@ -971,8 +1029,9 @@
     if (N.rec) {
       N.rec = false;
       cancelAnimationFrame(N.raf);
+      liveStop();
       const dur = (Date.now() - N.start) / 1000;
-      const note = { id: uid(), at: Date.now(), dur };
+      const note = { id: uid(), at: Date.now(), dur, tx: N.live.trim() };
       if (N.recorder) {
         N.recorder.onstop = () => { note.url = URL.createObjectURL(new Blob(N.chunks, { type: N.recorder.mimeType || 'audio/webm' })); N.stream.getTracks().forEach(t => t.stop()); N.recorder = null; N.analyser = null; };
         N.recorder.stop();
@@ -981,9 +1040,10 @@
       refresh();
       return;
     }
-    N.rec = true; N.start = Date.now(); N.chunks = [];
+    N.rec = true; N.start = Date.now(); N.chunks = []; N.live = '';
     refresh();
     meterLoop();
+    liveStart();
     try {
       N.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (!N.rec) { N.stream.getTracks().forEach(t => t.stop()); return; }
@@ -998,6 +1058,25 @@
       toast('No microphone here, so this note will be silent', { icon: 'mic-off' });
     }
   }
+  // Live transcription: the browser's recognizer where there is one; elsewhere a sample, a phrase at a
+  // time, the way Whisper hands words back once you pause.
+  const SAMPLE_TX = ['Okay, quick note for Thursday.', 'Move the review to the afternoon', 'and bring the updated slides.', 'Also, order extra cheese.'];
+  function livePaint() { const el = $('#nLive'); if (el) { el.textContent = N.live || 'Listening…'; el.classList.toggle('ph', !N.live); } }
+  function liveStart() {
+    if (!N.tx) return;
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (Rec) {
+      try {
+        const r = new Rec(); r.continuous = true; r.interimResults = true; r.lang = navigator.language || 'en-US';
+        r.onresult = e => { N.live = Array.from(e.results).map(x => x[0].transcript).join(' '); livePaint(); };
+        r.onerror = () => { };
+        r.start(); N.sr = r; return;
+      } catch { /* fall back to the sample */ }
+    }
+    let i = 0;
+    N.sim = setInterval(() => { if (i < SAMPLE_TX.length) { N.live = (N.live + ' ' + SAMPLE_TX[i++]).trim(); livePaint(); } }, 1700);
+  }
+  function liveStop() { if (N.sr) { try { N.sr.stop(); } catch { /* already stopped */ } N.sr = null; } clearInterval(N.sim); }
   function stopPlayback() {
     cancelAnimationFrame(N.playRaf);
     if (N.audio) { N.audio.pause(); N.audio = null; }
@@ -1028,11 +1107,15 @@
           <span class="n-sec tnum">${mss(n.dur)}</span>
           <button class="n-icon" type="button" data-act="nTray" data-id="${n.id}" aria-label="Put in tray">${ic('inbox')}</button>
           <button class="n-icon" type="button" data-act="nReveal" aria-label="Reveal">${ic('search')}</button>
-          <button class="n-icon" type="button" data-act="nDel" data-id="${n.id}" aria-label="Delete">${ic('trash-2')}</button></div>`).join('');
+          ${N.ask === n.id ? `<button class="n-btn red n-sm" type="button" data-act="nDel" data-id="${n.id}">Delete</button><button class="n-btn n-sm" type="button" data-act="nKeep">Keep</button>` : `<button class="n-icon" type="button" data-act="nAsk" data-id="${n.id}" aria-label="Delete">${ic('trash-2')}</button>`}</div>
+          ${n.tx ? `<div class="note-tx"><span class="grow">${esc(n.tx)}</span><button class="n-icon" type="button" data-act="nCopyTx" data-id="${n.id}" aria-label="Copy the transcript">${ic('copy')}</button></div>` : ''}`).join('');
       return `<div class="n-card rec-card">
           <button class="rec-btn${N.rec ? ' on' : ''}" type="button" data-act="nRec" aria-label="${N.rec ? 'Stop recording' : 'Record'}">${ic(N.rec ? 'square' : 'mic')}</button>
           <div class="grow"><div class="rec-time${N.rec ? ' on' : ''}" id="nTime">${N.rec ? mss((Date.now() - N.start) / 1000) : '0:00'}</div><div class="meter"><i id="nMeter"></i></div></div>
           <button class="n-btn" type="button" data-act="nMic">${ic('mic')}${MICS[N.mic]}</button></div>
+        <div class="n-card n-gain"><span>${ic('mic')}</span><input class="slider" id="nGain" type="range" min="0" max="100" value="${N.gain}" style="--c:#c48ba0;--v:${N.gain}%" aria-label="Microphone level"></div>
+        ${N.rec && N.tx ? `<div class="n-card note-live"><span class="n-cap">Transcribing</span><div id="nLive" class="${N.live ? '' : 'ph'}">${esc(N.live || 'Listening…')}</div></div>` : ''}
+        <div class="row" style="margin-top:8px"><button class="n-btn${N.tx ? ' tx-on' : ''}" type="button" data-act="nTx">${ic('message-square-text')}Transcribe</button><span class="n-ter" style="font-size:11px">Saved as text beside each note</span></div>
         <div class="n-card" style="margin-top:10px;padding-block:6px">${rows || '<div class="empty">No notes yet. Click the microphone to record one.</div>'}</div>`;
     }
   };
@@ -1066,7 +1149,9 @@
     list: store.get('clips', [
       { id: 'x1', t: 'https://shinylib.net', pinned: true, at: Date.now() - 3 * 3600e3 },
       { id: 'x2', t: 'dotnet build -c Release', pinned: false, at: Date.now() - 22 * 60e3 },
-      { id: 'x3', t: 'Second copy with two lines\nand this is the second line', pinned: false, at: Date.now() - 4 * 60e3 }
+      { id: 'x3', t: 'Second copy with two lines\nand this is the second line', pinned: false, at: Date.now() - 4 * 60e3 },
+      { id: 'x4', t: '#FFC93C', pinned: false, at: Date.now() - 9 * 60e3 },
+      { id: 'x5', t: '~/Desktop/Q3 review.key', pinned: false, at: Date.now() - 41 * 60e3 }
     ])
   };
   const saveClips = () => store.set('clips', CB.list);
@@ -1082,16 +1167,41 @@
     saveClips();
     if (S.mode === 'panel' && S.tab === 'clipboard') refresh();
   }
+  // New in 4.0: cards in columns that scroll sideways, pictures included, with All / Images / Files / Text.
+  CB.filter = 'all';
+  CB.imgs = null;
+  function clipArt(a, b, c, label) {
+    const cv = document.createElement('canvas'); cv.width = 240; cv.height = 150;
+    const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 240, 150);
+    gr.addColorStop(0, a); gr.addColorStop(.6, b); gr.addColorStop(1, c);
+    g.fillStyle = gr; g.fillRect(0, 0, 240, 150);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(180, 44, 18, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.moveTo(0, 150); g.lineTo(80, 70); g.lineTo(140, 120); g.lineTo(190, 90); g.lineTo(240, 150); g.fill();
+    return { id: uid(), img: cv.toDataURL('image/png'), t: label, at: Date.now() - rnd(5, 90) * 60e3, pinned: false };
+  }
+  function clipImages() { if (!CB.imgs) CB.imgs = [clipArt('#ff9f1c', '#ff5a4e', '#4a1d0c', 'Sunset.png 1200 × 750'), clipArt('#2ec4b6', '#0e7490', '#022c22', 'Lagoon.heic 4032 × 3024')]; return CB.imgs; }
+  function addImageClip(url, label) { clipImages(); CB.imgs.unshift({ id: uid(), img: url, t: label, at: Date.now(), pinned: false }); if (S.mode === 'panel' && S.tab === 'clipboard') refresh(); }
+  const clipKind = c => c.img ? 'image' : /^https?:\/\//.test(c.t) ? 'link' : /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c.t.trim()) ? 'colour' : /^(~\/|\/)[^\n]+$/.test(c.t.trim()) ? 'file' : 'text';
+  const CLIP_LOOK = { text: ['text', '#8e8e93'], link: ['link', '#0a84ff'], colour: ['palette', '#ff9f0a'], file: ['file', '#30d158'], image: ['image', '#bf5af2'] };
   const clipView = {
     html() {
-      const sorted = [...CB.list.filter(c => c.pinned), ...CB.list.filter(c => !c.pinned)];
-      const rows = sorted.map(c => `<div class="list-row clip-row" data-act="cbCopy" data-id="${c.id}">
-          <span class="clip-t grow ell${c.pinned ? ' pinned' : ''}">${esc(c.t.split('\n')[0])}</span><span class="n-ter" style="font-size:12px">${ago(c.at)}</span>
-          <button class="n-icon" type="button" data-act="cbPin" data-id="${c.id}" aria-label="${c.pinned ? 'Unpin' : 'Pin'}" style="${c.pinned ? 'color:var(--n-orange)' : ''}">${ic(c.pinned ? 'pin' : 'pin')}</button>
-          <button class="n-icon" type="button" data-act="cbDel" data-id="${c.id}" aria-label="Remove">${ic('x')}</button></div>`).join('');
-      return `<div class="row" style="margin-bottom:10px"><span class="n-cap grow">${CB.list.length} copied</span><button class="n-btn" type="button" data-act="cbClear">${ic('trash-2')}Clear</button></div>
-        <div class="n-card" style="padding:6px 8px">${rows || '<div class="empty">Copy something and it shows up here.</div>'}</div>
-        <p class="n-ter" style="margin:8px 2px 0;font-size:12px">Pick an entry to put it back on the clipboard. Copy text anywhere on this page to add it.</p>`;
+      const all = [...CB.list, ...clipImages()].sort((a, b) => (b.pinned - a.pinned) || (b.at - a.at));
+      const want = { all: () => true, images: c => clipKind(c) === 'image', files: c => clipKind(c) === 'file', text: c => ['text', 'link', 'colour'].includes(clipKind(c)) }[CB.filter];
+      const shown = all.filter(want);
+      const chip = (k, l) => `<button class="cb-chip${CB.filter === k ? ' on' : ''}" type="button" data-act="cbFilter" data-k="${k}">${l}</button>`;
+      const card = c => {
+        const k = clipKind(c), [icon, col] = CLIP_LOOK[k];
+        const body = k === 'image' ? `<span class="cb-img" style="background-image:url(${c.img})"></span>`
+          : k === 'colour' ? `<span class="cb-col" style="background:${esc(c.t.trim())}"></span><code>${esc(c.t.trim())}</code>`
+          : `<span class="cb-txt${k === 'file' || k === 'link' ? ' mono' : ''}">${esc(c.t)}</span>`;
+        return `<div class="cb-card k-${k}${c.pinned ? ' pinned' : ''}" data-act="cbCopy" data-id="${c.id}" role="button" tabindex="0">${body}
+          <div class="cb-foot"><span style="color:${col}">${ic(icon)}</span><span class="grow ell">${k === 'image' ? esc(c.t) : ago(c.at)}</span>
+          <button class="n-icon" type="button" data-act="cbPin" data-id="${c.id}" aria-label="${c.pinned ? 'Unpin' : 'Pin'}" style="${c.pinned ? 'color:var(--n-orange)' : ''}">${ic('pin')}</button>
+          <button class="n-icon" type="button" data-act="cbDel" data-id="${c.id}" aria-label="Remove">${ic('x')}</button></div></div>`;
+      };
+      return `<div class="row" style="margin-bottom:10px;gap:6px">${chip('all', 'All')}${chip('images', 'Images')}${chip('files', 'Files')}${chip('text', 'Text')}<span class="grow"></span><span class="n-ter" style="font-size:12px">${all.length} copied</span><button class="n-btn" type="button" data-act="cbClear">${ic('trash-2')}Clear</button></div>
+        <div class="cb-rail" id="cbRail">${shown.map(card).join('') || `<div class="empty" style="grid-row:span 2">${CB.filter === 'images' ? 'No images copied yet.' : 'Copy something and it shows up here.'}</div>`}</div>
+        <p class="n-ter" style="margin:8px 2px 0;font-size:12px">Pick a card to put it back on the clipboard. Copy text on this page, or a screenshot from Capture, to add it.</p>`;
     }
   };
 
@@ -1263,6 +1373,7 @@
         .concat(AW_PRESETS.map(m => pick(AW.on && AW.total === m * 60, 'awGo', ` data-m="${m}"`, awName(m)))).join('');
       const options = (AW.on && AW.end ? `<button class="n-btn" type="button" data-act="awMore">${ic('plus')}15 min</button>` : '')
         + (AW.on ? `<button class="n-btn red" type="button" data-act="awStop">${ic('x')}Stop</button>` : '')
+        + `<button class="n-btn pm-chip${PM.on ? ' on' : ''}" type="button" data-act="awPresent">${ic('presentation')}Present</button>`
         + pick(AW.display, 'awDisplay', '', `${ic('monitor')}Screen stays on`);
       return `<div class="timer"><button class="t-ring awake${AW.on ? ' on' : ''}" type="button" data-act="awToggle" aria-label="${AW.on ? 'Stop keeping awake' : 'Keep awake until I stop'}"><svg viewBox="0 0 128 128"><circle class="bg" cx="64" cy="64" r="56"/><circle class="fg" id="awFg" cx="64" cy="64" r="56" stroke-dasharray="${C2}" stroke-dashoffset="${offset}"/></svg>
         <span class="lbl"><span class="cup">${ic('coffee')}</span><b id="awLbl">${AW.end ? hms(awLeft()) : AW.on ? 'On' : 'Off'}</b><span>${cap}</span></span></button>
@@ -1762,7 +1873,7 @@
     () => ({ i: 'globe', l: 'shinylib.net', bg: '#0A84FF', run: () => toast('On your Mac, this opens shinylib.net', { icon: 'globe' }) }),
     () => ({ i: 'rocket', l: 'Spotify', bg: '#1DB954', ink: '#06210f', run: () => toast('On your Mac, this opens Spotify', { icon: 'rocket' }) }),
     () => ({ i: 'layers', l: 'Stand-up', bg: '#C62A1F', run: () => ndStandUp() }),
-    () => ({ i: 'zap', l: 'Focus', ink: '#FFD60A', run: () => toast('Ran your “Focus” Shortcut', { icon: 'zap' }) }),
+    () => ({ i: 'presentation', l: PM.on ? 'Presenting' : 'Present', on: PM.on, ink: '#FF9F0A', run: () => presentToggle() }),
     () => ({ i: 'folder', l: 'More', run: () => { const d = document.getElementById('deck'); if (d) d.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); } })
   ];
   // A multi action: pause the music, start a 15-minute timer, keep awake. Three steps, one key.
@@ -1788,16 +1899,374 @@
     unmount() { clearInterval(ND.ticker); }
   };
 
+  // ======================================================================
+  //  TRANSLATION (new in 4.0): typed right in the card, or said, and read aloud
+  //  The app sends the text to MyMemory, or DeepL with your key. This copy carries a small phrasebook
+  //  instead, so nothing you type here leaves the page.
+  // ======================================================================
+  const LANGS = [['en', 'English', 'en-US'], ['es', 'Spanish', 'es-ES'], ['fr', 'French', 'fr-FR'], ['de', 'German', 'de-DE'], ['it', 'Italian', 'it-IT'], ['pt', 'Portuguese', 'pt-PT'], ['nl', 'Dutch', 'nl-NL']];
+  const langName = c => (LANGS.find(l => l[0] === c) || [c, c])[1];
+  const PHRASES = [
+    { en: 'The quarterly review moved to Thursday afternoon. Bring the updated slides.', es: 'La revisión trimestral se ha trasladado al jueves por la tarde. Traiga las diapositivas actualizadas.', fr: 'La revue trimestrielle a été déplacée à jeudi après-midi. Apportez les diapositives mises à jour.', de: 'Die Quartalsbesprechung wurde auf Donnerstagnachmittag verschoben. Bringen Sie die aktualisierten Folien mit.', it: 'La revisione trimestrale è stata spostata a giovedì pomeriggio. Porta le slide aggiornate.', pt: 'A revisão trimestral foi transferida para quinta-feira à tarde. Traga os slides atualizados.', nl: "De kwartaalbespreking is verplaatst naar donderdagmiddag. Neem de bijgewerkte dia's mee." },
+    { en: 'Where can I get the best nachos in town?', es: '¿Dónde puedo comer los mejores nachos de la ciudad?', fr: 'Où puis-je manger les meilleurs nachos de la ville ?', de: 'Wo bekomme ich die besten Nachos der Stadt?', it: 'Dove posso mangiare i migliori nachos della città?', pt: 'Onde posso comer os melhores nachos da cidade?', nl: "Waar kan ik de beste nacho's van de stad krijgen?" },
+    { en: 'Extra cheese, please.', es: 'Más queso, por favor.', fr: "Plus de fromage, s'il vous plaît.", de: 'Extra Käse, bitte.', it: 'Formaggio extra, per favore.', pt: 'Queijo extra, por favor.', nl: 'Extra kaas, alstublieft.' },
+    { en: 'The meeting starts in five minutes.', es: 'La reunión empieza en cinco minutos.', fr: 'La réunion commence dans cinq minutes.', de: 'Das Meeting beginnt in fünf Minuten.', it: 'La riunione inizia tra cinque minuti.', pt: 'A reunião começa em cinco minutos.', nl: 'De vergadering begint over vijf minuten.' },
+    { en: 'Thank you very much!', es: '¡Muchas gracias!', fr: 'Merci beaucoup !', de: 'Vielen Dank!', it: 'Grazie mille!', pt: 'Muito obrigado!', nl: 'Hartelijk dank!' }
+  ];
+  // Word by word, for anything the phrasebook doesn't know: [es, fr, de, it, pt, nl].
+  const WORDS = {
+    hello: ['hola', 'bonjour', 'hallo', 'ciao', 'olá', 'hallo'], goodbye: ['adiós', 'au revoir', 'tschüss', 'arrivederci', 'adeus', 'tot ziens'],
+    good: ['bueno', 'bon', 'gut', 'buono', 'bom', 'goed'], morning: ['mañana', 'matin', 'Morgen', 'mattina', 'manhã', 'ochtend'], night: ['noche', 'nuit', 'Nacht', 'notte', 'noite', 'nacht'],
+    thanks: ['gracias', 'merci', 'danke', 'grazie', 'obrigado', 'bedankt'], yes: ['sí', 'oui', 'ja', 'sì', 'sim', 'ja'], no: ['no', 'non', 'nein', 'no', 'não', 'nee'],
+    please: ['por favor', "s'il vous plaît", 'bitte', 'per favore', 'por favor', 'alstublieft'], cheese: ['queso', 'fromage', 'Käse', 'formaggio', 'queijo', 'kaas'],
+    nachos: ['nachos', 'nachos', 'Nachos', 'nachos', 'nachos', "nacho's"], meeting: ['reunión', 'réunion', 'Meeting', 'riunione', 'reunião', 'vergadering'],
+    today: ['hoy', "aujourd'hui", 'heute', 'oggi', 'hoje', 'vandaag'], tomorrow: ['mañana', 'demain', 'morgen', 'domani', 'amanhã', 'morgen'],
+    coffee: ['café', 'café', 'Kaffee', 'caffè', 'café', 'koffie'], water: ['agua', 'eau', 'Wasser', 'acqua', 'água', 'water'], friend: ['amigo', 'ami', 'Freund', 'amico', 'amigo', 'vriend'],
+    the: ['el', 'le', 'der', 'il', 'o', 'de'], is: ['es', 'est', 'ist', 'è', 'é', 'is'], and: ['y', 'et', 'und', 'e', 'e', 'en'], with: ['con', 'avec', 'mit', 'con', 'com', 'met'],
+    i: ['yo', 'je', 'ich', 'io', 'eu', 'ik'], love: ['amo', "j'aime", 'liebe', 'amo', 'amo', 'hou van'], music: ['música', 'musique', 'Musik', 'musica', 'música', 'muziek'],
+    weather: ['tiempo', 'météo', 'Wetter', 'meteo', 'tempo', 'weer'], computer: ['ordenador', 'ordinateur', 'Computer', 'computer', 'computador', 'computer'],
+    phone: ['teléfono', 'téléphone', 'Telefon', 'telefono', 'telefone', 'telefoon'], screen: ['pantalla', 'écran', 'Bildschirm', 'schermo', 'ecrã', 'scherm'],
+    time: ['tiempo', 'temps', 'Zeit', 'tempo', 'tempo', 'tijd'], where: ['dónde', 'où', 'wo', 'dove', 'onde', 'waar'], what: ['qué', 'quoi', 'was', 'cosa', 'o que', 'wat'],
+    my: ['mi', 'mon', 'mein', 'mio', 'meu', 'mijn'], your: ['tu', 'ton', 'dein', 'tuo', 'teu', 'jouw'], new: ['nuevo', 'nouveau', 'neu', 'nuovo', 'novo', 'nieuw'],
+    day: ['día', 'jour', 'Tag', 'giorno', 'dia', 'dag'], big: ['grande', 'grand', 'groß', 'grande', 'grande', 'groot'], hot: ['caliente', 'chaud', 'heiß', 'caldo', 'quente', 'heet'],
+    see: ['ver', 'voir', 'sehen', 'vedere', 'ver', 'zien'], later: ['luego', 'plus tard', 'später', 'dopo', 'depois', 'later'], you: ['tú', 'tu', 'du', 'tu', 'você', 'jij'],
+    slides: ['diapositivas', 'diapositives', 'Folien', 'slide', 'slides', "dia's"], notch: ['muesca', 'encoche', 'Notch', 'notch', 'entalhe', 'notch']
+  };
+  const TR = { from: 'auto', to: 'es', text: '', out: '', detected: 'en', pick: null, listening: false, t: 0, rec: null };
+  const norm = t => t.trim().toLowerCase().replace(/[\s¿¡]+/g, ' ').replace(/[ .!?,]+$/, '');
+  function trDetect(text) {
+    const n = norm(text);
+    for (const p of PHRASES) for (const [c] of LANGS) if (norm(p[c]) === n) return c;
+    const words = n.split(/[^\p{L}']+/u).filter(Boolean);
+    const score = { en: words.filter(w => WORDS[w]).length };
+    LANGS.slice(1).forEach(([c], i) => { score[c] = words.filter(w => Object.values(WORDS).some(v => v[i].toLowerCase() === w)).length; });
+    return Object.entries(score).sort((a, b) => b[1] - a[1])[0][1] > 0 ? Object.entries(score).sort((a, b) => b[1] - a[1])[0][0] : 'en';
+  }
+  function trWords(text, from, to) {
+    const fi = LANGS.findIndex(l => l[0] === from) - 1, ti = LANGS.findIndex(l => l[0] === to) - 1;
+    return text.replace(/[\p{L}']+/gu, w => {
+      const lw = w.toLowerCase();
+      const en = from === 'en' ? (WORDS[lw] ? lw : null) : Object.keys(WORDS).find(k => WORDS[k][fi].toLowerCase() === lw);
+      if (!en) return w;
+      const out = to === 'en' ? en : WORDS[en][ti];
+      return w[0] === w[0].toUpperCase() ? out[0].toUpperCase() + out.slice(1) : out;
+    });
+  }
+  function translate(text, from, to) {
+    if (!text.trim() || from === to) return text;
+    const n = norm(text);
+    const p = PHRASES.find(x => norm(x[from]) === n);
+    return p ? p[to] : trWords(text, from, to);
+  }
+  const trFrom = () => TR.from === 'auto' ? TR.detected : TR.from;
+  function trRun(now) {
+    clearTimeout(TR.t);
+    const go = () => {
+      TR.detected = trDetect(TR.text);
+      if (TR.from === 'auto' && TR.detected === TR.to) TR.to = TR.detected === 'en' ? 'es' : 'en';
+      TR.out = translate(TR.text, trFrom(), TR.to);
+      trPaint();
+    };
+    if (now) go(); else { TR.t = setTimeout(go, 450); const o = $('#trOut'); if (o && TR.text.trim()) o.classList.add('busy'); }
+  }
+  function trPaint() {
+    const o = $('#trOut');
+    if (!o) return;
+    o.classList.remove('busy');
+    o.textContent = TR.out || '';
+    o.classList.toggle('ph', !TR.out);
+    if (!TR.out) o.textContent = 'The translation shows here as you pause.';
+    const f = $('#trFromName');
+    if (f) f.textContent = TR.from === 'auto' ? (TR.text.trim() ? `${langName(TR.detected)} (detected)` : 'Detect language') : langName(TR.from);
+    const l = $('#trLeftCap');
+    if (l) l.textContent = langName(trFrom());
+    const r = $('#trRightCap');
+    if (r) r.textContent = langName(TR.to);
+  }
+  function speak(text, lang) {
+    if (!('speechSynthesis' in window) || !text.trim()) { toast('This browser has no voices to read it with. The app uses the computer\'s own.', { icon: 'volume-x' }); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = (LANGS.find(l => l[0] === lang) || LANGS[0])[2];
+    speechSynthesis.speak(u);
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function trListen() {
+    if (TR.listening) { if (TR.rec) TR.rec.stop(); TR.listening = false; refresh(); return; }
+    if (!SR) {
+      // No recognizer in this browser: say a sample instead, the way Whisper hands back a phrase once you pause.
+      TR.listening = true; refresh();
+      setTimeout(() => { TR.listening = false; TR.text = PHRASES[1][trFrom()] || PHRASES[1].en; trRun(true); refresh(); toast('This browser can\'t listen, so here\'s a sample. In the app, Speak uses Apple\'s recognizer or Whisper.', { icon: 'mic' }); }, 1500);
+      return;
+    }
+    const r = new SR();
+    r.lang = (LANGS.find(l => l[0] === trFrom()) || LANGS[0])[2];
+    r.interimResults = true;
+    r.onresult = e => { TR.text = Array.from(e.results).map(x => x[0].transcript).join(' '); const i = $('#trIn'); if (i) i.value = TR.text; trRun(); };
+    r.onend = () => { TR.listening = false; TR.rec = null; trRun(true); if (S.tab === 'translation') refresh(); };
+    r.onerror = () => toast('The microphone wasn\'t allowed, so nothing was heard', { icon: 'mic-off' });
+    TR.rec = r; TR.listening = true; r.start(); refresh();
+  }
+  const translationView = {
+    html() {
+      if (TR.pick) {
+        const cells = (TR.pick === 'from' ? [['auto', 'Detect language']] : []).concat(LANGS.map(l => [l[0], l[1]]))
+          .map(([c, n]) => `<button class="tr-lang${(TR.pick === 'from' ? TR.from : TR.to) === c ? ' on' : ''}" type="button" data-act="trSet" data-c="${c}">${n}</button>`).join('');
+        return `<div class="tr-head"><span class="n-cap grow">${TR.pick === 'from' ? 'Translate from' : 'Translate into'}</span><button class="n-btn" type="button" data-act="trPick" data-w="">Done</button></div>
+          <div class="tr-grid">${cells}</div><p class="n-ter" style="margin:8px 2px 0;font-size:11px">The app has 32 languages; this copy's phrasebook has seven.</p>`;
+      }
+      const fromLbl = TR.from === 'auto' ? (TR.text.trim() ? `${langName(TR.detected)} (detected)` : 'Detect language') : langName(TR.from);
+      return `<div class="tr-head">
+          <button class="n-btn" type="button" data-act="trPick" data-w="from">${ic(TR.from === 'auto' ? 'sparkles' : 'chevron-down')}<span id="trFromName">${fromLbl}</span></button>
+          <button class="n-icon tr-swap" type="button" data-act="trSwap" aria-label="Swap the languages">${ic('arrow-left-right')}</button>
+          <button class="n-btn tr-to" type="button" data-act="trPick" data-w="to">${ic('chevron-down')}${langName(TR.to)}</button>
+          <span class="grow"></span><span class="n-ter ell" style="font-size:11px;min-width:0">A phrasebook here · MyMemory or DeepL in the app</span></div>
+        <div class="tr-cards">
+          <div class="n-card tr-card"><div class="row"><span class="n-cap grow" id="trLeftCap">${langName(trFrom())}</span><button class="n-icon" type="button" data-act="trSay" data-side="in" aria-label="Read it aloud">${ic('volume-2')}</button></div>
+            <textarea id="trIn" class="tr-in" placeholder="Type or paste here. On a Mac you type right in the notch." spellcheck="false">${esc(TR.text)}</textarea>
+            <div class="row"><button class="n-btn" type="button" data-act="trPaste">${ic('clipboard-paste')}Paste</button><button class="n-btn${TR.listening ? ' red live' : ' red'}" type="button" data-act="trSpeak">${ic(TR.listening ? 'square' : 'mic')}${TR.listening ? 'Listening…' : 'Speak'}</button><button class="n-icon" type="button" data-act="trClear" aria-label="Clear">${ic('x')}</button></div></div>
+          <div class="n-card tr-card"><div class="row"><span class="n-cap grow" id="trRightCap" style="color:var(--n-teal)">${langName(TR.to)}</span><button class="n-icon" type="button" data-act="trSay" data-side="out" aria-label="Read the translation aloud" style="color:var(--n-teal)">${ic('volume-2')}</button></div>
+            <div id="trOut" class="tr-out${TR.out ? '' : ' ph'}">${TR.out ? esc(TR.out) : 'The translation shows here as you pause.'}</div>
+            <div class="row"><button class="n-btn tr-copy" type="button" data-act="trCopy">${ic('copy')}Copy</button><button class="n-btn" type="button" data-act="trSay" data-side="out" style="color:var(--n-orange)">${ic('volume-2')}Listen</button></div></div>
+        </div>
+        <div class="tr-samples">${PHRASES.slice(0, 4).map((p, i) => `<button type="button" data-act="trSample" data-i="${i}">${esc(p.en)}</button>`).join('')}</div>`;
+    }
+  };
+
+  // ======================================================================
+  //  DISPLAY (new in 4.0): brightness, contrast and resolution for every monitor
+  //  The built-in panel's brightness dims this page, and its "looks like" sizes zoom it. A new
+  //  resolution is a trial: 15 seconds to keep it, or it goes back by itself.
+  // ======================================================================
+  const DS = {
+    mons: [
+      { id: 'b', name: 'Built-in Retina Display', icon: 'laptop', hz: 120, px: '3024 × 1964', looks: true, contrast: null, note: 'Built-in displays have no contrast control',
+        res: [['1147 × 745', 1.22], ['1352 × 878', 1.1], ['1512 × 982', 1], ['1800 × 1169', .86]], cur: 2, def: 2 },
+      { id: 'x', name: 'LG UltraFine 27', icon: 'monitor', hz: 60, px: '3840 × 2160', looks: false, bright: 72, contrast: 50, via: 'DDC/CI',
+        res: [['1920 × 1080', 1], ['2560 × 1440', 1], ['3008 × 1692', 1], ['3840 × 2160', 1]], cur: 1, def: 1 }
+    ],
+    pending: null
+  };
+  function dsApply() {
+    const b = DS.mons[0];
+    $('#top').style.zoom = b.res[b.cur][1] === 1 ? '' : b.res[b.cur][1];
+  }
+  function dsTry(mon, i) {
+    if (DS.pending) dsRevert();
+    DS.pending = { mon: mon.id, was: mon.cur, at: Date.now() + 15e3 };
+    mon.cur = i; dsApply(); refresh();
+  }
+  function dsKeep() { DS.pending = null; refresh(); toast('Kept the new resolution', { icon: 'check' }); }
+  function dsRevert() {
+    if (!DS.pending) return;
+    const m = DS.mons.find(x => x.id === DS.pending.mon);
+    m.cur = DS.pending.was; DS.pending = null; dsApply(); refresh();
+  }
+  function dsTick() {
+    if (!DS.pending) return;
+    const left = Math.ceil((DS.pending.at - Date.now()) / 1000);
+    if (left <= 0) { dsRevert(); toast('Went back to the resolution you had', { icon: 'undo-2' }); return; }
+    const c = $('#dsCount');
+    if (c) c.textContent = left === 1 ? 'Going back in 1 second' : `Going back in ${left} seconds`;
+  }
+  const dsSlider = (id, icon, v, c) => `<label class="ds-sl">${ic(icon)}<input class="slider" type="range" min="0" max="100" value="${v}" data-ds="${id}" style="--c:${c};--v:${v}%"></label>`;
+  const displayView = {
+    html() {
+      const banner = DS.pending ? (() => {
+        const m = DS.mons.find(x => x.id === DS.pending.mon);
+        return `<div class="n-card ds-banner"><div class="grow"><b>Keep ${m.res[m.cur][0]} on ${m.name}?</b><div class="n-sec" id="dsCount" style="font-size:12px">Going back in ${Math.ceil((DS.pending.at - Date.now()) / 1000)} seconds</div></div>
+          <button class="n-btn" type="button" data-act="dsRevert">${ic('undo-2')}Revert</button><button class="n-btn ds-keep" type="button" data-act="dsKeep">${ic('check')}Keep</button></div>`;
+      })() : '';
+      const cards = DS.mons.map(m => {
+        const bright = m.id === 'b' ? Math.round((S.bright - 10) / 90 * 100) : m.bright;
+        const chips = m.res.map(([r], i) => `<button class="ds-res${i === m.cur ? ' on' : ''}" type="button" data-act="dsRes" data-m="${m.id}" data-i="${i}">${i === m.def ? ic('star') : ''}${r}</button>`).join('');
+        return `<div class="n-card ds-card"><div class="row"><span style="color:var(--n-teal)">${ic(m.icon)}</span><b class="grow ell">${m.name}</b><span class="n-ter tnum" style="font-size:12px">${m.res[m.cur][0]} · ${m.hz} Hz${m.via ? ` · ${m.via}` : ''}</span></div>
+          ${dsSlider(m.id + 'b', 'sun', bright, '#ff9f0a')}
+          ${m.contrast === null ? `<div class="ds-note">${ic('contrast')}${m.note}</div>` : dsSlider(m.id + 'c', 'contrast', m.contrast, '#64d2ff')}
+          <div class="row" style="margin-top:4px"><span class="n-cap grow">${m.looks ? 'Looks like' : 'Resolution'}</span><span class="n-ter" style="font-size:11px">${ic('star')} default</span></div>
+          <div class="ds-grid">${chips}</div>${m.id === 'x' ? `<div class="ds-prev" id="dsPrev" style="filter:brightness(${.4 + m.bright / 100 * .8}) contrast(${.5 + m.contrast / 100})"><span>LG UltraFine 27</span></div>` : ''}</div>`;
+      }).join('');
+      return `${banner}<div class="ds-cards">${cards}</div>`;
+    }
+  };
+
+  // ======================================================================
+  //  SPEED TEST (new in 4.0): a gauge that revs while it measures, beside the drives
+  // ======================================================================
+  const ST = { running: false, phase: '', shown: 0, target: 0, down: 0, up: 0, ping: 0, jitter: 0, last: { down: 440, up: 185, ping: 34, jitter: 4.6, at: Date.now() - 3 * 3600e3 }, raf: 0, t0: 0, plan: null };
+  const G_MAX = 500, G_A0 = -225, G_SWEEP = 270;
+  const gAng = v => G_A0 + G_SWEEP * Math.min(1, Math.max(0, v / G_MAX));
+  const gPt = (a, r) => [60 + r * Math.cos(a * Math.PI / 180), 60 + r * Math.sin(a * Math.PI / 180)];
+  function gaugeSvg() {
+    const [x0, y0] = gPt(G_A0, 48), [x1, y1] = gPt(G_A0 + G_SWEEP, 48);
+    const arc = `M${x0.toFixed(1)} ${y0.toFixed(1)} A48 48 0 1 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    const ticks = Array.from({ length: 11 }, (_, i) => { const a = G_A0 + G_SWEEP * i / 10, [a1, b1] = gPt(a, 39), [a2, b2] = gPt(a, i % 2 ? 41 : 37); return `<line x1="${a1.toFixed(1)}" y1="${b1.toFixed(1)}" x2="${a2.toFixed(1)}" y2="${b2.toFixed(1)}"/>`; }).join('');
+    const labels = [0, 100, 200, 300, 400, 500].map(v => { const [x, y] = gPt(gAng(v), 30); return `<text x="${x.toFixed(1)}" y="${(y + 2.5).toFixed(1)}">${v}</text>`; }).join('');
+    const len = (G_SWEEP / 360 * 2 * Math.PI * 48).toFixed(1);
+    return `<svg class="sg" viewBox="0 0 120 120" aria-hidden="true"><path class="sg-track" d="${arc}"/><path class="sg-fill" d="${arc}" stroke-dasharray="${len}" stroke-dashoffset="${len}" data-len="${len}"/>
+      <g class="sg-ticks">${ticks}</g><g class="sg-lbl">${labels}</g><text class="sg-what" x="60" y="44">Download</text>
+      <g class="sg-needle"><line x1="60" y1="60" x2="60" y2="24"/><circle cx="60" cy="60" r="4"/></g>
+      <text class="sg-val" x="60" y="99">0</text><text class="sg-unit" x="60" y="109">Mbps</text></svg>`;
+  }
+  function gaugePaint() {
+    const v = ST.shown, what = ST.running ? (ST.phase === 'up' ? 'Upload' : ST.phase === 'ping' ? 'Latency' : 'Download') : 'Download';
+    $$('.sg').forEach(g => {
+      g.querySelector('.sg-needle').style.transform = `rotate(${gAng(v) + 90}deg)`;
+      const f = g.querySelector('.sg-fill'), len = +f.dataset.len;
+      f.style.strokeDashoffset = len * (1 - Math.min(1, v / G_MAX));
+      f.classList.toggle('up', ST.phase === 'up' && ST.running);
+      g.querySelector('.sg-val').textContent = Math.round(v);
+      g.querySelector('.sg-what').textContent = what;
+    });
+    const r = ST.running ? ST : ST.last;
+    $$('[data-st]').forEach(el => {
+      const k = el.dataset.st;
+      if (k === 'down') el.textContent = r.down ? `${Math.round(r.down)} Mbps` : '–';
+      if (k === 'up') el.textContent = r.up ? `${Math.round(r.up)} Mbps` : '–';
+      if (k === 'ping') el.textContent = r.ping ? `${Math.round(r.ping)} ms` : '–';
+      if (k === 'jitter') el.textContent = r.jitter ? `jitter ${r.jitter.toFixed(1)} ms` : '';
+      if (k === 'when') el.textContent = ST.running ? { ping: 'Measuring latency…', down: 'Testing download…', up: 'Testing upload…' }[ST.phase] : `Tested ${ago(ST.last.at) === 'now' ? 'just now' : ago(ST.last.at) + ' ago'} · speed.cloudflare.com`;
+      if (k === 'btn') { el.innerHTML = `${ic(ST.running ? 'square' : 'gauge')}${ST.running ? 'Stop' : 'Test speed'}`; }
+    });
+  }
+  function gaugeLoop() {
+    cancelAnimationFrame(ST.raf);
+    const step = () => {
+      ST.shown += (ST.target - ST.shown) * (reduced ? 1 : .14);
+      gaugePaint();
+      if (ST.running || Math.abs(ST.target - ST.shown) > .5) ST.raf = requestAnimationFrame(step);
+      else { ST.shown = ST.target; gaugePaint(); }
+    };
+    step();
+  }
+  function speedTest() {
+    if (ST.running) { ST.running = false; clearInterval(ST.iv); ST.target = ST.last.down; gaugeLoop(); return; }
+    const top = { down: rnd(320, 620), up: rnd(90, 240), ping: rnd(14, 38) };
+    Object.assign(ST, { running: true, phase: 'ping', down: 0, up: 0, ping: 0, jitter: 0, t0: Date.now() });
+    ST.target = 0;
+    gaugeLoop();
+    ST.iv = setInterval(() => {
+      const t = (Date.now() - ST.t0) / 1000;
+      if (t < 1.4) { ST.phase = 'ping'; ST.ping = top.ping + rnd(-3, 3); ST.jitter = rnd(1.5, 6); ST.target = 0; }
+      else if (t < 6.4) { ST.phase = 'down'; const p = Math.min(1, (t - 1.4) / 2.2); ST.down = top.down * (1 - (1 - p) ** 3) * rnd(.93, 1.05); ST.target = ST.down; }
+      else if (t < 7) { ST.target = 0; }
+      else if (t < 11) { ST.phase = 'up'; const p = Math.min(1, (t - 7) / 1.8); ST.up = top.up * (1 - (1 - p) ** 3) * rnd(.9, 1.06); ST.target = ST.up; }
+      else {
+        clearInterval(ST.iv);
+        ST.running = false;
+        ST.last = { down: top.down, up: top.up, ping: ST.ping, jitter: ST.jitter, at: Date.now() };
+        ST.target = top.down;
+        toast(`${Math.round(top.down)} Mbps down, ${Math.round(top.up)} up, ${Math.round(ST.ping)} ms`, { icon: 'gauge' });
+      }
+      gaugeLoop();
+    }, 160);
+  }
+  const DRIVES = [['Macintosh HD', 'hard-drive', 1.2, 2.0, '#64d2ff'], ['Backups', 'archive', 1.6, 4.0, '#30d158'], ['Untitled SD', 'save', 0.02, 0.064, '#ff9f0a']];
+  const tb = v => v >= 1 ? `${v.toFixed(1)} TB` : `${Math.round(v * 1000)} GB`;
+  const drivesHtml = () => DRIVES.map(([n, i, free, all, c]) => `<div class="dr"><div class="row"><span style="color:${c}">${ic(i)}</span><b class="grow ell">${n}</b><span class="n-sec tnum" style="font-size:12px">${tb(free)} free of ${tb(all)}</span></div><span class="dr-bar"><i style="width:${(1 - free / all) * 100}%;background:${c}"></i></span></div>`).join('');
+  const speedHtml = () => `<div class="sp-wrap">${gaugeSvg()}<div class="sp-vals"><span class="sp-k" style="color:#0a84ff">${ic('circle-arrow-down')}Download</span><b data-st="down"></b><span class="sp-k" style="color:#ff375f">${ic('circle-arrow-up')}Upload</span><b data-st="up"></b><span class="sp-k" style="color:#30d158">${ic('gauge')}Latency</span><b><span data-st="ping"></span> <small class="n-ter" data-st="jitter"></small></b></div></div>`;
+
+  // ======================================================================
+  //  WHISPER (new in 4.0): speech to text on this computer; models you pick, downloads that resume
+  // ======================================================================
+  const WH = {
+    engine: store.get('sttEngine', 'whisper'),
+    models: [
+      { id: 'tiny', n: 'Tiny', mb: 78, kind: 'Multilingual', what: 'Fastest; fine for short notes' },
+      { id: 'base.en', n: 'Base English', mb: 148, kind: 'English only', what: 'Quick and accurate in English', rec: true },
+      { id: 'base', n: 'Base', mb: 148, kind: 'Multilingual', what: 'Quick, in any language' },
+      { id: 'small', n: 'Small', mb: 488, kind: 'Multilingual', what: 'Better with accents and noise' },
+      { id: 'large-v3-turbo', n: 'Large v3 Turbo', mb: 1620, kind: 'Multilingual', what: 'The best it gets, on a fast computer' }
+    ],
+    dl: {}, iv: 0
+  };
+  const whState = id => WH.dl[id] || { st: 'none', got: 0, speed: 0 };
+  const mbText = mb => mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${Math.round(mb)} MB`;
+  function whLine(m) {
+    const d = whState(m.id);
+    if (d.st === 'go') return `${mbText(d.got)} of ${mbText(m.mb)} · ${d.speed.toFixed(1)} MB/s · ${Math.max(1, Math.ceil((m.mb - d.got) / d.speed))} sec left`;
+    if (d.st === 'paused') return `Paused at ${mbText(d.got)} of ${mbText(m.mb)}`;
+    if (d.st === 'verify') return 'Verifying…';
+    if (d.st === 'done') return 'Downloaded · checked against its SHA-256';
+    return `${mbText(m.mb)} · ${m.kind}`;
+  }
+  const whActive = () => WH.models.find(m => ['go', 'paused', 'verify'].includes(whState(m.id).st));
+  function whTick() {
+    let any = false;
+    WH.models.forEach(m => {
+      const d = WH.dl[m.id];
+      if (!d) return;
+      if (d.st === 'go') {
+        any = true;
+        d.speed = clamp(d.speed + rnd(-2, 2), 9, 28);
+        d.got = Math.min(m.mb, d.got + d.speed * .25);
+        if (d.got >= m.mb) { d.st = 'verify'; setTimeout(() => { d.st = 'done'; whPaint(); toast(`Whisper ${m.n} is ready. Speech to text works offline now.`, { icon: 'badge-check' }); }, 1200); }
+      }
+    });
+    whPaint();
+    if (!any) { clearInterval(WH.iv); WH.iv = 0; }
+  }
+  function whDo(id, what) {
+    const m = WH.models.find(x => x.id === id), d = WH.dl[id] || (WH.dl[id] = { st: 'none', got: 0, speed: 14 });
+    if (what === 'get') { const busy = whActive(); if (busy && busy !== m) { toast(`One at a time: Whisper ${busy.n} is still coming down`, { icon: 'info' }); return; } d.st = 'go'; }
+    if (what === 'pause') d.st = 'paused';
+    if (what === 'resume') d.st = 'go';
+    if (what === 'cancel' || what === 'delete') { d.st = 'none'; d.got = 0; }
+    if (what === 'use') { WH.use = id; toast(`Using Whisper ${m.n}`, { icon: 'audio-lines' }); }
+    if (d.st === 'go' && !WH.iv) WH.iv = setInterval(whTick, 250);
+    whPaint();
+  }
+  function whRow(m) {
+    const d = whState(m.id), p = d.got / m.mb;
+    const b = (w, l, cls = '') => `<button class="n-btn ${cls}" type="button" data-wh="${w}" data-id="${m.id}">${l}</button>`;
+    const btns = d.st === 'go' ? b('pause', 'Pause') + b('cancel', 'Cancel', 'red') : d.st === 'paused' ? b('resume', 'Resume', 'blue') + b('cancel', 'Cancel', 'red')
+      : d.st === 'done' ? (WH.use === m.id ? '<span class="wh-using">In use</span>' : b('use', 'Use')) + b('delete', 'Delete', 'red') : d.st === 'verify' ? '' : b('get', `${ic('download')}Download`, 'white');
+    return `<div class="wh-row${d.st === 'go' ? ' going' : ''}"><div class="grow"><div class="row" style="gap:8px"><b>${m.n}</b>${m.rec ? '<span class="wh-rec">Recommended</span>' : ''}</div>
+      <div class="n-sec wh-line">${whLine(m)}</div>${d.st !== 'none' && d.st !== 'done' ? `<span class="wh-bar"><i style="width:${p * 100}%"></i></span>` : `<div class="n-ter" style="font-size:11px">${m.what}</div>`}</div><span class="row" style="gap:6px">${btns}</span></div>`;
+  }
+  function whPaint() {
+    $$('[data-whlist]').forEach(el => { el.innerHTML = WH.models.map(whRow).join(''); });
+    renderPeek();
+  }
+
+  // ======================================================================
+  //  PRESENTATION (new in 4.0): one switch tidies the desktop and keeps the screen on, then puts it back
+  // ======================================================================
+  const PM = { on: false, startedAwake: false };
+  function presentToggle() {
+    PM.on = !PM.on;
+    document.body.classList.toggle('presenting', PM.on);
+    if (PM.on) {
+      PM.startedAwake = !AW.on;
+      if (!AW.on) awStart(0);
+      toast('Presentation mode: desktop icons hidden, the Dock hidden, the screen stays on', { icon: 'presentation' });
+    } else {
+      if (PM.startedAwake && AW.on) awStop();
+      PM.startedAwake = false;
+      toast('Put back the way it was', { icon: 'undo-2' });
+    }
+    renderPeek(); refresh();
+    $$('[data-pm]').forEach(el => el.classList.toggle('on', PM.on));
+  }
+
   const VIEWS = {
     media: mediaView, deck: deckView, weather: weatherView, sports: sportsView, stocks: stocksView, news: newsView, rss: rssView, social: socialView, code: codeView, tray: trayView, stats: statsView, processes: procView, capture: captureView,
     mirror: mirrorView, notes: notesView, tasks: tasksView, clipboard: clipView, calendar: calView, contacts: contactsView, timer: timerView,
-    awake: awakeView, calculator: calcView, units: unitsView, converter: converterView, passwords: passwordsView, share: shareView, prompter: prompterView
+    awake: awakeView, calculator: calcView, units: unitsView, converter: converterView, passwords: passwordsView, share: shareView, prompter: prompterView,
+    translation: translationView, display: displayView
   };
 
   // ======================================================================
   //  PEEK / PANEL / HUD
   // ======================================================================
-  const peekParts = () => withShare(withCup(peekBase()));
+  const peekParts = () => withWhisper(withShare(withCup(peekBase())));
+  // A Whisper model coming down (new in 4.0): how far it's got, always shown while it downloads.
+  function withWhisper(p) {
+    const m = typeof whActive === 'function' && whActive();
+    if (!m) return p;
+    const d = whState(m.id), text = d.st === 'paused' ? 'paused' : d.st === 'verify' ? 'checking' : `${Math.floor(d.got / m.mb * 100)}%`;
+    return { ...p, rk: `${p.rk}|wh${text}`, right: `<span class="ico" style="color:var(--n-teal)">${ic('audio-lines')}</span><span class="p-sh">${text}</span>${p.right}` };
+  }
   // Someone on the share (new in 2.2): how many, and while files move, how fast and which way.
   function withShare(p) {
     const g = shGlance();
@@ -1873,11 +2342,17 @@
       ? `<span class="tab visit on">${ic(current.icon)}<span>${current.name}</span><button class="visit-star" type="button" data-act="favTab" data-id="${current.id}" title="Put ${current.name} on the strip" aria-label="Put ${current.name} on the strip">${ic('star')}</button></span>`
       : '';
     const all = `<button class="tab all${S.launcher ? ' on' : ''}" type="button" data-act="allTabs" title="All tabs" aria-label="All tabs" aria-pressed="${S.launcher}">${ic('grid-2x2')}<span>All tabs</span></button>`;
-    L.panel.innerHTML = `<div class="tabs"><div class="grp"><div class="favs">${favs.map(btn).join('')}</div><span class="strip-sep"></span>${visiting}${all}</div>
+    const strip = `<div class="tabs"><div class="grp"><div class="favs">${favs.map(btn).join('')}</div><span class="strip-sep"></span>${visiting}${all}</div>
       <div class="grp">
         <button class="tab pin${S.pinned ? ' on' : ''}" type="button" data-act="pin" title="Keep open" aria-label="Keep the panel open" aria-pressed="${S.pinned}">${ic('pin')}</button>
-        <button class="tab" type="button" data-act="settings" title="Settings" aria-label="Settings">${ic('settings')}</button></div></div>
-      <div class="body" id="pBodyWrap"></div><div class="controls" id="pCtl"></div>`;
+        <button class="tab" type="button" data-act="settings" title="Settings" aria-label="Settings">${ic('settings')}</button></div></div>`;
+    const grip = '<div class="p-grip" id="pGrip" title="Drag to make the panel taller. Double-click to fit each tab." aria-hidden="true"><i></i></div>';
+    L.panel.classList.toggle('strip-bottom', S.stripBottom);
+    L.panel.innerHTML = S.stripBottom
+      ? `<div class="body" id="pBodyWrap"></div><div class="controls" id="pCtl"></div>${strip}${grip}`
+      : `${strip}<div class="body" id="pBodyWrap"></div><div class="controls" id="pCtl"></div>${grip}`;
+    const bw = $('#pBodyWrap');
+    if (bw && S.panelH) bw.style.minHeight = S.panelH + 'px';
     fitTabs();
     renderBody(fresh);
     renderControls();
@@ -1991,7 +2466,7 @@
   function close() { S.sticky = false; if (S.mode === 'panel') setMode('peek'); }
   // Picking from All tabs shrinks the panel out from under the pointer: a moment's grace, so it doesn't fold away.
   let graceUntil = 0;
-  const keepOpen = () => Date.now() < graceUntil || S.pinned || N.rec || PR.running || dragActive || !$('#entry').hidden || TM.done;
+  const keepOpen = () => Date.now() < graceUntil || S.pinned || N.rec || PR.running || dragActive || !$('#entry').hidden || TM.done || !!DS.pending || (document.activeElement && document.activeElement.id === 'trIn');
   function openTab(id) {
     // Turned off, it comes back into All tabs; a tab that isn't a favourite shows as the visiting pill.
     if (S.off.includes(id)) { S.off = S.off.filter(h => h !== id); saveTabPrefs(); }
@@ -2020,6 +2495,7 @@
   notch.addEventListener('click', e => {
     // The screen recording's red dot stops it, as on the Mac.
     if (C.recording && e.target.closest('.rec, #pkR')) { stopRecording(); return; }
+    if (S.mode !== 'panel' && whActive() && e.target.closest('.p-sh')) { openSettings(); setTimeout(() => { const sp = $('#setSpeech'); if (sp) sp.scrollIntoView({ block: 'start' }); }, 50); return; }
     if (S.mode !== 'panel' && !e.target.closest('[data-act]')) open();
   });
   notch.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === notch && S.mode !== 'panel') { e.preventDefault(); S.sticky = true; open(); } });
@@ -2103,6 +2579,21 @@
       toast(`Force quit ${p.n}`, { icon: 'x' });
     },
     cap: b => capture(b.dataset.k),
+    capCopy: () => { const f = C.recent[0]; if (f.ext !== 'png') { toast('Copied the file. ⌘V in Finder pastes it.', { icon: 'copy' }); return; } addImageClip(f.thumb, f.name); toast(`${f.name} copied as a picture, and it's in the Clipboard tab`, { icon: 'copy' }); },
+    stSpeed: () => speedTest(),
+    trPick: b => { TR.pick = b.dataset.w || null; refresh(); },
+    trSet: b => { if (TR.pick === 'from') TR.from = b.dataset.c; else TR.to = b.dataset.c; if (TR.from === TR.to) TR.to = TR.from === 'en' ? 'es' : 'en'; TR.pick = null; trRun(true); refresh(); },
+    trSwap: () => { const f = trFrom(); TR.from = TR.to; TR.to = f; if (TR.out) { TR.text = TR.out; } trRun(true); refresh(); },
+    trPaste: () => { const c = CB.list[0]; if (!c) { toast('Nothing on the clipboard to paste', { icon: 'clipboard' }); return; } TR.text = c.t; trRun(true); refresh(); },
+    trSpeak: () => trListen(),
+    trClear: () => { TR.text = ''; TR.out = ''; refresh(); },
+    trCopy: () => { if (!TR.out) return; copyText(TR.out); toast('Copied the translation', { icon: 'copy' }); },
+    trSay: b => speak(b.dataset.side === 'in' ? TR.text : TR.out, b.dataset.side === 'in' ? trFrom() : TR.to),
+    trSample: b => { TR.text = PHRASES[+b.dataset.i].en; TR.from = 'auto'; trRun(true); refresh(); },
+    dsRes: b => { const m = DS.mons.find(x => x.id === b.dataset.m), i = +b.dataset.i; if (i === m.cur && !DS.pending) return; dsTry(m, i); },
+    dsKeep: () => dsKeep(),
+    dsRevert: () => dsRevert(),
+    awPresent: () => presentToggle(),
     capMode: b => { C.mode = b.dataset.k; refresh(); },
     capOut: b => { C.gif = b.dataset.k === 'gif'; refresh(); },
     capTray: () => { const f = C.recent[0]; addToTray({ name: f.name, ext: f.ext.toUpperCase(), c: '#0a84ff', thumb: f.ext === 'png' ? f.thumb : undefined }, true); toast(`${f.name} put in the tray`, { icon: 'inbox' }); },
@@ -2127,6 +2618,10 @@
     nPlay: b => playNote(b.dataset.id),
     nTray: b => { const n = N.notes.find(x => x.id === b.dataset.id); addToTray({ name: `Voice note ${stamp(new Date(n.at))}.m4a`, ext: 'M4A', c: '#ff375f' }); },
     nReveal: () => toast('Revealed in Finder', { icon: 'folder' }),
+    nAsk: b => { N.ask = b.dataset.id; refresh(); },
+    nKeep: () => { N.ask = null; refresh(); },
+    nTx: () => { N.tx = !N.tx; store.set('notesTx', N.tx); refresh(); },
+    nCopyTx: b => { const n = N.notes.find(x => x.id === b.dataset.id); copyText(n.tx); toast('Copied the transcript', { icon: 'copy' }); },
     nDel: b => { if (N.playing === b.dataset.id) stopPlayback(); N.notes = N.notes.filter(x => x.id !== b.dataset.id); refresh(); },
     tkCheck: b => { const x = TK.list.find(t => t.id === b.dataset.id); x.done = !x.done; x.doneAt = Date.now(); saveTasks(); refresh(); },
     tkDel: b => { TK.list = TK.list.filter(t => t.id !== b.dataset.id); saveTasks(); refresh(); },
@@ -2135,6 +2630,8 @@
       submit: v => { TK.list.unshift({ id: uid(), t: v, done: false }); saveTasks(); refresh(); return true; }
     }),
     cbCopy: b => {
+      const im = clipImages().find(x => x.id === b.dataset.id);
+      if (im) { im.at = Date.now(); refresh(); toast('The picture is back on the clipboard, ready to paste', { icon: 'clipboard-check' }); return; }
       const c = CB.list.find(x => x.id === b.dataset.id);
       copyText(c.t);
       c.at = Date.now();
@@ -2142,9 +2639,9 @@
       refresh();
       toast('Back on the clipboard, ready to paste', { icon: 'clipboard-check' });
     },
-    cbPin: b => { const c = CB.list.find(x => x.id === b.dataset.id); c.pinned = !c.pinned; saveClips(); refresh(); },
-    cbDel: b => { CB.list = CB.list.filter(x => x.id !== b.dataset.id); saveClips(); refresh(); },
-    cbClear: () => { CB.list = CB.list.filter(x => x.pinned); saveClips(); refresh(); },
+    cbPin: b => { const c = CB.list.find(x => x.id === b.dataset.id) || clipImages().find(x => x.id === b.dataset.id); c.pinned = !c.pinned; saveClips(); refresh(); },
+    cbDel: b => { CB.list = CB.list.filter(x => x.id !== b.dataset.id); CB.imgs = clipImages().filter(x => x.id !== b.dataset.id); saveClips(); refresh(); },
+    cbClear: () => { CB.list = CB.list.filter(x => x.pinned); CB.imgs = clipImages().filter(x => x.pinned); saveClips(); refresh(); },
     calSel: b => { CAL.sel = +b.dataset.t; refresh(); },
     calWeek: b => { CAL.week += +b.dataset.d; refresh(); },
     calAdd: () => {
@@ -2209,6 +2706,7 @@
     },
     shCopy: b => { const pub = b.dataset.pub === '1'; copyText(shInvite(pub ? SH.url : shLocal(), pub)); toast('Invitation copied: the address, the code and what they can do', { icon: 'copy' }); },
     unCopy: b => { const u = UQ[UN.q].u[+b.dataset.i], t = `${unFormat(unConvert(+b.dataset.i))} ${u[1]}`; copyText(t); addClip(t); toast(`Copied ${t}`, { icon: 'copy' }); },
+    cbFilter: b => { CB.filter = b.dataset.k; refresh(); },
     cvTo: b => { const it = CV.items.find(i => i.id === b.dataset.id); it.target = b.dataset.t; if (it.state === 'done' || it.state === 'failed') it.state = 'ready'; refresh(); },
     cvSize: b => { const it = CV.items.find(i => i.id === b.dataset.id); it.size = (it.size + 1) % 4; if (it.state === 'done') it.state = 'ready'; refresh(); },
     cvGo: b => cvRun(CV.items.find(i => i.id === b.dataset.id)),
@@ -2240,6 +2738,43 @@
   L.panel.addEventListener('input', e => {
     if (e.target.id === 'ctlVol') { setVolume(+e.target.value); e.target.style.setProperty('--v', S.volume + '%'); e.target.style.setProperty('--c', warm(S.volume, 232, 320)); }
     if (e.target.id === 'ctlBright') { setBright(+e.target.value); e.target.style.setProperty('--v', (S.bright - 10) / 90 * 100 + '%'); e.target.style.setProperty('--c', warm(S.bright, 48, 26)); }
+    if (e.target.id === 'trIn') { TR.text = e.target.value; trRun(); }
+    if (e.target.id === 'nGain') { N.gain = +e.target.value; e.target.style.setProperty('--v', N.gain + '%'); }
+    const ds = e.target.dataset.ds;
+    if (ds) {
+      const v = +e.target.value;
+      e.target.style.setProperty('--v', v + '%');
+      if (ds === 'bb') { setBright(10 + v * .9); renderControls(); }
+      if (ds === 'xb') DS.mons[1].bright = v;
+      if (ds === 'xc') DS.mons[1].contrast = v;
+      const pv = $('#dsPrev');
+      if (pv) pv.style.filter = `brightness(${.4 + DS.mons[1].bright / 100 * .8}) contrast(${.5 + DS.mons[1].contrast / 100})`;
+    }
+  });
+
+  // New in 4.0: drag the panel's bottom edge to make it taller. Every tab gets that height, never shorter
+  // than it needs; a double-click goes back to fitting each tab.
+  L.panel.addEventListener('pointerdown', e => {
+    const g = e.target.closest('#pGrip');
+    if (!g) return;
+    e.preventDefault();
+    const bw = $('#pBodyWrap');
+    const s = parseFloat(getComputedStyle(notch).getPropertyValue('--s')) || 1;
+    const y0 = e.clientY, h0 = bw.offsetHeight;
+    dragActive = true; g.classList.add('on');
+    const move = ev => { const h = Math.round(clamp(h0 + (ev.clientY - y0) / s, 0, innerHeight / s - 160)); bw.style.minHeight = h + 'px'; };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      dragActive = false; g.classList.remove('on');
+      S.panelH = parseFloat(bw.style.minHeight) || 0; store.set('panelH', S.panelH);
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  });
+  L.panel.addEventListener('dblclick', e => {
+    if (!e.target.closest('#pGrip')) return;
+    S.panelH = 0; store.set('panelH', 0);
+    const bw = $('#pBodyWrap'); if (bw) bw.style.minHeight = '';
+    toast('Back to fitting each tab', { icon: 'move-vertical' });
   });
 
   // ---------- quick entry popup ----------
@@ -2291,8 +2826,14 @@
     const seg = ['auto', 'c', 'f'].map(u => `<button type="button" data-set="unit" data-u="${u}" class="${S.unit === u ? 'on' : ''}">${{ auto: 'Automatic', c: '°C', f: '°F' }[u]}</button>`).join('');
     return `<div class="set-sec"><h5>Notch</h5><div class="set-box">
         <div class="set-row"><span>Hover before opening</span><span class="row"><input class="slider" type="range" id="setDelay" min="0" max="1000" step="50" value="${S.hoverDelay}" style="--v:${S.hoverDelay / 10}%"><b class="tnum" id="setDelayV" style="width:56px;text-align:right">${S.hoverDelay} ms</b></span></div>
-        <div class="set-row"><label for="setPin">Keep the panel open (pin)</label><input class="switch" type="checkbox" id="setPin" data-set="pin" ${S.pinned ? 'checked' : ''}></div></div></div>
+        <div class="set-row"><label for="setPin">Keep the panel open (pin)</label><input class="switch" type="checkbox" id="setPin" data-set="pin" ${S.pinned ? 'checked' : ''}></div>
+        <div class="set-row"><label for="setStrip">Strip along the bottom</label><input class="switch" type="checkbox" id="setStrip" data-set="stripBottom" ${S.stripBottom ? 'checked' : ''}></div>
+        <div class="set-row"><span>Panel height<br><span class="n-ter" style="font-size:11px">Drag the panel's bottom edge to change it</span></span><button class="n-btn" type="button" data-set="fitPanel">${S.panelH ? 'Fit each tab' : 'Fits each tab'}</button></div></div></div>
       <div class="set-sec"><h5>Tabs <span class="set-count">${S.favs.length} of ${MAX_FAVS} on the strip</span></h5><div class="set-box">${tabRows}</div><p class="set-foot">On the strip: full size, in this order. All tabs: one click away, under the grid button. Off: hidden everywhere.</p></div>
+      <div class="set-sec" id="setSpeech"><h5>Speech to Text <span class="set-count">new in 4.0</span></h5><div class="set-box">
+        <div class="set-row"><span>Engine</span><span class="seg">${[['platform', 'Apple'], ['whisper', 'Whisper']].map(([k, l]) => `<button type="button" data-set="engine" data-k="${k}" class="${WH.engine === k ? 'on' : ''}">${l}</button>`).join('')}</span></div>
+        <div data-whlist>${WH.models.map(whRow).join('')}</div></div>
+        <p class="set-foot">Whisper runs on your computer: free, MIT licensed, and offline once a model is here. Nothing downloads until you ask; a download carries on where it left off. (On this page the downloads are pretend.)</p></div>
       <div class="set-sec"><h5>Weather</h5><div class="set-box"><div class="set-row"><span>Temperature</span><span class="seg">${seg}</span></div></div></div>
       <div class="set-sec"><h5>Volume and brightness</h5><div class="set-box">
         <div class="set-row"><label for="setHv">Show volume changes</label><input class="switch" type="checkbox" id="setHv" data-set="hudVol" ${S.hudVol ? 'checked' : ''}></div>
@@ -2339,6 +2880,7 @@
   $('#settingsBody').addEventListener('change', e => {
     const el = e.target;
     if (el.dataset.set === 'pin') { S.pinned = el.checked; if (S.mode === 'panel') renderPanel(false); }
+    if (el.dataset.set === 'stripBottom') { S.stripBottom = el.checked; store.set('stripBottom', S.stripBottom); if (S.mode === 'panel') renderPanel(false); }
     if (el.dataset.set === 'hudVol') { S.hudVol = el.checked; store.set('hudVol', S.hudVol); }
     if (el.dataset.set === 'hudBright') { S.hudBright = el.checked; store.set('hudBright', S.hudBright); }
     if (el.dataset.set === 'ctlVol' || el.dataset.set === 'ctlBright') { S[el.dataset.set] = el.checked; store.set(el.dataset.set, el.checked); renderControls(); }
@@ -2354,6 +2896,10 @@
     if (w) { setWhere(w.dataset.id, w.dataset.w); return; }
     const m = e.target.closest('[data-set="move"]');
     if (m) { moveFav(m.dataset.id, +m.dataset.d); return; }
+    const fp = e.target.closest('[data-set="fitPanel"]');
+    if (fp) { S.panelH = 0; store.set('panelH', 0); fp.textContent = 'Fits each tab'; if (S.mode === 'panel') renderPanel(false); return; }
+    const en = e.target.closest('[data-set="engine"]');
+    if (en) { WH.engine = en.dataset.k; store.set('sttEngine', WH.engine); $$('[data-set="engine"]').forEach(x => x.classList.toggle('on', x === en)); return; }
     const b = e.target.closest('[data-set="unit"]');
     if (!b) return;
     S.unit = b.dataset.u; store.set('unit', S.unit);
@@ -2477,6 +3023,12 @@
 
   // ---------- page hooks into the notch ----------
   document.addEventListener('click', e => {
+    const w = e.target.closest('[data-wh]');
+    if (w) { whDo(w.dataset.id, w.dataset.wh); return; }
+    const pm = e.target.closest('[data-pm]');
+    if (pm) presentToggle();
+    const ss = e.target.closest('[data-open-settings-speech]');
+    if (ss) { openSettings(); setTimeout(() => { const sp = $('#setSpeech'); if (sp) sp.scrollIntoView({ block: 'start' }); }, 50); }
     const o = e.target.closest('[data-open-tab]');
     if (o) { e.preventDefault(); openTab(o.dataset.openTab); }
     // New in 3.0: buttons on the page that open All tabs in the notch.
@@ -2491,6 +3043,8 @@
     mediaTick();
     if (TM.running && !TM.paused) timerPaint();
     if (AW.end) awPaint();
+    dsTick();
+    if (C.recording) { const t = $('#recBarT'); if (t) t.textContent = mss((Date.now() - C.recStart) / 1000); }
     renderPeek();
     if (S.mode === 'panel' && S.tab === 'calendar' && new Date().getSeconds() === 0) refresh();
     const d = new Date();
@@ -2604,20 +3158,24 @@
 
   function gallery() {
     const SHOTS = [
+      ['translation', 'Translation', 'New in 4.0: type right in the notch, or say it, and read either side aloud.'],
+      ['display', 'Display', 'New in 4.0: brightness, contrast and resolution for every monitor, with a keep-or-revert countdown.'],
+      ['stats', 'System', 'New in 4.0: drive space and a speed test with a gauge that revs, under the rings and the CPU chart.'],
+      ['capture', 'Capture', 'New in 4.0: our own. Screenshots, movies and GIFs of an area, a window or the screen.'],
+      ['notes', 'Voice Notes', 'New in 4.0: transcribed as you speak, with the microphone\'s level right there.'],
+      ['keepawake', 'Keep Awake', 'New in 4.0: the Present chip turns on presentation mode, and puts everything back after.'],
       ['deck', 'NotchoDeck', 'New in 2.0: keys and dials in the notch. Turn on Remote and the same deck is on your phone.'],
       ['weather', 'Weather', 'The conditions now, the next twelve hours and the week, from where you are or any city you add.'],
       ['media', 'Now Playing', 'Apple Music and Spotify, on a card tinted with the artwork\'s colour.'],
-      ['stats', 'System', 'CPU, GPU and memory rings, the last 24 seconds of CPU, and network and disk rates.'],
       ['processes', 'Processes', 'Your busiest processes. Sort by any column; the cross force quits after asking once.'],
-      ['all-tabs', 'All tabs', 'New in 3.0: a bigger plate. Your favourites on the strip, every other tab a click away.'],
+      ['all-tabs', 'All tabs', 'New in 3.0: a bigger plate. Your favourites on the strip, every other tab a click away, Translation and Display now among them.'],
       ['share', 'Share', 'New in 3.0: share a folder on your network or through a public link, and watch every transfer.'],
       ['passwords', 'Passwords', 'New in 3.0: random passwords made to your rules, copied without leaving a trace.'],
-      ['converter', 'Converter', 'New in 2.1: drop a picture, a document or a movie on the notch and pick what it becomes.'],
+      ['converter', 'Converter', 'Drop a picture, a document or a movie on the notch and pick what it becomes. New in 4.0: size, quality and metadata.'],
       ['units', 'Units', 'New in 2.1: type a number once and see it in every unit.'],
       ['calculator', 'Calculator', 'Clicked, not typed, with × and ÷ before + and −, in decimals.'],
       ['timer', 'Timer', 'Presets from 1 to 45 minutes. The countdown shows in the peek.'],
       ['teleprompter', 'Teleprompter', 'Your script scrolls right under the lens.'],
-      ['notes', 'Voice Notes', 'One click to record, from whichever microphone you pick.'],
       ['tray', 'File Tray', 'Drop files on the notch, then copy, AirDrop or reveal them.']
     ];
     const sec = $('#gallery'), tabs = $('#gTabs'), stage = $('#gStage'), cap = $('#gCap');
@@ -2635,6 +3193,323 @@
     tabs.addEventListener('click', e => { const b = e.target.closest('.g-tab'); if (b) { sec.classList.add('paused'); show(+b.dataset.i); } });
     new IntersectionObserver(es => { visible = es[0].isIntersecting; show(cur); }, { threshold: .3 }).observe(sec);
     show(0);
+  }
+
+  // ======================================================================
+  //  NEW IN 4.0: the showcase. One feature at a time on a big stage, each with a demo you can poke,
+  //  stepping on by itself until you touch it (never with reduced motion).
+  // ======================================================================
+  const WORKS = [
+    {
+      id: 'present', icon: 'presentation', c: '#FF9F0A', name: 'Presentation', line: 'Present from your phone',
+      kicker: 'On NotchoDeck', title: 'One key and you\'re<br><em>ready to present.</em>', tab: 'deck', shot: ['keepawake', 'Keep Awake with the Present chip'],
+      text: 'Presentation mode hides the desktop icons and the Dock and keeps the screen on, then puts everything back exactly as it was. Slide keys move PowerPoint, Keynote and Google Slides along, and the Deck\'s phone app gains a Remote page: a touchpad, a keyboard and big slide buttons driving the computer\'s real mouse and keyboard.',
+      points: ['Only what Notcho changed is put back, even after a crash', 'Press keys: any shortcut on a key, like Cmd+Shift+4', 'Phones drive only with your switch, their permission and the system\'s'],
+      html: () => `<div class="wv-pres">
+        <div class="wp-mac"><div class="wp-screen" id="wpScreen"><div class="wp-icons"><i></i><i></i><i></i><i></i></div>
+          <div class="wp-slide" id="wpSlide"><small>Q3 review</small><b id="wpTitle">Slide 1</b><span class="wp-bar"></span><span class="wp-bar s"></span></div>
+          <div class="wp-black" id="wpBlack"></div><div class="wp-dock"><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="wp-cur" id="wpCur">${ic('mouse-pointer-2')}</span></div><div class="wp-base"></div></div>
+        <div class="wp-phone"><div class="wp-pstat"><span class="dot"></span>Connected</div><div class="wp-pad" id="wpPad"><span>Touchpad</span></div>
+          <div class="wp-btns"><button type="button" data-wp="back">${ic('chevron-left')}</button><button type="button" class="next" data-wp="next">Next${ic('chevron-right')}</button><button type="button" data-wp="black">${ic('square')}</button></div>
+          <button type="button" class="wp-mode${PM.on ? ' on' : ''}" data-pm>${ic('presentation')}Presentation mode</button></div></div>`,
+      mount(root) {
+        let n = 1, cx = 50, cy = 50;
+        const cur = $('#wpCur', root), title = $('#wpTitle', root), slide = $('#wpSlide', root), black = $('#wpBlack', root);
+        const place = () => { cur.style.left = cx + '%'; cur.style.top = cy + '%'; };
+        const go = d => { n = clamp(n + d, 1, 12); title.textContent = `Slide ${n}`; slide.classList.remove('flip'); void slide.offsetWidth; slide.classList.add('flip'); };
+        root.addEventListener('click', e => {
+          const b = e.target.closest('[data-wp]');
+          if (!b) return;
+          if (b.dataset.wp === 'next') go(1);
+          if (b.dataset.wp === 'back') go(-1);
+          if (b.dataset.wp === 'black') black.classList.toggle('on');
+        });
+        const pad = $('#wpPad', root);
+        let last = null;
+        pad.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; pad.setPointerCapture(e.pointerId); pad.classList.add('touch'); });
+        pad.addEventListener('pointermove', e => {
+          if (!last) return;
+          cx = clamp(cx + (e.clientX - last[0]) * .6, 2, 96); cy = clamp(cy + (e.clientY - last[1]) * .9, 4, 92); last = [e.clientX, e.clientY]; place();
+        });
+        pad.addEventListener('pointerup', () => { last = null; pad.classList.remove('touch'); cur.classList.remove('click'); void cur.offsetWidth; cur.classList.add('click'); });
+        place();
+        const auto = setInterval(() => { if (!root.matches(':hover')) go(n >= 12 ? -11 : 1); }, 2600);
+        return () => clearInterval(auto);
+      }
+    },
+    {
+      id: 'translate', icon: 'languages', c: '#64D2FF', name: 'Translation', line: 'Type it or say it',
+      kicker: 'A new tab', title: 'Say it in one language.<br><em>Read it in another.</em>', tab: 'translation', shot: ['translation', 'Translation, English to Spanish'],
+      text: 'Type right in the notch on a Mac, paste, or just say it. The translation appears as you pause, and either side reads itself aloud in a voice for its language. MyMemory translates for free with no account; save a DeepL key and DeepL does instead.',
+      points: ['32 languages, the source detected for you', 'Swap the two sides to translate a reply back', 'Speak uses Apple\'s recognizer or Whisper, offline'],
+      html: () => `<div class="wv-tr"><div class="wt-langs">${LANGS.slice(1).map(([c, n]) => `<button type="button" data-wt="${c}" class="${c === 'es' ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <div class="wt-cards"><div class="wt-card"><span class="n-cap">English</span><p id="wtIn"></p><span class="wt-caret"></span></div>
+        <div class="wt-arrow">${ic('arrow-right')}</div>
+        <div class="wt-card out"><span class="n-cap" id="wtTo">Spanish</span><p id="wtOut"></p><button type="button" class="wt-say" data-wt-say>${ic('volume-2')}Listen</button></div></div></div>`,
+      mount(root) {
+        let lang = 'es', i = 0, t = 0, timer = 0;
+        const inEl = $('#wtIn', root), outEl = $('#wtOut', root);
+        const type = () => {
+          const src = PHRASES[i % PHRASES.length].en;
+          if (t <= src.length) { inEl.textContent = src.slice(0, t); t += reduced ? src.length + 1 : 2; outEl.classList.add('wait'); timer = setTimeout(type, 40); return; }
+          outEl.classList.remove('wait');
+          outEl.textContent = PHRASES[i % PHRASES.length][lang];
+          timer = setTimeout(() => { i++; t = 0; type(); }, 3200);
+        };
+        root.addEventListener('click', e => {
+          const b = e.target.closest('[data-wt]');
+          if (b) { lang = b.dataset.wt; $$('[data-wt]', root).forEach(x => x.classList.toggle('on', x === b)); $('#wtTo', root).textContent = langName(lang); outEl.textContent = PHRASES[i % PHRASES.length][lang]; }
+          if (e.target.closest('[data-wt-say]')) speak(outEl.textContent, lang);
+        });
+        type();
+        return () => clearTimeout(timer);
+      }
+    },
+    {
+      id: 'display', icon: 'monitor', c: '#0A84FF', name: 'Display', line: 'Every monitor, from the notch',
+      kicker: 'A new tab', title: 'Every monitor.<br><em>One little panel.</em>', tab: 'display', shot: ['display', 'Display, the built-in Retina display'],
+      text: 'Brightness, contrast and resolution for each display. External monitors are changed over DDC/CI, the way their own buttons do it. A new resolution is a trial: keep it within 15 seconds or it goes back by itself, so a mode your monitor can\'t show never strands you.',
+      points: ['Retina "looks like" sizes, the default starred', 'The panel stays open while the countdown runs', 'On Windows and Linux too (ddcutil, xrandr)'],
+      html: () => `<div class="wv-ds"><div class="wd-mon"><div class="wd-scr" id="wdScr"><div class="wd-win a"></div><div class="wd-win b"></div><div class="wd-win c"></div></div><div class="wd-neck"></div><div class="wd-foot"></div>
+        <div class="wd-banner" id="wdBanner" hidden><b id="wdAsk"></b><span id="wdLeft"></span><button type="button" data-wd="revert">Revert</button><button type="button" class="keep" data-wd="keep">Keep</button></div></div>
+        <div class="wd-ctl"><label>${ic('sun')}<input class="slider" type="range" min="10" max="100" value="80" id="wdB" style="--c:#ff9f0a;--v:80%"></label><label>${ic('contrast')}<input class="slider" type="range" min="0" max="100" value="50" id="wdC" style="--c:#64d2ff;--v:50%"></label>
+        <div class="wd-res">${['1920 × 1080', '2560 × 1440', '3008 × 1692', '3840 × 2160'].map((r, i) => `<button type="button" data-wd="${i}" class="${i === 1 ? 'on' : ''}">${i === 1 ? ic('star') : ''}${r}</button>`).join('')}</div></div></div>`,
+      mount(root) {
+        const scr = $('#wdScr', root), b = $('#wdB', root), c = $('#wdC', root), banner = $('#wdBanner', root);
+        let cur = 1, was = 1, until = 0, iv = 0;
+        const scales = [1.3, 1, .86, .7];
+        const paint = () => { scr.style.filter = `brightness(${b.value / 80}) contrast(${.5 + c.value / 100})`; scr.style.setProperty('--z', scales[cur]); };
+        const chips = () => $$('.wd-res button', root).forEach((x, i) => x.classList.toggle('on', i === cur));
+        const end = keep => { clearInterval(iv); banner.hidden = true; if (!keep) { cur = was; chips(); paint(); } };
+        root.addEventListener('input', e => { if (e.target.matches('.slider')) { e.target.style.setProperty('--v', ((e.target.value - e.target.min) / (e.target.max - e.target.min) * 100) + '%'); paint(); } });
+        root.addEventListener('click', e => {
+          const x = e.target.closest('[data-wd]');
+          if (!x) return;
+          const k = x.dataset.wd;
+          if (k === 'keep') { end(true); return; }
+          if (k === 'revert') { end(false); return; }
+          if (+k === cur) return;
+          if (banner.hidden) was = cur;
+          cur = +k; chips(); paint();
+          until = Date.now() + 15e3; banner.hidden = false;
+          $('#wdAsk', root).textContent = `Keep ${x.textContent}?`;
+          clearInterval(iv);
+          const tick = () => { const s = Math.ceil((until - Date.now()) / 1000); if (s <= 0) { end(false); return; } $('#wdLeft', root).textContent = `Going back in ${s} s`; };
+          tick(); iv = setInterval(tick, 250);
+        });
+        paint();
+        return () => clearInterval(iv);
+      }
+    },
+    {
+      id: 'whisper', icon: 'audio-lines', c: '#30D158', name: 'Whisper', line: 'Speech to text, offline',
+      kicker: 'Settings ▸ Speech to Text', title: 'It listens on your computer.<br><em>Your voice stays there.</em>', tab: 'notes', shot: ['notes', 'Voice Notes with Transcribe on'],
+      text: 'Pick the computer\'s own recognizer or Whisper, OpenAI\'s speech recognition run right on your computer by whisper.cpp: free, MIT licensed, and offline once its model is here. Voice notes are written out as you speak, Translation\'s Speak and the Teleprompter\'s follow-my-voice use it too.',
+      points: ['Models from Tiny (78 MB) to Large v3 Turbo (1.6 GB)', 'Downloads pause, resume and survive a restart', 'Checked against an exact size and SHA-256'],
+      html: () => `<div class="wv-wh"><div class="ww-wave" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+        <div class="ww-list" data-whlist>${WH.models.map(whRow).join('')}</div><p class="ww-note">Press Download. On this page the download is pretend; in the app it's real, and its progress shows on the closed notch.</p></div>`,
+
+    },
+    {
+      id: 'capture', icon: 'scan', c: '#FF453A', name: 'Capture', line: 'Our own, and better for it',
+      kicker: 'Rebuilt from scratch', title: 'Point. Hold. Click.<br><em>Got it.</em>', tab: 'capture', shot: ['capture', 'Capture'],
+      text: 'Screenshots, movies and GIFs of an area, a window or a screen, with no other app. A pick stays highlighted until you click it, so you can check it first. A recording gets small floating Record and Stop controls beside it, and you keep working while it records.',
+      points: ['The notch and its controls never end up in the shot', 'Copy, Tray or Convert the latest with one click', 'Pointer, sound, microphone and a 3, 5 or 10 second delay'],
+      html: () => `<div class="wv-cap"><div class="wc-mode"><button type="button" data-wc="shot" class="on">${ic('camera')}Screenshot</button><button type="button" data-wc="rec">${ic('circle-dot')}Record</button></div>
+        <div class="wc-desk" id="wcDesk"><div class="wc-win w1"><i></i><i></i><i></i></div><div class="wc-win w2"><i></i><i></i><i></i></div><div class="wc-pick" id="wcPick" hidden><span id="wcSize"></span></div>
+          <div class="wc-tip" id="wcTip">Drag out an area</div><div class="wc-bar" id="wcBar" hidden></div><div class="wc-flash" id="wcFlash"></div></div>
+        <div class="wc-recent" id="wcRecent"></div></div>`,
+      mount(root) {
+        const desk = $('#wcDesk', root), pick = $('#wcPick', root), tip = $('#wcTip', root), bar = $('#wcBar', root);
+        let mode = 'shot', start = null, r = null, held = false, recT = 0, recAt = 0, n = 0;
+        const rel = e => { const b = desk.getBoundingClientRect(); return [clamp(e.clientX - b.left, 0, b.width), clamp(e.clientY - b.top, 0, b.height)]; };
+        const draw = () => { Object.assign(pick.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); pick.hidden = false; $('#wcSize', root).textContent = `${Math.round(r.w * 2)} × ${Math.round(r.h * 2)}`; };
+        const reset = () => { held = false; r = null; pick.hidden = true; pick.classList.remove('held', 'rec'); bar.hidden = true; clearInterval(recT); tip.textContent = 'Drag out an area'; };
+        const shot = kind => {
+          n++;
+          const f = $('#wcFlash', root); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+          $('#wcRecent', root).insertAdjacentHTML('afterbegin', `<span class="${kind}"><b>${kind === 'mov' ? ic('video') : ic('image')}</b>${kind === 'mov' ? 'Recording' : 'Screenshot'} ${n}</span>`);
+          $$('#wcRecent span', root).slice(4).forEach(x => x.remove());
+        };
+        const recBar = live => {
+          bar.hidden = false;
+          bar.style.left = clamp(r.x + r.w / 2 - 90, 4, desk.clientWidth - 184) + 'px';
+          bar.style.top = Math.min(r.y + r.h + 8, desk.clientHeight - 40) + 'px';
+          bar.innerHTML = live ? `<span class="rec"></span><b id="wcT">0:00</b><button type="button" data-wcb="stop">${ic('square')}Stop</button>` : `<button type="button" class="go" data-wcb="go">${ic('circle')}Record</button><button type="button" data-wcb="cancel">Cancel</button>`;
+        };
+        root.addEventListener('click', e => {
+          const m = e.target.closest('[data-wc]');
+          if (m) { mode = m.dataset.wc; $$('[data-wc]', root).forEach(x => x.classList.toggle('on', x === m)); reset(); return; }
+          const b = e.target.closest('[data-wcb]');
+          if (!b) return;
+          if (b.dataset.wcb === 'go') { pick.classList.add('rec'); recAt = Date.now(); recBar(true); tip.textContent = 'Recording. Keep working; Stop when you\'re done'; recT = setInterval(() => { const t = $('#wcT', root); if (t) t.textContent = mss((Date.now() - recAt) / 1000); }, 500); }
+          if (b.dataset.wcb === 'stop') { shot('mov'); reset(); }
+          if (b.dataset.wcb === 'cancel') reset();
+        });
+        desk.addEventListener('pointerdown', e => {
+          if (e.target.closest('.wc-bar') || pick.classList.contains('rec')) return;
+          const [x, y] = rel(e);
+          if (held) {
+            if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+              if (mode === 'shot') { shot('png'); reset(); } else { recBar(false); tip.textContent = 'Record, or Cancel'; }
+              return;
+            }
+            reset();
+          }
+          start = [x, y]; desk.setPointerCapture(e.pointerId);
+        });
+        desk.addEventListener('pointermove', e => {
+          if (!start) return;
+          const [x, y] = rel(e);
+          r = { x: Math.min(x, start[0]), y: Math.min(y, start[1]), w: Math.abs(x - start[0]), h: Math.abs(y - start[1]) }; draw();
+        });
+        desk.addEventListener('pointerup', () => {
+          if (!start) return;
+          start = null;
+          if (r && r.w > 10 && r.h > 10) { held = true; pick.classList.add('held'); tip.textContent = mode === 'shot' ? 'Held. Click inside to take it, outside to pick again' : 'Held. Click inside to get the Record button'; }
+          else reset();
+        });
+        // A first pick, so there's something to see before anyone touches it.
+        const demo = setTimeout(() => { if (r) return; r = { x: desk.clientWidth * .18, y: desk.clientHeight * .2, w: desk.clientWidth * .46, h: desk.clientHeight * .5 }; draw(); held = true; pick.classList.add('held'); tip.textContent = 'Held. Click inside to take it, outside to pick again'; }, 700);
+        return () => { clearTimeout(demo); clearInterval(recT); };
+      }
+    },
+    {
+      id: 'system', icon: 'gauge', c: '#BF5AF2', name: 'Speed test', line: 'A gauge that revs',
+      kicker: 'In the System tab', title: 'How fast is it, really?<br><em>Watch the needle.</em>', tab: 'stats', shot: ['stats', 'System with drives and the speed test'],
+      text: 'The System tab gains a row: every drive with its free space, and a speed test beside it. Press Test speed and Shiny\'s gauge revs with the readings, download then upload in megabits a second, then latency and jitter, measured against Cloudflare.',
+      points: ['The last result stays on the gauge', 'Drives come and go as you plug them in', 'Drag the panel taller and the row takes the room'],
+      html: () => `<div class="wv-st"><div class="ws-gauge">${gaugeSvg()}<button class="btn btn-primary" type="button" data-act-st data-st="btn"></button></div>
+        <div class="ws-side"><div class="ws-vals"><div><span style="color:#0a84ff">${ic('circle-arrow-down')}Download</span><b data-st="down"></b></div><div><span style="color:#ff375f">${ic('circle-arrow-up')}Upload</span><b data-st="up"></b></div><div><span style="color:#30d158">${ic('gauge')}Latency</span><b data-st="ping"></b><small data-st="jitter"></small></div></div>
+        <div class="ws-drives">${drivesHtml()}</div><p class="ws-when" data-st="when"></p></div></div>`,
+      mount(root) { root.addEventListener('click', e => { if (e.target.closest('[data-act-st]')) speedTest(); }); ST.shown = 0; ST.target = ST.running ? ST.target : ST.last.down; gaugeLoop(); }
+    },
+    {
+      id: 'clipboard', icon: 'clipboard-list', c: '#64D2FF', name: 'Clipboard', line: 'A carousel of cards',
+      kicker: 'Rebuilt', title: 'Everything you copied.<br><em>Pictures too.</em>', tab: 'clipboard', shot: null,
+      text: 'The Clipboard tab is now a carousel of cards that scrolls a page at a time. Text shows a few lines; links, colours and file paths get a look of their own, and pictures you copy are kept with a thumbnail. Filter to All, Images, Files or Text, and pin the ones you reuse.',
+      points: ['Pinned cards stay first and survive Clear', 'The same picture copied twice is kept once', 'Concealed passwords are never kept'],
+      html: () => {
+        const cards = [['image', 'Sunset.png', '#ff9f1c,#ff5a4e'], ['link', 'https://shinylib.net', ''], ['colour', '#FFC93C', ''], ['text', 'Bring the updated slides to Thursday\'s review.', ''], ['file', '~/Desktop/Q3 review.key', ''], ['image', 'Lagoon.heic', '#2ec4b6,#0e7490'], ['text', 'dotnet build -c Release', ''], ['colour', '#2EC4B6', ''], ['link', 'https://github.com/ShinySoftware/Notcho', ''], ['file', '~/Movies/demo.gif', '']];
+        const look = { image: ['image', '#bf5af2'], link: ['link', '#0a84ff'], colour: ['palette', '#ff9f0a'], text: ['text', '#8e8e93'], file: ['file', '#30d158'] };
+        const group = k => k === 'image' ? 'images' : k === 'file' ? 'files' : 'text';
+        return `<div class="wv-cb"><div class="wb-chips">${[['all', 'All'], ['images', 'Images'], ['files', 'Files'], ['text', 'Text']].map(([k, l]) => `<button type="button" data-wb="${k}" class="${k === 'all' ? 'on' : ''}">${l}</button>`).join('')}</div>
+          <div class="wb-rail" id="wbRail">${cards.map(([k, t, g], i) => `<div class="wb-card" data-g="${group(k)}" style="--d:${i * 60}ms">${k === 'image' ? `<span class="wb-img" style="background:linear-gradient(135deg,${g})"></span>` : k === 'colour' ? `<span class="wb-col" style="background:${t}"></span><code>${t}</code>` : `<span class="wb-t${k === 'text' ? '' : ' mono'}">${esc(t)}</span>`}
+            <span class="wb-foot"><span style="color:${look[k][1]}">${ic(look[k][0])}</span>${k === 'image' ? t : ['2m', '5m', '12m', '20m', '1h', '2h', '3h', '4h', '5h', '1d'][i]}</span></div>`).join('')}</div></div>`;
+      },
+      mount(root) {
+        const rail = $('#wbRail', root);
+        root.addEventListener('click', e => {
+          const b = e.target.closest('[data-wb]');
+          if (!b) return;
+          $$('[data-wb]', root).forEach(x => x.classList.toggle('on', x === b));
+          $$('.wb-card', root).forEach(c => { c.hidden = b.dataset.wb !== 'all' && c.dataset.g !== b.dataset.wb; });
+          rail.scrollTo({ left: 0, behavior: reduced ? 'auto' : 'smooth' });
+        });
+        const auto = setInterval(() => { if (root.matches(':hover') || reduced) return; const max = rail.scrollWidth - rail.clientWidth; rail.scrollTo({ left: rail.scrollLeft >= max - 4 ? 0 : rail.scrollLeft + rail.clientWidth * .5, behavior: 'smooth' }); }, 2400);
+        return () => clearInterval(auto);
+      }
+    },
+    {
+      id: 'converter', icon: 'refresh-cw', c: '#FFD60A', name: 'Converter', line: 'Size, quality, metadata',
+      kicker: 'More in the Converter', title: 'Shrink it. Strip it.<br><em>Lose nothing you meant to keep.</em>', tab: 'converter', shot: ['converter', 'Converter'],
+      text: 'Pick a size and a quality, and see what a file carries before it goes anywhere: the camera, the date, and in orange, where it was taken. Remove the location, remove it all, or edit the title, author and date. Choose (same) to change only the metadata, rewritten without re-encoding a pixel. Animated GIFs go in and come out too.',
+      points: ['2048, 1280 or 640 px, or 75%, 50% or 25%', 'High, Medium or Low quality, where it matters', '"1.2 MB, 73% smaller" once it\'s done'],
+      html: () => `<div class="wv-cv"><div class="wv-file"><span class="wv-thumb"></span><div class="grow"><b>IMG_4021.HEIC</b><span>4032 × 3024 · 4.4 MB</span><span class="wv-meta" id="wvMeta">${ic('map-pin')}iPhone 15 Pro · 12 Aug 2026 · Banff, Alberta</span></div></div>
+        <div class="wv-row"><span>To</span>${['JPEG', 'PNG', 'WebP', '(same)'].map((f, i) => `<button type="button" data-cvf="${f}" class="${i === 0 ? 'on' : ''}">${f}</button>`).join('')}</div>
+        <div class="wv-row"><span>Size</span><button type="button" class="step teal" data-cvs>2048 px</button><span>Quality</span><button type="button" class="step orange" data-cvq>High quality</button></div>
+        <div class="wv-row"><span>Metadata</span>${['Keep', 'Remove location', 'Remove all', 'Edit'].map((m, i) => `<button type="button" data-cvm="${m}" class="${i === 1 ? 'on' : ''}">${m === 'Edit' ? ic('pencil') : ''}${m}</button>`).join('')}</div>
+        <div class="wv-go"><button class="btn btn-primary" type="button" data-cvgo>Convert</button><span id="wvOut"></span></div></div>`,
+      mount(root) {
+        const sizes = ['2048 px', '1280 px', '640 px', '75% · 3024 px', '50% · 2016 px', '25% · 1008 px', 'Original size'], qs = ['High quality', 'Medium quality', 'Low quality'];
+        let si = 0, qi = 0, f = 'JPEG', m = 'Remove location';
+        const meta = $('#wvMeta', root), out = $('#wvOut', root);
+        const paintMeta = () => {
+          meta.className = 'wv-meta' + (m === 'Keep' ? ' loc' : '') + (m === 'Remove all' ? ' gone' : '');
+          meta.innerHTML = m === 'Remove all' ? `${ic('eraser')}No metadata · orientation and colour kept` : m === 'Keep' ? `${ic('map-pin')}iPhone 15 Pro · 12 Aug 2026 · Banff, Alberta` : `${ic('map-pin-off')}iPhone 15 Pro · 12 Aug 2026 · no location`;
+          if (m === 'Edit') meta.innerHTML = `${ic('pencil')}Title: Lake Louise · Author: You · © 2026`;
+          $('[data-cvq]', root).style.visibility = f === 'PNG' || f === '(same)' ? 'hidden' : '';
+          $('[data-cvs]', root).style.visibility = f === '(same)' ? 'hidden' : '';
+        };
+        root.addEventListener('click', e => {
+          const b = e.target.closest('button');
+          if (!b) return;
+          if (b.dataset.cvf) { f = b.dataset.cvf; $$('[data-cvf]', root).forEach(x => x.classList.toggle('on', x === b)); }
+          if ('cvs' in b.dataset) { si = (si + 1) % sizes.length; b.textContent = sizes[si]; }
+          if ('cvq' in b.dataset) { qi = (qi + 1) % qs.length; b.textContent = qs[qi]; }
+          if (b.dataset.cvm) { m = b.dataset.cvm; $$('[data-cvm]', root).forEach(x => x.classList.toggle('on', x === b)); }
+          if ('cvgo' in b.dataset) {
+            out.className = 'busy'; out.textContent = 'Converting…';
+            setTimeout(() => {
+              const base = f === '(same)' ? 4.4 : f === 'PNG' ? 7.8 : 4.4 * [.27, .14, .05, .4, .2, .07, .6][si] * [1, .7, .5][qi] * (f === 'WebP' ? .8 : 1);
+              const name = f === '(same)' ? 'IMG_4021.HEIC' : `IMG_4021.${{ JPEG: 'jpg', PNG: 'png', WebP: 'webp' }[f]}`;
+              out.className = 'done';
+              out.innerHTML = `${ic('check')}${name} · ${base.toFixed(1)} MB, ${f === '(same)' ? 'not re-encoded' : base < 4.4 ? `${Math.round((1 - base / 4.4) * 100)}% smaller` : 'lossless'}`;
+            }, reduced ? 0 : 900);
+          }
+          paintMeta();
+        });
+        paintMeta();
+      }
+    }
+  ];
+  function works() {
+    const sec = $('#works'), list = $('#wkList'), stage = $('#wkStage');
+    if (!sec) return;
+    list.innerHTML = WORKS.map((w, i) => `<button class="wk-item" type="button" role="tab" id="wkTab${i}" aria-controls="wkStage" data-i="${i}" style="--c:${w.c}"><span class="wk-ic">${ic(w.icon)}</span><span class="wk-txt"><b>${w.name}</b><small>${w.line}</small></span><i class="wk-prog"></i></button>`).join('');
+    let cur = -1, cleanup = null, timer = 0, visible = false, touched = false;
+    const DUR = 9000;
+    const show = (i, user) => {
+      i = (i + WORKS.length) % WORKS.length;
+      if (user) { touched = true; sec.classList.add('touched'); }
+      if (i !== cur) {
+        if (cleanup) cleanup();
+        cur = i;
+        const w = WORKS[i];
+        $$('.wk-item', list).forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i); });
+        stage.style.setProperty('--c', w.c);
+        stage.setAttribute('aria-labelledby', `wkTab${i}`);
+        stage.innerHTML = `<div class="wk-copy"><p class="hl-kicker"><span class="new-pill">NEW IN 4.0</span>${w.kicker}</p><h3>${w.title}</h3><p>${w.text}</p>
+            <ul class="hl-list">${w.points.map(p => `<li>${p}</li>`).join('')}</ul>
+            <div class="hl-ctas"><button class="btn btn-primary magnetic" type="button" data-open-tab="${w.tab}">Try it in the notch <span>↑</span></button>${w.shot ? `<button class="btn btn-ghost" type="button" data-shot="${w.shot[0]}" data-cap="${esc(w.shot[1])}">${ic('image')}The real thing</button>` : ''}</div></div>
+          <div class="wk-visual" aria-label="${w.name}, a demo you can try">${w.html()}</div>`;
+        cleanup = w.mount ? w.mount($('.wk-visual', stage)) || null : null;
+        gaugePaint();
+        const on = $('.wk-item.on', list);
+        if (on && list.scrollWidth > list.clientWidth) list.scrollTo({ left: on.offsetLeft - 16, behavior: reduced ? 'auto' : 'smooth' });
+      }
+      clearTimeout(timer);
+      if (!reduced && visible && !touched) timer = setTimeout(() => show(cur + 1), DUR);
+    };
+    list.addEventListener('click', e => { const b = e.target.closest('.wk-item'); if (b) show(+b.dataset.i, true); });
+    list.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowLeft') return;
+      e.preventDefault(); show(cur + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1), true); $('.wk-item.on', list).focus();
+    });
+    stage.addEventListener('pointerdown', () => { touched = true; sec.classList.add('touched'); clearTimeout(timer); });
+    new IntersectionObserver(es => { visible = es[0].isIntersecting; sec.classList.toggle('playing', visible && !touched && !reduced); show(cur < 0 ? 0 : cur); }, { threshold: .25 }).observe(sec);
+    show(0);
+    // The real screenshots, opened over the page.
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-shot]');
+      if (!b) return;
+      const lb = $('#lightbox');
+      $('#lbImg').src = `assets/screens/${b.dataset.shot}.png`;
+      $('#lbImg').alt = `${b.dataset.cap}, a screenshot of Notcho 4.0`;
+      $('#lbCap').textContent = `${b.dataset.cap}, straight off a MacBook`;
+      lb.hidden = false;
+      $('#lbClose').focus();
+    });
+    const lbClose = () => { $('#lightbox').hidden = true; };
+    $('#lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox' || e.target.closest('#lbClose')) lbClose(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lightbox').hidden) lbClose(); });
+  }
+  // The hero's neon: 3.0 for a beat, then the digit flips over to 4. Stays 4.0 with reduced motion.
+  function neonFlip() {
+    const el = $('#neonVer');
+    if (!el || reduced) return;
+    el.innerHTML = '<span class="flip"><span class="d old">3</span><span class="d new">4</span></span>.0';
+    setTimeout(() => el.classList.add('flipped'), 1700);
   }
 
   // ======================================================================
@@ -2738,7 +3613,7 @@
     if (konami < KONAMI.length) return;
     konami = 0;
     document.body.classList.toggle('disco');
-    toast(document.body.classList.contains('disco') ? 'FIESTA MODE 🪅' : 'Fiesta over. For now.', { icon: 'party-popper' });
+    toast(document.body.classList.contains('disco') ? 'FIESTA MODE!' : 'Fiesta over. For now.', { icon: 'party-popper' });
     nachoRain();
   });
 
@@ -2761,6 +3636,8 @@
     counters();
     timeline();
     gallery();
+    works();
+    neonFlip();
     fiesta();
   }
   if (window.lucide) boot();

@@ -59,7 +59,6 @@ public sealed partial class SettingsPage
         sections.Add(this.DeckInputSection(remote.Input, settings));
         if (remote.Devices.Count > 0)
             sections.Add(this.DeckDevicesSection(remote));
-        sections.Add(this.PresentationSection(deck, settings, presentation));
     }
 
     void SaveDeck(DeckService deck, DeckLayout layout, bool rebuild = true)
@@ -926,23 +925,6 @@ public sealed partial class SettingsPage
                     this.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.Rebuild());
                 }));
         }
-        return section;
-    }
-
-    TableSection PresentationSection(DeckService deck, AppSettings settings, PresentationService presentation)
-    {
-        var section = Section("Presentation mode", $"One switch on the deck (Presentation mode) gets this computer ready to present, and puts everything back the way it was when it's turned off - or when Notcho quits. The deck's Presentation folder has it, with keys for the slides: they press the keys PowerPoint, Keynote and most slide apps share (→, ←, B, Esc), and each can be changed.");
-        if (presentation.CanHideIcons)
-            section.Cells.Add(Switch("Hide the desktop's icons", "eye.slash", Ui.Orange, settings.PresentHideIcons, on => settings.PresentHideIcons = on));
-        if (presentation.CanHideDock)
-            section.Cells.Add(Switch($"Hide the {presentation.DockName}", "dock.rectangle", Ui.Orange, settings.PresentHideDock, on => settings.PresentHideDock = on));
-        section.Cells.Add(Switch("Keep awake, with the screen on", "cup.and.saucer.fill", Ui.Yellow, settings.PresentKeepAwake, on => settings.PresentKeepAwake = on));
-
-        if (DeckDefaults.CanAddPresentationFolder(deck.Layout, out var slot))
-            section.Cells.Add(Button("Add the Presentation folder to the deck", () =>
-            {
-                this.SaveDeck(deck, DeckDefaults.AddPresentationFolder(deck.Layout, deck.Catalog, slot));
-            }));
         return section;
     }
 }

@@ -67,7 +67,8 @@ sealed class CalculatorTab : Grid
         if (settings.CalculatorShowTape)
         {
             this.tapeRows = new VerticalStackLayout { Spacing = 0 };
-            var tape = new ScrollView { Content = this.tapeRows, HeightRequest = KeypadHeight - DisplayHeight - 8 - 2 * 4 };
+            // It grows when the panel is dragged taller, showing more of the tape under the keypad.
+            var tape = GrowingList.Attach(this, this.tapeRows, KeypadHeight - DisplayHeight - 8 - 2 * 4);
             left.Children.Add(Ui.Card(tape, new Thickness(6, 4)));
         }
         this.Children.Add(left.At(column: 0));

@@ -43,14 +43,15 @@ public sealed class CalendarService
 
     /// <summary>
     /// What's left of the last query: events drop off here as they end, so the store only needs asking
-    /// again when it changes, or now and then for the day moving on.
+    /// again when it changes, or now and then for the day moving on. The tab shows the first few, and the
+    /// rest when the panel is dragged taller.
     /// </summary>
     public IReadOnlyList<CalendarItem> Upcoming
     {
         get
         {
             var now = this.time.GetLocalNow().DateTime;
-            return this.fetched.Where(e => e.End > now).Take(8).ToList();
+            return this.fetched.Where(e => e.End > now).ToList();
         }
     }
 

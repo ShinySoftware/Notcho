@@ -41,7 +41,8 @@ sealed class UnitsTab : Grid
         var quantities = new VerticalStackLayout { Spacing = 2 };
         foreach (var quantity in UnitsService.Quantities)
             quantities.Children.Add(QuantityRow(quantity, quantity == units.Quantity));
-        this.Children.Add(Ui.Card(new ScrollView { Content = quantities, HeightRequest = TabHeight - 8 }, new Thickness(4)).At(column: 0));
+        var quantityScroll = new ScrollView { Content = quantities, HeightRequest = TabHeight - 8 };
+        this.Children.Add(Ui.Card(quantityScroll, new Thickness(4)).At(column: 0));
 
         // The number as typed, in its unit.
         this.display = Ui.Label("", 26, bold: true);
@@ -56,7 +57,9 @@ sealed class UnitsTab : Grid
         var list = new VerticalStackLayout { Spacing = 0 };
         foreach (var unit in units.Units.Where(u => !u.Unit.Equals(units.From.Unit)))
             list.Children.Add(this.ResultRow(unit));
-        var results = Ui.Card(new ScrollView { Content = list, HeightRequest = TabHeight - DisplayHeight - 8 - 8 }, new Thickness(6, 4));
+        var resultScroll = new ScrollView { Content = list, HeightRequest = TabHeight - DisplayHeight - 8 - 8 };
+        var results = Ui.Card(resultScroll, new Thickness(6, 4));
+        this.Grows((quantityScroll, quantities), (resultScroll, list));
 
         this.Children.Add(new VerticalStackLayout { Spacing = 8, Children = { screen, results } }.At(column: 1));
 
@@ -74,6 +77,28 @@ sealed class UnitsTab : Grid
         this.Children.Add(keypad.At(column: 2));
 
         this.Refresh();
+    }
+
+    /// <summary>
+    /// When the panel is dragged taller the tab grows with it, and both lists by as much, so their cards stay
+    /// level with each other: as far as the longer list has more to show.
+    /// </summary>
+    void Grows(params (ScrollView Scroll, View Content)[] lists)
+    {
+        var heights = lists.Select(l => l.Scroll.HeightRequest).ToArray();
+        double Hidden(int i)
+        {
+            var (scroll, content) = lists[i];
+            var width = scroll.Width > 0 ? scroll.Width : QuantityWidth;
+            return Math.Ceiling(content.Measure(width, Double.PositiveInfinity).Height - heights[i]);
+        }
+        GrowingList.Attach(this, () => Enumerable.Range(0, lists.Length).Max(Hidden), extra =>
+        {
+            this.HeightRequest = TabHeight + extra;
+            for (var i = 0; i < lists.Length; i++)
+                lists[i].Scroll.HeightRequest = heights[i] + extra;
+            return extra;
+        });
     }
 
     View QuantityRow(UnitQuantity quantity, bool selected)

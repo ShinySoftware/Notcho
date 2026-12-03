@@ -194,6 +194,12 @@ static class SymbolGlyphs
         ["infinity"] = "\uE8EE",
         ["display"] = "\uE7F4",
 
+        // Presentation mode: a slide show, hidden icons, the taskbar, and Accessibility's unlock.
+        ["play.rectangle.fill"] = "\uE786",
+        ["eye.slash"] = "\uED1A",
+        ["dock.rectangle"] = "\uE90E",
+        ["lock.open.fill"] = "\uE785",
+
         // Settings and the rest
         ["arrow.left.and.right"] = "",
         ["arrow.left.and.right.square"] = "",

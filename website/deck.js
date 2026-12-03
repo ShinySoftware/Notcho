@@ -183,7 +183,7 @@
       { transform: 'translate(0,0)' }, { transform: 'translate(-6px, 3px)' }, { transform: 'translate(5px,-4px)' },
       { transform: 'translate(-4px,-2px)' }, { transform: 'translate(3px, 4px)' }, { transform: 'translate(0,0)' }
     ], { duration: 420 });
-    toast('🌶 Too hot? Turn the Heat dial down', 'flame');
+    toast('Too hot? Turn the Heat dial down', 'flame');
   }
 
   // The key's outcome as a coloured edge: green it ran.
@@ -197,11 +197,12 @@
     const el = $(`${from === 'phone' ? '#dkPhoneKeys' : '#dkMacKeys'} .dkk[data-key="${id}"]`);
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const bits = ['🌶', '🧀', '🥑', '🔺', '✨'];
+    const bits = ['#ff5a4e', '#ffc93c', '#8ac926', '#2ec4b6', '#ff9f1c'];
     for (let n = 0; n < 9; n++) {
       const s = document.createElement('span');
       s.className = 'dk-bit';
-      s.textContent = bits[n % bits.length];
+      s.style.background = bits[n % bits.length];
+      if (n % 3 === 0) s.classList.add('tri');
       s.style.left = (r.left + r.width / 2) + 'px';
       s.style.top = (r.top + r.height / 2) + 'px';
       document.body.appendChild(s);
@@ -233,7 +234,7 @@
     } else {
       const was = D.heat;
       D.heat = v;
-      if (v === 3 && was !== 3) { toast('FUEGO 🔥', 'flame'); app().rain && app().rain(); }
+      if (v === 3 && was !== 3) { toast('FUEGO!', 'flame'); app().rain && app().rain(); }
     }
     pulse(input.dataset.where);
     // Only the other device's copy, and the readouts: the one being dragged keeps its own value.

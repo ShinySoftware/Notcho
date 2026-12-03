@@ -194,7 +194,7 @@ sealed class ContactsTab : VerticalStackLayout
         if (rows.Children.Count == 0)
             page.Children.Add(TabParts.Message("Nothing more for this contact."));
         else
-            page.Children.Add(Ui.Card(new ScrollView { Content = rows, HeightRequest = Math.Min(ListHeight - 50, rows.Children.Count * 46 + 8) }, new Thickness(6, 6)));
+            page.Children.Add(Ui.Card(GrowingList.Attach(this, rows, Math.Min(ListHeight - 50, rows.Children.Count * 46 + 8)), new Thickness(6, 6)));
         return page;
     }
 

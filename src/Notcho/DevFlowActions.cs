@@ -147,6 +147,26 @@ public static class DevFlowActions
         return $"{Path.GetFileName(note.Path)} listening={listening} samples={samples} peak={peak} rms={Math.Sqrt(sum / Math.Max(1, samples)):0.0} denied={notes.IsDenied}";
     }
 
+    [DevFlowAction("transcribe-note-test", Description = "Transcribes the newest voice note with the engine Settings has chosen (or Whisper with the model given), and returns the transcript or why not")]
+    public static async Task<string> TranscribeNoteTest([Description("A Whisper model file to use, e.g. ggml-tiny.bin; empty keeps Settings' choice")] string model = "")
+    {
+        var settings = Services.GetRequiredService<Services.AppSettings>();
+        var notes = Services.GetRequiredService<Services.VoiceNotesService>();
+        var dispatcher = Services.GetRequiredService<IDispatcher>();
+        if (model.Length > 0)
+            await dispatcher.DispatchAsync(() =>
+            {
+                settings.SpeechEngine = Notcho.Services.SpeechEngine.Whisper;
+                settings.WhisperModel = model;
+            });
+        var note = notes.Notes.FirstOrDefault();
+        if (note == null)
+            return "no note";
+        var started = DateTime.UtcNow;
+        await dispatcher.DispatchAsync(() => notes.TranscribeAsync(note));
+        return $"engine={settings.SpeechEngine} model={settings.WhisperModel} took={(DateTime.UtcNow - started).TotalMilliseconds:0}ms transcript={notes.Transcript(note)} error={notes.TranscriptionError(note)}";
+    }
+
     [DevFlowAction("deck-edit", Description = "Puts the notch's Deck tab in or out of edit mode")]
     public static Task DeckEdit([Description("True for edit mode")] bool editing = true)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<DeckService>().SetNotchEditing(editing));

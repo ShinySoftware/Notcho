@@ -4,6 +4,7 @@ using Foundation;
 using ObjCRuntime;
 using Shiny;
 using Notcho.Platform;
+using Notcho.Services;
 
 namespace Notcho.MacOS;
 
@@ -12,11 +13,22 @@ namespace Notcho.MacOS;
 /// <c>CreateDesktop</c> and the Dock's <c>autohide</c>. Each takes effect when its app starts again, so Finder
 /// (which reopens its windows) and the Dock are relaunched after a change.
 /// </summary>
+/// <remarks>
+/// Light and dark mode go through SkyLight, the window server's framework, the way System Settings' own
+/// Appearance buttons do: <c>SLSSetAppearanceThemeLegacy</c> and its Auto switch. It's private, but needs no
+/// permission. Where those calls aren't there, System Events is asked through AppleScript instead, which needs
+/// the Automation permission the first time (and can't put Auto back).
+/// </remarks>
 [Singleton]
 sealed class MacPresentationDesktop : IPresentationDesktop
 {
     const string CoreFoundationLib = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
+    const string SkyLightLib = "/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight";
     const string Finder = "com.apple.finder";
+    /// <summary>The value of <c>kCFPreferencesAnyApplication</c>: the global domain.</summary>
+    const string Global = "kCFPreferencesAnyApplication";
+    /// <summary>AppleScript's "not allowed to send Apple events": the Automation permission was refused.</summary>
+    const int NotPermitted = -1743;
     const string Dock = "com.apple.dock";
 
     [DllImport(CoreFoundationLib)]
@@ -25,6 +37,29 @@ sealed class MacPresentationDesktop : IPresentationDesktop
     [DllImport(CoreFoundationLib)]
     [return: MarshalAs(UnmanagedType.I1)]
     static extern bool CFPreferencesAppSynchronize(IntPtr applicationId);
+
+    [DllImport(SkyLightLib)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    static extern bool SLSGetAppearanceThemeLegacy();
+
+    [DllImport(SkyLightLib)]
+    static extern void SLSSetAppearanceThemeLegacy([MarshalAs(UnmanagedType.I1)] bool dark);
+
+    [DllImport(SkyLightLib)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    static extern bool SLSGetAppearanceThemeSwitchesAutomatically();
+
+    [DllImport(SkyLightLib)]
+    static extern void SLSSetAppearanceThemeSwitchesAutomatically([MarshalAs(UnmanagedType.I1)] bool automatic);
+
+    /// <summary>SkyLight has all four appearance calls on this macOS.</summary>
+    static readonly Lazy<bool> HasSkyLight = new(() =>
+    {
+        if (!NativeLibrary.TryLoad(SkyLightLib, out var library))
+            return false;
+        string[] names = ["SLSGetAppearanceThemeLegacy", "SLSSetAppearanceThemeLegacy", "SLSGetAppearanceThemeSwitchesAutomatically", "SLSSetAppearanceThemeSwitchesAutomatically"];
+        return names.All(n => NativeLibrary.TryGetExport(library, n, out _));
+    });
 
     public bool CanHideIcons => true;
 
@@ -50,6 +85,60 @@ sealed class MacPresentationDesktop : IPresentationDesktop
     {
         Run("/usr/bin/defaults", "write", Dock, "autohide", "-bool", hidden ? "true" : "false");
         Run("/usr/bin/killall", "Dock");
+    }
+
+    public bool CanSetAppearance => true;
+
+    public DesktopAppearance? Appearance
+    {
+        get
+        {
+            if (HasSkyLight.Value)
+                return SLSGetAppearanceThemeSwitchesAutomatically() ? DesktopAppearance.Auto : SLSGetAppearanceThemeLegacy() ? DesktopAppearance.Dark : DesktopAppearance.Light;
+            if (ReadBool(Global, "AppleInterfaceStyleSwitchesAutomatically", false))
+                return DesktopAppearance.Auto;
+            return ReadString(Global, "AppleInterfaceStyle") == "Dark" ? DesktopAppearance.Dark : DesktopAppearance.Light;
+        }
+    }
+
+    public void SetAppearance(DesktopAppearance appearance)
+    {
+        if (HasSkyLight.Value)
+        {
+            if (appearance == DesktopAppearance.Auto)
+            {
+                SLSSetAppearanceThemeSwitchesAutomatically(true);
+                return;
+            }
+            // Auto left on would turn it back at sunset or sunrise.
+            if (SLSGetAppearanceThemeSwitchesAutomatically())
+                SLSSetAppearanceThemeSwitchesAutomatically(false);
+            SLSSetAppearanceThemeLegacy(appearance == DesktopAppearance.Dark);
+            return;
+        }
+
+        // System Events has no Auto: what it showed is the nearest thing.
+        var dark = appearance == DesktopAppearance.Dark || (appearance == DesktopAppearance.Auto && this.Appearance == DesktopAppearance.Dark);
+        using var script = new NSAppleScript($"with timeout of 10 seconds\ntell application \"System Events\" to tell appearance preferences to set dark mode to {(dark ? "true" : "false")}\nend timeout");
+        using var result = script.ExecuteAndReturnError(out var error);
+        if (error == null)
+            return;
+        using var key = new NSString("NSAppleScriptErrorNumber");
+        if (error.ObjectForKey(key) is NSNumber { Int32Value: NotPermitted })
+            throw new InvalidOperationException("Allow Notcho to control System Events in System Settings ▸ Privacy & Security ▸ Automation.");
+        throw new InvalidOperationException("System Events didn't change the appearance.");
+    }
+
+    static string? ReadString(string domain, string key)
+    {
+        using var app = new NSString(domain);
+        using var name = new NSString(key);
+        CFPreferencesAppSynchronize(app.Handle);
+        var value = CFPreferencesCopyAppValue(name.Handle, app.Handle);
+        if (value == IntPtr.Zero)
+            return null;
+        using var text = Runtime.GetNSObject<NSObject>(value, owns: true);
+        return (text as NSString)?.ToString();
     }
 
     static bool ReadBool(string domain, string key, bool fallback)

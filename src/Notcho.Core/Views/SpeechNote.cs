@@ -1,0 +1,145 @@
+using Microsoft.Maui.Controls.Shapes;
+using Notcho.Services;
+
+namespace Notcho.Views;
+
+/// <summary>
+/// A thin bar filled as far as something has got, like the Capture and Converter tabs' bars, but moved in place:
+/// a download's progress changes a few times a second, and building the view again for each would flicker.
+/// </summary>
+sealed class ProgressTrack : Grid
+{
+    const double TrackHeight = 4;
+    readonly ColumnDefinition done = new(new GridLength(0.001, GridUnitType.Star));
+    readonly ColumnDefinition rest = new(new GridLength(1, GridUnitType.Star));
+    readonly Border fill;
+
+    public ProgressTrack(Color? tint = null)
+    {
+        this.HeightRequest = TrackHeight;
+        this.fill = new Border { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = TrackHeight / 2 }, BackgroundColor = tint ?? Ui.Purple };
+        var bar = new Grid { ColumnDefinitions = [this.done, this.rest] };
+        bar.Children.Add(this.fill.At(column: 0));
+        this.Children.Add(new Border { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = TrackHeight / 2 }, BackgroundColor = Ui.Separator });
+        this.Children.Add(bar);
+    }
+
+    /// <summary>0 to 1.</summary>
+    public double Progress
+    {
+        set
+        {
+            var progress = Math.Clamp(value, 0, 1);
+            this.done.Width = new GridLength(Math.Max(progress, 0.001), GridUnitType.Star);
+            this.rest.Width = new GridLength(Math.Max(1 - progress, 0.001), GridUnitType.Star);
+        }
+    }
+
+    public Color Tint
+    {
+        set => this.fill.BackgroundColor = value;
+    }
+}
+
+/// <summary>
+/// What every place that turns speech into text (voice notes, Translation's Speak, the Teleprompter following a
+/// voice) shows while Whisper is picked but its model isn't ready: that it needs one, or how its download is
+/// going, with the same numbers Settings shows, and a way to Settings ▸ Speech to Text. The same pattern as
+/// <see cref="Dictation"/>'s note, which says the computer's own recognizer needs Dictation turned on.
+/// </summary>
+static class SpeechNote
+{
+    /// <summary>Opens Settings at Speech to Text. Set by the app, which owns the Settings window.</summary>
+    public static Action? OpenSettings { get; set; }
+
+    /// <summary>The note, with a bar under it while the model downloads, and a button to Settings.</summary>
+    public static View Create(SpeechToText speech)
+    {
+        var models = speech.Models;
+        var label = Ui.Label("", 11, color: Ui.Orange);
+        label.LineBreakMode = LineBreakMode.WordWrap;
+        label.MaxLines = 2;
+        var bar = new ProgressTrack();
+
+        void Show()
+        {
+            var download = models.Status(models.Selected);
+            var moving = download.IsInFlight;
+            label.Text = Text(download);
+            label.TextColor = moving ? Ui.Secondary : Ui.Orange;
+            bar.IsVisible = moving;
+            bar.Progress = download.Fraction;
+            bar.Tint = download.State == ModelDownloadState.Downloading ? Ui.Purple : Ui.Secondary;
+        }
+
+        var text = new VerticalStackLayout { Spacing = 5, VerticalOptions = LayoutOptions.Center, Children = { label, bar } };
+        var row = new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { text.At(column: 0) }
+        };
+        row.Children.Add(Ui.Chip("Settings", () => OpenSettings?.Invoke(), tint: Ui.Orange, symbol: "waveform").At(column: 1));
+        Follow(row, models, Show);
+        return row;
+    }
+
+    /// <summary>
+    /// A chip for a row of buttons (Translation's): what Speak would be, while Whisper has no model. It goes to
+    /// Settings, and reads the download's progress while there is one.
+    /// </summary>
+    public static View Chip(SpeechToText speech)
+    {
+        var models = speech.Models;
+        var chip = Ui.Chip("Whisper model", () => OpenSettings?.Invoke(), tint: Ui.Orange, symbol: "arrow.down.circle");
+        var label = chip is Border { Content: Layout row } ? row.Children.OfType<Label>().LastOrDefault() : null;
+
+        void Show()
+        {
+            var download = models.Status(models.Selected);
+            if (label != null)
+                label.Text = download.State switch
+                {
+                    ModelDownloadState.Downloading => $"Whisper {download.Fraction * 100:0}%",
+                    ModelDownloadState.Verifying => "Verifying…",
+                    ModelDownloadState.Paused => "Whisper paused",
+                    ModelDownloadState.Queued or ModelDownloadState.WaitingForNetwork or ModelDownloadState.WaitingForWifi => "Whisper waiting",
+                    _ => "Whisper model"
+                };
+            ToolTipProperties.SetText(chip, Text(download));
+        }
+
+        Follow(chip, models, Show);
+        return chip;
+    }
+
+    /// <summary>The note's words for where the selected model's download is.</summary>
+    static string Text(ModelDownload download) => download.IsInFlight || download.State == ModelDownloadState.Failed
+        ? SpeechModelText.Glance(download)
+        : $"Whisper needs its model ({download.Model.DisplayName}, {download.Model.SizeDisplay}) before it can listen. Download it in Settings.";
+
+    /// <summary>Shows now, then again as the download moves, but only while the view is on screen.</summary>
+    static void Follow(View view, SpeechModels models, Action show)
+    {
+        EventHandler moved = (_, _) => show();
+        var following = false;
+        void Set(bool on)
+        {
+            if (on == following)
+                return;
+            following = on;
+            if (on)
+            {
+                models.ProgressChanged += moved;
+                show();
+            }
+            else
+            {
+                models.ProgressChanged -= moved;
+            }
+        }
+        Set(true);
+        view.Loaded += (_, _) => Set(true);
+        view.Unloaded += (_, _) => Set(false);
+    }
+}

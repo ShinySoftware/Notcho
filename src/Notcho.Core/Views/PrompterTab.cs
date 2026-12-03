@@ -3,7 +3,8 @@ using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>
-/// The script, scrolling right under the camera and fading out at the edges, over a bar of controls.
+/// The script, scrolling right under the camera and fading out at the edges, over a bar of controls. The bar
+/// has presentation mode's switch too, so a talk can start from here; its profile is edited on the Deck tab.
 /// </summary>
 sealed class PrompterTab : VerticalStackLayout
 {
@@ -18,7 +19,7 @@ sealed class PrompterTab : VerticalStackLayout
     /// <summary>The words drawn read and highlighted: up to this one.</summary>
     int shownWord = -1;
 
-    public PrompterTab(TeleprompterService prompter, Action openSettings)
+    public PrompterTab(TeleprompterService prompter, PresentationService presentation, Action openSettings)
     {
         this.prompter = prompter;
         this.viewportHeight = prompter.Height;
@@ -116,7 +117,8 @@ sealed class PrompterTab : VerticalStackLayout
                     {
                         Ui.SymbolButton("backward.end.fill", prompter.Restart, 13, Ui.Secondary, "Restart"),
                         Ui.SymbolButton("chevron.up", () => prompter.Nudge(-40), 13, Ui.Secondary, "Back"),
-                        Ui.SymbolButton("chevron.down", () => prompter.Nudge(40), 13, Ui.Secondary, "Forward")
+                        Ui.SymbolButton("chevron.down", () => prompter.Nudge(40), 13, Ui.Secondary, "Forward"),
+                        PresentButton(presentation)
                     }
                 }.At(column: 0),
                 transport.At(column: 1),
@@ -137,9 +139,9 @@ sealed class PrompterTab : VerticalStackLayout
                 }.At(column: 2)
             }
         };
-        if (prompter.CanFollowVoice && Dictation.IsOff)
+        if (prompter.CanFollowVoice && Dictation.Problem(prompter.Speech) is { } speechProblem)
         {
-            this.Children.Add(Dictation.NoteView());
+            this.Children.Add(speechProblem);
         }
         else if (prompter.ListenProblem is { } problem)
         {
@@ -148,6 +150,20 @@ sealed class PrompterTab : VerticalStackLayout
             this.Children.Add(caption);
         }
         this.Children.Add(Ui.Card(bar, new Thickness(6, 4)));
+    }
+
+    /// <summary>
+    /// Presentation mode on or off, filled while it's on. Its tooltip says what the profile does, since the
+    /// profile itself is on the Deck tab.
+    /// </summary>
+    static Border PresentButton(PresentationService presentation)
+    {
+        var on = presentation.IsOn;
+        var hint = on ? "Stop presenting, and put everything back" : $"Start presenting. {presentation.Summary}";
+        var button = Ui.SymbolButton("play.rectangle.fill", presentation.Toggle, 13, on ? Colors.Black : Ui.Orange, hint, on ? Ui.Orange : null);
+        button.Margin = new Thickness(4, 0, 0, 0);
+        ToolTipProperties.SetText(button, hint);
+        return button;
     }
 
     /// <summary>

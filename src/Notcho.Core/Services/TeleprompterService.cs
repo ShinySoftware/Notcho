@@ -10,7 +10,8 @@ namespace Notcho.Services;
 /// </summary>
 /// <remarks>
 /// Two ways to move: the timer scrolls at a set speed, or listening follows the reader's voice through the
-/// script word by word (where the platform has speech recognition). Starting one stops the other.
+/// script word by word, with the speech to text Settings picks (the computer's own, or Whisper, which moves a
+/// phrase at a time). Starting one stops the other.
 /// </remarks>
 [Singleton]
 public sealed class TeleprompterService
@@ -19,11 +20,11 @@ public sealed class TeleprompterService
     readonly IDispatcherTimer timer;
     readonly TimeProvider time;
     readonly IDispatcher dispatcher;
-    readonly ISpeechToTextService? speech;
+    readonly SpeechToText speech;
     readonly ILogger logger;
     DateTimeOffset lastTick;
 
-    public TeleprompterService(AppSettings settings, IDispatcher dispatcher, TimeProvider time, IEnumerable<ISpeechToTextService> speech, ILogger<TeleprompterService> logger)
+    public TeleprompterService(AppSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, ILogger<TeleprompterService> logger)
     {
         this.settings = settings;
         this.time = time;
@@ -50,22 +51,23 @@ public sealed class TeleprompterService
             }
         };
 
-        // Not every head registers speech recognition (Linux has no OS engine); then there's no listening.
-        this.speech = speech.FirstOrDefault();
-        if (this.speech != null)
-        {
-            this.speech.ResultReceived += (_, result) => this.dispatcher.Dispatch(() => this.OnHeard(result));
-            this.speech.Error += (_, error) => this.dispatcher.Dispatch(() => this.OnSpeechError(error));
-        }
+        this.speech = speech;
+        this.speech.ResultReceived += (_, result) => this.dispatcher.Dispatch(() => this.OnHeard(result));
+        this.speech.Error += (_, error) => this.dispatcher.Dispatch(() => this.OnSpeechError(error));
+        // Another engine, or Whisper's model arriving: the bar says whether it can listen.
+        this.speech.Changed += (_, _) => this.dispatcher.Dispatch(() => this.StateChanged?.Invoke(this, EventArgs.Empty));
     }
+
+    /// <summary>The recognizer every speech-to-text part of Notcho shares, for the notes it shows when it can't listen.</summary>
+    public SpeechToText Speech => this.speech;
 
     public bool IsRunning { get; private set; }
 
     /// <summary>Following the reader's voice instead of scrolling on a timer.</summary>
     public bool IsListening { get; private set; }
 
-    /// <summary>This platform can follow a voice. Never on Linux: the option isn't offered there at all.</summary>
-    public bool CanListen => !OperatingSystem.IsLinux() && this.speech?.IsSupported == true;
+    /// <summary>This computer can follow a voice: with its own recognizer, or with Whisper (on Linux, the only one).</summary>
+    public bool CanListen => this.speech.IsSupported;
 
     /// <summary>It can, and Settings says to offer it.</summary>
     public bool CanFollowVoice => this.CanListen && this.settings.TeleprompterFollowVoice;
@@ -138,8 +140,15 @@ public sealed class TeleprompterService
 
     async Task StartListening()
     {
-        if (this.speech == null || this.speech.IsListening || !this.CanFollowVoice)
+        if (this.speech.IsListening || !this.CanFollowVoice)
             return;
+        // Whisper without its model: the bar says so, with the way to Settings, rather than failing here.
+        if (!this.speech.IsReady)
+        {
+            this.ListenProblem = SpeechText.NeedsModel;
+            this.StateChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
 
         try
         {
@@ -183,8 +192,7 @@ public sealed class TeleprompterService
         this.StateChanged?.Invoke(this, EventArgs.Empty);
         try
         {
-            if (this.speech != null)
-                await this.speech.Stop();
+            await this.speech.Stop();
         }
         catch (Exception ex)
         {
@@ -203,9 +211,10 @@ public sealed class TeleprompterService
     void OnSpeechError(SpeechRecognitionError error)
     {
         this.logger.LogDebug(error.Exception, "Teleprompter speech: {Message}", error.Message);
-        Views.Dictation.Report(error.Message);
+        if (!this.speech.IsWhisper)
+            Views.Dictation.Report(error.Message);
         // The session gets over passing errors on its own; one it couldn't, it has stopped.
-        if (this.IsListening && this.speech?.IsListening != true)
+        if (this.IsListening && !this.speech.IsListening)
         {
             this.IsListening = false;
             this.ListenProblem = VoiceNotesText.Explain(error.Message);

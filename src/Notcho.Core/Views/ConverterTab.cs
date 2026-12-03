@@ -28,9 +28,9 @@ sealed class ConverterTab : VerticalStackLayout
         var rows = new VerticalStackLayout { Spacing = 8 };
         foreach (var item in items)
             rows.Children.Add(Row(converter, tray, editor, item));
-        // A long list scrolls rather than growing the notch down the screen.
+        // A long list scrolls rather than growing the notch down the screen, unless the panel is dragged taller.
         this.Children.Add(items.Count > MaxShown
-            ? new ScrollView { Content = rows, HeightRequest = MaxShown * (RowHeight + 8) }
+            ? GrowingList.Attach(this, rows, MaxShown * (RowHeight + 8))
             : rows);
 
         var ready = items.Count(i => i.State == ConvertState.Ready);
@@ -219,15 +219,35 @@ sealed class ConverterTab : VerticalStackLayout
         if (item.Targets.Count == 0 || item.State is ConvertState.Reading or ConvertState.Unsupported or ConvertState.Converting)
             return null;
 
-        var row = new HorizontalStackLayout { Spacing = 5 };
-        row.Children.Add(Ui.Label("to", 11, color: Ui.Tertiary));
+        // In rows that fit beside the buttons, as many to a row as fit: a single row ran on under Convert once a
+        // picture also offered its own format twice ("PNG (resized)", "PNG (same)"). Not a wrapping layout, which
+        // doesn't measure right on the AppKit head; each chip's width is worked out from its text.
+        const double spacing = 5;
+        var rows = new VerticalStackLayout { Spacing = 4 };
+        var row = new HorizontalStackLayout { Spacing = spacing };
+        var to = Ui.Label("to", 11, color: Ui.Tertiary);
+        to.VerticalOptions = LayoutOptions.Center;
+        row.Children.Add(to);
+        rows.Children.Add(row);
+        var used = Ui.Platform.TextWidth("to", 11, false);
         foreach (var target in item.Targets)
+        {
+            var width = Ui.Platform.TextWidth(target.Name, 11, true) + 16;
+            if (used + spacing + width > ChoicesWidth)
+            {
+                // The next row starts under the first chip, past "to".
+                row = new HorizontalStackLayout { Spacing = spacing, Margin = new Thickness(Ui.Platform.TextWidth("to", 11, false) + spacing, 0, 0, 0) };
+                rows.Children.Add(row);
+                used = Ui.Platform.TextWidth("to", 11, false);
+            }
             row.Children.Add(Small(target.Name, item.Target == target, Ui.Purple, () => converter.Choose(item.Id, target)));
-
-        foreach (var label in row.Children.OfType<Label>())
-            label.VerticalOptions = LayoutOptions.Center;
-        return row;
+            used += spacing + width;
+        }
+        return rows;
     }
+
+    /// <summary>The room a row of format chips has: the card less its icon, the buttons beside it, and the gaps.</summary>
+    const double ChoicesWidth = Ui.ContentWidth - 20 - 36 - 150 - 20;
 
     /// <summary>
     /// Its size and quality, on a line of their own under the formats: one chip each that steps through the

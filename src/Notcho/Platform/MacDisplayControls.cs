@@ -167,6 +167,9 @@ sealed unsafe class MacDisplayControls : IDisplayControls, IDisposable
     readonly Dictionary<string, Reach> reach = new();
     readonly List<IntPtr> services = [];
 
+    /// <summary><c>kCGConfigureForAppOnly</c>: macOS puts the display back when Notcho quits or crashes.</summary>
+    public bool ModesEndWithApp => true;
+
     public IReadOnlyList<MonitorInfo> GetMonitors()
     {
         lock (this.sync)

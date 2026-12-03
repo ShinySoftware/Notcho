@@ -99,4 +99,10 @@ public interface IDisplayControls
     /// doesn't outlive the app); <paramref name="keep"/> saves it as the monitor's resolution.
     /// </summary>
     bool SetMode(string id, DisplayMode mode, bool keep);
+
+    /// <summary>
+    /// A mode set without <c>keep</c> ends with the app, a crash included (macOS's app-only configuration).
+    /// Elsewhere it lasts the session, so whatever sets one must note how to put it back.
+    /// </summary>
+    bool ModesEndWithApp => false;
 }

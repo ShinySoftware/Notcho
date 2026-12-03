@@ -14,7 +14,7 @@ namespace Notcho.Views;
 sealed class DisplayTab : VerticalStackLayout, ILiveView
 {
     const int ChipColumns = 4;
-    /// <summary>Two cards show whole; more scroll.</summary>
+    /// <summary>Two cards show whole; more scroll, or show when the panel is dragged taller.</summary>
     const int CardsBeforeScrolling = 2;
     const double CardHeight = 168;
 
@@ -56,7 +56,7 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
             cards.Children.Add(this.Card(monitor));
 
         this.Children.Add(display.Monitors.Count > CardsBeforeScrolling
-            ? new ScrollView { Content = cards, HeightRequest = CardsBeforeScrolling * CardHeight + 8 }
+            ? GrowingList.Attach(this, cards, CardsBeforeScrolling * CardHeight + 8)
             : cards);
 
         this.Tick();

@@ -12,7 +12,7 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Notcho reads what Music and Spotify are playing and controls playback from the notch.</string>
+    <string>Notcho reads what Music and Spotify are playing and controls playback from the notch, and can turn on light or dark mode for a presentation.</string>
     <key>NSLocationUsageDescription</key>
     <string>Notcho shows the weather where you are.</string>
     <key>NSLocationWhenInUseUsageDescription</key>

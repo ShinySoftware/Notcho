@@ -29,7 +29,7 @@
 }
 else if (this.screen == Screen.Deck && this.deck != null && this.Folder is { } folder)
 {
-    <main class="deck" style="--cols:@this.deck.Columns;--rows:@this.deck.Rows;--dial-rows:@(this.deck.DialCount > 0 ? 1 : 0);--dial-count:@Math.Max(1, this.deck.DialCount)">
+    <main class="deck" style="--cols:@this.deck.Columns;--rows:@this.deck.Rows;--portrait-cols:@PortraitColumns(this.deck.Columns);--portrait-rows:@PortraitRows(this.deck.Columns, this.deck.Rows);--dial-rows:@(this.deck.DialCount > 0 ? 1 : 0);--dial-count:@Math.Max(1, this.deck.DialCount)">
         <header class="bar">
             @if (folder.ParentId != null && this.page == Page.Deck)
             {
@@ -40,7 +40,7 @@ else if (this.screen == Screen.Deck && this.deck != null && this.Folder is { } f
                 <button role="tab" class="@(this.page == Page.Deck ? "on" : "")" @onclick="() => this.ShowAsync(Page.Deck)">Deck</button>
                 <button role="tab" class="@(this.page == Page.Remote ? "on" : "")" @onclick="() => this.ShowAsync(Page.Remote)">Remote</button>
             </span>
-            <span class="bar-status @this.StatusClass">@this.StatusText</span>
+            <span class="bar-status @this.StatusClass" title="@this.StatusText"><span class="bar-status-text">@this.StatusText</span></span>
         </header>
         @if (this.page == Page.Remote)
         {
@@ -122,6 +122,14 @@ else if (this.screen == Screen.Deck)
     CancellationTokenSource? listening;
     CancellationTokenSource? waiting;
     DotNetObjectReference<App>? self;
+
+    /// <summary>
+    /// Columns on a phone held upright: the keys flow into fewer, larger columns in the same order, since five
+    /// across a phone's width made them too small to read. Three for the smaller grids, four for 8 across.
+    /// </summary>
+    static int PortraitColumns(int columns) => columns <= 3 ? columns : columns >= 8 ? 4 : 3;
+
+    static int PortraitRows(int columns, int rows) => (int)Math.Ceiling(columns * rows / (double)PortraitColumns(columns));
 
     FolderView? Folder => this.deck?.Folders.FirstOrDefault(f => f.Id == this.folderId) ?? this.deck?.Folders.FirstOrDefault(f => f.Id == this.deck.RootId);
 

@@ -16,7 +16,7 @@ sealed class SportsTab : VerticalStackLayout
     const double CardSpacing = 8;
     /// <summary>Two cards a row, across the panel.</summary>
     const double CardWidth = (Ui.ContentWidth - CardSpacing) / 2;
-    /// <summary>How tall the games or a table get before they scroll.</summary>
+    /// <summary>How tall the games or a table get before they scroll, unless the panel is dragged taller.</summary>
     const double ListHeight = 4 * CardHeight + 3 * CardSpacing + 28;
     const double RowHeight = 26;
 
@@ -188,7 +188,7 @@ sealed class SportsTab : VerticalStackLayout
         }
 
         page.Children.Add(rows * (CardHeight + CardSpacing) > ListHeight
-            ? new ScrollView { Content = list, HeightRequest = ListHeight }
+            ? GrowingList.Attach(this, list, ListHeight)
             : list);
         return page;
     }
@@ -413,7 +413,7 @@ sealed class SportsTab : VerticalStackLayout
             more.Children.Add(Ui.Card(Leaders(game, detail.Leaders), new Thickness(12, 10)));
 
         // The box score scrolls under the header; until there is one, there's nothing to scroll.
-        page.Children.Add(detail?.Stats.Count > 0 ? new ScrollView { Content = more, HeightRequest = 250 } : more);
+        page.Children.Add(detail?.Stats.Count > 0 ? GrowingList.Attach(this, more, 250) : more);
         return page;
     }
 
@@ -695,7 +695,7 @@ sealed class SportsTab : VerticalStackLayout
         for (var i = 0; i < group.Rows.Count; i++)
             table.Children.Add(this.StandingRow(i + 1, group.Rows[i], standings.Columns, favourites.Contains(group.Rows[i].Team.Key)));
 
-        View rows = group.Rows.Count > 9 ? new ScrollView { Content = table, HeightRequest = 9 * RowHeight } : table;
+        View rows = group.Rows.Count > 9 ? GrowingList.Attach(this, table, 9 * RowHeight) : table;
         page.Children.Add(Ui.Card(new VerticalStackLayout
         {
             Spacing = 2,

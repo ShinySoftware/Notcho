@@ -5,11 +5,14 @@ namespace Notcho.Views;
 /// <summary>
 /// The busiest of the user's processes: CPU, memory, disk and (where the platform can say) network, sorted
 /// by whichever heading was clicked, each with a button to force quit it. The rows are built once and
-/// re-filled every second, since the AppKit head can't add views to a layout already on screen. Force
-/// quit takes two clicks: the first turns the row red and asks, the second kills it.
+/// re-filled every second rather than built again. Force quit takes two clicks: the first turns the row
+/// red and asks, the second kills it. Dragging the panel taller shows more rows, up to every process: each
+/// is added the first time it's needed (as the lists that fill in batches add theirs) and kept, hidden
+/// when the panel comes back up.
 /// </summary>
 sealed class ProcessesTab : VerticalStackLayout, ILiveView
 {
+    /// <summary>Rows at the tab's own size.</summary>
     const int Rows = 10;
     const double RowHeight = 24;
     const double QuitSize = 9;
@@ -18,13 +21,17 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
     readonly ProcessListService processes;
     readonly Label count;
     readonly List<(ProcessSort Sort, string Text, Label Label)> headings = new();
-    readonly Row[] rows = new Row[Rows];
+    readonly VerticalStackLayout list;
+    readonly List<Row> rows = [];
+    /// <summary>Rows showing: <see cref="Rows"/>, and more while the panel is dragged taller.</summary>
+    int shown = Rows;
     int armedPid;
     int armedToken;
 
     sealed class Row
     {
         public int Pid;
+        public required Grid Line;
         public required Label NameLabel;
         public required Label Cpu;
         public required Label Memory;
@@ -55,23 +62,11 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
         if (processes.HasNetwork)
             header.Children.Add(this.Heading("Network", ProcessSort.Network).At(column: 4));
 
-        var list = new VerticalStackLayout { Spacing = 0, Children = { header } };
+        this.list = new VerticalStackLayout { Spacing = 0, Children = { header } };
         for (var i = 0; i < Rows; i++)
-        {
-            var row = this.NewRow();
-            this.rows[i] = row;
-            var grid = this.NewGrid();
-            grid.HeightRequest = RowHeight;
-            grid.Children.Add(row.NameLabel.At(column: 0));
-            grid.Children.Add(row.Cpu.At(column: 1));
-            grid.Children.Add(row.Memory.At(column: 2));
-            grid.Children.Add(row.Disk.At(column: 3));
-            if (row.Network != null)
-                grid.Children.Add(row.Network.At(column: 4));
-            grid.Children.Add(row.Quit.At(column: grid.ColumnDefinitions.Count - 1));
-            list.Children.Add(grid);
-        }
-        this.Children.Add(Ui.Card(list, new Thickness(12, 6, 6, 6)));
+            this.AddRow();
+        this.Children.Add(Ui.Card(this.list, new Thickness(12, 6, 6, 6)));
+        GrowingList.Attach(this, () => Math.Max(0, (this.processes.Current?.Count ?? 0) - Rows) * RowHeight, this.Grow);
 
         this.rows[0].NameLabel.Text = "Reading processes…";
         this.rows[0].NameLabel.TextColor = Ui.Tertiary;
@@ -136,6 +131,37 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
         });
     }
 
+    /// <summary>Another row at the end of the list, empty until the next sample fills it.</summary>
+    void AddRow()
+    {
+        var row = this.NewRow();
+        row.Line.Children.Add(row.NameLabel.At(column: 0));
+        row.Line.Children.Add(row.Cpu.At(column: 1));
+        row.Line.Children.Add(row.Memory.At(column: 2));
+        row.Line.Children.Add(row.Disk.At(column: 3));
+        if (row.Network != null)
+            row.Line.Children.Add(row.Network.At(column: 4));
+        row.Line.Children.Add(row.Quit.At(column: row.Line.ColumnDefinitions.Count - 1));
+        this.rows.Add(row);
+        this.list.Children.Add(row.Line);
+    }
+
+    /// <summary>
+    /// A whole row more for every <see cref="RowHeight"/> of <paramref name="extra"/>: rows are added the first
+    /// time they're needed, and hidden again when the panel comes back up.
+    /// </summary>
+    double Grow(double extra)
+    {
+        var more = (int)Math.Floor(extra / RowHeight);
+        this.shown = Rows + more;
+        while (this.rows.Count < this.shown)
+            this.AddRow();
+        for (var i = 0; i < this.rows.Count; i++)
+            this.rows[i].Line.IsVisible = i < this.shown;
+        this.Show();
+        return more * RowHeight;
+    }
+
     Row NewRow()
     {
         Label Value()
@@ -152,8 +178,11 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
         var quit = Ui.SymbolButton("xmark", () => this.QuitTapped(row!), QuitSize, Ui.Tertiary, "Force quit", padding: new Thickness(5));
         var symbol = (Image)quit.Content!;
         symbol.Opacity = 0;
+        var line = this.NewGrid();
+        line.HeightRequest = RowHeight;
         row = new Row
         {
+            Line = line,
             NameLabel = Ui.Label("", 12),
             Cpu = Value(),
             Memory = Value(),
@@ -204,43 +233,48 @@ sealed class ProcessesTab : VerticalStackLayout, ILiveView
     void Show()
     {
         var sort = this.processes.Sort;
-        var top = this.processes.Top(Rows);
+        var top = this.processes.Top(this.shown);
         this.count.Text = this.processes.Current is { Count: var n } ? $"{n} running" : "";
 
-        for (var i = 0; i < Rows; i++)
+        for (var i = 0; i < this.rows.Count; i++)
         {
-            var row = this.rows[i];
-            if (i >= top.Count)
-            {
-                // Fewer processes than rows (or none readable yet): the row stays, empty.
-                if (top.Count > 0 || this.processes.Current != null)
-                    row.NameLabel.Text = "";
-                row.Pid = 0;
-                row.Cpu.Text = row.Memory.Text = row.Disk.Text = "";
-                row.Network?.Text = "";
-                row.QuitSymbol.Opacity = 0;
-                continue;
-            }
-
-            var p = top[i];
-            row.Pid = p.Pid;
-            var armed = p.Pid == this.armedPid;
-            row.NameLabel.Text = armed ? $"Force quit {p.Name}?" : p.Name;
-            row.NameLabel.TextColor = armed ? Ui.Red : Ui.Text;
-
-            row.Cpu.Text = $"{p.CpuPercent:0.0}";
-            row.Memory.Text = SystemStatsService.Bytes(p.Memory);
-            row.Disk.Text = PerSecond(p.DiskPerSec);
-            row.Network?.Text = PerSecond(p.NetPerSec);
-
-            row.Cpu.TextColor = sort == ProcessSort.Cpu ? Ui.Text : Ui.Secondary;
-            row.Memory.TextColor = sort == ProcessSort.Memory ? Ui.Text : Ui.Secondary;
-            row.Disk.TextColor = sort == ProcessSort.Disk ? Ui.Text : Ui.Secondary;
-            row.Network?.TextColor = sort == ProcessSort.Network ? Ui.Text : Ui.Secondary;
-
-            // This app can't quit itself from here; its row just has no button.
-            row.QuitSymbol.Opacity = p.Pid == Environment.ProcessId ? 0 : 1;
+            if (i < top.Count)
+                this.Fill(this.rows[i], top[i], sort);
+            else
+                this.Empty(this.rows[i], top.Count);
         }
+    }
+
+    /// <summary>Fewer processes than rows (or none readable yet): the row stays, empty.</summary>
+    void Empty(Row row, int filled)
+    {
+        if (filled > 0 || this.processes.Current != null)
+            row.NameLabel.Text = "";
+        row.Pid = 0;
+        row.Cpu.Text = row.Memory.Text = row.Disk.Text = "";
+        row.Network?.Text = "";
+        row.QuitSymbol.Opacity = 0;
+    }
+
+    void Fill(Row row, ProcessUsage p, ProcessSort sort)
+    {
+        row.Pid = p.Pid;
+        var armed = p.Pid == this.armedPid;
+        row.NameLabel.Text = armed ? $"Force quit {p.Name}?" : p.Name;
+        row.NameLabel.TextColor = armed ? Ui.Red : Ui.Text;
+
+        row.Cpu.Text = $"{p.CpuPercent:0.0}";
+        row.Memory.Text = SystemStatsService.Bytes(p.Memory);
+        row.Disk.Text = PerSecond(p.DiskPerSec);
+        row.Network?.Text = PerSecond(p.NetPerSec);
+
+        row.Cpu.TextColor = sort == ProcessSort.Cpu ? Ui.Text : Ui.Secondary;
+        row.Memory.TextColor = sort == ProcessSort.Memory ? Ui.Text : Ui.Secondary;
+        row.Disk.TextColor = sort == ProcessSort.Disk ? Ui.Text : Ui.Secondary;
+        row.Network?.TextColor = sort == ProcessSort.Network ? Ui.Text : Ui.Secondary;
+
+        // This app can't quit itself from here; its row just has no button.
+        row.QuitSymbol.Opacity = p.Pid == Environment.ProcessId ? 0 : 1;
     }
 
     static string PerSecond(double bytes) => bytes < 1 ? "—" : $"{SystemStatsService.Bytes(bytes)}/s";

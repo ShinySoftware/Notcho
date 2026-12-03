@@ -1,21 +1,34 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shiny;
+using Notcho.Deck.Server;
 using Notcho.Platform;
+using Notcho.Services.Deck;
 
 namespace Notcho.Services;
 
 /// <summary>
-/// Presentation mode: the desktop's icons hidden, the Dock hidden and the screen kept on, with one switch or
-/// each on its own - and every one of them put back the way it was.
+/// Presentation mode as a profile: one switch that turns on the deck's Remote, sets the monitors'
+/// resolutions, turns on light or dark mode, hides the desktop's icons and the Dock, keeps the screen on,
+/// opens the slide keys and lets phones use the mouse and keyboard - each piece only if the profile includes
+/// it - and puts every one of them back the way it was.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Only what Notcho changed is put back, and only to what it was.</b> Icons the user had already hidden
-/// stay hidden when the mode ends, and a Keep Awake session the user started keeps running.
+/// stay hidden when the mode ends, a Keep Awake session the user started keeps running, and Remote that was
+/// already on stays on. Everything the mode did change goes back to its original setting, even if it was
+/// changed again during the talk. The decisions are <see cref="PresentationPlan"/>'s, so they're tested apart
+/// from the system.
 /// </para>
 /// <para>
 /// <b>A quit doesn't strand the desktop.</b> What's still changed is written to settings, put back on the way
-/// out, and put back the next time Notcho starts if it didn't get the chance (a crash, a forced quit).
+/// out, and put back the next time Notcho starts if it didn't get the chance (a crash, a forced quit). A
+/// resolution on a Mac needs no record: it's set for Notcho only, and macOS puts it back itself.
+/// </para>
+/// <para>
+/// A resolution is set at once, with none of the Display tab's keep-or-revert trial: a profile is a deliberate
+/// choice. One a monitor doesn't offer any more is skipped and said on the deck's card.
 /// </para>
 /// <para>
 /// The system is asked what's hidden at most every few seconds: the deck reads its keys' states every second
@@ -27,42 +40,85 @@ public sealed class PresentationService
 {
     static readonly TimeSpan ReadEvery = TimeSpan.FromSeconds(5);
 
+    /// <summary>One run of presentation mode: what it changed, and its resolution work, which runs on after Start returns.</summary>
+    sealed class Session
+    {
+        public PresentationChanges Changes { get; set; } = new();
+        public Task Displays { get; set; } = Task.CompletedTask;
+    }
+
     readonly IPresentationDesktop desktop;
     readonly KeepAwakeService awake;
     readonly AppSettings settings;
     readonly TimeProvider time;
+    readonly IDispatcher dispatcher;
+    readonly IServiceProvider services;
     readonly ILogger<PresentationService> logger;
+    readonly List<string> done = [];
+    readonly List<string> problems = [];
     bool iconsHidden;
     bool dockHidden;
     DateTimeOffset readAt = DateTimeOffset.MinValue;
-    /// <summary>The mode started the Keep Awake session running, so ending the mode may stop it.</summary>
-    bool startedAwake;
+    Session? session;
 
-    public PresentationService(IPresentationDesktop desktop, KeepAwakeService awake, AppSettings settings, TimeProvider time, ILogger<PresentationService> logger)
+    public PresentationService(IPresentationDesktop desktop, KeepAwakeService awake, AppSettings settings, TimeProvider time, IDispatcher dispatcher, IServiceProvider services, ILogger<PresentationService> logger)
     {
         this.desktop = desktop;
         this.awake = awake;
         this.settings = settings;
         this.time = time;
+        this.dispatcher = dispatcher;
+        this.services = services;
         this.logger = logger;
         // Someone stopping Keep Awake by hand while the mode runs: the mode no longer owns a session.
         awake.StateChanged += (_, _) =>
         {
-            if (!awake.IsActive)
-                this.startedAwake = false;
+            if (!awake.IsActive && this.session != null)
+                this.session.Changes = this.session.Changes with { AwakeStarted = false };
             this.Changed?.Invoke(this, EventArgs.Empty);
         };
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => this.PutBack();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => this.PutBackOnExit();
     }
 
-    public bool IsOn { get; private set; }
+    // The deck and the displays are reached when first needed: the deck's catalog needs this service to be built.
+    DeckRemote Remote => this.services.GetRequiredService<DeckRemote>();
+
+    DeckService Deck => this.services.GetRequiredService<DeckService>();
+
+    /// <summary>The monitors, for the profile's resolution pickers.</summary>
+    public DisplayService Displays => this.services.GetRequiredService<DisplayService>();
+
+    public bool IsOn => this.session != null;
 
     public bool CanHideIcons => this.desktop.CanHideIcons;
 
     public bool CanHideDock => this.desktop.CanHideDock;
 
+    public bool CanSetAppearance => this.desktop.CanSetAppearance;
+
     /// <summary>"Dock", "taskbar" or "dock".</summary>
     public string DockName => this.desktop.DockName;
+
+    /// <summary>What the running mode changed, to show on the deck's card. Empty while it's off.</summary>
+    public IReadOnlyList<string> Done => this.done;
+
+    /// <summary>What the running mode couldn't do, and why.</summary>
+    public IReadOnlyList<string> Problems => this.problems;
+
+    /// <summary>The profile as Settings has it, less what this computer can't do.</summary>
+    public PresentationProfile Profile => new(
+        Remote: this.settings.PresentRemote,
+        Displays: this.settings.PresentDisplays,
+        Modes: this.settings.PresentDisplayModes,
+        Appearance: this.CanSetAppearance ? this.settings.PresentAppearance : PresentAppearance.Leave,
+        HideIcons: this.settings.PresentHideIcons && this.CanHideIcons,
+        HideDock: this.settings.PresentHideDock && this.CanHideDock,
+        KeepAwake: this.settings.PresentKeepAwake,
+        SlideKeys: this.settings.PresentSlideKeys,
+        PhoneInput: this.settings.PresentPhoneInput && this.Remote.Input.IsAvailable);
+
+    /// <summary>A sentence saying what starting the mode does, for a tooltip where the profile isn't shown.</summary>
+    public string Summary => PresentationPlan.Describe(this.Profile, this.DockName);
 
     public bool IconsHidden
     {
@@ -93,36 +149,89 @@ public sealed class PresentationService
             this.Start();
     }
 
-    /// <summary>Hides what Settings says the mode hides, and keeps the screen on, where they aren't already.</summary>
+    /// <summary>Applies every piece the profile includes, where it isn't already the way a presentation wants it.</summary>
     public void Start()
     {
         if (this.IsOn)
             return;
-        this.IsOn = true;
+        var session = new Session();
+        this.session = session;
+        this.done.Clear();
+        this.problems.Clear();
         this.ReadIfStale(force: true);
 
-        if (this.settings.PresentHideIcons && this.CanHideIcons && !this.iconsHidden)
-            this.Try("hide the desktop's icons", () => this.SetIcons(true));
-        if (this.settings.PresentHideDock && this.CanHideDock && !this.dockHidden)
-            this.Try($"hide the {this.DockName}", () => this.SetDock(true));
-        if (this.settings.PresentKeepAwake && !this.awake.IsActive)
+        var profile = this.Profile;
+        var remote = this.Remote;
+        var displays = this.Displays;
+        var before = new PresentationBefore(remote.IsOn, this.settings.DeckInputEnabled, this.ReadAppearance(), this.iconsHidden, this.dockHidden, this.awake.IsActive);
+        var abilities = new PresentationAbilities(this.CanHideIcons, this.CanHideDock, this.CanSetAppearance, remote.Input.IsAvailable, displays.IsSupported);
+        var steps = PresentationPlan.Steps(profile, before, abilities);
+
+        if (steps.SetAppearance is { } appearance)
+            this.StartAppearance(session, before.Appearance, appearance);
+        if (steps.HideIcons && this.Do("hide the desktop's icons", "Desktop icons hidden", () => this.SetIcons(true)))
+            session.Changes = session.Changes with { IconsHidden = true };
+        if (steps.HideDock && this.Do($"hide the {this.DockName}", $"{Capitalised(this.DockName)} hidden", () => this.SetDock(true)))
+            session.Changes = session.Changes with { DockHidden = true };
+        if (steps.StartAwake)
         {
             this.awake.Start(null, keepDisplayOn: true);
-            this.startedAwake = true;
+            session.Changes = session.Changes with { AwakeStarted = true };
+            this.done.Add("Kept awake, screen on");
         }
+        if (steps.EnableInput)
+        {
+            this.settings.DeckInputEnabled = true;
+            this.settings.PresentRestoreInput = true;
+            session.Changes = session.Changes with { InputTurnedOn = true };
+            this.done.Add("Phones can use the mouse and keyboard");
+        }
+        if (profile.PhoneInput)
+            this.CheckInput(remote);
+        if (steps.SlideKeys)
+        {
+            var folderWas = this.Deck.NotchFolderId;
+            if (this.OpenSlideKeys())
+                session.Changes = session.Changes with { OpenedSlideKeys = true, NotchFolderWas = folderWas };
+        }
+        if (steps.TurnOnRemote)
+        {
+            session.Changes = session.Changes with { RemoteTurnedOn = true };
+            this.done.Add("Remote on");
+            _ = this.TurnOnRemoteAsync(session);
+        }
+        if (steps.ChangeDisplays)
+            session.Displays = this.StartDisplaysAsync(session, profile.DisplayModes);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Puts back what the mode (or a key) changed, and stops the Keep Awake session it started.</summary>
+    /// <summary>Puts every setting the mode (or a key) changed back to what it was before the mode started.</summary>
     public void Stop()
     {
-        if (!this.IsOn)
+        if (this.session is not { } session)
             return;
-        this.IsOn = false;
-        this.PutBack();
-        if (this.startedAwake && this.awake.IsActive && this.awake.IsIndefinite)
+        this.session = null;
+        this.done.Clear();
+        this.problems.Clear();
+
+        var remote = this.Remote;
+        var now = new PresentationNow(remote.IsOn, this.settings.DeckInputEnabled, this.ReadAppearance(), this.awake.IsActive, this.awake.IsIndefinite);
+        var restore = PresentationPlan.Restore(session.Changes with { Displays = [] }, now);
+
+        this.PutBackDesktop();
+        if (restore.SetAppearance is { } appearance)
+            this.Try($"put {Name(appearance)} back", () => this.desktop.SetAppearance(appearance));
+        this.settings.PresentRestoreAppearance = "";
+        if (restore.DisableInput)
+            this.settings.DeckInputEnabled = false;
+        this.settings.PresentRestoreInput = false;
+        if (restore.StopAwake)
             this.awake.Stop();
-        this.startedAwake = false;
+        if (restore.TurnOffRemote)
+            _ = remote.TurnOffAsync();
+        if (session.Changes.OpenedSlideKeys)
+            this.Deck.OpenNotchFolder(session.Changes.NotchFolderWas);
+        _ = this.PutBackDisplaysAsync(session);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -145,12 +254,178 @@ public sealed class PresentationService
     /// <summary>At start: whatever a Notcho that quit too soon left changed is put back.</summary>
     public void PutBackLeftovers()
     {
-        if (this.settings.PresentRestoreIcons || this.settings.PresentRestoreDock)
+        var s = this.settings;
+        var appearance = PresentationPlan.ParseAppearance(s.PresentRestoreAppearance);
+        var displays = s.PresentRestoreDisplays;
+        if (s.PresentRestoreIcons || s.PresentRestoreDock || appearance != null || s.PresentRestoreInput || displays.Length > 0)
             this.logger.LogInformation("Putting back what presentation mode changed before Notcho last quit");
-        this.PutBack();
+
+        this.PutBackDesktop();
+        if (appearance is { } was)
+            this.Try($"put {Name(was)} back", () => this.desktop.SetAppearance(was));
+        s.PresentRestoreAppearance = "";
+        if (s.PresentRestoreInput)
+            s.DeckInputEnabled = false;
+        s.PresentRestoreInput = false;
+        if (displays.Length > 0)
+            _ = this.PutBackLeftoverDisplaysAsync(displays);
     }
 
-    void PutBack()
+    void StartAppearance(Session session, DesktopAppearance? was, DesktopAppearance appearance)
+    {
+        if (was is not { } original)
+        {
+            this.problems.Add("The appearance couldn't be read, so it was left alone");
+            return;
+        }
+        // Written first: a crash between the change and the record would leave nothing to put it back by.
+        this.settings.PresentRestoreAppearance = PresentationPlan.AppearanceRecord(original);
+        if (this.Do($"turn on {Name(appearance)}", $"{Capitalised(Name(appearance))} on", () => this.desktop.SetAppearance(appearance)))
+            session.Changes = session.Changes with { AppearanceWas = original, AppearanceSet = appearance };
+        else
+            this.settings.PresentRestoreAppearance = "";
+    }
+
+    void CheckInput(DeckRemote remote)
+    {
+        var input = remote.Input;
+        input.CheckTrust();
+        if (!input.IsTrusted)
+            this.problems.Add("Phones can't use the mouse and keyboard until Notcho is allowed in Accessibility");
+        else if (remote.Devices.Count > 0 && remote.Devices.All(d => !input.IsAllowed(d.Id)))
+            this.problems.Add("No paired phone has Mouse & keyboard: turn it on in Settings ▸ Deck ▸ Paired phones");
+    }
+
+    /// <summary>The deck's Presentation folder, added if it's missing and there's room, and opened in the notch.</summary>
+    bool OpenSlideKeys()
+    {
+        var deck = this.Deck;
+        var folder = DeckDefaults.PresentationFolderId(deck.Layout);
+        if (folder == null && DeckDefaults.CanAddPresentationFolder(deck.Layout, out var slot))
+        {
+            deck.Save(DeckDefaults.AddPresentationFolder(deck.Layout, deck.Catalog, slot));
+            folder = DeckDefaults.PresentationFolderId(deck.Layout);
+        }
+        if (folder == null)
+        {
+            this.problems.Add("No room on the deck's first page for the slide keys: free a key and start again");
+            return false;
+        }
+        deck.OpenNotchFolder(folder);
+        this.done.Add("Slide keys open on the Deck tab");
+        return true;
+    }
+
+    async Task TurnOnRemoteAsync(Session session)
+    {
+        var remote = this.Remote;
+        try
+        {
+            await remote.TurnOnAsync();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Couldn't turn on Remote");
+        }
+        this.dispatcher.Dispatch(() =>
+        {
+            if (!ReferenceEquals(this.session, session) || remote.Status != DeckServerStatus.Failed)
+                return;
+            this.problems.Add($"Remote couldn't start: {remote.Error ?? "something went wrong"}");
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        });
+    }
+
+    /// <summary>Reads the monitors as they are, then sets each saved resolution that's connected and offered.</summary>
+    async Task StartDisplaysAsync(Session session, IReadOnlyList<SavedDisplayMode> saved)
+    {
+        var displays = this.Displays;
+        // A Display tab trial waiting to be kept would go back over the profile's mode when its time ran out.
+        if (displays.Pending != null)
+            displays.RevertMode();
+        var monitors = await displays.ReadNowAsync();
+        if (!ReferenceEquals(this.session, session))
+            return;
+
+        var match = PresentationPlan.MatchDisplays(saved, Connected(monitors));
+        this.problems.AddRange(match.Problems.Select(p => $"Display: {p}"));
+        this.done.AddRange(match.Skipped.Select(s => $"{s}: skipped"));
+        foreach (var change in match.Changes)
+        {
+            var applied = await displays.SetSessionModeAsync(change.MonitorId, change.Target);
+            if (applied)
+            {
+                session.Changes = session.Changes with { Displays = [.. session.Changes.Displays, change] };
+                if (!displays.SessionModesEndWithApp)
+                    this.settings.PresentRestoreDisplays = PresentationPlan.DisplayRecords(session.Changes.Displays);
+            }
+            // Said only while this run is still on: a stopped one has cleared its lists.
+            var current = ReferenceEquals(this.session, session);
+            if (current && applied)
+                this.done.Add($"{change.MonitorName} at {DisplayModes.Describe(change.Target)}");
+            else if (current)
+                this.problems.Add($"Display: {change.MonitorName} couldn't be set to {DisplayModes.Describe(change.Target)}");
+        }
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Once the run's resolutions are all set, puts each monitor back to the mode it had before.</summary>
+    async Task PutBackDisplaysAsync(Session session)
+    {
+        await session.Displays;
+        if (session.Changes.Displays.Count == 0)
+            return;
+        var displays = this.Displays;
+        var monitors = await displays.ReadNowAsync();
+        var restore = PresentationPlan.Restore(new PresentationChanges { Displays = session.Changes.Displays }, new PresentationNow(Monitors: Connected(monitors)));
+        foreach (var (id, name, mode) in restore.Displays)
+        {
+            var applied = await displays.SetSessionModeAsync(id, mode);
+            if (!applied)
+                this.logger.LogWarning("Couldn't put {Monitor} back to {Mode}", name, DisplayModes.Describe(mode));
+        }
+        this.settings.PresentRestoreDisplays = [];
+    }
+
+    async Task PutBackLeftoverDisplaysAsync(string[] records)
+    {
+        var displays = this.Displays;
+        var monitors = await displays.ReadNowAsync();
+        foreach (var (monitor, mode) in PresentationPlan.LeftoverDisplays(records, Connected(monitors)))
+            await displays.SetSessionModeAsync(monitor.Id, mode);
+        this.settings.PresentRestoreDisplays = [];
+    }
+
+    /// <summary>On the way out, everything still changed goes back at once: there's no later to answer on.</summary>
+    void PutBackOnExit()
+    {
+        this.PutBackDesktop();
+        if (PresentationPlan.ParseAppearance(this.settings.PresentRestoreAppearance) is { } appearance)
+        {
+            if (this.ReadAppearance() != appearance)
+                this.Try($"put {Name(appearance)} back", () => this.desktop.SetAppearance(appearance));
+            this.settings.PresentRestoreAppearance = "";
+        }
+        if (this.settings.PresentRestoreInput)
+        {
+            this.settings.DeckInputEnabled = false;
+            this.settings.PresentRestoreInput = false;
+        }
+
+        var records = SavedDisplayMode.ParseAll(this.settings.PresentRestoreDisplays);
+        if (records.Count == 0)
+            return;
+        var displays = this.Displays;
+        var all = records.Select(r => displays.SetSessionModeNow(r.MonitorId, r.Mode)).ToList();
+        if (all.All(ok => ok))
+            this.settings.PresentRestoreDisplays = [];
+    }
+
+    static IReadOnlyList<ConnectedMonitor> Connected(IReadOnlyList<MonitorState> monitors)
+        => monitors.Select(m => new ConnectedMonitor(m.Info.Id, m.Name, m.Info.Modes)).ToList();
+
+    /// <summary>Icons and the Dock, by their leftover records: whatever Notcho hid, a key's change included.</summary>
+    void PutBackDesktop()
     {
         if (this.settings.PresentRestoreIcons)
             this.Try("show the desktop's icons again", () => this.SetIcons(false));
@@ -173,6 +448,21 @@ public sealed class PresentationService
         this.settings.PresentRestoreDock = hidden;
     }
 
+    DesktopAppearance? ReadAppearance()
+    {
+        if (!this.desktop.CanSetAppearance)
+            return null;
+        try
+        {
+            return this.desktop.Appearance;
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Couldn't read the appearance");
+            return null;
+        }
+    }
+
     void ReadIfStale(bool force = false)
     {
         var now = this.time.GetUtcNow();
@@ -190,15 +480,43 @@ public sealed class PresentationService
         }
     }
 
-    void Try(string what, Action action)
+    /// <summary>Does one piece of the mode, saying on the card that it's done or why it isn't.</summary>
+    bool Do(string what, string doneText, Action action)
     {
         try
         {
             action();
+            this.done.Add(doneText);
+            return true;
         }
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Couldn't {What}", what);
+            this.problems.Add($"Couldn't {what}. {ex.Message}");
+            return false;
         }
     }
+
+    bool Try(string what, Action action)
+    {
+        try
+        {
+            action();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Couldn't {What}", what);
+            return false;
+        }
+    }
+
+    static string Name(DesktopAppearance appearance) => appearance switch
+    {
+        DesktopAppearance.Dark => "dark mode",
+        DesktopAppearance.Light => "light mode",
+        _ => "the automatic appearance"
+    };
+
+    static string Capitalised(string text) => text.Length == 0 ? text : Char.ToUpperInvariant(text[0]) + text[1..];
 }
