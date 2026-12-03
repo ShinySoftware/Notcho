@@ -116,12 +116,15 @@ public sealed partial class SettingsPage : ContentPage
                 sections.Add(PeekSection(settings, notch.AvailableTabs.Any(t => t.Tab == NotchTab.Capture)));
                 break;
             case SettingsCategory.Tabs:
-                foreach (var tabsSection in this.TabsSections(settings, notch.AvailableTabs))
-                    sections.Add(tabsSection);
-                if (widgets.IsSupported)
-                    sections.Add(WidgetsSection(settings, notch.AvailableTabs));
+                sections.Add(TabsSection(settings, notch.AvailableTabs, widgets.IsSupported));
+                break;
+            case SettingsCategory.Teleprompter:
                 sections.Add(this.TeleprompterSection(settings, prompter));
+                break;
+            case SettingsCategory.Calculator:
                 sections.Add(CalculatorSection(settings, calculator));
+                break;
+            case SettingsCategory.KeepAwake:
                 sections.Add(KeepAwakeSection(settings));
                 break;
             case SettingsCategory.Weather:
@@ -161,21 +164,25 @@ public sealed partial class SettingsPage : ContentPage
         }
 
         // The header stays put; the table under it is the page's one scroller.
+        var header = this.Header(updates.Available != null);
         this.Content = new Grid
         {
             RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
             Children =
             {
-                this.Header(updates.Available != null),
+                header,
                 table.At(row: 1)
             }
         };
         // The table renders its rows on the dispatcher, after the page has loaded (the window is made
         // hidden at startup). The AppKit head sizes the scroller from the first layout and doesn't grow it
         // when the rows arrive, so everything past the first few sections was cut off. Measuring again
-        // once they're in, table and page both, fixes the scroll height.
+        // once they're in, table and page both, fixes the scroll height. The header too: measured while the
+        // window was still being laid out, its text wrapped as if the window were narrow, and the header kept
+        // that height, leaving a gap above the table.
         table.ModelChanged += (_, _) => this.Dispatcher.Dispatch(() =>
         {
+            ((IView)header).InvalidateMeasure();
             ((IView)table).InvalidateMeasure();
             ((IView)this).InvalidateMeasure();
             // A page built again (see Rebuild) stays where the old one was, once its rows are in.
@@ -586,114 +593,131 @@ public sealed partial class SettingsPage : ContentPage
     }
 
     /// <summary>
-    /// A switch for every tab this platform has. The strip spreads whatever is left across the room beside
-    /// the camera. The last tab on can't be turned off: an empty strip would leave nothing to open.
+    /// Every tab in one list: the strip's favourites first, in the order they show, then those in All tabs.
+    /// Each row says where its tab goes (on the strip or in All tabs: a tab can't be turned off) and, where
+    /// the platform has desktop widgets, has a switch to put it on the desktop as well.
     /// </summary>
-    /// <summary>
-    /// A switch for every tab that can be a desktop widget, apart from whether the notch shows it: a tab can
-    /// be in the notch, on the desktop, both or neither.
-    /// </summary>
-    static TableSection WidgetsSection(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs)
+    /// <remarks>
+    /// There's always a row per tab, so a change of place or order never adds or takes away a row: each row
+    /// is a slot, and a change shows the tabs in their new slots, in place. Building the page again for it
+    /// flickered the whole window.
+    /// </remarks>
+    static TableSection TabsSection(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs, bool widgetsSupported)
     {
-        var section = Section("Desktop Widgets", "Put a tab on the desktop, behind your windows, on every desktop. Drag one by its header to move it; it stays where you leave it. Its card takes the open notch's colour.");
-        foreach (var t in tabs.Where(t => TabFactory.CanBeWidget(t.Tab)))
-        {
-            var name = t.Tab.ToString();
-            var cell = NewSwitchCell(t.Name, Ui.SymbolSource(t.Symbol, 16, Ui.Teal), settings.DesktopWidgets.Contains(name));
-            cell.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName != SwitchCell.OnProperty.PropertyName)
-                    return;
-                var widgets = settings.DesktopWidgets.Where(w => w != name).ToList();
-                if (cell.On)
-                    widgets.Add(name);
-                settings.DesktopWidgets = widgets;
-            };
-            section.Cells.Add(cell);
-        }
-        return section;
-    }
+        var section = Section("Tabs", TabsFooter(widgetsSupported));
+        var rows = new List<TabRow>();
 
-    /// <summary>
-    /// Where each tab goes: on the strip (a favourite, in the order shown), in All tabs (one click away), or
-    /// off. A section each, so the strip's order reads top to bottom. Any change rebuilds the page.
-    /// </summary>
-    IEnumerable<TableSection> TabsSections(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs)
-    {
-        var strip = settings.StripTabs.Where(n => tabs.Any(t => t.Tab.ToString() == n)).ToList();
-        var off = settings.HiddenTabs;
-        var full = strip.Count >= AppSettings.MaxStripTabs;
-        var onStrip = strip.Select(n => tabs.First(t => t.Tab.ToString() == n)).ToList();
-        var inAll = tabs.Where(t => !strip.Contains(t.Tab.ToString()) && !off.Contains(t.Tab.ToString())).ToList();
-        var isOff = tabs.Where(t => off.Contains(t.Tab.ToString())).ToList();
+        void Show()
+        {
+            var strip = settings.StripTabs.Where(n => tabs.Any(t => t.Tab.ToString() == n)).ToList();
+            var full = strip.Count >= AppSettings.MaxStripTabs;
+            var placed = strip.Select((n, i) => (Tab: tabs.First(t => t.Tab.ToString() == n), Place: TabPlace.Strip, Index: i))
+                .Concat(tabs.Where(t => !strip.Contains(t.Tab.ToString())).Select(t => (Tab: t, Place: TabPlace.All, Index: 0)))
+                .ToList();
+            foreach (var (row, at) in rows.Zip(placed))
+                row.Show(at.Tab, at.Place, at.Index, strip.Count, full, settings.DesktopWidgets.Contains(at.Tab.Tab.ToString()));
+            section.Title = $"Tabs · {strip.Count} of {AppSettings.MaxStripTabs} on the strip".ToUpperInvariant();
+        }
 
         void Place(NotchTabInfo t, TabPlace place)
         {
             var name = t.Tab.ToString();
             var nowStrip = settings.StripTabs.Where(n => n != name).ToList();
-            var nowOff = settings.HiddenTabs.Where(n => n != name).ToList();
             if (place == TabPlace.Strip)
                 nowStrip.Add(name);
-            if (place == TabPlace.Off)
-            {
-                // The last tab that can be opened stays: there has to be something in the notch.
-                if (tabs.All(other => other.Tab == t.Tab || nowOff.Contains(other.Tab.ToString())))
-                    return;
-                nowOff.Add(name);
-            }
-            settings.HiddenTabs = nowOff;
             settings.StripTabs = nowStrip;
-            this.Rebuild();
+            Show();
         }
 
-        void Move(string name, int by)
+        void Move(NotchTabInfo t, int by)
         {
             var order = settings.StripTabs.ToList();
-            var at = order.IndexOf(name);
+            var at = order.IndexOf(t.Tab.ToString());
             var to = at + by;
             if (at < 0 || to < 0 || to >= order.Count)
                 return;
             (order[at], order[to]) = (order[to], order[at]);
             settings.StripTabs = order;
-            this.Rebuild();
+            Show();
         }
 
-        CustomCell Row(NotchTabInfo t, TabPlace place, int index)
+        void Widget(NotchTabInfo t, bool on)
         {
             var name = t.Tab.ToString();
-            var tools = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
-            if (place == TabPlace.Strip)
-            {
-                if (index > 0)
-                    tools.Children.Add(Ui.SymbolButton("chevron.up", () => Move(name, -1), 12, Ui.Secondary, $"Move {t.Name} left", Ui.Separator));
-                if (index < onStrip.Count - 1)
-                    tools.Children.Add(Ui.SymbolButton("chevron.down", () => Move(name, 1), 12, Ui.Secondary, $"Move {t.Name} right", Ui.Separator));
-            }
-            // One segmented control, as in the design: the choice made filled (blue, or grey for Off), the others quiet.
+            var widgets = settings.DesktopWidgets.Where(w => w != name).ToList();
+            if (on)
+                widgets.Add(name);
+            settings.DesktopWidgets = widgets;
+        }
+
+        foreach (var slot in Enumerable.Range(0, tabs.Count))
+        {
+            var row = new TabRow(slot, widgetsSupported, Place, Move, Widget);
+            rows.Add(row);
+            section.Cells.Add(row.Cell);
+        }
+        Show();
+        return section;
+    }
+
+    static string TabsFooter(bool widgetsSupported)
+        => "On the strip: your favourites, full size across the top of the notch, in the order listed. All tabs: a click away at the end of the strip, where a star puts a tab on the strip too; tabs added in later versions of Notcho arrive there."
+            + (widgetsSupported ? " The switch at the end puts a tab on the desktop as a widget, behind your windows and on every desktop, as well as in the notch; drag one by its header to move it, and it stays where you leave it." : "");
+
+    /// <summary>
+    /// One slot in the Tabs list: built once, with every control it can need, and shown with whichever tab is
+    /// in that slot now. Only colours, text and visibility change, so the table never has a new row to realise.
+    /// </summary>
+    /// <remarks>
+    /// AutomationIds name the slot ("TabRow3-Strip"), not the tab: a view's AutomationId can only be set once.
+    /// </remarks>
+    sealed class TabRow
+    {
+        readonly View up;
+        readonly View down;
+        readonly List<(TabPlace Place, Border Segment, Border Fill, Label Text)> segments = [];
+        readonly Switch? widget;
+        NotchTabInfo? tab;
+        bool showing;
+
+        public CustomCell Cell { get; }
+
+        public TabRow(int slot, bool widgetsSupported, Action<NotchTabInfo, TabPlace> place, Action<NotchTabInfo, int> move, Action<NotchTabInfo, bool> widget)
+        {
+            var tools = new HorizontalStackLayout { Spacing = 4, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
+            this.up = Ui.SymbolButton("chevron.up", () => this.Act(t => move(t, -1)), 12, Ui.Secondary, background: Ui.Separator);
+            this.down = Ui.SymbolButton("chevron.down", () => this.Act(t => move(t, 1)), 12, Ui.Secondary, background: Ui.Separator);
+            this.up.AutomationId = $"TabRow{slot}-Up";
+            this.down.AutomationId = $"TabRow{slot}-Down";
+            tools.Children.Add(this.up);
+            tools.Children.Add(this.down);
+
+            // One segmented control, as in the design: the choice made filled blue, the others
+            // quiet. The fill is a Border inside the pressable one: hovering colours the outer, which would
+            // otherwise put back the colour the segment had when it was made.
             var track = new HorizontalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
-            foreach (var (choice, text) in new[] { (TabPlace.Strip, "On the strip"), (TabPlace.All, "All tabs"), (TabPlace.Off, "Off") })
+            foreach (var (choice, text) in new[] { (TabPlace.Strip, "On the strip"), (TabPlace.All, "All tabs") })
             {
-                var chosen = choice == place;
-                var label = Ui.Label(text, 12, bold: true, color: chosen ? Ui.Text : Ui.Secondary).Centered();
+                var label = Ui.Label(text, 12, bold: true, color: Ui.Secondary).Centered();
                 label.VerticalOptions = LayoutOptions.Center;
-                var segment = new Border
+                var fill = new Border
                 {
-                    AutomationId = $"{t.Tab}-{choice}",
                     StrokeThickness = 0,
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
-                    BackgroundColor = chosen ? (choice == TabPlace.Off ? OffSegment : Ui.Blue) : Colors.Transparent,
+                    BackgroundColor = Colors.Transparent,
                     HeightRequest = 26,
                     Padding = new Thickness(11, 0),
                     Content = label
                 };
-                var target = choice;
-                segment.Pressable(() => Place(t, target));
-                // The strip's full: nothing more goes on it until something comes off.
-                if (choice == TabPlace.Strip && place != TabPlace.Strip && full)
+                var segment = new Border
                 {
-                    segment.Opacity = 0.35;
-                    segment.InputTransparent = true;
-                }
+                    AutomationId = $"TabRow{slot}-{choice}",
+                    StrokeThickness = 0,
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
+                    BackgroundColor = Colors.Transparent,
+                    Content = fill
+                }.Pressable(() => this.Act(t => place(t, choice)));
+                this.segments.Add((choice, segment, fill, label));
                 track.Children.Add(segment);
             }
             // Rounded by a clip rather than a Border round it: a Border here threw the table's layout off.
@@ -701,45 +725,74 @@ public sealed partial class SettingsPage : ContentPage
             track.Padding = new Thickness(2);
             track.SizeChanged += (_, _) => track.Clip = new Microsoft.Maui.Controls.Shapes.RoundRectangleGeometry(new CornerRadius(8), new Rect(0, 0, track.Width, track.Height));
             tools.Children.Add(track);
-            return new CustomCell
+
+            // The desktop widget switch, in room kept on every row, so every row's controls line up.
+            if (widgetsSupported)
             {
-                Title = t.Name,
-                Description = "",
-                // Teal symbols for the tabs in use; an off tab, and its name, dimmed.
-                IconSource = Ui.SymbolSource(t.Symbol, 16, place == TabPlace.Off ? Ui.Tertiary : Ui.Teal),
-                TitleColor = place == TabPlace.Off ? Ui.Tertiary : Ui.Text,
-                IsSelectable = false,
-                CustomContent = tools
-            };
+                this.widget = new Switch { AutomationId = $"TabRow{slot}-Widget", OnColor = Ui.Teal, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
+                this.widget.Toggled += (_, e) =>
+                {
+                    if (!this.showing)
+                        this.Act(t => widget(t, e.Value));
+                };
+                tools.Children.Add(new ContentView { WidthRequest = WidgetSlotWidth, VerticalOptions = LayoutOptions.Center, Content = this.widget });
+            }
+
+            this.Cell = new CustomCell { AutomationId = $"TabRow{slot}", Description = "", IsSelectable = false, CustomContent = tools };
+            // As for switches (see NewSwitchCell): the row's own tap recognizer would take the widget switch's clicks.
+            this.Cell.GestureRecognizers.Clear();
         }
 
-        var stripSection = Section($"On the strip · {onStrip.Count} of {AppSettings.MaxStripTabs}",
-            "Your favourites, full size across the top of the notch, in this order. Everything else is a click away under All tabs, at the end of the strip, where a star puts a tab here too. A tab can be on the desktop as well, or instead (below).");
-        for (var i = 0; i < onStrip.Count; i++)
-            stripSection.Cells.Add(Row(onStrip[i], TabPlace.Strip, i));
-        yield return stripSection;
+        void Act(Action<NotchTabInfo> action)
+        {
+            if (this.tab is { } t)
+                action(t);
+        }
 
-        var allSection = Section("In All tabs", "One click away. Tabs added in later versions of Notcho arrive here.");
-        foreach (var t in inAll)
-            allSection.Cells.Add(Row(t, TabPlace.All, 0));
-        if (inAll.Count > 0)
-            yield return allSection;
+        /// <param name="index">Where it is on the strip, when it's there.</param>
+        /// <param name="stripCount">How many tabs are on the strip.</param>
+        /// <param name="full">The strip has no room for another.</param>
+        public void Show(NotchTabInfo tab, TabPlace place, int index, int stripCount, bool full, bool isWidget)
+        {
+            this.showing = true;
+            this.tab = tab;
+            this.Cell.Title = tab.Name;
+            this.Cell.IconSource = Ui.SymbolSource(tab.Symbol, 16, Ui.Teal);
 
-        var offSection = Section("Off", "Hidden everywhere, and not running in the background: an off Clipboard tab doesn't record what you copy.");
-        foreach (var t in isOff)
-            offSection.Cells.Add(Row(t, TabPlace.Off, 0));
-        if (isOff.Count > 0)
-            yield return offSection;
+            this.up.IsVisible = place == TabPlace.Strip && index > 0;
+            this.down.IsVisible = place == TabPlace.Strip && index < stripCount - 1;
+            SemanticProperties.SetDescription(this.up, $"Move {tab.Name} left");
+            SemanticProperties.SetDescription(this.down, $"Move {tab.Name} right");
+
+            foreach (var (choice, segment, fill, text) in this.segments)
+            {
+                var chosen = choice == place;
+                SemanticProperties.SetDescription(segment, $"{tab.Name}: {choice}");
+                fill.BackgroundColor = chosen ? Ui.Blue : Colors.Transparent;
+                text.TextColor = chosen ? Ui.Text : Ui.Secondary;
+                // The strip's full: nothing more goes on it until something comes off.
+                var blocked = choice == TabPlace.Strip && place != TabPlace.Strip && full;
+                segment.Opacity = blocked ? 0.35 : 1;
+                segment.InputTransparent = blocked;
+            }
+
+            if (this.widget != null)
+            {
+                this.widget.IsVisible = TabFactory.CanBeWidget(tab.Tab);
+                this.widget.IsToggled = isWidget;
+                SemanticProperties.SetDescription(this.widget, $"{tab.Name} on the desktop");
+            }
+            this.showing = false;
+        }
     }
 
-    /// <summary>Off, when it's the choice made: grey rather than blue, as nothing's in use.</summary>
-    static readonly Color OffSegment = Color.FromArgb("#48484A");
+    /// <summary>The room at the end of each tab row for its desktop widget switch, kept on rows without one too.</summary>
+    const double WidgetSlotWidth = 56;
 
     enum TabPlace
     {
         Strip,
-        All,
-        Off
+        All
     }
 
     TableSection TeleprompterSection(AppSettings settings, TeleprompterService prompter)
@@ -1540,7 +1593,7 @@ public sealed partial class SettingsPage : ContentPage
             }
         }.At(column: 1));
 
-        // Two rows of chips: ten words don't fit across the window, and a sideways scroller measured short
+        // Two rows of chips: fourteen words don't fit across the window, and a sideways scroller measured short
         // on the AppKit head (see below).
         var chips = new VerticalStackLayout { Spacing = 6 };
         foreach (var line in CategoryInfo.Chunk(CategoriesPerRow))
@@ -1578,6 +1631,9 @@ public sealed partial class SettingsPage : ContentPage
         (SettingsCategory.Notch, "Notch"),
         (SettingsCategory.Tabs, "Tabs"),
         (SettingsCategory.Deck, "Deck"),
+        (SettingsCategory.Teleprompter, "Teleprompter"),
+        (SettingsCategory.Calculator, "Calculator"),
+        (SettingsCategory.KeepAwake, "Keep Awake"),
         (SettingsCategory.Weather, "Weather"),
         (SettingsCategory.Sports, "Sports"),
         (SettingsCategory.News, "News"),
@@ -1587,8 +1643,11 @@ public sealed partial class SettingsPage : ContentPage
         (SettingsCategory.About, "About")
     ];
 
-    /// <summary>Category chips in a row under the header; the rest go on a second row.</summary>
-    const int CategoriesPerRow = 6;
+    /// <summary>Category chips in a row under the header; the rest go on the row after.</summary>
+    const int CategoriesPerRow = 7;
+
+    /// <summary>How wide the Settings window opens.</summary>
+    public const double WindowWidth = 720;
 
     static TableSection Section(string title, string? footer)
     {
@@ -1724,6 +1783,9 @@ enum SettingsCategory
     Notch,
     Tabs,
     Deck,
+    Teleprompter,
+    Calculator,
+    KeepAwake,
     Weather,
     Sports,
     News,

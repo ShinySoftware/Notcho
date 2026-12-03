@@ -288,7 +288,7 @@ public sealed class AppSettings
 
     /// <summary>
     /// The favourites on the strip, by name, in the order they show (at most <see cref="MaxStripTabs"/>).
-    /// A tab that isn't here and isn't <see cref="HiddenTabs">off</see> is in All tabs, one click away;
+    /// A tab that isn't here is in All tabs, one click away;
     /// a tab added in an update starts there.
     /// </summary>
     /// <remarks>
@@ -302,7 +302,7 @@ public sealed class AppSettings
         {
             if (this.List(nameof(this.StripTabs)) is { } chosen)
                 return chosen;
-            var hidden = this.List(nameof(this.HiddenTabs));
+            var hidden = this.List(LegacyHiddenTabs);
             if (hidden == null)
                 return DefaultStripTabs;
             return NotchTabInfo.All.Select(t => t.Tab.ToString()).Where(t => !hidden.Contains(t)).Take(MaxStripTabs).ToList();
@@ -311,15 +311,10 @@ public sealed class AppSettings
     }
 
     /// <summary>
-    /// Tabs turned off in Settings, by name: hidden from the strip and All tabs alike, and whatever they
-    /// do in the background (the Clipboard tab's recording) stops.
+    /// Tabs turned off, by name, from before 3.1: a tab can't be turned off any more, and one that was is in
+    /// All tabs. Only read to carry a 2.x choice of tabs over to <see cref="StripTabs"/>.
     /// </summary>
-    public IReadOnlyList<string> HiddenTabs
-    {
-        // Before tabs could be hidden, only the macshot tab could be turned off, under its own switch.
-        get => this.List(nameof(this.HiddenTabs)) ?? (this.Bool(LegacyShowMacShotTab, true) ? [] : ["Capture"]);
-        set => this.Set(nameof(this.HiddenTabs), value.Distinct().ToArray());
-    }
+    const string LegacyHiddenTabs = "HiddenTabs";
 
     /// <summary>
     /// Tabs shown as widgets on the desktop, by name, independently of whether the notch shows them too.
@@ -346,8 +341,6 @@ public sealed class AppSettings
             .ToDictionary(p => p[0], p => new Point(System.Double.Parse(p[1], CultureInfo.InvariantCulture), System.Double.Parse(p[2], CultureInfo.InvariantCulture)));
         set => this.Set(nameof(this.WidgetPositions), value.Select(kv => String.Create(CultureInfo.InvariantCulture, $"{kv.Key}|{Math.Round(kv.Value.X)}|{Math.Round(kv.Value.Y)}")).ToArray(), notify: false);
     }
-
-    const string LegacyShowMacShotTab = "ShowMacShotTab";
 
     /// <summary>The task list, as JSON (see <see cref="TasksService"/>).</summary>
     public string? Tasks

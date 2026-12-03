@@ -253,20 +253,8 @@ public sealed class NotchController : IDisposable
         .Select(t => t.Tab == NotchTab.Capture ? t with { Name = capture!.Name } : t)
         .ToList();
 
-    /// <summary>
-    /// The tabs that can be opened: the ones this platform has, less those turned off in Settings. On the
-    /// strip or in All tabs.
-    /// </summary>
-    IReadOnlyList<NotchTabInfo> UsableTabs
-    {
-        get
-        {
-            var off = this.settings.HiddenTabs;
-            var usable = this.AvailableTabs.Where(t => !off.Contains(t.Tab.ToString())).ToList();
-            // Settings never turns off the last one, but a tab the platform lost (macshot uninstalled) can.
-            return usable.Count > 0 ? usable : [NotchTabInfo.All[0]];
-        }
-    }
+    /// <summary>The tabs that can be opened: every one this platform has, on the strip or in All tabs.</summary>
+    IReadOnlyList<NotchTabInfo> UsableTabs => this.AvailableTabs.Count > 0 ? this.AvailableTabs : [NotchTabInfo.All[0]];
 
     /// <summary>The favourites on the strip, in their order: usable ones only. Can be none: All tabs is always there.</summary>
     IReadOnlyList<NotchTabInfo> StripTabs
@@ -490,14 +478,9 @@ public sealed class NotchController : IDisposable
                 this.reseat = this.mode == Mode.Panel;
                 _ = this.RenderAsync();
             }
-            // The strip or what's off changes. Turned off while showing it, the panel moves to the first tab.
-            else if (key is nameof(AppSettings.HiddenTabs) or nameof(AppSettings.StripTabs) && this.mode == Mode.Panel)
-            {
-                if (this.tab != NotchTab.AllTabs && this.UsableTabs.All(t => t.Tab != this.tab))
-                    this.Open(this.UsableTabs[0].Tab);
-                else
-                    _ = this.RenderAsync();
-            }
+            // The strip changes.
+            else if (key is nameof(AppSettings.StripTabs) && this.mode == Mode.Panel)
+                _ = this.RenderAsync();
             else if (key is nameof(AppSettings.NotchPositionLocked))
                 this.UpdateDraggable();
             else if (key is nameof(AppSettings.NotchPositions) && !this.notch.IsDragging)

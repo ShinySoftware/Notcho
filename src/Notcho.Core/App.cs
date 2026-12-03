@@ -72,7 +72,7 @@ public sealed class App : Application
         var window = new Window(this.services.GetRequiredService<SettingsPage>())
         {
             Title = "Notcho Settings",
-            Width = 560,
+            Width = SettingsPage.WindowWidth,
             Height = 720
         };
         window.Destroying += (_, _) =>

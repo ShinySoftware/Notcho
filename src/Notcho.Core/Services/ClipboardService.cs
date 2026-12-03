@@ -56,9 +56,6 @@ public sealed class ClipboardService
     /// <summary>The entry that's on the clipboard now, as far as is known: the last one copied.</summary>
     public string? CurrentId => this.items.MaxBy(i => i.Copied)?.Id;
 
-    /// <summary>Copies are kept while the Clipboard tab shows somewhere: in the notch, or as a desktop widget.</summary>
-    bool IsRecording => !this.settings.HiddenTabs.Contains(nameof(NotchTab.Clipboard)) || this.settings.DesktopWidgets.Contains(nameof(NotchTab.Clipboard));
-
     public void Start() => this.clipboard.Start();
 
     /// <summary>Puts an entry back on the clipboard. The watcher sees the copy and moves it to the top.</summary>
@@ -121,7 +118,7 @@ public sealed class ClipboardService
 
     void Record(string text)
     {
-        if (!this.IsRecording || String.IsNullOrWhiteSpace(text))
+        if (String.IsNullOrWhiteSpace(text))
             return;
         if (text.Length > MaxLength)
             text = text[..MaxLength];

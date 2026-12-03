@@ -29,7 +29,7 @@ public sealed partial class SettingsPage
     static bool deckMoving;
     static bool deckChoosingAction;
 
-    const double DeckEditorWidth = 560;
+    const double DeckEditorWidth = WindowWidth;
 
     /// <summary>Opens on the deck with a slot picked: for automation in debug builds.</summary>
     internal static void StartOnDeck(int? slot)
@@ -284,10 +284,10 @@ public sealed partial class SettingsPage
     }
 
     /// <summary>
-    /// The room a custom cell gives its content in the Settings window (560 wide). Content is made exactly
+    /// The room a custom cell gives its content in the Settings window (<see cref="WindowWidth"/> wide). Content is made exactly
     /// this wide: the cell centres anything narrower, and has no setting to align it.
     /// </summary>
-    const double CellContentWidth = 450;
+    const double CellContentWidth = WindowWidth - 110;
 
     /// <summary>The room across a Settings cell for chips.</summary>
     const double ChipAreaWidth = CellContentWidth - 10;
