@@ -39,7 +39,7 @@ AirPlay can be built and shipped, as long as Decision 1 below is settled. Google
 
 ### 1. How FairPlay ships
 
-`fp-setup` unwraps the stream key, and playfair is the only code that does it. Porting playfair into Notcho would make Notcho a GPL derivative, which clashes with its source-available licence.
+`fp-setup` unwraps the stream key, and playfair is the only code that does it. Porting playfair into Notcho would make Notcho a GPL derivative, which clashes with its MIT licence.
 
 - **(a) Recommended:** a tiny separate helper executable (`notcho-fairplay`) built from playfair, shipped inside the app bundle with its source published. Notcho talks to it over stdin/stdout, a few hundred bytes per connection. Separate programs bundled together don't usually inherit each other's licence, but this needs a lawyer's look before release.
 - **(b)** Run UxPlay as the whole receiver. It brings GStreamer with it and takes away our control of decoding, recording and the window. Not recommended.

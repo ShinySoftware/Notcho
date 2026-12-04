@@ -37,10 +37,10 @@ The notch itself is shared code (`Notcho.Core`) over a small set of platform int
   <a href="https://github.com/ShinySoftware/Notcho/releases/latest"><img src="https://img.shields.io/github/v/release/ShinySoftware/Notcho?style=flat-square&label=download" alt="Latest release" /></a>
   <img src="https://img.shields.io/badge/macOS-14%2B%20·%20Apple%20silicon-000000?style=flat-square&logo=apple" alt="macOS 14+ on Apple silicon" />
   <a href="https://www.shinylib.net"><img src="https://img.shields.io/badge/built%20with-Shiny%20.NET-6f42c1?style=flat-square" alt="Built with Shiny .NET" /></a>
-  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-source--available-red?style=flat-square" alt="License: source-available, no redistribution" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT" /></a>
 </p>
 
-> **Notcho is not open source.** The code is published so you can read it, learn from it and build it for yourself, but you may not copy, repackage, rebrand or redistribute it. See [License](#license). The Shiny libraries it's built on *are* open source (MIT); see [Built on Shiny open source](#built-on-shiny-open-source).
+> **Notcho is open source** under the [MIT license](LICENSE), and so are the Shiny libraries it's built on; see [Built on Shiny open source](#built-on-shiny-open-source).
 
 ## Download
 
@@ -690,23 +690,11 @@ Want something like Notcho for your product or team? **[shinysoft.biz](https://s
 
 ## License
 
-**Copyright © 2026 ShinySoft Technologies. All rights reserved.**
+Notcho is released under the [MIT license](LICENSE). Copyright © 2026 Allan Ritchie.
 
-Notcho is **source-available, not open source**. The full terms are in [LICENSE.md](LICENSE.md). In short:
+"Notcho", "ShinySoft Technologies" and the ShinySoft and Notcho logos are trademarks of ShinySoft Technologies; the MIT license covers the code, not the names or logos.
 
-| You may | You may not |
-|---|---|
-| Read and study the source code | Copy the app, or substantial parts of it, into another product |
-| Build and run it on your own Macs for your own personal, non-commercial use | Repackage, rebrand, rename or re-sign it and distribute it |
-| Download and use the official builds from [Releases](https://github.com/ShinySoftware/Notcho/releases) | Publish it, or anything derived from it, to the Mac App Store, Setapp, Homebrew or any other channel |
-| Fork on GitHub only to send a pull request back to this repository | Sell it, bundle it, or offer it as a hosted or paid service |
-| Report issues and suggest features | Remove or change the ShinySoft Technologies name, logo, copyright or license notices |
-
-"Notcho", "ShinySoft Technologies" and the ShinySoft and Notcho logos are trademarks of ShinySoft Technologies and are not licensed for your use.
-
-The **Shiny .NET libraries** Notcho depends on are separate projects under the [MIT license](https://github.com/shinyorg/shiny/blob/v5/LICENSE.md), and you're free to use them in your own apps. Other third-party components keep their own licenses. This license covers only the Notcho application.
-
-For commercial licensing, white-labelling or a custom build, contact [allan@shinysoft.biz](mailto:allan@shinysoft.biz).
+The AirPlay helper, `notcho-fairplay` in [`src/Notcho.FairPlay`](src/Notcho.FairPlay), is a separate program built from UxPlay's playfair and stays under the **GPL-3.0-or-later**; see its README. The **Shiny .NET libraries** Notcho depends on are separate projects, also under the [MIT license](https://github.com/shinyorg/shiny/blob/v5/LICENSE.md). Other third-party components keep their own licenses.
 
 <p align="center">
   <sub>Made with ✨ by <a href="https://shinysoft.biz">ShinySoft Technologies</a> · Ontario, Canada</sub>

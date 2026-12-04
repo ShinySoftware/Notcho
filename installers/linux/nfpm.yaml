@@ -19,7 +19,7 @@ priority: optional
 maintainer: ShinySoft Technologies
 vendor: ShinySoft Technologies
 homepage: https://github.com/ShinySoftware/Notcho
-license: Proprietary
+license: MIT
 description: |
   A live panel at the top of the screen: now playing, weather, timers, a teleprompter, notes,
   tasks, a file tray and more, opened by hovering the top centre of the display.
