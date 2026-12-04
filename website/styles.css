@@ -1353,6 +1353,9 @@ section h2 { letter-spacing: -.005em; }
 @keyframes v4-burst { 0% { text-shadow: 0 0 6px #fff, 0 0 14px #ff5a4e, 0 0 28px #ff5a4e, 0 0 50px #ff9f1c; } 30% { text-shadow: 0 0 12px #fff, 0 0 40px #ffc93c, 0 0 80px #ff5a4e, 0 0 140px #ff9f1c; } }
 .slogan { margin-top: 22px; }
 .hero-sub { margin-top: 30px; }
+.hero-what { max-width: 640px; margin: 26px auto 0; font-size: 21px; line-height: 1.5; color: var(--fg); text-wrap: pretty; }
+.hero-what + .hero-sub { margin-top: 18px; }
+@media (max-width: 720px) { .hero-what { font-size: 18px; } }
 .hero-ctas { margin-top: 40px; }
 .hero-meta { margin-top: 24px; }
 .desk { margin-top: 72px; }
