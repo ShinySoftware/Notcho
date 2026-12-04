@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Microsoft.Maui.DevFlow.Agent.Core;
 using Notcho.Services.Deck;
 using Notcho.Views;
+using PostRules = Notcho.Services.PostText;
 
 namespace Notcho;
 
@@ -129,6 +130,41 @@ public static class DevFlowActions
         {
             Services.GetRequiredService<Services.TranslationService>().SetText(text, now: true);
             Services.GetRequiredService<Notches>().OpenPinned(NotchTab.Translation);
+        });
+
+    [DevFlowAction("post-text", Description = "Sets the Post tab's post, as typing would, and opens the tab on a network")]
+    public static Task PostText([Description("The post, with @Alias mentions")] string text, [Description("X, Bluesky, LinkedIn or Facebook")] string platform = "X")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var post = Services.GetRequiredService<Services.PostService>();
+            post.SetText(text);
+            if (Enum.TryParse<Services.PostPlatform>(platform, true, out var which))
+                post.Choose(which);
+            Services.GetRequiredService<Notches>().OpenPinned(NotchTab.Post);
+        });
+
+    [DevFlowAction("post-state", Description = "The Post tab's people, and the post as each network gets it with its length")]
+    public static Task<string> PostState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var post = Services.GetRequiredService<Services.PostService>();
+            var people = String.Join(", ", post.People.Select(p => $"@{p.Alias}={p.Name}"));
+            var renders = Enum.GetValues<Services.PostPlatform>().Select(p =>
+            {
+                var text = PostRules.Render(post.Text, post.People, p);
+                return $"{p} ({PostRules.Count(text, p)}/{PostRules.Limit(p)}): {text}";
+            });
+            return $"people=[{people}] showing={post.Platform} picking={post.Picking} | " + String.Join(" | ", renders);
+        });
+
+    [DevFlowAction("open-post-settings", Description = "Opens Settings on the Post category")]
+    public static Task OpenPostSettings()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            SettingsPage.StartOnPost();
+            Services.GetRequiredService<Notches>().OpenSettings?.Invoke();
+            foreach (var window in Application.Current!.Windows.Where(w => w.Page is SettingsPage))
+                window.Page = Services.GetRequiredService<SettingsPage>();
         });
 
     [DevFlowAction("translation-state", Description = "The Translation tab's languages, text, translation, engine and any problem")]

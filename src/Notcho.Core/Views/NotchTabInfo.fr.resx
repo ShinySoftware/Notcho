@@ -112,4 +112,7 @@
   <data name="AirPlay" xml:space="preserve">
     <value>AirPlay</value>
   </data>
+  <data name="Post" xml:space="preserve">
+    <value>Publication</value>
+  </data>
 </root>

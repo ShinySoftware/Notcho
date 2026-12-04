@@ -65,6 +65,8 @@ public sealed class TabFactory
     readonly ShareService share;
     readonly TranslationService translation;
     readonly TranslationEntry translationEntry;
+    readonly PostService post;
+    readonly PostEntry postEntry;
     readonly DisplayService display;
     readonly DeckService deck;
     readonly DeckRemote remote;
@@ -110,6 +112,8 @@ public sealed class TabFactory
         ShareService share,
         TranslationService translation,
         TranslationEntry translationEntry,
+        PostService post,
+        PostEntry postEntry,
         DisplayService display,
         DeckService deck,
         DeckRemote remote,
@@ -155,6 +159,8 @@ public sealed class TabFactory
         this.share = share;
         this.translation = translation;
         this.translationEntry = translationEntry;
+        this.post = post;
+        this.postEntry = postEntry;
         this.display = display;
         this.deck = deck;
         this.remote = remote;
@@ -203,6 +209,7 @@ public sealed class TabFactory
         NotchTab.Converter => new ConverterTab(this.converter, this.tray, this.metadataEntry, this.L<ConverterTabLocalized>()),
         NotchTab.Translation => new TranslationTab(this.translation, this.translationEntry.Show, this.L<TranslationTabLocalized>())
 ,
+        NotchTab.Post => new PostTab(this.post, this.postEntry.Show, host.OpenSettings, this.L<PostTabLocalized>()),
         NotchTab.AirPlay => new AirPlayTab(this.receiver, this.settings, host.OpenSettings, this.L<AirPlayTabLocalized>()),
         NotchTab.Display => new DisplayTab(this.display, this.L<DisplayTabLocalized>()),
         _ => new PrompterTab(this.prompter, this.presentation, host.OpenSettings, this.L<PrompterTabLocalized>())
@@ -280,6 +287,16 @@ public sealed class TabFactory
                 };
                 this.translation.Changed += translated;
                 watch.Add(() => this.translation.Changed -= translated);
+                break;
+            case NotchTab.Post:
+                // As Translation: not while the post is typed in the panel, where the tab follows in place.
+                EventHandler posted = (_, _) =>
+                {
+                    if (!this.post.IsTyping)
+                        changed();
+                };
+                this.post.Changed += posted;
+                watch.Add(() => this.post.Changed -= posted);
                 break;
             case NotchTab.Display: On(h => this.display.Changed += h, h => this.display.Changed -= h); break;
             case NotchTab.AirPlay:

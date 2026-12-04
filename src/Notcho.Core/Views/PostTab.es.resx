@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ShowForFormat" xml:space="preserve">
+    <value>Mostrar la publicación como la necesita {0}</value>
+  </data>
+  <data name="WriteOnce" xml:space="preserve">
+    <value>Escribe la publicación una vez, con @ y un alias para cada persona, y cópiala para cada red.</value>
+  </data>
+  <data name="Placeholder" xml:space="preserve">
+    <value>Escribe la publicación una vez. Escribe @ y un alias para mencionar a alguien.</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Escribir</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Mention" xml:space="preserve">
+    <value>Mencionar</value>
+  </data>
+  <data name="MentionHint" xml:space="preserve">
+    <value>Elegir a alguien de Ajustes para mencionar</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>Pegar</value>
+  </data>
+  <data name="PasteHint" xml:space="preserve">
+    <value>Usar el texto más reciente del portapapeles como publicación</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="Post" xml:space="preserve">
+    <value>Publicación</value>
+  </data>
+  <data name="ShowsHereFormat" xml:space="preserve">
+    <value>La publicación, como la necesita {0}, aparece aquí.</value>
+  </data>
+  <data name="CountFormat" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="OverFormat" xml:space="preserve">
+    <value>{0} caracteres por encima del límite en {1}</value>
+  </data>
+  <data name="LeftFormat" xml:space="preserve">
+    <value>Quedan {0} caracteres en {1}</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copiado</value>
+  </data>
+  <data name="TagThereFormat" xml:space="preserve">
+    <value>Escribe @ antes de cada nombre en {0}</value>
+  </data>
+  <data name="TagThereHintFormat" xml:space="preserve">
+    <value>{0} solo etiqueta a quien eliges de su propia lista al escribir, así que sus nombres están aquí para escribir @ delante una vez pegado.</value>
+  </data>
+  <data name="MentionSomeone" xml:space="preserve">
+    <value>Mencionar a alguien</value>
+  </data>
+  <data name="People" xml:space="preserve">
+    <value>Personas</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Listo</value>
+  </data>
+  <data name="NoPeople" xml:space="preserve">
+    <value>Nadie todavía. Añade personas en Ajustes ▸ Publicación, con su usuario en cada red.</value>
+  </data>
+</root>

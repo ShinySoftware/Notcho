@@ -1249,4 +1249,49 @@
   <data name="AirPlayGreen" xml:space="preserve">
     <value>Verde</value>
   </data>
+  <data name="PostPeople" xml:space="preserve">
+    <value>Personas</value>
+  </data>
+  <data name="PostEdit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="PostChangeFormat" xml:space="preserve">
+    <value>Cambiar @{0}</value>
+  </data>
+  <data name="PostAddSomeone" xml:space="preserve">
+    <value>Añadir a alguien</value>
+  </data>
+  <data name="PostAlias" xml:space="preserve">
+    <value>Alias</value>
+  </data>
+  <data name="PostSaveChanges" xml:space="preserve">
+    <value>Guardar cambios</value>
+  </data>
+  <data name="PostAdd" xml:space="preserve">
+    <value>Añadir</value>
+  </data>
+  <data name="PostCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="PostName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="PostNamePlaceholder" xml:space="preserve">
+    <value>Jon García</value>
+  </data>
+  <data name="PostNameOnFormat" xml:space="preserve">
+    <value>Nombre en {0}</value>
+  </data>
+  <data name="PostSameAsName" xml:space="preserve">
+    <value>Igual que su nombre</value>
+  </data>
+  <data name="PostPersonFooter" xml:space="preserve">
+    <value>Solo hace falta el nombre: el alias, lo que escribes después de @, sale de él si no das uno. Para X y Bluesky, escribe el usuario o pega el enlace de su perfil. LinkedIn y Facebook solo etiquetan a quien eliges de su propia lista al escribir, así que reciben un nombre delante del que escribir @: el de arriba, salvo que allí use otro.</value>
+  </data>
+  <data name="PostPeopleEmpty" xml:space="preserve">
+    <value>Nadie todavía. En una publicación, @ y el alias de alguien se convierte en su usuario en X y Bluesky, y en su nombre en LinkedIn y Facebook.</value>
+  </data>
+  <data name="PostPeopleFooter" xml:space="preserve">
+    <value>En una publicación, @ y un alias se convierte en el usuario de esa persona en X y Bluesky, y en su nombre en LinkedIn y Facebook. Donde no hay nada para una red, es su nombre.</value>
+  </data>
 </root>

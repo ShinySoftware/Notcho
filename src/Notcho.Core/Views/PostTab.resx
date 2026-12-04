@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ShowForFormat" xml:space="preserve">
+    <value>Show the post as {0} needs it</value>
+  </data>
+  <data name="WriteOnce" xml:space="preserve">
+    <value>Write the post once, with @ and an alias for each person, then copy it for each network.</value>
+  </data>
+  <data name="Placeholder" xml:space="preserve">
+    <value>Write the post once. Type @ and an alias to mention someone.</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Mention" xml:space="preserve">
+    <value>Mention</value>
+  </data>
+  <data name="MentionHint" xml:space="preserve">
+    <value>Pick someone from Settings to mention</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="PasteHint" xml:space="preserve">
+    <value>Make the newest text on the clipboard the post</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Post" xml:space="preserve">
+    <value>Post</value>
+    <comment>Caption over the post as written</comment>
+  </data>
+  <data name="ShowsHereFormat" xml:space="preserve">
+    <value>The post, as {0} needs it, shows here.</value>
+  </data>
+  <data name="CountFormat" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>Characters used / the network's limit</comment>
+  </data>
+  <data name="OverFormat" xml:space="preserve">
+    <value>{0} characters over the limit on {1}</value>
+  </data>
+  <data name="LeftFormat" xml:space="preserve">
+    <value>{0} characters left on {1}</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="TagThereFormat" xml:space="preserve">
+    <value>Type @ before each name on {0}</value>
+  </data>
+  <data name="TagThereHintFormat" xml:space="preserve">
+    <value>{0} only tags someone picked from its own list as you type, so their names are here to type @ before once it's pasted.</value>
+  </data>
+  <data name="MentionSomeone" xml:space="preserve">
+    <value>Mention someone</value>
+  </data>
+  <data name="People" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="NoPeople" xml:space="preserve">
+    <value>No one yet. Add people in Settings ▸ Post, with their handle on each network.</value>
+  </data>
+</root>

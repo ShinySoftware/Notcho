@@ -917,6 +917,35 @@ public sealed class AppSettings
         set => this.Set(nameof(this.SocialFilter), value ?? "", notify: false);
     }
 
+    /// <summary>
+    /// The Post tab's people. Stored as "alias|first|last|x|bluesky|linkedin|facebook" strings, by alias.
+    /// </summary>
+    public IReadOnlyList<PostPerson> PostPeople
+    {
+        get => (this.List(nameof(this.PostPeople)) ?? [])
+            .Select(s => s.Split('|'))
+            .Where(p => p.Length == 7 && p[0].Length > 0)
+            .Select(p => new PostPerson(p[0], p[1], p[2], p[3], p[4], p[5], p[6]))
+            .ToList();
+        set => this.Set(nameof(this.PostPeople), value
+            .Select(p => String.Join('|', new[] { p.Alias, p.FirstName, p.LastName, p.X, p.Bluesky, p.LinkedIn, p.Facebook }.Select(f => f.Replace("|", ""))))
+            .ToArray());
+    }
+
+    /// <summary>The post the Post tab is writing, kept so it's still there after a restart.</summary>
+    public string PostDraft
+    {
+        get => this.Text(nameof(this.PostDraft)) ?? "";
+        set => this.Set(nameof(this.PostDraft), value, notify: false);
+    }
+
+    /// <summary>The network the Post tab shows the post for.</summary>
+    public PostPlatform PostPlatform
+    {
+        get => Enum.TryParse<PostPlatform>(this.Text(nameof(this.PostPlatform)), out var platform) ? platform : PostPlatform.X;
+        set => this.Set(nameof(this.PostPlatform), value.ToString(), notify: false);
+    }
+
     /// <summary>The Code tab's accounts. Stored as "provider|host|name|scope" strings, in the order they were added.</summary>
     public IReadOnlyList<CodeAccount> CodeAccounts
     {
@@ -1249,6 +1278,8 @@ public sealed class AppSettings
         nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(WeatherSelected),
         nameof(SportsFilter), nameof(SportsPinnedGame), nameof(NewsFilter), nameof(RssFilter),
         nameof(MirrorCamera), nameof(VoiceNoteInput), nameof(SocialFilter), nameof(CodeFilter),
+        // The post being written, and which network it shows for.
+        nameof(PostDraft), nameof(PostPlatform),
         // A measurement of this computer's connection.
         nameof(SpeedTestLast),
         nameof(ClipboardFilter),

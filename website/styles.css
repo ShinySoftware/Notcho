@@ -1614,6 +1614,19 @@ body.presenting .wp-dock { transform: translate(-50%, 50px); opacity: 0; }
 .tr-out.ph { color: var(--n-ter); }
 .tr-out.busy { opacity: .4; }
 .tr-card .n-btn { padding: 7px 12px; }
+/* Post (new in 4.1) */
+.po-nets { gap: 6px; }
+.po-net { flex: 1; min-width: 0; border: 1px solid transparent; border-radius: 12px; padding: 6px 10px; background: var(--n-raised); color: #fff; font: 600 13px/1.1 var(--sf); cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; transition: background .15s, border-color .15s; }
+.po-net small { font: 500 11px/1 var(--sf); color: var(--n-sec); font-variant-numeric: tabular-nums; }
+.po-net.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--n-raised)); }
+.po-net:hover { filter: brightness(1.2); }
+.po-tip { display: flex; gap: 6px; align-items: flex-start; font: 500 11px/1.3 var(--sf); color: var(--n-orange); }
+.po-tip:empty { display: none; }
+.po-tip svg { width: 13px; height: 13px; flex: none; margin-top: 1px; }
+.po-people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.po-person { border: 0; border-radius: 12px; padding: 12px; background: var(--n-surface); color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font: 600 14px/1.1 var(--sf); transition: background .15s; }
+.po-person span { font: 500 12px/1 var(--sf); color: var(--n-sec); }
+.po-person:hover { background: var(--n-raised); }
 .tr-copy { background: var(--n-teal); color: #000; }
 .n-btn.live { background: rgba(255, 69, 58, .2); }
 .tr-samples { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }

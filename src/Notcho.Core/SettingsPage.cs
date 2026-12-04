@@ -58,7 +58,7 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, Notcho.SettingsPageLocalized l)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, PostService post, Notcho.SettingsPageLocalized l)
     {
         this.l = l;
         this.airPlayAvailable = receiver.IsAvailable;
@@ -169,6 +169,11 @@ public sealed partial class SettingsPage : ContentPage
                 break;
             case SettingsCategory.Translation:
                 sections.Add(this.TranslationSection(secrets));
+                break;
+            case SettingsCategory.Post:
+                // The form first, so it's in view however long the list, and after clicking Edit.
+                sections.Add(this.PostPersonSection(post));
+                sections.Add(this.PostPeopleSection(post));
                 break;
             case SettingsCategory.Speech:
                 this.AddSpeechSections(sections, speech, settings);
@@ -1698,6 +1703,7 @@ public sealed partial class SettingsPage : ContentPage
         (SettingsCategory.Code, TabName(NotchTab.Code)),
         (SettingsCategory.Stocks, TabName(NotchTab.Stocks)),
         (SettingsCategory.Translation, TabName(NotchTab.Translation)),
+        (SettingsCategory.Post, TabName(NotchTab.Post)),
         (SettingsCategory.Speech, this.l.CategorySpeech),
         (SettingsCategory.Presentation, this.l.CategoryPresentation),
         (SettingsCategory.AirPlay, this.l.CategoryAirPlay),
@@ -1860,5 +1866,6 @@ enum SettingsCategory
     Translation,
     Speech,
     Presentation,
-    AirPlay
+    AirPlay,
+    Post
 }

@@ -1303,4 +1303,49 @@
     <value>Green</value>
     <comment>Green-screen green, for keying out</comment>
   </data>
+  <data name="PostPeople" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="PostEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="PostChangeFormat" xml:space="preserve">
+    <value>Change @{0}</value>
+  </data>
+  <data name="PostAddSomeone" xml:space="preserve">
+    <value>Add someone</value>
+  </data>
+  <data name="PostAlias" xml:space="preserve">
+    <value>Alias</value>
+  </data>
+  <data name="PostSaveChanges" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="PostAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="PostCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="PostName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="PostNamePlaceholder" xml:space="preserve">
+    <value>Jon Smith</value>
+  </data>
+  <data name="PostNameOnFormat" xml:space="preserve">
+    <value>Name on {0}</value>
+  </data>
+  <data name="PostSameAsName" xml:space="preserve">
+    <value>Same as their name</value>
+  </data>
+  <data name="PostPersonFooter" xml:space="preserve">
+    <value>Only the name is needed: the alias, what you type after @, comes from it unless you give one. For X and Bluesky, type the handle or paste their profile link. LinkedIn and Facebook only tag someone picked from their own list as you type, so they get a name to type @ before: the one above, unless they go by another there.</value>
+  </data>
+  <data name="PostPeopleEmpty" xml:space="preserve">
+    <value>No one yet. In a post, @ and someone's alias becomes their handle on X and Bluesky, and their name on LinkedIn and Facebook.</value>
+  </data>
+  <data name="PostPeopleFooter" xml:space="preserve">
+    <value>In a post, @ and an alias becomes that person's handle on X and Bluesky, and their name on LinkedIn and Facebook. Where nothing is set for a network, it's their name.</value>
+  </data>
 </root>

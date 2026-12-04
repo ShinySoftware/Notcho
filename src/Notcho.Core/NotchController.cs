@@ -88,6 +88,7 @@ public sealed class NotchController : IDisposable
     readonly ShareService share;
     readonly SpeechModels speechModels;
     readonly TranslationService translation;
+    readonly PostService post;
     readonly DisplayService display;
     readonly bool hasMirror;
     readonly ICameraControls? cameraControls;
@@ -122,6 +123,8 @@ public sealed class NotchController : IDisposable
     bool resizing;
     /// <summary>The Translation tab's text was typed in the panel: when typing stops, it closes as it would have.</summary>
     bool translationTyped;
+    /// <summary>As <see cref="translationTyped"/>, for the Post tab's post.</summary>
+    bool postTyped;
     /// <summary>A new resolution was on trial at the last change: when it's settled, the panel closes as it would have.</summary>
     bool displayTrial;
     /// <summary>The last song seen, so a new one can be told from a play/pause or a refresh.</summary>
@@ -184,6 +187,7 @@ public sealed class NotchController : IDisposable
         PasswordService passwords,
         ShareService share,
         TranslationService translation,
+        PostService post,
         DisplayService display,
         IEnumerable<MirrorSupport> mirror,
         IEnumerable<ICameraControls> cameraControls,
@@ -235,6 +239,7 @@ public sealed class NotchController : IDisposable
         this.passwords = passwords;
         this.share = share;
         this.translation = translation;
+        this.post = post;
         this.display = display;
         this.hasMirror = mirror.Any();
         this.cameraControls = cameraControls.FirstOrDefault();
@@ -301,7 +306,7 @@ public sealed class NotchController : IDisposable
     }
 
     /// <summary>The notch should stay open even when the pointer leaves.</summary>
-    bool IsPinned => this.pinnedByUser || this.resizing || this.translation.IsTyping || this.translation.IsDictating || this.display.Pending != null || this.dragging || this.prompter.IsRunning || this.prompter.IsListening || this.notes.IsRecording || this.taskEntry.IsOpen || this.eventEntry.IsOpen || this.deck.NotchEditing || this.remote.PendingPairing != null;
+    bool IsPinned => this.pinnedByUser || this.resizing || this.translation.IsTyping || this.translation.IsDictating || this.post.IsTyping || this.display.Pending != null || this.dragging || this.prompter.IsRunning || this.prompter.IsListening || this.notes.IsRecording || this.taskEntry.IsOpen || this.eventEntry.IsOpen || this.deck.NotchEditing || this.remote.PendingPairing != null;
 
     public async Task StartAsync()
     {
@@ -474,6 +479,19 @@ public sealed class NotchController : IDisposable
             if (this.translationTyped && this.mode == Mode.Panel && !this.notch.IsPointerOver)
                 this.ScheduleClose();
             this.translationTyped = false;
+        });
+        this.On<EventHandler>(h => this.post.Changed += h, h => this.post.Changed -= h, (_, _) =>
+        {
+            // As Translation: while the post is typed in the panel, the tab updates in place and the panel stays open.
+            if (this.post.IsTyping)
+            {
+                this.postTyped = true;
+                return;
+            }
+            this.Rebuild(NotchTab.Post);
+            if (this.postTyped && this.mode == Mode.Panel && !this.notch.IsPointerOver)
+                this.ScheduleClose();
+            this.postTyped = false;
         });
         this.On<EventHandler>(h => this.display.Changed += h, h => this.display.Changed -= h, (_, _) =>
         {

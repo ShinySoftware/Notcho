@@ -148,4 +148,8 @@
     <value>AirPlay</value>
     <comment>Tab name: screens mirrored from iPhones, iPads and Macs</comment>
   </data>
+  <data name="Post" xml:space="preserve">
+    <value>Post</value>
+    <comment>Tab name</comment>
+  </data>
 </root>

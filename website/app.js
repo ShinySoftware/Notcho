@@ -1,4 +1,4 @@
-/* Notcho, the browser copy. Peek, panel and HUD modes, twenty-nine tabs (Translation and Display new in 4.0), the controls bar,
+/* Notcho, the browser copy. Peek, panel and HUD modes, thirty tabs (Translation and Display new in 4.0, Post in 4.1), the controls bar,
    the quick entry popup and Settings, plus the site's own animations at the bottom. */
 (() => {
   'use strict';
@@ -92,6 +92,7 @@
     { id: 'share', icon: 'folder-up', name: 'Share', c: '#0A84FF', side: 'r' },
     { id: 'prompter', icon: 'align-left', name: 'Teleprompter', c: '#FFD60A', side: 'r' },
     { id: 'translation', icon: 'languages', name: 'Translation', c: '#64D2FF', side: 'r' },
+    { id: 'post', icon: 'square-pen', name: 'Post', c: '#1185FE', side: 'r' },
     { id: 'display', icon: 'monitor', name: 'Display', c: '#0A84FF', side: 'r' }
   ];
   // New in 3.0: the strip holds your favourites (up to 14, full size); every other tab is in All tabs,
@@ -101,7 +102,7 @@
   const TAB_GROUPS = [
     ['Now', ['media', 'deck', 'weather', 'calendar', 'sports', 'timer', 'awake']],
     ['Info', ['stocks', 'news', 'rss', 'social', 'code', 'contacts']],
-    ['Tools', ['calculator', 'units', 'converter', 'passwords', 'prompter', 'translation']],
+    ['Tools', ['calculator', 'units', 'converter', 'passwords', 'prompter', 'translation', 'post']],
     ['Files', ['tray', 'share', 'clipboard', 'notes', 'tasks']],
     ['System', ['stats', 'processes', 'capture', 'mirror', 'display']]
   ];
@@ -2034,6 +2035,84 @@
   };
 
   // ======================================================================
+  //  POST (new in 4.1): write a post once, with @Alias for people, and copy it as each network needs it.
+  //  X and Bluesky get the person's handle; LinkedIn and Facebook only tag someone picked from their own
+  //  typeahead, so they get the name to type @ before. Each network counts the length its own way.
+  // ======================================================================
+  const PO_NETS = [
+    { id: 'x', name: 'X', limit: 280, c: '#ffffff' },
+    { id: 'bluesky', name: 'Bluesky', limit: 300, c: '#1185FE' },
+    { id: 'linkedin', name: 'LinkedIn', limit: 3000, c: '#64d2ff' },
+    { id: 'facebook', name: 'Facebook', limit: 63206, c: '#7EA6FF' }
+  ];
+  const PO_PEOPLE = [
+    { alias: 'Jon', name: 'Jon Smith', x: 'jonsmith', bluesky: 'jon', linkedin: '', facebook: '' },
+    { alias: 'Priya', name: 'Priya Patel', x: 'priya_builds', bluesky: 'priya.dev', linkedin: 'Priya Patel', facebook: 'Priya P.' },
+    { alias: 'Sam', name: 'Sam Lee', x: '', bluesky: 'samlee', linkedin: 'Samuel Lee', facebook: '' }
+  ];
+  const PO = { text: store.get('postDraft', 'Notcho 4.1 is out! Thanks @Jon and @Priya for the testing. https://shinysoftware.github.io/Notcho/'), net: store.get('postNet', 'x'), picking: false };
+  const poNet = () => PO_NETS.find(n => n.id === PO.net) || PO_NETS[0];
+  const poMention = (p, net) => {
+    const there = (p[net] || '').trim().replace(/^@/, '');
+    if (!there) return p.name;
+    if (net === 'x') return '@' + there;
+    if (net === 'bluesky') return '@' + (there.includes('.') ? there : there + '.bsky.social');
+    return there;
+  };
+  const poRender = (text, net) => text.replace(/(?<![\p{L}\p{N}_@.])@([\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)*)/gu, (m, a) => {
+    const p = PO_PEOPLE.find(x => x.alias.toLowerCase() === a.toLowerCase());
+    return p ? poMention(p, net) : m;
+  });
+  const poWeightX = s => [...s].reduce((n, ch) => { const c = ch.codePointAt(0); return n + ((c <= 4351 || (c >= 8192 && c <= 8205) || (c >= 8208 && c <= 8223) || (c >= 8242 && c <= 8247)) ? 1 : 2); }, 0);
+  function poCount(text, net) {
+    const t = text.normalize('NFC');
+    if (net === 'x') { let total = 0, last = 0; for (const m of t.matchAll(/https?:\/\/\S+/g)) { total += poWeightX(t.slice(last, m.index)) + 23; last = m.index + m[0].length; } return total + poWeightX(t.slice(last)); }
+    if (net === 'bluesky') return 'Segmenter' in Intl ? [...new Intl.Segmenter().segment(t)].length : [...t].length;
+    return [...t].length;
+  }
+  const poMentioned = () => { const a = new Set([...PO.text.matchAll(/@([\p{L}\p{N}_]+)/gu)].map(m => m[1].toLowerCase())); return PO_PEOPLE.filter(p => a.has(p.alias.toLowerCase())); };
+  function poLeft(net) {
+    const n = poCount(poRender(PO.text, net.id), net.id), left = net.limit - n;
+    return left < 0 ? `<b style="color:var(--n-red)">${(-left).toLocaleString()} over</b>` : `${n.toLocaleString()} / ${net.limit.toLocaleString()}`;
+  }
+  function poPaint() {
+    store.set('postDraft', PO.text);
+    const net = poNet(), out = poRender(PO.text, net.id);
+    const o = $('#poOut');
+    if (!o) return;
+    o.textContent = out.trim() ? out : `The post, as ${net.name} needs it, shows here.`;
+    o.classList.toggle('ph', !out.trim());
+    PO_NETS.forEach(n => { const c = $(`#poCnt-${n.id}`); if (c) c.innerHTML = poLeft(n); });
+    const tip = $('#poTip');
+    if (tip) tip.innerHTML = poTip(net);
+  }
+  function poTip(net) {
+    if (net.id === 'x' || net.id === 'bluesky') return '';
+    const names = poMentioned().map(p => poMention(p, net.id));
+    return names.length ? `${ic('at-sign')}<span>Type @ before each name on ${net.name}: ${names.map(esc).join(', ')}</span>` : '';
+  }
+  const postView = {
+    html() {
+      if (PO.picking) {
+        return `<div class="tr-head"><span class="n-cap grow">Mention someone</span><button class="n-btn" type="button" data-act="poPick">Done</button></div>
+          <div class="po-people">${PO_PEOPLE.map(p => `<button type="button" class="po-person" data-act="poAdd" data-a="${p.alias}"><b>@${p.alias}</b><span>${esc(p.name)}</span></button>`).join('')}</div>
+          <p class="n-ter" style="margin:8px 2px 0;font-size:11px">In the app, people come from Settings ▸ Post, with their handle or name on each network.</p>`;
+      }
+      const net = poNet(), out = poRender(PO.text, net.id);
+      return `<div class="tr-head po-nets">${PO_NETS.map(n => `<button class="po-net${n.id === net.id ? ' on' : ''}" style="--c:${n.c}" type="button" data-act="poNet" data-n="${n.id}">${n.name}<small id="poCnt-${n.id}">${poLeft(n)}</small></button>`).join('')}</div>
+        <div class="tr-cards">
+          <div class="n-card tr-card"><div class="row"><span class="n-cap grow">Post</span></div>
+            <textarea id="poIn" class="tr-in" placeholder="Write the post once. Type @ and an alias to mention someone." spellcheck="false">${esc(PO.text)}</textarea>
+            <div class="row"><button class="n-btn" type="button" data-act="poPick">${ic('at-sign')}Mention</button><button class="n-btn" type="button" data-act="poPaste">${ic('clipboard-paste')}Paste</button><button class="n-icon" type="button" data-act="poClear" aria-label="Clear">${ic('x')}</button></div></div>
+          <div class="n-card tr-card"><div class="row"><span class="n-cap grow" style="color:${net.c}">${net.name}</span></div>
+            <div id="poOut" class="tr-out${out.trim() ? '' : ' ph'}">${out.trim() ? esc(out) : `The post, as ${net.name} needs it, shows here.`}</div>
+            <div class="po-tip" id="poTip">${poTip(net)}</div>
+            <div class="row"><button class="n-btn tr-copy" type="button" data-act="poCopy">${ic('copy')}Copy for ${net.name}</button></div></div>
+        </div>`;
+    }
+  };
+
+  // ======================================================================
   //  DISPLAY (new in 4.0): brightness, contrast and resolution for every monitor
   //  The built-in panel's brightness dims this page, and its "looks like" sizes zoom it. A new
   //  resolution is a trial: 15 seconds to keep it, or it goes back by itself.
@@ -2253,7 +2332,7 @@
     media: mediaView, deck: deckView, weather: weatherView, sports: sportsView, stocks: stocksView, news: newsView, rss: rssView, social: socialView, code: codeView, tray: trayView, stats: statsView, processes: procView, capture: captureView,
     mirror: mirrorView, notes: notesView, tasks: tasksView, clipboard: clipView, calendar: calView, contacts: contactsView, timer: timerView,
     awake: awakeView, calculator: calcView, units: unitsView, converter: converterView, passwords: passwordsView, share: shareView, prompter: prompterView,
-    translation: translationView, display: displayView
+    translation: translationView, post: postView, display: displayView
   };
 
   // ======================================================================
@@ -2466,7 +2545,7 @@
   function close() { S.sticky = false; if (S.mode === 'panel') setMode('peek'); }
   // Picking from All tabs shrinks the panel out from under the pointer: a moment's grace, so it doesn't fold away.
   let graceUntil = 0;
-  const keepOpen = () => Date.now() < graceUntil || S.pinned || N.rec || PR.running || dragActive || !$('#entry').hidden || TM.done || !!DS.pending || (document.activeElement && document.activeElement.id === 'trIn');
+  const keepOpen = () => Date.now() < graceUntil || S.pinned || N.rec || PR.running || dragActive || !$('#entry').hidden || TM.done || !!DS.pending || (document.activeElement && (document.activeElement.id === 'trIn' || document.activeElement.id === 'poIn'));
   function openTab(id) {
     // Turned off, it comes back into All tabs; a tab that isn't a favourite shows as the visiting pill.
     if (S.off.includes(id)) { S.off = S.off.filter(h => h !== id); saveTabPrefs(); }
@@ -2589,6 +2668,12 @@
     trClear: () => { TR.text = ''; TR.out = ''; refresh(); },
     trCopy: () => { if (!TR.out) return; copyText(TR.out); toast('Copied the translation', { icon: 'copy' }); },
     trSay: b => speak(b.dataset.side === 'in' ? TR.text : TR.out, b.dataset.side === 'in' ? trFrom() : TR.to),
+    poNet: b => { PO.net = b.dataset.n; store.set('postNet', PO.net); refresh(); },
+    poPick: () => { PO.picking = !PO.picking; refresh(); },
+    poAdd: b => { const gap = !PO.text || /\s$/.test(PO.text) ? '' : ' '; PO.text += gap + '@' + b.dataset.a + ' '; PO.picking = false; poPaint(); refresh(); },
+    poPaste: () => { const c = CB.list[0]; if (!c) { toast('Nothing on the clipboard to paste', { icon: 'clipboard' }); return; } PO.text = c.t; poPaint(); refresh(); },
+    poClear: () => { PO.text = ''; poPaint(); refresh(); },
+    poCopy: () => { const out = poRender(PO.text, PO.net); if (!out.trim()) return; copyText(out); toast(`Copied, ready to paste into ${poNet().name}`, { icon: 'copy' }); },
     trSample: b => { TR.text = PHRASES[+b.dataset.i].en; TR.from = 'auto'; trRun(true); refresh(); },
     dsRes: b => { const m = DS.mons.find(x => x.id === b.dataset.m), i = +b.dataset.i; if (i === m.cur && !DS.pending) return; dsTry(m, i); },
     dsKeep: () => dsKeep(),
@@ -2739,6 +2824,7 @@
     if (e.target.id === 'ctlVol') { setVolume(+e.target.value); e.target.style.setProperty('--v', S.volume + '%'); e.target.style.setProperty('--c', warm(S.volume, 232, 320)); }
     if (e.target.id === 'ctlBright') { setBright(+e.target.value); e.target.style.setProperty('--v', (S.bright - 10) / 90 * 100 + '%'); e.target.style.setProperty('--c', warm(S.bright, 48, 26)); }
     if (e.target.id === 'trIn') { TR.text = e.target.value; trRun(); }
+    if (e.target.id === 'poIn') { PO.text = e.target.value; poPaint(); }
     if (e.target.id === 'nGain') { N.gain = +e.target.value; e.target.style.setProperty('--v', N.gain + '%'); }
     const ds = e.target.dataset.ds;
     if (ds) {
