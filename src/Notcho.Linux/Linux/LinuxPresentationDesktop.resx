@@ -19,4 +19,7 @@
   <data name="ColourSchemeNotChanged" xml:space="preserve">
     <value>Couldn't change the colour scheme.</value>
   </data>
+  <data name="DoNotDisturbNotChanged" xml:space="preserve">
+    <value>GNOME's Do Not Disturb couldn't be changed.</value>
+  </data>
 </root>

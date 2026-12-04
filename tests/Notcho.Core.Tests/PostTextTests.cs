@@ -4,8 +4,8 @@ namespace Notcho.Core.Tests;
 
 public class PostTextTests
 {
-    static readonly PostPerson Jon = new("Jon", "Jon", "Smith", "jonsmith", "jon.dev", "Jonathan Smith", "");
-    static readonly PostPerson Ana = new("ana", "Ana", "García", "", "ana", "", "Ana G");
+    static readonly PostPerson Jon = new("Jon", "Jon", "Smith", "jonsmith", "jon.dev", "Jonathan Smith", "", "123456789012345678");
+    static readonly PostPerson Ana = new("ana", "Ana", "García", "", "ana", "", "Ana G", "ana_g");
     static readonly IReadOnlyList<PostPerson> People = [Jon, Ana];
 
     [Theory]
@@ -13,6 +13,7 @@ public class PostTextTests
     [InlineData(PostPlatform.Bluesky, "Thanks @jon.dev and @ana.bsky.social!")]
     [InlineData(PostPlatform.LinkedIn, "Thanks Jonathan Smith and Ana García!")]
     [InlineData(PostPlatform.Facebook, "Thanks Jon Smith and Ana G!")]
+    [InlineData(PostPlatform.Discord, "Thanks <@123456789012345678> and @ana_g!")]
     public void EachNetworkGetsItsOwnMention(PostPlatform platform, string expected)
         => Assert.Equal(expected, PostText.Render("Thanks @Jon and @ANA!", People, platform));
 
@@ -23,7 +24,7 @@ public class PostTextTests
     [Fact]
     public void NoNameFallsBackToTheAlias()
     {
-        var bare = new PostPerson("bob", "", "", "", "", "", "");
+        var bare = new PostPerson("bob", "", "", "", "", "", "", "");
         Assert.Equal("hi bob", PostText.Render("hi @bob", [bare], PostPlatform.X));
     }
 
@@ -43,6 +44,24 @@ public class PostTextTests
     [Fact]
     public void BlueskyCountsWhatReadsAsOneCharacter()
         => Assert.Equal(2, PostText.Count("👍🏽!", PostPlatform.Bluesky));
+
+    [Theory]
+    [InlineData(PostPlatform.X, 280)]
+    [InlineData(PostPlatform.Bluesky, 300)]
+    [InlineData(PostPlatform.LinkedIn, 3000)]
+    [InlineData(PostPlatform.Facebook, 63206)]
+    [InlineData(PostPlatform.Discord, 2000)]
+    public void EachNetworkHasItsLimit(PostPlatform platform, int limit) => Assert.Equal(limit, PostText.Limit(platform));
+
+    [Fact]
+    public void DiscordCountsCodePoints()
+        => Assert.Equal(2, PostText.Count("👍🏽", PostPlatform.Discord));
+
+    [Theory]
+    [InlineData("@Jon_Smith", "jon_smith")]
+    [InlineData("https://discord.com/users/123456789012345678", "123456789012345678")]
+    [InlineData(" 123456789012345678 ", "123456789012345678")]
+    public void DiscordUsernamesAndIds(string typed, string kept) => Assert.Equal(kept, PostText.CleanDiscord(typed));
 
     [Theory]
     [InlineData("Jon", true)]

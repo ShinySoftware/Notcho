@@ -4,8 +4,8 @@ using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>
-/// Post: a chip per network along the top (X, Bluesky, LinkedIn, Facebook) with the post's length as that
-/// network counts it, then the post as written on the left - <c>@Alias</c> for the people in Settings - and on
+/// Post: a chip per network along the top (X, Bluesky, LinkedIn, Facebook, Discord), each with the post's length
+/// as that network counts it out of the most it takes, then the post as written on the left - <c>@Alias</c> for the people in Settings - and on
 /// the right the post as the chosen network needs it, with Copy, to paste there. The post is typed right in
 /// its card where the panel can take the keyboard (<see cref="Platform.IPlatformUi.CanTypeInPanel"/>), else in
 /// the quick entry popup; or pasted from the clipboard. Mention swaps the cards for the people, clicked to add one.
@@ -18,6 +18,7 @@ sealed class PostTab : Grid, IDisposable
 {
     const double TabHeight = 5 * 34 + 4 * 6;
     const double HeaderHeight = 26;
+    const double ChipsHeight = 34;
     const int PickerColumns = 4;
     const double CellHeight = 36;
 
@@ -26,7 +27,8 @@ sealed class PostTab : Grid, IDisposable
     readonly Action type;
     readonly Action openSettings;
     readonly Label preview = Ui.Label("", 13);
-    readonly Label count = Ui.Label("", 11, bold: true);
+    /// <summary>Each network's chip and the count on it, which follow the post in place while it's typed.</summary>
+    readonly Dictionary<PostPlatform, (Border Chip, Label Count)> chips = [];
     readonly HorizontalStackLayout previewTools = new() { Spacing = 6, VerticalOptions = LayoutOptions.Center };
     /// <summary>The text box, where the panel takes the keyboard: actions that build the tab again take its focus first.</summary>
     Editor? editor;
@@ -39,13 +41,14 @@ sealed class PostTab : Grid, IDisposable
         this.openSettings = openSettings;
         this.HeightRequest = TabHeight;
         this.RowSpacing = 8;
-        this.RowDefinitions = [new RowDefinition(HeaderHeight), new RowDefinition(GridLength.Star)];
-
         if (post.Picking)
         {
+            this.RowDefinitions = [new RowDefinition(HeaderHeight), new RowDefinition(GridLength.Star)];
             this.BuildPicker();
             return;
         }
+
+        this.RowDefinitions = [new RowDefinition(ChipsHeight), new RowDefinition(GridLength.Star)];
 
         this.Children.Add(this.Header().At(row: 0));
         var cards = new Grid
@@ -77,7 +80,8 @@ sealed class PostTab : Grid, IDisposable
         PostPlatform.X => Ui.Text,
         PostPlatform.Bluesky => Color.FromArgb("#1185FE"),
         PostPlatform.LinkedIn => Ui.Teal,
-        _ => Color.FromArgb("#7EA6FF")
+        PostPlatform.Facebook => Color.FromArgb("#7EA6FF"),
+        _ => Color.FromArgb("#949CF7")
     };
 
     /// <summary>Takes the keyboard from the text box, so what follows builds the tab again.</summary>
@@ -88,25 +92,58 @@ sealed class PostTab : Grid, IDisposable
         action();
     }
 
-    /// <summary>A chip per network, and the post's length on the chosen one.</summary>
+    /// <summary>A chip per network, side by side, each with the post's length there out of the most it takes.</summary>
     View Header()
     {
-        var chips = new HorizontalStackLayout { Spacing = 6 };
+        var grid = new Grid { ColumnSpacing = 6 };
         foreach (var platform in Enum.GetValues<PostPlatform>())
         {
-            var chip = Ui.Chip(PostText.Name(platform), () => this.Act(() => this.post.Choose(platform)),
-                selected: platform == this.post.Platform, tint: Tint(platform), id: $"post-{platform}");
-            SemanticProperties.SetDescription(chip, this.l.ShowForFormat(PostText.Name(platform)));
-            chips.Children.Add(chip);
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            grid.Children.Add(this.NetworkChip(platform).At(column: grid.ColumnDefinitions.Count - 1));
         }
+        return grid;
+    }
 
-        this.count.HorizontalTextAlignment = TextAlignment.End;
-        return new Grid
+    /// <summary>The network's name over its count, "used / limit", or how far over when the post is too long.</summary>
+    Border NetworkChip(PostPlatform platform)
+    {
+        var selected = platform == this.post.Platform;
+        var tint = Tint(platform);
+        var name = Ui.Label(PostText.Name(platform), 12, bold: true, color: selected ? Colors.Black : tint);
+        var count = Ui.Label("", 10, color: selected ? Colors.Black : Ui.Secondary);
+        var chip = new Border
         {
-            ColumnSpacing = 8,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
-            Children = { chips.At(column: 0), this.count.CenteredVertically().At(column: 1) }
+            AutomationId = $"post-{platform}",
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            BackgroundColor = selected ? tint : Ui.Raised,
+            Padding = new Thickness(10, 0),
+            Content = new VerticalStackLayout { Spacing = 1, VerticalOptions = LayoutOptions.Center, Children = { name, count } }
         };
+        this.chips[platform] = (chip, count);
+        return chip.Pressable(() => this.Act(() => this.post.Choose(platform)));
+    }
+
+    /// <summary>Every chip's count, from the service now.</summary>
+    void ShowCounts()
+    {
+        foreach (var (platform, (chip, count)) in this.chips)
+        {
+            var used = this.post.CountOn(platform);
+            var limit = PostText.Limit(platform);
+            var over = used > limit;
+            var selected = platform == this.post.Platform;
+            count.Text = over
+                ? this.l.OverShortFormat((used - limit).ToString("N0"))
+                : this.l.CountFormat(used.ToString("N0"), limit.ToString("N0"));
+            count.FontAttributes = over ? FontAttributes.Bold : FontAttributes.None;
+            count.TextColor = selected ? Colors.Black : over ? Ui.Red : used >= limit * 0.9 ? Ui.Orange : Ui.Secondary;
+            var name = PostText.Name(platform);
+            var left = over
+                ? this.l.OverFormat((used - limit).ToString("N0"), name)
+                : this.l.LeftFormat((limit - used).ToString("N0"), name);
+            SemanticProperties.SetDescription(chip, $"{this.l.ShowForFormat(name)}. {left}");
+        }
     }
 
     View DraftCard()
@@ -194,13 +231,7 @@ sealed class PostTab : Grid, IDisposable
         this.preview.Text = empty ? this.l.ShowsHereFormat(PostText.Name(platform)) : rendered;
         this.preview.TextColor = empty ? Ui.Tertiary : Ui.Text;
 
-        var used = this.post.Count;
-        var limit = this.post.Limit;
-        this.count.Text = this.l.CountFormat(used.ToString("N0"), limit.ToString("N0"));
-        this.count.TextColor = used > limit ? Ui.Red : used >= limit * 0.9 ? Ui.Orange : Ui.Secondary;
-        SemanticProperties.SetDescription(this.count, used > limit
-            ? this.l.OverFormat((used - limit).ToString("N0"), PostText.Name(platform))
-            : this.l.LeftFormat((limit - used).ToString("N0"), PostText.Name(platform)));
+        this.ShowCounts();
 
         this.previewTools.Children.Clear();
         if (empty)

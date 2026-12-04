@@ -14,12 +14,16 @@ Phones, tablets and computers mirror their screen to Notcho: over AirPlay from a
 Phases 0 to 5 are built for the Mac: advertising, pairing, FairPlay through the separate `notcho-fairplay` helper
 (Decision 1, option a: `src/Notcho.FairPlay`), the session and stream keys, the mirror stream decoded by VideoToolbox
 (H.264 and H.265), sound (AAC-ELD, AAC, Apple Lossless), the device window (keep on top, sizes, rotation),
-screenshots, recording in Original and Canvas modes, several devices at once, the connection code (Digest
-authentication with a code shown in the notch), the AirPlay tab, the peek badge, Deck keys and Settings > AirPlay.
+screenshots, recording in Original and Canvas modes, several devices at once, the connection code (PIN pairing,
+SRP-6a as iOS asks for it, with Digest authentication for older senders; paired devices are remembered), sound
+alone through ANNOUNCE (Notcho picked as a speaker), the AirPlay tab, the peek badge, Deck keys and Settings >
+AirPlay. Settings changes re-advertise without dropping devices, and a mirroring device that stops posting
+`/feedback` for 30 seconds is hung up on, so a reconnecting device replaces its old window.
 `tests/Notcho.AirPlay.Tests` plays a device's side of the whole protocol (`FakeSender`) against the real receiver
 and helper, and can stream H.264 and AAC-ELD into a running Notcho (`StreamsToARunningNotcho`).
 
-Still to do: trying it with real iPhones, iPads and Macs (only the test sender has mirrored to it so far), FairPlay
+A real iPhone (iOS 27.2.1) has mirrored to it without the code. Still to do: trying the connection code and
+speaker mode with real devices (both are tested only against the test sender, and RFC 5054's vectors), FairPlay
 v2 (selector 2, which needs OpenSSL or a CommonCrypto port), the Release build's signing of the helper with the
 Developer ID, the licence review of Decision 1, Phase 6 (Windows and Linux) and Phase 7 (Google Cast).
 

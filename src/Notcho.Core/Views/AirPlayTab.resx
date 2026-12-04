@@ -13,6 +13,9 @@
   <data name="TurnOn" xml:space="preserve">
     <value>Turn On</value>
   </data>
+  <data name="TurnOff" xml:space="preserve">
+    <value>Turn Off</value>
+  </data>
   <data name="Settings" xml:space="preserve">
     <value>Settings</value>
   </data>

@@ -79,6 +79,97 @@ public class MirroringTests
         Assert.Matches("^[0-9]{4}$", shown);
     }
 
+    /// <summary>With the code asked for, a device pairs with it (PIN pairing, as iOS does) and then mirrors.</summary>
+    [Fact]
+    public async Task PairsWithTheCodeThenMirrors()
+    {
+        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper can only be built on a Mac.");
+        using var fairPlay = new FairPlayProcess(Helper.Value!);
+        var sink = new RecordingSink();
+        var paired = new PairedDevices();
+        await using var receiver = new AirPlayReceiver(AirPlayIdentity.Create(), new NoMdns(), fairPlay, new AirPlayOptions { Name = "Test", Port = 0, RequireCode = true }, NullLogger.Instance, paired);
+        var shown = new List<string?>();
+        receiver.CodeShown += (_, code) => shown.Add(code);
+        receiver.Connected += (_, connection) => connection.Sink = sink;
+        await receiver.StartAsync(TestContext.Current.CancellationToken);
+
+        var signing = new Org.BouncyCastle.Crypto.Parameters.Ed25519PrivateKeyParameters(new Org.BouncyCastle.Security.SecureRandom());
+        await using (var sender = new FakeSender("127.0.0.1", fairPlay) { Code = () => shown.LastOrDefault(), Signing = signing })
+        {
+            await sender.ConnectAsync(receiver.Port);
+            await sender.SendFrameAsync([1, 2, 3], 1);
+            await sink.WaitAsync(() => sink.Frames.Count == 1);
+            await sender.TeardownAsync();
+        }
+
+        // The code was shown, then put away once it was typed; the device is remembered.
+        Assert.Matches("^[0-9]{4}$", shown[0]);
+        Assert.Null(shown[^1]);
+        Assert.True(paired.Contains(signing.GeneratePublicKey().GetEncoded()));
+
+        // Back again, it goes straight to pair-verify and isn't asked.
+        shown.Clear();
+        await using var again = new FakeSender("127.0.0.1", fairPlay) { Signing = signing };
+        await again.ConnectAsync(receiver.Port);
+        Assert.Empty(shown);
+    }
+
+    [Fact]
+    public async Task RefusesTheWrongCode()
+    {
+        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper can only be built on a Mac.");
+        using var fairPlay = new FairPlayProcess(Helper.Value!);
+        await using var receiver = new AirPlayReceiver(AirPlayIdentity.Create(), new NoMdns(), fairPlay, new AirPlayOptions { Name = "Test", Port = 0, RequireCode = true }, NullLogger.Instance);
+        string? shown = null;
+        receiver.CodeShown += (_, code) => shown = code;
+        await receiver.StartAsync(TestContext.Current.CancellationToken);
+
+        await using var sender = new FakeSender("127.0.0.1", fairPlay) { Code = () => shown == "0000" ? "0001" : "0000" };
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => sender.ConnectAsync(receiver.Port));
+    }
+
+    /// <summary>A mirroring device that stops posting feedback (it slept, or lost the network) is hung up on.</summary>
+    [Fact]
+    public async Task HangsUpOnASilentDevice()
+    {
+        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper can only be built on a Mac.");
+        using var fairPlay = new FairPlayProcess(Helper.Value!);
+        await using var receiver = new AirPlayReceiver(AirPlayIdentity.Create(), new NoMdns(), fairPlay, new AirPlayOptions { Name = "Test", Port = 0, FeedbackTimeout = TimeSpan.FromSeconds(1) }, NullLogger.Instance);
+        var gone = new TaskCompletionSource();
+        receiver.Disconnected += (_, _) => gone.TrySetResult();
+        await receiver.StartAsync(TestContext.Current.CancellationToken);
+
+        await using var sender = new FakeSender("127.0.0.1", fairPlay);
+        await sender.ConnectAsync(receiver.Port);
+        Assert.Equal(200, (await sender.RequestAsync("POST", "/feedback")).Status);
+        await gone.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.True(sender.IsClosedByReceiver());
+    }
+
+    /// <summary>A new name (or the code turned on) is advertised afresh, and the device mirroring stays.</summary>
+    [Fact]
+    public async Task ChangingSettingsKeepsTheDevice()
+    {
+        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper can only be built on a Mac.");
+        using var fairPlay = new FairPlayProcess(Helper.Value!);
+        var mdns = new NoMdns();
+        var sink = new RecordingSink();
+        await using var receiver = new AirPlayReceiver(AirPlayIdentity.Create(), mdns, fairPlay, new AirPlayOptions { Name = "Test", Port = 0 }, NullLogger.Instance);
+        receiver.Connected += (_, connection) => connection.Sink = sink;
+        await receiver.StartAsync(TestContext.Current.CancellationToken);
+
+        await using var sender = new FakeSender("127.0.0.1", fairPlay);
+        await sender.ConnectAsync(receiver.Port);
+        await receiver.ChangeAsync(receiver.Options with { Name = "Renamed", RequireCode = true }, TestContext.Current.CancellationToken);
+
+        Assert.Equal("Renamed", receiver.AdvertisedName);
+        Assert.Equal(4, mdns.Published.Count);
+        Assert.Equal("true", mdns.Published[^2].TxtRecords!["pw"]);
+        Assert.Single(receiver.Connections);
+        await sender.SendFrameAsync([1, 2, 3], 1);
+        await sink.WaitAsync(() => sink.Frames.Count == 1);
+    }
+
     [Fact]
     public void DigestChecksOut()
     {
@@ -186,14 +277,20 @@ public class MirroringTests
         await sender.TeardownAsync();
     }
 
-    sealed class NoMdns : IMdnsManager
+    internal sealed class NoMdns : IMdnsManager
     {
         public IAsyncEnumerable<MdnsBrowseResult> Browse(MdnsBrowseConfig config, CancellationToken ct = default) => throw new NotSupportedException();
 
         public Task<MdnsService?> Resolve(string instanceName, string serviceType, TimeSpan? timeout = null, CancellationToken ct = default) => throw new NotSupportedException();
 
+        /// <summary>Everything published, in order.</summary>
+        public List<MdnsServiceRegistration> Published { get; } = [];
+
         public Task<IMdnsPublication> Publish(MdnsServiceRegistration registration, CancellationToken ct = default)
-            => Task.FromResult<IMdnsPublication>(new Publication(registration));
+        {
+            this.Published.Add(registration);
+            return Task.FromResult<IMdnsPublication>(new Publication(registration));
+        }
 
         sealed class Publication(MdnsServiceRegistration registration) : IMdnsPublication
         {
@@ -205,7 +302,7 @@ public class MirroringTests
         }
     }
 
-    sealed class RecordingSink : IMirrorSink
+    internal sealed class RecordingSink : IMirrorSink
     {
         readonly Lock gate = new();
 

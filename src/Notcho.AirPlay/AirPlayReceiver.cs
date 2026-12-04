@@ -27,11 +27,15 @@ public sealed record AirPlayOptions
 
     /// <summary>A device has to type a 4-digit code, shown on this computer (see <see cref="AirPlayReceiver.CodeShown"/>), before it can mirror.</summary>
     public bool RequireCode { get; init; }
+
+    /// <summary>How long a mirroring device may go without posting <c>/feedback</c> (it does every two seconds) before it's hung up on.</summary>
+    public TimeSpan FeedbackTimeout { get; init; } = TimeSpan.FromSeconds(30);
 }
 
 /// <summary>
 /// Advertises the receiver on the network and takes devices' connections, one <see cref="AirPlayConnection"/>
-/// each. Disposing stops advertising and drops every connection.
+/// each. Its options can change while it runs (see <see cref="ChangeAsync"/>) without dropping anyone. Disposing
+/// stops advertising and drops every connection.
 /// </summary>
 public sealed class AirPlayReceiver : IAsyncDisposable
 {
@@ -40,15 +44,18 @@ public sealed class AirPlayReceiver : IAsyncDisposable
     readonly ILogger logger;
     readonly IFairPlay fairPlay;
     readonly CodeGate codes = new();
+    readonly PairedDevices paired;
     readonly CancellationTokenSource stop = new();
     readonly List<IMdnsPublication> publications = [];
     readonly List<AirPlayConnection> connections = [];
     TcpListener? listener;
     Task? accepting;
 
-    public AirPlayReceiver(AirPlayIdentity identity, IMdnsManager mdns, IFairPlay fairPlay, AirPlayOptions options, ILogger logger)
+    /// <param name="paired">The devices that typed the code before; none when it's null.</param>
+    public AirPlayReceiver(AirPlayIdentity identity, IMdnsManager mdns, IFairPlay fairPlay, AirPlayOptions options, ILogger logger, PairedDevices? paired = null)
     {
         this.identity = identity;
+        this.paired = paired ?? new PairedDevices();
         this.mdns = mdns;
         this.fairPlay = fairPlay;
         this.codes.Shown += (_, shown) => this.CodeShown?.Invoke(this, shown);
@@ -56,7 +63,8 @@ public sealed class AirPlayReceiver : IAsyncDisposable
         this.logger = logger;
     }
 
-    public AirPlayOptions Options { get; }
+    /// <summary>What's offered: devices that connect from now on get these.</summary>
+    public AirPlayOptions Options { get; private set; }
 
     /// <summary>The name it's advertised under: the responder renames on a clash ("Notcho (2)").</summary>
     public string? AdvertisedName { get; private set; }
@@ -90,7 +98,34 @@ public sealed class AirPlayReceiver : IAsyncDisposable
         this.listener = Listen(this.Options.Port);
         this.Port = ((IPEndPoint)this.listener.LocalEndpoint).Port;
         this.logger.LogInformation("AirPlay listening on port {Port}", this.Port);
+        await this.PublishAsync(ct);
+        this.accepting = this.AcceptAsync(this.stop.Token);
+    }
 
+    /// <summary>
+    /// New options, for the devices that connect from now on; those connected stay as they are. Advertised
+    /// afresh when what's advertised changed (the name, the code, H.265).
+    /// </summary>
+    public async Task ChangeAsync(AirPlayOptions options, CancellationToken ct = default)
+    {
+        var before = this.Options;
+        this.Options = options with { Port = before.Port };
+        if (!options.RequireCode)
+            this.codes.Reset();
+
+        var advertisedChanged = before.Name != options.Name || before.RequireCode != options.RequireCode || before.H265 != options.H265;
+        if (!advertisedChanged)
+            return;
+
+        this.logger.LogInformation("AirPlay: advertising afresh (name {Name}, code {Code}, H.265 {H265})", options.Name, options.RequireCode, options.H265);
+        foreach (var publication in this.publications)
+            await publication.DisposeAsync();
+        this.publications.Clear();
+        await this.PublishAsync(ct);
+    }
+
+    async Task PublishAsync(CancellationToken ct)
+    {
         var airplay = await this.mdns.Publish(new MdnsServiceRegistration(AirPlayRecords.AirPlayInstance(this.Options.Name), AirPlayRecords.AirPlayService, this.Port)
         {
             TxtRecords = AirPlayRecords.AirPlayTxt(this.identity, this.Options).ToDictionary()
@@ -104,8 +139,6 @@ public sealed class AirPlayReceiver : IAsyncDisposable
         }, ct);
         this.publications.Add(raop);
         this.logger.LogInformation("AirPlay advertised as {Name} ({Raop})", this.AdvertisedName, raop.InstanceName);
-
-        this.accepting = this.AcceptAsync(this.stop.Token);
     }
 
     /// <summary>The preferred port, or any free one when something else has it. Both IPv4 and IPv6.</summary>
@@ -136,12 +169,32 @@ public sealed class AirPlayReceiver : IAsyncDisposable
             var client = await this.NextClientAsync(ct);
             if (client != null)
             {
-                var connection = new AirPlayConnection(client, this.identity, this.Options, this.fairPlay, this.codes, this.AdvertisedName ?? this.Options.Name, this.logger);
+                KeepAlive(client);
+                var connection = new AirPlayConnection(client, this.identity, this.Options, this.fairPlay, this.codes, this.paired, this.AdvertisedName ?? this.Options.Name, this.logger);
                 lock (this.connections)
                     this.connections.Add(connection);
                 this.Connected?.Invoke(this, connection);
                 _ = this.RunAsync(connection, ct);
             }
+        }
+    }
+
+    /// <summary>
+    /// TCP keep-alives on the control channel: a device that's gone without a word (its Wi-Fi dropped) is found
+    /// out in half a minute or so, rather than never.
+    /// </summary>
+    static void KeepAlive(TcpClient client)
+    {
+        try
+        {
+            client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+            client.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, 15);
+            client.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval, 5);
+            client.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveRetryCount, 3);
+        }
+        catch (SocketException)
+        {
+            // Not offered here: the feedback watch still catches mirroring devices.
         }
     }
 
@@ -185,6 +238,7 @@ public sealed class AirPlayReceiver : IAsyncDisposable
             await publication.DisposeAsync();
         this.publications.Clear();
         this.listener?.Stop();
+        this.codes.Dispose();
         if (this.accepting != null)
             await this.accepting;
         foreach (var connection in this.Connections)

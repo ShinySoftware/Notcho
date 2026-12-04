@@ -94,6 +94,40 @@ public class PresentationPlanTests
         Assert.False(steps.ChangeDisplays);
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Steps_TurnOnFocus_UnlessItsKnownToBeOn(bool? focusOn, bool turnOn)
+    {
+        var steps = PresentationPlan.Steps(new PresentationProfile(Focus: true), new PresentationBefore(FocusOn: focusOn), new PresentationAbilities());
+
+        Assert.Equal(turnOn, steps.TurnOnFocus);
+    }
+
+    [Fact]
+    public void Steps_LeaveFocus_WhereItCantBeSet()
+    {
+        var steps = PresentationPlan.Steps(new PresentationProfile(Focus: true), new PresentationBefore(), new PresentationAbilities(CanSetFocus: false));
+
+        Assert.False(steps.TurnOnFocus);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Restore_TurnsOffFocus_ItTurnedOn_UnlessItsKnownToBeOff(bool? focusOn, bool turnOff)
+    {
+        var restore = PresentationPlan.Restore(new PresentationChanges { FocusTurnedOn = true }, new PresentationNow(FocusOn: focusOn));
+
+        Assert.Equal(turnOff, restore.TurnOffFocus);
+    }
+
+    [Fact]
+    public void Restore_LeavesFocus_ItDidntTurnOn()
+        => Assert.False(PresentationPlan.Restore(new PresentationChanges(), new PresentationNow(FocusOn: true)).TurnOffFocus);
+
     // ---------------------------------------------------------------------------------------------
     // Stopping
     // ---------------------------------------------------------------------------------------------

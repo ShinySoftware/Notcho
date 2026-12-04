@@ -1286,12 +1286,33 @@
     <value>Comme son nom</value>
   </data>
   <data name="PostPersonFooter" xml:space="preserve">
-    <value>Seul le nom est nécessaire : l'alias, ce que vous tapez après @, en est tiré si vous n'en donnez pas. Pour X et Bluesky, tapez l'identifiant ou collez le lien du profil. LinkedIn et Facebook n'identifient que les personnes choisies dans leur propre liste pendant la saisie : ils reçoivent donc un nom devant lequel taper @, celui ci-dessus, sauf si la personne y porte un autre nom.</value>
+    <value>Seul le nom est nécessaire : l'alias, ce que vous tapez après @, en est tiré si vous n'en donnez pas. Pour X et Bluesky, tapez l'identifiant ou collez le lien du profil. Pour Discord, son nom d'utilisateur, ou son identifiant (Copier l'identifiant, avec le mode développeur activé) pour une mention qui renvoie toujours vers la personne. LinkedIn et Facebook n'identifient que les personnes choisies dans leur propre liste pendant la saisie : ils reçoivent donc un nom devant lequel taper @, celui ci-dessus, sauf si la personne y porte un autre nom.</value>
   </data>
   <data name="PostPeopleEmpty" xml:space="preserve">
-    <value>Personne pour l'instant. Dans une publication, @ et l'alias d'une personne devient son identifiant sur X et Bluesky, et son nom sur LinkedIn et Facebook.</value>
+    <value>Personne pour l'instant. Dans une publication, @ et l'alias d'une personne devient son identifiant sur X, Bluesky et Discord, et son nom sur LinkedIn et Facebook.</value>
   </data>
   <data name="PostPeopleFooter" xml:space="preserve">
-    <value>Dans une publication, @ et un alias devient l'identifiant de la personne sur X et Bluesky, et son nom sur LinkedIn et Facebook. Sans rien pour un réseau, c'est son nom.</value>
+    <value>Dans une publication, @ et un alias devient l'identifiant de la personne sur X, Bluesky et Discord, et son nom sur LinkedIn et Facebook. Sans rien pour un réseau, c'est son nom.</value>
+  </data>
+  <data name="PostDiscordPlaceholder" xml:space="preserve">
+    <value>nom d'utilisateur  ·  identifiant</value>
+  </data>
+  <data name="PresentFocus" xml:space="preserve">
+    <value>Activer le mode Concentration</value>
+  </data>
+  <data name="PresentDoNotDisturb" xml:space="preserve">
+    <value>Activer Ne pas déranger</value>
+  </data>
+  <data name="PresentDoNotDisturbNote" xml:space="preserve">
+    <value>Les notifications restent silencieuses pendant la présentation. Si Ne pas déranger était déjà activé, il le reste.</value>
+  </data>
+  <data name="PresentFocusSetUp" xml:space="preserve">
+    <value>macOS ne laisse que Raccourcis définir un mode de concentration. Créez deux raccourcis dans l'app Raccourcis : « Notcho Focus On », avec une action Définir le mode de concentration qui active celui que vous voulez, et « Notcho Focus Off », qui le désactive.</value>
+  </data>
+  <data name="PresentFocusReady" xml:space="preserve">
+    <value>Exécute votre raccourci « Notcho Focus On » au début de la présentation et « Notcho Focus Off » à la fin. macOS ne laisse pas Notcho savoir si un mode de concentration est actif : celui qui l'était avant est donc désactivé aussi.</value>
+  </data>
+  <data name="PresentMakeShortcut" xml:space="preserve">
+    <value>Créer « {0} » dans Raccourcis</value>
   </data>
 </root>

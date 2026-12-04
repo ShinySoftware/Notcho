@@ -64,6 +64,8 @@ public sealed partial class SettingsPage
             section.Cells.Add(Switch(this.l.PresentHideIcons, "eye.slash", Ui.Orange, s.PresentHideIcons, on => Set(() => s.PresentHideIcons = on)));
         if (p.CanHideDock)
             section.Cells.Add(Switch(this.HideDockTitle(p.DockName), "dock.rectangle", Ui.Orange, s.PresentHideDock, on => Set(() => s.PresentHideDock = on)));
+        if (p.CanSetFocus)
+            this.AddFocusCells(section, p, s, Set);
         section.Cells.Add(Switch(this.l.PresentKeepAwake, "cup.and.saucer.fill", Ui.Yellow, s.PresentKeepAwake, on => Set(() => s.PresentKeepAwake = on)));
 
         var slides = Switch(this.l.PresentSlideKeys, "square.grid.2x2.fill", Ui.Blue, s.PresentSlideKeys, on => Set(() => s.PresentSlideKeys = on));
@@ -93,6 +95,31 @@ public sealed partial class SettingsPage
                 }));
         }
         return section;
+    }
+
+    /// <summary>
+    /// Focus (Do Not Disturb on GNOME). On a Mac it's two shortcuts the user makes in Shortcuts: until both are
+    /// there, it says so, and once it's switched on there's a button for each missing one that opens Shortcuts on it.
+    /// </summary>
+    void AddFocusCells(TableSection section, PresentationService p, AppSettings s, Action<Action> set)
+    {
+        var dnd = p.FocusKind == DesktopFocus.DoNotDisturb;
+        var missing = p.FocusShortcutsMissing;
+        var focus = Switch(dnd ? this.l.PresentDoNotDisturb : this.l.PresentFocus, "moon.fill", Ui.Purple, s.PresentFocus, on => set(() => s.PresentFocus = on));
+        focus.Description = dnd
+            ? this.l.PresentDoNotDisturbNote
+            : missing.Count > 0 ? this.l.PresentFocusSetUp : this.l.PresentFocusReady;
+        section.Cells.Add(focus);
+
+        var buttons = s.PresentFocus ? missing : [];
+        foreach (var name in buttons)
+        {
+            section.Cells.Add(Button(this.l.PresentMakeShortcutFormat(name), () =>
+            {
+                p.MakeFocusShortcut(name);
+                this.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.Rebuild());
+            }));
+        }
     }
 
     /// <summary>

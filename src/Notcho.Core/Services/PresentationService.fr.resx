@@ -91,4 +91,16 @@
   <data name="MonitorNotSetFormat" xml:space="preserve">
     <value>Écran : {0} n'a pas pu passer en {1}</value>
   </data>
+  <data name="FocusOn" xml:space="preserve">
+    <value>Concentration activée</value>
+  </data>
+  <data name="DoNotDisturbOn" xml:space="preserve">
+    <value>Ne pas déranger activé</value>
+  </data>
+  <data name="CouldntTurnOnFocusFormat" xml:space="preserve">
+    <value>Impossible d'activer le mode Concentration. {0}</value>
+  </data>
+  <data name="CouldntTurnOnDoNotDisturbFormat" xml:space="preserve">
+    <value>Impossible d'activer Ne pas déranger. {0}</value>
+  </data>
 </root>

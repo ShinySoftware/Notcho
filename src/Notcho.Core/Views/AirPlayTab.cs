@@ -4,19 +4,22 @@ using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>
-/// AirPlay: how to mirror to Notcho (or the code a device is asking for, big), then a card for each device
-/// mirroring, with a screenshot, recording (its length ticking in place), keep on top, the window's size and
-/// disconnect. Built again whenever a device comes, goes or changes.
+/// AirPlay: how the receiver is doing, with a switch to turn it off (or on, when it's off), the code a device is
+/// asking for (big), then a card for each device mirroring, with a screenshot, recording (its length ticking in
+/// place), keep on top, the window's size and disconnect. Built again whenever the receiver starts or stops, or a
+/// device comes, goes or changes.
 /// </summary>
 sealed class AirPlayTab : VerticalStackLayout, ILiveView
 {
     readonly AirPlayService receiver;
+    readonly AppSettings settings;
     readonly AirPlayTabLocalized l;
     readonly List<(AirPlayDevice Device, Label Label)> recordings = [];
 
     public AirPlayTab(AirPlayService receiver, AppSettings settings, Action openSettings, AirPlayTabLocalized l)
     {
         this.receiver = receiver;
+        this.settings = settings;
         this.l = l;
         this.Spacing = 8;
 
@@ -29,16 +32,16 @@ sealed class AirPlayTab : VerticalStackLayout, ILiveView
                 {
                     new HorizontalStackLayout { Spacing = 8, Children = { Ui.Symbol("airplayvideo", 16, Ui.Blue), Ui.Label(l.Title, 16, bold: true) } },
                     TabParts.Wrapped(Ui.Label(l.Intro, 12, color: Ui.Secondary)),
-                    new HorizontalStackLayout { Spacing = 8, Children = { Ui.Chip(l.TurnOn, () => settings.AirPlayEnabled = true, selected: true, symbol: "power"), Ui.Chip(l.Settings, openSettings, symbol: "gearshape.fill") } }
+                    new HorizontalStackLayout { Spacing = 8, Children = { Ui.Chip(l.TurnOn, () => settings.AirPlayEnabled = true, selected: true, symbol: "power", id: "AirPlayTurnOn"), Ui.Chip(l.Settings, openSettings, symbol: "gearshape.fill") } }
                 }
             }, new Thickness(14, 12)));
             return;
         }
 
+        // The status stays at the top, code or not, so the receiver can always be turned off from here.
+        this.Children.Add(this.Status(openSettings));
         if (receiver.Code is { } code)
             this.Children.Add(this.CodeCard(code));
-        else
-            this.Children.Add(this.Status(openSettings));
 
         foreach (var device in receiver.Devices)
             this.Children.Add(this.DeviceCard(device));
@@ -70,10 +73,12 @@ sealed class AirPlayTab : VerticalStackLayout, ILiveView
         else
             text = this.l.ListedFormat(this.receiver.AdvertisedName ?? "Notcho");
 
-        var row = new Grid { ColumnSpacing = 10, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
+        var row = new Grid { ColumnSpacing = 10, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)] };
         row.Children.Add(Ui.Symbol("airplayvideo", 18, this.receiver.IsRunning ? Ui.Blue : Ui.Tertiary).CenteredVertically().At(column: 0));
         row.Children.Add(TabParts.Wrapped(Ui.Label(text, 12, color: Ui.Secondary)).CenteredVertically().At(column: 1));
-        row.Children.Add(Ui.SymbolButton("gearshape.fill", openSettings, 13, Ui.Secondary, this.l.Settings).CenteredVertically().At(column: 2));
+        // Turning it off stops advertising and drops every device, as Settings' switch does.
+        row.Children.Add(Ui.Chip(this.l.TurnOff, () => this.settings.AirPlayEnabled = false, symbol: "power", id: "AirPlayTurnOff").CenteredVertically().At(column: 2));
+        row.Children.Add(Ui.SymbolButton("gearshape.fill", openSettings, 13, Ui.Secondary, this.l.Settings).CenteredVertically().At(column: 3));
         return Ui.Card(row, new Thickness(12, 10));
     }
 

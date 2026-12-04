@@ -2037,18 +2037,20 @@
   // ======================================================================
   //  POST (new in 4.1): write a post once, with @Alias for people, and copy it as each network needs it.
   //  X and Bluesky get the person's handle; LinkedIn and Facebook only tag someone picked from their own
-  //  typeahead, so they get the name to type @ before. Each network counts the length its own way.
+  //  typeahead, so they get the name to type @ before. Discord gets <@id> for a user ID, else @username.
+  //  Each network counts the length its own way, out of the most it takes.
   // ======================================================================
   const PO_NETS = [
     { id: 'x', name: 'X', limit: 280, c: '#ffffff' },
     { id: 'bluesky', name: 'Bluesky', limit: 300, c: '#1185FE' },
     { id: 'linkedin', name: 'LinkedIn', limit: 3000, c: '#64d2ff' },
-    { id: 'facebook', name: 'Facebook', limit: 63206, c: '#7EA6FF' }
+    { id: 'facebook', name: 'Facebook', limit: 63206, c: '#7EA6FF' },
+    { id: 'discord', name: 'Discord', limit: 2000, c: '#949CF7' }
   ];
   const PO_PEOPLE = [
-    { alias: 'Jon', name: 'Jon Smith', x: 'jonsmith', bluesky: 'jon', linkedin: '', facebook: '' },
-    { alias: 'Priya', name: 'Priya Patel', x: 'priya_builds', bluesky: 'priya.dev', linkedin: 'Priya Patel', facebook: 'Priya P.' },
-    { alias: 'Sam', name: 'Sam Lee', x: '', bluesky: 'samlee', linkedin: 'Samuel Lee', facebook: '' }
+    { alias: 'Jon', name: 'Jon Smith', x: 'jonsmith', bluesky: 'jon', linkedin: '', facebook: '', discord: 'jonsmith' },
+    { alias: 'Priya', name: 'Priya Patel', x: 'priya_builds', bluesky: 'priya.dev', linkedin: 'Priya Patel', facebook: 'Priya P.', discord: '284719305612847193' },
+    { alias: 'Sam', name: 'Sam Lee', x: '', bluesky: 'samlee', linkedin: 'Samuel Lee', facebook: '', discord: '' }
   ];
   const PO = { text: store.get('postDraft', 'Notcho 4.1 is out! Thanks @Jon and @Priya for the testing. https://shinysoftware.github.io/Notcho/'), net: store.get('postNet', 'x'), picking: false };
   const poNet = () => PO_NETS.find(n => n.id === PO.net) || PO_NETS[0];
@@ -2057,6 +2059,7 @@
     if (!there) return p.name;
     if (net === 'x') return '@' + there;
     if (net === 'bluesky') return '@' + (there.includes('.') ? there : there + '.bsky.social');
+    if (net === 'discord') return /^\d{17,20}$/.test(there) ? `<@${there}>` : '@' + there;
     return there;
   };
   const poRender = (text, net) => text.replace(/(?<![\p{L}\p{N}_@.])@([\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)*)/gu, (m, a) => {
@@ -2087,7 +2090,7 @@
     if (tip) tip.innerHTML = poTip(net);
   }
   function poTip(net) {
-    if (net.id === 'x' || net.id === 'bluesky') return '';
+    if (net.id === 'x' || net.id === 'bluesky' || net.id === 'discord') return '';
     const names = poMentioned().map(p => poMention(p, net.id));
     return names.length ? `${ic('at-sign')}<span>Type @ before each name on ${net.name}: ${names.map(esc).join(', ')}</span>` : '';
   }

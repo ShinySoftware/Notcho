@@ -82,4 +82,10 @@
     <value>the panel</value>
     <comment>The Linux desktop's top/bottom panel.</comment>
   </data>
+  <data name="TurnsOnFocus" xml:space="preserve">
+    <value>turns on Focus</value>
+  </data>
+  <data name="TurnsOnDoNotDisturb" xml:space="preserve">
+    <value>turns on Do Not Disturb</value>
+  </data>
 </root>

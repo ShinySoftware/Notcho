@@ -133,7 +133,7 @@ public static class DevFlowActions
         });
 
     [DevFlowAction("post-text", Description = "Sets the Post tab's post, as typing would, and opens the tab on a network")]
-    public static Task PostText([Description("The post, with @Alias mentions")] string text, [Description("X, Bluesky, LinkedIn or Facebook")] string platform = "X")
+    public static Task PostText([Description("The post, with @Alias mentions")] string text, [Description("X, Bluesky, LinkedIn, Facebook or Discord")] string platform = "X")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
             var post = Services.GetRequiredService<Services.PostService>();

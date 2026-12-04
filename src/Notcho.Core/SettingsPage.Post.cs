@@ -18,7 +18,7 @@ public sealed partial class SettingsPage
     /// <summary>The next Settings page opens on Post: from the Post tab's People button.</summary>
     internal static void StartOnPost() => category = SettingsCategory.Post;
 
-    static PostPerson Empty() => new("", "", "", "", "", "", "");
+    static PostPerson Empty() => new("", "", "", "", "", "", "", "");
 
     /// <summary>Everyone, each with Edit and Remove.</summary>
     TableSection PostPeopleSection(PostService post)
@@ -73,6 +73,7 @@ public sealed partial class SettingsPage
         var (blueskyView, bluesky) = Field("Bluesky", PostTab.Tint(PostPlatform.Bluesky), postBoxes.Bluesky, "jon.bsky.social", "post-person-bluesky");
         var (linkedInView, linkedIn) = Field(this.l.PostNameOnFormat("LinkedIn"), PostTab.Tint(PostPlatform.LinkedIn), postBoxes.LinkedIn, this.l.PostSameAsName, "post-person-linkedin");
         var (facebookView, facebook) = Field(this.l.PostNameOnFormat("Facebook"), PostTab.Tint(PostPlatform.Facebook), postBoxes.Facebook, this.l.PostSameAsName, "post-person-facebook");
+        var (discordView, discord) = Field("Discord", PostTab.Tint(PostPlatform.Discord), postBoxes.Discord, this.l.PostDiscordPlaceholder, "post-person-discord");
 
         // What a blank alias will be, shown in it as the name is typed. LinkedIn and Facebook just say they'll
         // get the name: the same name in three boxes read as three names to fill in.
@@ -99,13 +100,13 @@ public sealed partial class SettingsPage
             var (first, last) = PostText.SplitName(full);
             var typedAlias = (alias.Text ?? "").Trim();
             postBoxes = new PostPerson(typedAlias.Length > 0 ? typedAlias : PostText.AliasFrom(full), first, last,
-                x.Text ?? "", bluesky.Text ?? "", linkedIn.Text ?? "", facebook.Text ?? "");
+                x.Text ?? "", bluesky.Text ?? "", linkedIn.Text ?? "", facebook.Text ?? "", discord.Text ?? "");
             postError = post.Save(postBoxes, postEditing);
             if (postError == null)
             {
                 // Empty for the next person, here as well as in the page that replaces this one.
                 CancelPostEdit();
-                foreach (var box in new[] { name, alias, x, bluesky, linkedIn, facebook })
+                foreach (var box in new[] { name, alias, x, bluesky, linkedIn, facebook, discord })
                     box.Text = "";
             }
             this.Rebuild();
@@ -138,7 +139,7 @@ public sealed partial class SettingsPage
             ColumnSpacing = 12,
             RowSpacing = 10,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
-            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
+            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
             Children =
             {
                 nameView.At(row: 0, column: 0),
@@ -147,8 +148,9 @@ public sealed partial class SettingsPage
                 blueskyView.At(row: 1, column: 1),
                 linkedInView.At(row: 2, column: 0),
                 facebookView.At(row: 2, column: 1),
-                error.At(row: 3, column: 0),
-                buttons.At(row: 3, column: 1)
+                discordView.At(row: 3, column: 0),
+                error.At(row: 4, column: 0),
+                buttons.At(row: 4, column: 1)
             }
         };
         section.Cells.Add(new CustomCell { UseFullSize = true, IsSelectable = false, CustomContent = form });

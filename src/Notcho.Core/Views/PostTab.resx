@@ -75,4 +75,8 @@
   <data name="NoPeople" xml:space="preserve">
     <value>No one yet. Add people in Settings ▸ Post, with their handle on each network.</value>
   </data>
+  <data name="OverShortFormat" xml:space="preserve">
+    <value>{0} over</value>
+    <comment>On a network's chip: characters over its limit</comment>
+  </data>
 </root>

@@ -4,56 +4,119 @@ using System.Text;
 namespace Notcho.AirPlay;
 
 /// <summary>
-/// The connection code: RFC 2617 Digest authentication, which is what a device does when the receiver advertises
-/// <c>pw=true</c>. The password is a random 4-digit code shown on this computer, made when a device first asks
-/// and kept until one gets it right (or after a few wrong tries, when it's replaced).
+/// The connection code: a random 4 digits shown on this computer, made when a device first asks and kept until
+/// a device gets it right, nobody has asked for <see cref="Lifetime"/>, or after a few wrong tries (when it's
+/// replaced). It outlives the connection that asked: iOS hangs up after <c>/pair-pin-start</c>, asks the person
+/// for the code, and connects again to prove it. Devices prove it with PIN pairing (see <see cref="PinPairing"/>),
+/// or, older ones, with RFC 2617 Digest authentication (see <see cref="Check"/>).
 /// </summary>
-public sealed class CodeGate
+public sealed class CodeGate : IDisposable
 {
     const int MaxAttempts = 3;
     readonly Lock gate = new();
+    readonly Timer expiry;
     string? code;
-    string? nonce;
     int failures;
+
+    public CodeGate() : this(TimeSpan.FromMinutes(2))
+    {
+    }
+
+    internal CodeGate(TimeSpan lifetime)
+    {
+        this.Lifetime = lifetime;
+        this.expiry = new Timer(_ => this.Reset());
+    }
+
+    /// <summary>How long the code stays up after the last time a device asked for it.</summary>
+    public TimeSpan Lifetime { get; }
 
     /// <summary>A code to show, or null when there's nothing to show any more.</summary>
     public event EventHandler<string?>? Shown;
 
-    /// <summary>
-    /// Checks a request's <c>Authorization</c> header. Null when it passes; otherwise the 401 reply asking for the
-    /// code (shown on screen at the same time).
-    /// </summary>
-    public RtspResponse? Check(RtspRequest request)
+    /// <summary>The code a device is to prove it knows: made if there's none, and shown.</summary>
+    public string Ask()
     {
-        string? show = null;
-        RtspResponse? refusal;
+        string shown;
         lock (this.gate)
         {
-            if (request.Header("Authorization") is { } authorization && this.code != null && this.nonce != null && Verify(request.Method, authorization, this.code, this.nonce))
-            {
-                this.code = null;
-                this.nonce = null;
-                this.failures = 0;
-                refusal = null;
-            }
-            else
-            {
-                if (request.Header("Authorization") != null)
-                    this.failures++;
-                if (this.code == null || this.failures >= MaxAttempts)
-                {
-                    this.code = RandomNumberGenerator.GetInt32(0, 10000).ToString("D4");
-                    this.failures = 0;
-                }
-                this.nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-                show = this.code;
-                refusal = RtspResponse.Error(401, "Unauthorized");
-                refusal.Headers["WWW-Authenticate"] = $"Digest realm=\"raop\", nonce=\"{this.nonce}\"";
-            }
+            this.code ??= NewCode();
+            shown = this.code;
+            this.expiry.Change(this.Lifetime, Timeout.InfiniteTimeSpan);
         }
-        this.Shown?.Invoke(this, show);
+        this.Shown?.Invoke(this, shown);
+        return shown;
+    }
+
+    /// <summary>A device proved it knew the code: it's hidden and done with, and the next device gets a new one.</summary>
+    public void Passed() => this.Reset();
+
+    /// <summary>A device got it wrong: after a few wrong tries the code is replaced.</summary>
+    public string Failed()
+    {
+        string shown;
+        lock (this.gate)
+        {
+            this.failures++;
+            if (this.code == null || this.failures >= MaxAttempts)
+            {
+                this.code = NewCode();
+                this.failures = 0;
+            }
+            shown = this.code;
+            this.expiry.Change(this.Lifetime, Timeout.InfiniteTimeSpan);
+        }
+        this.Shown?.Invoke(this, shown);
+        return shown;
+    }
+
+    /// <summary>The code is put away: a device passed, nobody's asked for a while, or Settings turned it off.</summary>
+    public void Reset()
+    {
+        bool hide;
+        lock (this.gate)
+        {
+            hide = this.code != null;
+            this.code = null;
+            this.failures = 0;
+            this.expiry.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        }
+        if (hide)
+            this.Shown?.Invoke(this, null);
+    }
+
+    /// <summary>
+    /// Digest: checks a request's <c>Authorization</c> header against the challenge last sent this device
+    /// (<paramref name="nonce"/>, its own, so two devices asking at once don't undo each other). Null when it
+    /// passes; otherwise the 401 reply asking for the code, with a new challenge, and the code on screen.
+    /// </summary>
+    public RtspResponse? Check(RtspRequest request, ref string? nonce)
+    {
+        var authorization = request.Header("Authorization");
+        string? current;
+        lock (this.gate)
+            current = this.code;
+
+        if (authorization != null && current != null && nonce != null && Verify(request.Method, authorization, current, nonce))
+        {
+            nonce = null;
+            this.Passed();
+            return null;
+        }
+
+        if (authorization != null && current != null)
+            this.Failed();
+        else
+            this.Ask();
+        nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        var refusal = RtspResponse.Error(401, "Unauthorized");
+        refusal.Headers["WWW-Authenticate"] = $"Digest realm=\"raop\", nonce=\"{nonce}\"";
         return refusal;
     }
+
+    public void Dispose() => this.expiry.Dispose();
+
+    static string NewCode() => RandomNumberGenerator.GetInt32(0, 10000).ToString("D4");
 
     /// <summary>MD5(MD5(user:realm:code):nonce:MD5(method:uri)), as the device worked it out.</summary>
     internal static bool Verify(string method, string authorization, string code, string nonce)

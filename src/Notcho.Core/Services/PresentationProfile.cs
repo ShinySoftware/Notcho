@@ -13,6 +13,18 @@ public enum DesktopAppearance
     Auto
 }
 
+/// <summary>What the system calls silencing notifications, where Notcho can turn it on.</summary>
+public enum DesktopFocus
+{
+    None,
+
+    /// <summary>macOS's Focus, turned on and off by the user's own shortcuts.</summary>
+    Focus,
+
+    /// <summary>GNOME's Do Not Disturb.</summary>
+    DoNotDisturb
+}
+
 /// <summary>What presentation mode does to the appearance: nothing, or light, or dark.</summary>
 public enum PresentAppearance
 {
@@ -65,7 +77,8 @@ public sealed record PresentationProfile(
     bool HideDock = false,
     bool KeepAwake = false,
     bool SlideKeys = false,
-    bool PhoneInput = false)
+    bool PhoneInput = false,
+    bool Focus = false)
 {
     public IReadOnlyList<SavedDisplayMode> DisplayModes => this.Modes ?? [];
 }
@@ -77,7 +90,8 @@ public sealed record PresentationBefore(
     DesktopAppearance? Appearance = null,
     bool IconsHidden = false,
     bool DockHidden = false,
-    bool AwakeActive = false);
+    bool AwakeActive = false,
+    bool? FocusOn = null);
 
 /// <summary>What this computer can do, of what a profile might ask.</summary>
 public sealed record PresentationAbilities(
@@ -85,7 +99,8 @@ public sealed record PresentationAbilities(
     bool CanHideDock = true,
     bool CanSetAppearance = true,
     bool CanUseInput = true,
-    bool CanChangeDisplays = true);
+    bool CanChangeDisplays = true,
+    bool CanSetFocus = true);
 
 /// <summary>
 /// What starting presentation mode changes: each piece the profile includes that isn't already the way a
@@ -99,7 +114,8 @@ public sealed record PresentationSteps(
     bool HideDock,
     bool StartAwake,
     bool SlideKeys,
-    bool ChangeDisplays);
+    bool ChangeDisplays,
+    bool TurnOnFocus = false);
 
 /// <summary>A connected monitor, as matching saved resolutions needs it: its id, name and every mode it offers.</summary>
 public sealed record ConnectedMonitor(string Id, string Name, IReadOnlyList<DisplayMode> Modes)
@@ -128,6 +144,7 @@ public sealed record PresentationChanges
     public bool IconsHidden { get; init; }
     public bool DockHidden { get; init; }
     public bool AwakeStarted { get; init; }
+    public bool FocusTurnedOn { get; init; }
 
     /// <summary>The slide keys were opened in the notch; it goes back to the folder it showed before (null is the deck's first page).</summary>
     public bool OpenedSlideKeys { get; init; }
@@ -144,7 +161,8 @@ public sealed record PresentationNow(
     DesktopAppearance? Appearance = null,
     bool AwakeActive = false,
     bool AwakeIndefinite = false,
-    IReadOnlyList<ConnectedMonitor>? Monitors = null);
+    IReadOnlyList<ConnectedMonitor>? Monitors = null,
+    bool? FocusOn = null);
 
 /// <summary>What stopping presentation mode does.</summary>
 public sealed record PresentationRestore(
@@ -154,7 +172,8 @@ public sealed record PresentationRestore(
     bool ShowIcons,
     bool ShowDock,
     bool StopAwake,
-    IReadOnlyList<(string MonitorId, string MonitorName, DisplayMode Mode)> Displays);
+    IReadOnlyList<(string MonitorId, string MonitorName, DisplayMode Mode)> Displays,
+    bool TurnOffFocus = false);
 
 /// <summary>
 /// Presentation mode's decisions, kept apart from the system so they can be tested: what starting changes
@@ -186,7 +205,9 @@ public static class PresentationPlan
             HideDock: profile.HideDock && abilities.CanHideDock && !before.DockHidden,
             StartAwake: profile.KeepAwake && !before.AwakeActive,
             SlideKeys: profile.SlideKeys,
-            ChangeDisplays: profile.Displays && abilities.CanChangeDisplays && profile.DisplayModes.Count > 0);
+            ChangeDisplays: profile.Displays && abilities.CanChangeDisplays && profile.DisplayModes.Count > 0,
+            // Where the system can't say whether Focus is on (macOS), it's turned on regardless.
+            TurnOnFocus: profile.Focus && abilities.CanSetFocus && before.FocusOn != true);
     }
 
     /// <summary>
@@ -269,7 +290,8 @@ public static class PresentationPlan
             ShowIcons: changes.IconsHidden,
             ShowDock: changes.DockHidden,
             StopAwake: changes.AwakeStarted && now.AwakeActive,
-            Displays: displays);
+            Displays: displays,
+            TurnOffFocus: changes.FocusTurnedOn && now.FocusOn != false);
     }
 
     /// <summary>
@@ -277,7 +299,8 @@ public static class PresentationPlan
     /// keeps the screen on." For a tooltip where the profile itself isn't shown.
     /// </summary>
     /// <param name="dockName">What the system calls its Dock: "Dock", "taskbar", "dock" or "panel".</param>
-    public static string Describe(PresentationProfile profile, string dockName)
+    /// <param name="focus">What the system calls Focus.</param>
+    public static string Describe(PresentationProfile profile, string dockName, DesktopFocus focus = DesktopFocus.Focus)
     {
         var parts = new List<string>();
         if (profile.Remote)
@@ -294,6 +317,8 @@ public static class PresentationPlan
             hides.Add(DockPhrase(dockName));
         if (hides.Count > 0)
             parts.Add(L.HidesFormat(hides.Count == 1 ? hides[0] : L.AndFormat(hides[0], hides[1])));
+        if (profile.Focus)
+            parts.Add(focus == DesktopFocus.DoNotDisturb ? L.TurnsOnDoNotDisturb : L.TurnsOnFocus);
         if (profile.KeepAwake)
             parts.Add(L.KeepsScreenOn);
         if (profile.SlideKeys)

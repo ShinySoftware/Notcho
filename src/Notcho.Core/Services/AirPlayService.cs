@@ -28,6 +28,7 @@ public sealed class AirPlayService
     readonly ILogger logger;
     readonly FairPlayProcess fairPlay = new(Path.Combine(AppContext.BaseDirectory, "notcho-fairplay"));
     readonly List<AirPlayDevice> devices = [];
+    readonly PairedDevices paired;
     AirPlayReceiver? receiver;
     Task work = Task.CompletedTask;
 
@@ -41,10 +42,15 @@ public sealed class AirPlayService
         this.display = display.FirstOrDefault();
         this.mdns = this.display != null ? mdns.FirstOrDefault() : null;
         this.logger = new FileLogger(logger, LogPath);
+        this.paired = new PairedDevices(settings.AirPlayPairedDevices);
+        this.paired.Changed += (_, _) => this.settings.AirPlayPairedDevices = this.paired.Keys;
         settings.Changed += (_, key) =>
         {
-            if (key is nameof(AppSettings.AirPlayEnabled) or nameof(AppSettings.AirPlayName) or nameof(AppSettings.AirPlayResolution) or nameof(AppSettings.AirPlayRequireCode))
+            // Only turning it on or off starts or stops it: anything else is changed in place, and nobody's dropped.
+            if (key is nameof(AppSettings.AirPlayEnabled))
                 this.Restart();
+            else if (key is nameof(AppSettings.AirPlayName) or nameof(AppSettings.AirPlayResolution) or nameof(AppSettings.AirPlayRequireCode))
+                this.Change();
         };
     }
 
@@ -93,6 +99,40 @@ public sealed class AirPlayService
         this.work = this.work.ContinueWith(_ => this.RestartAsync(), TaskScheduler.Default).Unwrap();
     }
 
+    void Change()
+    {
+        this.work = this.work.ContinueWith(_ => this.ChangeAsync(), TaskScheduler.Default).Unwrap();
+    }
+
+    async Task ChangeAsync()
+    {
+        if (this.receiver is not { } receiver)
+            return;
+        try
+        {
+            await receiver.ChangeAsync(this.Options());
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "AirPlay couldn't advertise its new settings");
+            this.Error = ex.Message;
+        }
+        this.Raise();
+    }
+
+    AirPlayOptions Options()
+    {
+        var (width, height) = Resolution(this.settings.AirPlayResolution);
+        return new AirPlayOptions
+        {
+            Name = this.settings.AirPlayName,
+            Width = width,
+            Height = height,
+            H265 = height > 1080,
+            RequireCode = this.settings.AirPlayRequireCode
+        };
+    }
+
     async Task RestartAsync()
     {
         await this.StopAsync();
@@ -104,16 +144,7 @@ public sealed class AirPlayService
 
         try
         {
-            var (width, height) = Resolution(this.settings.AirPlayResolution);
-            var options = new AirPlayOptions
-            {
-                Name = this.settings.AirPlayName,
-                Width = width,
-                Height = height,
-                H265 = height > 1080,
-                RequireCode = this.settings.AirPlayRequireCode
-            };
-            var receiver = new AirPlayReceiver(this.Identity(), this.mdns, this.fairPlay, options, this.logger);
+            var receiver = new AirPlayReceiver(this.Identity(), this.mdns, this.fairPlay, this.Options(), this.logger, this.paired);
             receiver.Connected += (_, connection) => connection.Sink = new AirPlayDevice(connection, this);
             receiver.Disconnected += (_, connection) => this.dispatcher.Dispatch(() => this.Remove(connection));
             receiver.CodeShown += (_, code) => this.dispatcher.Dispatch(() =>
@@ -181,6 +212,14 @@ public sealed class AirPlayService
         {
             if (this.display == null || this.devices.Contains(device))
                 return;
+            // The same device back (it slept, or lost the network, and reconnected): the old connection goes.
+            var before = this.devices.Where(d => d.DeviceId != null && d.DeviceId == device.DeviceId).ToList();
+            foreach (var old in before)
+            {
+                this.logger.LogInformation("AirPlay: {Name} connected again; its old connection goes", old.Name);
+                old.Connection.Disconnect();
+                this.Remove(old.Connection);
+            }
             var window = this.display.Open(device.Name, this.logger);
             window.KeepOnTop = this.settings.AirPlayKeepOnTop;
             window.Closed += (_, _) => device.Connection.Disconnect();
@@ -354,6 +393,9 @@ public sealed class AirPlayDevice : IMirrorSink
 
     /// <summary>"Allan's iPhone", or the device's address before it says.</summary>
     public string Name => this.Connection.DeviceName is { Length: > 0 } name ? name : this.Connection.Remote?.Address.ToString() ?? "?";
+
+    /// <summary>The device's own id, the same each time it connects; null when it hasn't said.</summary>
+    public string? DeviceId => this.Connection.DeviceId;
 
     /// <summary>"iPhone16,1" and the like; empty before the device says.</summary>
     public string Model => this.Connection.DeviceModel ?? "";

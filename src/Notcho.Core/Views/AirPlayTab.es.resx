@@ -13,6 +13,9 @@
   <data name="TurnOn" xml:space="preserve">
     <value>Activar</value>
   </data>
+  <data name="TurnOff" xml:space="preserve">
+    <value>Desactivar</value>
+  </data>
   <data name="Settings" xml:space="preserve">
     <value>Ajustes</value>
   </data>

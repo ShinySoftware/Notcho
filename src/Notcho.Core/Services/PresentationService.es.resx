@@ -91,4 +91,16 @@
   <data name="MonitorNotSetFormat" xml:space="preserve">
     <value>Pantalla: no se pudo poner {0} a {1}</value>
   </data>
+  <data name="FocusOn" xml:space="preserve">
+    <value>Concentración activada</value>
+  </data>
+  <data name="DoNotDisturbOn" xml:space="preserve">
+    <value>No molestar activado</value>
+  </data>
+  <data name="CouldntTurnOnFocusFormat" xml:space="preserve">
+    <value>No se pudo activar el modo Concentración. {0}</value>
+  </data>
+  <data name="CouldntTurnOnDoNotDisturbFormat" xml:space="preserve">
+    <value>No se pudo activar No molestar. {0}</value>
+  </data>
 </root>

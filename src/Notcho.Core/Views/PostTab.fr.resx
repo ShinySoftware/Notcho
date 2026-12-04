@@ -73,4 +73,7 @@
   <data name="NoPeople" xml:space="preserve">
     <value>Personne pour l'instant. Ajoutez des personnes dans Paramètres ▸ Publication, avec leur identifiant sur chaque réseau.</value>
   </data>
+  <data name="OverShortFormat" xml:space="preserve">
+    <value>{0} de trop</value>
+  </data>
 </root>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using AppKit;
 using Foundation;
 using ObjCRuntime;
 using Shiny;
@@ -18,6 +19,11 @@ namespace Notcho.MacOS;
 /// Appearance buttons do: <c>SLSSetAppearanceThemeLegacy</c> and its Auto switch. It's private, but needs no
 /// permission. Where those calls aren't there, System Events is asked through AppleScript instead, which needs
 /// the Automation permission the first time (and can't put Auto back).
+/// <para>
+/// Focus has no API an app may call, nor any way to read it without Full Disk Access. Shortcuts can set it, so
+/// it's the user's own two shortcuts, run with the <c>shortcuts</c> tool: <see cref="FocusOnShortcut"/> and
+/// <see cref="FocusOffShortcut"/>, each with a Set Focus action. Their names are fixed, so there's nothing to pick.
+/// </para>
 /// </remarks>
 [Singleton]
 sealed class MacPresentationDesktop : IPresentationDesktop
@@ -30,6 +36,9 @@ sealed class MacPresentationDesktop : IPresentationDesktop
     /// <summary>AppleScript's "not allowed to send Apple events": the Automation permission was refused.</summary>
     const int NotPermitted = -1743;
     const string Dock = "com.apple.dock";
+    const string ShortcutsTool = "/usr/bin/shortcuts";
+    public const string FocusOnShortcut = "Notcho Focus On";
+    public const string FocusOffShortcut = "Notcho Focus Off";
 
     readonly MacPresentationDesktopLocalized l;
 
@@ -133,6 +142,50 @@ sealed class MacPresentationDesktop : IPresentationDesktop
         throw new InvalidOperationException(this.l.AppearanceUnchanged);
     }
 
+    public DesktopFocus FocusKind => File.Exists(ShortcutsTool) ? DesktopFocus.Focus : DesktopFocus.None;
+
+    // macOS keeps a Focus's state where only Full Disk Access can read it.
+    public bool? FocusOn => null;
+
+    public IReadOnlyList<string> FocusShortcutsMissing
+    {
+        get
+        {
+            var made = Shortcuts();
+            return new[] { FocusOnShortcut, FocusOffShortcut }.Where(name => !made.Contains(name)).ToList();
+        }
+    }
+
+    public void MakeFocusShortcut(string name)
+    {
+        using var url = new NSUrl("shortcuts://create-shortcut?name=" + Uri.EscapeDataString(name));
+        NSWorkspace.SharedWorkspace.OpenUrl(url);
+    }
+
+    public void SetFocus(bool on)
+    {
+        var name = on ? FocusOnShortcut : FocusOffShortcut;
+        // Asked first: "shortcuts run" of a missing shortcut only says it couldn't find it, in English.
+        if (!Shortcuts().Contains(name))
+            throw new InvalidOperationException(this.l.MakeShortcutFormat(name));
+        this.Run(ShortcutsTool, TimeSpan.FromSeconds(30), "run", name);
+    }
+
+    /// <summary>The names of the user's shortcuts.</summary>
+    static HashSet<string> Shortcuts()
+    {
+        var info = new ProcessStartInfo(ShortcutsTool) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+        info.ArgumentList.Add("list");
+        using var process = Process.Start(info);
+        if (process == null)
+            return [];
+        var output = process.StandardOutput.ReadToEnd();
+        process.StandardError.ReadToEnd();
+        if (!process.WaitForExit(5000))
+            process.Kill();
+        return output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+    }
+
     static string? ReadString(string domain, string key)
     {
         using var app = new NSString(domain);
@@ -159,7 +212,9 @@ sealed class MacPresentationDesktop : IPresentationDesktop
     }
 
     /// <summary>Runs a system tool to the end. Throws with what it said when it fails, for the deck to show.</summary>
-    void Run(string file, params string[] args)
+    void Run(string file, params string[] args) => this.Run(file, TimeSpan.FromSeconds(5), args);
+
+    void Run(string file, TimeSpan timeout, params string[] args)
     {
         var info = new ProcessStartInfo(file) { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true, CreateNoWindow = true };
         foreach (var arg in args)
@@ -167,7 +222,7 @@ sealed class MacPresentationDesktop : IPresentationDesktop
         using var process = Process.Start(info) ?? throw new InvalidOperationException(this.l.CouldntRunFormat(Path.GetFileName(file)));
         var error = process.StandardError.ReadToEnd();
         process.StandardOutput.ReadToEnd();
-        if (!process.WaitForExit(5000))
+        if (!process.WaitForExit(timeout))
         {
             process.Kill();
             throw new InvalidOperationException(this.l.DidntFinishFormat(Path.GetFileName(file)));

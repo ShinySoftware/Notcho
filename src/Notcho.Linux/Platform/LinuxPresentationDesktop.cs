@@ -9,7 +9,7 @@ namespace Notcho.Linux;
 /// extension (Ubuntu's) or XFCE's icon style, and Ubuntu Dock / Dash to Dock or XFCE's first panel. Anything
 /// else (KDE's panels, Cinnamon) isn't offered. Light and dark mode is GNOME's <c>color-scheme</c> (GNOME 42
 /// and later, and desktops built on it), with the GTK theme's dark variant alongside where it has one, so
-/// GTK 3 apps follow too.
+/// GTK 3 apps follow too. Do Not Disturb is GNOME's notification banners turned off.
 /// </summary>
 [Singleton]
 sealed class LinuxPresentationDesktop : IPresentationDesktop
@@ -17,6 +17,7 @@ sealed class LinuxPresentationDesktop : IPresentationDesktop
     static readonly string[] IconExtensions = ["ding@rastersoft.com", "gtk4-ding@smedius.gitlab.com"];
     const string DockSchema = "org.gnome.shell.extensions.dash-to-dock";
     const string InterfaceSchema = "org.gnome.desktop.interface";
+    const string NotificationsSchema = "org.gnome.desktop.notifications";
     const string XfceIcons = "/desktop-icons/style";
     const string XfcePanel = "/panels/panel-1/autohide-behavior";
 
@@ -27,6 +28,7 @@ sealed class LinuxPresentationDesktop : IPresentationDesktop
     readonly Lazy<bool> xfceDesktop = new(() => Xfconf("xfce4-desktop", XfceIcons) != null);
     readonly Lazy<bool> xfcePanel = new(() => Xfconf("xfce4-panel", XfcePanel) != null);
     readonly Lazy<bool> colorScheme = new(() => Gsettings("color-scheme") != null);
+    readonly Lazy<bool> banners = new(() => Banners() != null);
     readonly LinuxPresentationDesktopLocalized l;
 
     public LinuxPresentationDesktop(Notcho.Linux.LinuxPresentationDesktopLocalized l) => this.l = l;
@@ -99,6 +101,22 @@ sealed class LinuxPresentationDesktop : IPresentationDesktop
         if (wanted != theme && ThemeInstalled(wanted))
             Command.Read("gsettings", "set", InterfaceSchema, "gtk-theme", wanted);
     }
+
+    public DesktopFocus FocusKind => this.banners.Value ? DesktopFocus.DoNotDisturb : DesktopFocus.None;
+
+    // Do Not Disturb is the banners turned off.
+    public bool? FocusOn => Banners() is { } shown ? shown == "false" : null;
+
+    public IReadOnlyList<string> FocusShortcutsMissing => [];
+
+    public void MakeFocusShortcut(string name)
+    {
+    }
+
+    public void SetFocus(bool on)
+        => Require(Command.Read("gsettings", "set", NotificationsSchema, "show-banners", on ? "false" : "true"), this.l.DoNotDisturbNotChanged);
+
+    static string? Banners() => Command.Read("gsettings", "get", NotificationsSchema, "show-banners")?.Trim();
 
     static string? Gsettings(string key) => Command.Read("gsettings", "get", InterfaceSchema, key)?.Trim().Trim('\'');
 

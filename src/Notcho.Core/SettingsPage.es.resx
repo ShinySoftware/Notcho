@@ -1286,12 +1286,33 @@
     <value>Igual que su nombre</value>
   </data>
   <data name="PostPersonFooter" xml:space="preserve">
-    <value>Solo hace falta el nombre: el alias, lo que escribes después de @, sale de él si no das uno. Para X y Bluesky, escribe el usuario o pega el enlace de su perfil. LinkedIn y Facebook solo etiquetan a quien eliges de su propia lista al escribir, así que reciben un nombre delante del que escribir @: el de arriba, salvo que allí use otro.</value>
+    <value>Solo hace falta el nombre: el alias, lo que escribes después de @, sale de él si no das uno. Para X y Bluesky, escribe el usuario o pega el enlace de su perfil. Para Discord, su nombre de usuario, o su ID (Copiar ID de usuario, con el modo desarrollador activado) para una mención que siempre enlaza. LinkedIn y Facebook solo etiquetan a quien eliges de su propia lista al escribir, así que reciben un nombre delante del que escribir @: el de arriba, salvo que allí use otro.</value>
   </data>
   <data name="PostPeopleEmpty" xml:space="preserve">
-    <value>Nadie todavía. En una publicación, @ y el alias de alguien se convierte en su usuario en X y Bluesky, y en su nombre en LinkedIn y Facebook.</value>
+    <value>Nadie todavía. En una publicación, @ y el alias de alguien se convierte en su usuario en X, Bluesky y Discord, y en su nombre en LinkedIn y Facebook.</value>
   </data>
   <data name="PostPeopleFooter" xml:space="preserve">
-    <value>En una publicación, @ y un alias se convierte en el usuario de esa persona en X y Bluesky, y en su nombre en LinkedIn y Facebook. Donde no hay nada para una red, es su nombre.</value>
+    <value>En una publicación, @ y un alias se convierte en el usuario de esa persona en X, Bluesky y Discord, y en su nombre en LinkedIn y Facebook. Donde no hay nada para una red, es su nombre.</value>
+  </data>
+  <data name="PostDiscordPlaceholder" xml:space="preserve">
+    <value>usuario  ·  ID de usuario</value>
+  </data>
+  <data name="PresentFocus" xml:space="preserve">
+    <value>Activar el modo Concentración</value>
+  </data>
+  <data name="PresentDoNotDisturb" xml:space="preserve">
+    <value>Activar No molestar</value>
+  </data>
+  <data name="PresentDoNotDisturbNote" xml:space="preserve">
+    <value>Las notificaciones guardan silencio durante la presentación. Si No molestar ya estaba activado, sigue activado.</value>
+  </data>
+  <data name="PresentFocusSetUp" xml:space="preserve">
+    <value>macOS solo deja que Atajos ajuste un modo de concentración. Crea dos atajos en la app Atajos: «Notcho Focus On», con una acción Ajustar modo de concentración que active el que quieras, y «Notcho Focus Off», que lo desactive.</value>
+  </data>
+  <data name="PresentFocusReady" xml:space="preserve">
+    <value>Ejecuta tu atajo «Notcho Focus On» al empezar la presentación y «Notcho Focus Off» al terminar. macOS no deja que Notcho sepa si hay un modo de concentración activado, así que uno que ya lo estuviera también se desactiva.</value>
+  </data>
+  <data name="PresentMakeShortcut" xml:space="preserve">
+    <value>Crear «{0}» en Atajos</value>
   </data>
 </root>

@@ -125,6 +125,19 @@ sealed partial class WindowsPresentationDesktop : IPresentationDesktop
         SendMessageTimeout(Broadcast, SettingChange, 0, "ImmersiveColorSet", AbortIfHung, 1000, out _);
     }
 
+    // Windows' Do Not Disturb has no setting an app may change.
+    public DesktopFocus FocusKind => DesktopFocus.None;
+
+    public bool? FocusOn => null;
+
+    public IReadOnlyList<string> FocusShortcutsMissing => [];
+
+    public void MakeFocusShortcut(string name)
+    {
+    }
+
+    public void SetFocus(bool on) => throw new PlatformNotSupportedException();
+
     static AppBarData Taskbar() => new() { Size = (uint)Marshal.SizeOf<AppBarData>(), Window = FindWindow("Shell_TrayWnd", null) };
 
     static nint TaskbarState()

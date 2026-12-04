@@ -73,4 +73,7 @@
   <data name="NoPeople" xml:space="preserve">
     <value>Nadie todavía. Añade personas en Ajustes ▸ Publicación, con su usuario en cada red.</value>
   </data>
+  <data name="OverShortFormat" xml:space="preserve">
+    <value>{0} de más</value>
+  </data>
 </root>

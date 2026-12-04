@@ -19,9 +19,14 @@ public interface IFairPlay
     Task<byte[]> DecryptAsync(byte[] handshake, byte[] ekey, CancellationToken ct = default);
 }
 
-/// <summary>notcho-fairplay, run once and kept: requests go to it one at a time. Started again if it dies.</summary>
+/// <summary>
+/// notcho-fairplay, run once and kept: requests go to it one at a time. Started again after anything goes wrong
+/// in the middle of a request (it died, hung, or the device hung up while it was being asked), as what it sends
+/// next would otherwise be read as the answer to the next request.
+/// </summary>
 public sealed class FairPlayProcess : IFairPlay, IDisposable
 {
+    static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
     readonly string path;
     readonly SemaphoreSlim gate = new(1, 1);
     Process? process;
@@ -40,26 +45,33 @@ public sealed class FairPlayProcess : IFairPlay, IDisposable
     async Task<byte[]> CallAsync(byte op, byte[] payload, CancellationToken ct)
     {
         await this.gate.WaitAsync(ct);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(Timeout);
+        byte[] head;
+        byte[] reply;
         try
         {
             var helper = this.Running();
             var input = helper.StandardInput.BaseStream;
-            await input.WriteAsync(new[] { op, (byte)(payload.Length >> 8), (byte)payload.Length }, ct);
-            await input.WriteAsync(payload, ct);
-            await input.FlushAsync(ct);
+            await input.WriteAsync(new[] { op, (byte)(payload.Length >> 8), (byte)payload.Length }, timeout.Token);
+            await input.WriteAsync(payload, timeout.Token);
+            await input.FlushAsync(timeout.Token);
 
             var output = helper.StandardOutput.BaseStream;
-            var head = new byte[3];
-            await output.ReadExactlyAsync(head, ct);
-            var reply = new byte[(head[1] << 8) | head[2]];
-            await output.ReadExactlyAsync(reply, ct);
-            if (head[0] != 0)
-                throw new InvalidDataException($"FairPlay refused request {op} ({payload.Length} bytes, status {head[0]}).");
-            return reply;
+            head = new byte[3];
+            await output.ReadExactlyAsync(head, timeout.Token);
+            reply = new byte[(head[1] << 8) | head[2]];
+            await output.ReadExactlyAsync(reply, timeout.Token);
         }
-        catch (Exception ex) when (ex is IOException or EndOfStreamException or InvalidOperationException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // It died or was never started properly: the next call starts it afresh.
+            // Given up on part way through: whatever's left of the reply would be taken for the next one's.
+            this.Kill();
+            throw;
+        }
+        catch (Exception ex)
+        {
+            // It died, hung, or was never started properly: the next call starts it afresh.
             this.Kill();
             throw new IOException("The FairPlay helper stopped.", ex);
         }
@@ -67,6 +79,10 @@ public sealed class FairPlayProcess : IFairPlay, IDisposable
         {
             this.gate.Release();
         }
+
+        if (head[0] != 0)
+            throw new InvalidDataException($"FairPlay refused request {op} ({payload.Length} bytes, status {head[0]}).");
+        return reply;
     }
 
     Process Running()

@@ -12,15 +12,17 @@ public enum PostPlatform
     X,
     Bluesky,
     LinkedIn,
-    Facebook
+    Facebook,
+    Discord
 }
 
 /// <summary>
 /// Someone a post can mention as <c>@Alias</c>, and who they are on each network. X and Bluesky take a handle;
 /// LinkedIn and Facebook only link a mention picked from their own typeahead, which searches names, so for
-/// those it's the name they go by there. Blank means nothing there: the mention becomes their name.
+/// those it's the name they go by there. Discord takes a username, or a user ID for a mention that always links.
+/// Blank means nothing there: the mention becomes their name.
 /// </summary>
-public sealed record PostPerson(string Alias, string FirstName, string LastName, string X, string Bluesky, string LinkedIn, string Facebook)
+public sealed record PostPerson(string Alias, string FirstName, string LastName, string X, string Bluesky, string LinkedIn, string Facebook, string Discord)
 {
     /// <summary>First and last name, or the alias when neither is set.</summary>
     public string Name
@@ -38,7 +40,8 @@ public sealed record PostPerson(string Alias, string FirstName, string LastName,
         PostPlatform.X => this.X,
         PostPlatform.Bluesky => this.Bluesky,
         PostPlatform.LinkedIn => this.LinkedIn,
-        _ => this.Facebook
+        PostPlatform.Facebook => this.Facebook,
+        _ => this.Discord
     }).Trim();
 }
 
@@ -57,7 +60,9 @@ public static partial class PostText
         PostPlatform.X => 280,
         PostPlatform.Bluesky => 300,
         PostPlatform.LinkedIn => 3000,
-        _ => 63206
+        PostPlatform.Facebook => 63206,
+        // Without Nitro, which raises it to 4,000.
+        _ => 2000
     };
 
     /// <summary>The network's name, as it writes it.</summary>
@@ -66,7 +71,8 @@ public static partial class PostText
         PostPlatform.X => "X",
         PostPlatform.Bluesky => "Bluesky",
         PostPlatform.LinkedIn => "LinkedIn",
-        _ => "Facebook"
+        PostPlatform.Facebook => "Facebook",
+        _ => "Discord"
     };
 
     /// <summary>
@@ -110,6 +116,9 @@ public static partial class PostText
             PostPlatform.X => "@" + there.TrimStart('@'),
             // A Bluesky handle is a domain: a bare username links to nobody, so it's taken as theirs on bsky.social.
             PostPlatform.Bluesky => "@" + BlueskyHandle(there),
+            // A user ID is Discord's own mention, which links wherever it's sent; a username links when the
+            // person is in the server or the chat it's sent to.
+            PostPlatform.Discord => DiscordIdPattern().IsMatch(there) ? $"<@{there}>" : "@" + there.TrimStart('@'),
             _ => there.TrimStart('@')
         };
     }
@@ -123,7 +132,7 @@ public static partial class PostText
 
     /// <summary>
     /// The post's length as the network counts it: X weighs links at 23 and most characters outside Latin
-    /// scripts (CJK, emoji) at 2; Bluesky counts what reads as one character; LinkedIn and Facebook count code points.
+    /// scripts (CJK, emoji) at 2; Bluesky counts what reads as one character; LinkedIn, Facebook and Discord count code points.
     /// </summary>
     public static int Count(string text, PostPlatform platform)
     {
@@ -173,6 +182,19 @@ public static partial class PostText
         return text.TrimStart('@').Trim();
     }
 
+    /// <summary>
+    /// A Discord username or user ID typed or pasted, as kept: a profile link (discord.com/users/123…) becomes the
+    /// ID in it, a leading @ goes, and a username is lower case, as Discord keeps it.
+    /// </summary>
+    public static string CleanDiscord(string? typed)
+    {
+        var text = (typed ?? "").Trim();
+        var link = DiscordLinkPattern().Match(text);
+        if (link.Success)
+            return link.Groups[1].Value;
+        return text.TrimStart('@').Trim().ToLowerInvariant();
+    }
+
     /// <summary>An alias made from a name: its first word, keeping only what an alias can hold ("Jon Smith" is "Jon").</summary>
     public static string AliasFrom(string name)
     {
@@ -195,6 +217,13 @@ public static partial class PostText
     [GeneratedRegex(@"^(?:https?://)?(?:www\.|m\.|mobile\.)?(?:x\.com|twitter\.com|bsky\.app/profile)/@?([^/?#\s]+)", RegexOptions.IgnoreCase)]
     private static partial Regex ProfileLinkPattern();
 
+    [GeneratedRegex(@"^(?:https?://)?(?:www\.)?discord(?:app)?\.com/users/(\d{17,20})", RegexOptions.IgnoreCase)]
+    private static partial Regex DiscordLinkPattern();
+
+    /// <summary>A Discord user ID: a snowflake, 17 to 20 digits.</summary>
+    [GeneratedRegex(@"^\d{17,20}$")]
+    private static partial Regex DiscordIdPattern();
+
     /// <summary>What an alias can be: what <see cref="MentionPattern"/> reads after the @.</summary>
     [GeneratedRegex(@"^[\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)*$")]
     public static partial Regex AliasPattern();
@@ -202,7 +231,7 @@ public static partial class PostText
 
 /// <summary>
 /// The Post tab: one post written once, with <c>@Alias</c> for the people in Settings, shown as each network
-/// needs it - X, Bluesky, LinkedIn, Facebook - to copy and paste into each. Nothing is posted from here and
+/// needs it - X, Bluesky, LinkedIn, Facebook, Discord - to copy and paste into each. Nothing is posted from here and
 /// nothing is kept but the post being written, so it's still there after Notcho restarts.
 /// </summary>
 [Singleton]
@@ -254,6 +283,9 @@ public sealed class PostService
     public int Count => PostText.Count(this.Rendered, this.Platform);
 
     public int Limit => PostText.Limit(this.Platform);
+
+    /// <summary>The post's length as <paramref name="platform"/> counts it, written for it.</summary>
+    public int CountOn(PostPlatform platform) => PostText.Count(PostText.Render(this.Text, this.People, platform), platform);
 
     public void SetTyping(bool typing)
     {
@@ -349,7 +381,8 @@ public sealed class PostService
             X = PostText.CleanHandle(person.X),
             Bluesky = PostText.CleanHandle(person.Bluesky),
             LinkedIn = person.LinkedIn.Trim().TrimStart('@'),
-            Facebook = person.Facebook.Trim().TrimStart('@')
+            Facebook = person.Facebook.Trim().TrimStart('@'),
+            Discord = PostText.CleanDiscord(person.Discord)
         };
         var at = replacing == null ? -1 : people.FindIndex(p => p.Alias.Equals(replacing, StringComparison.OrdinalIgnoreCase));
         if (at >= 0)

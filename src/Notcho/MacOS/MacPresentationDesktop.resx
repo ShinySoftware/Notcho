@@ -23,4 +23,8 @@
     <value>{0} failed: {1}</value>
     <comment>{0} is a system tool's name, {1} what it said</comment>
   </data>
+  <data name="MakeShortcut" xml:space="preserve">
+    <value>Make the shortcut "{0}" in Shortcuts, with a Set Focus action. Settings ▸ Presentation has a button for it.</value>
+    <comment>{0} is the shortcut's name, e.g. Notcho Focus On; it stays in English, it's what Notcho looks for. Set Focus is the name of a Shortcuts action</comment>
+  </data>
 </root>

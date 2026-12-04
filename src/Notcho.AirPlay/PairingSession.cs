@@ -13,7 +13,6 @@ namespace Notcho.AirPlay;
 public sealed class PairingSession
 {
     readonly AirPlayIdentity identity;
-    byte[]? deviceSigningKey;
     byte[]? deviceEphemeral;
     byte[]? ourEphemeral;
     byte[]? verifyKey;
@@ -24,6 +23,9 @@ public sealed class PairingSession
     /// <summary>The X25519 secret from <c>/pair-verify</c>; null until it has run.</summary>
     public byte[]? SharedSecret { get; private set; }
 
+    /// <summary>The device's Ed25519 public key, from <c>/pair-setup</c> or <c>/pair-verify</c>.</summary>
+    public byte[]? DeviceSigningKey { get; private set; }
+
     /// <summary>Both signatures checked out.</summary>
     public bool IsVerified { get; private set; }
 
@@ -32,7 +34,7 @@ public sealed class PairingSession
     {
         if (body.Length != 32)
             throw new InvalidDataException($"pair-setup sent {body.Length} bytes, not a 32-byte key.");
-        this.deviceSigningKey = body.ToArray();
+        this.DeviceSigningKey = body.ToArray();
         return this.identity.PublicKey;
     }
 
@@ -56,7 +58,7 @@ public sealed class PairingSession
 
         this.deviceEphemeral = keys[..32].ToArray();
         // Some devices skip pair-setup when they already know us: the signing key comes here too.
-        this.deviceSigningKey = keys[32..].ToArray();
+        this.DeviceSigningKey = keys[32..].ToArray();
 
         var ours = new X25519PrivateKeyParameters(new Org.BouncyCastle.Security.SecureRandom());
         this.ourEphemeral = ours.GeneratePublicKey().GetEncoded();
@@ -74,7 +76,7 @@ public sealed class PairingSession
 
     byte[] VerifyFinish(ReadOnlySpan<byte> encrypted)
     {
-        if (this.verifyKey == null || this.verifyIv == null || this.deviceEphemeral == null || this.ourEphemeral == null || this.deviceSigningKey == null)
+        if (this.verifyKey == null || this.verifyIv == null || this.deviceEphemeral == null || this.ourEphemeral == null || this.DeviceSigningKey == null)
             throw new InvalidOperationException("pair-verify finished before it started.");
         if (encrypted.Length != 64)
             throw new InvalidDataException($"pair-verify sent a {encrypted.Length} byte signature, not 64.");
@@ -86,7 +88,7 @@ public sealed class PairingSession
         ctr.Transform(signature);
 
         var verifier = new Ed25519Signer();
-        verifier.Init(false, new Ed25519PublicKeyParameters(this.deviceSigningKey));
+        verifier.Init(false, new Ed25519PublicKeyParameters(this.DeviceSigningKey));
         byte[] message = [.. this.deviceEphemeral, .. this.ourEphemeral];
         verifier.BlockUpdate(message, 0, message.Length);
         this.IsVerified = verifier.VerifySignature(signature);

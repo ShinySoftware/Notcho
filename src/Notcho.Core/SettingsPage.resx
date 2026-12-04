@@ -1340,12 +1340,33 @@
     <value>Same as their name</value>
   </data>
   <data name="PostPersonFooter" xml:space="preserve">
-    <value>Only the name is needed: the alias, what you type after @, comes from it unless you give one. For X and Bluesky, type the handle or paste their profile link. LinkedIn and Facebook only tag someone picked from their own list as you type, so they get a name to type @ before: the one above, unless they go by another there.</value>
+    <value>Only the name is needed: the alias, what you type after @, comes from it unless you give one. For X and Bluesky, type the handle or paste their profile link. For Discord, their username, or their user ID (Copy User ID, with Developer Mode on) for a mention that always links. LinkedIn and Facebook only tag someone picked from their own list as you type, so they get a name to type @ before: the one above, unless they go by another there.</value>
   </data>
   <data name="PostPeopleEmpty" xml:space="preserve">
-    <value>No one yet. In a post, @ and someone's alias becomes their handle on X and Bluesky, and their name on LinkedIn and Facebook.</value>
+    <value>No one yet. In a post, @ and someone's alias becomes their handle on X, Bluesky and Discord, and their name on LinkedIn and Facebook.</value>
   </data>
   <data name="PostPeopleFooter" xml:space="preserve">
-    <value>In a post, @ and an alias becomes that person's handle on X and Bluesky, and their name on LinkedIn and Facebook. Where nothing is set for a network, it's their name.</value>
+    <value>In a post, @ and an alias becomes that person's handle on X, Bluesky and Discord, and their name on LinkedIn and Facebook. Where nothing is set for a network, it's their name.</value>
+  </data>
+  <data name="PostDiscordPlaceholder" xml:space="preserve">
+    <value>username  ·  user ID</value>
+  </data>
+  <data name="PresentFocus" xml:space="preserve">
+    <value>Turn on Focus</value>
+  </data>
+  <data name="PresentDoNotDisturb" xml:space="preserve">
+    <value>Turn on Do Not Disturb</value>
+  </data>
+  <data name="PresentDoNotDisturbNote" xml:space="preserve">
+    <value>Notifications stay quiet during the talk. If Do Not Disturb was already on, it stays on.</value>
+  </data>
+  <data name="PresentFocusSetUp" xml:space="preserve">
+    <value>macOS only lets Shortcuts set a Focus. Make two shortcuts in the Shortcuts app: "Notcho Focus On", with a Set Focus action turning on the Focus you want, and "Notcho Focus Off", turning it off.</value>
+  </data>
+  <data name="PresentFocusReady" xml:space="preserve">
+    <value>Runs your "Notcho Focus On" shortcut when the talk starts and "Notcho Focus Off" when it ends. macOS doesn't let Notcho see whether a Focus is on, so one that was on before is turned off too.</value>
+  </data>
+  <data name="PresentMakeShortcut" xml:space="preserve">
+    <value>Make "{0}" in Shortcuts</value>
   </data>
 </root>

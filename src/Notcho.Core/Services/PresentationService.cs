@@ -9,8 +9,8 @@ namespace Notcho.Services;
 
 /// <summary>
 /// Presentation mode as a profile: one switch that turns on the deck's Remote, sets the monitors'
-/// resolutions, turns on light or dark mode, hides the desktop's icons and the Dock, keeps the screen on,
-/// opens the slide keys and lets phones use the mouse and keyboard - each piece only if the profile includes
+/// resolutions, turns on light or dark mode, hides the desktop's icons and the Dock, turns on Focus, keeps the
+/// screen on, opens the slide keys and lets phones use the mouse and keyboard - each piece only if the profile includes
 /// it - and puts every one of them back the way it was.
 /// </summary>
 /// <remarks>
@@ -31,6 +31,13 @@ namespace Notcho.Services;
 /// choice. One a monitor doesn't offer any more is skipped and said on the deck's card.
 /// </para>
 /// <para>
+/// <b>Focus on a Mac is the user's own shortcuts.</b> macOS has no way for an app to set a Focus, so the mode
+/// runs the "Notcho Focus On" shortcut when it starts and "Notcho Focus Off" when it stops, each with Shortcuts'
+/// Set Focus action. Nor does macOS say whether a Focus is on, so a Focus already on when the talk starts is
+/// still turned off after it. On GNOME it's Do Not Disturb, which can be read, so one already on stays on.
+/// A shortcut takes a few seconds, so Focus is set off the main thread.
+/// </para>
+/// <para>
 /// The system is asked what's hidden at most every few seconds: the deck reads its keys' states every second
 /// while it's shown.
 /// </para>
@@ -45,6 +52,7 @@ public sealed class PresentationService
     {
         public PresentationChanges Changes { get; set; } = new();
         public Task Displays { get; set; } = Task.CompletedTask;
+        public Task Focus { get; set; } = Task.CompletedTask;
     }
 
     readonly IPresentationDesktop desktop;
@@ -98,6 +106,19 @@ public sealed class PresentationService
 
     public bool CanSetAppearance => this.desktop.CanSetAppearance;
 
+    /// <summary>What silencing notifications is called here; <see cref="DesktopFocus.None"/> where it can't be set.</summary>
+    public DesktopFocus FocusKind => this.desktop.FocusKind;
+
+    public bool CanSetFocus => this.FocusKind != DesktopFocus.None;
+
+    /// <summary>The shortcuts Focus needs that aren't made yet (macOS); empty when it's ready.</summary>
+    public IReadOnlyList<string> FocusShortcutsMissing => this.CanSetFocus ? this.desktop.FocusShortcutsMissing : [];
+
+    /// <summary>Opens Shortcuts on a new shortcut with this name.</summary>
+    public void MakeFocusShortcut(string name) => this.desktop.MakeFocusShortcut(name);
+
+    string FocusOnText => this.FocusKind == DesktopFocus.DoNotDisturb ? this.l.DoNotDisturbOn : this.l.FocusOn;
+
     /// <summary>"Dock", "taskbar" or "dock".</summary>
     public string DockName => this.desktop.DockName;
 
@@ -138,10 +159,11 @@ public sealed class PresentationService
         HideDock: this.settings.PresentHideDock && this.CanHideDock,
         KeepAwake: this.settings.PresentKeepAwake,
         SlideKeys: this.settings.PresentSlideKeys,
-        PhoneInput: this.settings.PresentPhoneInput && this.Remote.Input.IsAvailable);
+        PhoneInput: this.settings.PresentPhoneInput && this.Remote.Input.IsAvailable,
+        Focus: this.settings.PresentFocus && this.CanSetFocus);
 
     /// <summary>A sentence saying what starting the mode does, for a tooltip where the profile isn't shown.</summary>
-    public string Summary => PresentationPlan.Describe(this.Profile, this.DockName);
+    public string Summary => PresentationPlan.Describe(this.Profile, this.DockName, this.FocusKind);
 
     public bool IconsHidden
     {
@@ -186,8 +208,9 @@ public sealed class PresentationService
         var profile = this.Profile;
         var remote = this.Remote;
         var displays = this.Displays;
-        var before = new PresentationBefore(remote.IsOn, this.settings.DeckInputEnabled, this.ReadAppearance(), this.iconsHidden, this.dockHidden, this.awake.IsActive);
-        var abilities = new PresentationAbilities(this.CanHideIcons, this.CanHideDock, this.CanSetAppearance, remote.Input.IsAvailable, displays.IsSupported);
+        var before = new PresentationBefore(remote.IsOn, this.settings.DeckInputEnabled, this.ReadAppearance(), this.iconsHidden, this.dockHidden, this.awake.IsActive,
+            profile.Focus ? this.ReadFocus() : null);
+        var abilities = new PresentationAbilities(this.CanHideIcons, this.CanHideDock, this.CanSetAppearance, remote.Input.IsAvailable, displays.IsSupported, this.CanSetFocus);
         var steps = PresentationPlan.Steps(profile, before, abilities);
 
         if (steps.SetAppearance is { } appearance)
@@ -225,6 +248,8 @@ public sealed class PresentationService
         }
         if (steps.ChangeDisplays)
             session.Displays = this.StartDisplaysAsync(session, profile.DisplayModes);
+        if (steps.TurnOnFocus)
+            session.Focus = this.TurnOnFocusAsync(session);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -255,6 +280,7 @@ public sealed class PresentationService
         if (session.Changes.OpenedSlideKeys)
             this.Deck.OpenNotchFolder(session.Changes.NotchFolderWas);
         _ = this.PutBackDisplaysAsync(session);
+        _ = this.PutBackFocusAsync(session);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -280,7 +306,7 @@ public sealed class PresentationService
         var s = this.settings;
         var appearance = PresentationPlan.ParseAppearance(s.PresentRestoreAppearance);
         var displays = s.PresentRestoreDisplays;
-        if (s.PresentRestoreIcons || s.PresentRestoreDock || appearance != null || s.PresentRestoreInput || displays.Length > 0)
+        if (s.PresentRestoreIcons || s.PresentRestoreDock || appearance != null || s.PresentRestoreInput || displays.Length > 0 || s.PresentRestoreFocus)
             this.logger.LogInformation("Putting back what presentation mode changed before Notcho last quit");
 
         this.PutBackDesktop();
@@ -292,6 +318,8 @@ public sealed class PresentationService
         s.PresentRestoreInput = false;
         if (displays.Length > 0)
             _ = this.PutBackLeftoverDisplaysAsync(displays);
+        if (s.PresentRestoreFocus)
+            _ = this.PutBackLeftoverFocusAsync();
     }
 
     void StartAppearance(Session session, DesktopAppearance? was, DesktopAppearance appearance)
@@ -357,6 +385,56 @@ public sealed class PresentationService
             this.problems.Add(this.l.RemoteFailedFormat(remote.Error ?? this.l.SomethingWentWrong));
             this.Changed?.Invoke(this, EventArgs.Empty);
         });
+    }
+
+    /// <summary>Runs what turns Focus on, off the main thread: a shortcut takes a few seconds.</summary>
+    async Task TurnOnFocusAsync(Session session)
+    {
+        // Written first: a crash between the change and the record would leave nothing to turn it off by.
+        this.settings.PresentRestoreFocus = true;
+        string? failure = null;
+        try
+        {
+            await Task.Run(() => this.desktop.SetFocus(true));
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Couldn't turn on Focus");
+            failure = ex.Message;
+        }
+
+        if (failure == null)
+            session.Changes = session.Changes with { FocusTurnedOn = true };
+        else
+            this.settings.PresentRestoreFocus = false;
+        // Said only while this run is still on: a stopped one has cleared its lists.
+        if (!ReferenceEquals(this.session, session))
+            return;
+        if (failure == null)
+            this.done.Add(this.FocusOnText);
+        else
+            this.problems.Add(this.FocusKind == DesktopFocus.DoNotDisturb ? this.l.CouldntTurnOnDoNotDisturbFormat(failure) : this.l.CouldntTurnOnFocusFormat(failure));
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Once Focus is on (its shortcut may still be running when the talk stops), turns it off again.</summary>
+    async Task PutBackFocusAsync(Session session)
+    {
+        await session.Focus;
+        if (!session.Changes.FocusTurnedOn)
+            return;
+        var now = await Task.Run(this.ReadFocus);
+        var restore = PresentationPlan.Restore(new PresentationChanges { FocusTurnedOn = true }, new PresentationNow(FocusOn: now));
+        if (restore.TurnOffFocus)
+            await Task.Run(() => this.Try("turn off Focus", () => this.desktop.SetFocus(false)));
+        this.settings.PresentRestoreFocus = false;
+    }
+
+    async Task PutBackLeftoverFocusAsync()
+    {
+        if (this.CanSetFocus && await Task.Run(this.ReadFocus) != false)
+            await Task.Run(() => this.Try("turn off Focus", () => this.desktop.SetFocus(false)));
+        this.settings.PresentRestoreFocus = false;
     }
 
     /// <summary>Reads the monitors as they are, then sets each saved resolution that's connected and offered.</summary>
@@ -434,6 +512,12 @@ public sealed class PresentationService
             this.settings.DeckInputEnabled = false;
             this.settings.PresentRestoreInput = false;
         }
+        if (this.settings.PresentRestoreFocus && this.CanSetFocus)
+        {
+            if (this.ReadFocus() != false)
+                this.Try("turn off Focus", () => this.desktop.SetFocus(false));
+            this.settings.PresentRestoreFocus = false;
+        }
 
         var records = SavedDisplayMode.ParseAll(this.settings.PresentRestoreDisplays);
         if (records.Count == 0)
@@ -482,6 +566,20 @@ public sealed class PresentationService
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Couldn't read the appearance");
+            return null;
+        }
+    }
+
+    /// <summary>Whether Focus is on; null where the system doesn't say, or reading it failed.</summary>
+    bool? ReadFocus()
+    {
+        try
+        {
+            return this.desktop.FocusOn;
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Couldn't read Focus");
             return null;
         }
     }

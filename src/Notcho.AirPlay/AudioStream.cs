@@ -8,15 +8,16 @@ namespace Notcho.AirPlay;
 
 /// <summary>
 /// A device's sound: RTP over UDP to a data port, each packet's payload encrypted with AES-CBC (key and IV fresh
-/// for every packet; a last part-block left in the clear). A control port takes the device's sync packets.
+/// for every packet; a last part-block left in the clear), or all of it in the clear when there's no key (a Mac
+/// sending its sound to a speaker may not encrypt it). A control port takes the device's sync packets.
 /// Packets are handed on in the order they arrive; a late or missing one is just skipped.
 /// </summary>
 public sealed class AudioStream : IAsyncDisposable
 {
     readonly UdpClient data;
     readonly UdpClient control;
-    readonly Aes aes;
-    readonly byte[] iv;
+    readonly Aes? aes;
+    readonly byte[]? iv;
     readonly Func<IMirrorSink?> sink;
     readonly ILogger logger;
     readonly CancellationTokenSource stop = new();
@@ -24,11 +25,15 @@ public sealed class AudioStream : IAsyncDisposable
     readonly Task syncing;
     int lastSequence = -1;
 
-    public AudioStream(byte[] key, byte[] iv, Func<IMirrorSink?> sink, ILogger logger)
+    /// <param name="key">The AES key, or null when the sound comes in the clear.</param>
+    public AudioStream(byte[]? key, byte[]? iv, Func<IMirrorSink?> sink, ILogger logger)
     {
-        this.aes = Aes.Create();
-        this.aes.Key = key;
-        this.iv = iv;
+        if (key != null && iv != null)
+        {
+            this.aes = Aes.Create();
+            this.aes.Key = key;
+            this.iv = iv;
+        }
         this.sink = sink;
         this.logger = logger;
         this.data = Bind();
@@ -45,6 +50,9 @@ public sealed class AudioStream : IAsyncDisposable
 
     /// <summary>The device's position for "now", from its latest sync packet: an RTP timestamp and its NTP time.</summary>
     public (uint RtpTimestamp, double NtpTime)? LastSync { get; private set; }
+
+    /// <summary>The device skipped (FLUSH): whatever comes next is played, even if it's numbered lower.</summary>
+    public void Flush() => this.lastSequence = -1;
 
     static UdpClient Bind()
     {
@@ -91,7 +99,7 @@ public sealed class AudioStream : IAsyncDisposable
 
         var payload = packet.AsSpan(12).ToArray();
         var whole = payload.Length / 16 * 16;
-        if (whole > 0)
+        if (whole > 0 && this.aes != null && this.iv != null)
             this.aes.DecryptCbc(payload.AsSpan(0, whole), this.iv, payload.AsSpan(0, whole), PaddingMode.None);
         this.sink()?.AudioPacketReceived(new AudioPacket(payload, timestamp, sequence));
     }
@@ -124,7 +132,7 @@ public sealed class AudioStream : IAsyncDisposable
         this.data.Dispose();
         this.control.Dispose();
         await Task.WhenAll(this.receiving, this.syncing);
-        this.aes.Dispose();
+        this.aes?.Dispose();
         this.stop.Dispose();
         this.sink()?.AudioStopped();
     }

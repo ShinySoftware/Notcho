@@ -603,6 +603,13 @@ public sealed class AppSettings
         set => this.Set(nameof(this.AirPlayBackground), value);
     }
 
+    /// <summary>The devices that have typed the connection code, by their public keys (hex): they aren't asked again.</summary>
+    public IReadOnlyList<string> AirPlayPairedDevices
+    {
+        get => this.List(nameof(this.AirPlayPairedDevices)) ?? [];
+        set => this.Set(nameof(this.AirPlayPairedDevices), value.ToArray(), notify: false);
+    }
+
     /// <summary>The folder the Share tab shares. Empty until one is chosen.</summary>
     public string ShareFolder
     {
@@ -918,17 +925,18 @@ public sealed class AppSettings
     }
 
     /// <summary>
-    /// The Post tab's people. Stored as "alias|first|last|x|bluesky|linkedin|facebook" strings, by alias.
+    /// The Post tab's people. Stored as "alias|first|last|x|bluesky|linkedin|facebook|discord" strings, by alias;
+    /// those saved before Discord have no last part.
     /// </summary>
     public IReadOnlyList<PostPerson> PostPeople
     {
         get => (this.List(nameof(this.PostPeople)) ?? [])
             .Select(s => s.Split('|'))
-            .Where(p => p.Length == 7 && p[0].Length > 0)
-            .Select(p => new PostPerson(p[0], p[1], p[2], p[3], p[4], p[5], p[6]))
+            .Where(p => p.Length is 7 or 8 && p[0].Length > 0)
+            .Select(p => new PostPerson(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p.Length > 7 ? p[7] : ""))
             .ToList();
         set => this.Set(nameof(this.PostPeople), value
-            .Select(p => String.Join('|', new[] { p.Alias, p.FirstName, p.LastName, p.X, p.Bluesky, p.LinkedIn, p.Facebook }.Select(f => f.Replace("|", ""))))
+            .Select(p => String.Join('|', new[] { p.Alias, p.FirstName, p.LastName, p.X, p.Bluesky, p.LinkedIn, p.Facebook, p.Discord }.Select(f => f.Replace("|", ""))))
             .ToArray());
     }
 
@@ -1178,6 +1186,20 @@ public sealed class AppSettings
         set => this.Set(nameof(this.PresentPhoneInput), value);
     }
 
+    /// <summary>Presentation mode turns on Focus (Do Not Disturb), where the system lets Notcho.</summary>
+    public bool PresentFocus
+    {
+        get => this.Bool(nameof(this.PresentFocus), false);
+        set => this.Set(nameof(this.PresentFocus), value);
+    }
+
+    /// <summary>Presentation mode turned on Focus and hasn't turned it off again yet.</summary>
+    public bool PresentRestoreFocus
+    {
+        get => this.Bool(nameof(this.PresentRestoreFocus), false);
+        set => this.Set(nameof(this.PresentRestoreFocus), value, notify: false);
+    }
+
     /// <summary>Notcho hid the desktop's icons and hasn't shown them again yet: put right at the next start if it quit first.</summary>
     public bool PresentRestoreIcons
     {
@@ -1282,6 +1304,8 @@ public sealed class AppSettings
         nameof(PostDraft), nameof(PostPlatform),
         // A measurement of this computer's connection.
         nameof(SpeedTestLast),
+        // Devices paired with this computer's AirPlay identity, which isn't backed up either.
+        nameof(AirPlayPairedDevices),
         nameof(ClipboardFilter),
         // Ids only this computer's contacts know.
         nameof(ContactFavourites),
@@ -1290,7 +1314,7 @@ public sealed class AppSettings
         // Phones paired with this computer; and scripts, which a backup must never turn on elsewhere.
         nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices),
         // What Notcho changed on this computer's desktop and still has to put back.
-        nameof(PresentRestoreIcons), nameof(PresentRestoreDock), nameof(PresentRestoreAppearance), nameof(PresentRestoreInput), nameof(PresentRestoreDisplays),
+        nameof(PresentRestoreIcons), nameof(PresentRestoreDock), nameof(PresentRestoreAppearance), nameof(PresentRestoreInput), nameof(PresentRestoreDisplays), nameof(PresentRestoreFocus),
         // This computer's monitors, and phones driving it (as with DeckInputEnabled).
         nameof(PresentDisplayModes), nameof(PresentPhoneInput),
         // A folder on this computer, and the code that opens it.

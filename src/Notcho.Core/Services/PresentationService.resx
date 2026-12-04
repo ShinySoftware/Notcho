@@ -103,4 +103,16 @@
     <value>Display: {0} couldn't be set to {1}</value>
     <comment>{0} is a monitor's name, {1} a resolution like 1920 × 1080.</comment>
   </data>
+  <data name="FocusOn" xml:space="preserve">
+    <value>Focus on</value>
+  </data>
+  <data name="DoNotDisturbOn" xml:space="preserve">
+    <value>Do Not Disturb on</value>
+  </data>
+  <data name="CouldntTurnOnFocusFormat" xml:space="preserve">
+    <value>Couldn't turn on Focus. {0}</value>
+  </data>
+  <data name="CouldntTurnOnDoNotDisturbFormat" xml:space="preserve">
+    <value>Couldn't turn on Do Not Disturb. {0}</value>
+  </data>
 </root>

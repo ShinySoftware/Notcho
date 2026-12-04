@@ -3,8 +3,8 @@ using Notcho.Services;
 namespace Notcho.Platform;
 
 /// <summary>
-/// The desktop's own settings a presentation changes: the icons on the desktop, the Dock (taskbar, panel), and
-/// light or dark mode.
+/// The desktop's own settings a presentation changes: the icons on the desktop, the Dock (taskbar, panel),
+/// light or dark mode, and Focus (Do Not Disturb).
 /// Each is the system's real setting, the one a person would change by hand. One per head; on the main thread.
 /// </summary>
 public interface IPresentationDesktop
@@ -37,4 +37,25 @@ public interface IPresentationDesktop
     /// Throws with a sentence to show when the system won't, such as a permission it needs.
     /// </summary>
     void SetAppearance(DesktopAppearance appearance);
+
+    /// <summary>What silencing notifications is called here, or <see cref="DesktopFocus.None"/> where it can't be set.</summary>
+    DesktopFocus FocusKind { get; }
+
+    /// <summary>Focus is on now, read from the system; null where the system doesn't say (macOS).</summary>
+    bool? FocusOn { get; }
+
+    /// <summary>
+    /// The shortcuts turning Focus on and off needs that aren't made yet, by name (macOS, where only a Shortcuts
+    /// shortcut can set a Focus). Empty when there's nothing to set up. Asks the system: not every second.
+    /// </summary>
+    IReadOnlyList<string> FocusShortcutsMissing { get; }
+
+    /// <summary>Opens Shortcuts on a new shortcut with this name, to add its Set Focus action to.</summary>
+    void MakeFocusShortcut(string name);
+
+    /// <summary>
+    /// Turns Focus on or off. Can take a few seconds (a shortcut runs), so not on the main thread. Throws with a
+    /// sentence to show when the system won't.
+    /// </summary>
+    void SetFocus(bool on);
 }

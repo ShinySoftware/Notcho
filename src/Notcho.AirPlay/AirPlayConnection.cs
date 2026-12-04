@@ -7,10 +7,19 @@ using Microsoft.Extensions.Logging;
 namespace Notcho.AirPlay;
 
 /// <summary>
-/// One device's control channel, answered request by request until it hangs up: <c>/info</c>, pairing,
-/// FairPlay, then SETUP for the session (keys and timing) and for each stream (the mirrored screen, its sound),
-/// volume, and TEARDOWN. The streams run on ports of their own and go to <see cref="Sink"/>.
+/// One device's control channel, answered request by request until it hangs up: <c>/info</c>, pairing (with the
+/// connection code first, when it's asked for), FairPlay, then SETUP for the session (keys and timing) and for
+/// each stream (the mirrored screen, its sound), volume, and TEARDOWN. The streams run on ports of their own and
+/// go to <see cref="Sink"/>.
 /// </summary>
+/// <remarks>
+/// A device sending sound alone (Notcho picked as a speaker) speaks older RAOP instead: ANNOUNCE with the codec,
+/// SETUP with a Transport header, then RECORD.
+/// <para>
+/// A mirroring device posts <c>/feedback</c> every two seconds. One that has, then goes quiet for
+/// <see cref="AirPlayOptions.FeedbackTimeout"/> (it slept, or left the network without saying), is hung up on.
+/// </para>
+/// </remarks>
 public sealed class AirPlayConnection : IAsyncDisposable
 {
     const int MirrorStreamType = 110;
@@ -21,6 +30,7 @@ public sealed class AirPlayConnection : IAsyncDisposable
     readonly AirPlayOptions options;
     readonly IFairPlay fairPlay;
     readonly CodeGate codes;
+    readonly PairedDevices paired;
     readonly string name;
     readonly ILogger logger;
     readonly PairingSession pairing;
@@ -29,18 +39,25 @@ public sealed class AirPlayConnection : IAsyncDisposable
     byte[]? sessionKey;
     byte[]? sessionIv;
     bool authorized;
+    string? nonce;
+    PinPairing? pin;
+    SpeakerAnnouncement? announced;
+    byte[]? speakerKey;
+    long lastHeard = Environment.TickCount64;
+    bool givesFeedback;
     TimingClient? timing;
     MirrorStream? mirror;
     AudioStream? audio;
     int disposed;
 
-    internal AirPlayConnection(TcpClient client, AirPlayIdentity identity, AirPlayOptions options, IFairPlay fairPlay, CodeGate codes, string name, ILogger logger)
+    internal AirPlayConnection(TcpClient client, AirPlayIdentity identity, AirPlayOptions options, IFairPlay fairPlay, CodeGate codes, PairedDevices paired, string name, ILogger logger)
     {
         this.client = client;
         this.identity = identity;
         this.options = options;
         this.fairPlay = fairPlay;
         this.codes = codes;
+        this.paired = paired;
         this.name = name;
         this.logger = logger;
         this.pairing = new PairingSession(identity);
@@ -56,6 +73,9 @@ public sealed class AirPlayConnection : IAsyncDisposable
     /// <summary>The device's model ("iPhone16,1"), once it has said it.</summary>
     public string? DeviceModel { get; private set; }
 
+    /// <summary>The device's own id ("52:B1:BF:42:66:74"), the same each time it connects, once it has said it.</summary>
+    public string? DeviceId { get; private set; }
+
     /// <summary>Where the streams go. Set it when the device connects, before it starts sending.</summary>
     public IMirrorSink? Sink { get; set; }
 
@@ -70,6 +90,7 @@ public sealed class AirPlayConnection : IAsyncDisposable
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, this.closing.Token);
         var stream = this.client.GetStream();
         this.logger.LogInformation("AirPlay: {Remote} connected", this.Remote);
+        var watching = this.WatchAsync(linked.Token);
         try
         {
             while (!linked.IsCancellationRequested)
@@ -90,13 +111,43 @@ public sealed class AirPlayConnection : IAsyncDisposable
         {
             this.logger.LogError(ex, "AirPlay: {Remote}'s connection failed", this.Remote);
         }
+        await linked.CancelAsync();
+        await watching;
         this.logger.LogInformation("AirPlay: {Remote} disconnected", this.Remote);
+    }
+
+    /// <summary>Hangs up on a mirroring device that has stopped posting <c>/feedback</c>.</summary>
+    async Task WatchAsync(CancellationToken ct)
+    {
+        var timeout = this.options.FeedbackTimeout;
+        var every = TimeSpan.FromTicks(Math.Min(TimeSpan.FromSeconds(5).Ticks, timeout.Ticks / 2));
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                await Task.Delay(every, ct);
+                var quiet = TimeSpan.FromMilliseconds(Environment.TickCount64 - Interlocked.Read(ref this.lastHeard));
+                if (this.givesFeedback && quiet > timeout)
+                {
+                    this.logger.LogWarning("AirPlay: {Remote} has said nothing for {Seconds:0} seconds: hanging up", this.Remote, quiet.TotalSeconds);
+                    this.Disconnect();
+                    return;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // It hung up, or we did.
+        }
     }
 
     async Task<RtspResponse> HandleAsync(RtspRequest request, CancellationToken ct)
     {
+        Interlocked.Exchange(ref this.lastHeard, Environment.TickCount64);
         // Feedback comes every two seconds: not worth a line each time.
         var quiet = request.Uri == "/feedback";
+        if (quiet)
+            this.givesFeedback = true;
         if (!quiet)
             this.logger.LogInformation("AirPlay: {Remote} {Request}", this.Remote, request);
         try
@@ -104,15 +155,19 @@ public sealed class AirPlayConnection : IAsyncDisposable
             var response = (request.Method, request.Uri) switch
             {
                 ("GET", "/info") => this.Info(request),
+                ("POST", "/pair-pin-start") => this.PinStart(),
+                ("POST", "/pair-setup-pin") => this.PinSetup(request),
                 ("POST", "/pair-setup") => RtspResponse.Data(this.pairing.Setup(request.Body)),
-                ("POST", "/pair-verify") => RtspResponse.Data(this.pairing.Verify(request.Body)),
+                ("POST", "/pair-verify") => this.PairVerify(request),
                 ("POST", "/fp-setup") => await this.FairPlaySetupAsync(request, ct),
                 ("OPTIONS", _) => Options(),
+                ("ANNOUNCE", _) => await this.AnnounceAsync(request, ct),
+                ("SETUP", _) when request.Header("Transport") != null && request.Plist() == null => await this.SetupSpeakerAsync(request),
                 ("SETUP", _) => await this.SetupAsync(request, ct),
                 ("RECORD", _) => Record(),
                 ("GET_PARAMETER", _) => GetParameter(request),
                 ("SET_PARAMETER", _) => this.SetParameter(request),
-                ("FLUSH", _) => RtspResponse.Ok(),
+                ("FLUSH", _) => this.Flush(),
                 ("TEARDOWN", _) => await this.TeardownAsync(request),
                 ("POST", "/feedback") => RtspResponse.Ok(),
                 ("POST", "/audioMode") => RtspResponse.Ok(),
@@ -138,8 +193,134 @@ public sealed class AirPlayConnection : IAsyncDisposable
     static RtspResponse Options()
     {
         var response = RtspResponse.Ok();
-        response.Headers["Public"] = "SETUP, RECORD, PAUSE, FLUSH, TEARDOWN, OPTIONS, GET_PARAMETER, SET_PARAMETER, POST, GET";
+        response.Headers["Public"] = "ANNOUNCE, SETUP, RECORD, PAUSE, FLUSH, TEARDOWN, OPTIONS, GET_PARAMETER, SET_PARAMETER, POST, GET";
         return response;
+    }
+
+    /// <summary>
+    /// <c>/pair-pin-start</c>: the device wants to pair with the code, so it goes on screen. iOS then hangs up,
+    /// and comes back on a new connection once the code's been typed.
+    /// </summary>
+    RtspResponse PinStart()
+    {
+        this.codes.Ask();
+        return RtspResponse.Ok();
+    }
+
+    /// <summary>
+    /// <c>/pair-setup-pin</c>, three times: SRP's start (it names the method and user), the proofs, then the
+    /// keys. A wrong code fails the proofs, and counts as a wrong try.
+    /// </summary>
+    RtspResponse PinSetup(RtspRequest request)
+    {
+        var plist = request.Plist() ?? throw new InvalidDataException("pair-setup-pin's body isn't a plist.");
+        if (plist.ContainsKey("method") || plist.ContainsKey("user"))
+        {
+            this.pin = new PinPairing(this.identity.PublicKey);
+            return RtspResponse.Plist(this.pin.Start(plist, this.codes.Ask()));
+        }
+
+        var pin = this.pin ?? throw new InvalidOperationException("pair-setup-pin went on before it started.");
+        if (plist.ContainsKey("proof"))
+        {
+            if (pin.Prove(plist) is { } proof)
+                return RtspResponse.Plist(proof);
+            this.logger.LogWarning("AirPlay: {Remote} typed the wrong code", this.Remote);
+            this.codes.Failed();
+            this.pin = null;
+            return RtspResponse.Error(470, "Connection Authorization Required");
+        }
+
+        var keys = pin.Exchange(plist);
+        this.paired.Add(pin.DevicePublicKey!);
+        this.authorized = true;
+        this.codes.Passed();
+        this.logger.LogInformation("AirPlay: {Remote} typed the code and is paired", this.Remote);
+        return RtspResponse.Plist(keys);
+    }
+
+    /// <summary><c>/pair-verify</c>; a device that paired with the code before needn't type it again.</summary>
+    RtspResponse PairVerify(RtspRequest request)
+    {
+        var reply = this.pairing.Verify(request.Body);
+        if (this.pairing.IsVerified && !this.authorized && this.paired.Contains(this.pairing.DeviceSigningKey))
+        {
+            this.authorized = true;
+            this.logger.LogInformation("AirPlay: {Remote} paired with the code before", this.Remote);
+        }
+        return RtspResponse.Data(reply);
+    }
+
+    /// <summary>
+    /// ANNOUNCE: a device sending its sound alone describes it (see <see cref="SpeakerAnnouncement"/>). The
+    /// connection code, when it's asked for, is asked for here.
+    /// </summary>
+    async Task<RtspResponse> AnnounceAsync(RtspRequest request, CancellationToken ct)
+    {
+        if (!this.authorized && this.codes.Check(request, ref this.nonce) is { } refusal)
+            return refusal;
+        this.authorized = true;
+
+        var announced = SpeakerAnnouncement.Parse(Encoding.UTF8.GetString(request.Body));
+        if (announced.HasRsaKey || announced.Format == null)
+        {
+            this.logger.LogWarning("AirPlay: {Remote} sent sound that can't be played ({Codec}{Rsa})", this.Remote, announced.Codec, announced.HasRsaKey ? ", RSA key" : "");
+            return RtspResponse.Error(415, "Unsupported Media Type");
+        }
+
+        this.speakerKey = null;
+        if (announced.FairPlayKey != null)
+        {
+            if (this.fairPlayHandshake == null || announced.Iv == null)
+                throw new InvalidOperationException("ANNOUNCE's key came before FairPlay was set up, or without its IV.");
+            this.speakerKey = await this.fairPlay.DecryptAsync(this.fairPlayHandshake, announced.FairPlayKey, ct);
+        }
+        this.announced = announced;
+
+        this.DeviceName ??= request.Header("X-Apple-Client-Name");
+        this.logger.LogInformation("AirPlay: {Remote} is sending sound alone: {Codec} {Format} ({Encrypted})", this.Remote, announced.Codec, announced.Format, this.speakerKey != null ? "encrypted" : "in the clear");
+        this.Sink?.Identified(this.DeviceName ?? "", this.DeviceModel ?? "");
+        return RtspResponse.Ok();
+    }
+
+    /// <summary>SETUP after ANNOUNCE: the sound's ports, ours in the Transport header back.</summary>
+    async Task<RtspResponse> SetupSpeakerAsync(RtspRequest request)
+    {
+        var announced = this.announced ?? throw new InvalidOperationException("SETUP came before ANNOUNCE.");
+        var transport = request.Header("Transport") ?? "";
+        this.logger.LogInformation("AirPlay: {Remote} sound transport: {Transport}", this.Remote, transport);
+
+        var timingPort = TransportValue(transport, "timing_port");
+        if (timingPort > 0 && this.Remote != null)
+        {
+            if (this.timing != null)
+                await this.timing.DisposeAsync();
+            this.timing = new TimingClient(this.Remote.Address, timingPort, this.logger);
+        }
+
+        if (this.audio != null)
+            await this.audio.DisposeAsync();
+        this.Sink?.AudioFormatChanged(announced.Format!);
+        this.audio = new AudioStream(this.speakerKey, this.speakerKey != null ? announced.Iv : null, () => this.Sink, this.logger);
+
+        var response = RtspResponse.Ok();
+        response.Headers["Transport"] = $"RTP/AVP/UDP;unicast;mode=record;server_port={this.audio.DataPort};control_port={this.audio.ControlPort};timing_port={this.timing?.Port ?? 0}";
+        response.Headers["Session"] = "1";
+        response.Headers["Audio-Jack-Status"] = "connected; type=analog";
+        return response;
+    }
+
+    /// <summary>A number from a Transport header: "control_port=6001".</summary>
+    internal static int TransportValue(string transport, string name)
+        => transport.Split(';', StringSplitOptions.TrimEntries)
+            .Where(part => part.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase))
+            .Select(part => int.TryParse(part[(name.Length + 1)..], out var value) ? value : 0)
+            .FirstOrDefault();
+
+    RtspResponse Flush()
+    {
+        this.audio?.Flush();
+        return RtspResponse.Ok();
     }
 
     /// <summary>
@@ -173,12 +354,13 @@ public sealed class AirPlayConnection : IAsyncDisposable
 
         if (plist.TryGetValue("ekey", out var ekey) && ekey is byte[] wrapped && plist.TryGetValue("eiv", out var eiv) && eiv is byte[] iv)
         {
-            if (!this.authorized && this.codes.Check(request) is { } refusal)
+            if (!this.authorized && this.codes.Check(request, ref this.nonce) is { } refusal)
                 return refusal;
             this.authorized = true;
 
             this.DeviceName = plist.TryGetValue("name", out var n) ? n as string : null;
             this.DeviceModel = plist.TryGetValue("model", out var m) ? m as string : null;
+            this.DeviceId = plist.TryGetValue("deviceID", out var d) ? d as string : null;
             this.logger.LogInformation("AirPlay: session from {Name} ({Model}): {Plist}", this.DeviceName, this.DeviceModel, Describe(plist));
             this.Sink?.Identified(this.DeviceName ?? "", this.DeviceModel ?? "");
 

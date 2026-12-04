@@ -64,4 +64,10 @@
   <data name="ThePanel" xml:space="preserve">
     <value>le panneau</value>
   </data>
+  <data name="TurnsOnFocus" xml:space="preserve">
+    <value>active le mode Concentration</value>
+  </data>
+  <data name="TurnsOnDoNotDisturb" xml:space="preserve">
+    <value>active Ne pas déranger</value>
+  </data>
 </root>

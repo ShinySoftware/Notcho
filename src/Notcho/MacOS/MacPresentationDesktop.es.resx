@@ -19,4 +19,7 @@
   <data name="ToolFailed" xml:space="preserve">
     <value>{0} falló: {1}</value>
   </data>
+  <data name="MakeShortcut" xml:space="preserve">
+    <value>Crea el atajo «{0}» en Atajos, con una acción Ajustar modo de concentración. Ajustes ▸ Presentación tiene un botón para ello.</value>
+  </data>
 </root>
