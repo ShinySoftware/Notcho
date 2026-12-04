@@ -7,12 +7,6 @@
   <data name="WindowTitle" xml:space="preserve">
     <value>Notcho Update</value>
   </data>
-  <data name="NewVersion" xml:space="preserve">
-    <value>A new version of Notcho is available</value>
-  </data>
-  <data name="VersionYouHave" xml:space="preserve">
-    <value>Version {0} - you have {1}</value>
-  </data>
   <data name="Released" xml:space="preserve">
     <value>Released {0}</value>
     <comment>{0} is a long date</comment>
@@ -41,5 +35,20 @@
   </data>
   <data name="InstallFailed" xml:space="preserve">
     <value>Couldn't install the update: {0}</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="YouHave" xml:space="preserve">
+    <value>You have {0}</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="WhatsNew" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="WhatsNewSince" xml:space="preserve">
+    <value>What's new since {0}</value>
   </data>
 </root>

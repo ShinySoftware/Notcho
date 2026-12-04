@@ -92,6 +92,7 @@ public sealed class NotchController : IDisposable
     readonly bool hasMirror;
     readonly ICameraControls? cameraControls;
     readonly CaptureService capture;
+    readonly AirPlayService receiver;
     readonly TabFactory tabs;
     readonly DeckService deck;
     readonly DeckRemote remote;
@@ -187,6 +188,7 @@ public sealed class NotchController : IDisposable
         IEnumerable<MirrorSupport> mirror,
         IEnumerable<ICameraControls> cameraControls,
         CaptureService capture,
+        AirPlayService receiver,
         IEnumerable<IBatteryReader> batteries,
         TabFactory tabs,
         DeckService deck,
@@ -237,6 +239,7 @@ public sealed class NotchController : IDisposable
         this.hasMirror = mirror.Any();
         this.cameraControls = cameraControls.FirstOrDefault();
         this.capture = capture;
+        this.receiver = receiver;
         this.battery = batteries.FirstOrDefault();
         this.tabs = tabs;
         this.deck = deck;
@@ -254,15 +257,16 @@ public sealed class NotchController : IDisposable
     public string? DisplayId => this.notch.DisplayId;
 
     /// <summary>The tabs this platform has.</summary>
-    public IReadOnlyList<NotchTabInfo> AvailableTabs => Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported);
+    public IReadOnlyList<NotchTabInfo> AvailableTabs => Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported, this.receiver.IsAvailable);
 
-    /// <summary>The tabs a platform that can capture the screen or not, with a camera or not, and contacts or not, has.</summary>
-    public static IReadOnlyList<NotchTabInfo> Available(bool hasCapture, bool hasMirror, bool hasContacts) => NotchTabInfo.All
+    /// <summary>The tabs a platform that can capture the screen or not, with a camera or not, contacts or not, and a receiver or not, has.</summary>
+    public static IReadOnlyList<NotchTabInfo> Available(bool hasCapture, bool hasMirror, bool hasContacts, bool hasAirPlay) => NotchTabInfo.All
         .Where(t => t.Tab switch
         {
             NotchTab.Capture => hasCapture,
             NotchTab.Mirror => hasMirror,
             NotchTab.Contacts => hasContacts,
+            NotchTab.AirPlay => hasAirPlay,
             _ => true
         })
         .ToList();
@@ -500,6 +504,14 @@ public sealed class NotchController : IDisposable
             // The closed notch shows the countdown and the recording too, which this re-renders as they come and go.
             this.Rebuild(NotchTab.Capture);
             this.ScheduleTick();
+        });
+        this.On<EventHandler>(h => this.receiver.Changed += h, h => this.receiver.Changed -= h, (_, _) =>
+        {
+            this.Rebuild(NotchTab.AirPlay);
+            this.ScheduleTick();
+            // A code to type on a device: the notch opens on it, and stays while it's asked for.
+            if (this.receiver.Code != null && this.mode != Mode.Panel)
+                this.Open(NotchTab.AirPlay);
         });
         this.On<EventHandler<CaptureFile>>(h => this.capture.Captured += h, h => this.capture.Captured -= h, (_, _) =>
         {
@@ -1068,7 +1080,7 @@ public sealed class NotchController : IDisposable
         int? deckRemote = this.remote.IsOn ? this.remote.ConnectedCount : null;
         var (download, downloadState, openDownload) = this.PeekDownload();
         if (items.Count == 0)
-            return deckRemote == null && download == null ? Views.PeekStatus.None : new PeekStatus(DeckRemote: deckRemote, ModelDownload: download, ModelDownloadState: downloadState, OpenModelDownload: openDownload);
+            return deckRemote == null && download == null && !this.receiver.ShowsInPeek ? Views.PeekStatus.None : new PeekStatus(DeckRemote: deckRemote, ModelDownload: download, ModelDownloadState: downloadState, OpenModelDownload: openDownload, AirPlay: this.PeekAirPlay(), AirPlayShape: this.PeekAirPlayShape);
 
         var (build, going) = items.Contains(PeekItem.Builds) ? this.code.BuildSummary : (null, 0);
         var shareGlance = items.Contains(PeekItem.Share) ? this.share.Glance : null;
@@ -1076,6 +1088,8 @@ public sealed class NotchController : IDisposable
         return new PeekStatus(
             Recording: items.Contains(PeekItem.VoiceRecording) && this.notes.IsRecording ? () => this.notes.Elapsed : null,
             ScreenRecording: items.Contains(PeekItem.ScreenRecording) && this.capture.ShowsInPeek ? () => this.capture.PeekText : null,
+            AirPlay: this.PeekAirPlay(),
+            AirPlayShape: this.PeekAirPlayShape,
             Prompting: items.Contains(PeekItem.Teleprompter) && (this.prompter.IsRunning || this.prompter.IsListening),
             Build: build,
             BuildsGoing: going,
@@ -1093,6 +1107,22 @@ public sealed class NotchController : IDisposable
             OpenModelDownload: openDownload
         );
     }
+
+    /// <summary>
+    /// The receiver in the closed notch, like a Live Activity (whatever's turned on): the code a device is asking
+    /// for, or a device's recording and its length. Null when there's neither.
+    /// </summary>
+    Func<string>? PeekAirPlay()
+    {
+        if (this.receiver.Code is { } code)
+            return () => this.receiver.Code ?? code;
+        if (this.receiver.Devices.FirstOrDefault(d => d.IsRecording) is { } recording)
+            return () => $"{recording.Name} · {(recording.RecordingElapsed.TotalHours >= 1 ? recording.RecordingElapsed.ToString(@"h\:mm\:ss") : recording.RecordingElapsed.ToString(@"m\:ss"))}";
+        return null;
+    }
+
+    /// <summary>Which receiver badge shows ("code", "recording" or none): a change rebuilds the closed notch.</summary>
+    string? PeekAirPlayShape => this.receiver.Code != null ? "code" : this.receiver.Devices.Any(d => d.IsRecording) ? "recording" : null;
 
     BatteryReading? ReadBattery()
     {
@@ -1292,6 +1322,8 @@ public sealed class NotchController : IDisposable
             NotchTab.Share => true,
             // A new resolution's countdown to going back, and the built-in panel's brightness following the keys.
             NotchTab.Display => true,
+            // A device's recording length.
+            NotchTab.AirPlay => this.receiver.Devices.Any(d => d.IsRecording),
             _ => false
         });
 

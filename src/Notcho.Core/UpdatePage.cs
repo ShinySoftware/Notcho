@@ -1,3 +1,4 @@
+using Microsoft.Maui.Controls.Shapes;
 using Shiny.Maui.Controls.Markdown;
 using Notcho.Services;
 using Notcho.Views;
@@ -5,8 +6,9 @@ using Notcho.Views;
 namespace Notcho;
 
 /// <summary>
-/// "A new version is available": the release's version and notes, with Install and Later. Shown in a
-/// window of its own when a check finds a release, and from Settings' Update section.
+/// "A new version is available": a header with the app's icon, the new version and its title, the notes of every
+/// release since the one running, and Install and Later. Shown in a window of its own when a check finds a
+/// release, and from Settings' Update section.
 /// </summary>
 /// <remarks>
 /// "Don't show again" skips this release only, and takes effect however the window closes (Later, Install
@@ -18,12 +20,23 @@ public sealed class UpdatePage : ContentPage
     readonly UpdateService updates;
     readonly AppRelease release;
     readonly CheckBox dontShow;
-    readonly ProgressBar progress;
+    readonly CapsuleDrawable progress = new() { Fill = Ui.Blue, Track = Ui.Separator };
+    readonly GraphicsView progressBar;
     readonly Label status;
-    readonly Button install;
-    readonly Button later;
+    readonly View buttons;
+    /// <summary>
+    /// The footer's row, a fixed height: a GraphicsView (the progress bar) measures far taller than it draws on the
+    /// AppKit head, hidden or not, so an Auto row grows. Taller while installing, for the progress and status.
+    /// </summary>
+    readonly RowDefinition footerRow = new(new GridLength(FooterHeight));
     /// <summary>The page's strings, in the language Notcho shows.</summary>
     readonly UpdatePageLocalized l;
+    bool installing;
+
+    // Fixed, for the same reason as the footer: the header's washes are GraphicsViews.
+    const double HeaderHeight = 180;
+    const double FooterHeight = 64;
+    const double InstallingFooterHeight = 104;
 
     public UpdatePage(UpdateService updates, AppRelease release, UpdatePageLocalized l)
     {
@@ -33,60 +46,162 @@ public sealed class UpdatePage : ContentPage
         this.Title = l.WindowTitle;
         this.BackgroundColor = Ui.Surface;
 
-        var header = new VerticalStackLayout
+        this.dontShow = new CheckBox { Color = Ui.Blue, VerticalOptions = LayoutOptions.Center, Margin = new Thickness(-4, 0, 2, 0) };
+        this.progressBar = new GraphicsView { Drawable = this.progress, HeightRequest = 6, IsVisible = false };
+        this.status = Ui.Label("", 12, color: Ui.Secondary);
+        this.status.IsVisible = false;
+        this.buttons = new HorizontalStackLayout
         {
-            Spacing = 4,
+            Spacing = 8,
+            HorizontalOptions = LayoutOptions.End,
             Children =
             {
-                Ui.Label(l.NewVersion, 20, bold: true, color: Ui.Text),
-                Ui.Label(l.VersionYouHaveFormat(release.DisplayVersion, updates.CurrentVersion), 13, color: Ui.Secondary),
-                Ui.Label(l.ReleasedFormat(release.PublishedAt.LocalDateTime.ToString("D")), 12, color: Ui.Tertiary)
+                Button(l.Later, null, Ui.Raised, Ui.Text, this.Close),
+                Button(l.InstallAndRestart, "arrow.down.circle.fill", Ui.Blue, Colors.White, () => _ = this.InstallAsync())
             }
         };
 
-        var notes = new MarkdownView { Markdown = release.Notes.Length > 0 ? release.Notes : l.NoReleaseNotes };
-        var notesCard = Ui.Card(notes, new Thickness(14, 10), Ui.Raised);
+        this.Content = new Grid
+        {
+            RowDefinitions = [new RowDefinition(new GridLength(HeaderHeight)), new RowDefinition(GridLength.Star), this.footerRow],
+            Children =
+            {
+                this.Header().At(row: 0),
+                this.Notes().At(row: 1),
+                this.Footer().At(row: 2)
+            }
+        };
+    }
 
-        this.dontShow = new CheckBox { Color = Ui.Blue, VerticalOptions = LayoutOptions.Center };
-        var dontShowLabel = Ui.Label(l.DontShowAgain, 13, color: Ui.Text).CenteredVertically();
+    /// <summary>The icon on a wash of colour, "Update available", the version and its title, and what you have.</summary>
+    View Header()
+    {
+        var icon = new Image
+        {
+            Source = ImageSource.FromStream(() => typeof(UpdatePage).Assembly.GetManifestResourceStream("Notcho.AppIcon.png")!),
+            WidthRequest = 76,
+            HeightRequest = 76,
+            VerticalOptions = LayoutOptions.Center
+        };
+
+        var title = Ui.Label($"Notcho {ShortVersion(this.release.Version)}", 26, bold: true);
+        var headline = this.release.Headline;
+
+        var text = new VerticalStackLayout
+        {
+            Spacing = 3,
+            VerticalOptions = LayoutOptions.Center,
+            Children = { Ui.Caption(this.l.UpdateAvailable, Ui.Teal), title }
+        };
+        if (headline.Length > 0)
+            text.Children.Add(Ui.Label(headline, 15, color: Ui.Secondary));
+
+        var facts = new HorizontalStackLayout
+        {
+            Spacing = 6,
+            Margin = new Thickness(0, 6, 0, 0),
+            Children =
+            {
+                Pill(this.release.DisplayVersion, Ui.Blue, Colors.White),
+                Pill(this.l.YouHaveFormat(this.updates.CurrentVersion), Ui.Raised, Ui.Secondary),
+                Ui.Label(this.l.ReleasedFormat(this.release.PublishedAt.LocalDateTime.ToString("D")), 11, color: Ui.Tertiary).CenteredVertically()
+            }
+        };
+        text.Children.Add(facts);
+
+        var row = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
+            ColumnSpacing = 18,
+            Padding = new Thickness(28, 0),
+            VerticalOptions = LayoutOptions.Center,
+            Children = { icon.At(column: 0), text.At(column: 1) }
+        };
+
+        // Two washes, blue from the top-left and purple from the top-right, the way the website's hero glows.
+        return new Grid
+        {
+            Children =
+            {
+                new GraphicsView { Drawable = new WashDrawable(Ui.Blue.WithAlpha(0.32f), 0.9f), InputTransparent = true },
+                new GraphicsView { Drawable = new MirroredWash(Ui.Purple.WithAlpha(0.22f)), InputTransparent = true },
+                row,
+                new BoxView { Color = Ui.Separator, HeightRequest = 1, VerticalOptions = LayoutOptions.End }
+            }
+        };
+    }
+
+    /// <summary>The notes, scrolling: one release's, or each missed release's under its version.</summary>
+    View Notes()
+    {
+        var missed = this.release.Missed.Count > 0
+            ? this.release.Missed
+            : [new ReleaseNotes(this.release.Version, this.release.Headline, this.release.Notes, this.release.PublishedAt)];
+
+        var stack = new VerticalStackLayout { Spacing = 18, Padding = new Thickness(28, 20, 28, 24) };
+        stack.Children.Add(Ui.Caption(missed.Count > 1 ? this.l.WhatsNewSinceFormat(this.updates.CurrentVersion) : this.l.WhatsNew));
+
+        foreach (var notes in missed)
+        {
+            var body = new VerticalStackLayout { Spacing = 8 };
+            if (missed.Count > 1)
+            {
+                var heading = new HorizontalStackLayout
+                {
+                    Spacing = 8,
+                    Children = { Pill(notes.Version, notes.Version == this.release.Version ? Ui.Blue : Ui.Raised, notes.Version == this.release.Version ? Colors.White : Ui.Text) }
+                };
+                if (notes.Headline.Length > 0)
+                    heading.Children.Add(Ui.Label(notes.Headline, 14, bold: true).CenteredVertically());
+                body.Children.Add(heading);
+            }
+
+            body.Children.Add(new MarkdownView
+            {
+                Markdown = notes.Notes.Length > 0 ? notes.Notes : this.l.NoReleaseNotes,
+                IsScrollEnabled = false,
+                Theme = Theme
+            });
+            stack.Children.Add(Ui.Card(body, new Thickness(18, 14), Ui.Raised));
+        }
+
+        return new ScrollView { Content = stack };
+    }
+
+    /// <summary>Don't show again and View on GitHub on the left, Later and Install on the right; the progress over them.</summary>
+    View Footer()
+    {
+        var dontShowLabel = Ui.Label(this.l.DontShowAgain, 12, color: Ui.Secondary).CenteredVertically();
         dontShowLabel.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => this.dontShow.IsChecked = !this.dontShow.IsChecked) });
 
-        this.progress = new ProgressBar { ProgressColor = Ui.Blue, IsVisible = false };
-        this.status = Ui.Label("", 12, color: Ui.Secondary);
-        this.status.IsVisible = false;
+        var gitHub = Ui.Label(this.l.ViewOnGitHub, 12, color: Ui.Blue).CenteredVertically();
+        gitHub.Margin = new Thickness(14, 0, 0, 0);
+        gitHub.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => _ = Launcher.OpenAsync(this.release.Page)) });
 
-        this.later = Action(l.Later, Ui.Raised, this.Close);
-        this.install = Action(l.InstallAndRestart, Ui.Blue, async () => await this.InstallAsync());
-
-        var footer = new Grid
+        var row = new Grid
         {
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
-            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
             Children =
             {
                 this.dontShow.At(column: 0),
                 dontShowLabel.At(column: 1),
-                this.later.At(column: 3),
-                this.install.At(column: 4)
+                gitHub.At(column: 2),
+                this.buttons.At(column: 3)
             }
         };
 
-        var gitHub = Ui.Label(l.ViewOnGitHub, 12, color: Ui.Blue);
-        gitHub.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => _ = Launcher.OpenAsync(release.Page)) });
-
-        this.Content = new Grid
+        return new Grid
         {
-            Padding = new Thickness(24, 20),
-            RowSpacing = 14,
-            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
+            BackgroundColor = Color.FromArgb("#161618"),
             Children =
             {
-                header.At(row: 0),
-                notesCard.At(row: 1),
-                gitHub.At(row: 2),
-                this.progress.At(row: 3),
-                this.status.At(row: 4),
-                footer.At(row: 5)
+                new BoxView { Color = Ui.Separator, HeightRequest = 1, VerticalOptions = LayoutOptions.Start },
+                new VerticalStackLayout
+                {
+                    Spacing = 10,
+                    Padding = new Thickness(28, 14, 28, 16),
+                    Children = { this.progressBar, this.status, row }
+                }
             }
         };
     }
@@ -100,9 +215,14 @@ public sealed class UpdatePage : ContentPage
 
     async Task InstallAsync()
     {
-        this.install.IsEnabled = this.later.IsEnabled = false;
-        this.progress.Progress = 0;
-        this.progress.IsVisible = true;
+        if (this.installing)
+            return;
+
+        this.SetInstalling(true);
+        this.footerRow.Height = new GridLength(InstallingFooterHeight);
+        this.progress.Value = 0;
+        this.progressBar.Invalidate();
+        this.progressBar.IsVisible = true;
         this.status.TextColor = Ui.Secondary;
         this.status.Text = this.l.Downloading;
         this.status.IsVisible = true;
@@ -110,7 +230,8 @@ public sealed class UpdatePage : ContentPage
         {
             await this.updates.InstallAsync(new Progress<double>(p =>
             {
-                this.progress.Progress = p;
+                this.progress.Value = p;
+                this.progressBar.Invalidate();
                 if (p >= 1)
                     this.status.Text = this.l.Installing;
             }));
@@ -118,28 +239,92 @@ public sealed class UpdatePage : ContentPage
         }
         catch (Exception ex)
         {
-            this.progress.IsVisible = false;
+            this.progressBar.IsVisible = false;
             this.status.TextColor = Ui.Red;
             this.status.Text = this.l.InstallFailedFormat(ex.Message);
-            this.install.IsEnabled = this.later.IsEnabled = true;
+            this.SetInstalling(false);
         }
     }
 
-    static Button Action(string text, Color background, Action tapped) => new()
+    /// <summary>Later and Install dim and ignore clicks while installing.</summary>
+    void SetInstalling(bool installing)
     {
-        Text = text,
+        this.installing = installing;
+        this.buttons.Opacity = installing ? 0.4 : 1;
+    }
+
+    Border Button(string text, string? symbol, Color background, Color ink, Action tapped)
+    {
+        var row = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center };
+        if (symbol != null)
+            row.Children.Add(Ui.Symbol(symbol, 13, ink).CenteredVertically());
+        row.Children.Add(Ui.Label(text, 13, bold: true, color: ink).CenteredVertically());
+
+        return new Border
+        {
+            AutomationId = text,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 9 },
+            BackgroundColor = background,
+            HeightRequest = 34,
+            Padding = new Thickness(18, 0),
+            Content = row
+        }.Pressable(() =>
+        {
+            if (!this.installing)
+                tapped();
+        });
+    }
+
+    static Border Pill(string text, Color background, Color ink) => new()
+    {
+        StrokeThickness = 0,
+        StrokeShape = new RoundRectangle { CornerRadius = 9 },
         BackgroundColor = background,
-        TextColor = Colors.White,
-        CornerRadius = 8,
-        HeightRequest = 32,
-        Padding = new Thickness(16, 0),
+        HeightRequest = 20,
+        Padding = new Thickness(9, 0),
         VerticalOptions = LayoutOptions.Center,
-        Command = new Command(tapped)
+        Content = Ui.Label(text, 11, bold: true, color: ink).CenteredVertically()
+    };
+
+    /// <summary>"4.0" for 4.0.0, the whole version otherwise: the big title reads like the release, not the tag.</summary>
+    static string ShortVersion(string version) => version.EndsWith(".0", StringComparison.Ordinal) && version.Count(c => c == '.') == 2 ? version[..^2] : version;
+
+    static readonly MarkdownTheme Theme = new()
+    {
+        TextColor = Ui.Text,
+        MutedTextColor = Ui.Secondary,
+        LinkColor = Ui.Blue,
+        BaseFontSize = 13,
+        H1FontSize = 18,
+        H2FontSize = 15,
+        H3FontSize = 13,
+        BlockSpacing = 8,
+        ListIndent = 14,
+        HorizontalRuleColor = Ui.Separator,
+        CodeBackgroundColor = Ui.Surface,
+        CodeTextColor = Ui.Text,
+        CodeBlockBackgroundColor = Ui.Surface,
+        CodeBlockTextColor = Ui.Text,
+        BlockquoteBackgroundColor = Ui.Surface,
+        BlockquoteBorderColor = Ui.Blue,
+        TableBorderColor = Ui.Separator,
+        TableHeaderBackgroundColor = Ui.Surface
     };
 
     void Close()
     {
         if (this.Window is { } window)
             Application.Current?.CloseWindow(window);
+    }
+
+    /// <summary>A wash from the top-right corner: <see cref="WashDrawable"/>, mirrored.</summary>
+    sealed class MirroredWash(Color color) : IDrawable
+    {
+        public void Draw(ICanvas canvas, RectF rect)
+        {
+            canvas.SetFillPaint(new LinearGradientPaint([new PaintGradientStop(0, color), new PaintGradientStop(0.75f, color.WithAlpha(0))], new Point(1, 0), new Point(0.4, 1)), rect);
+            canvas.FillRectangle(rect);
+        }
     }
 }

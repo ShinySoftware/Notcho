@@ -131,7 +131,9 @@ public sealed record PeekStatus(
     string? ShareShape = null,
     Func<ModelDownload?>? ModelDownload = null,
     ModelDownloadState? ModelDownloadState = null,
-    Action? OpenModelDownload = null
+    Action? OpenModelDownload = null,
+    Func<string>? AirPlay = null,
+    string? AirPlayShape = null
 )
 {
     public static readonly PeekStatus None = new();
@@ -140,7 +142,7 @@ public sealed record PeekStatus(
     public string Key => String.Join('|',
         this.Recording != null, this.ScreenRecording != null, this.Prompting, this.Build, this.BuildsGoing, this.Unread, this.Tasks, this.TrayFiles,
         this.Stock?.Symbol, this.Stock?.Price.ToString("0.00"), this.Stock?.ChangePercent.ToString("0.0"),
-        this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote, this.ShareShape, this.ModelDownloadState);
+        this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote, this.ShareShape, this.ModelDownloadState, this.AirPlayShape);
 }
 
 /// <summary>
@@ -351,6 +353,14 @@ sealed class PeekView : Grid, ILiveView, IWinged
             var part = Badge("record.circle.fill", Ui.Red, screen(), Ui.Red, out var width, out var label, widest: "88:88");
             Add(part, width, NotchTab.Capture);
             ticking.Add((label, screen));
+        }
+        // The receiver: the code a device is asking for, or a mirrored device recording.
+        if (status.AirPlay is { } receiver)
+        {
+            var asking = status.AirPlayShape == "code";
+            var part = Badge(asking ? "lock.fill" : "record.circle.fill", asking ? Ui.Blue : Ui.Red, receiver(), asking ? Ui.Text : Ui.Red, out var width, out var label, widest: asking ? "8888" : null);
+            Add(part, width, NotchTab.AirPlay);
+            ticking.Add((label, receiver));
         }
         if (status.Prompting)
             Add(Glyph("text.alignleft", Ui.Orange), Ui.SymbolBox(BadgeSymbolSize), NotchTab.Prompter);

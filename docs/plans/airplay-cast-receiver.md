@@ -7,7 +7,21 @@ Phones, tablets and computers mirror their screen to Notcho: over AirPlay from a
 3. **Keep on top**: the device window can float over every other window.
 4. **Resolution**: choose the window's size, and the resolution the device sends at.
 
-`MirrorTab` is already taken by the camera mirror, so this plan calls the new tab **Receiver**.
+`MirrorTab` is already taken by the camera mirror, so this plan calls the new tab **Receiver**. (Renamed AirPlay since.)
+
+## Status (December 2026)
+
+Phases 0 to 5 are built for the Mac: advertising, pairing, FairPlay through the separate `notcho-fairplay` helper
+(Decision 1, option a: `src/Notcho.FairPlay`), the session and stream keys, the mirror stream decoded by VideoToolbox
+(H.264 and H.265), sound (AAC-ELD, AAC, Apple Lossless), the device window (keep on top, sizes, rotation),
+screenshots, recording in Original and Canvas modes, several devices at once, the connection code (Digest
+authentication with a code shown in the notch), the AirPlay tab, the peek badge, Deck keys and Settings > AirPlay.
+`tests/Notcho.AirPlay.Tests` plays a device's side of the whole protocol (`FakeSender`) against the real receiver
+and helper, and can stream H.264 and AAC-ELD into a running Notcho (`StreamsToARunningNotcho`).
+
+Still to do: trying it with real iPhones, iPads and Macs (only the test sender has mirrored to it so far), FairPlay
+v2 (selector 2, which needs OpenSSL or a CommonCrypto port), the Release build's signing of the helper with the
+Developer ID, the licence review of Decision 1, Phase 6 (Windows and Linux) and Phase 7 (Google Cast).
 
 ## What can be built
 
@@ -43,15 +57,15 @@ Separately from the licence: all of AirPlay receiving is reverse-engineered, not
 
 | Piece | Where | What it does |
 |---|---|---|
-| Protocol core | new `src/Notcho.Receiver` (net11.0, no platform code) | Discovery records, the RTSP-style control channel, binary plist, pairing crypto, stream de-framing and decryption. Hands out encoded H.264/H.265 frames and audio packets |
+| Protocol core | new `src/Notcho.AirPlay` (net11.0, no platform code) | Discovery records, the RTSP-style control channel, binary plist, pairing crypto, stream de-framing and decryption. Hands out encoded H.264/H.265 frames and audio packets |
 | FairPlay helper | new `src/Notcho.FairPlay` (separate executable) | See Decision 1. Signed and notarized with the app, in `Contents/MacOS` |
-| Platform contracts | `src/Notcho.Core/Platform/IReceiverDisplay.cs` | Device window, decoder, recorder. Same pattern as `IScreenCapture`: a head without one has no Receiver tab |
-| Mac head | `src/Notcho/Receiver/` | VideoToolbox decode, one NSWindow per device, AVAssetWriter recording |
-| Service | `src/Notcho.Core/Services/ReceiverService.cs` | Starts and stops advertising, tracks connected devices, raises events for the tab and peek |
-| UI | `src/Notcho.Core/Views/ReceiverTab.cs`, peek | The tab lists connected devices with Record / Screenshot / On top / Size / Disconnect. The notch peek shows "iPhone · recording 0:42" |
-| Settings | `src/Notcho.Core/SettingsPage.Receiver.cs` | Receiver name, connection code, advertised resolution, recording mode and canvas |
+| Platform contracts | `src/Notcho.Core/Platform/IAirPlayDisplay.cs` | Device window, decoder, recorder. Same pattern as `IScreenCapture`: a head without one has no AirPlay tab |
+| Mac head | `src/Notcho/AirPlay/` | VideoToolbox decode, one NSWindow per device, AVAssetWriter recording |
+| Service | `src/Notcho.Core/Services/AirPlayService.cs` | Starts and stops advertising, tracks connected devices, raises events for the tab and peek |
+| UI | `src/Notcho.Core/Views/AirPlayTab.cs`, peek | The tab lists connected devices with Record / Screenshot / On top / Size / Disconnect. The notch peek shows "iPhone · recording 0:42" |
+| Settings | `src/Notcho.Core/SettingsPage.AirPlay.cs` | Receiver name, connection code, advertised resolution, recording mode and canvas |
 | Deck | `src/Notcho.Core/Services/Deck` | New keys: Screenshot device, Record device, Toggle on top |
-| Tests | `tests/Notcho.Receiver.Tests` | bplist round-trips, pairing test vectors, replaying captured packets |
+| Tests | `tests/Notcho.AirPlay.Tests` | bplist round-trips, pairing test vectors, replaying captured packets |
 
 Discovery is published with Shiny.Net.Discovery (mDNS publishing on macOS, Windows and Linux). The receiver itself is a plain TCP/UDP listener: the control channel looks like HTTP but isn't quite (RTSP verbs, binary plist bodies), so it doesn't go through Shiny.Net.HttpServer.
 

@@ -35,6 +35,7 @@ public enum NotchTab
     Prompter,
     Translation,
     Display,
+    AirPlay,
     /// <summary>Not a tab of its own: the launcher of every tab, opened from the end of the strip. Never kept as the last tab.</summary>
     AllTabs
 }
@@ -76,7 +77,8 @@ public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
         new(NotchTab.Share, "folder.badge.person.crop", L.Share),
         new(NotchTab.Prompter, "text.alignleft", L.Prompter),
         new(NotchTab.Translation, "translate", L.Translation),
-        new(NotchTab.Display, "display", L.Display)
+        new(NotchTab.Display, "display", L.Display),
+        new(NotchTab.AirPlay, "airplayvideo", L.AirPlay)
     ];
 
     /// <summary>The launcher's button at the end of the strip.</summary>
@@ -92,7 +94,7 @@ public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
         (L.GroupInfo, [NotchTab.Stocks, NotchTab.News, NotchTab.Rss, NotchTab.Social, NotchTab.Code, NotchTab.Contacts]),
         (L.GroupTools, [NotchTab.Calculator, NotchTab.Units, NotchTab.Converter, NotchTab.Passwords, NotchTab.Prompter, NotchTab.Translation]),
         (L.GroupFiles, [NotchTab.Tray, NotchTab.Share, NotchTab.Clipboard, NotchTab.Notes, NotchTab.Tasks]),
-        (L.GroupSystem, [NotchTab.Stats, NotchTab.Processes, NotchTab.Capture, NotchTab.Mirror, NotchTab.Display])
+        (L.GroupSystem, [NotchTab.Stats, NotchTab.Processes, NotchTab.Capture, NotchTab.Mirror, NotchTab.Display, NotchTab.AirPlay])
     ];
 }
 

@@ -50,15 +50,18 @@ public sealed partial class SettingsPage : ContentPage
     readonly Notches notches;
     /// <summary>The page's strings, in the language Notcho shows.</summary>
     readonly SettingsPageLocalized l;
+    /// <summary>This head can receive mirrored screens: only then is there an AirPlay category.</summary>
+    readonly bool airPlayAvailable;
     readonly SpeechToText speech;
     /// <summary>The release the Update section was built for, so only a different one rebuilds the page.</summary>
     readonly string? shownUpdate;
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, Notcho.SettingsPageLocalized l)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, Notcho.SettingsPageLocalized l)
     {
         this.l = l;
+        this.airPlayAvailable = receiver.IsAvailable;
         this.updates = updates;
         this.speech = speech;
         this.notches = notch;
@@ -172,6 +175,10 @@ public sealed partial class SettingsPage : ContentPage
                 break;
             case SettingsCategory.Presentation:
                 this.AddPresentationSections(sections, presentation, settings, deck, remote);
+                break;
+            case SettingsCategory.AirPlay:
+                sections.Add(this.AirPlaySection(settings, receiver));
+                sections.Add(this.AirPlayRecordingSection(settings));
                 break;
             default:
                 sections.Add(this.AboutSection(shell, updates));
@@ -1645,7 +1652,7 @@ public sealed partial class SettingsPage : ContentPage
         // Two rows of chips: fourteen words don't fit across the window, and a sideways scroller measured short
         // on the AppKit head (see below).
         var chips = new VerticalStackLayout { Spacing = 6 };
-        foreach (var line in this.CategoryInfo().Chunk(CategoriesPerRow))
+        foreach (var line in this.CategoryInfo().Where(c => c.Category != SettingsCategory.AirPlay || this.airPlayAvailable).Chunk(CategoriesPerRow))
         {
             var row = new HorizontalStackLayout { Spacing = 6 };
             foreach (var info in line)
@@ -1693,6 +1700,7 @@ public sealed partial class SettingsPage : ContentPage
         (SettingsCategory.Translation, TabName(NotchTab.Translation)),
         (SettingsCategory.Speech, this.l.CategorySpeech),
         (SettingsCategory.Presentation, this.l.CategoryPresentation),
+        (SettingsCategory.AirPlay, this.l.CategoryAirPlay),
         (SettingsCategory.About, this.l.About)
     ];
 
@@ -1851,5 +1859,6 @@ enum SettingsCategory
     About,
     Translation,
     Speech,
-    Presentation
+    Presentation,
+    AirPlay
 }

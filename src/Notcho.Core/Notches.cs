@@ -41,6 +41,7 @@ public sealed class Notches
     readonly Services.Deck.DeckRemote remote;
     readonly PresentationService presentation;
     readonly List<NotchController> notches = [];
+    readonly AirPlayService receiver;
 
     Action? openSettings;
     bool started;
@@ -69,8 +70,10 @@ public sealed class Notches
         Services.Deck.DeckRemote remote,
         PresentationService presentation,
         IEnumerable<MirrorSupport> mirror,
-        CaptureService capture)
+        CaptureService capture,
+        AirPlayService receiver)
     {
+        this.receiver = receiver;
         this.services = services;
         this.factory = factory;
         this.settings = settings;
@@ -105,7 +108,7 @@ public sealed class Notches
     }
 
     /// <summary>The tabs this platform has.</summary>
-    public IReadOnlyList<NotchTabInfo> AvailableTabs => NotchController.Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported);
+    public IReadOnlyList<NotchTabInfo> AvailableTabs => NotchController.Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported, this.receiver.IsAvailable);
 
     /// <summary>The displays connected now, the primary first.</summary>
     public IReadOnlyList<NotchDisplay> Displays => this.factory.GetDisplays();

@@ -78,6 +78,17 @@ public static class NotchoHosting
     }
 
     /// <summary>
+    /// AirPlay: phones, tablets and Macs mirror their screen to Notcho. Advertised with the platform's own
+    /// Bonjour where there is one. Without this call there's no receiver and no setting for it.
+    /// </summary>
+    public static MauiAppBuilder UseNotchAirPlay(this MauiAppBuilder builder)
+    {
+        builder.Services.AddMdns();
+        builder.Services.AddSingleton<AirPlaySupport>();
+        return builder;
+    }
+
+    /// <summary>
     /// The Mirror tab, on a head with a camera handler (Shiny's CameraView has none on GTK). Without this
     /// call there's no tab and no setting for it.
     /// </summary>
@@ -88,6 +99,9 @@ public static class NotchoHosting
         return builder;
     }
 }
+
+/// <summary>Registered by <see cref="NotchoHosting.UseNotchAirPlay"/>: this head can receive mirrored screens.</summary>
+public sealed class AirPlaySupport;
 
 /// <summary>Registered by <see cref="NotchoHosting.UseNotchMirror"/>: this head can show the camera.</summary>
 public sealed class MirrorSupport;

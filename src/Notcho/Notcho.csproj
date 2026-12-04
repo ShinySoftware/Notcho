@@ -82,4 +82,38 @@
         <PackageReference Include="Shiny.Net.Http" />
     </ItemGroup>
 
+    <!-- The AirPlay FairPlay helper (src/Notcho.FairPlay, GPL, its own program: see its README). Built from source
+         when it changed, and put in the bundle beside the managed code (Contents/MonoBundle), where the AirPlay
+         looks for it and where the SDK signs nested code such as createdump. -->
+    <PropertyGroup>
+        <FairPlayDir>$(MSBuildThisFileDirectory)../Notcho.FairPlay/</FairPlayDir>
+        <FairPlayHelper>$(MSBuildThisFileDirectory)obj/fairplay/notcho-fairplay</FairPlayHelper>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FairPlaySources Include="$(FairPlayDir)**/*.c;$(FairPlayDir)**/*.h;$(FairPlayDir)build.sh" />
+        <None Include="$(FairPlayHelper)" Link="notcho-fairplay" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" PublishFolderType="Assembly" />
+    </ItemGroup>
+
+    <Target Name="BuildFairPlayHelper" BeforeTargets="BeforeBuild" Inputs="@(FairPlaySources)" Outputs="$(FairPlayHelper)">
+        <Exec Command="&quot;$(FairPlayDir)build.sh&quot; &quot;$(FairPlayHelper)&quot;" />
+    </Target>
+
+    <!-- Signed with the app's identity (and the hardened runtime when the app has it) before the bundle is. The path is
+         the bundle's own (in the output folder) plus where the helper sits in it. Without its own Developer ID
+         signature it stays ad-hoc signed and notarization turns the whole app down. -->
+    <Target Name="SignFairPlayHelper" AfterTargets="_ComputeCodesignItems" Condition="'$(EnableCodeSigning)' == 'true'">
+        <ItemGroup>
+            <_CodesignItems Include="$(OutDir)$(_AppBundleName)$(AppBundleExtension)/Contents/MonoBundle/notcho-fairplay">
+                <CodesignAllocate>$(_CodesignAllocate)</CodesignAllocate>
+                <CodesignEntitlements>$(_CompiledEntitlementsPath)</CodesignEntitlements>
+                <CodesignExtraArgs>$(CodesignExtraArgs)</CodesignExtraArgs>
+                <CodesignKeychain>$(CodesignKeychain)</CodesignKeychain>
+                <CodesignSigningKey>$(_CodeSigningKey)</CodesignSigningKey>
+                <CodesignUseHardenedRuntime>$(UseHardenedRuntime)</CodesignUseHardenedRuntime>
+                <CodesignUseSecureTimestamp>$(UseHardenedRuntime)</CodesignUseSecureTimestamp>
+            </_CodesignItems>
+        </ItemGroup>
+    </Target>
+
 </Project>

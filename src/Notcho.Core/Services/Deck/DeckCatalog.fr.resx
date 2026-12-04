@@ -325,4 +325,22 @@
   <data name="PrompterTextSize" xml:space="preserve">
     <value>Taille du texte du prompteur</value>
   </data>
+  <data name="GroupAirPlay" xml:space="preserve">
+    <value>AirPlay</value>
+  </data>
+  <data name="AirPlayScreenshot" xml:space="preserve">
+    <value>Capturer un appareil recopié</value>
+  </data>
+  <data name="AirPlayRecord" xml:space="preserve">
+    <value>Enregistrer un appareil recopié</value>
+  </data>
+  <data name="AirPlayOnTop" xml:space="preserve">
+    <value>Garder un appareil recopié au premier plan</value>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Capture</value>
+  </data>
+  <data name="OnTop" xml:space="preserve">
+    <value>Devant</value>
+  </data>
 </root>

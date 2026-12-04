@@ -140,34 +140,52 @@ public sealed class UpdateService
     {
         using var doc = JsonDocument.Parse(await this.http.GetStringAsync(ReleasesUrl).ConfigureAwait(true));
 
-        AppRelease? newest = null;
-        foreach (var r in doc.RootElement.EnumerateArray())
-        {
-            if (r.GetProperty("draft").GetBoolean() || r.GetProperty("tag_name").GetString() is not { } tag)
-                continue;
+        // Published releases carrying this head's download: a release still being built has none yet.
+        var releases = doc.RootElement.EnumerateArray()
+            .Where(r => !r.GetProperty("draft").GetBoolean() && r.GetProperty("tag_name").GetString() is { Length: > 0 })
+            .Select(r => Parse(r, updater))
+            .OfType<AppRelease>()
+            .Where(r => ReleaseVersion.Compare(r.Version, "0") != null)
+            .ToList();
 
-            var version = tag.TrimStart('v', 'V');
-            var assetName = updater.AssetName(version);
-            var download = r.GetProperty("assets").EnumerateArray()
-                .Where(a => a.GetProperty("name").GetString() == assetName)
-                .Select(a => a.GetProperty("browser_download_url").GetString())
-                .FirstOrDefault();
-            if (download == null || ReleaseVersion.Compare(version, "0") == null)
-                continue;
+        var newest = releases.Aggregate((AppRelease?)null, (best, r) => best == null || ReleaseVersion.Compare(r.Version, best.Version) > 0 ? r : best);
+        if (newest == null)
+            return null;
 
-            if (newest == null || ReleaseVersion.Compare(version, newest.Version) > 0)
-            {
-                newest = new AppRelease(
-                    version,
-                    r.GetProperty("name").GetString() is { Length: > 0 } name ? name : $"Notcho {version}",
-                    r.GetProperty("body").GetString() ?? "",
-                    r.GetProperty("published_at").GetDateTimeOffset(),
-                    r.GetProperty("prerelease").GetBoolean(),
-                    new Uri(r.GetProperty("html_url").GetString()!),
-                    new Uri(download)
-                );
-            }
-        }
-        return newest;
+        var missed = releases
+            .Where(r => r == newest || (!r.IsPrerelease && ReleaseVersion.Compare(r.Version, this.CurrentVersion) > 0 && ReleaseVersion.Compare(r.Version, newest.Version) < 0))
+            .OrderByDescending(r => r.Version, Comparer<string>.Create((a, b) => ReleaseVersion.Compare(a, b) ?? 0))
+            .Select(r => new ReleaseNotes(r.Version, r.Headline, r.Notes, r.PublishedAt))
+            .ToList();
+        return newest with { Missed = missed };
     }
+
+    static AppRelease? Parse(JsonElement r, IAppUpdater updater)
+    {
+        var version = r.GetProperty("tag_name").GetString()!.TrimStart('v', 'V');
+        var assetName = updater.AssetName(version);
+        var download = r.GetProperty("assets").EnumerateArray()
+            .Where(a => a.GetProperty("name").GetString() == assetName)
+            .Select(a => a.GetProperty("browser_download_url").GetString())
+            .FirstOrDefault();
+        if (download == null)
+            return null;
+
+        return new AppRelease(
+            version,
+            r.GetProperty("name").GetString() is { Length: > 0 } name ? name : $"Notcho {version}",
+            Tidy(r.GetProperty("body").GetString() ?? ""),
+            r.GetProperty("published_at").GetDateTimeOffset(),
+            r.GetProperty("prerelease").GetBoolean(),
+            new Uri(r.GetProperty("html_url").GetString()!),
+            new Uri(download)
+        );
+    }
+
+    /// <summary>
+    /// The notes without GitHub's "**Full Changelog**: compare link" line, which is all the releases before 4.0
+    /// had: a link to a diff means nothing in the update window.
+    /// </summary>
+    internal static string Tidy(string notes)
+        => String.Join('\n', notes.ReplaceLineEndings("\n").Split('\n').Where(line => !line.TrimStart().StartsWith("**Full Changelog**", StringComparison.Ordinal))).Trim();
 }

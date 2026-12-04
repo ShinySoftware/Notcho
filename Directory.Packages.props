@@ -19,6 +19,10 @@
         <PackageVersion Include="PeachPDF" Version="0.9.26" />
         <PackageVersion Include="SkiaSharp" Version="4.155.0" />
         <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.155.0" />
+        <!-- The AirPlay (screen mirroring from an iPhone, iPad or Mac): pairing's Ed25519 / X25519, which the BCL
+             doesn't have, and advertising on the network (Bonjour on macOS). -->
+        <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
+        <PackageVersion Include="Shiny.Net.Discovery" Version="7.2.2" />
         <!-- The Units tab. -->
         <PackageVersion Include="UnitsNet" Version="5.75.1" />
         <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.10" />

@@ -54,6 +54,7 @@ public sealed class App : Application
                 return;
             this.started = true;
             await this.notch.StartAsync();
+            this.services.GetRequiredService<Services.AirPlayService>().Start();
             this.widgets.Start(this.notch.AvailableTabs);
             _ = this.SetUpLoginItemOnceAsync();
 #if DEBUG
@@ -128,8 +129,8 @@ public sealed class App : Application
         var window = new Window(page)
         {
             Title = page.Title,
-            Width = 560,
-            Height = 620
+            Width = 600,
+            Height = 700
         };
         window.Destroying += (_, _) =>
         {

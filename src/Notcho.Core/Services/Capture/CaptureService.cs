@@ -548,7 +548,23 @@ public sealed class CaptureService
     }
 
     /// <summary>The save folder, made if it isn't there yet (Pictures/Notcho, the last resort).</summary>
-    string ReadyFolder()
+    /// <summary>
+    /// A file made elsewhere (a mirrored device's screenshot or recording) joins the captures: it's listed with
+    /// them and announced like one, without touching a capture in progress.
+    /// </summary>
+    public void Add(string path)
+    {
+        this.settings.CaptureRecent = this.settings.CaptureRecent.Where(p => p != path).Prepend(path).Take(RecentKept).ToList();
+        var file = new CaptureFile(path, CaptureFiles.KindOf(path));
+        this.dispatcher.Dispatch(() =>
+        {
+            this.OnChanged();
+            this.Captured?.Invoke(this, file);
+        });
+    }
+
+    /// <summary>The capture folder, made if it isn't there yet.</summary>
+    public string ReadyFolder()
     {
         var folder = this.Folder;
         Directory.CreateDirectory(folder);

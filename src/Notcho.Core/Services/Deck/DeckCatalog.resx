@@ -425,4 +425,25 @@
     <value>Teleprompter text size</value>
     <comment>Dial name.</comment>
   </data>
+  <data name="GroupAirPlay" xml:space="preserve">
+    <value>AirPlay</value>
+    <comment>Group of deck actions for mirrored devices</comment>
+  </data>
+  <data name="AirPlayScreenshot" xml:space="preserve">
+    <value>Screenshot a mirrored device</value>
+  </data>
+  <data name="AirPlayRecord" xml:space="preserve">
+    <value>Record a mirrored device</value>
+  </data>
+  <data name="AirPlayOnTop" xml:space="preserve">
+    <value>Keep a mirrored device on top</value>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Screenshot</value>
+    <comment>Key label</comment>
+  </data>
+  <data name="OnTop" xml:space="preserve">
+    <value>On Top</value>
+    <comment>Key label</comment>
+  </data>
 </root>

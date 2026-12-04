@@ -52,6 +52,16 @@ public sealed class Secrets
         set => this.Set(nameof(this.DeckTokenHashes), value);
     }
 
+    /// <summary>
+    /// The receiver's identity (see Notcho.AirPlay.AirPlayIdentity), private key included: made once, so devices
+    /// keep recognising it, and never backed up.
+    /// </summary>
+    public string? AirPlayIdentity
+    {
+        get => this.Get(nameof(this.AirPlayIdentity));
+        set => this.Set(nameof(this.AirPlayIdentity), value);
+    }
+
     /// <summary>Remote's HTTPS certificate with its private key (PKCS#12, base64): one per computer, never backed up.</summary>
     public string? DeckCertificate
     {

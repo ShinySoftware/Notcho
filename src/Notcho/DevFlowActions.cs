@@ -22,6 +22,30 @@ public static class DevFlowActions
                 Services.GetRequiredService<Notches>().OpenPinned(which);
         });
 
+    [DevFlowAction("update-preview", Description = "Opens the update window for a made-up 4.0.0, with the notes in release-notes/; missed adds the releases before it, as someone a few versions behind sees")]
+    public static Task UpdatePreview([Description("Also show 3.0.1 and 3.0.2, as missed releases")] bool missed = true)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var folder = Path.Combine(Path.GetDirectoryName(SourceFile())!, "..", "..", "release-notes");
+            Services.ReleaseNotes Notes(string version, int daysAgo)
+            {
+                var lines = File.ReadAllLines(Path.Combine(folder, $"{version}.md"));
+                var headline = lines[0].StartsWith("# ") ? lines[0][2..] : "";
+                var body = String.Join('\n', headline.Length > 0 ? lines.Skip(1) : lines).Trim();
+                return new Services.ReleaseNotes(version, headline, body, DateTimeOffset.Now.AddDays(-daysAgo));
+            }
+
+            var newest = Notes("4.0.0", 0);
+            var release = new Services.AppRelease("4.0.0", $"Notcho 4.0.0: {newest.Headline}", newest.Notes, newest.PublishedAt, false,
+                new Uri("https://github.com/ShinySoftware/Notcho/releases"), new Uri("https://github.com/ShinySoftware/Notcho/releases"))
+            {
+                Missed = missed ? [newest, Notes("3.0.2", 3), Notes("3.0.1", 4)] : [newest]
+            };
+            ((App)Application.Current!).ShowUpdate(release);
+        });
+
+    static string SourceFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
+
     [DevFlowAction("display-state", Description = "Each monitor the Display tab shows: how its brightness and contrast are reached and read, and the resolutions it offers")]
     public static Task<string> DisplayState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => String.Join(" | ", Services.GetRequiredService<Services.DisplayService>().Monitors.Select(DescribeMonitor)));
@@ -165,6 +189,35 @@ public static class DevFlowActions
         var started = DateTime.UtcNow;
         await dispatcher.DispatchAsync(() => notes.TranscribeAsync(note));
         return $"engine={settings.SpeechEngine} model={settings.WhisperModel} took={(DateTime.UtcNow - started).TotalMilliseconds:0}ms transcript={notes.Transcript(note)} error={notes.TranscriptionError(note)}";
+    }
+
+    [DevFlowAction("airplay-state", Description = "AirPlay: whether it's advertised, the code asked for, and each mirrored device's picture size and recording")]
+    public static Task<string> AirPlayState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var receiver = Services.GetRequiredService<Notcho.Services.AirPlayService>();
+            var devices = receiver.Devices.Select(d => $"{d.Name} ({d.Model}) {d.Window?.PictureSize} recording={d.IsRecording} {d.RecordingElapsed:mm\\:ss} onTop={d.KeepOnTop} problem={d.Problem}");
+            return $"running={receiver.IsRunning} name={receiver.AdvertisedName} port={receiver.Port} code={receiver.Code} error={receiver.Error} | {String.Join(" | ", devices)}";
+        });
+
+    [DevFlowAction("airplay-screenshot", Description = "Takes a screenshot of the latest mirrored device, as the AirPlay tab's button does")]
+    public static async Task<string> AirPlayScreenshot()
+    {
+        var receiver = Services.GetRequiredService<Notcho.Services.AirPlayService>();
+        var device = await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => receiver.Latest);
+        return device == null ? "no device" : $"saved={await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => receiver.ScreenshotAsync(device))}";
+    }
+
+    [DevFlowAction("airplay-record", Description = "Starts or stops recording the latest mirrored device, as the AirPlay tab's button does")]
+    public static async Task<string> AirPlayRecord()
+    {
+        var receiver = Services.GetRequiredService<Notcho.Services.AirPlayService>();
+        var dispatcher = Services.GetRequiredService<IDispatcher>();
+        var device = await dispatcher.DispatchAsync(() => receiver.Latest);
+        if (device == null)
+            return "no device";
+        await dispatcher.DispatchAsync(() => receiver.ToggleRecordingAsync(device));
+        return $"recording={device.IsRecording} problem={device.Problem}";
     }
 
     [DevFlowAction("deck-edit", Description = "Puts the notch's Deck tab in or out of edit mode")]

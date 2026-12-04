@@ -17,6 +17,35 @@ public sealed record AppRelease(
 
     /// <summary>"0.2.0", "0.2.0-beta2", or "0.2.0 (beta)" for a prerelease whose tag doesn't say so.</summary>
     public string DisplayVersion => this.IsPrerelease && !this.Version.Contains('-') ? L.BetaFormat(this.Version) : this.Version;
+
+    /// <summary>
+    /// The release's own title, from its name: "The works" from "Notcho 4.0.0: The works". Empty when the name
+    /// is only the version (releases before 4.0).
+    /// </summary>
+    public string Headline => Headlines.From(this.Name, this.Version);
+
+    /// <summary>
+    /// The notes of every release newer than the running one, up to and including this one, newest first: what
+    /// someone a few versions behind missed. Prereleases other than this one are left out.
+    /// </summary>
+    public IReadOnlyList<ReleaseNotes> Missed { get; init; } = [];
+}
+
+/// <summary>One release's notes, for the update window.</summary>
+/// <param name="Headline">Its title ("The works"), or empty.</param>
+/// <param name="Notes">GitHub markdown.</param>
+public sealed record ReleaseNotes(string Version, string Headline, string Notes, DateTimeOffset PublishedAt);
+
+static class Headlines
+{
+    /// <summary>"The works" from "Notcho 4.0.0: The works"; the whole name when it isn't "Notcho version"; empty for "Notcho 4.0.0".</summary>
+    public static string From(string name, string version)
+    {
+        var plain = $"Notcho {version}";
+        if (!name.StartsWith(plain, StringComparison.OrdinalIgnoreCase))
+            return name.Trim();
+        return name[plain.Length..].TrimStart(':', ' ', '-').Trim();
+    }
 }
 
 

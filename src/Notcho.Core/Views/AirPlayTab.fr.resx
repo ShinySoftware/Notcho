@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Recopier un écran sur Notcho</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Les iPhone, iPad et Mac du même réseau peuvent afficher leur écran ici, dans une fenêtre à part : ouvrez le Centre de contrôle, choisissez Recopie de l'écran, puis Notcho.</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Activer</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
+  <data name="CodeCaption" xml:space="preserve">
+    <value>SAISISSEZ CE CODE SUR VOTRE APPAREIL</value>
+  </data>
+  <data name="CodeHint" xml:space="preserve">
+    <value>Demandé quand un appareil se recopie sur Notcho ; désactivable dans les Paramètres.</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Impossible de démarrer : {0}</value>
+  </data>
+  <data name="HelperMissing" xml:space="preserve">
+    <value>Les appareils trouvent Notcho mais ne peuvent pas se recopier : il manque l'outil FairPlay à cette copie.</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Démarrage…</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>Prêt sous « {0} ». Sur un iPhone, iPad ou Mac, ouvrez le Centre de contrôle, choisissez Recopie de l'écran, puis {0}.</value>
+  </data>
+  <data name="Listed" xml:space="preserve">
+    <value>Prêt sous « {0} » : d'autres appareils peuvent se recopier en même temps.</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>connexion…</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Capture</value>
+  </data>
+  <data name="OnTop" xml:space="preserve">
+    <value>Au premier plan</value>
+  </data>
+  <data name="Disconnect" xml:space="preserve">
+    <value>Déconnecter</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>TAILLE</value>
+  </data>
+  <data name="SizeFit" xml:space="preserve">
+    <value>Plein écran</value>
+  </data>
+  <data name="SizeHalf" xml:space="preserve">
+    <value>Moitié</value>
+  </data>
+  <data name="SizeActual" xml:space="preserve">
+    <value>Pixels réels</value>
+  </data>
+</root>

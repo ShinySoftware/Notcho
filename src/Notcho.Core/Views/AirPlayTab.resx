@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Mirror a screen to Notcho</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>iPhones, iPads and Macs on the same network can show their screen here, in a window of its own: open Control Center, choose Screen Mirroring, then Notcho.</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Turn On</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="CodeCaption" xml:space="preserve">
+    <value>TYPE THIS CODE ON YOUR DEVICE</value>
+  </data>
+  <data name="CodeHint" xml:space="preserve">
+    <value>Asked for when a device mirrors to Notcho; turn it off in Settings.</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Couldn't start: {0}</value>
+  </data>
+  <data name="HelperMissing" xml:space="preserve">
+    <value>Devices can find Notcho but not mirror: this copy is missing its FairPlay helper.</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>Ready as “{0}”. On an iPhone, iPad or Mac, open Control Center, choose Screen Mirroring, then {0}.</value>
+  </data>
+  <data name="Listed" xml:space="preserve">
+    <value>Ready as “{0}”: more devices can mirror at the same time.</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>connecting…</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Screenshot</value>
+  </data>
+  <data name="OnTop" xml:space="preserve">
+    <value>On Top</value>
+  </data>
+  <data name="Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>SIZE</value>
+  </data>
+  <data name="SizeFit" xml:space="preserve">
+    <value>Fit Screen</value>
+  </data>
+  <data name="SizeHalf" xml:space="preserve">
+    <value>Half</value>
+  </data>
+  <data name="SizeActual" xml:space="preserve">
+    <value>Actual Pixels</value>
+  </data>
+</root>

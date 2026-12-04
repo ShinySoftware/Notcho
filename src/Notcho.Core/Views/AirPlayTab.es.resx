@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Duplicar una pantalla en Notcho</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Los iPhone, iPad y Mac de la misma red pueden mostrar aquí su pantalla, en una ventana propia: abre el Centro de control, elige Duplicar pantalla y luego Notcho.</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Activar</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Ajustes</value>
+  </data>
+  <data name="CodeCaption" xml:space="preserve">
+    <value>ESCRIBE ESTE CÓDIGO EN TU DISPOSITIVO</value>
+  </data>
+  <data name="CodeHint" xml:space="preserve">
+    <value>Se pide cuando un dispositivo se duplica en Notcho; puedes desactivarlo en Ajustes.</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>No se pudo iniciar: {0}</value>
+  </data>
+  <data name="HelperMissing" xml:space="preserve">
+    <value>Los dispositivos encuentran Notcho pero no pueden duplicarse: a esta copia le falta su herramienta FairPlay.</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Iniciando…</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>Listo como «{0}». En un iPhone, iPad o Mac, abre el Centro de control, elige Duplicar pantalla y luego {0}.</value>
+  </data>
+  <data name="Listed" xml:space="preserve">
+    <value>Listo como «{0}»: más dispositivos pueden duplicarse a la vez.</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>conectando…</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Grabar</value>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Captura</value>
+  </data>
+  <data name="OnTop" xml:space="preserve">
+    <value>Encima</value>
+  </data>
+  <data name="Disconnect" xml:space="preserve">
+    <value>Desconectar</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>TAMAÑO</value>
+  </data>
+  <data name="SizeFit" xml:space="preserve">
+    <value>Ajustar</value>
+  </data>
+  <data name="SizeHalf" xml:space="preserve">
+    <value>Mitad</value>
+  </data>
+  <data name="SizeActual" xml:space="preserve">
+    <value>Píxeles reales</value>
+  </data>
+</root>

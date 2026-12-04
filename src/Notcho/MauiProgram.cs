@@ -21,7 +21,8 @@ public static class MauiProgram
             .UseMauiAppMacOS<App>()
             .AddMacOSEssentials()
             .UseNotcho()
-            .UseNotchMirror();
+            .UseNotchMirror()
+            .UseNotchAirPlay();
         // Gradient and frosted glass backgrounds for the notch's surfaces.
         NotchSurfaceHandler.Register(builder);
 

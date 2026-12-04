@@ -29,5 +29,12 @@
     <string>Notcho shows your upcoming events in the notch.</string>
     <key>NSContactsUsageDescription</key>
     <string>Notcho lets you look up your contacts in the notch and call, message or email them.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Notcho uses your local network so iPhones, iPads and Macs can mirror their screen to it, and phones can reach the Deck.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_airplay._tcp</string>
+        <string>_raop._tcp</string>
+    </array>
 </dict>
 </plist>

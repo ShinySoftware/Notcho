@@ -72,6 +72,7 @@ public sealed class TabFactory
     readonly CaptureService capture;
     readonly IPlatformShell shell;
     readonly TimeProvider time;
+    readonly AirPlayService receiver;
     /// <summary>For each tab's strings: its generated FooLocalized, in the language Notcho is shown in.</summary>
     readonly IServiceProvider services;
 
@@ -116,8 +117,10 @@ public sealed class TabFactory
         CaptureService capture,
         IPlatformShell shell,
         TimeProvider time,
+        AirPlayService receiver,
         IServiceProvider services)
     {
+        this.receiver = receiver;
         this.services = services;
         this.settings = settings;
         this.media = media;
@@ -166,7 +169,7 @@ public sealed class TabFactory
     /// dropped on the notch), capture (it folds the notch away first), the mirror (the camera behind the
     /// notch) and the teleprompter (read beside the camera).
     /// </summary>
-    public static bool CanBeWidget(NotchTab tab) => tab is not (NotchTab.Tray or NotchTab.Converter or NotchTab.Capture or NotchTab.Mirror or NotchTab.Prompter or NotchTab.Deck);
+    public static bool CanBeWidget(NotchTab tab) => tab is not (NotchTab.Tray or NotchTab.Converter or NotchTab.Capture or NotchTab.Mirror or NotchTab.Prompter or NotchTab.Deck or NotchTab.AirPlay);
 
     public View Build(NotchTab tab, TabHost host) => tab switch
     {
@@ -200,6 +203,7 @@ public sealed class TabFactory
         NotchTab.Converter => new ConverterTab(this.converter, this.tray, this.metadataEntry, this.L<ConverterTabLocalized>()),
         NotchTab.Translation => new TranslationTab(this.translation, this.translationEntry.Show, this.L<TranslationTabLocalized>())
 ,
+        NotchTab.AirPlay => new AirPlayTab(this.receiver, this.settings, host.OpenSettings, this.L<AirPlayTabLocalized>()),
         NotchTab.Display => new DisplayTab(this.display, this.L<DisplayTabLocalized>()),
         _ => new PrompterTab(this.prompter, this.presentation, host.OpenSettings, this.L<PrompterTabLocalized>())
     };
@@ -278,6 +282,10 @@ public sealed class TabFactory
                 watch.Add(() => this.translation.Changed -= translated);
                 break;
             case NotchTab.Display: On(h => this.display.Changed += h, h => this.display.Changed -= h); break;
+            case NotchTab.AirPlay:
+                On(h => this.receiver.Changed += h, h => this.receiver.Changed -= h);
+                OnSettings(nameof(AppSettings.AirPlayEnabled));
+                break;
             case NotchTab.Calculator:
                 On(h => this.calculator.Changed += h, h => this.calculator.Changed -= h);
                 OnSettings(nameof(AppSettings.CalculatorGroupDigits), nameof(AppSettings.CalculatorShowTape));

@@ -71,6 +71,7 @@ public sealed class DeckCatalog
         prompter.StateChanged += (_, _) => this.OnChanged();
         notes.Changed += (_, _) => this.OnChanged();
         presentation.Changed += (_, _) => this.OnChanged();
+        this.AirPlay.Changed += (_, _) => this.OnChanged();
         controls.ChangedExternally += (_, _) => this.OnChanged();
         settings.Changed += (_, key) =>
         {
@@ -83,6 +84,9 @@ public sealed class DeckCatalog
     public event EventHandler? Changed;
 
     void OnChanged() => this.Changed?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Mirrored devices: the AirPlay keys act on the latest to start mirroring.</summary>
+    AirPlayService AirPlay => this.services.GetRequiredService<AirPlayService>();
 
     /// <summary>The catalog's strings, for the default deck's folder names.</summary>
     internal DeckCatalogLocalized Localized => this.l;
@@ -264,6 +268,43 @@ public sealed class DeckCatalog
         {
             Id = "notes.record", Name = c.l.RecordNote, Group = c.l.GroupNotes, Look = Look("microphone", "record", Red, stateful: true),
             Run = (_, _) => c.notes.ToggleRecordingAsync(), State = _ => new DeckActionState(c.notes.IsRecording), Describe = _ => c.l.Record
+        };
+
+        // AirPlay: the latest device to start mirroring.
+        yield return new DeckAction
+        {
+            Id = "airplay.screenshot", Name = c.l.AirPlayScreenshot, Group = c.l.GroupAirPlay, Look = Look("camera"),
+            Available = () => c.AirPlay.IsAvailable,
+            Run = async (_, _) =>
+            {
+                if (c.AirPlay.Latest is { } device)
+                    await c.AirPlay.ScreenshotAsync(device);
+            },
+            Describe = _ => c.l.Screenshot
+        };
+        yield return new DeckAction
+        {
+            Id = "airplay.record", Name = c.l.AirPlayRecord, Group = c.l.GroupAirPlay, Look = Look("video", "record", Red, stateful: true),
+            Available = () => c.AirPlay.IsAvailable,
+            Run = async (_, _) =>
+            {
+                if (c.AirPlay.Latest is { } device)
+                    await c.AirPlay.ToggleRecordingAsync(device);
+            },
+            State = _ => new DeckActionState(c.AirPlay.Latest?.IsRecording == true),
+            Describe = _ => c.l.Record
+        };
+        yield return new DeckAction
+        {
+            Id = "airplay.ontop", Name = c.l.AirPlayOnTop, Group = c.l.GroupAirPlay, Look = Look("pin", "pin", Blue, stateful: true),
+            Available = () => c.AirPlay.IsAvailable,
+            Run = (_, _) => Done(() =>
+            {
+                if (c.AirPlay.Latest is { } device)
+                    c.AirPlay.ToggleKeepOnTop(device);
+            }),
+            State = _ => new DeckActionState(c.AirPlay.Latest?.KeepOnTop == true),
+            Describe = _ => c.l.OnTop
         };
 
         // The notch

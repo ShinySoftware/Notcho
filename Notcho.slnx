@@ -13,6 +13,7 @@
     <Project Path="src/Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
     <Project Path="src/Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
     <Project Path="src/Notcho.Share.Server/Notcho.Share.Server.csproj" />
+    <Project Path="src/Notcho.AirPlay/Notcho.AirPlay.csproj" />
     <Project Path="src/Notcho.Deck.Web/Notcho.Deck.Web.csproj" />
     <Project Path="src/Notcho/Notcho.csproj" />
     <Project Path="src/Notcho.Linux/Notcho.Linux.csproj" />
@@ -24,5 +25,6 @@
         <Project Path="tests/Notcho.Core.Tests/Notcho.Core.Tests.csproj" />
         <Project Path="tests/Notcho.Deck.Tests/Notcho.Deck.Tests.csproj" />
         <Project Path="tests/Notcho.Metadata.Tests/Notcho.Metadata.Tests.csproj" />
+        <Project Path="tests/Notcho.AirPlay.Tests/Notcho.AirPlay.Tests.csproj" />
     </Folder>
 </Solution>

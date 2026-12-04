@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Receiving a screen mirrored from an iPhone, iPad or Mac: advertising on the network, the control
+         channel, pairing and the stream itself, down to encoded video frames and audio packets. No platform
+         code and no MAUI: decoding, the device's window and recording belong to each head. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho.AirPlay</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BouncyCastle.Cryptography" />
+        <PackageReference Include="Shiny.Net.Discovery" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Notcho.AirPlay.Tests" />
+    </ItemGroup>
+</Project>

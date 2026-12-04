@@ -144,4 +144,8 @@
     <value>System</value>
     <comment>All tabs group</comment>
   </data>
+  <data name="AirPlay" xml:space="preserve">
+    <value>AirPlay</value>
+    <comment>Tab name: screens mirrored from iPhones, iPads and Macs</comment>
+  </data>
 </root>

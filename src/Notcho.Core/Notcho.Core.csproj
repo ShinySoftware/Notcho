@@ -48,6 +48,7 @@
         <!-- The deck: its model (Contracts) and the server that takes it to phones on the local network. -->
         <ProjectReference Include="../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
         <ProjectReference Include="../Notcho.Share.Server/Notcho.Share.Server.csproj" />
+        <ProjectReference Include="../Notcho.AirPlay/Notcho.AirPlay.csproj" />
         <ProjectReference Include="../Shiny.ImageConvert/Shiny.ImageConvert.csproj" />
         <ProjectReference Include="../Shiny.DocumentConvert/Shiny.DocumentConvert.csproj" />
         <ProjectReference Include="../Shiny.MovieConvert/Shiny.MovieConvert.csproj" />
@@ -64,6 +65,7 @@
         <InternalsVisibleTo Include="Notcho" />
         <InternalsVisibleTo Include="Notcho.Windows" />
         <InternalsVisibleTo Include="Notcho.Linux" />
+        <InternalsVisibleTo Include="Notcho.Core.Tests" />
     </ItemGroup>
 
 </Project>

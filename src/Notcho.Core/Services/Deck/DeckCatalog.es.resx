@@ -325,4 +325,22 @@
   <data name="PrompterTextSize" xml:space="preserve">
     <value>Tamaño del texto del teleprompter</value>
   </data>
+  <data name="GroupAirPlay" xml:space="preserve">
+    <value>AirPlay</value>
+  </data>
+  <data name="AirPlayScreenshot" xml:space="preserve">
+    <value>Capturar un dispositivo duplicado</value>
+  </data>
+  <data name="AirPlayRecord" xml:space="preserve">
+    <value>Grabar un dispositivo duplicado</value>
+  </data>
+  <data name="AirPlayOnTop" xml:space="preserve">
+    <value>Mantener encima un dispositivo duplicado</value>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Captura</value>
+  </data>
+  <data name="OnTop" xml:space="preserve">
+    <value>Encima</value>
+  </data>
 </root>

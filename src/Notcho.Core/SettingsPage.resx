@@ -1220,4 +1220,87 @@
   <data name="DeckAllowNotcho" xml:space="preserve">
     <value>Allow Notcho…</value>
   </data>
+  <data name="CategoryAirPlay" xml:space="preserve">
+    <value>AirPlay</value>
+    <comment>Settings category: receiving screens mirrored from other devices</comment>
+  </data>
+  <data name="AirPlayFooter" xml:space="preserve">
+    <value>iPhones, iPads and Macs on the same network can mirror their screen to Notcho: open Control Center, choose Screen Mirroring, then pick Notcho's name.</value>
+  </data>
+  <data name="AirPlayOn" xml:space="preserve">
+    <value>Receive mirrored screens</value>
+  </data>
+  <data name="AirPlayName" xml:space="preserve">
+    <value>Name</value>
+    <comment>The name devices list the receiver under</comment>
+  </data>
+  <data name="AirPlayStatusOff" xml:space="preserve">
+    <value>Off.</value>
+  </data>
+  <data name="AirPlayStatusStarting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="AirPlayStatusOn" xml:space="preserve">
+    <value>Listed as “{0}” on port {1}.</value>
+  </data>
+  <data name="AirPlayStatusDevices" xml:space="preserve">
+    <value>Listed as “{0}” on port {1}. Connected: {2}.</value>
+  </data>
+  <data name="AirPlayStatusError" xml:space="preserve">
+    <value>Couldn't start: {0}</value>
+  </data>
+  <data name="AirPlayUnknownDevice" xml:space="preserve">
+    <value>a device</value>
+    <comment>A connected device that hasn't said its name yet</comment>
+  </data>
+  <data name="AirPlayOpenLog" xml:space="preserve">
+    <value>Open AirPlay Log</value>
+  </data>
+  <data name="AirPlayHelperMissing" xml:space="preserve">
+    <value>Listed, but devices can't mirror: this copy of Notcho is missing its FairPlay helper.</value>
+  </data>
+  <data name="AirPlayResolution" xml:space="preserve">
+    <value>Resolution</value>
+    <comment>The size devices send their screen at</comment>
+  </data>
+  <data name="AirPlayRequireCode" xml:space="preserve">
+    <value>Ask for a code</value>
+  </data>
+  <data name="AirPlayRequireCodeHint" xml:space="preserve">
+    <value>A device types a 4-digit code that Notcho shows before it can mirror.</value>
+  </data>
+  <data name="AirPlayRecordingSection" xml:space="preserve">
+    <value>Recording a Device</value>
+  </data>
+  <data name="AirPlayRecordingFooter" xml:space="preserve">
+    <value>Original keeps the device's own picture, untouched, and starts a new file when it rotates. Canvas fits every picture onto one size and colour, so a recording is one file however the device turns. Recordings and screenshots go to the Capture folder.</value>
+  </data>
+  <data name="AirPlayRecordingMode" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="AirPlayModeOriginal" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="AirPlayModeCanvas" xml:space="preserve">
+    <value>Canvas</value>
+  </data>
+  <data name="AirPlayCanvas" xml:space="preserve">
+    <value>Canvas size</value>
+  </data>
+  <data name="AirPlayBackground" xml:space="preserve">
+    <value>Canvas colour</value>
+  </data>
+  <data name="AirPlayBlack" xml:space="preserve">
+    <value>Black</value>
+  </data>
+  <data name="AirPlayWhite" xml:space="preserve">
+    <value>White</value>
+  </data>
+  <data name="AirPlayGrey" xml:space="preserve">
+    <value>Grey</value>
+  </data>
+  <data name="AirPlayGreen" xml:space="preserve">
+    <value>Green</value>
+    <comment>Green-screen green, for keying out</comment>
+  </data>
 </root>

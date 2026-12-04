@@ -124,7 +124,8 @@ static class Ui
 
     /// <summary>A pill button: text, an optional symbol before it, filled when selected.</summary>
     /// <param name="background">The unselected fill: <see cref="Raised"/> unless it sits on something that colour already.</param>
-    public static View Chip(string text, Action tapped, bool selected = false, Color? tint = null, string? symbol = null, Color? background = null)
+    /// <param name="id">The AutomationId, when the text changes (a recording's length); the text otherwise.</param>
+    public static View Chip(string text, Action tapped, bool selected = false, Color? tint = null, string? symbol = null, Color? background = null, string? id = null)
     {
         var fill = selected ? tint ?? Text : background ?? Raised;
         var ink = selected ? Colors.Black : tint ?? Text;
@@ -144,7 +145,7 @@ static class Ui
 
         var chip = new Border
         {
-            AutomationId = text,
+            AutomationId = id ?? text,
             StrokeThickness = 0,
             StrokeShape = new RoundRectangle { CornerRadius = 13 },
             BackgroundColor = fill,
