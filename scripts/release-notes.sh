@@ -18,13 +18,20 @@ if [ ! -f "$FILE" ]; then
   exit 1
 fi
 
+# Releases before 1.4 shipped as Shiny Notch, and keep that name.
+PRODUCT="Notcho"
+IFS=. read -r MAJOR MINOR _ <<< "${VERSION%%-*}"
+if [ "$MAJOR" -eq 0 ] || { [ "$MAJOR" -eq 1 ] && [ "$MINOR" -lt 4 ]; }; then
+  PRODUCT="Shiny Notch"
+fi
+
 # The first line is the title when it's a "# " heading; the notes are the rest, without the blank lines after it.
 FIRST="$(head -n 1 "$FILE")"
 if [[ "$FIRST" == "# "* ]]; then
-  TITLE="Notcho $VERSION: ${FIRST#\# }"
+  TITLE="$PRODUCT $VERSION: ${FIRST#\# }"
   NOTES="$(tail -n +2 "$FILE" | sed '/./,$!d')"
 else
-  TITLE="Notcho $VERSION"
+  TITLE="$PRODUCT $VERSION"
   NOTES="$(cat "$FILE")"
 fi
 
