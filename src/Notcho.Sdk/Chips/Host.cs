@@ -57,6 +57,9 @@ public interface IChipHost
 
     /// <summary>A deck source's keys changed: the deck redraws.</summary>
     event EventHandler? DeckChanged;
+
+    /// <summary>Every running chip's presentation steps, in order (see <see cref="IPresentationStep.Order"/>).</summary>
+    IReadOnlyList<IPresentationStep> PresentationSteps { get; }
 }
 
 /// <summary>
@@ -98,6 +101,9 @@ public interface IPresentationMode
 
     /// <summary>What starting it does, in a line: "Hides the Dock and icons, keeps the Mac awake".</summary>
     string Summary { get; }
+
+    /// <summary>What this run did, while it's on.</summary>
+    IReadOnlyList<string> Done { get; }
 
     /// <summary>What this run couldn't do, while it's on.</summary>
     IReadOnlyList<string> Problems { get; }

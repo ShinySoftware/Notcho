@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="PresentAppearance" xml:space="preserve">
+    <value>Apariencia</value>
+  </data>
+  <data name="PresentLight" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="PresentDark" xml:space="preserve">
+    <value>Oscuro</value>
+  </data>
+  <data name="PresentLeave" xml:space="preserve">
+    <value>Dejar</value>
+  </data>
+  <data name="PresentAppearanceNote" xml:space="preserve">
+    <value>Claro u oscuro para la presentación; tu ajuste (Auto incluido) vuelve después.</value>
+  </data>
+  <data name="PresentHideIcons" xml:space="preserve">
+    <value>Ocultar los íconos del escritorio</value>
+  </data>
+  <data name="PresentHideMacDock" xml:space="preserve">
+    <value>Ocultar el Dock</value>
+  </data>
+  <data name="PresentHideTaskbar" xml:space="preserve">
+    <value>Ocultar la barra de tareas</value>
+  </data>
+  <data name="PresentHideLinuxDock" xml:space="preserve">
+    <value>Ocultar el dock</value>
+  </data>
+  <data name="PresentHidePanel" xml:space="preserve">
+    <value>Ocultar el panel</value>
+  </data>
+  <data name="PresentHideOther" xml:space="preserve">
+    <value>Ocultar: {0}</value>
+  </data>
+  <data name="PresentDoNotDisturb" xml:space="preserve">
+    <value>Activar No molestar</value>
+  </data>
+  <data name="PresentFocus" xml:space="preserve">
+    <value>Activar el modo Concentración</value>
+  </data>
+  <data name="PresentDoNotDisturbNote" xml:space="preserve">
+    <value>Las notificaciones guardan silencio durante la presentación. Si No molestar ya estaba activado, sigue activado.</value>
+  </data>
+  <data name="PresentFocusSetUp" xml:space="preserve">
+    <value>macOS solo deja que Atajos ajuste un modo de concentración. Crea dos atajos en la app Atajos: «Notcho Focus On», con una acción Ajustar modo de concentración que active el que quieras, y «Notcho Focus Off», que lo desactive.</value>
+  </data>
+  <data name="PresentFocusReady" xml:space="preserve">
+    <value>Ejecuta tu atajo «Notcho Focus On» al empezar la presentación y «Notcho Focus Off» al terminar. macOS no deja que Notcho sepa si hay un modo de concentración activado, así que uno que ya lo estuviera también se desactiva.</value>
+  </data>
+  <data name="PresentMakeShortcut" xml:space="preserve">
+    <value>Crear «{0}» en Atajos</value>
+  </data>
+</root>

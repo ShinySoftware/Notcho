@@ -85,6 +85,8 @@ public sealed class ChipRegistry : IChipHost
     /// <summary>Every running chip's presentation steps, in order.</summary>
     public IReadOnlyList<IPresentationStep> PresentationSteps() => this.Resolve<IPresentationStep>(c => c.PresentationSteps).OrderBy(p => p.Order).ToList();
 
+    IReadOnlyList<IPresentationStep> IChipHost.PresentationSteps => this.PresentationSteps();
+
     /// <summary>Every running chip's permissions, in order.</summary>
     public IReadOnlyList<IChipPermission> Permissions() => this.Resolve<IChipPermission>(c => c.Permissions).OrderBy(p => p.Order).ToList();
 
@@ -118,6 +120,11 @@ public sealed class ChipRegistry : IChipHost
             else
                 this.failures.Add(new ChipFailure(chip.Id, error));
         }
+
+        // Before anything touches the desktop: what presentation mode left changed when Notcho last quit too soon goes
+        // back, for every chip whose documents loaded. One that can't is no reason to leave its chip out.
+        foreach (var step in loaded.SelectMany(c => c.PresentationSteps).Select(t => (IPresentationStep)this.services.GetRequiredService(t)))
+            await this.TryAsync(() => step.PutBackLeftoversAsync(ct));
 
         var started = new HashSet<string>(loaded.Where(c => c.Lifecycles.Count == 0).Select(c => c.Id));
         foreach (var phase in Enum.GetValues<StartPhase>())

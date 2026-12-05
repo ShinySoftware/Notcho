@@ -13,6 +13,8 @@ public sealed class AwakeChip : NotchoChip
 
     public override void Configure(ChipBuilder chip)
     {
+        // Presentation mode's switch is on its tab.
+        chip.Requires("presentation");
         chip.Services.AddAwakeChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<AwakeSettings>();

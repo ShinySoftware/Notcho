@@ -41,6 +41,7 @@
     <Project Path="src/Chips/Notcho.Chips.Deck/Notcho.Chips.Deck.csproj" />
     <Project Path="src/Chips/Notcho.Chips.AirPlay/Notcho.Chips.AirPlay.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Dictation/Notcho.Chips.Dictation.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Presentation/Notcho.Chips.Presentation.csproj" />
     <Project Path="src/Notcho.Core/Notcho.Core.csproj" />
     <Project Path="src/Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
     <Project Path="src/Notcho.Deck.Server/Notcho.Deck.Server.csproj" />

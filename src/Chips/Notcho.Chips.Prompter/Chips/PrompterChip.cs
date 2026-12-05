@@ -14,6 +14,8 @@ public sealed class PrompterChip : NotchoChip
 
     public override void Configure(ChipBuilder chip)
     {
+        // Presentation mode's switch is on its tab.
+        chip.Requires("presentation");
         chip.Requires(SpeechChip.ChipId);
         chip.Services.AddPrompterChipServices();
         chip.Services.AddStronglyTypedLocalizations();

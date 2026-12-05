@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="PresentAppearance" xml:space="preserve">
+    <value>Apparence</value>
+  </data>
+  <data name="PresentLight" xml:space="preserve">
+    <value>Clair</value>
+  </data>
+  <data name="PresentDark" xml:space="preserve">
+    <value>Sombre</value>
+  </data>
+  <data name="PresentLeave" xml:space="preserve">
+    <value>Laisser</value>
+  </data>
+  <data name="PresentAppearanceNote" xml:space="preserve">
+    <value>Clair ou sombre pour la présentation ; votre réglage (Auto compris) revient ensuite.</value>
+  </data>
+  <data name="PresentHideIcons" xml:space="preserve">
+    <value>Masquer les icônes du bureau</value>
+  </data>
+  <data name="PresentHideMacDock" xml:space="preserve">
+    <value>Masquer le Dock</value>
+  </data>
+  <data name="PresentHideTaskbar" xml:space="preserve">
+    <value>Masquer la barre des tâches</value>
+  </data>
+  <data name="PresentHideLinuxDock" xml:space="preserve">
+    <value>Masquer le dock</value>
+  </data>
+  <data name="PresentHidePanel" xml:space="preserve">
+    <value>Masquer le tableau de bord</value>
+  </data>
+  <data name="PresentHideOther" xml:space="preserve">
+    <value>Masquer : {0}</value>
+  </data>
+  <data name="PresentDoNotDisturb" xml:space="preserve">
+    <value>Activer Ne pas déranger</value>
+  </data>
+  <data name="PresentFocus" xml:space="preserve">
+    <value>Activer le mode Concentration</value>
+  </data>
+  <data name="PresentDoNotDisturbNote" xml:space="preserve">
+    <value>Les notifications restent silencieuses pendant la présentation. Si Ne pas déranger était déjà activé, il le reste.</value>
+  </data>
+  <data name="PresentFocusSetUp" xml:space="preserve">
+    <value>macOS ne laisse que Raccourcis définir un mode de concentration. Créez deux raccourcis dans l'app Raccourcis : « Notcho Focus On », avec une action Définir le mode de concentration qui active celui que vous voulez, et « Notcho Focus Off », qui le désactive.</value>
+  </data>
+  <data name="PresentFocusReady" xml:space="preserve">
+    <value>Exécute votre raccourci « Notcho Focus On » au début de la présentation et « Notcho Focus Off » à la fin. macOS ne laisse pas Notcho savoir si un mode de concentration est actif : celui qui l'était avant est donc désactivé aussi.</value>
+  </data>
+  <data name="PresentMakeShortcut" xml:space="preserve">
+    <value>Créer « {0} » dans Raccourcis</value>
+  </data>
+</root>

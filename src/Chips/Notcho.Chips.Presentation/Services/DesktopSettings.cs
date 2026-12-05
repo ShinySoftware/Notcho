@@ -1,5 +1,15 @@
-// Desktop settings taken out of AppSettings.
-// LOCAL: PresentRestoreIcons,PresentRestoreDock,PresentRestoreAppearance,PresentRestoreFocus
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Desktop's settings, under the names they always had.</summary>
+public sealed class DesktopSettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(PresentRestoreIcons), nameof(PresentRestoreDock), nameof(PresentRestoreAppearance), nameof(PresentRestoreFocus)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     // ---------------------------------------------------------------------------------------------
     // Presentation mode
@@ -60,3 +70,4 @@
         get => this.Text(nameof(this.PresentRestoreAppearance)) ?? "";
         set => this.Set(nameof(this.PresentRestoreAppearance), value, notify: false);
     }
+}

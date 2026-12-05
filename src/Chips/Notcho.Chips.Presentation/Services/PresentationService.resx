@@ -36,16 +36,6 @@
     <value>Couldn't hide the desktop's icons. {0}</value>
     <comment>{0} is the system's error message.</comment>
   </data>
-  <data name="KeptAwake" xml:space="preserve">
-    <value>Kept awake, screen on</value>
-  </data>
-  <data name="PhonesHaveInput" xml:space="preserve">
-    <value>Phones can use the mouse and keyboard</value>
-  </data>
-  <data name="RemoteOn" xml:space="preserve">
-    <value>Remote on</value>
-    <comment>Remote is the name of the deck's phone remote feature.</comment>
-  </data>
   <data name="AppearanceUnread" xml:space="preserve">
     <value>The appearance couldn't be read, so it was left alone</value>
   </data>
@@ -69,39 +59,6 @@
   <data name="CouldntAutoAppearanceFormat" xml:space="preserve">
     <value>Couldn't turn on the automatic appearance. {0}</value>
     <comment>{0} is the system's error message.</comment>
-  </data>
-  <data name="NeedsAccessibility" xml:space="preserve">
-    <value>Phones can't use the mouse and keyboard until Notcho is allowed in Accessibility</value>
-  </data>
-  <data name="NoPhoneHasInput" xml:space="preserve">
-    <value>No paired phone has Mouse &amp; keyboard: turn it on in Settings ▸ Deck ▸ Paired phones</value>
-  </data>
-  <data name="NoRoomForSlideKeys" xml:space="preserve">
-    <value>No room on the deck's first page for the slide keys: free a key and start again</value>
-  </data>
-  <data name="SlideKeysOpen" xml:space="preserve">
-    <value>Slide keys open on the Deck tab</value>
-  </data>
-  <data name="RemoteFailedFormat" xml:space="preserve">
-    <value>Remote couldn't start: {0}</value>
-    <comment>{0} is the reason.</comment>
-  </data>
-  <data name="SomethingWentWrong" xml:space="preserve">
-    <value>something went wrong</value>
-  </data>
-  <data name="DisplayProblemFormat" xml:space="preserve">
-    <value>Display: {0}</value>
-  </data>
-  <data name="SkippedFormat" xml:space="preserve">
-    <value>{0}: skipped</value>
-  </data>
-  <data name="MonitorAtFormat" xml:space="preserve">
-    <value>{0} at {1}</value>
-    <comment>{0} is a monitor's name, {1} a resolution like 1920 × 1080.</comment>
-  </data>
-  <data name="MonitorNotSetFormat" xml:space="preserve">
-    <value>Display: {0} couldn't be set to {1}</value>
-    <comment>{0} is a monitor's name, {1} a resolution like 1920 × 1080.</comment>
   </data>
   <data name="FocusOn" xml:space="preserve">
     <value>Focus on</value>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="PresentAppearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="PresentLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="PresentDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="PresentLeave" xml:space="preserve">
+    <value>Leave</value>
+    <comment>Leave this setting as it is</comment>
+  </data>
+  <data name="PresentAppearanceNote" xml:space="preserve">
+    <value>Light or dark for the talk; your own setting (Auto included) comes back after.</value>
+  </data>
+  <data name="PresentHideIcons" xml:space="preserve">
+    <value>Hide desktop icons</value>
+  </data>
+  <data name="PresentHideMacDock" xml:space="preserve">
+    <value>Hide the Dock</value>
+  </data>
+  <data name="PresentHideTaskbar" xml:space="preserve">
+    <value>Hide the taskbar</value>
+  </data>
+  <data name="PresentHideLinuxDock" xml:space="preserve">
+    <value>Hide the dock</value>
+  </data>
+  <data name="PresentHidePanel" xml:space="preserve">
+    <value>Hide the panel</value>
+    <comment>The Linux desktop's panel (taskbar)</comment>
+  </data>
+  <data name="PresentHideOther" xml:space="preserve">
+    <value>Hide the {0}</value>
+  </data>
+  <data name="PresentDoNotDisturb" xml:space="preserve">
+    <value>Turn on Do Not Disturb</value>
+  </data>
+  <data name="PresentFocus" xml:space="preserve">
+    <value>Turn on Focus</value>
+  </data>
+  <data name="PresentDoNotDisturbNote" xml:space="preserve">
+    <value>Notifications stay quiet during the talk. If Do Not Disturb was already on, it stays on.</value>
+  </data>
+  <data name="PresentFocusSetUp" xml:space="preserve">
+    <value>macOS only lets Shortcuts set a Focus. Make two shortcuts in the Shortcuts app: "Notcho Focus On", with a Set Focus action turning on the Focus you want, and "Notcho Focus Off", turning it off.</value>
+  </data>
+  <data name="PresentFocusReady" xml:space="preserve">
+    <value>Runs your "Notcho Focus On" shortcut when the talk starts and "Notcho Focus Off" when it ends. macOS doesn't let Notcho see whether a Focus is on, so one that was on before is turned off too.</value>
+  </data>
+  <data name="PresentMakeShortcut" xml:space="preserve">
+    <value>Make "{0}" in Shortcuts</value>
+  </data>
+</root>

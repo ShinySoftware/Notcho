@@ -17,6 +17,8 @@ public sealed class DeckChip : NotchoChip
 
     public override void Configure(ChipBuilder chip)
     {
+        // Presentation mode's switch is on its tab.
+        chip.Requires("presentation");
         chip.Services.AddDeckChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<DeckSettings>();

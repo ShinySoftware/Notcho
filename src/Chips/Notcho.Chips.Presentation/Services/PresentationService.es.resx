@@ -31,15 +31,6 @@
   <data name="CouldntHideIconsFormat" xml:space="preserve">
     <value>No se pudieron ocultar los íconos del escritorio. {0}</value>
   </data>
-  <data name="KeptAwake" xml:space="preserve">
-    <value>Despierto, pantalla encendida</value>
-  </data>
-  <data name="PhonesHaveInput" xml:space="preserve">
-    <value>Los teléfonos pueden usar el mouse y el teclado</value>
-  </data>
-  <data name="RemoteOn" xml:space="preserve">
-    <value>Remote activado</value>
-  </data>
   <data name="AppearanceUnread" xml:space="preserve">
     <value>No se pudo leer la apariencia, así que no se cambió</value>
   </data>
@@ -60,36 +51,6 @@
   </data>
   <data name="CouldntAutoAppearanceFormat" xml:space="preserve">
     <value>No se pudo activar la apariencia automática. {0}</value>
-  </data>
-  <data name="NeedsAccessibility" xml:space="preserve">
-    <value>Los teléfonos no pueden usar el mouse y el teclado hasta que Notcho esté permitido en Accesibilidad</value>
-  </data>
-  <data name="NoPhoneHasInput" xml:space="preserve">
-    <value>Ningún teléfono vinculado tiene Mouse y teclado: actívalo en Ajustes ▸ Deck ▸ Teléfonos vinculados</value>
-  </data>
-  <data name="NoRoomForSlideKeys" xml:space="preserve">
-    <value>No hay espacio en la primera página del deck para las teclas de diapositivas: libera una tecla y vuelve a empezar</value>
-  </data>
-  <data name="SlideKeysOpen" xml:space="preserve">
-    <value>Teclas de diapositivas abiertas en la pestaña Deck</value>
-  </data>
-  <data name="RemoteFailedFormat" xml:space="preserve">
-    <value>Remote no pudo iniciarse: {0}</value>
-  </data>
-  <data name="SomethingWentWrong" xml:space="preserve">
-    <value>algo salió mal</value>
-  </data>
-  <data name="DisplayProblemFormat" xml:space="preserve">
-    <value>Pantalla: {0}</value>
-  </data>
-  <data name="SkippedFormat" xml:space="preserve">
-    <value>{0}: omitido</value>
-  </data>
-  <data name="MonitorAtFormat" xml:space="preserve">
-    <value>{0} a {1}</value>
-  </data>
-  <data name="MonitorNotSetFormat" xml:space="preserve">
-    <value>Pantalla: no se pudo poner {0} a {1}</value>
   </data>
   <data name="FocusOn" xml:space="preserve">
     <value>Concentración activada</value>
