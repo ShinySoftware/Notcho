@@ -49,6 +49,62 @@ public sealed class ChipBuilder
         return this;
     }
 
+    /// <summary>A tab made by <paramref name="build"/>: for a view made more than one way (News and RSS share one).</summary>
+    public ChipBuilder Tab(Func<IServiceProvider, ChipTabHost, View> build, Action<TabOptions> configure)
+    {
+        var options = new TabOptions();
+        configure(options);
+        this.tabs.Add(new TabRegistration(options.Id ?? this.ChipId, this.ChipId, options, build));
+        return this;
+    }
+
+    /// <summary>What the chip does on each notch beyond rebuilding its tab (see <see cref="NotchBehaviour"/>): one made per notch.</summary>
+    public ChipBuilder Notch<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : NotchBehaviour
+    {
+        this.notches.Add(typeof(T));
+        return this;
+    }
+
+    /// <summary>Something the closed notch and the plate can show (see <see cref="NotchItem"/>).</summary>
+    public ChipBuilder Item<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : NotchItem
+    {
+        this.Services.AddSingleton<T>();
+        this.items.Add(typeof(T));
+        return this;
+    }
+
+    /// <summary>The chip's page in Settings (see <see cref="ChipSettingsPage"/>): made fresh each time Settings is built.</summary>
+    public ChipBuilder SettingsPage<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : ChipSettingsPage
+    {
+        this.Services.AddTransient<T>();
+        this.settingsPages.Add(typeof(T));
+        return this;
+    }
+
+    /// <summary>Somewhere files dragged over the notch can go (see <see cref="IFileDropTarget"/>).</summary>
+    public ChipBuilder DropTarget<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : class, IFileDropTarget
+    {
+        this.Services.AddSingleton<T>();
+        this.dropTargets.Add(typeof(T));
+        return this;
+    }
+
+    /// <summary>Something the chip changes while presenting (see <see cref="IPresentationStep"/>).</summary>
+    public ChipBuilder PresentationStep<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : class, IPresentationStep
+    {
+        this.Services.AddSingleton<T>();
+        this.presentationSteps.Add(typeof(T));
+        return this;
+    }
+
+    /// <summary>Something the chip needs the system to allow (see <see cref="IChipPermission"/>).</summary>
+    public ChipBuilder Permission<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : class, IChipPermission
+    {
+        this.Services.AddSingleton<T>();
+        this.permissions.Add(typeof(T));
+        return this;
+    }
+
     /// <summary>
     /// The chip's settings, one class of properties (see <see cref="ChipSettings"/>), registered in the container. Read from
     /// today's settings the first time, by key; migrated from older versions with <paramref name="migrations"/>, on

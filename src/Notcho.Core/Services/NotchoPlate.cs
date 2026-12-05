@@ -220,7 +220,8 @@ public sealed class NotchoPlate
         this.settings.PlateFill,
         this.settings.PlateTileBackgrounds,
         this.Items,
-        this.items.Where(i => i.PlateBadge).ToList(),
+        this.items.Where(i => i.PlateBadge).OrderBy(i => i.PlateBadgeOrder).ToList(),
+        this.items.Where(i => i.PlateStandsInFor != null).ToList(),
         this.OpenTab,
         () => this.OpenSettings?.Invoke());
 

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="CalculatorFooter" xml:space="preserve">
+    <value>Con clics, no con teclado: la muesca nunca toma el teclado. Al copiar (el botón junto al número) se quitan los separadores de miles, así se pega como número en cualquier parte.</value>
+  </data>
+  <data name="GroupThousands" xml:space="preserve">
+    <value>Agrupar miles (1,234,567)</value>
+  </data>
+  <data name="ShowHistory" xml:space="preserve">
+    <value>Mostrar el historial junto al teclado</value>
+  </data>
+  <data name="CopyOnEquals" xml:space="preserve">
+    <value>Copiar cada resultado al pulsar =</value>
+  </data>
+  <data name="ClearHistory" xml:space="preserve">
+    <value>Borrar el historial</value>
+  </data>
+  <data name="Calculator" xml:space="preserve">
+    <value>Calculadora</value>
+  </data>
+</root>

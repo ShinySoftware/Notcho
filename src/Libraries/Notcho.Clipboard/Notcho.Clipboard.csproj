@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The clipboard's history, shared by Clipboard, Post, Translation and Capture. -->
+    <PropertyGroup>
+        <ShinyDIExtensionMethodName>AddClipboardServices</ShinyDIExtensionMethodName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Thumbnails of copied images. -->
+        <PackageReference Include="SkiaSharp" />
+    </ItemGroup>
+</Project>

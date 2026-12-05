@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="Stats" xml:space="preserve">
+    <value>Système</value>
+  </data>
+  <data name="ItemCpu" xml:space="preserve">
+    <value>Charge CPU</value>
+  </data>
+  <data name="ItemGpu" xml:space="preserve">
+    <value>Charge GPU</value>
+  </data>
+  <data name="ItemMemory" xml:space="preserve">
+    <value>Mémoire utilisée</value>
+  </data>
+  <data name="ItemNetworkIn" xml:space="preserve">
+    <value>Réseau entrant</value>
+  </data>
+  <data name="ItemNetworkOut" xml:space="preserve">
+    <value>Réseau sortant</value>
+  </data>
+  <data name="ItemDiskRead" xml:space="preserve">
+    <value>Lectures disque</value>
+  </data>
+  <data name="ItemDiskWrite" xml:space="preserve">
+    <value>Écritures disque</value>
+  </data>
+</root>

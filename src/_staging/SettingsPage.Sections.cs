@@ -48,16 +48,6 @@
         return section;
     }
 
-    TableSection CalculatorSection(AppSettings settings, CalculatorService calculator)
-    {
-        var section = Section(TabName(NotchTab.Calculator), this.l.CalculatorFooter);
-        section.Cells.Add(Switch(this.l.GroupThousands, "textformat.123", Ui.Orange, settings.CalculatorGroupDigits, v => settings.CalculatorGroupDigits = v));
-        section.Cells.Add(Switch(this.l.ShowHistory, "clock.arrow.circlepath", Ui.Teal, settings.CalculatorShowTape, v => settings.CalculatorShowTape = v));
-        section.Cells.Add(Switch(this.l.CopyOnEquals, "doc.on.doc", Ui.Blue, settings.CalculatorCopyOnEquals, v => settings.CalculatorCopyOnEquals = v));
-        section.Cells.Add(Button(this.l.ClearHistory, calculator.ClearTape));
-        return section;
-    }
-
     TableSection TranslationSection(Secrets secrets)
     {
         var section = Section(TabName(NotchTab.Translation), this.l.TranslationFooter);

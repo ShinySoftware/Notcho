@@ -87,6 +87,22 @@ public sealed class TabOptions
         return this;
     }
 
+    /// <summary>Rebuilds the tab whenever one of <paramref name="keys"/> changes in the chip's settings: what it draws with.</summary>
+    public TabOptions RebuildOnSettings<T>(params string[] keys) where T : ChipSettings
+    {
+        this.rebuildOn.Add((typeof(T), (s, h) =>
+        {
+            EventHandler<string> changed = (o, key) =>
+            {
+                if (keys.Contains(key))
+                    h(o, EventArgs.Empty);
+            };
+            ((T)s).Changed += changed;
+            return () => ((T)s).Changed -= changed;
+        }));
+        return this;
+    }
+
     /// <summary>Asked to refresh about once a minute while the tab shows; the service decides what's stale.</summary>
     public TabOptions RefreshWhileShown<T>() where T : class, IRefreshable
     {

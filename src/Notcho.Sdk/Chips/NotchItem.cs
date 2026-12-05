@@ -76,8 +76,17 @@ public abstract class NotchItem
     /// <summary>On the plate after its tiles whatever's turned on, whenever it has something to say (the notch's always-on parts).</summary>
     public virtual bool PlateBadge => false;
 
+    /// <summary>Its place among the plate's badges.</summary>
+    public virtual int PlateBadgeOrder => 0;
+
     /// <summary>Its tile, or null with nothing to show now.</summary>
     public virtual View? Plate(PlateKit kit) => null;
+
+    /// <summary>
+    /// A tile this one fills in for when that one has nothing to show: the next meeting, in the timer's place while no
+    /// countdown runs. Not a tile of its own in Settings.
+    /// </summary>
+    public virtual string? PlateStandsInFor => null;
 
     // ---------------------------------------------------------------------------------------------
     // Both

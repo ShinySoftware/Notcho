@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Speech to text, models and voice notes: shared by Notes, Dictation, the Teleprompter and Translation. A library,
+         with a chip of its own (no tab) for its settings, its page in Settings and the download's badge. -->
+    <PropertyGroup>
+        <ShinyDIExtensionMethodName>AddSpeechServices</ShinyDIExtensionMethodName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Shiny.Net.Http" />
+        <PackageReference Include="Shiny.Audio" Condition="'$(UseLocalShinySpeech)' != 'true'" />
+        <PackageReference Include="Shiny.Speech" Condition="'$(UseLocalShinySpeech)' != 'true'" />
+        <PackageReference Include="Shiny.Speech.Whisper" Condition="'$(UseLocalShinySpeech)' != 'true'" />
+        <PackageReference Include="Shiny.Speech.Parakeet" Condition="'$(UseLocalShinySpeech)' != 'true'" />
+    </ItemGroup>
+
+    <!-- The local checkout of shinyorg/speech instead of the packages above (see Directory.Build.props). -->
+    <ItemGroup Condition="'$(UseLocalShinySpeech)' == 'true'">
+        <ProjectReference Include="$(ShinyAudioProject)" />
+        <ProjectReference Include="$(ShinySpeechProject)" />
+        <ProjectReference Include="$(ShinySpeechWhisperProject)" />
+        <ProjectReference Include="$(ShinySpeechParakeetProject)" />
+    </ItemGroup>
+</Project>

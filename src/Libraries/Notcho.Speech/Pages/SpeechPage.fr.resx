@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="SpeechAppleAbout" xml:space="preserve">
+    <value>La reconnaissance d'Apple : les mots apparaissent à mesure que vous parlez. Elle ne fonctionne que si la Dictée est activée dans Réglages Système ▸ Clavier.</value>
+  </data>
+  <data name="SpeechCancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="SpeechDelete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="SpeechDismiss" xml:space="preserve">
+    <value>Ignorer</value>
+  </data>
+  <data name="SpeechDownload" xml:space="preserve">
+    <value>Télécharger</value>
+  </data>
+  <data name="SpeechEngine" xml:space="preserve">
+    <value>Moteur</value>
+  </data>
+  <data name="SpeechEnglishOnly" xml:space="preserve">
+    <value>Anglais seulement</value>
+  </data>
+  <data name="SpeechFooter" xml:space="preserve">
+    <value>Les notes vocales, Parler de Traduction et le Prompteur qui suit votre voix l'utilisent tous. Le changement est immédiat ; toute écoute en cours s'arrête pour reprendre avec le nouveau.</value>
+  </data>
+  <data name="SpeechInUse" xml:space="preserve">
+    <value>Utilisé</value>
+  </data>
+  <data name="SpeechModels" xml:space="preserve">
+    <value>Modèles</value>
+  </data>
+  <data name="SpeechModelsFooter" xml:space="preserve">
+    <value>Les plus gros modèles sont plus précis mais plus lents, et prennent plus de place. Les modèles anglais sont plus précis si vous ne parlez qu'anglais ; les autres comprennent une centaine de langues. Les compacts sont plus légers à télécharger, pour un peu moins de précision. Un téléchargement reprend où il s'était arrêté après une coupure ou un redémarrage, et il est vérifié avant usage.</value>
+  </data>
+  <data name="SpeechMultilingual" xml:space="preserve">
+    <value>Multilingue</value>
+  </data>
+  <data name="SpeechParakeetAbout" xml:space="preserve">
+    <value>Parakeet de NVIDIA, sur cet ordinateur et hors ligne : bien plus rapide que Whisper pour la même précision, si bien que le texte de la saisie vocale apparaît dès que vous relâchez. 25 langues européennes, ou l'anglais seul. Son modèle se télécharge ci-dessous.</value>
+  </data>
+  <data name="SpeechParakeetDownloaded" xml:space="preserve">
+    <value>Sur cet ordinateur</value>
+  </data>
+  <data name="SpeechParakeetFooter" xml:space="preserve">
+    <value>Les modèles sont rangés dans {0}. Les poids de Parakeet appartiennent à NVIDIA, sous licence CC-BY-4.0 ; il fonctionne grâce à sherpa-onnx.</value>
+  </data>
+  <data name="SpeechParakeetLanguages" xml:space="preserve">
+    <value>25 langues européennes</value>
+  </data>
+  <data name="SpeechPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="SpeechRecommended" xml:space="preserve">
+    <value>{0} · Recommandé</value>
+  </data>
+  <data name="SpeechResume" xml:space="preserve">
+    <value>Reprendre</value>
+  </data>
+  <data name="SpeechRetry" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="SpeechTitle" xml:space="preserve">
+    <value>Dictée vocale</value>
+  </data>
+  <data name="SpeechUse" xml:space="preserve">
+    <value>Utiliser</value>
+  </data>
+  <data name="SpeechUseThisModel" xml:space="preserve">
+    <value>Utiliser ce modèle</value>
+  </data>
+  <data name="SpeechWhisperAbout" xml:space="preserve">
+    <value>Fonctionne sur cet ordinateur, sans la reconnaissance vocale du système ni la Dictée. Il entend une phrase à la fois, dès que vous marquez une pause.</value>
+  </data>
+  <data name="SpeechWhisperFooter" xml:space="preserve">
+    <value>Whisper est la reconnaissance vocale d'OpenAI, exécutée sur cet ordinateur par whisper.cpp. Gratuit et sous licence MIT, il fonctionne hors ligne une fois un modèle téléchargé, et votre audio ne quitte jamais l'ordinateur. Les modèles viennent de Hugging Face et sont gardés dans {0} ; supprimez-en un ici pour libérer l'espace.</value>
+  </data>
+  <data name="SpeechWifiOnly" xml:space="preserve">
+    <value>Télécharger les modèles en Wi-Fi seulement</value>
+  </data>
+  <data name="SpeechWifiOnlyNote" xml:space="preserve">
+    <value>Attend le Wi-Fi sur toute autre connexion, filaire comprise. Pour les téléchargements lancés après le changement.</value>
+  </data>
+  <data name="SpeechWindowsAbout" xml:space="preserve">
+    <value>La reconnaissance de Windows : les mots apparaissent à mesure que vous parlez. Elle ne peut pas transcrire une note vocale enregistrée ; Whisper le peut.</value>
+  </data>
+  <data name="CategorySpeech" xml:space="preserve">
+    <value>Dictée</value>
+  </data>
+</root>

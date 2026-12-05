@@ -1,4 +1,5 @@
 <Project>
-    <!-- Shared libraries chips build on (the tray): the same settings as a chip. Each names its own DI method. -->
+    <!-- Libraries chips build on (the tray, speech, clipboard, feeds, the converter): the same settings as a chip. Each names
+         its own DI method, since its project name isn't a chip's. -->
     <Import Project="$(MSBuildThisFileDirectory)../Chips/Directory.Build.props" />
 </Project>

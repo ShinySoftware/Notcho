@@ -10,6 +10,16 @@
         <File Path="README.md" />
     </Folder>
     <Project Path="src/Notcho.Sdk/Notcho.Sdk.csproj" />
+    <Project Path="src/Libraries/Notcho.Speech/Notcho.Speech.csproj" />
+    <Project Path="src/Libraries/Notcho.Clipboard/Notcho.Clipboard.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Calculator/Notcho.Chips.Calculator.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Units/Notcho.Chips.Units.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Passwords/Notcho.Chips.Passwords.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Tasks/Notcho.Chips.Tasks.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Calendar/Notcho.Chips.Calendar.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Contacts/Notcho.Chips.Contacts.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Stats/Notcho.Chips.Stats.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Processes/Notcho.Chips.Processes.csproj" />
     <Project Path="src/Notcho.Core/Notcho.Core.csproj" />
     <Project Path="src/Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
     <Project Path="src/Notcho.Deck.Server/Notcho.Deck.Server.csproj" />

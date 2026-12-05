@@ -5,7 +5,7 @@ namespace Notcho.Views;
 
 /// <summary>Pieces the Social, Code, Stocks and Contacts tabs share.</summary>
 /// <remarks>Not a static class only so its strings can be looked up by it (see <see cref="L"/>).</remarks>
-sealed class TabParts
+public sealed class TabParts
 {
     /// <summary>The shared pieces' strings, for every tab that uses them (see <see cref="Strings"/>).</summary>
     internal static readonly TabPartsLocalized L = new(Strings.For<TabParts>());

@@ -19,6 +19,7 @@ static class PlateSizes
 /// <summary>What the plate is built from: its items, what it does when clicked, and how it looks.</summary>
 /// <param name="Items">The tiles turned on, in Settings' order.</param>
 /// <param name="Badges">What the notch shows whatever's turned on, which the plate shows after its tiles.</param>
+/// <param name="StandIns">Items that fill in for a tile with nothing to show (the next meeting, for the timer).</param>
 /// <param name="OpenTab">Opens a tile's tab, from where the tile is.</param>
 public sealed record PlateContext(
     PlateSize Size,
@@ -27,6 +28,7 @@ public sealed record PlateContext(
     bool TileBackgrounds,
     IReadOnlyList<NotchItem> Items,
     IReadOnlyList<NotchItem> Badges,
+    IReadOnlyList<NotchItem> StandIns,
     Action<string, View> OpenTab,
     Action OpenSettings);
 
@@ -96,7 +98,7 @@ sealed class PlateView : ContentView, ILiveView
         => String.Join('|',
             c.Size, c.Floating, c.Fill.Serialize(), c.TileBackgrounds,
             String.Join(',', c.Items.Select(i => i.Id)), String.Join('|', c.Items.Select(i => i.Key)),
-            String.Join(',', c.Badges.Select(i => i.Id)), String.Join('|', c.Badges.Select(i => i.Key)));
+            String.Join(',', c.Badges.Select(i => i.Id)), String.Join('|', c.Badges.Select(i => i.Key)), String.Join('|', c.StandIns.Select(i => i.Key)));
 
     public void Tick()
     {
@@ -114,7 +116,7 @@ sealed class PlateView : ContentView, ILiveView
             this.row.Children.Add(this.Grip);
         }
 
-        var tiles = this.c.Items.Select(i => i.Plate(this.kit)).OfType<View>().ToList();
+        var tiles = this.c.Items.Select(i => i.Plate(this.kit) ?? this.c.StandIns.Where(s => s.PlateStandsInFor == i.Id).Select(s => s.Plate(this.kit)).OfType<View>().FirstOrDefault()).OfType<View>().ToList();
         foreach (var tile in tiles)
             this.row.Children.Add(tile);
         var shown = tiles.Count;

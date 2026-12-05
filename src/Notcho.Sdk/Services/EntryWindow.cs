@@ -6,7 +6,7 @@ namespace Notcho.Services;
 /// Shiny's quick entry popup: one window, shared by everything typed outside the notch (which never takes
 /// the keyboard) - a task, an event. Each puts its own content in as it opens it.
 /// </summary>
-static class EntryWindow
+public static class EntryWindow
 {
     /// <summary>One title for every use, since the window keeps the one it was made with.</summary>
     public const string Title = "Notcho Entry";
