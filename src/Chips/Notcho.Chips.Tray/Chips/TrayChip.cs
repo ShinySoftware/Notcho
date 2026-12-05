@@ -1,3 +1,5 @@
+using Shiny;
+using Shiny.Net.Discovery;
 using Notcho.Pages;
 using Notcho.Services;
 using Notcho.Views;
@@ -16,6 +18,9 @@ public sealed class TrayChip : NotchoChip
     {
         chip.Requires(TrayLibrary.ChipId);
         chip.Services.AddTrayChipServices();
+        // mDNS: Bonjour on macOS; a managed responder on UDP 5353 on Windows and Linux. One for Notcho Drop and AirPlay both.
+        if (chip.Services.All(d => d.ServiceType != typeof(IMdnsManager)))
+            chip.Services.AddMdns();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<DropSettings>();
         chip.Tab((sp, host) =>

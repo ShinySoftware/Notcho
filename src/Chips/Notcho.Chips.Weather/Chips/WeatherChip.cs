@@ -1,3 +1,4 @@
+using Shiny;
 using Notcho.Services;
 using Notcho.Pages;
 using Notcho.Views;
@@ -12,6 +13,9 @@ public sealed class WeatherChip : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Services.AddWeatherChipServices();
+        // "Where I am": a fix from Shiny.Gps (where it has GPS for the platform), named by its geocoder.
+        chip.Services.AddGps();
+        chip.Services.AddGeocoding();
         chip.Services.AddStronglyTypedLocalizations();
 
         chip.Settings<WeatherSettings>();

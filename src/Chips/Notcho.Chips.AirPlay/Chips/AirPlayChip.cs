@@ -1,3 +1,5 @@
+using Shiny;
+using Shiny.Net.Discovery;
 using Notcho.Pages;
 using Notcho.Services;
 using Notcho.Views;
@@ -16,6 +18,9 @@ public sealed class AirPlayChip : NotchoChip
     {
         chip.Requires("capture");
         chip.Services.AddAirPlayChipServices();
+        // mDNS: Bonjour on macOS; a managed responder on UDP 5353 on Windows and Linux. One for Notcho Drop and AirPlay both.
+        if (chip.Services.All(d => d.ServiceType != typeof(IMdnsManager)))
+            chip.Services.AddMdns();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<AirPlaySettings>();
         chip.Tab((sp, host) => new AirPlayTab(sp.GetRequiredService<AirPlayService>(), sp.GetRequiredService<AirPlaySettings>(), host.OpenSettings, sp.GetRequiredService<AirPlayTabLocalized>()), t =>
