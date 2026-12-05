@@ -15,6 +15,7 @@ public sealed class CaptureChip : NotchoChip
     {
         chip.Requires(ConvertLibrary.ChipId);
         chip.Requires(TrayLibrary.ChipId);
+        chip.Requires(CaptureLibrary.ChipId);
         chip.Services.AddCaptureChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<CaptureChoices>();

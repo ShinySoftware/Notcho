@@ -17,6 +17,7 @@
         <ProjectReference Include="../Libraries/Notcho.Clipboard/Notcho.Clipboard.csproj" />
         <ProjectReference Include="../Libraries/Notcho.Speech/Notcho.Speech.csproj" />
         <ProjectReference Include="../Libraries/Notcho.Convert/Notcho.Convert.csproj" />
+        <ProjectReference Include="../Libraries/Notcho.Capture/Notcho.Capture.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Media/Notcho.Chips.Media.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Deck/Notcho.Chips.Deck.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Weather/Notcho.Chips.Weather.csproj" />

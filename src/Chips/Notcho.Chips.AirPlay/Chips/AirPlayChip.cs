@@ -8,7 +8,7 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// AirPlay: phones, tablets and Macs mirror their screen to Notcho, each in a window, screenshotted or recorded into
-/// Capture's folder. Only on a head that can show mirrored screens, which registers it with <see cref="AirPlayHosting.UseNotchAirPlay"/>.
+/// the capture folder (<see cref="CaptureShelf"/>), alongside the Capture tab's own. Only on a head that can show mirrored screens, which registers it with <see cref="AirPlayHosting.UseNotchAirPlay"/>.
 /// </summary>
 public sealed class AirPlayChip : NotchoChip
 {
@@ -16,7 +16,7 @@ public sealed class AirPlayChip : NotchoChip
 
     public override void Configure(ChipBuilder chip)
     {
-        chip.Requires("capture");
+        chip.Requires(CaptureLibrary.ChipId);
         chip.Services.AddAirPlayChipServices();
         // mDNS: Bonjour on macOS; a managed responder on UDP 5353 on Windows and Linux. One for Notcho Drop and AirPlay both.
         if (chip.Services.All(d => d.ServiceType != typeof(IMdnsManager)))

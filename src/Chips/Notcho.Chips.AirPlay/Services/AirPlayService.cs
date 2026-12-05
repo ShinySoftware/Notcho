@@ -22,7 +22,7 @@ public sealed class AirPlayService
     readonly Secrets secrets;
     readonly IMdnsManager? mdns;
     readonly IAirPlayDisplay? display;
-    readonly CaptureService captures;
+    readonly CaptureShelf captures;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly ILogger logger;
@@ -33,7 +33,7 @@ public sealed class AirPlayService
     volatile AirPlayReceiver? receiver;
     Task work = Task.CompletedTask;
 
-    public AirPlayService(AirPlaySettings settings, Secrets secrets, IEnumerable<IMdnsManager> mdns, IEnumerable<IAirPlayDisplay> display, CaptureService captures, IDispatcher dispatcher, TimeProvider time, ILogger<AirPlayService> logger)
+    public AirPlayService(AirPlaySettings settings, Secrets secrets, IEnumerable<IMdnsManager> mdns, IEnumerable<IAirPlayDisplay> display, CaptureShelf captures, IDispatcher dispatcher, TimeProvider time, ILogger<AirPlayService> logger)
     {
         this.settings = settings;
         this.secrets = secrets;
@@ -274,7 +274,7 @@ public sealed class AirPlayService
     {
         if (device.Window is not { } window)
             return false;
-        var path = CaptureFiles.Unique(this.captures.ReadyFolder(), CaptureFiles.ScreenshotName(this.time.GetLocalNow().DateTime), File.Exists);
+        var path = this.captures.NewPath(CaptureFiles.ScreenshotName(this.time.GetLocalNow().DateTime));
         if (!await window.SaveScreenshotAsync(path))
             return false;
         this.captures.Add(path);
@@ -294,7 +294,7 @@ public sealed class AirPlayService
             }
             else
             {
-                var path = CaptureFiles.Unique(this.captures.ReadyFolder(), CaptureFiles.RecordingName(this.time.GetLocalNow().DateTime, ".mov"), File.Exists);
+                var path = this.captures.NewPath(CaptureFiles.RecordingName(this.time.GetLocalNow().DateTime, ".mov"));
                 window.StartRecording(path, this.RecordingOptions());
             }
         }

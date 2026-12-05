@@ -3,11 +3,11 @@ using Notcho.Chips;
 
 namespace Notcho.Services;
 
-/// <summary>Capture's settings, under the names they always had.</summary>
+/// <summary>Capture's settings, under the names they always had. Where captures go is <see cref="CaptureShelfSettings"/>.</summary>
 public sealed class CaptureChoices : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(CaptureFolder), nameof(CaptureRecent), nameof(CaptureDisplay)];
+    static readonly HashSet<string> NotBackedUp = [nameof(CaptureDisplay)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
@@ -58,19 +58,5 @@ public sealed class CaptureChoices : ChipSettings
     {
         get => this.Double(nameof(this.CaptureDelay), 0);
         set => this.Set(nameof(this.CaptureDelay), Math.Clamp(value, 0, 10), notify: false);
-    }
-
-    /// <summary>The folder captures are saved to; empty for where the system saves its own screenshots (see <see cref="CaptureFiles.Folder"/>).</summary>
-    public string CaptureFolder
-    {
-        get => this.Text(nameof(this.CaptureFolder)) ?? "";
-        set => this.Set(nameof(this.CaptureFolder), value, notify: false);
-    }
-
-    /// <summary>The latest captures' paths, newest first.</summary>
-    public IReadOnlyList<string> CaptureRecent
-    {
-        get => this.List(nameof(this.CaptureRecent)) ?? [];
-        set => this.Set(nameof(this.CaptureRecent), value.ToArray(), notify: false);
     }
 }

@@ -14,6 +14,7 @@ public static class DefaultChips
         builder.AddNotchoChip<ClipboardLibrary>();
         builder.AddNotchoChip<SpeechChip>();
         builder.AddNotchoChip<ConvertLibrary>();
+        builder.AddNotchoChip<CaptureLibrary>();
         builder.AddNotchoChip<PresentationChip>();
         builder.AddNotchoChip<MediaChip>();
         builder.AddNotchoChip<DeckChip>();

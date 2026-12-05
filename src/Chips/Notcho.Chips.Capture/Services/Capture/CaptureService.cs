@@ -31,12 +31,6 @@ public enum CaptureState
     Finishing
 }
 
-/// <summary>A capture in the tab's list.</summary>
-public sealed record CaptureFile(string Path, CaptureKind Kind)
-{
-    public string Name => System.IO.Path.GetFileName(this.Path);
-}
-
 /// <summary>
 /// The Capture tab's screenshots and screen recordings, taken through the head's <see cref="IScreenCapture"/>: picking
 /// what to capture, the countdown, the recording and its stop, making a GIF of it, and the latest captures with what
@@ -48,13 +42,12 @@ public sealed record CaptureFile(string Path, CaptureKind Kind)
 [Singleton]
 public sealed class CaptureService
 {
-    /// <summary>How many captures the tab keeps track of.</summary>
-    const int RecentKept = 12;
     /// <summary>Time for the panel to fold back to the peek, so it's out of the way before anything is picked.</summary>
     static readonly TimeSpan FoldDelay = TimeSpan.FromMilliseconds(250);
 
     readonly IScreenCapture? capture;
     readonly CaptureChoices settings;
+    readonly CaptureShelf shelf;
     readonly IClipboardWatcher clipboard;
     readonly IFileDialogs dialogs;
     readonly FileTrayService tray;
@@ -79,6 +72,7 @@ public sealed class CaptureService
     public CaptureService(
         IEnumerable<IScreenCapture> captures,
         CaptureChoices settings,
+        CaptureShelf shelf,
         IClipboardWatcher clipboard,
         IFileDialogs dialogs,
         FileTrayService tray,
@@ -91,6 +85,7 @@ public sealed class CaptureService
         this.l = l;
         this.capture = captures.FirstOrDefault();
         this.settings = settings;
+        this.shelf = shelf;
         this.clipboard = clipboard;
         this.dialogs = dialogs;
         this.tray = tray;
@@ -101,6 +96,12 @@ public sealed class CaptureService
         this.canMakeGif = new(() => this.capture != null
             && VideoContainerExtensions.TryParseFromPath(this.capture.MovieExtension, out var container)
             && this.movies.CanConvert(container, VideoContainer.Gif));
+        // Every capture saved, here or by another chip (a mirrored device's), is listed and announced.
+        shelf.Added += (_, file) =>
+        {
+            this.OnChanged();
+            this.Captured?.Invoke(this, file);
+        };
     }
 
     /// <summary>The head can capture, so there's a Capture tab.</summary>
@@ -279,24 +280,22 @@ public sealed class CaptureService
     // Where captures go
     // ---------------------------------------------------------------------------------------------
 
-    static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-
     /// <summary>The folder captures are saved to (see <see cref="CaptureFiles.Folder"/>).</summary>
-    public string Folder => CaptureFiles.Folder(this.settings.CaptureFolder, this.capture?.SystemFolder, Home, Directory.Exists);
+    public string Folder => this.shelf.Folder;
 
     /// <summary>A folder was chosen in the tab, rather than the system's screenshot folder.</summary>
-    public bool HasChosenFolder => !String.IsNullOrEmpty(this.settings.CaptureFolder);
+    public bool HasChosenFolder => !String.IsNullOrEmpty(this.shelf.ChosenFolder);
 
     /// <summary>Asks for a folder to save captures to.</summary>
     public async Task ChooseFolderAsync()
     {
         var chosen = await this.dialogs.PickFolderAsync(this.l.ChooseFolder);
         if (chosen != null)
-            this.Choose(() => this.settings.CaptureFolder = chosen);
+            this.Choose(() => this.shelf.ChosenFolder = chosen);
     }
 
     /// <summary>Back to saving where the system saves its own screenshots.</summary>
-    public void UseSystemFolder() => this.Choose(() => this.settings.CaptureFolder = "");
+    public void UseSystemFolder() => this.Choose(() => this.shelf.ChosenFolder = "");
 
     // ---------------------------------------------------------------------------------------------
     // Capturing
@@ -467,8 +466,7 @@ public sealed class CaptureService
     async Task ScreenshotAsync(IScreenCapture platform, CaptureTarget target, CancellationToken cancellationToken)
     {
         this.Set(CaptureState.Capturing);
-        var folder = this.ReadyFolder();
-        var path = CaptureFiles.Unique(folder, CaptureFiles.ScreenshotName(this.time.GetLocalNow().DateTime), File.Exists);
+        var path = this.shelf.NewPath(CaptureFiles.ScreenshotName(this.time.GetLocalNow().DateTime));
         await platform.ScreenshotAsync(target, this.Settings(CaptureMode.Screenshot, sound: false), path, cancellationToken);
         this.Saved(path);
     }
@@ -477,8 +475,7 @@ public sealed class CaptureService
     {
         var gif = this.Output == CaptureOutput.Gif;
         var now = this.time.GetLocalNow().DateTime;
-        var folder = this.ReadyFolder();
-        var final = CaptureFiles.Unique(folder, CaptureFiles.RecordingName(now, gif ? ".gif" : platform.MovieExtension), File.Exists);
+        var final = this.shelf.NewPath(CaptureFiles.RecordingName(now, gif ? ".gif" : platform.MovieExtension));
         // A GIF is recorded as a movie first, out of sight, and made into the GIF once it stops.
         var movie = gif ? TempMovie(platform.MovieExtension) : final;
 
@@ -559,41 +556,12 @@ public sealed class CaptureService
         await Task.Run(() => this.movies.ConvertAsync(movie, gif, options, progress));
     }
 
-    /// <summary>The save folder, made if it isn't there yet (Pictures/Notcho, the last resort).</summary>
-    /// <summary>
-    /// A file made elsewhere (a mirrored device's screenshot or recording) joins the captures: it's listed with
-    /// them and announced like one, without touching a capture in progress.
-    /// </summary>
-    public void Add(string path)
-    {
-        this.settings.CaptureRecent = this.settings.CaptureRecent.Where(p => p != path).Prepend(path).Take(RecentKept).ToList();
-        var file = new CaptureFile(path, CaptureFiles.KindOf(path));
-        this.dispatcher.Dispatch(() =>
-        {
-            this.OnChanged();
-            this.Captured?.Invoke(this, file);
-        });
-    }
-
-    /// <summary>The capture folder, made if it isn't there yet.</summary>
-    public string ReadyFolder()
-    {
-        var folder = this.Folder;
-        Directory.CreateDirectory(folder);
-        return folder;
-    }
-
     void Saved(string path)
     {
-        this.settings.CaptureRecent = this.settings.CaptureRecent.Where(p => p != path).Prepend(path).Take(RecentKept).ToList();
         this.Selected = path;
         this.Set(CaptureState.Idle);
-        // On the main thread, as Changed is: the notch opens on it.
-        var file = new CaptureFile(path, CaptureFiles.KindOf(path));
-        if (this.dispatcher.IsDispatchRequired)
-            this.dispatcher.Dispatch(() => this.Captured?.Invoke(this, file));
-        else
-            this.Captured?.Invoke(this, file);
+        // Listed, and announced on the main thread (the notch opens on it), through the shelf's Added.
+        this.shelf.Add(path);
     }
 
     void Set(CaptureState state)
@@ -630,10 +598,7 @@ public sealed class CaptureService
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>The latest captures still on disk, newest first.</summary>
-    public IReadOnlyList<CaptureFile> Recent => this.settings.CaptureRecent
-        .Where(File.Exists)
-        .Select(p => new CaptureFile(p, CaptureFiles.KindOf(p)))
-        .ToList();
+    public IReadOnlyList<CaptureFile> Recent => this.shelf.Recent;
 
     /// <summary>The capture the tab's actions act on: the latest unless another was clicked.</summary>
     public string? Selected { get; private set; }
@@ -719,7 +684,7 @@ public sealed class CaptureService
     /// <summary>Takes a capture off the list, leaving the file where it is.</summary>
     public void Forget(CaptureFile file)
     {
-        this.settings.CaptureRecent = this.settings.CaptureRecent.Where(p => p != file.Path).ToList();
+        this.shelf.Forget(file.Path);
         this.OnChanged();
     }
 }

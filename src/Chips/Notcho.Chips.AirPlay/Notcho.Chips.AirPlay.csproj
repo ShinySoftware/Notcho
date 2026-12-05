@@ -4,6 +4,6 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="../../Notcho.AirPlay/Notcho.AirPlay.csproj" />
-        <ProjectReference Include="../Notcho.Chips.Capture/Notcho.Chips.Capture.csproj" />
+        <ProjectReference Include="../../Libraries/Notcho.Capture/Notcho.Capture.csproj" />
     </ItemGroup>
 </Project>
