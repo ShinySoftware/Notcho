@@ -1646,6 +1646,18 @@ body.presenting .wp-dock { transform: translate(-50%, 50px); opacity: 0; }
 .ds-res { border: 0; border-radius: 999px; padding: 8px 4px; background: var(--n-raised); color: var(--n-teal); font: 600 12px/1 var(--sf); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 .ds-res svg { width: 11px; height: 11px; }
 .ds-res.on { background: var(--n-teal); color: #000; }
+.ds-virtual { font: 700 10px/1 var(--sf); color: #bf5af2; letter-spacing: .04em; }
+.ds-vres:not(.on) { color: #bf5af2; }
+.ds-vres.on { background: var(--n-teal); }
+.ds-vbtn.on { background: #bf5af2; color: #000; }
+.ds-vrm { color: var(--n-red, #ff453a); }
+.ds-vwin { border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); }
+.ds-vbar { display: flex; align-items: center; gap: 5px; padding: 6px 8px; background: #2a2a2c; font: 600 10px/1 var(--sf); color: var(--n-sec, #aaa); }
+.ds-vbar i { width: 7px; height: 7px; border-radius: 50%; background: #ff5f57; }
+.ds-vbar i:nth-child(2) { background: #febc2e; }
+.ds-vbar i:nth-child(3) { background: #28c840; margin-right: 4px; }
+.ds-vdesk { display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 64px; padding: 0 12px; background: linear-gradient(120deg, #ff9f1c, #ff5a4e 45%, #2e1065); font: 500 10px/1.2 var(--sf); color: rgba(255,255,255,.85); }
+.ds-vdesk b { font-size: 12px; color: #fff; }
 .ds-prev { height: 26px; border-radius: 8px; background: linear-gradient(90deg, #ff9f1c, #ff5a4e 40%, #2e1065); display: flex; align-items: center; padding: 0 10px; font: 600 10px/1 var(--sf); color: #fff; transition: filter .15s; }
 /* System: drives and the speed test */
 .st-low { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }

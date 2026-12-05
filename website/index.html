@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notcho</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Notcho 4.1: write a social media post once and copy it for X, Bluesky, LinkedIn and Facebook, with each person's handle filled in. Plus 4.0's works: Mirror an iPhone, iPad or Mac screen to your Mac and record it, present from your phone with a touchpad, a keyboard and slide keys, translate and dictate, set every monitor's brightness and resolution, capture the screen, test your speed, and turn speech into text offline with Whisper. Plus NotchoDeck, Share, music, weather, scores, stocks, news and more, in your MacBook's camera notch.">
+<meta name="description" content="Notcho 4.2: add a virtual display at the size you pick and share it in a call, or keep it as extra space. Write a social media post once for X, Bluesky, LinkedIn, Facebook and Discord. Plus 4.0's works: Mirror an iPhone, iPad or Mac screen to your Mac and record it, present from your phone with a touchpad, a keyboard and slide keys, translate and dictate, set every monitor's brightness and resolution, capture the screen, test your speed, and turn speech into text offline with Whisper. Plus NotchoDeck, Share, music, weather, scores, stocks, news and more, in your MacBook's camera notch.">
 <meta name="theme-color" content="#140a05">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Notcho 4.1: one post, every network. On top of the works.">
-<meta property="og:description" content="A Post tab that writes one post for X, Bluesky, LinkedIn and Facebook, then AirPlay for iPhone, iPad and Mac screens, presentation mode and a phone remote, Translation, Display, our own Capture, a speed test and Whisper speech to text, on top of NotchoDeck, Share, music, weather, scores and the rest, one hover away.">
+<meta property="og:title" content="Notcho 4.2: a display that isn't there. On top of the works.">
+<meta property="og:description" content="Virtual displays you can share in a call, a Post tab that writes one post for X, Bluesky, LinkedIn, Facebook and Discord, then AirPlay for iPhone, iPad and Mac screens, presentation mode and a phone remote, Translation, Display, our own Capture, a speed test and Whisper speech to text, on top of NotchoDeck, Share, music, weather, scores and the rest, one hover away.">
 <meta property="og:url" content="https://shinysoftware.github.io/Notcho/">
 <meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
 <meta property="og:image:width" content="1200">
@@ -131,12 +131,13 @@
         <img src="assets/icon.svg" alt="Notcho logo: a nacho hat piled with cheese and jalapeños" width="168" height="168">
         <span class="hat-tip">click me</span>
       </button>
-      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 4.1 · Post · AirPlay · Presentation · Translation · Display · Whisper · macOS 14+</p>
+      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 4.2 · Virtual displays · Post · AirPlay · Presentation · Translation · Whisper · macOS 14+</p>
       <h1 class="hero-title" id="heroTitle">Notcho Notcho <em>Man!</em></h1>
-      <div class="reveal neon-stage"><span class="v4-rays" aria-hidden="true"></span><span class="v4-ring" aria-hidden="true"></span><i class="neon-two" id="neonVer" aria-hidden="true">4.1</i>
-        <a class="v2-sticker" href="#post" aria-label="New in 4.1: Social posts"><span>New!<b>Social<br>posts</b>in 4.1</span></a></div>
+      <div class="reveal neon-stage"><span class="v4-rays" aria-hidden="true"></span><span class="v4-ring" aria-hidden="true"></span><i class="neon-two" id="neonVer" aria-hidden="true">4.2</i>
+        <a class="v2-sticker" href="#virtual-displays" aria-label="New in 4.2: Virtual displays"><span>New!<b>Virtual<br>displays</b>in 4.2</span></a></div>
       <p class="slogan reveal">We got all the <span class="fixins">“fixins”</span>.</p>
       <p class="hero-what reveal">Notcho turns the black notch at the top of your MacBook's screen into something useful. Hover over it and it opens into a panel: your music, the weather, your next meeting, a timer, a spot to drop files, and plenty more. Move away and it tucks back behind the camera.</p>
+      <p class="hero-sub reveal"><b>New in 4.2: a display that isn't there.</b> Add a <b>virtual display</b> from the Display tab, at 720p, 1080p, 1440p, 4K or a sharp 1080p HiDPI, and your Mac treats it like a monitor plugged in. Show it in a window and share that one window in Zoom or Teams: the call sees a clean desktop at the size you picked, whatever your real screens are. Or keep it as extra space. Plus <b>Discord</b> in Post with a count against every network's limit, <b>Focus</b> in presentation mode, and an <b>AirPlay</b> receiver that takes the connection code from iPhones and plays as a speaker.</p>
       <p class="hero-sub reveal"><b>New in 4.1: one post, every network.</b> Write it once in the new <b>Post</b> tab, mention people with an @ and their alias, and copy it for <b>X</b>, <b>Bluesky</b>, <b>LinkedIn</b> or <b>Facebook</b>: each gets the person's handle or name it needs, and a count of the length as that network measures it.</p>
       <p class="hero-sub reveal"><b>New in 4.0: the works.</b> Every topping on the menu, and then some. <b>AirPlay</b> puts your iPhone, iPad or Mac on your Mac's screen: pick Notcho under Screen Mirroring in Control Centre, then keep it on top, screenshot it or record it, sound and all. <b>Presentation</b> tidies your desktop, hides the Dock and keeps the screen on with one key, then puts it all back; your phone becomes a touchpad, a keyboard and a slide clicker. <b>Translation</b> you can type or say. <b>Display</b> for every monitor's brightness, contrast and resolution. Our own <b>Capture</b>, a <b>speed test</b> with a gauge that revs, a <b>Clipboard</b> of cards, and speech to text with <b>Whisper</b>, right on your computer, offline and free. The notch at the top of this page is the real recipe. Go on, take a bite.</p>
       <div class="hero-ctas reveal">
@@ -388,6 +389,12 @@
       </div>
 
       <div class="bento" id="bento">
+        <article class="card small tilt reveal" data-tab="display" id="virtual-displays">
+          <span class="badge" style="--c:#BF5AF2" data-ic="monitor-up"></span>
+          <h3>Virtual displays <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 4.2</span></h3>
+          <p>Add a display that isn't there, at 720p, 1080p, 1440p, 4K or 1080p HiDPI, and your Mac treats it like one plugged in. Show it live in a window and share just that window in a call for a clean desktop at a fixed size, or use it as extra space, for Sidecar or AirPlay. It comes back when Notcho starts, right where you arranged it. macOS only for now.</p>
+          <button class="try" type="button" data-open-tab="display">Add one <span>↑</span></button>
+        </article>
         <article class="card small tilt reveal" data-tab="post" id="post">
           <span class="badge" style="--c:#1185FE" data-ic="square-pen"></span>
           <h3>Post <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 4.1</span></h3>
@@ -397,12 +404,12 @@
         <article class="card small tilt reveal" id="airplay">
           <span class="badge" style="--c:#FF453A" data-ic="monitor-smartphone"></span>
           <h3>AirPlay <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 4.0</span></h3>
-          <p>Mirror an iPhone, iPad or Mac to your Mac: open Control Centre on the device, choose Screen Mirroring, pick Notcho. No app on the device. Each one gets its own window that can float on top, full-resolution screenshots, and recordings with sound, as the original video or one fixed canvas, green for keying included. An optional 4-digit code, and Deck keys. macOS only for now.</p>
+          <p>Mirror an iPhone, iPad or Mac to your Mac: open Control Centre on the device, choose Screen Mirroring, pick Notcho. No app on the device. Each one gets its own window that can float on top, full-resolution screenshots, and recordings with sound, as the original video or one fixed canvas, green for keying included. An optional 4-digit code, typed once per device, and Deck keys. New in 4.2: pick Notcho as a Mac's speaker. macOS only for now.</p>
         </article>
         <article class="card small tilt reveal" data-tab="deck" id="presentation">
           <span class="badge" style="--c:#FF9F0A" data-ic="presentation"></span>
           <h3>Presentation <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 4.0</span></h3>
-          <p>One switch hides the desktop icons and the Dock and keeps the screen on, then puts it all back. Slide keys for Next, Back, Black, Start and End, a Press keys action for any shortcut, and a Remote page on your phone with a touchpad and keyboard for the computer.</p>
+          <p>One switch hides the desktop icons and the Dock, turns on Focus (new in 4.2) and keeps the screen on, then puts it all back. Slide keys for Next, Back, Black, Start and End, a Press keys action for any shortcut, and a Remote page on your phone with a touchpad and keyboard for the computer.</p>
           <button class="try" type="button" data-pm>Try presentation mode <span>↑</span></button>
         </article>
         <article class="card small tilt reveal" data-tab="translation" id="translation">
@@ -789,9 +796,16 @@
       </div>
       <ol class="rel-list">
         <li class="rel reveal rel-current">
+          <div class="rel-ver">4.2</div>
+          <div class="rel-body">
+            <h3>A display that isn't there<span class="rel-latest">Latest</span></h3>
+            <ul><li><b>Virtual displays</b> in the Display tab: add a monitor at 1280 × 720, 1920 × 1080, 2560 × 1440, 3840 × 2160 or 1920 × 1080 HiDPI, which macOS treats like one plugged in; change its size, show it live in a window to share in a call, and bring it back when Notcho starts, where you last arranged it; macOS only for now</li><li><b>Post</b>: <b>Discord</b> joins X, Bluesky, LinkedIn and Facebook (a username, or a user ID mentioned as <code>&lt;@id&gt;</code>), and each network's chip shows the length against its limit, orange near it and red over</li><li><b>Presentation mode</b> turns on <b>Focus</b> on a Mac (through two shortcuts you make once, with a button for each) and Do Not Disturb on GNOME, and turns it off afterwards</li><li><b>AirPlay</b>: the connection code works with iPhones and iPads, which pair with it and aren't asked again; Notcho plays as a Mac's speaker; changing the name, resolution or code keeps the devices connected; a device that sleeps or leaves the network is let go and gets its window back when it returns; and the AirPlay tab can turn the receiver off</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
           <div class="rel-ver">4.1</div>
           <div class="rel-body">
-            <h3>One post, every network<span class="rel-latest">Latest</span></h3>
+            <h3>One post, every network</h3>
             <ul><li><b>Post</b>: write a social media post once and copy it for X, Bluesky, LinkedIn or Facebook, each chip showing the length as that network counts it (X weighs links at 23 and emoji at 2)</li><li><b>Mentions</b>: @ and an alias becomes the person's handle on X and Bluesky, and their name on LinkedIn and Facebook, with a reminder to type @ before it there; Mention adds anyone with a click</li><li><b>People</b> in Settings ▸ Post: a name, an alias, and a handle or name for each network; paste an X or Bluesky profile link and the handle is taken from it</li><li>Typed right in the notch on a Mac, in a popup on Windows and Linux; the post is kept until you clear it, and nothing is posted for you</li></ul>
           </div>
         </li>

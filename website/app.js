@@ -1,4 +1,4 @@
-/* Notcho, the browser copy. Peek, panel and HUD modes, thirty tabs (Translation and Display new in 4.0, Post in 4.1), the controls bar,
+/* Notcho, the browser copy. Peek, panel and HUD modes, thirty tabs (Translation and Display new in 4.0, Post in 4.1, virtual displays in 4.2), the controls bar,
    the quick entry popup and Settings, plus the site's own animations at the bottom. */
 (() => {
   'use strict';
@@ -2127,8 +2127,30 @@
       { id: 'x', name: 'LG UltraFine 27', icon: 'monitor', hz: 60, px: '3840 × 2160', looks: false, bright: 72, contrast: 50, via: 'DDC/CI',
         res: [['1920 × 1080', 1], ['2560 × 1440', 1], ['3008 × 1692', 1], ['3840 × 2160', 1]], cur: 1, def: 1 }
     ],
-    pending: null
+    pending: null,
+    // Virtual displays (new in 4.2): [w, h, hidpi], each with a window shown or not.
+    virt: [],
+    sizes: [[1280, 720, false], [1920, 1080, false], [2560, 1440, false], [3840, 2160, false], [1920, 1080, true]]
   };
+  const dsVName = ([w, h, hi]) => `${w} × ${h}${hi ? ' HiDPI' : ''}`;
+  function dsVirtSizes(v) {
+    return DS.sizes.map((s, i) => {
+      const on = v && v.size === i;
+      return `<button class="ds-res ds-vres${on ? ' on' : ''}" type="button" data-act="${v ? 'dsVResize' : 'dsVAdd'}" data-v="${v ? v.id : ''}" data-i="${i}">${v ? '' : ic('plus')}${dsVName(s)}</button>`;
+    }).join('');
+  }
+  function dsVirtCards() {
+    const cards = DS.virt.map(v => {
+      const [w, h] = DS.sizes[v.size];
+      return `<div class="n-card ds-card"><div class="row"><span style="color:#bf5af2">${ic('monitor')}</span><b class="ell">Notcho ${w} × ${h}</b><span class="ds-virtual grow">VIRTUAL</span><span class="n-ter tnum" style="font-size:12px">${dsVName(DS.sizes[v.size])}</span></div>
+        <div class="row" style="gap:6px"><button class="n-btn ds-vbtn${v.win ? ' on' : ''}" type="button" data-act="dsVWin" data-v="${v.id}">${ic('app-window')}${v.win ? 'Hide Window' : 'Show in Window'}</button><button class="n-btn ds-vrm" type="button" data-act="dsVRemove" data-v="${v.id}">${ic('x')}Remove</button></div>
+        <div class="ds-grid">${dsVirtSizes(v)}</div>${v.win ? `<div class="ds-vwin"><span class="ds-vbar"><i></i><i></i><i></i>Notcho ${w} × ${h}</span><span class="ds-vdesk"><b>A clean ${w} × ${h} desktop</b>Share this one window in a call</span></div>` : ''}</div>`;
+    }).join('');
+    const add = `<div class="n-card ds-card"><div class="row"><span style="color:#bf5af2">${ic('monitor-up')}</span><b class="grow">Add a Virtual Display</b></div>
+      <div class="n-sec" style="font-size:12px">A display that isn't there, at the size you pick. Share its window in a call for a clean desktop, or use it as extra space.</div>
+      <div class="ds-grid">${dsVirtSizes(null)}</div></div>`;
+    return cards + add;
+  }
   function dsApply() {
     const b = DS.mons[0];
     $('#top').style.zoom = b.res[b.cur][1] === 1 ? '' : b.res[b.cur][1];
@@ -2168,7 +2190,7 @@
           <div class="row" style="margin-top:4px"><span class="n-cap grow">${m.looks ? 'Looks like' : 'Resolution'}</span><span class="n-ter" style="font-size:11px">${ic('star')} default</span></div>
           <div class="ds-grid">${chips}</div>${m.id === 'x' ? `<div class="ds-prev" id="dsPrev" style="filter:brightness(${.4 + m.bright / 100 * .8}) contrast(${.5 + m.contrast / 100})"><span>LG UltraFine 27</span></div>` : ''}</div>`;
       }).join('');
-      return `${banner}<div class="ds-cards">${cards}</div>`;
+      return `${banner}<div class="ds-cards">${cards}${dsVirtCards()}</div>`;
     }
   };
 
@@ -2680,6 +2702,14 @@
     trSample: b => { TR.text = PHRASES[+b.dataset.i].en; TR.from = 'auto'; trRun(true); refresh(); },
     dsRes: b => { const m = DS.mons.find(x => x.id === b.dataset.m), i = +b.dataset.i; if (i === m.cur && !DS.pending) return; dsTry(m, i); },
     dsKeep: () => dsKeep(),
+    dsVAdd: b => {
+      const id = (DS.virt.reduce((n, v) => Math.max(n, v.id), 0)) + 1;
+      DS.virt.push({ id, size: +b.dataset.i, win: false });
+      refresh(); toast(`Added a ${dsVName(DS.sizes[+b.dataset.i])} virtual display`, { icon: 'monitor-up' });
+    },
+    dsVResize: b => { const v = DS.virt.find(x => x.id === +b.dataset.v); if (v) { v.size = +b.dataset.i; refresh(); } },
+    dsVWin: b => { const v = DS.virt.find(x => x.id === +b.dataset.v); if (v) { v.win = !v.win; refresh(); } },
+    dsVRemove: b => { DS.virt = DS.virt.filter(x => x.id !== +b.dataset.v); refresh(); },
     dsRevert: () => dsRevert(),
     awPresent: () => presentToggle(),
     capMode: b => { C.mode = b.dataset.k; refresh(); },
@@ -3358,7 +3388,7 @@
       id: 'display', icon: 'monitor', c: '#0A84FF', name: 'Display', line: 'Every monitor, from the notch',
       kicker: 'A new tab', title: 'Every monitor.<br><em>One little panel.</em>', tab: 'display', shot: ['display', 'Display, the built-in Retina display'],
       text: 'Brightness, contrast and resolution for each display. External monitors are changed over DDC/CI, the way their own buttons do it. A new resolution is a trial: keep it within 15 seconds or it goes back by itself, so a mode your monitor can\'t show never strands you.',
-      points: ['Retina "looks like" sizes, the default starred', 'The panel stays open while the countdown runs', 'On Windows and Linux too (ddcutil, xrandr)'],
+      points: ['Retina "looks like" sizes, the default starred', 'New in 4.2: virtual displays, to share in a call or keep as extra space', 'On Windows and Linux too (ddcutil, xrandr)'],
       html: () => `<div class="wv-ds"><div class="wd-mon"><div class="wd-scr" id="wdScr"><div class="wd-win a"></div><div class="wd-win b"></div><div class="wd-win c"></div></div><div class="wd-neck"></div><div class="wd-foot"></div>
         <div class="wd-banner" id="wdBanner" hidden><b id="wdAsk"></b><span id="wdLeft"></span><button type="button" data-wd="revert">Revert</button><button type="button" class="keep" data-wd="keep">Keep</button></div></div>
         <div class="wd-ctl"><label>${ic('sun')}<input class="slider" type="range" min="10" max="100" value="80" id="wdB" style="--c:#ff9f0a;--v:80%"></label><label>${ic('contrast')}<input class="slider" type="range" min="0" max="100" value="50" id="wdC" style="--c:#64d2ff;--v:50%"></label>
@@ -3593,11 +3623,11 @@
     $('#lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox' || e.target.closest('#lbClose')) lbClose(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lightbox').hidden) lbClose(); });
   }
-  // The hero's neon: 3.0 for a beat, then the digit flips over to 4. Stays 4.0 with reduced motion.
+  // The hero's neon: 4.1 for a beat, then the last digit flips over to 2. Stays 4.2 with reduced motion.
   function neonFlip() {
     const el = $('#neonVer');
     if (!el || reduced) return;
-    el.innerHTML = '<span class="flip"><span class="d old">3</span><span class="d new">4</span></span>.0';
+    el.innerHTML = '4.<span class="flip"><span class="d old">1</span><span class="d new">2</span></span>';
     setTimeout(() => el.classList.add('flipped'), 1700);
   }
 
