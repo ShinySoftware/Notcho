@@ -15,7 +15,7 @@ namespace Notcho;
 public sealed partial class SettingsPage
 {
     /// <summary>Opens on Plate: from the plate's gear.</summary>
-    internal static void StartOnPlate() => category = Pages.Plate;
+    internal static void StartOnPlate() => category = CorePages.Plate;
 
     void AddPlateSections(IList<TableSection> sections, AppSettings settings, NotchoPlate plate, Notches notches, IReadOnlyList<NotchItem> items)
     {

@@ -16,7 +16,6 @@ public sealed class MirrorChip : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Requires(TrayLibrary.ChipId);
-        chip.Services.AddMirrorChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<MirrorSettings>();
         chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetService<ICameraControls>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>

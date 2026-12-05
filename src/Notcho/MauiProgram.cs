@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Platforms.MacOS.Essentials;
 using Microsoft.Maui.Platforms.MacOS.Hosting;
 using Shiny;
+using Notcho.Chips;
 using Notcho.MacOS;
 #if DEBUG
 using Microsoft.Maui.DevFlow.Agent;
@@ -21,6 +22,7 @@ public static class MauiProgram
             .UseMauiAppMacOS<App>()
             .AddMacOSEssentials()
             .UseNotcho()
+            .AddNotchoDefaultChips()
             .UseNotchMirror()
             .UseNotchAirPlay();
         // Gradient and frosted glass backgrounds for the notch's surfaces.
@@ -32,7 +34,7 @@ public static class MauiProgram
         builder.Services.AddContactStore();
         builder.Services.AddAudioServices();
         // Apple's speech to text, for voice notes, Translation's Speak and the teleprompter following your voice;
-        // Whisper (from UseNotcho) is the other choice in Settings, and works with Dictation off.
+        // Whisper (from the Speech chip) is the other choice in Settings, and works with Dictation off.
         builder.Services.AddSpeechToText();
         // Whisper's model downloads: resumable, and carried on after a restart. Shiny.Net.Http has no macOS build of
         // its own, so this is its managed HttpClient loop.

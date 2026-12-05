@@ -44,6 +44,8 @@
 
     <ItemGroup>
         <ProjectReference Include="../Notcho.Core/Notcho.Core.csproj" />
+        <ProjectReference Include="../Notcho.Chips/Notcho.Chips.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.Mirror/Notcho.Chips.Mirror.csproj" />
     </ItemGroup>
 
     <!-- Referenced here too, not only through Core: Core is net11.0, so these resolve their Windows

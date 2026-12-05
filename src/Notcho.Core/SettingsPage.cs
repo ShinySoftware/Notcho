@@ -33,7 +33,7 @@ public sealed partial class SettingsPage : ContentPage
     // Kept across rebuilds of the page (see Rebuild): the AppKit head never realises rows added to a page
     // that is already on screen, so a changed list is a fresh page, and the search must survive that.
     /// <summary>The category showing; kept across rebuilds, so a change in it doesn't jump to another.</summary>
-    static string category = Pages.General;
+    static string category = CorePages.General;
     /// <summary>What the last backup or restore did, said under the Backup section's buttons.</summary>
     static string? backupStatus;
     /// <summary>Where the page being replaced was scrolled to, for the fresh one to carry on from; null once used.</summary>
@@ -104,7 +104,7 @@ public sealed partial class SettingsPage : ContentPage
         var sections = table.Root.Sections;
         switch (category)
         {
-            case Pages.General:
+            case CorePages.General:
                 // A pending update comes first.
                 if (this.UpdateSection(updates) is { } update)
                     sections.Add(update);
@@ -114,7 +114,7 @@ public sealed partial class SettingsPage : ContentPage
                     sections.Add(this.PermissionsSection(permissions));
                 sections.Add(this.BackupSection(backup, dialogs, time));
                 break;
-            case Pages.Notch:
+            case CorePages.Notch:
                 // Only with a choice to make: a second display connected.
                 if (this.DisplaysSection(settings, notch) is { } displays)
                     sections.Add(displays);
@@ -127,10 +127,10 @@ public sealed partial class SettingsPage : ContentPage
                 sections.Add(this.StandInSection(settings));
                 sections.Add(this.PeekSection(settings, chips.Items()));
                 break;
-            case Pages.Tabs:
+            case CorePages.Tabs:
                 sections.Add(this.TabsSection(settings, notch.AvailableTabs, widgets.IsSupported, tabs));
                 break;
-            case Pages.Plate when plate.IsSupported:
+            case CorePages.Plate when plate.IsSupported:
                 this.AddPlateSections(sections, settings, plate, notch, chips.Items());
                 break;
             case var id when this.chipPages.FirstOrDefault(p => p.Id == id) is { } page:
@@ -884,7 +884,7 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>A display plugged in or out: the Displays section lists what's connected now.</summary>
     void OnDisplaysChanged(object? sender, EventArgs e)
     {
-        if (category == Pages.Notch)
+        if (category == CorePages.Notch)
             this.Dispatcher.Dispatch(() => this.Rebuild());
     }
 
@@ -1073,13 +1073,13 @@ public sealed partial class SettingsPage : ContentPage
         // Two rows of chips: fourteen words don't fit across the window, and a sideways scroller measured short
         // on the AppKit head (see below).
         var chips = new VerticalStackLayout { Spacing = 6 };
-        foreach (var line in this.CategoryInfo().Where(c => c.Category != Pages.Plate || this.plateAvailable).Chunk(CategoriesPerRow))
+        foreach (var line in this.CategoryInfo().Where(c => c.Category != CorePages.Plate || this.plateAvailable).Chunk(CategoriesPerRow))
         {
             var row = new HorizontalStackLayout { Spacing = 6 };
             foreach (var info in line)
             {
                 var next = info.Category;
-                var name = next == Pages.General && updatePending ? info.Name + " •" : info.Name;
+                var name = next == CorePages.General && updatePending ? info.Name + " •" : info.Name;
                 // Its AutomationId is its text (see Ui.Chip), which UI tests find it by.
                 row.Children.Add(Ui.Chip(name, () => this.ShowCategory(next), next == category));
             }
@@ -1105,12 +1105,12 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>The category chips, in order: Settings' own, then each chip's page in its place, then About.</summary>
     (string Category, string Name)[] CategoryInfo() =>
     [
-        (Pages.General, this.l.General),
-        (Pages.Notch, this.l.Notch),
-        (Pages.Tabs, this.l.Tabs),
-        (Pages.Plate, this.l.CategoryPlate),
+        (CorePages.General, this.l.General),
+        (CorePages.Notch, this.l.Notch),
+        (CorePages.Tabs, this.l.Tabs),
+        (CorePages.Plate, this.l.CategoryPlate),
         .. this.chipPages.Select(p => (p.Id, p.Title)),
-        (Pages.About, this.l.About)
+        (CorePages.About, this.l.About)
     ];
 
     /// <summary>Category chips in a row under the header; the rest go on the row after.</summary>
@@ -1145,7 +1145,7 @@ public sealed partial class SettingsPage : ContentPage
 }
 
 /// <summary>Settings' own pages, each a chip under the header. Chips' pages go by their own ids.</summary>
-static class Pages
+static class CorePages
 {
     public const string General = "General";
     public const string Notch = "Notch";

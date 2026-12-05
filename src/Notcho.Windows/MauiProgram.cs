@@ -1,4 +1,5 @@
 using Shiny;
+using Notcho.Chips;
 using Notcho.Windows;
 
 namespace Notcho;
@@ -11,12 +12,13 @@ public static class MauiProgram
         builder
             .UseMauiApp<App>()
             .UseNotcho()
+            .AddNotchoDefaultChips()
             .UseNotchMirror();
 
         builder.Services.AddCalendarStore();
         builder.Services.AddAudioServices();
         // Windows' speech to text, for voice notes, Translation's Speak and the teleprompter following your voice;
-        // Whisper (from UseNotcho) is the other choice in Settings, and the one that can transcribe a recorded note.
+        // Whisper (from the Speech chip) is the other choice in Settings, and the one that can transcribe a recorded note.
         builder.Services.AddSpeechToText();
         // Whisper's model downloads: resumable, and carried on after a restart (the managed HttpClient loop).
         builder.Services.AddHttpTransfers<Services.SpeechModelDownloads>();

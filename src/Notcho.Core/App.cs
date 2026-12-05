@@ -146,7 +146,7 @@ public sealed class App : Application
     }
 
     /// <summary>Settings at Plate: from the plate's gear.</summary>
-    public void ShowPlateSettings() => this.ShowSettingsPage(Pages.Plate);
+    public void ShowPlateSettings() => this.ShowSettingsPage(CorePages.Plate);
 
     /// <summary>
     /// The release notes and Install, in a window of their own: found by a check, or asked for from

@@ -19,8 +19,10 @@ public static class DevFlowActions
     public static Task OpenNotchTab([Description("The tab's name, e.g. Deck, Media, Timer")] string tab = "Deck")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
-            if (Enum.TryParse<NotchTab>(tab, true, out var which))
-                Services.GetRequiredService<Notches>().OpenPinned(which);
+            var notches = Services.GetRequiredService<Notcho.Chips.INotches>();
+            var which = notches.AvailableTabs.FirstOrDefault(t => String.Equals(t.Id, tab, StringComparison.OrdinalIgnoreCase));
+            if (which != null)
+                notches.OpenPinned(which.Id);
         });
 
     [DevFlowAction("update-preview", Description = "Opens the update window for a made-up 4.0.0, with the notes in release-notes/; missed adds the releases before it, as someone a few versions behind sees")]
@@ -106,7 +108,7 @@ public static class DevFlowActions
         {
             var d = Services.GetRequiredService<Services.VoiceTypingService>();
             var speech = Services.GetRequiredService<Services.SpeechToText>();
-            var settings = Services.GetRequiredService<Services.AppSettings>();
+            var settings = Services.GetRequiredService<Services.DictationSettings>();
             return $"on {settings.VoiceTypingOn} | watching {d.IsWatching} | trusted {d.IsTrusted} | key {d.Binding.Name} | engine {speech.Engine} (needs model {speech.NeedsModel}) | state {d.State} {d.Message} | recent: {String.Join(" / ", d.Recent.Take(3))}";
         });
 
@@ -121,7 +123,7 @@ public static class DevFlowActions
     public static async Task<string> DictationTranscribeFile(string path)
     {
         var speech = Services.GetRequiredService<Services.SpeechToText>();
-        var settings = Services.GetRequiredService<Services.AppSettings>();
+        var settings = Services.GetRequiredService<Services.DictationSettings>();
         var started = DateTime.UtcNow;
         var text = await speech.TranscribeFileAsync(path, CancellationToken.None);
         var tidy = Notcho.Services.VoiceTypingText.Tidy(text, settings.VoiceTypingFillers, Notcho.Services.VoiceTypingText.ParseReplacements(settings.VoiceTypingReplacements), false);
@@ -225,11 +227,8 @@ public static class DevFlowActions
     public static Task OpenDeckSettings([Description("The root folder's slot to pick, or -1 for none")] int slot = 0)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
-            SettingsPage.StartOnDeck(slot < 0 ? null : slot);
-            Services.GetRequiredService<Notches>().OpenSettings?.Invoke();
-            // The window keeps the page it was built with; a fresh one opens on the deck.
-            foreach (var window in Application.Current!.Windows.Where(w => w.Page is SettingsPage))
-                window.Page = Services.GetRequiredService<SettingsPage>();
+            Notcho.Pages.DeckPage.StartOnDeck(slot < 0 ? null : slot);
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenSettings(Notcho.Pages.DeckPage.PageId);
         });
 
     [DevFlowAction("widget-sizes", Description = "Each desktop widget window's MAUI size, native frame and card size")]
@@ -249,7 +248,7 @@ public static class DevFlowActions
         {
             var converter = Services.GetRequiredService<Services.ConverterService>();
             converter.Add(paths);
-            Services.GetRequiredService<Notches>().OpenPinned(NotchTab.Converter);
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Converter");
             return String.Join(" | ", converter.Items.Select(i => $"{i.Name}: {i.State} {i.Format} -> {String.Join(",", i.Targets.Select(t => t.Name))}"));
         });
 
@@ -273,7 +272,7 @@ public static class DevFlowActions
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
             Services.GetRequiredService<Services.TranslationService>().SetText(text, now: true);
-            Services.GetRequiredService<Notches>().OpenPinned(NotchTab.Translation);
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Translation");
         });
 
     [DevFlowAction("post-text", Description = "Sets the Post tab's post, as typing would, and opens the tab on a network")]
@@ -284,7 +283,7 @@ public static class DevFlowActions
             post.SetText(text);
             if (Enum.TryParse<Services.PostPlatform>(platform, true, out var which))
                 post.Choose(which);
-            Services.GetRequiredService<Notches>().OpenPinned(NotchTab.Post);
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Post");
         });
 
     [DevFlowAction("post-state", Description = "The Post tab's people, and the post as each network gets it with its length")]
@@ -305,22 +304,12 @@ public static class DevFlowActions
     public static Task OpenPostSettings()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
-            SettingsPage.StartOnPost();
-            Services.GetRequiredService<Notches>().OpenSettings?.Invoke();
-            foreach (var window in Application.Current!.Windows.Where(w => w.Page is SettingsPage))
-                window.Page = Services.GetRequiredService<SettingsPage>();
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenSettings("Post");
         });
 
-    [DevFlowAction("open-settings", Description = "Opens Settings on a category by name (General, About, Deck, Post...)")]
-    public static Task OpenSettings([Description("The category's name, e.g. About")] string category = "General")
-        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
-        {
-            if (Enum.TryParse<SettingsCategory>(category, true, out var which))
-                SettingsPage.StartOn(which);
-            Services.GetRequiredService<Notches>().OpenSettings?.Invoke();
-            foreach (var window in Application.Current!.Windows.Where(w => w.Page is SettingsPage))
-                window.Page = Services.GetRequiredService<SettingsPage>();
-        });
+    [DevFlowAction("open-settings", Description = "Opens Settings on a page by its id (General, About, Deck, Post...)")]
+    public static Task OpenSettings([Description("The page's id, e.g. About")] string category = "General")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Chips.INotches>().OpenSettings(category));
 
     [DevFlowAction("drop-state", Description = "Notcho Drop: receiving or not and as what, the offer waiting, the picker and the Notchos it sees, and each transfer")]
     public static Task<string> DropState()
@@ -342,7 +331,7 @@ public static class DevFlowActions
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
             Services.GetRequiredService<Services.DropService>().Pick(paths.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-            Services.GetRequiredService<Notches>().OpenPinned(NotchTab.Tray);
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Tray");
         });
 
     [DevFlowAction("drop-send", Description = "Sends what the picker is open for to the Notcho with this name, as clicking it does")]
@@ -370,7 +359,7 @@ public static class DevFlowActions
         [Description("Seconds to record")] int seconds = 3,
         [Description("Whether the speech recognizer listens alongside the recorder")] bool transcribe = false)
     {
-        var settings = Services.GetRequiredService<Services.AppSettings>();
+        var settings = Services.GetRequiredService<Services.SpeechSettings>();
         var notes = Services.GetRequiredService<Services.VoiceNotesService>();
         var dispatcher = Services.GetRequiredService<IDispatcher>();
         var was = settings.VoiceNotesTranscribe;
@@ -400,7 +389,7 @@ public static class DevFlowActions
     [DevFlowAction("transcribe-note-test", Description = "Transcribes the newest voice note with the engine Settings has chosen (or Whisper with the model given), and returns the transcript or why not")]
     public static async Task<string> TranscribeNoteTest([Description("A Whisper model file to use, e.g. ggml-tiny.bin; empty keeps Settings' choice")] string model = "")
     {
-        var settings = Services.GetRequiredService<Services.AppSettings>();
+        var settings = Services.GetRequiredService<Services.SpeechSettings>();
         var notes = Services.GetRequiredService<Services.VoiceNotesService>();
         var dispatcher = Services.GetRequiredService<IDispatcher>();
         if (model.Length > 0)
