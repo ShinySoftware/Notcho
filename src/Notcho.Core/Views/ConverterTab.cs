@@ -6,7 +6,8 @@ namespace Notcho.Views;
 /// <summary>
 /// Files to convert, one row each: what it is, the formats it can become, a size for pictures and movies,
 /// and how its conversion is going. Files dropped on the notch land here (or in the tray, which offers the
-/// converter too). Built again whenever anything changes.
+/// converter too). Built again whenever anything changes, except a movie's progress, which moves in place
+/// (see <see cref="ShowProgress"/>).
 /// </summary>
 sealed class ConverterTab : VerticalStackLayout
 {
@@ -15,11 +16,16 @@ sealed class ConverterTab : VerticalStackLayout
     const double RowHeight = 86;
 
     readonly ConverterTabLocalized l;
+    readonly ConverterService converter;
+    /// <summary>The rows converting: their status line and, for a movie, its filled bar, moved on in place.</summary>
+    readonly List<(ConvertItem Item, Label Status, Grid? Fill)> converting = [];
 
     public ConverterTab(ConverterService converter, FileTrayService tray, MetadataEntry editor, ConverterTabLocalized l)
     {
         this.l = l;
+        this.converter = converter;
         this.Spacing = 10;
+        this.Shape = ShapeOf(converter);
         var items = converter.Items;
 
         if (items.Count == 0)
@@ -56,6 +62,37 @@ sealed class ConverterTab : VerticalStackLayout
                 buttons.At(column: 1)
             }
         });
+    }
+
+    /// <summary>What the tab was built from: <see cref="ShapeOf"/> when it was made.</summary>
+    public string Shape { get; }
+
+    /// <summary>
+    /// Everything the tab is built from but a movie's progress, which <see cref="ShowProgress"/> moves in place.
+    /// The same shape as when it was built: only the progress changed, and the tab needn't be built again.
+    /// </summary>
+    public static string ShapeOf(ConverterService converter) => String.Join('/', converter.Items.Select(i => String.Join('|',
+        i.Id, i.Kind, i.Format, i.Details, String.Join(',', i.Targets.Select(t => t.Id)), i.Target?.Id, i.Size, i.Quality, i.Width, i.Height,
+        i.SourceBytes, i.OutputBytes, i.State, i.Started != null, i.Progress != null, i.OutputPath, i.Error,
+        i.Metadata is { } m ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(m) : 0,
+        i.EditedMetadata is { } e ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(e) : 0,
+        i.MetadataChoice, String.Join(',', i.MetadataChoices))));
+
+    /// <summary>A movie's percentage, time left and bar, as far as it has got now.</summary>
+    public void ShowProgress()
+    {
+        foreach (var (item, status, fill) in this.converting)
+        {
+            var (text, color) = this.StatusText(this.converter, item);
+            status.Text = text;
+            status.TextColor = color;
+            if (fill != null && item.Progress is { } p)
+            {
+                var done = Math.Clamp(p, 0, 1);
+                fill.ColumnDefinitions[0].Width = new GridLength(Math.Max(done, 0.001), GridUnitType.Star);
+                fill.ColumnDefinitions[1].Width = new GridLength(Math.Max(1 - done, 0.001), GridUnitType.Star);
+            }
+        }
     }
 
     View Empty(ConverterService converter)
@@ -112,12 +149,16 @@ sealed class ConverterTab : VerticalStackLayout
         name.LineBreakMode = LineBreakMode.MiddleTruncation;
         name.MaxLines = 1;
 
-        var info = new VerticalStackLayout { Spacing = 4, Children = { name, this.Status(converter, item) } };
+        var status = this.Status(converter, item);
+        var info = new VerticalStackLayout { Spacing = 4, Children = { name, status } };
         var saving = Saving(item);
         if (saving != null)
             info.Children.Add(saving);
         if (item.State == ConvertState.Converting)
-            info.Children.Add(ProgressBar(item));
+        {
+            info.Children.Add(ProgressBar(item, out var fill));
+            this.converting.Add((item, status, fill));
+        }
         var choices = this.Choices(converter, item);
         if (choices != null)
             info.Children.Add(choices);
@@ -143,9 +184,17 @@ sealed class ConverterTab : VerticalStackLayout
     }
 
     /// <summary>What it is, or how the conversion went.</summary>
-    View Status(ConverterService converter, ConvertItem item)
+    Label Status(ConverterService converter, ConvertItem item)
     {
-        var (text, color) = item.State switch
+        var (text, color) = this.StatusText(converter, item);
+        var label = Ui.Label(text, 11, color: color);
+        label.LineBreakMode = LineBreakMode.TailTruncation;
+        label.MaxLines = 1;
+        return label;
+    }
+
+    (string Text, Color Color) StatusText(ConverterService converter, ConvertItem item)
+        => item.State switch
         {
             ConvertState.Reading => (this.l.LookingAtIt, Ui.Secondary),
             ConvertState.Converting when item.Started == null => (this.l.WaitingToConvertFormat(item.Target?.Name ?? ""), Ui.Secondary),
@@ -155,11 +204,6 @@ sealed class ConverterTab : VerticalStackLayout
             ConvertState.Unsupported => (Join(item.Format, item.Details ?? this.l.NothingConverts), Ui.Orange),
             _ => (Join(item.Format, item.Details), Ui.Secondary)
         };
-        var label = Ui.Label(text, 11, color: color);
-        label.LineBreakMode = LineBreakMode.TailTruncation;
-        label.MaxLines = 1;
-        return label;
-    }
 
     /// <summary>"42% · about 1:10 left", as much as is known; null when nothing is.</summary>
     string? Progress(ConvertItem item, DateTimeOffset now)
@@ -176,7 +220,8 @@ sealed class ConverterTab : VerticalStackLayout
     /// A thin bar under the status: filled as far as a movie has got, or a segment sliding back and forth
     /// while a picture or document converts (they don't say how far along they are).
     /// </summary>
-    static View ProgressBar(ConvertItem item)
+    /// <param name="fill">A movie's filled part, to move on in place; null for the sliding segment.</param>
+    static View ProgressBar(ConvertItem item, out Grid? fill)
     {
         const double height = 4;
         var track = new Grid { HeightRequest = height, Margin = new Thickness(0, 2, 0, 0) };
@@ -185,12 +230,13 @@ sealed class ConverterTab : VerticalStackLayout
         if (item.Progress is { } p)
         {
             var done = Math.Clamp(p, 0, 1);
-            var fill = new Grid { ColumnDefinitions = [new ColumnDefinition(new GridLength(Math.Max(done, 0.001), GridUnitType.Star)), new ColumnDefinition(new GridLength(Math.Max(1 - done, 0.001), GridUnitType.Star))] };
+            fill = new Grid { ColumnDefinitions = [new ColumnDefinition(new GridLength(Math.Max(done, 0.001), GridUnitType.Star)), new ColumnDefinition(new GridLength(Math.Max(1 - done, 0.001), GridUnitType.Star))] };
             fill.Children.Add(new Border { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = height / 2 }, BackgroundColor = Ui.Purple }.At(column: 0));
             track.Children.Add(fill);
             return track;
         }
 
+        fill = null;
         var segment = new Border
         {
             StrokeThickness = 0,
@@ -200,17 +246,36 @@ sealed class ConverterTab : VerticalStackLayout
             HorizontalOptions = LayoutOptions.Start
         };
         track.Children.Add(segment);
-        var running = true;
-        track.Unloaded += (_, _) => running = false;
-        track.Loaded += async (_, _) =>
+        // Slides while on screen, from the first moment the track has a width (it can have none yet when it's
+        // loaded), and again when it comes back on screen. One loop at a time.
+        var shown = false;
+        var sliding = false;
+        async Task SlideAsync()
         {
-            while (running && track.Width > segment.WidthRequest)
+            if (sliding || !shown || track.Width <= segment.WidthRequest)
+                return;
+            sliding = true;
+            try
             {
-                await segment.TranslateToAsync(track.Width - segment.WidthRequest, 0, 700, Easing.CubicInOut);
-                if (running)
-                    await segment.TranslateToAsync(0, 0, 700, Easing.CubicInOut);
+                while (shown && track.Width > segment.WidthRequest)
+                {
+                    await segment.TranslateToAsync(track.Width - segment.WidthRequest, 0, 700, Easing.CubicInOut);
+                    if (shown)
+                        await segment.TranslateToAsync(0, 0, 700, Easing.CubicInOut);
+                }
             }
+            finally
+            {
+                sliding = false;
+            }
+        }
+        track.Loaded += (_, _) =>
+        {
+            shown = true;
+            _ = SlideAsync();
         };
+        track.Unloaded += (_, _) => shown = false;
+        track.SizeChanged += (_, _) => _ = SlideAsync();
         return track;
     }
 

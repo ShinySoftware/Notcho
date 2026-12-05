@@ -14,7 +14,7 @@ namespace Notcho.Views;
 /// The panel gives a tab at least the height it needs and can be dragged taller, so the last row takes
 /// whatever room is left over and the two cards there stretch to fill it together.
 /// </remarks>
-sealed class StatsTab : Grid, ILiveView
+sealed class StatsTab : Grid, ILiveView, IDisposable
 {
     const double RingSize = 46;
 
@@ -50,6 +50,7 @@ sealed class StatsTab : Grid, ILiveView
     readonly View startButton, stopButton;
     bool wasRunning;
     bool subscribed;
+    bool disposed;
 
     sealed record RingCard(RingDrawable Ring, GraphicsView View, Label Value, Label Detail);
 
@@ -412,7 +413,7 @@ sealed class StatsTab : Grid, ILiveView
 
     void Subscribe(bool on)
     {
-        if (on == this.subscribed)
+        if (on == this.subscribed || (on && this.disposed))
             return;
         this.subscribed = on;
         if (on)
@@ -428,6 +429,18 @@ sealed class StatsTab : Grid, ILiveView
     }
 
     void OnSpeedChanged(object? sender, EventArgs e) => this.Dispatcher.Dispatch(this.ShowSpeed);
+
+    /// <summary>
+    /// Swapped out of the panel: stops listening to the speed test, as the deck's grid does, rather than relying
+    /// on <see cref="VisualElement.Unloaded"/> alone, which a tab never put on screen doesn't get.
+    /// </summary>
+    public void Dispose()
+    {
+        if (this.disposed)
+            return;
+        this.Subscribe(false);
+        this.disposed = true;
+    }
 
     /// <summary>
     /// The test under way as it goes, or the last result with how long ago it was taken. A test starting

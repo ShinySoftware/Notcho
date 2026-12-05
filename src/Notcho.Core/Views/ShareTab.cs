@@ -28,6 +28,11 @@ sealed class ShareTab : Grid, ILiveView
     readonly Label activityTitle;
     ShareRequest? newestShown;
     int requestCountShown = -1;
+    /// <summary>The transfer rows showing, each with what brings its numbers up to date in place.</summary>
+    readonly List<TransferLine> transferLines = [];
+
+    /// <summary>A transfer's row, and what fills its progress, speed and state in again.</summary>
+    sealed record TransferLine(ShareTransfer Transfer, View View, Action Show);
 
     public ShareTab(ShareService share, ShareTabLocalized l)
     {
@@ -222,9 +227,20 @@ sealed class ShareTab : Grid, ILiveView
         var activity = this.share.Activity;
         var all = activity.Transfers;
         var shown = all.Where(t => !t.IsFinished).Concat(all.Where(t => t.IsFinished)).Take(MaxTransfersShown).ToList();
-        this.transfers.Children.Clear();
-        foreach (var transfer in shown)
-            this.transfers.Children.Add(this.TransferRow(transfer));
+        // Rows are built again only when other transfers show; otherwise the numbers move in place, every second.
+        if (!shown.SequenceEqual(this.transferLines.Select(t => t.Transfer)))
+        {
+            this.transferLines.Clear();
+            this.transfers.Children.Clear();
+            foreach (var transfer in shown)
+            {
+                var line = this.TransferRow(transfer);
+                this.transferLines.Add(line);
+                this.transfers.Children.Add(line.View);
+            }
+        }
+        foreach (var line in this.transferLines)
+            line.Show();
 
         var going = all.Count(t => !t.IsFinished);
         var list = activity.Requests;
@@ -251,22 +267,23 @@ sealed class ShareTab : Grid, ILiveView
             this.requests.Children.Add(this.RequestRow(request));
     }
 
-    View TransferRow(ShareTransfer transfer)
+    TransferLine TransferRow(ShareTransfer transfer)
     {
         var upload = transfer.Direction == ShareTransferDirection.Upload;
-        var tint = transfer.State switch
+        var symbol = upload ? "arrow.up.circle.fill" : "arrow.down.circle.fill";
+        Color Tint() => transfer.State switch
         {
             ShareTransferState.Done => Ui.Green,
             ShareTransferState.Failed => Ui.Red,
             ShareTransferState.Interrupted or ShareTransferState.Stalled => Ui.Orange,
             _ => upload ? Ui.Orange : Ui.Teal
         };
-        var icon = Ui.Symbol(upload ? "arrow.up.circle.fill" : "arrow.down.circle.fill", 13, tint).CenteredVertically();
+        var icon = Ui.Symbol(symbol, 13, Tint()).CenteredVertically();
         var name = Ui.Label(transfer.Name, 11, bold: true);
         name.LineBreakMode = LineBreakMode.MiddleTruncation;
-        var percent = Ui.Label(this.l.PercentFormat((transfer.Progress * 100).ToString("0")), 11, bold: true, color: tint);
+        var percent = Ui.Label("", 11, bold: true);
 
-        var fill = new BoxView { Color = tint, CornerRadius = 2, HorizontalOptions = LayoutOptions.Start, WidthRequest = 0 };
+        var fill = new BoxView { CornerRadius = 2, HorizontalOptions = LayoutOptions.Start, WidthRequest = 0 };
         var bar = new Border
         {
             StrokeThickness = 0,
@@ -275,11 +292,24 @@ sealed class ShareTab : Grid, ILiveView
             HeightRequest = 4,
             Content = fill
         };
-        var progress = transfer.Progress;
-        bar.SizeChanged += (_, _) => fill.WidthRequest = bar.Width * progress;
+        // Read as it is now, not as it was when the row was made: the row stays while the transfer moves.
+        bar.SizeChanged += (_, _) => fill.WidthRequest = bar.Width * transfer.Progress;
 
-        var stats = Ui.Label(this.Stats(transfer), 10, color: Ui.Secondary);
+        var stats = Ui.Label("", 10, color: Ui.Secondary);
         stats.LineBreakMode = LineBreakMode.TailTruncation;
+
+        void Show()
+        {
+            var tint = Tint();
+            icon.SetSymbol(symbol, 13, tint);
+            percent.Text = this.l.PercentFormat((transfer.Progress * 100).ToString("0"));
+            percent.TextColor = tint;
+            fill.Color = tint;
+            if (bar.Width > 0)
+                fill.WidthRequest = bar.Width * transfer.Progress;
+            stats.Text = this.Stats(transfer);
+        }
+        Show();
 
         var top = new Grid
         {
@@ -287,7 +317,7 @@ sealed class ShareTab : Grid, ILiveView
             ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children = { icon.At(column: 0), name.At(column: 1), percent.At(column: 2) }
         };
-        return new VerticalStackLayout { Spacing = 3, Children = { top, bar, stats } };
+        return new TransferLine(transfer, new VerticalStackLayout { Spacing = 3, Children = { top, bar, stats } }, Show);
     }
 
     /// <summary>"12.3 MB of 40 MB · 4.2 MB/s · 7s left · 192.168.1.20", or how it ended.</summary>

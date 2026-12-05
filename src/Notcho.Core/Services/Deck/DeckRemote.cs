@@ -47,8 +47,8 @@ public sealed class DeckRemote : IDisposable
         input.AccessChanged += (_, _) => this.OnMain(() => this.Changed?.Invoke(this, EventArgs.Empty));
         this.server.Changed += (_, _) => this.OnMain(() =>
         {
-            if (this.server.ConnectedDeviceIds.Count > 0)
-                this.lastActivity = this.time.GetUtcNow();
+            // A phone coming or going is activity too: the last one leaving starts the time alone afresh.
+            this.lastActivity = this.time.GetUtcNow();
             this.Changed?.Invoke(this, EventArgs.Empty);
         });
         this.server.Pairing.Changed += (_, _) => this.OnMain(() => this.Changed?.Invoke(this, EventArgs.Empty));
@@ -285,6 +285,9 @@ public sealed class DeckRemote : IDisposable
     {
         this.deck.Refresh();
         this.Input.CheckTrust();
+        // A phone connected counts as activity: the time alone starts when the last one goes, not when it came.
+        if (this.ConnectedCount > 0)
+            this.lastActivity = this.time.GetUtcNow();
         var minutes = this.settings.DeckRemoteAutoOff;
         if (minutes <= 0 || this.ConnectedCount > 0 || this.PendingPairing != null)
             return;

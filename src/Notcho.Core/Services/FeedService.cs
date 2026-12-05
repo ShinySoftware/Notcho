@@ -54,7 +54,9 @@ public sealed partial class FeedService
             return loading;
 
         var load = this.LoadAsync(url, old);
-        this.loads[url] = load;
+        // One that finished at once (an address HttpClient turns down) has already cleared its entry: kept, it would answer for ever.
+        if (!load.IsCompleted)
+            this.loads[url] = load;
         return load;
     }
 

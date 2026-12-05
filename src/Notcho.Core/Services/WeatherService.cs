@@ -8,7 +8,8 @@ namespace Notcho.Services;
 
 public sealed record WeatherPlace(string Name, double Latitude, double Longitude, bool IsCurrent = false)
 {
-    public string Key => this.IsCurrent ? "current" : $"{this.Latitude:F3},{this.Longitude:F3}";
+    /// <summary>Kept in settings, so the same in every language: French would write "48,857".</summary>
+    public string Key => this.IsCurrent ? "current" : String.Create(CultureInfo.InvariantCulture, $"{this.Latitude:F3},{this.Longitude:F3}");
 }
 
 public sealed record HourForecast(DateTime Time, double Temperature, int Code, bool IsDay, int? PrecipitationChance);

@@ -22,4 +22,7 @@
   <data name="OnClipboard" xml:space="preserve">
     <value>Couldn't type here: it's on the clipboard</value>
   </data>
+  <data name="CouldntType" xml:space="preserve">
+    <value>Couldn't type it in: it's in the recent list</value>
+  </data>
 </root>

@@ -314,12 +314,23 @@ public sealed class CaptureService
 
         this.Message = null;
         this.WindowList = null;
-        if (!await this.EnsurePermissionAsync(platform))
+        // Busy from here, before the permission prompt can wait: a second click meanwhile doesn't start a second capture.
+        this.Set(CaptureState.Choosing);
+        var granted = false;
+        try
+        {
+            granted = await this.EnsurePermissionAsync(platform);
+        }
+        finally
+        {
+            if (!granted)
+                this.Set(CaptureState.Idle);
+        }
+        if (!granted)
             return;
 
         var mode = this.Mode;
         var cancel = this.cancel = new CancellationTokenSource();
-        this.Set(CaptureState.Choosing);
         foldAway();
         try
         {

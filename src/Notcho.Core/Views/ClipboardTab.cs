@@ -434,7 +434,8 @@ sealed class ClipboardTab : Grid
             var store = this.clipboard.Images;
             _ = Task.Run(() => store.Thumbnail(hash)).ContinueWith(t =>
             {
-                if (t.Result is { } bytes)
+                // A thumbnail that couldn't be made (the image gone, or unreadable) leaves the placeholder.
+                if (t.IsCompletedSuccessfully && t.Result is { } bytes)
                     image.Dispatcher.Dispatch(() => image.Source = TabParts.FromBytes(bytes));
             }, TaskScheduler.Default);
         }

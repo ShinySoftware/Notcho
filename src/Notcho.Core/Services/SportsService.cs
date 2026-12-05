@@ -248,7 +248,10 @@ public sealed class SportsService
     // What's cached
     // ---------------------------------------------------------------------------------------------
 
-    static string BoardKey(string league, DateTime day) => $"{league}|{day:yyyyMMdd}";
+    static string BoardKey(string league, DateTime day) => $"{league}|{EspnDate(day)}";
+
+    /// <summary>The day as ESPN asks for it: Gregorian digits whatever the culture (a Thai one counts years from 543 BC).</summary>
+    static string EspnDate(DateTime day) => day.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
 
     public Scoreboard? Board(string league, DateTime day) => this.boards.GetValueOrDefault(BoardKey(league, day));
 
@@ -430,6 +433,7 @@ public sealed class SportsService
             do
             {
                 this.refreshQueued = false;
+                this.Prune();
                 var results = await Task.WhenAll(this.Fetches()).ConfigureAwait(true);
                 this.changedWhileRefreshing |= results.Any(changed => changed);
             }
@@ -442,6 +446,25 @@ public sealed class SportsService
 
         if (this.changedWhileRefreshing)
             this.Raise();
+    }
+
+    /// <summary>
+    /// Lets go of what no page can show any more: the app runs for weeks, and each day viewed would otherwise
+    /// keep its scores (and every box score opened) for good. Days other than today and the one showing go,
+    /// and box scores other than the open game's, the pinned game's and those Back can return to.
+    /// </summary>
+    void Prune()
+    {
+        var day = this.Day;
+        var today = this.Today;
+        var oldBoards = this.boards.Where(kv => kv.Value.Day != day && kv.Value.Day != today).Select(kv => kv.Key).ToList();
+        foreach (var key in oldBoards)
+            this.boards.Remove(key);
+
+        var keep = this.history.Select(h => h.Game).Append(this.OpenGameKey).Append(this.PinnedKey).OfType<string>().ToHashSet();
+        var oldDetails = this.details.Keys.Where(k => !keep.Contains(k)).ToList();
+        foreach (var key in oldDetails)
+            this.details.Remove(key);
     }
 
     IEnumerable<Task<bool>> Fetches()
@@ -509,7 +532,7 @@ public sealed class SportsService
         if (old != null && this.UtcNow - old.FetchedUtc < this.BoardStaleAfter(old))
             return false;
 
-        var board = await this.GetAsync($"{Site}{league}/scoreboard?dates={day:yyyyMMdd}&limit=200", root =>
+        var board = await this.GetAsync($"{Site}{league}/scoreboard?dates={EspnDate(day)}&limit=200", root =>
         {
             var games = root.TryGetProperty("events", out var events)
                 ? events.EnumerateArray().Select(e => ParseGame(e, league)).OfType<SportsGame>().ToList()
@@ -700,7 +723,9 @@ public sealed class SportsService
             return loading;
 
         var load = this.LoadLogoAsync(url);
-        this.logoLoads[url] = load;
+        // One that finished at once (an address that can't be fetched) has already let go of its entry.
+        if (!load.IsCompleted)
+            this.logoLoads[url] = load;
         return load;
     }
 

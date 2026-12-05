@@ -166,7 +166,17 @@ public sealed class DesktopWidgets
     }
 
     /// <summary>Takes a widget off the desktop from its own close button: the same as turning it off in Settings.</summary>
-    void TurnOff(NotchTab tab) => this.settings.DesktopWidgets = this.settings.DesktopWidgets.Where(t => t != tab.ToString()).ToList();
+    void TurnOff(NotchTab tab)
+    {
+        // One opened from the plate isn't in Settings, so turning it off there wouldn't close it: it's put away here.
+        if (this.open.TryGetValue(tab, out var widget) && widget.FromPlate)
+        {
+            this.Close(tab);
+            this.UpdateTimer();
+            return;
+        }
+        this.settings.DesktopWidgets = this.settings.DesktopWidgets.Where(t => t != tab.ToString()).ToList();
+    }
 
     void UpdateTimer()
     {

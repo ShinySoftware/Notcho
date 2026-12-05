@@ -121,6 +121,9 @@ public sealed class DeckService : IDeckHost
         this.revision++;
         this.states.Clear();
         this.dialValues.Clear();
+        // The new layout's pictures are read afresh, and the old ones' don't pile up.
+        lock (this.imageCache)
+            this.imageCache.Clear();
         this.Refresh(raise: false);
         this.view = this.BuildView();
         this.LayoutChanged?.Invoke(this, EventArgs.Empty);
@@ -474,15 +477,18 @@ public sealed class DeckService : IDeckHost
     {
         if (!this.images.TryGetValue(imageId, out var path))
             return null;
-        lock (this.imageCache)
-        {
-            if (this.imageCache.TryGetValue(path, out var cached))
-                return cached;
-        }
 
         ImageResponse? image = null;
         try
         {
+            // Kept by when the file last changed too, so a picture replaced under the same name is read again.
+            var cacheKey = $"{path}|{File.GetLastWriteTimeUtc(path).Ticks}";
+            lock (this.imageCache)
+            {
+                if (this.imageCache.TryGetValue(cacheKey, out var cached))
+                    return cached;
+            }
+
             var extension = Path.GetExtension(path).ToLowerInvariant();
             var file = new FileInfo(path);
             if (ImageExtensions.Contains(extension) && file.Exists && file.Length <= MaxImageBytes)
@@ -499,14 +505,18 @@ public sealed class DeckService : IDeckHost
                 if (png != null)
                     image = new ImageResponse("image/png", Convert.ToBase64String(png));
             }
+
+            // Nothing is kept for one that couldn't be had (an icon that took too long, say): the next ask tries again.
+            if (image != null)
+            {
+                lock (this.imageCache)
+                    this.imageCache[cacheKey] = image;
+            }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or AggregateException)
         {
             this.logger.LogWarning(ex, "Couldn't read the key image {Path}", path);
         }
-
-        lock (this.imageCache)
-            this.imageCache[path] = image;
         return image;
     }
 }

@@ -81,11 +81,16 @@ public sealed class SpeedTestService
         {
             this.Problem = this.l.ConnectionDropped;
         }
+        catch (Exception ex)
+        {
+            // Nothing awaits this task: anything else is said on the tab rather than lost.
+            this.Problem = ex.Message;
+        }
         finally
         {
             this.running = null;
             this.Progress = null;
+            this.Changed?.Invoke(this, EventArgs.Empty);
         }
-        this.Changed?.Invoke(this, EventArgs.Empty);
     }
 }

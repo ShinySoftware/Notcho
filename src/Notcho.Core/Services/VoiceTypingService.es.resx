@@ -22,4 +22,7 @@
   <data name="OnClipboard" xml:space="preserve">
     <value>No se pudo escribir aquí: está en el portapapeles</value>
   </data>
+  <data name="CouldntType" xml:space="preserve">
+    <value>No se pudo escribir: está en la lista reciente</value>
+  </data>
 </root>

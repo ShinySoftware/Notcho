@@ -64,7 +64,14 @@ public sealed class ContactsService
     {
         if (this.store == null || !this.IsAuthorized || this.contacts != null)
             return Task.CompletedTask;
-        return this.loading ??= this.ReadAsync(this.store);
+        if (this.loading != null)
+            return this.loading;
+
+        var load = this.ReadAsync(this.store);
+        // A store that answers at once has already cleared loading: kept, it would stand in for every later read.
+        if (!load.IsCompleted)
+            this.loading = load;
+        return load;
     }
 
     async Task ReadAsync(IContactStore store)

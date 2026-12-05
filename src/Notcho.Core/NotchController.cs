@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Shiny;
 using Shiny.Maui.Controls;
 using Shiny.Maui.Controls.Desktop.FileDrop;
@@ -102,6 +103,7 @@ public sealed class NotchController : IDisposable
     readonly VoiceTypingService dictation;
     readonly IPlatformShell shell;
     readonly IDispatcher dispatcher;
+    readonly ILogger<NotchController> logger;
     readonly TimeProvider time;
 
     Mode mode = Mode.Peek;
@@ -201,8 +203,10 @@ public sealed class NotchController : IDisposable
         SpeechModels speechModels,
         IPlatformShell shell,
         IDispatcher dispatcher,
-        TimeProvider time)
+        TimeProvider time,
+        ILogger<NotchController> logger)
     {
+        this.logger = logger;
         this.speechModels = speechModels;
         this.notch = notch;
         this.fileDrop = fileDrop;
@@ -466,7 +470,17 @@ public sealed class NotchController : IDisposable
         this.On<EventHandler>(h => this.tasks.Changed += h, h => this.tasks.Changed -= h, (_, _) => this.Rebuild(NotchTab.Tasks));
         this.On<EventHandler>(h => this.clipboard.Changed += h, h => this.clipboard.Changed -= h, (_, _) => this.Rebuild(NotchTab.Clipboard));
         this.On<EventHandler>(h => this.calculator.Changed += h, h => this.calculator.Changed -= h, (_, _) => this.Rebuild(NotchTab.Calculator));
-        this.On<EventHandler>(h => this.converter.Changed += h, h => this.converter.Changed -= h, (_, _) => this.Rebuild(NotchTab.Converter));
+        this.On<EventHandler>(h => this.converter.Changed += h, h => this.converter.Changed -= h, (_, _) =>
+        {
+            // A movie's progress, a few times a second: the open tab moves its bar and time left in place
+            // rather than being built again. Anything else about the files builds it again.
+            if (this.mode == Mode.Panel && this.tab == NotchTab.Converter && this.live is PanelView { Body: ConverterTab open } && open.Shape == ConverterTab.ShapeOf(this.converter))
+            {
+                open.ShowProgress();
+                return;
+            }
+            this.Rebuild(NotchTab.Converter);
+        });
         this.On<EventHandler>(h => this.units.Changed += h, h => this.units.Changed -= h, (_, _) => this.Rebuild(NotchTab.Units));
         this.On<EventHandler>(h => this.passwords.Changed += h, h => this.passwords.Changed -= h, (_, _) => this.Rebuild(NotchTab.Passwords));
         this.On<EventHandler>(h => this.share.Changed += h, h => this.share.Changed -= h, (_, _) => this.Rebuild(NotchTab.Share));
@@ -1025,6 +1039,13 @@ public sealed class NotchController : IDisposable
             }
             while (this.renderQueued && !this.disposed);
         }
+        catch (Exception ex)
+        {
+            // Every caller lets the render go on its own, so it's said here. What's shown is no longer what the
+            // key says: forgotten, so the next render puts it right rather than taking it as already there.
+            this.logger.LogError(ex, "The notch couldn't render");
+            this.shownKey = null;
+        }
         finally
         {
             this.rendering = false;
@@ -1389,14 +1410,15 @@ public sealed class NotchController : IDisposable
     /// </summary>
     void PollSports()
     {
-        if (this.sportsPolling || !this.sports.NeedsPolling(this.SportsShowing))
+        if (this.disposed || this.sportsPolling || !this.sports.NeedsPolling(this.SportsShowing))
             return;
 
         this.sportsPolling = true;
         this.dispatcher.DispatchDelayed(SportsPollEvery, () =>
         {
             this.sportsPolling = false;
-            if (!this.sports.NeedsPolling(this.SportsShowing))
+            // A notch whose display went stops here, or it would poll (and stay alive) for as long as a game is on.
+            if (this.disposed || !this.sports.NeedsPolling(this.SportsShowing))
                 return;
             _ = this.sports.RefreshAsync();
             this.PollSports();

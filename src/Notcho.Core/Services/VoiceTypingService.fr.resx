@@ -22,4 +22,7 @@
   <data name="OnClipboard" xml:space="preserve">
     <value>Impossible de taper ici : c'est dans le presse-papiers</value>
   </data>
+  <data name="CouldntType" xml:space="preserve">
+    <value>Impossible de le taper : il est dans la liste récente</value>
+  </data>
 </root>

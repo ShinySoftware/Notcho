@@ -242,6 +242,12 @@ public sealed class VoiceTypingService
     {
         if (this.State == VoiceTypingState.Listening)
             return;
+        // Still working out the last one: starting again would throw its words away.
+        if (this.State == VoiceTypingState.Working)
+        {
+            this.gesture.Reset();
+            return;
+        }
         if (this.speech.NeedsModel)
         {
             this.gesture.Reset();
@@ -335,7 +341,14 @@ public sealed class VoiceTypingService
     /// <summary>Stops the microphone (or the recognizer), returning the audio kept.</summary>
     async Task<byte[]> StopListeningAsync()
     {
-        if (this.live)
+        // This session's, taken before the first await: a dictation started meanwhile keeps its own.
+        var live = this.live;
+        var kept = this.pcm;
+        var reading = this.capturing;
+        this.pcm = null;
+        this.capturing = null;
+
+        if (live)
         {
             try
             {
@@ -359,11 +372,8 @@ public sealed class VoiceTypingService
         {
             this.logger.LogDebug(ex, "Stopping the microphone");
         }
-        if (this.capturing is { } reading)
+        if (reading != null)
             await Task.WhenAny(reading, Task.Delay(1000)).ConfigureAwait(true);
-        this.capturing = null;
-        var kept = this.pcm;
-        this.pcm = null;
         if (kept == null)
             return [];
         lock (kept)
@@ -399,8 +409,19 @@ public sealed class VoiceTypingService
             return;
         }
 
-        var result = await this.inserter!.InsertAsync(tidy, this.Method, this.settings.VoiceTypingRestoreClipboard).ConfigureAwait(true);
+        // Kept first, so words that couldn't go in can still be copied from the recent list.
         this.Remember(tidy.Trim());
+        InsertResult result;
+        try
+        {
+            result = await this.inserter!.InsertAsync(tidy, this.Method, this.settings.VoiceTypingRestoreClipboard).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Dictation couldn't type the text in");
+            this.Show(VoiceTypingState.Problem, this.l.CouldntType);
+            return;
+        }
         this.Cue(start: false);
         if (result == InsertResult.LeftOnClipboard)
             this.Show(VoiceTypingState.Problem, this.l.OnClipboard);

@@ -110,10 +110,11 @@ public sealed class VirtualDisplayService
         }
 
         var hadWindow = this.windows.ContainsKey(serial);
-        await this.HideWindowAsync(serial);
-        this.platform!.Remove(serial);
+        // Out of the list before the first await, so a second resize meanwhile finds nothing to do.
         var index = this.alive.IndexOf(old);
         this.alive.Remove(old);
+        await this.HideWindowAsync(serial);
+        this.platform!.Remove(serial);
 
         var resized = old with { Width = width, Height = height, HiDpi = hiDpi };
         // Made again as it was when the new size won't take, so a failed resize doesn't lose the display.
@@ -131,9 +132,9 @@ public sealed class VirtualDisplayService
         if (this.alive.FirstOrDefault(d => d.Serial == serial) is not { } spec)
             return;
         this.Problem = null;
+        this.alive.Remove(spec);
         await this.HideWindowAsync(serial);
         this.platform!.Remove(serial);
-        this.alive.Remove(spec);
         this.Save();
         this.RefreshSoon();
         this.Raise();

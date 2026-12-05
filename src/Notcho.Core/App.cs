@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Notcho.Platform;
 
 namespace Notcho;
@@ -17,13 +18,15 @@ public sealed class App : Application
     readonly Services.NotchoPlate plate;
     /// <summary>The window titles, in the language Notcho shows.</summary>
     readonly AppLocalized l;
+    readonly ILogger<App> logger;
     Window? settingsWindow;
     Window? updateWindow;
     bool started;
 
-    public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates, Services.DesktopWidgets widgets, Services.NotchoPlate plate, Notcho.AppLocalized l)
+    public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates, Services.DesktopWidgets widgets, Services.NotchoPlate plate, Notcho.AppLocalized l, ILogger<App> logger)
     {
         this.l = l;
+        this.logger = logger;
         this.widgets = widgets;
         this.plate = plate;
         this.plate.OpenSettings = this.ShowPlateSettings;
@@ -56,12 +59,21 @@ public sealed class App : Application
             if (this.started)
                 return;
             this.started = true;
-            await this.notch.StartAsync();
-            this.services.GetRequiredService<Services.AirPlayService>().Start();
-            this.services.GetRequiredService<Services.VirtualDisplayService>().Start();
-            this.widgets.Start(this.notch.AvailableTabs);
-            this.plate.Start(this.notch.AvailableTabs);
-            this.services.GetRequiredService<Services.VoiceTypingService>().Start();
+            // Each on its own: one that fails is logged, and the rest still start. An exception let out of this
+            // handler would take the app down at launch.
+            try
+            {
+                await this.notch.StartAsync();
+            }
+            catch (Exception ex)
+            {
+                this.logger.LogError(ex, "The notch couldn't start");
+            }
+            this.Start("AirPlay", () => this.services.GetRequiredService<Services.AirPlayService>().Start());
+            this.Start("virtual displays", () => this.services.GetRequiredService<Services.VirtualDisplayService>().Start());
+            this.Start("desktop widgets", () => this.widgets.Start(this.notch.AvailableTabs));
+            this.Start("the plate", () => this.plate.Start(this.notch.AvailableTabs));
+            this.Start("dictation", () => this.services.GetRequiredService<Services.VoiceTypingService>().Start());
             _ = this.SetUpLoginItemOnceAsync();
 #if DEBUG
             // No update check on startup: a debug build is always out of date, so it would offer to replace
@@ -76,6 +88,19 @@ public sealed class App : Application
 #endif
         };
         return window;
+    }
+
+    /// <summary>Starts one thing at launch; if it fails, says so and lets the rest start.</summary>
+    void Start(string what, Action start)
+    {
+        try
+        {
+            start();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "Couldn't start {What}", what);
+        }
     }
 
     Window CreateSettingsWindow()

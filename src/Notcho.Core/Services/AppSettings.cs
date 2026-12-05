@@ -1536,7 +1536,8 @@ public sealed class AppSettings
     /// <summary>What a key is stored as, learnt as each setting is read (see <see cref="StoredKinds"/>).</summary>
     enum Kind { Text, Number, Flag, List }
 
-    readonly Dictionary<string, Kind> kinds = new();
+    /// <summary>Concurrent: settings are read off the main thread too (AirPlay, the deck's server), and each read notes its key.</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, Kind> kinds = new();
 
     /// <summary>
     /// Every key a setting reads, with what it's stored as. The store can't list its keys, so each public

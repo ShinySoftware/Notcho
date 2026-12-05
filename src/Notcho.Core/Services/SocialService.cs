@@ -211,7 +211,9 @@ public sealed class SocialService
             return loading;
 
         var load = this.LoadAsync(account, old);
-        this.loads[account.Key] = load;
+        // One that finished at once (X without a token) has already let go of its entry: kept, it would stay forever.
+        if (!load.IsCompleted)
+            this.loads[account.Key] = load;
         return load;
     }
 

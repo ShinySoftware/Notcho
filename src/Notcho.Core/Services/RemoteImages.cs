@@ -27,7 +27,9 @@ public sealed class RemoteImages
             return loading;
 
         var load = this.LoadAsync(url);
-        this.loads[url] = load;
+        // One that finished at once (an address that can't be fetched) has already let go of its entry.
+        if (!load.IsCompleted)
+            this.loads[url] = load;
         return load;
     }
 

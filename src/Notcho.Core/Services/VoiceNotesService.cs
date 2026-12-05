@@ -244,6 +244,8 @@ public sealed class VoiceNotesService
         }
         finally
         {
+            // The recorder failed to stop: the recognizer still lets go of the microphone (nothing if it already has).
+            await this.StopListeningAsync().ConfigureAwait(true);
             this.recording = null;
             this.Level = 0;
             this.Changed?.Invoke(this, EventArgs.Empty);

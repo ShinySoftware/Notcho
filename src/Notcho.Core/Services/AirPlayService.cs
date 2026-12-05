@@ -29,7 +29,8 @@ public sealed class AirPlayService
     readonly FairPlayProcess fairPlay = new(Path.Combine(AppContext.BaseDirectory, "notcho-fairplay"));
     readonly List<AirPlayDevice> devices = [];
     readonly PairedDevices paired;
-    AirPlayReceiver? receiver;
+    /// <summary>Set on the thread pool, read on the main thread.</summary>
+    volatile AirPlayReceiver? receiver;
     Task work = Task.CompletedTask;
 
     public AirPlayService(AppSettings settings, Secrets secrets, IEnumerable<IMdnsManager> mdns, IEnumerable<IAirPlayDisplay> display, CaptureService captures, IDispatcher dispatcher, TimeProvider time, ILogger<AirPlayService> logger)
@@ -95,22 +96,27 @@ public sealed class AirPlayService
 
     void Restart()
     {
+        // Read here, on the main thread, where the devices and the settings change: the work runs on the thread pool.
+        var devices = this.devices.ToList();
+        var enabled = this.settings.AirPlayEnabled;
+        var options = this.Options();
         // One change at a time: a stop has to finish (and say goodbye on the network) before the next start.
-        this.work = this.work.ContinueWith(_ => this.RestartAsync(), TaskScheduler.Default).Unwrap();
+        this.work = this.work.ContinueWith(_ => this.RestartAsync(devices, enabled, options), TaskScheduler.Default).Unwrap();
     }
 
     void Change()
     {
-        this.work = this.work.ContinueWith(_ => this.ChangeAsync(), TaskScheduler.Default).Unwrap();
+        var options = this.Options();
+        this.work = this.work.ContinueWith(_ => this.ChangeAsync(options), TaskScheduler.Default).Unwrap();
     }
 
-    async Task ChangeAsync()
+    async Task ChangeAsync(AirPlayOptions options)
     {
         if (this.receiver is not { } receiver)
             return;
         try
         {
-            await receiver.ChangeAsync(this.Options());
+            await receiver.ChangeAsync(options);
         }
         catch (Exception ex)
         {
@@ -133,10 +139,10 @@ public sealed class AirPlayService
         };
     }
 
-    async Task RestartAsync()
+    async Task RestartAsync(IReadOnlyList<AirPlayDevice> devices, bool enabled, AirPlayOptions options)
     {
-        await this.StopAsync();
-        if (this.mdns == null || this.display == null || !this.settings.AirPlayEnabled)
+        await this.StopAsync(devices);
+        if (this.mdns == null || this.display == null || !enabled)
         {
             this.Raise();
             return;
@@ -144,7 +150,7 @@ public sealed class AirPlayService
 
         try
         {
-            var receiver = new AirPlayReceiver(this.Identity(), this.mdns, this.fairPlay, this.Options(), this.logger, this.paired);
+            var receiver = new AirPlayReceiver(this.Identity(), this.mdns, this.fairPlay, options, this.logger, this.paired);
             receiver.Connected += (_, connection) => connection.Sink = new AirPlayDevice(connection, this);
             receiver.Disconnected += (_, connection) => this.dispatcher.Dispatch(() => this.Remove(connection));
             receiver.CodeShown += (_, code) => this.dispatcher.Dispatch(() =>
@@ -173,9 +179,9 @@ public sealed class AirPlayService
         _ => (1920, 1080)
     };
 
-    async Task StopAsync()
+    /// <param name="devices">The devices connected as the stop was asked for, read on the main thread.</param>
+    async Task StopAsync(IReadOnlyList<AirPlayDevice> devices)
     {
-        var devices = this.devices.ToList();
         this.dispatcher.Dispatch(() =>
         {
             foreach (var device in devices)
@@ -339,7 +345,12 @@ public sealed class AirPlayService
     /// <summary>The app's logger, plus a line per entry in <see cref="LogPath"/>.</summary>
     sealed class FileLogger(ILogger inner, string path) : ILogger
     {
+        /// <summary>Past this the log is moved aside (AirPlay.old.log) and started again, so it never grows without end.</summary>
+        const long MaxBytes = 5 * 1024 * 1024;
+
         readonly Lock gate = new();
+        /// <summary>The log's size as far as is known; -1 until it's been looked at.</summary>
+        long size = -1;
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => inner.BeginScope(state);
 
@@ -356,10 +367,18 @@ public sealed class AirPlayService
                 lock (this.gate)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    if (this.size < 0)
+                        this.size = File.Exists(path) ? new FileInfo(path).Length : 0;
+                    if (this.size > MaxBytes)
+                    {
+                        File.Move(path, Path.ChangeExtension(path, ".old.log"), overwrite: true);
+                        this.size = 0;
+                    }
                     File.AppendAllText(path, line);
+                    this.size += line.Length;
                 }
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // The log is a help, not a must.
             }

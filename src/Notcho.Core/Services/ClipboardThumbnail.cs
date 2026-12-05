@@ -40,8 +40,14 @@ public static class ClipboardThumbnail
             scale = Math.Min(scale, (double)MaxSide / Math.Max(width, height));
             var target = new SKSizeI(Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
 
+            // Decoded no bigger than the thumbnail needs, where the format can do that as it decodes (JPEG, WebP),
+            // so a big screenshot isn't held whole in memory; at full size where it can't, or would come out too small.
+            var decoded = codec.GetScaledDimensions((float)scale);
+            if (decoded.Width < target.Width || decoded.Height < target.Height)
+                decoded = new SKSizeI(width, height);
+
             var alpha = codec.Info.AlphaType == SKAlphaType.Opaque ? SKAlphaType.Opaque : SKAlphaType.Premul;
-            using var full = new SKBitmap(new SKImageInfo(width, height, SKImageInfo.PlatformColorType, alpha));
+            using var full = new SKBitmap(new SKImageInfo(decoded.Width, decoded.Height, SKImageInfo.PlatformColorType, alpha));
             var result = codec.GetPixels(full.Info, full.GetPixels());
             if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
                 return null;
