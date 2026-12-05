@@ -201,6 +201,7 @@ sealed class FocusPresentationStep(PresentationDesktop desktop, DesktopSettings 
 
     public string Id => "desktop.focus";
     public int Order => 50;
+    public int SettingsOrder => 90;
     public bool CanDo => desktop.CanSetFocus;
 
     public bool IsIncluded(string profileId) => settings.PresentFocus && desktop.CanSetFocus;

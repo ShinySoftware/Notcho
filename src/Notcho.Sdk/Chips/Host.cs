@@ -119,8 +119,11 @@ public interface IPresentationStep
     /// <summary>Stored with the step's options: never renamed. "display.resolutions".</summary>
     string Id { get; }
 
-    /// <summary>Where its row sits in Settings, and when it runs: today's order (appearance, icons, Dock, ... displays, Focus).</summary>
+    /// <summary>Where its phrase sits in the summary line, and when it runs: Remote 10, Display 20 ... phone input 80.</summary>
     int Order { get; }
+
+    /// <summary>Where its rows sit in Settings ▸ Presentation, when that isn't <see cref="Order"/> (Focus, last, below its long note).</summary>
+    int SettingsOrder => this.Order;
 
     /// <summary>This computer can do it at all (a monitor that changes resolution, a Dock to hide).</summary>
     bool CanDo { get; }

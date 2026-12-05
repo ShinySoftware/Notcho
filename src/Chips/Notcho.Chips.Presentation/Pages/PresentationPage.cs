@@ -26,7 +26,7 @@ sealed class PresentationPage(PresentationService presentation, Notcho.Pages.Pre
         var whenItStarts = Section(l.PresentWhenItStarts, presentation.IsOn ? l.PresentNextTime : null);
         sections.Add(whenItStarts);
         var settings = new PresentationSettings(PresentationService.Profile, presentation.IsOn, whenItStarts, sections, page);
-        foreach (var step in presentation.Steps)
+        foreach (var step in presentation.Steps.OrderBy(s => s.SettingsOrder))
             step.BuildSettings(settings);
     }
 
