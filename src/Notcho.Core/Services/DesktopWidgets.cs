@@ -2,6 +2,7 @@ using Shiny;
 using Microsoft.Maui.Controls.Shapes;
 using Notcho.Platform;
 using Notcho.Views;
+using Notcho.Chips;
 
 namespace Notcho.Services;
 
@@ -31,7 +32,7 @@ public sealed class DesktopWidgets
     readonly IDispatcher dispatcher;
     /// <summary>The widgets' button tips, in the language Notcho shows.</summary>
     readonly DesktopWidgetsLocalized l;
-    readonly Dictionary<NotchTab, Widget> open = new();
+    readonly Dictionary<string, Widget> open = new();
     IDispatcherTimer? timer;
     int ticks;
     bool started;
@@ -74,15 +75,15 @@ public sealed class DesktopWidgets
     void Reconcile()
     {
         var wanted = this.Available
-            .Where(t => TabFactory.CanBeWidget(t.Tab) && this.settings.DesktopWidgets.Contains(t.Tab.ToString()))
+            .Where(t => this.tabs.CanBeWidget(t.Id) && this.settings.DesktopWidgets.Contains(t.Id))
             .ToList();
 
         // A widget opened from the plate isn't Settings' to close; one turned on in Settings while it's open stays, as Settings' now.
-        foreach (var gone in this.open.Where(kv => !kv.Value.FromPlate && wanted.All(w => w.Tab != kv.Key)).Select(kv => kv.Key).ToList())
+        foreach (var gone in this.open.Where(kv => !kv.Value.FromPlate && wanted.All(w => w.Id != kv.Key)).Select(kv => kv.Key).ToList())
             this.Close(gone);
-        foreach (var kept in wanted.Where(w => this.open.TryGetValue(w.Tab, out var widget) && widget.FromPlate))
-            this.Adopt(this.open[kept.Tab]);
-        foreach (var info in wanted.Where(w => !this.open.ContainsKey(w.Tab)))
+        foreach (var kept in wanted.Where(w => this.open.TryGetValue(w.Id, out var widget) && widget.FromPlate))
+            this.Adopt(this.open[kept.Id]);
+        foreach (var info in wanted.Where(w => !this.open.ContainsKey(w.Id)))
             this.Open(info);
 
         this.UpdateTimer();
@@ -91,7 +92,7 @@ public sealed class DesktopWidgets
     void Open(NotchTabInfo info)
     {
         var widget = new Widget(info, this, null);
-        this.open[info.Tab] = widget;
+        this.open[info.Id] = widget;
         widget.Show();
     }
 
@@ -103,23 +104,23 @@ public sealed class DesktopWidgets
     /// <returns>False when the platform has no widgets, or the tab can't be one: the caller opens it in the notch instead.</returns>
     public bool OpenFromPlate(NotchTabInfo info, Func<Size, Point> place)
     {
-        if (this.windows == null || !TabFactory.CanBeWidget(info.Tab))
+        if (this.windows == null || !this.tabs.CanBeWidget(info.Id))
             return false;
-        if (this.open.TryGetValue(info.Tab, out var showing))
+        if (this.open.TryGetValue(info.Id, out var showing))
         {
             if (showing.FromPlate)
-                this.Close(info.Tab);
+                this.Close(info.Id);
             else
                 this.windows.Present(showing.Window, null);
             return true;
         }
         // The click on the tile took the keyboard from the widget it opened a moment ago, which put it away: that
         // click was to put it away, not to open it again.
-        if (this.putAway is { } last && last.Tab == info.Tab && DateTimeOffset.UtcNow - last.At < PutAwayGuard)
+        if (this.putAway is { } last && last.Tab == info.Id && DateTimeOffset.UtcNow - last.At < PutAwayGuard)
             return true;
 
         var widget = new Widget(info, this, place);
-        this.open[info.Tab] = widget;
+        this.open[info.Id] = widget;
         widget.Show();
         this.UpdateTimer();
         return true;
@@ -148,16 +149,16 @@ public sealed class DesktopWidgets
         widget.Keep();
         this.windows?.Rest(widget.Window);
         this.SavePosition(widget);
-        var name = widget.Tab.ToString();
+        var name = widget.Tab;
         if (!this.settings.DesktopWidgets.Contains(name))
             this.settings.DesktopWidgets = this.settings.DesktopWidgets.Append(name).ToList();
     }
 
     /// <summary>A click this soon after a plate widget was put away was the click that put it away.</summary>
     static readonly TimeSpan PutAwayGuard = TimeSpan.FromMilliseconds(400);
-    (NotchTab Tab, DateTimeOffset At)? putAway;
+    (string Tab, DateTimeOffset At)? putAway;
 
-    void Close(NotchTab tab)
+    void Close(string tab)
     {
         if (!this.open.Remove(tab, out var widget))
             return;
@@ -166,7 +167,7 @@ public sealed class DesktopWidgets
     }
 
     /// <summary>Takes a widget off the desktop from its own close button: the same as turning it off in Settings.</summary>
-    void TurnOff(NotchTab tab)
+    void TurnOff(string tab)
     {
         // One opened from the plate isn't in Settings, so turning it off there wouldn't close it: it's put away here.
         if (this.open.TryGetValue(tab, out var widget) && widget.FromPlate)
@@ -214,7 +215,7 @@ public sealed class DesktopWidgets
     {
         if (widget.FromPlate || this.windows?.GetPosition(widget.Window) is not { } at)
             return;
-        var key = widget.Tab.ToString();
+        var key = widget.Tab;
         var saved = this.settings.WidgetPositions;
         if (saved.TryGetValue(key, out var was) && Math.Abs(was.X - at.X) < 1 && Math.Abs(was.Y - at.Y) < 1)
             return;
@@ -224,7 +225,7 @@ public sealed class DesktopWidgets
     }
 
     /// <summary>Where a widget opens: where it was left, or stepped down from the work area's top left.</summary>
-    Point PlaceFor(NotchTab tab)
+    Point PlaceFor(string tab)
     {
         if (this.settings.WidgetPositions.TryGetValue(tab.ToString(), out var saved))
             return saved;
@@ -306,7 +307,7 @@ public sealed class DesktopWidgets
                     return;
                 owner.windows!.Configure(this.Window, handle);
                 if (this.place == null)
-                    owner.windows.SetPosition(this.Window, owner.PlaceFor(info.Tab));
+                    owner.windows.SetPosition(this.Window, owner.PlaceFor(info.Id));
                 this.Fit();
                 if (this.place != null)
                     owner.windows.Present(this.Window, () => owner.LostFocus(this));
@@ -315,10 +316,10 @@ public sealed class DesktopWidgets
                 owner.dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), this.Fit);
                 owner.dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(600), this.Fit);
             };
-            this.watch = owner.tabs.Watch(info.Tab, this.QueueRebuild);
+            this.watch = owner.tabs.Watch(info.Id, this.QueueRebuild);
         }
 
-        public NotchTab Tab => this.info.Tab;
+        public string Tab => this.info.Id;
 
         /// <summary>Opened from the plate, and not dragged off yet.</summary>
         public bool FromPlate => this.place != null;
@@ -360,14 +361,14 @@ public sealed class DesktopWidgets
                 Children =
                 {
                     Ui.SymbolButton("gearshape.fill", () => this.owner.OpenSettings?.Invoke(), 11, Ui.Tertiary, this.owner.l.Settings, padding: new Thickness(5)),
-                    Ui.SymbolButton("xmark", () => this.owner.TurnOff(this.info.Tab), 10, Ui.Tertiary, this.owner.l.TakeOff, padding: new Thickness(5))
+                    Ui.SymbolButton("xmark", () => this.owner.TurnOff(this.info.Id), 10, Ui.Tertiary, this.owner.l.TakeOff, padding: new Thickness(5))
                 }
             };
             // The whole width of the header is dragged by, not just the words in it.
             return new Grid { BackgroundColor = Colors.Transparent, Children = { handle } };
         }
 
-        View Build() => this.owner.tabs.Build(this.info.Tab, new TabHost(() => this.owner.OpenSettings?.Invoke(), this.QueueRebuild, () => { }));
+        View Build() => this.owner.tabs.Build(this.info.Id, new TabHost(() => this.owner.OpenSettings?.Invoke(), this.QueueRebuild, () => { }));
 
         /// <summary>Builds the body again once the current burst of changes is done.</summary>
         void QueueRebuild()

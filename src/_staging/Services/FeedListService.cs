@@ -3,7 +3,6 @@ using Shiny;
 namespace Notcho.Services;
 
 /// <summary>A chip across the top of the News or RSS tab.</summary>
-public sealed record FeedChip(string Key, string Name);
 
 /// <summary>A feed behind a chip, and the name its stories are shown under.</summary>
 /// <param name="Color">A hex colour for that name; null for the default.</param>

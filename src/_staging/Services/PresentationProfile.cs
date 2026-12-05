@@ -3,27 +3,7 @@ using Notcho.Platform;
 
 namespace Notcho.Services;
 
-/// <summary>Light or dark for the whole desktop, as the system's own appearance setting has it.</summary>
-public enum DesktopAppearance
-{
-    Light,
-    Dark,
 
-    /// <summary>macOS's Auto: light by day and dark by night. Never asked for; only ever put back.</summary>
-    Auto
-}
-
-/// <summary>What the system calls silencing notifications, where Notcho can turn it on.</summary>
-public enum DesktopFocus
-{
-    None,
-
-    /// <summary>macOS's Focus, turned on and off by the user's own shortcuts.</summary>
-    Focus,
-
-    /// <summary>GNOME's Do Not Disturb.</summary>
-    DoNotDisturb
-}
 
 /// <summary>What presentation mode does to the appearance: nothing, or light, or dark.</summary>
 public enum PresentAppearance

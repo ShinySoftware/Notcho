@@ -1,9 +1,9 @@
-using Notcho.Chips.Weather; // SPIKE: host reaching into a chip
 using Shiny;
 using Notcho.Platform;
 using Notcho.Services;
-using Notcho.Services.Deck;
 using Notcho.Views;
+using Notcho.Chips;
+using static Notcho.Chips.SettingsKit;
 using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
 using CommandCell = Shiny.Maui.Controls.Cells.CommandCell;
 using CellBase = Shiny.Maui.Controls.Cells.CellBase;
@@ -32,49 +32,37 @@ public sealed partial class SettingsPage : ContentPage
 {
     // Kept across rebuilds of the page (see Rebuild): the AppKit head never realises rows added to a page
     // that is already on screen, so a changed list is a fresh page, and the search must survive that.
-    static string searchText = "";
-    static IReadOnlyList<WeatherPlace> searchResults = [];
     /// <summary>The category showing; kept across rebuilds, so a change in it doesn't jump to another.</summary>
-    static SettingsCategory category = SettingsCategory.General;
-    /// <summary>What the RSS box last typed, and why it couldn't be added; null when it was.</summary>
-    static string rssText = "";
-    static string? rssError;
+    static string category = Pages.General;
     /// <summary>What the last backup or restore did, said under the Backup section's buttons.</summary>
     static string? backupStatus;
     /// <summary>Where the page being replaced was scrolled to, for the fresh one to carry on from; null once used.</summary>
     static double? keptScroll;
 
-    /// <summary>Saves a script edit still waiting on its debounce.</summary>
-    Action? flushScript;
-
     readonly UpdateService updates;
     readonly Notches notches;
     /// <summary>The page's strings, in the language Notcho shows.</summary>
     readonly SettingsPageLocalized l;
-    /// <summary>This head can receive mirrored screens: only then is there an AirPlay category.</summary>
-    readonly bool airPlayAvailable;
     /// <summary>The platform has a plate (not Linux): Settings ▸ Plate is offered.</summary>
     readonly bool plateAvailable;
-    /// <summary>The platform can dictate into other apps (not Linux): Settings ▸ Dictation is offered.</summary>
-    readonly bool dictationAvailable;
-    /// <summary>The platform can capture the screen, so the plate's screen recording tile is offered.</summary>
-    readonly bool captureAvailable;
-    readonly SpeechToText speech;
+    /// <summary>Every running chip's page, in order, made fresh with this page.</summary>
+    readonly IReadOnlyList<ChipSettingsPage> chipPages;
+    /// <summary>The chip page showing, if a chip's page is: told when Settings shows and hides.</summary>
+    readonly ChipSettingsPage? chipPage;
+    readonly SettingsPageHost host;
     /// <summary>The release the Update section was built for, so only a different one rebuilds the page.</summary>
     readonly string? shownUpdate;
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, Notcho.Chips.Weather.WeatherSettings weatherSettings, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, PostService post, NotchoPlate plate, VoiceTypingService dictation, DropService drop, Chips.SettingsBackup backup, Notcho.SettingsPageLocalized l)
+    public SettingsPage(AppSettings settings, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, IFileDialogs dialogs, DesktopWidgets widgets, TabFactory tabs, TimeProvider time, NotchoPlate plate, ChipRegistry chips, SettingsBackup backup, Notcho.SettingsPageLocalized l)
     {
         this.l = l;
-        this.airPlayAvailable = receiver.IsAvailable;
         this.plateAvailable = plate.IsSupported;
-        this.dictationAvailable = dictation.IsSupported;
-        this.captureAvailable = notch.AvailableTabs.Any(t => t.Tab == NotchTab.Capture);
         this.updates = updates;
-        this.speech = speech;
         this.notches = notch;
+        this.chipPages = chips.SettingsPages().Where(p => p.IsShown).ToList();
+        this.host = new SettingsPageHost(keep => this.Rebuild(keep), this.ShowCategory, this.Dispatcher, this);
         this.shownUpdate = updates.Available?.Version;
         this.Title = "Notcho";
         this.BackgroundColor = Ui.Surface;
@@ -116,17 +104,17 @@ public sealed partial class SettingsPage : ContentPage
         var sections = table.Root.Sections;
         switch (category)
         {
-            case SettingsCategory.General:
+            case Pages.General:
                 // A pending update comes first.
                 if (this.UpdateSection(updates) is { } update)
                     sections.Add(update);
                 sections.Add(this.GeneralSection(startup, shell));
                 sections.Add(this.LanguageSection(settings));
-                if (calendar.IsSupported || contacts.IsSupported)
-                    sections.Add(this.PermissionsSection(calendar, contacts));
+                if (chips.Permissions().Where(p => p.IsSupported).ToList() is { Count: > 0 } permissions)
+                    sections.Add(this.PermissionsSection(permissions));
                 sections.Add(this.BackupSection(backup, dialogs, time));
                 break;
-            case SettingsCategory.Notch:
+            case Pages.Notch:
                 // Only with a choice to make: a second display connected.
                 if (this.DisplaysSection(settings, notch) is { } displays)
                     sections.Add(displays);
@@ -137,78 +125,17 @@ public sealed partial class SettingsPage : ContentPage
                 sections.Add(this.FillSection(settings, closed: true));
                 sections.Add(this.FillSection(settings, closed: false));
                 sections.Add(this.StandInSection(settings));
-                sections.Add(this.PeekSection(settings, notch.AvailableTabs.Any(t => t.Tab == NotchTab.Capture)));
+                sections.Add(this.PeekSection(settings, chips.Items()));
                 break;
-            case SettingsCategory.Tabs:
-                sections.Add(this.TabsSection(settings, notch.AvailableTabs, widgets.IsSupported));
+            case Pages.Tabs:
+                sections.Add(this.TabsSection(settings, notch.AvailableTabs, widgets.IsSupported, tabs));
                 break;
-            case SettingsCategory.Dictation when dictation.IsSupported:
-                this.AddDictationSections(sections, settings, dictation, speech);
+            case Pages.Plate when plate.IsSupported:
+                this.AddPlateSections(sections, settings, plate, notch, chips.Items());
                 break;
-            case SettingsCategory.Plate when plate.IsSupported:
-                this.AddPlateSections(sections, settings, plate, notch);
-                break;
-            case SettingsCategory.Teleprompter:
-                sections.Add(this.TeleprompterSection(settings, prompter));
-                break;
-            case SettingsCategory.Calculator:
-                sections.Add(this.CalculatorSection(settings, calculator));
-                break;
-            case SettingsCategory.KeepAwake:
-                sections.Add(this.KeepAwakeSection(settings));
-                break;
-            case SettingsCategory.Weather:
-                // Nothing to ask for where the platform can't locate: the places are the whole story.
-                if (!weather.IsLocationUnavailable)
-                    sections.Add(this.WeatherSection(weatherSettings, weather));
-                sections.Add(this.TemperatureSection(weatherSettings, weather));
-                sections.Add(this.PlacesSection(weatherSettings, weather));
-                break;
-            case SettingsCategory.Sports:
-                // Teams first, so the team box is near the top of the window (see TeamsSection).
-                sections.Add(this.TeamsSection(sports));
-                sections.Add(this.LeaguesSection(sports));
-                break;
-            case SettingsCategory.News:
-                sections.Add(this.NewsNetworksSection(settings, news));
-                sections.Add(this.NewsCategoriesSection(settings, news));
-                sections.Add(this.RssSection(rss));
-                break;
-            case SettingsCategory.Social:
-                sections.Add(this.SocialAccountsSection(social));
-                sections.Add(this.XTokenSection(social, secrets));
-                break;
-            case SettingsCategory.Code:
-                sections.Add(this.CodeAccountsSection(code));
-                sections.Add(this.CodeTokensSection(code));
-                break;
-            case SettingsCategory.Stocks:
-                sections.Add(this.StocksSection(stocks));
-                break;
-            case SettingsCategory.Deck:
-                this.AddDeckSections(sections, deck, remote, settings, dialogs, launcher, presentation);
-                break;
-            case SettingsCategory.Translation:
-                sections.Add(this.TranslationSection(secrets));
-                break;
-            case SettingsCategory.Post:
-                // The form first, so it's in view however long the list, and after clicking Edit.
-                sections.Add(this.PostPersonSection(post));
-                sections.Add(this.PostPeopleSection(post));
-                break;
-            case SettingsCategory.Speech:
-                this.AddSpeechSections(sections, speech, settings);
-                break;
-            case SettingsCategory.Presentation:
-                this.AddPresentationSections(sections, presentation, settings, deck, remote);
-                break;
-            case SettingsCategory.Drop when drop.IsSupported:
-                sections.Add(this.DropSection(settings, drop, dialogs));
-                sections.Add(this.DropTrustedSection(drop));
-                break;
-            case SettingsCategory.AirPlay:
-                sections.Add(this.AirPlaySection(settings, receiver));
-                sections.Add(this.AirPlayRecordingSection(settings));
+            case var id when this.chipPages.FirstOrDefault(p => p.Id == id) is { } page:
+                this.chipPage = page;
+                page.Build(sections, this.host);
                 break;
             default:
                 sections.Add(this.AboutSection(shell, updates));
@@ -373,9 +300,9 @@ public sealed partial class SettingsPage : ContentPage
         // Buttons on the closed notch only work when hovering doesn't open it first.
         if (settings.ClickToOpen)
         {
-            foreach (var info in PeekMusicButtonInfo.All)
+            foreach (var info in HostTabs.MusicButtons)
             {
-                var name = info.Button.ToString();
+                var name = info.Id;
                 section.Cells.Add(Switch(this.l.ClosedNotchButtonFormat(info.Name), info.Symbol, Ui.Red, settings.PeekMusicButtons.Contains(name), on =>
                 {
                     var buttons = settings.PeekMusicButtons.Where(b => b != name).ToList();
@@ -548,59 +475,6 @@ public sealed partial class SettingsPage : ContentPage
         });
     }
 
-    /// <summary>
-    /// One of a few choices, as a row of pills. Not RadioCells: a picked RadioCell also sets its value on the
-    /// whole table, which unticks the radios of every other group - two radio sections on one page undo
-    /// each other (and with the same values, picking one picked the other too).
-    /// </summary>
-    static CustomCell ChoiceCell<T>(string title, string symbol, Color tint, IReadOnlyList<(T Value, string Text)> choices, T value, Action<T> picked)
-    {
-        var pills = new List<(T Value, Border View, Label Text)>();
-        void Mark(T chosen) => pills.ForEach(p =>
-        {
-            var on = EqualityComparer<T>.Default.Equals(p.Value, chosen);
-            p.View.BackgroundColor = on ? Ui.Blue : Ui.Separator;
-            p.Text.TextColor = on ? Ui.Text : Ui.Secondary;
-        });
-
-        var row = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
-        foreach (var (choice, text) in choices)
-        {
-            var label = new Label { Text = text, FontSize = 12, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center };
-            var pill = new Border
-            {
-                Padding = new Thickness(10, 4),
-                StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-                Content = label,
-                AutomationId = text
-            };
-            pill.GestureRecognizers.Add(new TapGestureRecognizer
-            {
-                Command = new Command(() =>
-                {
-                    Mark(choice);
-                    picked(choice);
-                })
-            });
-            pills.Add((choice, pill, label));
-            row.Children.Add(pill);
-        }
-        Mark(value);
-
-        var cell = new CustomCell
-        {
-            Title = title,
-            IconSource = Ui.SymbolSource(symbol, 16, tint),
-            IsSelectable = false,
-            CustomContent = row
-        };
-        // As for switches (see NewSwitchCell): the row's own tap recognizer would take the pills' clicks.
-        cell.GestureRecognizers.Clear();
-        return cell;
-    }
-
-    static bool Same(Color a, Color b) => a.ToArgbHex() == b.ToArgbHex();
 
     /// <summary>
     /// The closed notch on a display without a camera notch. Its sliders show the change on the notch as
@@ -619,29 +493,21 @@ public sealed partial class SettingsPage : ContentPage
     /// each change up as it's made.
     /// </summary>
     /// <param name="hasCapture">There's a Capture tab, so a screen recording can be shown.</param>
-    TableSection PeekSection(AppSettings settings, bool hasCapture)
+    TableSection PeekSection(AppSettings settings, IReadOnlyList<NotchItem> items)
     {
         var section = Section(this.l.PeekTitle, this.l.PeekFooter);
-        foreach (var info in PeekItemInfo.All.Where(i => hasCapture || i.Item != PeekItem.ScreenRecording))
+        foreach (var item in items.Where(i => i.PeekSettingsOrder != null && i.IsAvailable).OrderBy(i => i.PeekSettingsOrder))
         {
-            var name = info.Item.ToString();
-            var cell = Switch(info.Name, info.Symbol, info.Color, settings.PeekItems.Contains(name), on =>
+            var name = item.Id;
+            var cell = Switch(item.Name, item.Symbol, item.Color, settings.PeekItems.Contains(name), on =>
             {
-                var items = settings.PeekItems.Where(i => i != name).ToList();
+                var turnedOn = settings.PeekItems.Where(i => i != name).ToList();
                 if (on)
-                    items.Add(name);
-                settings.PeekItems = items;
+                    turnedOn.Add(name);
+                settings.PeekItems = turnedOn;
             });
-            cell.Description = info.Item switch
-            {
-                PeekItem.Sports => this.l.PeekSportsNote,
-                PeekItem.Builds => this.l.PeekBuildsNote,
-                PeekItem.Inbox => this.l.PeekInboxNote,
-                PeekItem.Stock => this.l.PeekStockNote,
-                PeekItem.Battery => this.l.PeekBatteryNote,
-                PeekItem.Share => this.l.PeekShareNote,
-                _ => cell.Description
-            };
+            if (item.PeekSettingsNote is { } note)
+                cell.Description = note;
             section.Cells.Add(cell);
         }
 
@@ -661,7 +527,7 @@ public sealed partial class SettingsPage : ContentPage
     /// is a slot, and a change shows the tabs in their new slots, in place. Building the page again for it
     /// flickered the whole window.
     /// </remarks>
-    TableSection TabsSection(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs, bool widgetsSupported)
+    TableSection TabsSection(AppSettings settings, IReadOnlyList<NotchTabInfo> tabs, bool widgetsSupported, TabFactory factory)
     {
         var section = Section(this.l.Tabs, this.TabsFooter(widgetsSupported));
         var rows = new List<TabRow>();
@@ -670,19 +536,19 @@ public sealed partial class SettingsPage : ContentPage
 
         void Show()
         {
-            var strip = settings.StripTabs.Where(n => tabs.Any(t => t.Tab.ToString() == n)).ToList();
+            var strip = settings.StripTabs.Where(n => tabs.Any(t => t.Id == n)).ToList();
             var full = strip.Count >= AppSettings.MaxStripTabs;
-            var placed = strip.Select((n, i) => (Tab: tabs.First(t => t.Tab.ToString() == n), Place: TabPlace.Strip, Index: i))
-                .Concat(tabs.Where(t => !strip.Contains(t.Tab.ToString())).Select(t => (Tab: t, Place: TabPlace.All, Index: 0)))
+            var placed = strip.Select((n, i) => (Tab: tabs.First(t => t.Id == n), Place: TabPlace.Strip, Index: i))
+                .Concat(tabs.Where(t => !strip.Contains(t.Id)).Select(t => (Tab: t, Place: TabPlace.All, Index: 0)))
                 .ToList();
             foreach (var (row, at) in rows.Zip(placed))
-                row.Show(at.Tab, at.Place, at.Index, strip.Count, full, settings.DesktopWidgets.Contains(at.Tab.Tab.ToString()));
+                row.Show(at.Tab, at.Place, at.Index, strip.Count, full, settings.DesktopWidgets.Contains(at.Tab.Id));
             section.Title = this.l.TabsCountFormat(strip.Count, AppSettings.MaxStripTabs).ToUpper();
         }
 
         void Place(NotchTabInfo t, TabPlace place)
         {
-            var name = t.Tab.ToString();
+            var name = t.Id;
             var nowStrip = settings.StripTabs.Where(n => n != name).ToList();
             if (place == TabPlace.Strip)
                 nowStrip.Add(name);
@@ -693,7 +559,7 @@ public sealed partial class SettingsPage : ContentPage
         void Move(NotchTabInfo t, int by)
         {
             var order = settings.StripTabs.ToList();
-            var at = order.IndexOf(t.Tab.ToString());
+            var at = order.IndexOf(t.Id);
             var to = at + by;
             if (at < 0 || to < 0 || to >= order.Count)
                 return;
@@ -704,7 +570,7 @@ public sealed partial class SettingsPage : ContentPage
 
         void Widget(NotchTabInfo t, bool on)
         {
-            var name = t.Tab.ToString();
+            var name = t.Id;
             var widgets = settings.DesktopWidgets.Where(w => w != name).ToList();
             if (on)
                 widgets.Add(name);
@@ -713,7 +579,7 @@ public sealed partial class SettingsPage : ContentPage
 
         foreach (var slot in Enumerable.Range(0, tabs.Count))
         {
-            var row = new TabRow(this.l, slot, widgetsSupported, Place, Move, Widget);
+            var row = new TabRow(this.l, slot, widgetsSupported, factory.CanBeWidget, Place, Move, Widget);
             rows.Add(row);
             section.Cells.Add(row.Cell);
         }
@@ -738,14 +604,16 @@ public sealed partial class SettingsPage : ContentPage
         readonly List<(TabPlace Place, Border Segment, Border Fill, Label Text)> segments = [];
         readonly Switch? widget;
         readonly SettingsPageLocalized l;
+        readonly Func<string, bool> canBeWidget;
         NotchTabInfo? tab;
         bool showing;
 
         public CustomCell Cell { get; }
 
-        public TabRow(SettingsPageLocalized l, int slot, bool widgetsSupported, Action<NotchTabInfo, TabPlace> place, Action<NotchTabInfo, int> move, Action<NotchTabInfo, bool> widget)
+        public TabRow(SettingsPageLocalized l, int slot, bool widgetsSupported, Func<string, bool> canBeWidget, Action<NotchTabInfo, TabPlace> place, Action<NotchTabInfo, int> move, Action<NotchTabInfo, bool> widget)
         {
             this.l = l;
+            this.canBeWidget = canBeWidget;
             var tools = new HorizontalStackLayout { Spacing = 4, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
             this.up = Ui.SymbolButton("chevron.up", () => this.Act(t => move(t, -1)), 12, Ui.Secondary, background: Ui.Separator);
             this.down = Ui.SymbolButton("chevron.down", () => this.Act(t => move(t, 1)), 12, Ui.Secondary, background: Ui.Separator);
@@ -758,7 +626,7 @@ public sealed partial class SettingsPage : ContentPage
             // quiet. The fill is a Border inside the pressable one: hovering colours the outer, which would
             // otherwise put back the colour the segment had when it was made.
             var track = new HorizontalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
-            foreach (var (choice, text) in new[] { (TabPlace.Strip, l.OnTheStrip), (TabPlace.All, NotchTabInfo.AllTabs.Name) })
+            foreach (var (choice, text) in new[] { (TabPlace.Strip, l.OnTheStrip), (TabPlace.All, HostTabs.AllTabs.Name) })
             {
                 var label = Ui.Label(text, 12, bold: true, color: Ui.Secondary).Centered();
                 label.VerticalOptions = LayoutOptions.Center;
@@ -840,7 +708,7 @@ public sealed partial class SettingsPage : ContentPage
 
             if (this.widget != null)
             {
-                this.widget.IsVisible = TabFactory.CanBeWidget(tab.Tab);
+                this.widget.IsVisible = this.canBeWidget(tab.Id);
                 this.widget.IsToggled = isWidget;
                 SemanticProperties.SetDescription(this.widget, this.l.TabOnDesktopFormat(tab.Name));
             }
@@ -855,464 +723,6 @@ public sealed partial class SettingsPage : ContentPage
     {
         Strip,
         All
-    }
-
-    TableSection TeleprompterSection(AppSettings settings, TeleprompterService prompter)
-    {
-        var section = Section(TabName(NotchTab.Prompter), this.l.TeleprompterFooter);
-
-        var script = new Editor
-        {
-            Text = settings.TeleprompterScript,
-            HeightRequest = 200,
-            FontSize = 14,
-            TextColor = Ui.Text,
-            BackgroundColor = Ui.Surface,
-            AutoSize = EditorAutoSizeOption.Disabled
-        };
-        // Saved once typing pauses, not per keystroke: each save rebuilds an open teleprompter. Leaving the
-        // editor saves straight away, so closing the window can't lose the last few keys.
-        var scriptEdits = 0;
-        var saved = settings.TeleprompterScript;
-        void SaveScript()
-        {
-            if (script.Text is { } text && text != saved)
-                settings.TeleprompterScript = saved = text;
-        }
-        this.flushScript = SaveScript;
-        script.TextChanged += (_, _) =>
-        {
-            var edit = ++scriptEdits;
-            this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(500), () =>
-            {
-                if (edit == scriptEdits)
-                    SaveScript();
-            });
-        };
-        script.Unfocused += (_, _) =>
-        {
-            scriptEdits++;
-            SaveScript();
-        };
-
-        section.Cells.Add(new CustomCell { UseFullSize = true, IsSelectable = false, CustomContent = new ContentView { Padding = new Thickness(12, 10), Content = script } });
-        section.Cells.Add(StepperCell(this.l.TextSize, "textformat.size", Ui.Orange, settings.TeleprompterFontSize, 12, 48, 2, "pt", v => settings.TeleprompterFontSize = v));
-        section.Cells.Add(StepperCell(this.l.Speed, "speedometer", Ui.Green, settings.TeleprompterSpeed, 5, 200, 4, "pt/s", v => settings.TeleprompterSpeed = v));
-        section.Cells.Add(StepperCell(this.l.Width, "arrow.left.and.right.square", Ui.Teal, settings.TeleprompterWidth, AppSettings.MinTeleprompterWidth, AppSettings.MaxTeleprompterWidth, 40, "pt", v => settings.TeleprompterWidth = v));
-        section.Cells.Add(StepperCell(this.l.Height, "arrow.up.and.down.square", Ui.Indigo, settings.TeleprompterHeight, AppSettings.MinTeleprompterHeight, AppSettings.MaxTeleprompterHeight, 20, "pt", v => settings.TeleprompterHeight = v));
-        // Only where there's a recognizer to follow with (Linux has no OS speech engine).
-        if (prompter.CanListen)
-            section.Cells.Add(Switch(this.l.FollowVoice, "mic.fill", Ui.Red, settings.TeleprompterFollowVoice, v => settings.TeleprompterFollowVoice = v));
-        return section;
-    }
-
-    TableSection CalculatorSection(AppSettings settings, CalculatorService calculator)
-    {
-        var section = Section(TabName(NotchTab.Calculator), this.l.CalculatorFooter);
-        section.Cells.Add(Switch(this.l.GroupThousands, "textformat.123", Ui.Orange, settings.CalculatorGroupDigits, v => settings.CalculatorGroupDigits = v));
-        section.Cells.Add(Switch(this.l.ShowHistory, "clock.arrow.circlepath", Ui.Teal, settings.CalculatorShowTape, v => settings.CalculatorShowTape = v));
-        section.Cells.Add(Switch(this.l.CopyOnEquals, "doc.on.doc", Ui.Blue, settings.CalculatorCopyOnEquals, v => settings.CalculatorCopyOnEquals = v));
-        section.Cells.Add(Button(this.l.ClearHistory, calculator.ClearTape));
-        return section;
-    }
-
-    TableSection TranslationSection(Secrets secrets)
-    {
-        var section = Section(TabName(NotchTab.Translation), this.l.TranslationFooter);
-        this.AddTokenCells(section, "DeepL", this.l.DeepLKey, secrets.DeepLKey != null, key => secrets.DeepLKey = key);
-        section.Cells.Add(Link(this.l.GetDeepLKey, this.l.GetDeepLKeyNote, "https://www.deepl.com/pro-api"));
-        return section;
-    }
-
-    TableSection KeepAwakeSection(AppSettings settings)
-    {
-        var section = Section(TabName(NotchTab.Awake), this.l.KeepAwakeFooter);
-        section.Cells.Add(Switch(this.l.KeepScreenOn, "display", Ui.Yellow, settings.AwakeKeepDisplayOn, v => settings.AwakeKeepDisplayOn = v));
-        section.Cells.Add(Switch(this.l.AwakeOnLaunch, "power", Ui.Green, settings.AwakeOnLaunch, v => settings.AwakeOnLaunch = v));
-        section.Cells.Add(Switch(this.l.AwakeCup, "cup.and.saucer.fill", Ui.Yellow, settings.AwakeShowInPeek, v => settings.AwakeShowInPeek = v));
-        return section;
-    }
-
-    TableSection WeatherSection(Notcho.Chips.Weather.WeatherSettings settings, WeatherService weather)
-    {
-        // On Windows and Linux your location's name comes from OpenStreetMap, whose terms ask for this wherever
-        // it's shown. The Mac names it with Apple's geocoder.
-        var section = Section(TabName(NotchTab.Weather), OperatingSystem.IsMacOS() ? null : this.l.WeatherAttributionFormat(Shiny.Locations.NominatimOptions.Attribution));
-
-        var allow = Button(this.l.AllowLocation, weather.RequestLocationAccess);
-        var showAllow = Optional(allow, false);
-        SwitchCell? here = null;
-        // The location access note and button that go with the switch.
-        void ShowAccess(bool on)
-        {
-            here!.Description = on && weather.IsLocationDenied ? this.l.LocationOff : "";
-            showAllow(on && !weather.IsLocationDenied && !weather.IsLocationAuthorized);
-        }
-        here = Switch(this.l.WeatherHere, "location.fill", Ui.Blue, settings.WeatherUseCurrentLocation, v =>
-        {
-            settings.WeatherUseCurrentLocation = v;
-            if (v)
-                weather.RequestLocationAccess();
-            _ = weather.RefreshAsync(force: true);
-            ShowAccess(v);
-        });
-        ShowAccess(settings.WeatherUseCurrentLocation);
-        section.Cells.Add(here);
-        section.Cells.Add(allow);
-        return section;
-    }
-
-    TableSection TemperatureSection(Notcho.Chips.Weather.WeatherSettings settings, WeatherService weather)
-    {
-        var section = Section(this.l.TemperatureTitle, this.l.TemperatureFooter);
-        foreach (var (key, text) in new[] { ("auto", this.l.TemperatureAuto), ("c", this.l.Celsius), ("f", this.l.Fahrenheit) })
-            section.Cells.Add(new RadioCell { Title = text, Value = key });
-
-        RadioCell.SetSelectedValue(section, settings.TemperatureUnit);
-        section.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == RadioCell.SelectedValueProperty.PropertyName && RadioCell.GetSelectedValue(section) is string key && key != settings.TemperatureUnit)
-                weather.SetUnit(key);
-        };
-        return section;
-    }
-
-    TableSection PlacesSection(Notcho.Chips.Weather.WeatherSettings settings, WeatherService weather)
-    {
-        var places = settings.WeatherPlaces;
-        var section = Section(this.l.PlacesTitle, places.Count == 0 ? this.l.NoPlaces : this.l.PlacesFooter);
-
-        foreach (var place in places)
-        {
-            var remove = new Button { Text = "Remove", FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
-            remove.Clicked += (_, _) =>
-            {
-                weather.Remove(place);
-                this.Rebuild();
-            };
-            section.Cells.Add(new CustomCell { Title = place.Name, IconSource = Ui.SymbolSource("mappin.circle.fill", 16, Ui.Red), IsSelectable = false, CustomContent = remove });
-        }
-
-        var search = new EntryCell { Title = this.l.AddCity, Placeholder = this.l.AddCityPlaceholder, ValueText = searchText, IconSource = Ui.SymbolSource("magnifyingglass", 16, Ui.Secondary) };
-        async void Search()
-        {
-            searchText = search.ValueText ?? "";
-            if (searchText.Trim().Length == 0)
-                return;
-            searchResults = await weather.SearchAsync(searchText);
-            if (searchResults.Count == 0)
-                searchResults = [new WeatherPlace("", 0, 0)]; // a "nothing found" marker
-            this.Rebuild();
-        }
-        search.Completed += (_, _) => Search();
-        section.Cells.Add(search);
-
-        foreach (var result in searchResults)
-        {
-            if (result.Name.Length == 0)
-            {
-                section.Cells.Add(new LabelCell { Title = this.l.NothingFoundFormat(searchText), IsSelectable = false, TitleColor = Ui.Secondary });
-                continue;
-            }
-
-            section.Cells.Add(new CommandCell
-            {
-                Title = result.Name,
-                IconSource = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green),
-                ShowArrow = false,
-                Command = new Command(() =>
-                {
-                    weather.Add(result);
-                    searchText = "";
-                    searchResults = [];
-                    this.Rebuild();
-                })
-            });
-        }
-        return section;
-    }
-
-    TableSection LeaguesSection(SportsService sports)
-    {
-        var section = Section(this.l.LeaguesTitle, this.l.LeaguesFooter);
-        var followed = sports.Leagues.Select(l => l.Key).ToHashSet();
-        foreach (var league in SportsLeague.All)
-        {
-            var key = league.Key;
-            var cell = Switch(league.Name, "sportscourt.fill", Ui.Green, followed.Contains(key), on => sports.SetLeagueFollowed(key, on));
-            SetLogoIcon(sports, league.Logo, cell);
-            section.Cells.Add(cell);
-        }
-        return section;
-    }
-
-    /// <summary>
-    /// A league's or team's logo on its row: straight away when it's loaded, otherwise set on the row in
-    /// place when it arrives, so the page isn't built again once per logo. The row's own symbol stays if
-    /// it can't be had.
-    /// </summary>
-    static async void SetLogoIcon(SportsService sports, string? url, CellBase cell)
-    {
-        if (url == null)
-            return;
-        var cached = sports.CachedLogo(url);
-        if (cached != null)
-        {
-            cell.IconSource = SportsLogo.FromBytes(cached);
-            return;
-        }
-        var bytes = await sports.LogoAsync(url);
-        if (bytes != null)
-            cell.IconSource = SportsLogo.FromBytes(bytes);
-    }
-
-    /// <summary>
-    /// Your teams, then a box that suggests teams from the followed leagues as you type. A team is only
-    /// ever added by picking a suggestion, so what's typed can't become a team ESPN doesn't know.
-    /// </summary>
-    TableSection TeamsSection(SportsService sports)
-    {
-        var favourites = sports.Favourites;
-        var section = Section(this.l.MyTeams, favourites.Count == 0 ? this.l.NoTeams : this.l.TeamsFooter);
-
-        // The box first, above the teams: its suggestions open below it and don't flip up when the window
-        // runs out, so it has to sit high in the window however many teams there are.
-        this.AddTeamPicker(section, sports, favourites);
-
-        foreach (var team in favourites)
-        {
-            var remove = new Button { Text = "Remove", FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
-            remove.Clicked += (_, _) =>
-            {
-                sports.ToggleFavourite(team);
-                this.Rebuild();
-            };
-            var cell = new CustomCell { Title = team.Name, Description = SportsLeague.Find(team.League)?.Name ?? "", IconSource = Ui.SymbolSource("star.fill", 16, Ui.Yellow), IsSelectable = false, CustomContent = remove };
-            SetLogoIcon(sports, team.Logo, cell);
-            section.Cells.Add(cell);
-        }
-        return section;
-    }
-
-    /// <summary>Suggestion rows under the team box: enough to find a team, few enough to stay in view.</summary>
-    const int TeamSuggestions = 6;
-
-    /// <summary>
-    /// The add-a-team box and its suggestions: teams from the followed leagues matching what's typed,
-    /// each with its logo and league, the teams already yours left out. A click on one adds it, and so
-    /// does Return for the first; typed text on its own never becomes a team.
-    /// </summary>
-    /// <remarks>
-    /// The suggestions are rows of the table, not a list floating over it: a floating list closed as the
-    /// box lost focus to the click meant for it, and ran off the bottom of the window. The rows are all
-    /// built now and shown or hidden in place, since the AppKit head never draws rows added to a page
-    /// already on screen (see <see cref="Optional"/>).
-    /// </remarks>
-    void AddTeamPicker(TableSection section, SportsService sports, IReadOnlyList<SportsTeam> favourites)
-    {
-        // The leagues' team lists, fetched now so the first letters typed have something to search.
-        _ = sports.PreloadTeamsAsync();
-
-        var box = new Entry
-        {
-            AutomationId = "TeamPicker",
-            BackgroundColor = Colors.Transparent,
-            Placeholder = this.l.TeamPlaceholder,
-            PlaceholderColor = Ui.Secondary,
-            TextColor = Ui.Text,
-            FontSize = 13,
-            VerticalOptions = LayoutOptions.Center
-        };
-        section.Cells.Add(new CustomCell
-        {
-            UseFullSize = true,
-            IsSelectable = false,
-            CustomContent = new Grid
-            {
-                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
-                ColumnSpacing = 10,
-                Padding = new Thickness(14, 8),
-                Children =
-                {
-                    new Image { Source = Ui.SymbolSource("magnifyingglass", 16, Ui.Secondary), WidthRequest = 18, HeightRequest = 18, VerticalOptions = LayoutOptions.Center },
-                    box.At(column: 1)
-                }
-            }
-        });
-
-        // Adds, never toggles, and only once per page: on the AppKit head the box sends Completed when it
-        // loses focus to the click on a suggestion, so a click arrives as two picks, and a toggle undid
-        // the first with the second.
-        var picked = false;
-        void Pick(SportsTeam team)
-        {
-            if (picked)
-                return;
-            picked = true;
-            if (!sports.IsFavourite(team))
-                sports.ToggleFavourite(team);
-            this.Rebuild();
-        }
-
-        var shown = new SportsTeam?[TeamSuggestions];
-        var rows = new CommandCell[TeamSuggestions];
-        var show = new Action<bool>[TeamSuggestions];
-        for (var i = 0; i < TeamSuggestions; i++)
-        {
-            var index = i;
-            rows[i] = new CommandCell
-            {
-                ShowArrow = false,
-                IconSource = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green),
-                Command = new Command(() =>
-                {
-                    if (shown[index] is { } team)
-                        Pick(team);
-                })
-            };
-            show[i] = Optional(rows[i], false);
-            section.Cells.Add(rows[i]);
-        }
-
-        var none = new LabelCell { IsSelectable = false, TitleColor = Ui.Secondary };
-        var showNone = Optional(none, false);
-        section.Cells.Add(none);
-
-        var searches = 0;
-        async void Search(string text)
-        {
-            var search = ++searches;
-            var found = text.Trim().Length == 0 ? [] : await sports.SearchTeamsAsync(text);
-            // Typing moved on while this one was out.
-            if (search != searches)
-                return;
-
-            var teams = found.Where(t => favourites.All(f => f.Key != t.Key)).Take(TeamSuggestions).ToList();
-            for (var i = 0; i < TeamSuggestions; i++)
-            {
-                var index = i;
-                var team = index < teams.Count ? teams[index] : null;
-                shown[index] = team;
-                show[index](team != null);
-                if (team != null)
-                {
-                    rows[index].Title = team.Name;
-                    rows[index].Description = SportsLeague.Find(team.League)?.Name ?? "";
-                    SetSuggestionLogo(sports, rows[index], team, () => shown[index]);
-                }
-            }
-            none.Title = this.l.NoTeamCalledFormat(text.Trim());
-            showNone(text.Trim().Length > 0 && teams.Count == 0);
-        }
-
-        var edits = 0;
-        box.TextChanged += (_, e) =>
-        {
-            var edit = ++edits;
-            var text = e.NewTextValue ?? "";
-            this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), () =>
-            {
-                if (edit == edits)
-                    Search(text);
-            });
-        };
-        // Return adds the first suggestion - after a moment, because the same Completed also arrives when a
-        // click on a suggestion takes the focus, and the team clicked must win over the first.
-        box.Completed += (_, _) => this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(350), () =>
-        {
-            if (shown[0] is { } first)
-                Pick(first);
-        });
-    }
-
-    /// <summary>
-    /// A suggestion's logo, set on its row when it arrives - unless typing has since put another team in
-    /// that row, whose own logo is on its way.
-    /// </summary>
-    static async void SetSuggestionLogo(SportsService sports, CellBase row, SportsTeam team, Func<SportsTeam?> current)
-    {
-        var placeholder = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green);
-        if (team.Logo == null)
-        {
-            row.IconSource = placeholder;
-            return;
-        }
-        if (sports.CachedLogo(team.Logo) is { } cached)
-        {
-            row.IconSource = SportsLogo.FromBytes(cached);
-            return;
-        }
-        row.IconSource = placeholder;
-        var bytes = await sports.LogoAsync(team.Logo);
-        if (bytes != null && current()?.Key == team.Key)
-            row.IconSource = SportsLogo.FromBytes(bytes);
-    }
-
-    TableSection NewsNetworksSection(AppSettings settings, NewsService news)
-    {
-        var section = Section(this.l.NewsNetworksTitle, this.l.NewsNetworksFooter);
-        var chosen = settings.NewsNetworks;
-        foreach (var network in NewsNetwork.All)
-        {
-            var key = network.Key;
-            var color = Color.FromArgb(network.Color);
-            var tint = color.GetLuminosity() < 0.5f ? color.WithLuminosity(0.6f) : color;
-            var cell = Switch(network.Name, "newspaper.fill", tint, chosen.Contains(key), on => news.SetNetwork(key, on));
-            var covers = String.Join(", ", NewsCategory.All.Where(c => network.Feeds.ContainsKey(c.Key)).Select(c => c.Name));
-            cell.Description = network.Note == null ? covers : $"{covers}. {network.Note}";
-            section.Cells.Add(cell);
-        }
-        return section;
-    }
-
-    TableSection NewsCategoriesSection(AppSettings settings, NewsService news)
-    {
-        var section = Section(this.l.NewsCategoriesTitle, this.l.NewsCategoriesFooter);
-        var chosen = settings.NewsCategories;
-        foreach (var newsCategory in NewsCategory.All)
-        {
-            var key = newsCategory.Key;
-            section.Cells.Add(Switch(newsCategory.Name, "list.bullet", Ui.Red, chosen.Contains(key), on => news.SetCategory(key, on)));
-        }
-        return section;
-    }
-
-    /// <summary>The RSS tab's feeds, each removable, and a box to add another by its address or its site's.</summary>
-    TableSection RssSection(RssService rss)
-    {
-        var feeds = rss.Feeds;
-        var section = Section(this.l.RssTitle, feeds.Count == 0 ? this.l.NoRssFeeds : this.l.RssFooter);
-
-        foreach (var feed in feeds)
-        {
-            var remove = new Button { Text = "Remove", FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
-            remove.Clicked += (_, _) =>
-            {
-                rss.Remove(feed.Url);
-                this.Rebuild();
-            };
-            var host = Uri.TryCreate(feed.Url, UriKind.Absolute, out var uri) ? uri.Host : feed.Url;
-            section.Cells.Add(new CustomCell { Title = feed.Title, Description = host, IconSource = Ui.SymbolSource("dot.radiowaves.up.forward", 16, Ui.Orange), IsSelectable = false, CustomContent = remove });
-        }
-
-        var add = new EntryCell { Title = this.l.AddRssFeed, Placeholder = this.l.RssPlaceholder, ValueText = rssText, IconSource = Ui.SymbolSource("link", 16, Ui.Secondary) };
-        async void Add()
-        {
-            rssText = add.ValueText ?? "";
-            if (rssText.Trim().Length == 0)
-                return;
-            add.Description = this.l.LookingForRss;
-            rssError = await rss.AddAsync(rssText);
-            if (rssError == null)
-                rssText = "";
-            this.Rebuild();
-        }
-        add.Completed += (_, _) => Add();
-        section.Cells.Add(add);
-
-        if (rssError != null)
-            section.Cells.Add(new LabelCell { Title = rssError, IsSelectable = false, TitleColor = Ui.Orange });
-        return section;
     }
 
     /// <summary>
@@ -1380,47 +790,26 @@ public sealed partial class SettingsPage : ContentPage
         }
     }
 
-    TableSection PermissionsSection(CalendarService calendar, ContactsService contacts)
+    /// <summary>What chips need the system to allow (the calendar, contacts): whether it is, and a button to ask.</summary>
+    TableSection PermissionsSection(IReadOnlyList<IChipPermission> permissions)
     {
         var section = Section(this.l.PermissionsTitle, this.l.PermissionsFooter);
-
-        if (calendar.IsSupported)
+        foreach (var permission in permissions)
         {
             section.Cells.Add(new LabelCell
             {
-                Title = TabName(NotchTab.Calendar),
-                IconSource = Ui.SymbolSource("calendar", 16, Ui.Red),
+                Title = permission.Name,
+                IconSource = Ui.SymbolSource(permission.Symbol, 16, permission.Tint),
                 IsSelectable = false,
-                ValueText = calendar.IsAuthorized ? this.l.Allowed : calendar.IsDenied ? this.l.TurnedOff : this.l.NotAskedYet,
-                Description = calendar.IsDenied ? this.l.AllowInPrivacy : ""
+                ValueText = permission.IsAuthorized ? this.l.Allowed : permission.IsDenied ? this.l.TurnedOff : this.l.NotAskedYet,
+                Description = permission.IsDenied ? this.l.AllowInPrivacy : ""
             });
 
-            if (!calendar.IsAuthorized && !calendar.IsDenied)
+            if (!permission.IsAuthorized && !permission.IsDenied)
             {
-                section.Cells.Add(Button(this.l.AllowCalendar, async () =>
+                section.Cells.Add(Button(permission.AskTitle, async () =>
                 {
-                    await calendar.RequestAccessAsync();
-                    this.Rebuild();
-                }));
-            }
-        }
-
-        if (contacts.IsSupported)
-        {
-            section.Cells.Add(new LabelCell
-            {
-                Title = TabName(NotchTab.Contacts),
-                IconSource = Ui.SymbolSource("person.crop.circle", 16, Ui.Blue),
-                IsSelectable = false,
-                ValueText = contacts.IsAuthorized ? this.l.Allowed : contacts.IsDenied ? this.l.TurnedOff : this.l.NotAskedYet,
-                Description = contacts.IsDenied ? this.l.AllowInPrivacy : ""
-            });
-
-            if (!contacts.IsAuthorized && !contacts.IsDenied)
-            {
-                section.Cells.Add(Button(this.l.AllowContacts, async () =>
-                {
-                    await contacts.RequestAccessAsync();
+                    await permission.RequestAsync();
                     this.Rebuild();
                 }));
             }
@@ -1479,7 +868,7 @@ public sealed partial class SettingsPage : ContentPage
         base.OnAppearing();
         this.updates.Changed += this.OnUpdatesChanged;
         this.notches.DisplaysChanged += this.OnDisplaysChanged;
-        this.speech.Changed += this.OnSpeechChanged;
+        this.chipPage?.Appearing(this.host);
         // Found while the page was away.
         this.OnUpdatesChanged(this, EventArgs.Empty);
     }
@@ -1489,23 +878,13 @@ public sealed partial class SettingsPage : ContentPage
         base.OnDisappearing();
         this.updates.Changed -= this.OnUpdatesChanged;
         this.notches.DisplaysChanged -= this.OnDisplaysChanged;
-        this.speech.Changed -= this.OnSpeechChanged;
-    }
-
-    /// <summary>
-    /// A model picked, a download started, paused, finished or failed, or the engine changed: Speech to Text's
-    /// rows get the buttons for where each model is now. The numbers in between are drawn in place.
-    /// </summary>
-    void OnSpeechChanged(object? sender, EventArgs e)
-    {
-        if (category == SettingsCategory.Speech)
-            this.Dispatcher.Dispatch(() => this.Rebuild());
+        this.chipPage?.Disappearing();
     }
 
     /// <summary>A display plugged in or out: the Displays section lists what's connected now.</summary>
     void OnDisplaysChanged(object? sender, EventArgs e)
     {
-        if (category == SettingsCategory.Notch)
+        if (category == Pages.Notch)
             this.Dispatcher.Dispatch(() => this.Rebuild());
     }
 
@@ -1694,13 +1073,13 @@ public sealed partial class SettingsPage : ContentPage
         // Two rows of chips: fourteen words don't fit across the window, and a sideways scroller measured short
         // on the AppKit head (see below).
         var chips = new VerticalStackLayout { Spacing = 6 };
-        foreach (var line in this.CategoryInfo().Where(c => (c.Category != SettingsCategory.AirPlay || this.airPlayAvailable) && (c.Category != SettingsCategory.Plate || this.plateAvailable) && (c.Category != SettingsCategory.Dictation || this.dictationAvailable)).Chunk(CategoriesPerRow))
+        foreach (var line in this.CategoryInfo().Where(c => c.Category != Pages.Plate || this.plateAvailable).Chunk(CategoriesPerRow))
         {
             var row = new HorizontalStackLayout { Spacing = 6 };
             foreach (var info in line)
             {
                 var next = info.Category;
-                var name = next == SettingsCategory.General && updatePending ? info.Name + " •" : info.Name;
+                var name = next == Pages.General && updatePending ? info.Name + " •" : info.Name;
                 // Its AutomationId is its text (see Ui.Chip), which UI tests find it by.
                 row.Children.Add(Ui.Chip(name, () => this.ShowCategory(next), next == category));
             }
@@ -1723,152 +1102,28 @@ public sealed partial class SettingsPage : ContentPage
         };
     }
 
-    /// <summary>The category chips, in order: named as their tab is, where there's a tab of the same name.</summary>
-    (SettingsCategory Category, string Name)[] CategoryInfo() =>
+    /// <summary>The category chips, in order: Settings' own, then each chip's page in its place, then About.</summary>
+    (string Category, string Name)[] CategoryInfo() =>
     [
-        (SettingsCategory.General, this.l.General),
-        (SettingsCategory.Notch, this.l.Notch),
-        (SettingsCategory.Tabs, this.l.Tabs),
-        (SettingsCategory.Plate, this.l.CategoryPlate),
-        (SettingsCategory.Deck, TabName(NotchTab.Deck)),
-        (SettingsCategory.Teleprompter, TabName(NotchTab.Prompter)),
-        (SettingsCategory.Calculator, TabName(NotchTab.Calculator)),
-        (SettingsCategory.KeepAwake, TabName(NotchTab.Awake)),
-        (SettingsCategory.Weather, TabName(NotchTab.Weather)),
-        (SettingsCategory.Sports, TabName(NotchTab.Sports)),
-        (SettingsCategory.News, TabName(NotchTab.News)),
-        (SettingsCategory.Social, TabName(NotchTab.Social)),
-        (SettingsCategory.Code, TabName(NotchTab.Code)),
-        (SettingsCategory.Stocks, TabName(NotchTab.Stocks)),
-        (SettingsCategory.Translation, TabName(NotchTab.Translation)),
-        (SettingsCategory.Post, TabName(NotchTab.Post)),
-        (SettingsCategory.Speech, this.l.CategorySpeech),
-        (SettingsCategory.Dictation, this.l.CategoryDictation),
-        (SettingsCategory.Presentation, this.l.CategoryPresentation),
-        (SettingsCategory.AirPlay, this.l.CategoryAirPlay),
-        (SettingsCategory.Drop, this.l.CategoryDrop),
-        (SettingsCategory.About, this.l.About)
+        (Pages.General, this.l.General),
+        (Pages.Notch, this.l.Notch),
+        (Pages.Tabs, this.l.Tabs),
+        (Pages.Plate, this.l.CategoryPlate),
+        .. this.chipPages.Select(p => (p.Id, p.Title)),
+        (Pages.About, this.l.About)
     ];
-
-    /// <summary>A tab's name, in the language Notcho shows, for the sections and chips named after it.</summary>
-    static string TabName(NotchTab tab) => NotchTabInfo.All.First(t => t.Tab == tab).Name;
 
     /// <summary>Category chips in a row under the header; the rest go on the row after.</summary>
     const int CategoriesPerRow = 7;
 
     /// <summary>How wide the Settings window opens.</summary>
-    public const double WindowWidth = 720;
-
-    static TableSection Section(string title, string? footer)
-    {
-        var section = new TableSection(title.ToUpper());
-        if (footer != null)
-            section.FooterText = footer;
-        return section;
-    }
-
-    /// <summary>
-    /// A switch row that only the switch toggles. Every cell carries a tap recognizer, and on the AppKit head
-    /// that is a click recognizer that takes the mouse-down from the switch inside it - and with the row
-    /// not selectable, does nothing with it, so clicking the switch did nothing at all.
-    /// </summary>
-    static SwitchCell NewSwitchCell(string title, ImageSource icon, bool on)
-    {
-        var cell = new SwitchCell { Title = title, On = on, IconSource = icon, IsSelectable = false };
-        cell.GestureRecognizers.Clear();
-        return cell;
-    }
-
-    static SwitchCell Switch(string title, string symbol, Color tint, bool value, Action<bool> changed)
-    {
-        var cell = NewSwitchCell(title, Ui.SymbolSource(symbol, 16, tint), value);
-        cell.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == SwitchCell.OnProperty.PropertyName)
-                changed(cell.On);
-        };
-        return cell;
-    }
-
-    /// <summary>
-    /// A row that comes and goes, shown and hidden in place with the returned action - not by building the
-    /// page again, which flashed the whole window and lost its scroll position. The AppKit head never
-    /// realises a row first shown on a page that's already on screen, so every such row is drawn, and only
-    /// then hidden if it isn't wanted; a row the table has drawn hides and shows itself.
-    /// </summary>
-    static Action<bool> Optional(CellBase cell, bool visible)
-    {
-        var wanted = visible;
-        var drawn = false;
-        cell.HandlerChanged += (_, _) =>
-        {
-            if (drawn || cell.Handler == null)
-                return;
-            drawn = true;
-            cell.Dispatcher.Dispatch(() => cell.IsVisible = wanted);
-        };
-        return show =>
-        {
-            wanted = show;
-            if (drawn)
-                cell.IsVisible = show;
-        };
-    }
-
-    static ButtonCell Button(string title, Action tapped)
-        => new() { Title = title, ButtonTextColor = Ui.Blue, Command = new Command(tapped) };
-
-    /// <summary>Whole points only, and only on a change: every save re-renders the notch, and a drag sends many.</summary>
-    static CustomCell SliderCell(string title, string symbol, Color tint, double value, double max, List<Slider> sliders, Action<double> changed, double min = 0)
-    {
-        var shown = new Label { Text = $"{value:0} pt", TextColor = Ui.Secondary, FontSize = 12, WidthRequest = 44, HorizontalTextAlignment = TextAlignment.End, VerticalOptions = LayoutOptions.Center };
-        var slider = Ui.Slider(min, max, value, 1, tint, Ui.Purple);
-        slider.WidthRequest = 220;
-        var last = Math.Round(value);
-        slider.ValueChangedEvent += (_, v) =>
-        {
-            var rounded = Math.Round(v);
-            if (rounded == last)
-                return;
-            last = rounded;
-            shown.Text = $"{rounded:0} pt";
-            changed(rounded);
-        };
-        sliders.Add(slider);
-
-        return new CustomCell
-        {
-            Title = title,
-            IconSource = Ui.SymbolSource(symbol, 16, tint),
-            IsSelectable = false,
-            CustomContent = new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.End, Children = { slider, shown } }
-        };
-    }
-
-    static CustomCell StepperCell(string title, string symbol, Color tint, double value, double min, double max, double step, string unit, Action<double> changed)
-    {
-        var shown = new Label { Text = $"{value:0} {unit}", TextColor = Ui.Secondary, FontSize = 12, VerticalOptions = LayoutOptions.Center };
-        var stepper = new Stepper { Minimum = min, Maximum = max, Increment = step, Value = value, VerticalOptions = LayoutOptions.Center };
-        stepper.ValueChanged += (_, e) =>
-        {
-            shown.Text = $"{e.NewValue:0} {unit}";
-            changed(e.NewValue);
-        };
-
-        return new CustomCell
-        {
-            Title = title,
-            IconSource = Ui.SymbolSource(symbol, 16, tint),
-            IsSelectable = false,
-            CustomContent = new HorizontalStackLayout { Spacing = 10, HorizontalOptions = LayoutOptions.End, Children = { shown, stepper } }
-        };
-    }
+    public const double WindowWidth = SettingsKit.WindowWidth;
 
     /// <summary>The next Settings page opens on a category: for automation in debug builds.</summary>
-    internal static void StartOn(SettingsCategory next) => category = next;
+    internal static void StartOn(string next) => category = next;
 
     /// <summary>Shows another category: a fresh page, from the top.</summary>
-    void ShowCategory(SettingsCategory next)
+    void ShowCategory(string next)
     {
         if (next == category)
             return;
@@ -1879,8 +1134,8 @@ public sealed partial class SettingsPage : ContentPage
     /// <param name="keepScroll">The fresh page carries on from where this one was scrolled to.</param>
     void Rebuild(bool keepScroll = true)
     {
-        // The fresh page reads the script from settings, so an edit still in its debounce goes there first.
-        this.flushScript?.Invoke();
+        // The fresh page reads from settings, so an edit still in its debounce (a script) goes there first.
+        this.chipPage?.Flush();
         keptScroll = null;
         if (keepScroll && this.table.Content is ScrollView scroller)
             keptScroll = scroller.ScrollY;
@@ -1889,29 +1144,12 @@ public sealed partial class SettingsPage : ContentPage
     }
 }
 
-/// <summary>The groups Settings is split into, a chip each under the header.</summary>
-enum SettingsCategory
+/// <summary>Settings' own pages, each a chip under the header. Chips' pages go by their own ids.</summary>
+static class Pages
 {
-    General,
-    Notch,
-    Tabs,
-    Deck,
-    Teleprompter,
-    Calculator,
-    KeepAwake,
-    Weather,
-    Sports,
-    News,
-    Social,
-    Code,
-    Stocks,
-    About,
-    Translation,
-    Speech,
-    Presentation,
-    AirPlay,
-    Drop,
-    Post,
-    Plate,
-    Dictation
+    public const string General = "General";
+    public const string Notch = "Notch";
+    public const string Tabs = "Tabs";
+    public const string Plate = "Plate";
+    public const string About = "About";
 }

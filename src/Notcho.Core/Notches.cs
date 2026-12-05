@@ -1,5 +1,6 @@
 using Shiny;
 using Shiny.Maui.Controls.Desktop.Notch;
+using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
@@ -9,15 +10,14 @@ namespace Notcho;
 /// <summary>
 /// The notches: one <see cref="NotchController"/> for each display the notch is on (the primary display
 /// unless Settings picks others), made and let go of as displays come and go or the choice changes. And
-/// what's done once however many there are: starting the shared services and refreshing them on a clock.
+/// what's done once however many there are: starting the chips and the shared services, and asking the chips'
+/// refreshes on a clock.
 /// </summary>
 [Singleton]
-public sealed class Notches
+public sealed class Notches : INotches
 {
     /// <summary>A display change arrives as a burst of notifications; act once it settles.</summary>
     static readonly TimeSpan ScreensSettleDelay = TimeSpan.FromMilliseconds(400);
-    /// <summary>The store says when events change; this only catches the day moving on.</summary>
-    static readonly TimeSpan CalendarRefreshEvery = TimeSpan.FromMinutes(15);
 
     readonly IServiceProvider services;
     readonly INotchWindowFactory factory;
@@ -25,27 +25,15 @@ public sealed class Notches
     readonly IPlatformShell shell;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
-    readonly INowPlayingService media;
     readonly SystemControlsService controls;
-    readonly ClipboardService clipboard;
-    readonly KeepAwakeService awake;
-    readonly CalendarService calendar;
-    readonly SportsService sports;
-    readonly TasksService tasks;
-    readonly ContactsService contacts;
-    readonly CaptureService capture;
-    readonly bool hasMirror;
-    readonly Services.Deck.DeckRemote remote;
-    readonly PresentationService presentation;
+    readonly ChipRegistry chips;
     readonly List<NotchController> notches = [];
-    readonly AirPlayService receiver;
 
     Action? openSettings;
     bool started;
     bool reconciling;
     bool reconcileQueued;
     int screensToken;
-    DateTimeOffset nextCalendarRefresh;
 
     public Notches(
         IServiceProvider services,
@@ -54,39 +42,17 @@ public sealed class Notches
         IPlatformShell shell,
         IDispatcher dispatcher,
         TimeProvider time,
-        INowPlayingService media,
         SystemControlsService controls,
-        ClipboardService clipboard,
-        KeepAwakeService awake,
-        CalendarService calendar,
-        SportsService sports,
-        TasksService tasks,
-        ContactsService contacts,
-        Services.Deck.DeckRemote remote,
-        PresentationService presentation,
-        IEnumerable<MirrorSupport> mirror,
-        CaptureService capture,
-        AirPlayService receiver)
+        ChipRegistry chips)
     {
-        this.receiver = receiver;
         this.services = services;
         this.factory = factory;
         this.settings = settings;
         this.shell = shell;
         this.dispatcher = dispatcher;
         this.time = time;
-        this.media = media;
         this.controls = controls;
-        this.clipboard = clipboard;
-        this.awake = awake;
-        this.calendar = calendar;
-        this.sports = sports;
-        this.tasks = tasks;
-        this.contacts = contacts;
-        this.remote = remote;
-        this.presentation = presentation;
-        this.hasMirror = mirror.Any();
-        this.capture = capture;
+        this.chips = chips;
     }
 
     /// <summary>Opens Settings. Set by the app, which owns the window; every notch's gear calls it.</summary>
@@ -101,8 +67,11 @@ public sealed class Notches
         }
     }
 
+    /// <summary>Opens Settings on a page, by its id. Set by the app.</summary>
+    public Action<string>? OpenSettingsPage { get; set; }
+
     /// <summary>The tabs this platform has.</summary>
-    public IReadOnlyList<NotchTabInfo> AvailableTabs => NotchController.Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported, this.receiver.IsAvailable, this.services.GetRequiredService<Chips.ChipRegistry>());
+    public IReadOnlyList<NotchTabInfo> AvailableTabs => this.chips.AvailableTabs();
 
     /// <summary>The displays connected now, the primary first.</summary>
     public IReadOnlyList<NotchDisplay> Displays => this.factory.GetDisplays();
@@ -128,20 +97,18 @@ public sealed class Notches
             return;
         this.started = true;
 
-        // Chips first: their documents loaded and migrated, their background work started, before any notch is built.
-        await this.services.GetRequiredService<Chips.ChipRegistry>().StartAsync();
+        // Chips first: their settings loaded and migrated, their background work started (what a Notcho that quit
+        // too soon left changed put back first of all), before any notch is built.
+        await this.chips.StartAsync();
+        this.settings.DefaultStripTabs = this.chips.DefaultStrip();
+        this.settings.AllTabIds = this.chips.Tabs.Select(t => t.Id).ToList();
+        var items = this.chips.Items();
+        // The plate's list before it's set: the closed notch's items that are tiles, in Settings' order, then the tiles on by default.
+        this.settings.PlateDefaults = peek => items.Where(i => i.PlateSettingsOrder != null && i.PeekSettingsOrder != null && peek.Contains(i.Id)).OrderBy(i => i.PeekSettingsOrder)
+            .Concat(items.Where(i => i.PlateOnByDefault).OrderBy(i => i.PlateSettingsOrder))
+            .Select(i => i.Id).Distinct().ToList();
 
-        this.media.Start();
         this.controls.Start();
-        this.clipboard.Start();
-        // Before anything else touches the desktop: what a Notcho that quit too soon left hidden comes back.
-        this.presentation.PutBackLeftovers();
-        this.awake.StartIfAskedAtLaunch();
-        this.remote.StartIfAskedAtLaunch();
-        _ = this.calendar.RefreshAsync();
-        _ = this.sports.RefreshAsync();
-        var now = this.time.GetUtcNow();
-        this.nextCalendarRefresh = now + CalendarRefreshEvery;
         this.ScheduleClock();
 
         this.shell.ScreensChanged += (_, _) => this.OnScreensChanged();
@@ -162,11 +129,20 @@ public sealed class Notches
     }
 
     /// <summary>Opens the primary display's panel (or the first notch's) on a tab, pinned.</summary>
-    public void OpenPinned(NotchTab tab)
+    public void OpenPinned(string tab)
     {
         var primary = this.Displays.FirstOrDefault(d => d.IsPrimary)?.Id;
         var notch = this.notches.FirstOrDefault(n => n.DisplayId == primary) ?? this.notches.FirstOrDefault();
         notch?.OpenPinned(tab);
+    }
+
+    /// <summary>Opens Settings, on a chip's page when one is given (a tab's "Add ... in Settings").</summary>
+    void INotches.OpenSettings(string? page)
+    {
+        if (page == null)
+            this.openSettings?.Invoke();
+        else
+            this.OpenSettingsPage?.Invoke(page);
     }
 
     void OnScreensChanged()
@@ -234,25 +210,12 @@ public sealed class Notches
         }
     }
 
-    /// <summary>Once a minute, whatever the notches are doing: the things that only need refreshing once for all of them.</summary>
+    /// <summary>Once a minute, whatever the notches are doing: each chip's refreshes that are due (the calendar, the forecast, the tasks).</summary>
     void ScheduleClock()
     {
         this.dispatcher.DispatchDelayed(TimeSpan.FromMinutes(1), () =>
         {
-            var now = this.time.GetUtcNow();
-
-            // Checked-off tasks clear away a day later; the minute is plenty for that.
-            this.tasks.Prune();
-
-            if (now >= this.nextCalendarRefresh)
-            {
-                this.nextCalendarRefresh = now + CalendarRefreshEvery;
-                _ = this.calendar.RefreshAsync();
-            }
-
-            // Each chip's own refreshes, on the same minute.
-            this.services.GetRequiredService<Chips.ChipRegistry>().RefreshDue(now);
-
+            this.chips.RefreshDue(this.time.GetUtcNow());
             this.ScheduleClock();
         });
     }

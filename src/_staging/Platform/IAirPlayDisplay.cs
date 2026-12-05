@@ -2,18 +2,6 @@ using Notcho.AirPlay;
 
 namespace Notcho.Platform;
 
-/// <summary>How big a device's window is, from the AirPlay tab.</summary>
-public enum AirPlayWindowSize
-{
-    /// <summary>As big as fits on the screen it's on.</summary>
-    Fit,
-
-    /// <summary>Half the device's pixels.</summary>
-    Half,
-
-    /// <summary>One of the device's pixels to one of the screen's.</summary>
-    Actual
-}
 
 public enum AirPlayRecordingMode
 {

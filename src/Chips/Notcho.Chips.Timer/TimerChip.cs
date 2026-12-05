@@ -16,7 +16,6 @@ public sealed class TimerChip : NotchoChip
             t.Symbol = "timer";
             t.Name = sp => sp.GetRequiredService<TimerTabLocalized>().Timer;
             t.Group = TabGroup.Now;
-            t.Ticks = true;
             t.RebuildOn<CountdownService>((s, h) => s.StateChanged += h, (s, h) => s.StateChanged -= h);
         });
         chip.DeckActions<TimerDeckActions>();

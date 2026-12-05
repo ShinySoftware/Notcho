@@ -13,6 +13,12 @@ public sealed class ChipBuilder
     readonly List<(Type Service, TimeSpan Every)> refreshes = [];
     readonly List<(Type Service, StartPhase Phase)> lifecycles = [];
     readonly List<string> requires = [];
+    readonly List<Type> notches = [];
+    readonly List<Type> items = [];
+    readonly List<Type> settingsPages = [];
+    readonly List<Type> dropTargets = [];
+    readonly List<Type> presentationSteps = [];
+    readonly List<Type> permissions = [];
 
     internal ChipBuilder(string chipId, IServiceCollection services)
     {
@@ -100,7 +106,10 @@ public sealed class ChipBuilder
         return this;
     }
 
-    internal ChipDescriptor Build(int order) => new(this.ChipId, order, this.tabs, this.settings, this.deckSources, this.refreshes, this.lifecycles, this.requires);
+    internal ChipDescriptor Build(int order) => new(this.ChipId, order, this.tabs, this.settings, this.deckSources, this.refreshes, this.lifecycles, this.requires)
+    {
+        Notches = this.notches, Items = this.items, SettingsPages = this.settingsPages, DropTargets = this.dropTargets, PresentationSteps = this.presentationSteps, Permissions = this.permissions
+    };
 }
 
 public enum StartPhase { Early, Normal, Late }
@@ -114,7 +123,15 @@ public sealed record ChipDescriptor(
     IReadOnlyList<Type> DeckSources,
     IReadOnlyList<(Type Service, TimeSpan Every)> Refreshes,
     IReadOnlyList<(Type Service, StartPhase Phase)> Lifecycles,
-    IReadOnlyList<string> Requires);
+    IReadOnlyList<string> Requires)
+{
+    public IReadOnlyList<Type> Notches { get; init; } = [];
+    public IReadOnlyList<Type> Items { get; init; } = [];
+    public IReadOnlyList<Type> SettingsPages { get; init; } = [];
+    public IReadOnlyList<Type> DropTargets { get; init; } = [];
+    public IReadOnlyList<Type> PresentationSteps { get; init; } = [];
+    public IReadOnlyList<Type> Permissions { get; init; } = [];
+}
 
 public sealed record TabRegistration(string Id, string ChipId, TabOptions Options, Func<IServiceProvider, ChipTabHost, View> Build);
 
@@ -137,7 +154,14 @@ public interface IChipSettingsHost
 /// <param name="OpenSettings">Opens Settings, from a tab's "Add ... in Settings".</param>
 /// <param name="Rebuild">Builds the tab again.</param>
 /// <param name="FoldAway">Folds the notch's panel away; nothing on the desktop.</param>
-public sealed record ChipTabHost(Action OpenSettings, Action Rebuild, Action FoldAway);
+/// <param name="OpenTab">Opens another tab (the Capture tab, a new capture's place).</param>
+public sealed record ChipTabHost(Action OpenSettings, Action Rebuild, Action FoldAway)
+{
+    public Action<string> OpenTab { get; init; } = _ => { };
+
+    /// <summary>Files are being dragged over the notch: the targets offered for them. Only for the drop tab.</summary>
+    public IReadOnlyList<IFileDropTarget>? DropTargets { get; init; }
+}
 
 /// <summary>Something with data to fetch, asked on a clock; it decides what's stale itself.</summary>
 public interface IRefreshable

@@ -1,0 +1,191 @@
+using Notcho.Views;
+using TableSection = Shiny.Maui.Controls.Sections.TableSection;
+
+namespace Notcho.Chips;
+
+/// <summary>A tab as the strip, All tabs, Settings and the deck show it.</summary>
+/// <param name="Id">
+/// Kept in settings (the strip, the last tab, deck keys) and found by UI automation: never renamed. The built-in tabs keep
+/// the names they always had ("Media", "Rss").
+/// </param>
+public sealed record NotchTabInfo(string Id, string Symbol, string Name, TabGroup Group, int GroupOrder = 0)
+{
+    /// <summary>All tabs' launcher at the end of the strip: Notcho's own, not a chip's.</summary>
+    public const string AllTabsId = "AllTabs";
+}
+
+/// <summary>The notches on every display, as the app and its chips ask things of them.</summary>
+public interface INotches
+{
+    /// <summary>The tabs this platform has, in strip order.</summary>
+    IReadOnlyList<NotchTabInfo> AvailableTabs { get; }
+
+    /// <summary>Opens the primary display's panel on a tab, pinned.</summary>
+    void OpenPinned(string tab);
+
+    /// <summary>Folds every open panel back to its peek, pinned or not.</summary>
+    void FoldAway();
+
+    /// <summary>Opens Settings, on a page when one is given.</summary>
+    void OpenSettings(string? page = null);
+}
+
+/// <summary>The chips running in this run, as a chip that gathers from the others (the deck) sees them.</summary>
+public interface IChipHost
+{
+    /// <summary>Every running chip's deck actions.</summary>
+    IEnumerable<IDeckActionSource> DeckSources { get; }
+
+    /// <summary>A deck source's keys changed: the deck redraws.</summary>
+    event EventHandler? DeckChanged;
+}
+
+/// <summary>
+/// Something a chip needs the system to allow (the calendar, contacts): a row in Settings ▸ General ▸ Permissions, saying
+/// whether it's allowed, with a button to ask. Registered with <see cref="ChipBuilder.Permission{T}"/>.
+/// </summary>
+public interface IChipPermission
+{
+    /// <summary>Its place among the rows.</summary>
+    int Order { get; }
+
+    string Name { get; }
+
+    string Symbol { get; }
+
+    Color Tint { get; }
+
+    /// <summary>The platform has it at all: a row only then.</summary>
+    bool IsSupported { get; }
+
+    bool IsAuthorized { get; }
+
+    bool IsDenied { get; }
+
+    /// <summary>The button's text: "Allow Calendar Access".</summary>
+    string AskTitle { get; }
+
+    Task RequestAsync();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Presentation mode
+// ---------------------------------------------------------------------------------------------
+
+/// <summary>Presentation mode as chips see it: whether it's on, and the switch.</summary>
+public interface IPresentationMode
+{
+    bool IsOn { get; }
+
+    /// <summary>What starting it does, in a line: "Hides the Dock and icons, keeps the Mac awake".</summary>
+    string Summary { get; }
+
+    void Toggle();
+
+    event EventHandler? Changed;
+}
+
+/// <summary>Something a chip changes while presenting, and puts back afterwards. Registered with <see cref="ChipBuilder.PresentationStep{T}"/>.</summary>
+public interface IPresentationStep
+{
+    /// <summary>Stored with the step's options: never renamed. "display.resolutions".</summary>
+    string Id { get; }
+
+    /// <summary>Where its row sits in Settings, and when it runs: today's order (appearance, icons, Dock, ... displays, Focus).</summary>
+    int Order { get; }
+
+    /// <summary>This computer can do it at all (a monitor that changes resolution, a Dock to hide).</summary>
+    bool CanDo { get; }
+
+    /// <summary>The profile asks for it. Read from the chip's own settings.</summary>
+    bool IsIncluded(string profileId);
+
+    /// <summary>Its phrase in the summary line ("hides the Dock"), or null when not included.</summary>
+    string? Describe(string profileId);
+
+    /// <summary>Its rows in Settings ▸ Presentation, or a section of its own.</summary>
+    void BuildSettings(PresentationSettings settings);
+
+    /// <summary>
+    /// Changes only what isn't already the way a presentation wants it, saving a put-back record before each change.
+    /// Reports as it goes: some steps finish after Start has returned.
+    /// </summary>
+    Task StartAsync(string profileId, PresentationReport report, CancellationToken ct);
+
+    /// <summary>Puts back only what this run changed, then clears its record.</summary>
+    Task StopAsync(CancellationToken ct);
+
+    /// <summary>At quit, with no later to wait for: whatever is still changed goes back now.</summary>
+    void PutBackNow();
+
+    /// <summary>At launch: what a Notcho that quit too soon left changed. Called before anything else touches the desktop.</summary>
+    Task PutBackLeftoversAsync(CancellationToken ct);
+}
+
+/// <summary>Where a step says how it went: Settings ▸ Presentation's "Done" and "Couldn't" lines.</summary>
+public sealed class PresentationReport
+{
+    readonly List<string> done = [];
+    readonly List<string> problems = [];
+    readonly Action changed;
+
+    public PresentationReport(Action changed) => this.changed = changed;
+
+    public IReadOnlyList<string> Done => this.done;
+
+    public IReadOnlyList<string> Problems => this.problems;
+
+    /// <summary>Set false once the run stops: a step that finishes late has nothing more to say.</summary>
+    public bool IsCurrent { get; set; } = true;
+
+    public void Did(string text)
+    {
+        if (!this.IsCurrent)
+            return;
+        this.done.Add(text);
+        this.changed();
+    }
+
+    public void Problem(string text)
+    {
+        if (!this.IsCurrent)
+            return;
+        this.problems.Add(text);
+        this.changed();
+    }
+}
+
+/// <summary>Settings ▸ Presentation as a step sees it.</summary>
+public sealed class PresentationSettings
+{
+    readonly IList<TableSection> sections;
+
+    public PresentationSettings(string profileId, bool isOn, TableSection whenItStarts, IList<TableSection> sections, SettingsPageHost page)
+    {
+        this.ProfileId = profileId;
+        this.IsOn = isOn;
+        this.WhenItStarts = whenItStarts;
+        this.sections = sections;
+        this.Page = page;
+    }
+
+    public string ProfileId { get; }
+
+    /// <summary>Presenting now: a change applies next time.</summary>
+    public bool IsOn { get; }
+
+    /// <summary>The shared section: most steps add a row here.</summary>
+    public TableSection WhenItStarts { get; }
+
+    public SettingsPageHost Page { get; }
+
+    public void Rebuild() => this.Page.RebuildPage();
+
+    /// <summary>A section of its own, after the shared one.</summary>
+    public TableSection AddSection(string title, string? footer)
+    {
+        var section = SettingsKit.Section(title, footer);
+        this.sections.Add(section);
+        return section;
+    }
+}

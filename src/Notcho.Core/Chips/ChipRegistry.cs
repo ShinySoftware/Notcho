@@ -14,7 +14,7 @@ public sealed record ChipFailure(string ChipId, Exception Error);
 /// while its place in saved settings (the strip, hidden tabs, deck layouts) is kept, so it comes back where it was.
 /// </summary>
 [Singleton]
-public sealed class ChipRegistry
+public sealed class ChipRegistry : IChipHost
 {
     /// <summary>The whole quit gets this long, every chip together.</summary>
     static readonly TimeSpan StopDeadline = TimeSpan.FromSeconds(2);
@@ -58,6 +58,42 @@ public sealed class ChipRegistry
         => this.Tab(tabId) != null || !this.all.Any(c => c.Tabs.Any(t => t.Id == tabId));
 
     public TabRegistration? Tab(string id) => this.Tabs.FirstOrDefault(t => t.Id == id);
+
+    /// <summary>
+    /// The tabs this platform has, in strip order: every running chip's, where it can show here (a camera, a contacts
+    /// store). Named in the language Notcho shows.
+    /// </summary>
+    public IReadOnlyList<NotchTabInfo> AvailableTabs()
+        => this.Tabs
+            .Where(t => t.Options.IsAvailable(this.services))
+            .Select(t => new NotchTabInfo(t.Id, t.Options.Symbol, t.Options.Name(this.services), t.Options.Group, t.Options.GroupOrder))
+            .ToList();
+
+    /// <summary>A new install's strip: every tab that asks to be on it, in the places they ask for.</summary>
+    public IReadOnlyList<string> DefaultStrip()
+        => this.Tabs.Where(t => t.Options.StripByDefault != null).OrderBy(t => t.Options.StripByDefault).Select(t => t.Id).ToList();
+
+    /// <summary>Every running chip's items for the closed notch and the plate.</summary>
+    public IReadOnlyList<NotchItem> Items() => this.Resolve<NotchItem>(c => c.Items);
+
+    /// <summary>Every running chip's places for files dragged over the notch, in order.</summary>
+    public IReadOnlyList<IFileDropTarget> DropTargets() => this.Resolve<IFileDropTarget>(c => c.DropTargets).OrderBy(t => t.Order).ToList();
+
+    /// <summary>Every running chip's page in Settings, made fresh, in order.</summary>
+    public IReadOnlyList<ChipSettingsPage> SettingsPages() => this.Resolve<ChipSettingsPage>(c => c.SettingsPages).OrderBy(p => p.Order).ToList();
+
+    /// <summary>Every running chip's presentation steps, in order.</summary>
+    public IReadOnlyList<IPresentationStep> PresentationSteps() => this.Resolve<IPresentationStep>(c => c.PresentationSteps).OrderBy(p => p.Order).ToList();
+
+    /// <summary>Every running chip's permissions, in order.</summary>
+    public IReadOnlyList<IChipPermission> Permissions() => this.Resolve<IChipPermission>(c => c.Permissions).OrderBy(p => p.Order).ToList();
+
+    /// <summary>A notch's behaviours from every running chip: made for it, to be disposed with it.</summary>
+    public IReadOnlyList<NotchBehaviour> NotchBehaviours()
+        => this.running.SelectMany(c => c.Notches).Select(t => (NotchBehaviour)ActivatorUtilities.CreateInstance(this.services, t)).ToList();
+
+    List<T> Resolve<T>(Func<ChipDescriptor, IReadOnlyList<Type>> types)
+        => this.running.SelectMany(types).Select(t => (T)this.services.GetRequiredService(t)).ToList();
 
     public IEnumerable<IDeckActionSource> DeckSources => this.running
         .SelectMany(c => c.DeckSources)

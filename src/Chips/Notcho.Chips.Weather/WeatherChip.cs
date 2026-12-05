@@ -17,7 +17,7 @@ public sealed class WeatherChip : NotchoChip
             t.Symbol = "cloud.sun.fill";
             t.Name = sp => sp.GetRequiredService<WeatherTabLocalized>().Weather;
             t.Group = TabGroup.Now;
-            t.OnStripByDefault = true;
+            t.StripByDefault = 2;
             t.RebuildOn<WeatherService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
         // The forecast refreshes itself when stale (20 minutes); asking every five is cheap.

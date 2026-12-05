@@ -2,7 +2,7 @@ namespace Notcho.Chips;
 
 public sealed class TabOptions
 {
-    readonly List<(Type Service, Action<object, EventHandler> Add, Action<object, EventHandler> Remove)> rebuildOn = [];
+    readonly List<(Type Service, Func<object, EventHandler, Action> Subscribe)> rebuildOn = [];
     readonly List<Type> refreshWhileShown = [];
 
     /// <summary>The tab's id when a chip has more than one; the chip's id otherwise. Stored in settings: never renamed.</summary>
@@ -16,26 +16,74 @@ public sealed class TabOptions
     /// <summary>Where All tabs lists it.</summary>
     public TabGroup Group { get; set; } = TabGroup.Tools;
 
-    public bool OnStripByDefault { get; set; }
+    /// <summary>Its place within its group in All tabs.</summary>
+    public int GroupOrder { get; set; } = 100;
 
+    /// <summary>Its place on a new install's strip; null to start in All tabs.</summary>
+    public int? StripByDefault { get; set; }
+
+    /// <summary>Can be a desktop widget: not a tab tied to the notch itself (files dropped on it, the camera behind it).</summary>
     public bool CanBeWidget { get; set; } = true;
-
-    public TabSize Size { get; set; } = TabSize.Fit;
 
     /// <summary>Whether this platform can show it (a camera, a contacts store).</summary>
     public Func<IServiceProvider, bool> IsAvailable { get; set; } = _ => true;
 
-    /// <summary>The tab ticks every second in place (a countdown, a meter): <see cref="Views.ILiveView.Tick"/>.</summary>
-    public bool Ticks { get; set; }
+    /// <summary>Opened (by a click on its tab, All tabs, a part of the closed notch or a chip): fetch what it shows, go back to its start.</summary>
+    public Action<IServiceProvider>? OnOpen { get; set; }
 
-    public IReadOnlyList<(Type Service, Action<object, EventHandler> Add, Action<object, EventHandler> Remove)> RebuildOnEvents => this.rebuildOn;
+    /// <summary>The tab a click on one of this tab's parts opens when this one is turned off (Processes for System).</summary>
+    public string? Cousin { get; set; }
+
+    /// <summary>
+    /// Files dragged over the notch open this tab, which draws the drop targets offered for them (see
+    /// <see cref="IDropTargetsView"/>) and takes them itself otherwise: the tray.
+    /// </summary>
+    public bool IsDropTab { get; set; }
+
+    /// <summary>The tab has a play button of its own, so the controls along the bottom leave theirs out.</summary>
+    public bool HasOwnPlayButton { get; set; }
+
+    /// <summary>The panel's width while this tab shows, when it isn't the usual (the Teleprompter's is set in Settings).</summary>
+    public Func<IServiceProvider, double>? Width { get; set; }
+
+    /// <summary>
+    /// The tab has a height of its own (the Teleprompter's), so the panel fits it rather than the height dragged to,
+    /// and dragging the panel's edge changes the tab's own height by as much.
+    /// </summary>
+    public Action<IServiceProvider, double>? ResizeBy { get; set; }
+
+    /// <summary>What rebuilds the tab: each subscribes a handler to its service, and returns how to take it off again.</summary>
+    public IReadOnlyList<(Type Service, Func<object, EventHandler, Action> Subscribe)> RebuildOnEvents => this.rebuildOn;
 
     public IReadOnlyList<Type> RefreshWhileShownServices => this.refreshWhileShown;
 
-    /// <summary>Rebuilds the tab whenever <typeparamref name="T"/> raises the event given.</summary>
+    /// <summary>Rebuilds the tab (in the panel or a desktop widget) whenever <typeparamref name="T"/> raises the event given.</summary>
     public TabOptions RebuildOn<T>(Action<T, EventHandler> add, Action<T, EventHandler> remove) where T : class
     {
-        this.rebuildOn.Add((typeof(T), (s, h) => add((T)s, h), (s, h) => remove((T)s, h)));
+        this.rebuildOn.Add((typeof(T), (s, h) =>
+        {
+            add((T)s, h);
+            return () => remove((T)s, h);
+        }));
+        return this;
+    }
+
+    /// <summary>
+    /// Rebuilds the tab whenever <typeparamref name="T"/> raises the event given and <paramref name="when"/> says so: not
+    /// while text is typed in the tab, which updates itself then.
+    /// </summary>
+    public TabOptions RebuildOn<T>(Action<T, EventHandler> add, Action<T, EventHandler> remove, Func<T, bool> when) where T : class
+    {
+        this.rebuildOn.Add((typeof(T), (s, h) =>
+        {
+            EventHandler filtered = (o, e) =>
+            {
+                if (when((T)s))
+                    h(o, e);
+            };
+            add((T)s, filtered);
+            return () => remove((T)s, filtered);
+        }));
         return this;
     }
 
@@ -47,8 +95,5 @@ public sealed class TabOptions
     }
 }
 
-/// <summary>All tabs' sections.</summary>
+/// <summary>All tabs' sections, in order.</summary>
 public enum TabGroup { Now, Info, Tools, Files, System }
-
-/// <summary>Fit: sized to what it shows. Grows: to the height the panel is dragged to. OwnSize: has its own size setting.</summary>
-public enum TabSize { Fit, Grows, OwnSize }

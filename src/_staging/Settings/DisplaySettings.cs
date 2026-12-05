@@ -1,0 +1,47 @@
+// Display settings taken out of AppSettings.
+// LOCAL: PresentRestoreDisplays,PresentDisplayModes
+
+    /// <summary>The virtual displays there when Notcho last changed them, one line each (see <see cref="VirtualDisplayPlan"/>), made again at start.</summary>
+    public IReadOnlyList<string> VirtualDisplays
+    {
+        get => this.List(nameof(this.VirtualDisplays)) ?? [];
+        set => this.Set(nameof(this.VirtualDisplays), value.ToArray(), notify: false);
+    }
+
+    /// <summary>The virtual displays are made again when Notcho starts.</summary>
+    public bool VirtualDisplaysBringBack
+    {
+        get => this.Bool(nameof(this.VirtualDisplaysBringBack), true);
+        set => this.Set(nameof(this.VirtualDisplaysBringBack), value);
+    }
+
+    /// <summary>A virtual display's window floats over everything.</summary>
+    public bool VirtualDisplayKeepOnTop
+    {
+        get => this.Bool(nameof(this.VirtualDisplayKeepOnTop), false);
+        set => this.Set(nameof(this.VirtualDisplayKeepOnTop), value, notify: false);
+    }
+
+    /// <summary>Presentation mode sets the monitors' resolutions in <see cref="PresentDisplayModes"/>.</summary>
+    public bool PresentDisplays
+    {
+        get => this.Bool(nameof(this.PresentDisplays), false);
+        set => this.Set(nameof(this.PresentDisplays), value);
+    }
+
+    /// <summary>The resolution presentation mode sets on each monitor that has one, by monitor id (see <see cref="SavedDisplayMode"/>).</summary>
+    public IReadOnlyList<SavedDisplayMode> PresentDisplayModes
+    {
+        get => SavedDisplayMode.ParseAll(this.List(nameof(this.PresentDisplayModes)) ?? []);
+        set => this.Set(nameof(this.PresentDisplayModes), value.Select(m => m.Serialize()).ToArray());
+    }
+
+    /// <summary>
+    /// The resolutions monitors go back to, where presentation mode changed them and a mode outlives the app
+    /// (Windows, Linux). On a Mac, macOS puts them back itself.
+    /// </summary>
+    public string[] PresentRestoreDisplays
+    {
+        get => this.List(nameof(this.PresentRestoreDisplays)) ?? [];
+        set => this.Set(nameof(this.PresentRestoreDisplays), value, notify: false);
+    }

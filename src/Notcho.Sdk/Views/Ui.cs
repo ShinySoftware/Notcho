@@ -337,3 +337,9 @@ public interface ILiveView
 {
     void Tick();
 }
+
+/// <summary>A tab that wants to know once it's laid out on screen (the Teleprompter, to scroll to where the script is).</summary>
+public interface IShownView
+{
+    void Shown();
+}
