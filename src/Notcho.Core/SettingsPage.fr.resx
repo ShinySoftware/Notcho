@@ -1555,4 +1555,55 @@
   <data name="DictationClear" xml:space="preserve">
     <value>Effacer les saisies récentes</value>
   </data>
+  <data name="CategoryDrop" xml:space="preserve">
+    <value>Drop</value>
+  </data>
+  <data name="DropFooter" xml:space="preserve">
+    <value>Envoyez des fichiers du plateau vers un autre Notcho du même réseau avec Envoyer à…, et recevez les leurs. Les autres Notcho voient cet ordinateur sous le nom ci-dessous tant que la réception est activée.</value>
+  </data>
+  <data name="DropReceiving" xml:space="preserve">
+    <value>Recevoir de</value>
+  </data>
+  <data name="DropEveryone" xml:space="preserve">
+    <value>Tout le monde</value>
+  </data>
+  <data name="DropTrustedOnly" xml:space="preserve">
+    <value>Confiance seulement</value>
+  </data>
+  <data name="DropOff" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="DropName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="DropSaveTo" xml:space="preserve">
+    <value>Enregistrer dans</value>
+  </data>
+  <data name="DropUseDownloads" xml:space="preserve">
+    <value>Enregistrer dans Téléchargements</value>
+  </data>
+  <data name="DropStatusOff" xml:space="preserve">
+    <value>Réception désactivée : les autres Notcho ne voient pas cet ordinateur</value>
+  </data>
+  <data name="DropStatusStarting" xml:space="preserve">
+    <value>Démarrage…</value>
+  </data>
+  <data name="DropStatusOnFormat" xml:space="preserve">
+    <value>Réception sous le nom {0}</value>
+  </data>
+  <data name="DropStatusErrorFormat" xml:space="preserve">
+    <value>Impossible de démarrer la réception : {0}</value>
+  </data>
+  <data name="DropTrustedSection" xml:space="preserve">
+    <value>Ordinateurs de confiance</value>
+  </data>
+  <data name="DropTrustedFooter" xml:space="preserve">
+    <value>Les fichiers de ces ordinateurs arrivent sans demander. Ajoutez-en un avec Toujours accepter quand il vous envoie quelque chose.</value>
+  </data>
+  <data name="DropNoTrusted" xml:space="preserve">
+    <value>Aucun pour l'instant</value>
+  </data>
+  <data name="DropTrustedSinceFormat" xml:space="preserve">
+    <value>De confiance depuis le {0}</value>
+  </data>
 </root>

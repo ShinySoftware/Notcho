@@ -71,6 +71,9 @@ public static class NotchoHosting
         builder.Services.AddParakeetTranscriber(new ParakeetConfig { AutoDownloadModel = false });
         builder.Services.AddSingleton<ParakeetSpeechToTextProvider>();
         builder.Services.AddSingleton(TimeProvider.System);
+        // mDNS, on every head: Notcho Drop finds the other Notchos nearby with it (and AirPlay advertises with it).
+        // Bonjour on macOS; a managed responder on UDP 5353 on Windows and Linux.
+        builder.Services.AddMdns();
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IDispatcherProvider>().GetForCurrentThread()!);
         // Everything marked [Singleton] / [Transient] in Core.
         builder.Services.AddNotchoServices();
@@ -83,12 +86,11 @@ public static class NotchoHosting
     }
 
     /// <summary>
-    /// AirPlay: phones, tablets and Macs mirror their screen to Notcho. Advertised with the platform's own
-    /// Bonjour where there is one. Without this call there's no receiver and no setting for it.
+    /// AirPlay: phones, tablets and Macs mirror their screen to Notcho. Advertised with the mDNS that
+    /// <see cref="UseNotcho"/> registers (the platform's own Bonjour on macOS). Without this call there's no receiver and no setting for it.
     /// </summary>
     public static MauiAppBuilder UseNotchAirPlay(this MauiAppBuilder builder)
     {
-        builder.Services.AddMdns();
         builder.Services.AddSingleton<AirPlaySupport>();
         return builder;
     }

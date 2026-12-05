@@ -322,6 +322,41 @@ public static class DevFlowActions
                 window.Page = Services.GetRequiredService<SettingsPage>();
         });
 
+    [DevFlowAction("drop-state", Description = "Notcho Drop: receiving or not and as what, the offer waiting, the picker and the Notchos it sees, and each transfer")]
+    public static Task<string> DropState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var drop = Services.GetRequiredService<Services.DropService>();
+            var peers = String.Join(", ", drop.Peers.Select(p => $"{p.Name} ({p.Os}, {String.Join("/", p.Addresses)}:{p.Port}{(p.Compatible ? "" : ", incompatible")})"));
+            var transfers = String.Join(" | ", drop.Transfers.Select(t => $"{t.Direction} {t.PeerName} {t.State} {t.BytesDone}/{t.TotalBytes} {t.Reason}"));
+            var pending = drop.Pending is { } o ? $"{o.SenderName}: {String.Join(", ", o.Files.Select(f => f.Name))}" : "none";
+            return $"receiving={drop.IsReceiving} as={drop.AdvertisedName} error={drop.Error} | pending={pending} | picking={drop.Picking?.Count} peers=[{peers}] | transfers=[{transfers}] | trusted={drop.Trusted.Count}";
+        });
+
+    [DevFlowAction("drop-answer", Description = "Answers the Notcho Drop offer waiting, as its Accept / Always accept / Decline do")]
+    public static Task DropAnswer(bool accept = true, bool trust = false)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.DropService>().Answer(accept, trust));
+
+    [DevFlowAction("drop-pick", Description = "Opens the tray's Send to… picker for files (comma separated paths), as the chip does")]
+    public static Task DropPick(string paths)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            Services.GetRequiredService<Services.DropService>().Pick(paths.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            Services.GetRequiredService<Notches>().OpenPinned(NotchTab.Tray);
+        });
+
+    [DevFlowAction("drop-send", Description = "Sends what the picker is open for to the Notcho with this name, as clicking it does")]
+    public static Task<string> DropSend(string name)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var drop = Services.GetRequiredService<Services.DropService>();
+            var peer = drop.Peers.FirstOrDefault(p => p.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+            if (peer == null)
+                return "no such Notcho";
+            drop.SendTo(peer);
+            return "sending";
+        });
+
     [DevFlowAction("translation-state", Description = "The Translation tab's languages, text, translation, engine and any problem")]
     public static Task<string> TranslationState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

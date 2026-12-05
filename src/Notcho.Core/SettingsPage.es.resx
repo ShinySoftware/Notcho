@@ -1555,4 +1555,55 @@
   <data name="DictationClear" xml:space="preserve">
     <value>Borrar los dictados recientes</value>
   </data>
+  <data name="CategoryDrop" xml:space="preserve">
+    <value>Drop</value>
+  </data>
+  <data name="DropFooter" xml:space="preserve">
+    <value>Envía archivos de la bandeja a otro Notcho de la misma red con Enviar a…, y recibe los suyos. Los demás Notcho ven este ordenador con el nombre de abajo mientras la recepción está activada.</value>
+  </data>
+  <data name="DropReceiving" xml:space="preserve">
+    <value>Recibir de</value>
+  </data>
+  <data name="DropEveryone" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="DropTrustedOnly" xml:space="preserve">
+    <value>Solo de confianza</value>
+  </data>
+  <data name="DropOff" xml:space="preserve">
+    <value>Desactivado</value>
+  </data>
+  <data name="DropName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="DropSaveTo" xml:space="preserve">
+    <value>Guardar en</value>
+  </data>
+  <data name="DropUseDownloads" xml:space="preserve">
+    <value>Guardar en Descargas</value>
+  </data>
+  <data name="DropStatusOff" xml:space="preserve">
+    <value>Sin recibir: los demás Notcho no ven este ordenador</value>
+  </data>
+  <data name="DropStatusStarting" xml:space="preserve">
+    <value>Iniciando…</value>
+  </data>
+  <data name="DropStatusOnFormat" xml:space="preserve">
+    <value>Recibiendo como {0}</value>
+  </data>
+  <data name="DropStatusErrorFormat" xml:space="preserve">
+    <value>No se pudo empezar a recibir: {0}</value>
+  </data>
+  <data name="DropTrustedSection" xml:space="preserve">
+    <value>Ordenadores de confianza</value>
+  </data>
+  <data name="DropTrustedFooter" xml:space="preserve">
+    <value>Los archivos de estos ordenadores llegan sin preguntar. Añade uno con Aceptar siempre cuando te envíe algo.</value>
+  </data>
+  <data name="DropNoTrusted" xml:space="preserve">
+    <value>Ninguno todavía</value>
+  </data>
+  <data name="DropTrustedSinceFormat" xml:space="preserve">
+    <value>De confianza desde el {0}</value>
+  </data>
 </root>

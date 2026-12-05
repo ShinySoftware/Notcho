@@ -71,4 +71,108 @@
   <data name="RemoveFromTray" xml:space="preserve">
     <value>Remove from Tray</value>
   </data>
+  <data name="SendTo" xml:space="preserve">
+    <value>Send to…</value>
+  </data>
+  <data name="SendToHint" xml:space="preserve">
+    <value>Send to another Notcho nearby</value>
+  </data>
+  <data name="SendFormat" xml:space="preserve">
+    <value>Send {0} to</value>
+    <comment>{0} is how many files, e.g. 3 files</comment>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="LookingForNotchos" xml:space="preserve">
+    <value>Looking for Notchos nearby…</value>
+  </data>
+  <data name="LookingHint" xml:space="preserve">
+    <value>Notcho needs to be open on the other computer, with receiving on in Settings ▸ Drop.</value>
+  </data>
+  <data name="NeedsNewer" xml:space="preserve">
+    <value>needs a newer Notcho</value>
+  </data>
+  <data name="TrustedMachine" xml:space="preserve">
+    <value>trusted</value>
+  </data>
+  <data name="WantsToSendFormat" xml:space="preserve">
+    <value>{0} wants to send {1} ({2})</value>
+    <comment>{0} is the other computer's name, {1} how many files, {2} their size</comment>
+  </data>
+  <data name="Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="AlwaysAccept" xml:space="preserve">
+    <value>Always accept</value>
+  </data>
+  <data name="AlwaysAcceptHint" xml:space="preserve">
+    <value>Accept, and trust this computer: its files come in without asking from now on</value>
+  </data>
+  <data name="ToFormat" xml:space="preserve">
+    <value>To {0}</value>
+    <comment>{0} is the other computer's name</comment>
+  </data>
+  <data name="FromFormat" xml:space="preserve">
+    <value>From {0}</value>
+    <comment>{0} is the other computer's name</comment>
+  </data>
+  <data name="WaitingFormat" xml:space="preserve">
+    <value>Waiting for {0} to accept…</value>
+    <comment>{0} is the other computer's name</comment>
+  </data>
+  <data name="Preparing" xml:space="preserve">
+    <value>Getting ready…</value>
+  </data>
+  <data name="AmountOfFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>{0} and {1} are sizes, e.g. 12 MB of 40 MB</comment>
+  </data>
+  <data name="PerSecondFormat" xml:space="preserve">
+    <value>{0}/s</value>
+    <comment>{0} is a size, e.g. 4.2 MB</comment>
+  </data>
+  <data name="LeftFormat" xml:space="preserve">
+    <value>{0} left</value>
+    <comment>{0} is a time, e.g. 7s</comment>
+  </data>
+  <data name="PercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="Sent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="Received" xml:space="preserve">
+    <value>Received, and in the tray</value>
+  </data>
+  <data name="ReasonDeclined" xml:space="preserve">
+    <value>Declined</value>
+  </data>
+  <data name="ReasonOff" xml:space="preserve">
+    <value>Receiving is off there</value>
+  </data>
+  <data name="ReasonTrustedOnly" xml:space="preserve">
+    <value>It only takes files from computers it trusts</value>
+  </data>
+  <data name="ReasonBusy" xml:space="preserve">
+    <value>Busy with another offer: try again</value>
+  </data>
+  <data name="ReasonNoRoom" xml:space="preserve">
+    <value>Not enough room there</value>
+  </data>
+  <data name="ReasonTimedOut" xml:space="preserve">
+    <value>Nobody answered</value>
+  </data>
+  <data name="ReasonUnreachable" xml:space="preserve">
+    <value>Couldn't reach it</value>
+  </data>
+  <data name="ReasonCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="ReasonFailed" xml:space="preserve">
+    <value>Didn't go through</value>
+  </data>
 </root>

@@ -64,7 +64,7 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, PostService post, NotchoPlate plate, VoiceTypingService dictation, Notcho.SettingsPageLocalized l)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, PostService post, NotchoPlate plate, VoiceTypingService dictation, DropService drop, Notcho.SettingsPageLocalized l)
     {
         this.l = l;
         this.airPlayAvailable = receiver.IsAvailable;
@@ -200,6 +200,10 @@ public sealed partial class SettingsPage : ContentPage
                 break;
             case SettingsCategory.Presentation:
                 this.AddPresentationSections(sections, presentation, settings, deck, remote);
+                break;
+            case SettingsCategory.Drop when drop.IsSupported:
+                sections.Add(this.DropSection(settings, drop, dialogs));
+                sections.Add(this.DropTrustedSection(drop));
                 break;
             case SettingsCategory.AirPlay:
                 sections.Add(this.AirPlaySection(settings, receiver));
@@ -1741,6 +1745,7 @@ public sealed partial class SettingsPage : ContentPage
         (SettingsCategory.Dictation, this.l.CategoryDictation),
         (SettingsCategory.Presentation, this.l.CategoryPresentation),
         (SettingsCategory.AirPlay, this.l.CategoryAirPlay),
+        (SettingsCategory.Drop, this.l.CategoryDrop),
         (SettingsCategory.About, this.l.About)
     ];
 
@@ -1904,6 +1909,7 @@ enum SettingsCategory
     Speech,
     Presentation,
     AirPlay,
+    Drop,
     Post,
     Plate,
     Dictation

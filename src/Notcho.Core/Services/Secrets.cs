@@ -62,6 +62,13 @@ public sealed class Secrets
         set => this.Set(nameof(this.AirPlayIdentity), value);
     }
 
+    /// <summary>This install's Notcho Drop identity (see Notcho.Drop.DropIdentity), private key included: never backed up.</summary>
+    public string? DropIdentity
+    {
+        get => this.Get(nameof(this.DropIdentity));
+        set => this.Set(nameof(this.DropIdentity), value);
+    }
+
     /// <summary>Remote's HTTPS certificate with its private key (PKCS#12, base64): one per computer, never backed up.</summary>
     public string? DeckCertificate
     {

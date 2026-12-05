@@ -74,6 +74,7 @@ public sealed class App : Application
             this.Start("desktop widgets", () => this.widgets.Start(this.notch.AvailableTabs));
             this.Start("the plate", () => this.plate.Start(this.notch.AvailableTabs));
             this.Start("dictation", () => this.services.GetRequiredService<Services.VoiceTypingService>().Start());
+            this.Start("Notcho Drop", () => this.services.GetRequiredService<Services.DropService>().Start());
             _ = this.SetUpLoginItemOnceAsync();
 #if DEBUG
             // No update check on startup: a debug build is always out of date, so it would offer to replace

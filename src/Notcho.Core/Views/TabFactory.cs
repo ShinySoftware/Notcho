@@ -41,6 +41,7 @@ public sealed class TabFactory
     readonly KeepAwakeService awake;
     readonly PresentationService presentation;
     readonly FileTrayService tray;
+    readonly DropService drop;
     readonly TeleprompterService prompter;
     readonly WeatherService weather;
     readonly SportsService sports;
@@ -89,6 +90,7 @@ public sealed class TabFactory
         KeepAwakeService awake,
         PresentationService presentation,
         FileTrayService tray,
+        DropService drop,
         TeleprompterService prompter,
         WeatherService weather,
         SportsService sports,
@@ -137,6 +139,7 @@ public sealed class TabFactory
         this.awake = awake;
         this.presentation = presentation;
         this.tray = tray;
+        this.drop = drop;
         this.prompter = prompter;
         this.weather = weather;
         this.sports = sports;
@@ -224,8 +227,7 @@ public sealed class TabFactory
     TrayTab BuildTray(TrayDrag? drag)
     {
         this.tray.Prune();
-        return new TrayTab(this.tray, this.L<TrayTabLocalized>(), drag)
-;
+        return new TrayTab(this.tray, this.drop, this.L<TrayTabLocalized>(), drag);
     }
 
     /// <summary>
@@ -267,7 +269,10 @@ public sealed class TabFactory
             case NotchTab.Code: On(h => this.code.Changed += h, h => this.code.Changed -= h); break;
             case NotchTab.Stocks: On(h => this.stocks.Changed += h, h => this.stocks.Changed -= h); break;
             case NotchTab.Contacts: On(h => this.contacts.Changed += h, h => this.contacts.Changed -= h); break;
-            case NotchTab.Tray: On(h => this.tray.Changed += h, h => this.tray.Changed -= h); break;
+            case NotchTab.Tray:
+                On(h => this.tray.Changed += h, h => this.tray.Changed -= h);
+                On(h => this.drop.Changed += h, h => this.drop.Changed -= h);
+                break;
             case NotchTab.Calendar: On(h => this.calendar.Changed += h, h => this.calendar.Changed -= h); break;
             case NotchTab.Timer: On(h => this.countdown.StateChanged += h, h => this.countdown.StateChanged -= h); break;
             case NotchTab.Awake:

@@ -66,6 +66,9 @@ public sealed class NotchController : IDisposable
     readonly KeepAwakeService awake;
     readonly PresentationService presentation;
     readonly FileTrayService tray;
+    readonly DropService drop;
+    /// <summary>An offer or the Drop picker was holding the panel open, at the last change.</summary>
+    bool dropHeld;
     readonly TeleprompterService prompter;
     readonly WeatherService weather;
     readonly SportsService sports;
@@ -166,6 +169,7 @@ public sealed class NotchController : IDisposable
         KeepAwakeService awake,
         PresentationService presentation,
         FileTrayService tray,
+        DropService drop,
         TeleprompterService prompter,
         WeatherService weather,
         SportsService sports,
@@ -222,6 +226,7 @@ public sealed class NotchController : IDisposable
         this.awake = awake;
         this.presentation = presentation;
         this.tray = tray;
+        this.drop = drop;
         this.prompter = prompter;
         this.weather = weather;
         this.sports = sports;
@@ -313,7 +318,7 @@ public sealed class NotchController : IDisposable
     }
 
     /// <summary>The notch should stay open even when the pointer leaves.</summary>
-    bool IsPinned => this.pinnedByUser || this.resizing || this.translation.IsTyping || this.translation.IsDictating || this.post.IsTyping || this.display.Pending != null || this.dragging || this.prompter.IsRunning || this.prompter.IsListening || this.notes.IsRecording || this.taskEntry.IsOpen || this.eventEntry.IsOpen || this.deck.NotchEditing || this.remote.PendingPairing != null;
+    bool IsPinned => this.pinnedByUser || this.resizing || this.translation.IsTyping || this.translation.IsDictating || this.post.IsTyping || this.display.Pending != null || this.dragging || this.prompter.IsRunning || this.prompter.IsListening || this.notes.IsRecording || this.taskEntry.IsOpen || this.eventEntry.IsOpen || this.deck.NotchEditing || this.remote.PendingPairing != null || this.drop.Pending != null || this.drop.Picking != null;
 
     public async Task StartAsync()
     {
@@ -436,6 +441,19 @@ public sealed class NotchController : IDisposable
         });
         this.On<EventHandler>(h => this.calendar.Changed += h, h => this.calendar.Changed -= h, (_, _) => this.Rebuild(NotchTab.Calendar));
         this.On<EventHandler>(h => this.tray.Changed += h, h => this.tray.Changed -= h, (_, _) => this.Rebuild(NotchTab.Tray));
+        this.On<EventHandler>(h => this.drop.Changed += h, h => this.drop.Changed -= h, (_, _) =>
+        {
+            // Another Notcho offering files opens the tray, so the offer can be answered.
+            if (this.drop.Pending != null && !(this.mode == Mode.Panel && this.tab == NotchTab.Tray))
+                this.Open(NotchTab.Tray);
+            else
+                this.Rebuild(NotchTab.Tray);
+            // Let go once the offer's answered or the picker's closed, as any panel is.
+            var held = this.drop.Pending != null || this.drop.Picking != null;
+            if (this.dropHeld && !held)
+                this.ScheduleClose();
+            this.dropHeld = held;
+        });
         this.On<EventHandler>(h => this.prompter.StateChanged += h, h => this.prompter.StateChanged -= h, (_, _) =>
         {
             this.Rebuild(NotchTab.Prompter);

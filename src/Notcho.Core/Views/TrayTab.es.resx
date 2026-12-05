@@ -67,4 +67,100 @@
   <data name="RemoveFromTray" xml:space="preserve">
     <value>Quitar de la bandeja</value>
   </data>
+  <data name="SendTo" xml:space="preserve">
+    <value>Enviar a…</value>
+  </data>
+  <data name="SendToHint" xml:space="preserve">
+    <value>Enviar a otro Notcho cercano</value>
+  </data>
+  <data name="SendFormat" xml:space="preserve">
+    <value>Enviar {0} a</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="LookingForNotchos" xml:space="preserve">
+    <value>Buscando Notcho cercanos…</value>
+  </data>
+  <data name="LookingHint" xml:space="preserve">
+    <value>Notcho debe estar abierto en el otro ordenador, con la recepción activada en Ajustes ▸ Drop.</value>
+  </data>
+  <data name="NeedsNewer" xml:space="preserve">
+    <value>necesita un Notcho más reciente</value>
+  </data>
+  <data name="TrustedMachine" xml:space="preserve">
+    <value>de confianza</value>
+  </data>
+  <data name="WantsToSendFormat" xml:space="preserve">
+    <value>{0} quiere enviarte {1} ({2})</value>
+  </data>
+  <data name="Accept" xml:space="preserve">
+    <value>Aceptar</value>
+  </data>
+  <data name="Decline" xml:space="preserve">
+    <value>Rechazar</value>
+  </data>
+  <data name="AlwaysAccept" xml:space="preserve">
+    <value>Aceptar siempre</value>
+  </data>
+  <data name="AlwaysAcceptHint" xml:space="preserve">
+    <value>Aceptar y confiar en este ordenador: sus archivos llegarán sin preguntar a partir de ahora</value>
+  </data>
+  <data name="ToFormat" xml:space="preserve">
+    <value>A {0}</value>
+  </data>
+  <data name="FromFormat" xml:space="preserve">
+    <value>De {0}</value>
+  </data>
+  <data name="WaitingFormat" xml:space="preserve">
+    <value>Esperando a que {0} acepte…</value>
+  </data>
+  <data name="Preparing" xml:space="preserve">
+    <value>Preparando…</value>
+  </data>
+  <data name="AmountOfFormat" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="PerSecondFormat" xml:space="preserve">
+    <value>{0}/s</value>
+  </data>
+  <data name="LeftFormat" xml:space="preserve">
+    <value>quedan {0}</value>
+  </data>
+  <data name="PercentFormat" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="Sent" xml:space="preserve">
+    <value>Enviado</value>
+  </data>
+  <data name="Received" xml:space="preserve">
+    <value>Recibido, y en la bandeja</value>
+  </data>
+  <data name="ReasonDeclined" xml:space="preserve">
+    <value>Rechazado</value>
+  </data>
+  <data name="ReasonOff" xml:space="preserve">
+    <value>La recepción está desactivada allí</value>
+  </data>
+  <data name="ReasonTrustedOnly" xml:space="preserve">
+    <value>Solo acepta archivos de ordenadores de confianza</value>
+  </data>
+  <data name="ReasonBusy" xml:space="preserve">
+    <value>Ocupado con otra oferta: inténtalo de nuevo</value>
+  </data>
+  <data name="ReasonNoRoom" xml:space="preserve">
+    <value>No hay espacio suficiente allí</value>
+  </data>
+  <data name="ReasonTimedOut" xml:space="preserve">
+    <value>Nadie respondió</value>
+  </data>
+  <data name="ReasonUnreachable" xml:space="preserve">
+    <value>No se pudo conectar</value>
+  </data>
+  <data name="ReasonCancelled" xml:space="preserve">
+    <value>Cancelado</value>
+  </data>
+  <data name="ReasonFailed" xml:space="preserve">
+    <value>No se completó</value>
+  </data>
 </root>

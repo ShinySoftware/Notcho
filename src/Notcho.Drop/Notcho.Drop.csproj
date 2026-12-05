@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Notcho Drop: files sent from one Notcho's tray to another's on the local network. The wire format,
+         this install's identity, the server that takes offers and files, and the client that sends them.
+         No MAUI, so it can be tested on its own; finding the others (mDNS) and asking the user live in Core. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho.Drop</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Shiny.Net.HttpServer" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Notcho.Core.Tests" />
+    </ItemGroup>
+</Project>

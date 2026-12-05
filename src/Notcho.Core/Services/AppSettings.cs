@@ -836,6 +836,37 @@ public sealed class AppSettings
         set => this.Set(nameof(this.ShareCode), value, notify: false);
     }
 
+    /// <summary>Who may send files to this Notcho from another one nearby (Notcho Drop). Off stops advertising too.</summary>
+    public DropReceiving DropReceiving
+    {
+        get => Enum.TryParse<DropReceiving>(this.Text(nameof(this.DropReceiving)), out var r) ? r : DropReceiving.Everyone;
+        set => this.Set(nameof(this.DropReceiving), value.ToString());
+    }
+
+    /// <summary>The name other Notchos list this one by; empty for the computer's name. Not backed up.</summary>
+    public string DropName
+    {
+        get => this.Text(nameof(this.DropName)) ?? "";
+        set => this.Set(nameof(this.DropName), value);
+    }
+
+    /// <summary>Where received files are saved; empty for Downloads. Not backed up.</summary>
+    public string DropFolder
+    {
+        get => this.Text(nameof(this.DropFolder)) ?? "";
+        set => this.Set(nameof(this.DropFolder), value);
+    }
+
+    /// <summary>
+    /// Machines whose files are accepted without asking, as "fingerprint|name|trusted (unix seconds)". Matched on
+    /// the fingerprint of their Drop certificate, never the name. Not backed up: trust is this computer's.
+    /// </summary>
+    public IReadOnlyList<string> DropTrusted
+    {
+        get => this.List(nameof(this.DropTrusted)) ?? [];
+        set => this.Set(nameof(this.DropTrusted), value.ToArray());
+    }
+
     /// <summary>The Passwords tab's options, as last left. The passwords themselves are never kept.</summary>
     public int PasswordLength
     {
@@ -1529,6 +1560,8 @@ public sealed class AppSettings
         nameof(PresentDisplayModes), nameof(PresentPhoneInput),
         // A folder on this computer, and the code that opens it.
         nameof(ShareFolder), nameof(ShareCode),
+        // This computer's name and folder for Notcho Drop, and the machines it trusts.
+        nameof(DropName), nameof(DropFolder), nameof(DropTrusted),
         // Files and a display on this computer.
         nameof(CaptureFolder), nameof(CaptureRecent), nameof(CaptureDisplay)
     ];
@@ -1731,3 +1764,13 @@ public sealed class AppSettings
 /// <param name="Unknown">Settings it holds that this version doesn't know, which are passed over.</param>
 /// <param name="Created">When it was made, when it says.</param>
 public sealed record BackupContents(IReadOnlyDictionary<string, JsonNode> Settings, int Unknown, DateTimeOffset? Created);
+
+/// <summary>Who may send files with Notcho Drop (Settings ▸ Drop).</summary>
+public enum DropReceiving
+{
+    /// <summary>Anyone nearby can offer; the notch asks, unless the sender is trusted.</summary>
+    Everyone,
+    /// <summary>Only trusted machines; anyone else is turned away without asking.</summary>
+    TrustedOnly,
+    Off
+}

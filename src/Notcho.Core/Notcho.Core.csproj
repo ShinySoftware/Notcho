@@ -50,6 +50,8 @@
         <ProjectReference Include="../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
         <ProjectReference Include="../Notcho.Share.Server/Notcho.Share.Server.csproj" />
         <ProjectReference Include="../Notcho.AirPlay/Notcho.AirPlay.csproj" />
+        <!-- Notcho Drop: files to and from other Notchos nearby. -->
+        <ProjectReference Include="../Notcho.Drop/Notcho.Drop.csproj" />
         <ProjectReference Include="../Shiny.ImageConvert/Shiny.ImageConvert.csproj" />
         <ProjectReference Include="../Shiny.DocumentConvert/Shiny.DocumentConvert.csproj" />
         <ProjectReference Include="../Shiny.MovieConvert/Shiny.MovieConvert.csproj" />
