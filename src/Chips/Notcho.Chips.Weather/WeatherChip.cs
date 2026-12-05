@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Notcho.Chips.Weather;
 
 /// <summary>Forecasts for where you are and the places you add: the tab, its settings, a refresh every five minutes.</summary>
@@ -12,8 +10,7 @@ public sealed class WeatherChip : NotchoChip
         chip.Services.AddWeatherChipServices();
         chip.Services.AddStronglyTypedLocalizations();
 
-        chip.Settings(WeatherJson.Default.WeatherSettings, version: 1, m => m.FromLegacy(WeatherSettingsAccess.FromLegacy));
-        chip.Local(WeatherJson.Default.WeatherLocal, version: 1, m => m.FromLegacy(old => new JsonObject { ["selected"] = old.Text("WeatherSelected") }));
+        chip.Settings<WeatherSettings>();
 
         chip.Tab<WeatherTab>(t =>
         {

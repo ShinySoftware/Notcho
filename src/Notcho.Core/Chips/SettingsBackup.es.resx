@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="NotABackup" xml:space="preserve">
+    <value>Esto no es una copia de los ajustes de Notcho.</value>
+  </data>
+  <data name="NotJson" xml:space="preserve">
+    <value>Esto no es una copia de los ajustes de Notcho: no es JSON válido.</value>
+  </data>
+  <data name="NoFormat" xml:space="preserve">
+    <value>Esta copia está dañada: no indica en qué formato está.</value>
+  </data>
+  <data name="NewerVersion" xml:space="preserve">
+    <value>Esta copia se hizo con una versión más reciente de Notcho. Actualiza Notcho y luego restáurala.</value>
+  </data>
+  <data name="BadChecksum" xml:space="preserve">
+    <value>Esta copia está dañada o fue editada: su suma de comprobación no coincide con sus ajustes.</value>
+  </data>
+  <data name="BadSetting" xml:space="preserve">
+    <value>Esta copia está dañada: el ajuste "{0}" no tiene el tipo de valor que debería.</value>
+  </data>
+</root>

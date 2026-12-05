@@ -1,48 +1,44 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 using Shiny.DocumentDb;
 using Shiny.DocumentDb.Sqlite;
-using Notcho.Chips;
 using Shiny.Extensions.Stores;
+using Notcho.Chips;
 
 namespace Notcho.Chips;
 
-/// <summary>One chip document as stored: its JSON body kept as text, so the store never needs the chip's types.</summary>
+/// <summary>One chip's settings as stored: the body kept as JSON text, so the store never needs the chip's types.</summary>
 public sealed class ChipDocument
 {
-    /// <summary>"chip/Name", e.g. "weather/WeatherSettings".</summary>
+    /// <summary>"weather/settings".</summary>
     public string Id { get; set; } = "";
     public string Chip { get; set; } = "";
-    public string Name { get; set; } = "";
-    public ChipScope Scope { get; set; }
     public int Version { get; set; }
     public string Body { get; set; } = "{}";
 }
 
 [JsonSerializable(typeof(ChipDocument))]
-[JsonSourceGenerationOptions(UseStringEnumConverter = true)]
 sealed partial class ChipStorageJson : JsonSerializerContext;
 
-/// <summary>A backup's chip documents, checked and migrated, ready to write.</summary>
-/// <param name="Documents">Every document to write: this build's chips, brought up to date, and others kept as they were.</param>
-/// <param name="Restored">The keys of this build's documents among them.</param>
-public sealed record ChipRestore(IReadOnlyList<ChipDocument> Documents, IReadOnlySet<string> Restored);
+/// <summary>Settings from before chips: Notcho's key/value store, or the settings of a backup made then.</summary>
+public interface ILegacySettings
+{
+    /// <summary>The value at <paramref name="key"/>, read as <paramref name="kind"/>; null when there's none.</summary>
+    JsonNode? Read(string key, SettingKind kind);
+}
 
 /// <summary>
-/// Every chip's documents, in a DocumentDb SQLite file beside Notcho's other data. Each is loaded and migrated once
-/// at launch (<see cref="LoadAsync"/>); after that reads come from memory and writes go straight to the file.
+/// Every chip's settings, in a DocumentDb SQLite file beside Notcho's other data. Each chip's are loaded once at launch
+/// (<see cref="LoadAsync"/>): read from today's settings the first time, migrated when older, refused when newer.
+/// After that reads come from memory and every change is written to the file straight away.
 /// </summary>
-public sealed class ChipStorage : IChipStoreFactory, IDisposable
+public sealed class ChipStorage : IChipSettingsHost, IDisposable
 {
-    /// <summary>The backup format with chips in it. Format 1 is a key/value backup from before chips.</summary>
-    public const int BackupFormat = 2;
-
     readonly DocumentStore store;
     readonly ILegacySettings legacy;
-    readonly Dictionary<string, JsonObject> loaded = [];
-    readonly Dictionary<string, Action<SettingsChange>> listeners = [];
+    readonly Dictionary<string, Loaded> loaded = [];
+    /// <summary>Writes one after another, so an older body never lands over a newer one.</summary>
+    readonly SemaphoreSlim writing = new(1, 1);
 
     public ChipStorage(LegacySettings legacy) : this(DefaultPath(), legacy) { }
 
@@ -67,191 +63,264 @@ public sealed class ChipStorage : IChipStoreFactory, IDisposable
     }
 
     /// <summary>
-    /// Loads <paramref name="chip"/>'s documents and brings each up to date: read from today's settings the first
-    /// time, migrated when older, refused when newer. Throws when one can't be read, which keeps the chip out of this run.
+    /// Loads <paramref name="chip"/>'s settings and brings them up to date. Throws when they can't be read, which keeps
+    /// the chip out of this run.
     /// </summary>
     public async Task LoadAsync(ChipDescriptor chip, CancellationToken ct = default)
     {
-        foreach (var registration in chip.Documents)
-        {
-            var stored = await this.store.Get(registration.Key, ChipStorageJson.Default.ChipDocument, ct);
-            var (json, from) = stored == null ? this.FirstTime(registration) : (Parse(stored.Body), stored.Version);
-            var current = Bring(registration, json, from);
-            if (stored == null || from != registration.Version)
-                await this.store.Upsert(ToDocument(registration, current), false, ChipStorageJson.Default.ChipDocument, ct);
-            this.loaded[registration.Key] = current;
-        }
+        if (chip.Settings is not { } registration || this.loaded.ContainsKey(registration.Key))
+            return;
+
+        var stored = await this.store.Get(registration.Key, ChipStorageJson.Default.ChipDocument, ct);
+        var json = stored == null ? Import(registration, this.legacy) : Parse(stored.Body);
+        var from = stored?.Version ?? registration.Version;
+        if (from > registration.Version)
+            throw new InvalidOperationException($"{chip.Id}'s settings were saved by a newer Notcho (version {from}, this one reads up to {registration.Version}).");
+        registration.Migrations.Run(json, from, registration.Version);
+
+        var instance = registration.Create();
+        var entry = new Loaded(registration, json, instance, this);
+        instance.Bind(entry);
+        this.loaded[registration.Key] = entry;
+        if (stored == null || from != registration.Version)
+            await this.SaveAsync(entry);
     }
 
-    public IChipStore<T> Create<T>(DocumentRegistration registration, JsonTypeInfo<T> json) where T : class, new()
-        => new ChipStore<T>(this, registration, json);
+    /// <summary>Set once the chips have started: from then on, a chip whose settings aren't loaded is one that didn't start.</summary>
+    public bool Started { get; set; }
 
-    /// <summary>Every chip document in the Settings scope, this build's and any others the file holds, for a backup.</summary>
+    /// <summary>
+    /// A chip's settings class, bound to its document. Asked for before the chips start (the language, read as the app
+    /// opens), the settings are loaded there and then; asked for after, of a chip that didn't start, it throws.
+    /// </summary>
+    public ChipSettings Bound(SettingsRegistration registration)
+    {
+        if (this.loaded.TryGetValue(registration.Key, out var entry))
+            return entry.Instance;
+        if (this.Started)
+            throw new InvalidOperationException($"{registration.ChipId}'s settings were asked for, but it didn't start.");
+        // Off the calling thread, so nothing waits on a dispatcher this thread is holding.
+        var registrationOnly = new ChipDescriptor(registration.ChipId, 0, [], registration, [], [], [], []);
+        Task.Run(() => this.LoadAsync(registrationOnly)).GetAwaiter().GetResult();
+        return this.loaded[registration.Key].Instance;
+    }
+
+    /// <summary>Every loaded chip's backed-up settings, and the settings of chips this build doesn't have, kept as they were.</summary>
     public async Task<JsonObject> ExportAsync(CancellationToken ct = default)
     {
-        var all = await this.store.Query(ChipStorageJson.Default.ChipDocument).Where(d => d.Scope == ChipScope.Settings).ToList(ct);
         var chips = new JsonObject();
-        foreach (var document in all.OrderBy(d => d.Id, StringComparer.Ordinal))
-            chips[document.Id] = new JsonObject { ["version"] = document.Version, ["body"] = Parse(document.Body) };
+        foreach (var entry in this.loaded.Values.OrderBy(e => e.Registration.ChipId, StringComparer.Ordinal))
+        {
+            var local = entry.Instance.LocalKeys;
+            var values = new JsonObject();
+            foreach (var (key, value) in entry.Json.Where(p => !local.Contains(p.Key)).OrderBy(p => p.Key, StringComparer.Ordinal))
+                values[key] = value?.DeepClone();
+            chips[entry.Registration.ChipId] = new JsonObject { ["version"] = entry.Registration.Version, ["settings"] = values };
+        }
+        var others = await this.store.Query(ChipStorageJson.Default.ChipDocument).ToList(ct);
+        foreach (var document in others.Where(d => !this.loaded.ContainsKey(d.Id)).OrderBy(d => d.Id, StringComparer.Ordinal))
+            chips[document.Chip] = new JsonObject { ["version"] = document.Version, ["settings"] = Parse(document.Body) };
         return chips;
     }
 
     /// <summary>
-    /// Checks a backup's chips without changing anything: each of this build's documents migrated up to date and
-    /// readable, none from a newer version. A format 1 backup (before chips) is read through each chip's legacy
-    /// reader instead. Documents for chips this build doesn't have are kept as they are, for a build that does.
+    /// Checks a backup's settings without changing anything: each running chip's brought up to date, each setting it
+    /// knows holding the kind it keeps there, none from a newer version. A format 1 backup (before chips) is shared out
+    /// to the chips by key. Settings for chips this build doesn't have are kept, for a build that does.
     /// </summary>
-    /// <exception cref="FormatException">A document can't be restored, and why.</exception>
-    public ChipRestore Verify(int format, JsonObject? chips, JsonObject? legacySettings, IEnumerable<ChipDescriptor> descriptors)
+    /// <exception cref="FormatException">A chip's settings can't be restored, and why.</exception>
+    public ChipRestore Verify(int format, JsonObject? chips, JsonObject? flat, Func<string> newerVersion, Func<string, string> badSetting)
     {
-        var registrations = descriptors.SelectMany(d => d.Documents).Where(r => r.Scope == ChipScope.Settings).ToDictionary(r => r.Key);
-        var documents = new List<ChipDocument>();
-        var restored = new HashSet<string>();
-
-        foreach (var registration in registrations.Values)
+        var settings = new Dictionary<string, JsonObject>();
+        var unknown = 0;
+        foreach (var entry in this.loaded.Values)
         {
-            var (json, from) = format >= BackupFormat
-                ? chips?[registration.Key] is JsonObject entry ? (entry["body"] as JsonObject ?? [], entry["version"]?.GetValue<int>() ?? 1) : (null, 0)
-                : registration.Migrations.Legacy is { } read && legacySettings != null ? (read(new BackupLegacySettings(legacySettings)), 1) : (null, 0);
-            if (json != null)
+            var registration = entry.Registration;
+            var kinds = entry.Kinds();
+            JsonObject? values = null;
+            if (format >= SettingsBackup.Format && chips?[registration.ChipId] is JsonObject chip)
             {
-                documents.Add(ToDocument(registration, Checked(registration, json, from)));
-                restored.Add(registration.Key);
+                var version = chip["version"] is JsonValue v && v.TryGetValue<int>(out var n) ? n : 1;
+                if (version > registration.Version)
+                    throw new FormatException(newerVersion());
+                values = registration.Migrations.Run((JsonObject)(chip["settings"] ?? new JsonObject()).DeepClone(), version, registration.Version);
             }
-        }
-
-        var others = (chips ?? []).Where(c => !registrations.ContainsKey(c.Key) && c.Value is JsonObject).Select(c => (c.Key, Entry: (JsonObject)c.Value!));
-        foreach (var (key, entry) in others)
-        {
-            var parts = key.Split('/', 2);
-            documents.Add(new ChipDocument
+            else if (format < SettingsBackup.Format && flat != null)
             {
-                Id = key, Chip = parts[0], Name = parts.Length > 1 ? parts[1] : "", Scope = ChipScope.Settings,
-                Version = entry["version"]?.GetValue<int>() ?? 1, Body = (entry["body"] ?? new JsonObject()).ToJsonString()
-            });
+                values = new JsonObject();
+                foreach (var key in kinds.Keys.Where(flat.ContainsKey))
+                    values[key] = flat[key]?.DeepClone();
+            }
+
+            var restorable = new JsonObject();
+            foreach (var (key, value) in values ?? [])
+            {
+                if (!kinds.TryGetValue(key, out var kind) || entry.Instance.LocalKeys.Contains(key))
+                    unknown++;
+                else if (!ChipSettings.IsKind(value, kind))
+                    throw new FormatException(badSetting(key));
+                else
+                    restorable[key] = value!.DeepClone();
+            }
+            if (restorable.Count > 0)
+                settings[registration.ChipId] = restorable;
         }
-        return new ChipRestore(documents, restored);
+
+        // A format 1 backup's settings no chip took: from a newer version, or one this version has retired.
+        if (format < SettingsBackup.Format && flat != null)
+            unknown = flat.Count - settings.Values.Sum(s => s.Count);
+
+        var others = (chips ?? []).Where(c => this.loaded.Values.All(e => e.Registration.ChipId != c.Key) && c.Value is JsonObject)
+            .Select(c => new ChipDocument
+            {
+                Id = $"{c.Key}/settings", Chip = c.Key,
+                Version = c.Value!["version"] is JsonValue v && v.TryGetValue<int>(out var n) ? n : 1,
+                Body = (c.Value["settings"] ?? new JsonObject()).ToJsonString()
+            })
+            .ToList();
+        return new ChipRestore(settings, others, unknown);
     }
 
-    /// <summary>Writes a verified restore in one transaction, then tells each restored document's store.</summary>
-    public async Task RestoreAsync(ChipRestore restore, CancellationToken ct = default)
+    /// <summary>
+    /// Puts back a verified restore: each chip's settings set as Settings would set them (raising Changed for each),
+    /// other chips' kept for later. Returns the chips whose settings changed.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> RestoreAsync(ChipRestore restore, CancellationToken ct = default)
     {
-        await using (var session = this.store.OpenSession())
-        {
-            foreach (var document in restore.Documents)
-                session.Upsert(document, ChipStorageJson.Default.ChipDocument);
-            await session.SaveChanges(ct);
-        }
+        foreach (var document in restore.Others)
+            await this.store.Upsert(document, false, ChipStorageJson.Default.ChipDocument, ct);
 
-        foreach (var document in restore.Documents.Where(d => restore.Restored.Contains(d.Id)))
+        var changed = new List<string>();
+        foreach (var (chipId, values) in restore.Settings)
         {
-            this.loaded[document.Id] = Parse(document.Body);
-            if (this.listeners.TryGetValue(document.Id, out var listener))
-                listener(new SettingsChange(SettingsChangeReason.Restored));
+            var entry = this.loaded.Values.First(e => e.Registration.ChipId == chipId);
+            foreach (var (key, value) in values)
+                entry.Json[key] = value?.DeepClone();
+            await this.SaveAsync(entry);
+            foreach (var key in values.Select(v => v.Key))
+                entry.Instance.RaiseChanged(key);
+            changed.Add(chipId);
         }
+        return changed;
     }
 
-    public void Dispose() => this.store.Dispose();
-
-    (JsonObject Json, int Version) FirstTime(DocumentRegistration registration)
-        => registration.Migrations.Legacy is { } read ? (read(this.legacy), 1) : ([], registration.Version);
-
-    /// <summary>Up to date, or an exception saying why not.</summary>
-    static JsonObject Bring(DocumentRegistration registration, JsonObject json, int from)
+    public void Dispose()
     {
-        if (from > registration.Version)
-            throw new InvalidOperationException($"{registration.Key} was saved by a newer Notcho (version {from}, this one reads up to {registration.Version}).");
-        var current = registration.Migrations.Run(json, from, registration.Version);
-        // Read it once as the chip's type, so a document that can't be read fails here, at launch, not in the tab.
-        JsonSerializer.Deserialize(current, registration.Json);
-        return current;
+        // Waits for a write under way, so the file is never closed in the middle of one.
+        this.writing.Wait(TimeSpan.FromSeconds(2));
+        this.store.Dispose();
     }
 
-    static JsonObject Checked(DocumentRegistration registration, JsonObject json, int from)
+    /// <summary>Today's settings for every key the chip reads, as each setting reads it.</summary>
+    static JsonObject Import(SettingsRegistration registration, ILegacySettings legacy)
     {
-        try
+        var recorder = new Recorder();
+        var instance = registration.Create();
+        instance.Bind(recorder);
+        registration.Sweep(instance);
+        var json = new JsonObject();
+        foreach (var (key, kind) in recorder.Kinds)
         {
-            return Bring(registration, (JsonObject)json.DeepClone(), from);
+            var value = legacy.Read(key, kind);
+            if (value != null)
+                json[key] = value;
         }
-        catch (Exception ex)
-        {
-            throw new FormatException($"{registration.Key}: {ex.Message}", ex);
-        }
+        return json;
     }
 
     static JsonObject Parse(string body) => JsonNode.Parse(body) as JsonObject ?? [];
 
-    static ChipDocument ToDocument(DocumentRegistration registration, JsonObject json) => new()
+    async Task SaveAsync(Loaded entry)
     {
-        Id = registration.Key, Chip = registration.ChipId, Name = registration.Name,
-        Scope = registration.Scope, Version = registration.Version, Body = json.ToJsonString()
-    };
-
-    internal JsonObject Current(DocumentRegistration registration)
-        => this.loaded.TryGetValue(registration.Key, out var json) ? json : throw new InvalidOperationException($"{registration.Key} wasn't loaded: its chip isn't running.");
-
-    internal Task SaveAsync(DocumentRegistration registration, JsonObject json)
-    {
-        this.loaded[registration.Key] = json;
-        return this.store.Upsert(ToDocument(registration, json), false, ChipStorageJson.Default.ChipDocument);
-    }
-
-    internal void Listen(DocumentRegistration registration, Action<SettingsChange> listener) => this.listeners[registration.Key] = listener;
-
-    /// <summary>A format 1 backup's settings, read the way today's store reads them.</summary>
-    sealed class BackupLegacySettings(JsonObject settings) : ILegacySettings
-    {
-        public string? Text(string key) => settings[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
-        public double? Number(string key) => settings[key] is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
-        public bool? Flag(string key) => settings[key] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;
-        public string[]? List(string key) => settings[key] is JsonArray a ? a.Select(n => n?.GetValue<string>() ?? "").ToArray() : null;
-    }
-}
-
-/// <summary>A chip's document in memory, its writes going to <see cref="ChipStorage"/>.</summary>
-sealed class ChipStore<T> : IChipStore<T> where T : class, new()
-{
-    readonly ChipStorage storage;
-    readonly DocumentRegistration registration;
-    readonly JsonTypeInfo<T> json;
-    T? value;
-
-    public ChipStore(ChipStorage storage, DocumentRegistration registration, JsonTypeInfo<T> json)
-    {
-        this.storage = storage;
-        this.registration = registration;
-        this.json = json;
-        storage.Listen(registration, change =>
+        await this.writing.WaitAsync();
+        try
         {
-            this.value = null;
-            this.Changed?.Invoke(this, change);
-        });
+            // Read under the lock, so the body written is the newest one.
+            var document = new ChipDocument { Id = entry.Registration.Key, Chip = entry.Registration.ChipId, Version = entry.Registration.Version, Body = entry.Json.ToJsonString() };
+            await this.store.Upsert(document, false, ChipStorageJson.Default.ChipDocument);
+        }
+        finally
+        {
+            this.writing.Release();
+        }
     }
 
-    public event EventHandler<SettingsChange>? Changed;
-
-    public T Value => this.value ??= this.storage.Current(this.registration).Deserialize(this.json) ?? new T();
-
-    public async Task UpdateAsync(Func<T, T> change)
+    /// <summary>A loaded chip's settings: its document in memory, which its settings class reads and writes.</summary>
+    sealed class Loaded(SettingsRegistration registration, JsonObject json, ChipSettings instance, ChipStorage storage) : IChipSettingsBackend
     {
-        // In memory first, so a read straight after the change (a setter, then a getter) sees it; then to the file.
-        var next = change(this.Value);
-        this.value = next;
-        var saving = this.storage.SaveAsync(this.registration, (JsonObject)JsonSerializer.SerializeToNode(next, this.json)!);
-        this.Changed?.Invoke(this, new SettingsChange(SettingsChangeReason.Edited));
-        await saving;
+        readonly Dictionary<string, SettingKind> kinds = [];
+
+        public SettingsRegistration Registration => registration;
+        public JsonObject Json => json;
+        public ChipSettings Instance => instance;
+
+        public JsonNode? Get(string key) => json[key];
+
+        public void Set(string key, JsonNode? value)
+        {
+            json[key] = value;
+            _ = storage.SaveAsync(this);
+        }
+
+        public void Note(string key, SettingKind kind)
+        {
+            lock (this.kinds)
+                this.kinds[key] = kind;
+        }
+
+        /// <summary>Every setting the chip has, with its kind: each read once, so none is missed.</summary>
+        public IReadOnlyDictionary<string, SettingKind> Kinds()
+        {
+            registration.Sweep(instance);
+            lock (this.kinds)
+                return new Dictionary<string, SettingKind>(this.kinds);
+        }
+    }
+
+    /// <summary>Notes what a settings class reads, and reads nothing.</summary>
+    sealed class Recorder : IChipSettingsBackend
+    {
+        public Dictionary<string, SettingKind> Kinds { get; } = [];
+        public JsonNode? Get(string key) => null;
+        public void Set(string key, JsonNode? value) { }
+        public void Note(string key, SettingKind kind) => this.Kinds[key] = kind;
     }
 }
 
-/// <summary>Today's key/value settings, for each chip's first migration.</summary>
+/// <summary>A backup's chip settings, checked and migrated, ready to put back.</summary>
+/// <param name="Settings">Each running chip's settings to restore, by chip id.</param>
+/// <param name="Others">Settings for chips this build doesn't have, kept as they were.</param>
+/// <param name="Unknown">Settings passed over: no chip here has them, or they're never restored.</param>
+public sealed record ChipRestore(IReadOnlyDictionary<string, JsonObject> Settings, IReadOnlyList<ChipDocument> Others, int Unknown)
+{
+    public int Count => this.Settings.Values.Sum(s => s.Count);
+}
+
+/// <summary>Today's key/value settings (Shiny's default store), for each chip's first load.</summary>
 public sealed class LegacySettings : ILegacySettings
 {
     readonly IKeyValueStore store;
 
     public LegacySettings(IKeyValueStore store) => this.store = store;
 
-    public string? Text(string key) => this.store.Contains(key) ? this.store.Get<string?>(key, null) : null;
-    public double? Number(string key) => this.store.Contains(key) ? this.store.Get(key, 0d) : null;
-    public bool? Flag(string key) => this.store.Contains(key) ? this.store.Get(key, false) : null;
-    public string[]? List(string key) => this.store.Contains(key) ? this.store.Get<string[]?>(key, null) : null;
+    public JsonNode? Read(string key, SettingKind kind)
+    {
+        if (!this.store.Contains(key))
+            return null;
+        try
+        {
+            return kind switch
+            {
+                SettingKind.Text => this.store.Get<string?>(key, null) is { } s ? JsonValue.Create(s) : null,
+                SettingKind.Number => JsonValue.Create(this.store.Get(key, 0d)),
+                SettingKind.Flag => JsonValue.Create(this.store.Get(key, false)),
+                _ => this.store.Get<string[]?>(key, null) is { } list ? ChipSettings.ToNode(list) : null
+            };
+        }
+        catch
+        {
+            // Unreadable as the kind it's read as: no worse than unset, as it always was.
+            return null;
+        }
+    }
 }

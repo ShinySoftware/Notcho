@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Maui.Controls;
@@ -10,8 +9,8 @@ using Notcho.Platform;
 namespace Notcho.Core.Tests;
 
 /// <summary>
-/// Chips (SPIKE): documents read from today's settings the first time, migrated, refused when newer, backed up and
-/// restored; and a chip that fails at launch left out of the run, with one alert.
+/// Chips: settings read from today's settings the first time, migrated, refused when newer, backed up and restored;
+/// and a chip that fails at launch left out of the run, with one alert.
 /// </summary>
 public sealed class ChipTests : IDisposable
 {
@@ -25,183 +24,218 @@ public sealed class ChipTests : IDisposable
 
     string Db(string name = "chips") => Path.Combine(this.folder, name + ".db");
 
-    (ServiceProvider Services, ChipRegistry Registry, ChipStorage Storage) Host(string db, params NotchoChip[] chips)
+    sealed record Host(ServiceProvider Services, ChipRegistry Registry, ChipStorage Storage, SettingsBackup Backup) : IDisposable
+    {
+        public void Dispose() => this.Storage.Dispose();
+    }
+
+    Host Start(string db, params NotchoChip[] chips)
     {
         var storage = new ChipStorage(db, this.legacy);
         var services = new ServiceCollection();
-        services.AddSingleton<IChipStoreFactory>(storage);
+        services.AddSingleton<IChipSettingsHost>(storage);
         foreach (var chip in chips)
             services.AddNotchoChip(chip);
         var provider = services.BuildServiceProvider();
-        // The weather's start fetches a forecast: tests keep off the network, so only its documents are exercised here.
+        // The weather's start fetches a forecast: tests keep off the network, so only its settings are exercised here.
         var descriptors = provider.GetServices<ChipDescriptor>().Select(d => d.Id == "weather" ? d with { Lifecycles = [] } : d);
         var registry = new ChipRegistry(provider, descriptors, storage, this.shell, NullLogger<ChipRegistry>.Instance, new ChipRegistryLocalized(Strings.For<ChipRegistry>()));
-        return (provider, registry, storage);
+        var backup = new SettingsBackup(storage, registry, new SettingsBackupLocalized(Strings.For<SettingsBackup>()));
+        return new Host(provider, registry, storage, backup);
+    }
+
+    async Task<Host> StartedAsync(string db, params NotchoChip[] chips)
+    {
+        var host = this.Start(db, chips);
+        await host.Registry.StartAsync();
+        return host;
     }
 
     [Fact]
-    public async Task WeatherReadsTodaysSettingsTheFirstTimeThenItsOwnDocument()
+    public async Task WeatherReadsTodaysSettingsTheFirstTimeThenItsOwn()
     {
-        this.legacy.Lists["WeatherPlaces"] = ["Paris|48.857|2.352", "Montréal|45.5|-73.567"];
-        this.legacy.Texts["TemperatureUnit"] = "c";
-        this.legacy.Flags["WeatherUseCurrentLocation"] = false;
-        this.legacy.Texts["WeatherSelected"] = "48.857,2.352";
+        this.legacy.Values["WeatherPlaces"] = new JsonArray("Paris|48.857|2.352", "Montréal|45.5|-73.567");
+        this.legacy.Values["TemperatureUnit"] = "c";
+        this.legacy.Values["WeatherUseCurrentLocation"] = false;
+        this.legacy.Values["WeatherSelected"] = "48.857,2.352";
 
-        var (services, registry, storage) = this.Host(this.Db(), new WeatherChip());
-        await registry.StartAsync();
-        var settings = services.GetRequiredService<IChipStore<WeatherSettings>>().Value;
-        Assert.Equal("c", settings.TemperatureUnit);
-        Assert.False(settings.UseCurrentLocation);
-        Assert.Equal(["Paris", "Montréal"], settings.Places.Select(p => p.Name));
-        Assert.Equal("48.857,2.352", services.GetRequiredService<IChipStore<WeatherLocal>>().Value.Selected);
-        Assert.Empty(registry.Failures);
-        storage.Dispose();
+        using (var host = await this.StartedAsync(this.Db(), new WeatherChip()))
+        {
+            var settings = host.Services.GetRequiredService<WeatherSettings>();
+            Assert.Equal("c", settings.TemperatureUnit);
+            Assert.False(settings.WeatherUseCurrentLocation);
+            Assert.Equal(["Paris", "Montréal"], settings.WeatherPlaces.Select(p => p.Name));
+            Assert.Equal("48.857,2.352", settings.WeatherSelected);
+            Assert.Empty(host.Registry.Failures);
+        }
 
         // Next launch: today's settings changed under it, and are no longer read.
-        this.legacy.Texts["TemperatureUnit"] = "f";
-        var (again, registry2, storage2) = this.Host(this.Db(), new WeatherChip());
-        await registry2.StartAsync();
-        Assert.Equal("c", again.GetRequiredService<IChipStore<WeatherSettings>>().Value.TemperatureUnit);
-        storage2.Dispose();
+        this.legacy.Values["TemperatureUnit"] = "f";
+        using var again = await this.StartedAsync(this.Db(), new WeatherChip());
+        Assert.Equal("c", again.Services.GetRequiredService<WeatherSettings>().TemperatureUnit);
     }
 
     [Fact]
-    public async Task AnEditIsReadBackStraightAwayAndAfterARestart()
+    public async Task AChangeIsReadBackStraightAwaySavedAndRaised()
     {
-        var (services, registry, storage) = this.Host(this.Db(), new WeatherChip());
-        await registry.StartAsync();
-        var access = new WeatherSettingsAccess(services.GetRequiredService<IChipStore<WeatherSettings>>(), services.GetRequiredService<IChipStore<WeatherLocal>>());
-        access.WeatherPlaces = [new WeatherPlace("Lisbon", 38.72, -9.14)];
-        // A setter then a getter, as WeatherService.Add does.
-        Assert.Equal("Lisbon", Assert.Single(access.WeatherPlaces).Name);
-        await Task.Delay(100);
-        storage.Dispose();
+        using (var host = await this.StartedAsync(this.Db(), new WeatherChip()))
+        {
+            var settings = host.Services.GetRequiredService<WeatherSettings>();
+            var changed = new List<string>();
+            settings.Changed += (_, key) => changed.Add(key);
+            settings.WeatherPlaces = [new WeatherPlace("Lisbon", 38.72, -9.14)];
+            settings.WeatherSelected = "38.720,-9.140";
+            // A setter then a getter, as WeatherService.Add does.
+            Assert.Equal("Lisbon", Assert.Single(settings.WeatherPlaces).Name);
+            // Bookkeeping says nothing.
+            Assert.Equal([nameof(WeatherSettings.WeatherPlaces)], changed);
+        }
 
-        var (again, registry2, storage2) = this.Host(this.Db(), new WeatherChip());
-        await registry2.StartAsync();
-        Assert.Equal("Lisbon", Assert.Single(again.GetRequiredService<IChipStore<WeatherSettings>>().Value.Places).Name);
-        storage2.Dispose();
+        using var again = await this.StartedAsync(this.Db(), new WeatherChip());
+        Assert.Equal("Lisbon", Assert.Single(again.Services.GetRequiredService<WeatherSettings>().WeatherPlaces).Name);
     }
 
     [Fact]
-    public async Task AnOlderDocumentIsMigratedOnLoad()
+    public async Task SettingsAskedForBeforeTheChipsStartAreLoadedThere()
     {
-        var (_, registry, storage) = this.Host(this.Db(), new CounterChip(version: 1));
-        await registry.StartAsync();
-        storage.Dispose();
-
-        var (services, registry2, storage2) = this.Host(this.Db(), new CounterChip(version: 2));
-        await registry2.StartAsync();
-        Assert.Equal("migrated", services.GetRequiredService<IChipStore<CounterSettings>>().Value.Note);
-        storage2.Dispose();
+        // The language is read as the app opens, before the chips start.
+        this.legacy.Values["Note"] = "early";
+        using var host = this.Start(this.Db(), new CounterChip(version: 1));
+        Assert.Equal("early", host.Services.GetRequiredService<CounterSettings>().Note);
+        await host.Registry.StartAsync();
+        Assert.Empty(host.Registry.Failures);
+        Assert.Equal("early", host.Services.GetRequiredService<CounterSettings>().Note);
     }
 
     [Fact]
-    public async Task ADocumentFromANewerNotchoKeepsItsChipOutAndSaysSo()
+    public async Task OlderSettingsAreMigratedOnLoad()
     {
-        var (_, registry, storage) = this.Host(this.Db(), new CounterChip(version: 2), new WeatherChip());
-        await registry.StartAsync();
-        storage.Dispose();
+        this.legacy.Values["Note"] = "v1";
+        using (await this.StartedAsync(this.Db(), new CounterChip(version: 1))) { }
 
-        var (_, older, storage2) = this.Host(this.Db(), new CounterChip(version: 1), new WeatherChip());
-        await older.StartAsync();
-        var failure = Assert.Single(older.Failures);
+        using var host = await this.StartedAsync(this.Db(), new CounterChip(version: 2));
+        Assert.Equal("migrated", host.Services.GetRequiredService<CounterSettings>().Note);
+    }
+
+    [Fact]
+    public async Task SettingsFromANewerNotchoKeepTheirChipOutAndSaySo()
+    {
+        using (await this.StartedAsync(this.Db(), new CounterChip(version: 2), new WeatherChip())) { }
+
+        using var older = await this.StartedAsync(this.Db(), new CounterChip(version: 1), new WeatherChip());
+        var failure = Assert.Single(older.Registry.Failures);
         Assert.Equal("counter", failure.ChipId);
         Assert.Contains("newer", failure.Error.Message);
         // The other chip runs; the failed one's tab is gone for this run.
-        Assert.Equal(["weather"], older.Running.Select(c => c.Id));
-        Assert.False(older.IsShown("counter"));
-        Assert.True(older.IsShown("weather"));
-        Assert.True(older.IsShown("media"));
+        Assert.Equal(["weather"], older.Registry.Running.Select(c => c.Id));
+        Assert.False(older.Registry.IsShown("counter"));
+        Assert.True(older.Registry.IsShown("weather"));
+        Assert.True(older.Registry.IsShown("media"));
         // One alert for the launch, naming the chip.
         Assert.Contains("counter", Assert.Single(this.shell.Alerts).Message);
-        storage2.Dispose();
     }
 
     [Fact]
     public async Task AChipWhoseStartThrowsIsLeftOutAndTheRestRun()
     {
-        var (_, registry, storage) = this.Host(this.Db(), new CounterChip(version: 1, failStart: true), new WeatherChip());
-        await registry.StartAsync();
-        Assert.Equal("counter", Assert.Single(registry.Failures).ChipId);
-        Assert.Equal(["weather"], registry.Running.Select(c => c.Id));
+        using var host = await this.StartedAsync(this.Db(), new CounterChip(version: 1, failStart: true), new WeatherChip());
+        Assert.Equal("counter", Assert.Single(host.Registry.Failures).ChipId);
+        Assert.Equal(["weather"], host.Registry.Running.Select(c => c.Id));
         Assert.Single(this.shell.Alerts);
-        storage.Dispose();
     }
 
     [Fact]
-    public async Task AChipNeedingALibraryThatFailedIsLeftOutWithIt()
+    public async Task AChipNeedingAChipThatFailedIsLeftOutWithIt()
     {
-        var (_, registry, storage) = this.Host(this.Db(), new CounterChip(version: 1, failStart: true), new NeedsCounterChip(), new WeatherChip());
-        await registry.StartAsync();
-        Assert.Equal(["counter", "needs-counter"], registry.Failures.Select(f => f.ChipId));
-        Assert.Contains("Needs counter", registry.Failures[1].Error.Message);
-        Assert.Equal(["weather"], registry.Running.Select(c => c.Id));
-        storage.Dispose();
+        using var host = await this.StartedAsync(this.Db(), new CounterChip(version: 1, failStart: true), new NeedsCounterChip(), new WeatherChip());
+        Assert.Equal(["counter", "needs-counter"], host.Registry.Failures.Select(f => f.ChipId));
+        Assert.Contains("Needs counter", host.Registry.Failures[1].Error.Message);
+        Assert.Equal(["weather"], host.Registry.Running.Select(c => c.Id));
     }
 
     [Fact]
     public async Task AStopThatHangsDoesntHoldUpTheQuit()
     {
-        var (_, registry, storage) = this.Host(this.Db(), new CounterChip(version: 1, hangOnStop: true));
-        await registry.StartAsync();
+        using var host = await this.StartedAsync(this.Db(), new CounterChip(version: 1, hangOnStop: true));
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        await registry.StopAsync();
+        await host.Registry.StopAsync();
         Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(3));
-        storage.Dispose();
     }
 
     [Fact]
     public async Task ABackupRoundTripsMigratesAndKeepsChipsThisBuildDoesntHave()
     {
-        // Made on a computer with the counter chip at version 1, and a chip this build has never heard of.
-        var (made, registry, storage) = this.Host(this.Db("made"), new CounterChip(version: 1), new WeatherChip());
-        await registry.StartAsync();
-        await made.GetRequiredService<IChipStore<WeatherSettings>>().UpdateAsync(s => s with { TemperatureUnit = "f" });
-        var backup = await storage.ExportAsync();
-        backup["future/FutureSettings"] = new JsonObject { ["version"] = 3, ["body"] = new JsonObject { ["x"] = 1 } };
-        storage.Dispose();
+        // Made where the counter chip is at version 1, with a chip this build has never heard of added to the file.
+        string file;
+        using (var made = await this.StartedAsync(this.Db("made"), new CounterChip(version: 1), new WeatherChip()))
+        {
+            var weather = made.Services.GetRequiredService<WeatherSettings>();
+            weather.TemperatureUnit = "f";
+            weather.WeatherSelected = "here";
+            made.Services.GetRequiredService<CounterSettings>().Note = "v1";
+            var json = JsonNode.Parse(await made.Backup.ExportAsync(DateTimeOffset.UtcNow))!.AsObject();
+            var chips = json["chips"]!.AsObject();
+            // Local settings never travel.
+            Assert.False(chips["weather"]!["settings"]!.AsObject().ContainsKey(nameof(WeatherSettings.WeatherSelected)));
+            chips["future"] = new JsonObject { ["version"] = 3, ["settings"] = new JsonObject { ["x"] = 1 } };
+            json["checksum"] = Checksum(chips);
+            file = json.ToJsonString();
+        }
 
         // Restored where the counter chip is at version 2.
-        var (here, registry2, storage2) = this.Host(this.Db("here"), new CounterChip(version: 2), new WeatherChip());
-        await registry2.StartAsync();
-        var changes = new List<SettingsChangeReason>();
-        here.GetRequiredService<IChipStore<WeatherSettings>>().Changed += (_, c) => changes.Add(c.Reason);
-        var restore = storage2.Verify(ChipStorage.BackupFormat, backup, null, registry2.All);
-        await storage2.RestoreAsync(restore);
+        using var here = await this.StartedAsync(this.Db("here"), new CounterChip(version: 2), new WeatherChip());
+        var changed = new List<string>();
+        here.Services.GetRequiredService<WeatherSettings>().Changed += (_, key) => changed.Add(key);
+        var contents = here.Backup.Verify(file);
+        var count = await here.Backup.RestoreAsync(contents);
 
-        Assert.Equal("f", here.GetRequiredService<IChipStore<WeatherSettings>>().Value.TemperatureUnit);
-        Assert.Equal("migrated", here.GetRequiredService<IChipStore<CounterSettings>>().Value.Note);
-        Assert.Equal([SettingsChangeReason.Restored], changes);
-        // Local documents never travel; the unknown chip's comes along for a build that has it.
-        Assert.DoesNotContain(backup, b => b.Key == "weather/WeatherLocal");
-        Assert.Contains("future/FutureSettings", (await storage2.ExportAsync()).Select(b => b.Key));
-        storage2.Dispose();
+        Assert.Equal("f", here.Services.GetRequiredService<WeatherSettings>().TemperatureUnit);
+        Assert.Null(here.Services.GetRequiredService<WeatherSettings>().WeatherSelected);
+        Assert.Equal("migrated", here.Services.GetRequiredService<CounterSettings>().Note);
+        Assert.Contains(nameof(WeatherSettings.TemperatureUnit), changed);
+        Assert.True(count >= 2);
+        // The counter's lifecycle heard about it.
+        Assert.Equal(1, here.Services.GetRequiredService<CounterLifecycle>().Restored);
+        // The unknown chip's settings come along for a build that has it.
+        var exported = JsonNode.Parse(await here.Backup.ExportAsync(DateTimeOffset.UtcNow))!["chips"]!.AsObject();
+        Assert.True(exported.ContainsKey("future"));
     }
 
     [Fact]
-    public async Task ABackupFromBeforeChipsIsReadThroughEachChipsLegacyReader()
+    public async Task ABackupFromBeforeChipsIsSharedOutByKey()
     {
-        var (here, registry, storage) = this.Host(this.Db(), new WeatherChip());
-        await registry.StartAsync();
-        var format1 = new JsonObject { ["WeatherPlaces"] = new JsonArray("Oslo|59.91|10.75"), ["TemperatureUnit"] = "f" };
-        await storage.RestoreAsync(storage.Verify(1, null, format1, registry.All));
-        var settings = here.GetRequiredService<IChipStore<WeatherSettings>>().Value;
-        Assert.Equal("Oslo", Assert.Single(settings.Places).Name);
-        Assert.Equal("f", settings.TemperatureUnit);
-        storage.Dispose();
+        using var here = await this.StartedAsync(this.Db(), new WeatherChip());
+        var settings = new JsonObject
+        {
+            ["WeatherPlaces"] = new JsonArray("Oslo|59.91|10.75"),
+            ["TemperatureUnit"] = "f",
+            ["SomethingRetired"] = true
+        };
+        var file = new JsonObject { ["app"] = "Notcho", ["format"] = 1, ["checksum"] = Checksum(settings), ["settings"] = settings }.ToJsonString();
+        var contents = here.Backup.Verify(file);
+        await here.Backup.RestoreAsync(contents);
+        var weather = here.Services.GetRequiredService<WeatherSettings>();
+        Assert.Equal("Oslo", Assert.Single(weather.WeatherPlaces).Name);
+        Assert.Equal("f", weather.TemperatureUnit);
+        Assert.Equal(1, contents.Unknown);
     }
 
     [Fact]
-    public async Task ABackupFromANewerNotchoIsTurnedAwayBeforeAnythingIsWritten()
+    public async Task ABackupFromANewerNotchoOrWithTheWrongKindIsTurnedAwayBeforeAnythingIsWritten()
     {
-        var (here, registry, storage) = this.Host(this.Db(), new CounterChip(version: 1));
-        await registry.StartAsync();
-        var newer = new JsonObject { ["counter/CounterSettings"] = new JsonObject { ["version"] = 9, ["body"] = new JsonObject() } };
-        Assert.Throws<FormatException>(() => storage.Verify(ChipStorage.BackupFormat, newer, null, registry.All));
-        Assert.Equal("v1", here.GetRequiredService<IChipStore<CounterSettings>>().Value.Note);
-        storage.Dispose();
+        using var here = await this.StartedAsync(this.Db(), new CounterChip(version: 1), new WeatherChip());
+        var newer = new JsonObject { ["counter"] = new JsonObject { ["version"] = 9, ["settings"] = new JsonObject() } };
+        Assert.Throws<FormatException>(() => here.Backup.Verify(Envelope(newer)));
+        var wrong = new JsonObject { ["weather"] = new JsonObject { ["version"] = 1, ["settings"] = new JsonObject { ["TemperatureUnit"] = 5 } } };
+        Assert.Throws<FormatException>(() => here.Backup.Verify(Envelope(wrong)));
+        Assert.Equal("auto", here.Services.GetRequiredService<WeatherSettings>().TemperatureUnit);
     }
+
+    static string Envelope(JsonObject chips)
+        => new JsonObject { ["app"] = "Notcho", ["format"] = SettingsBackup.Format, ["checksum"] = Checksum(chips), ["chips"] = chips }.ToJsonString();
+
+    static string Checksum(JsonObject values)
+        => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(values.ToJsonString())));
 
     sealed class CounterChip(int version, bool failStart = false, bool hangOnStop = false) : NotchoChip
     {
@@ -210,9 +244,7 @@ public sealed class ChipTests : IDisposable
         public override void Configure(ChipBuilder chip)
         {
             chip.Services.AddSingleton(new CounterLifecycle(failStart, hangOnStop));
-            chip.Settings(CounterJson.Default.CounterSettings, version, m => m
-                .FromLegacy(_ => new JsonObject { ["note"] = "v1" })
-                .From(1, json => json["note"] = "migrated"));
+            chip.Settings<CounterSettings>(version, m => m.From(1, json => json["Note"] = "migrated"));
             chip.Tab<ContentView>(t => t.Name = _ => "Counter");
             chip.Lifecycle<CounterLifecycle>();
         }
@@ -225,23 +257,27 @@ public sealed class ChipTests : IDisposable
         public override void Configure(ChipBuilder chip) => chip.Requires("counter");
     }
 
-    sealed class CounterLifecycle(bool failStart, bool hangOnStop) : IChipLifecycle
+    public sealed class CounterLifecycle(bool failStart, bool hangOnStop) : IChipLifecycle
     {
+        public int Restored { get; private set; }
+
         public Task StartAsync(CancellationToken ct) => failStart ? throw new InvalidOperationException("no counter today") : Task.CompletedTask;
 
         public Task StopAsync(CancellationToken ct) => hangOnStop ? Task.Delay(Timeout.Infinite, CancellationToken.None) : Task.CompletedTask;
+
+        public Task OnSettingsChangedAsync(SettingsChange change)
+        {
+            if (change.Reason == SettingsChangeReason.Restored)
+                this.Restored++;
+            return Task.CompletedTask;
+        }
     }
 
     sealed class FakeLegacy : ILegacySettings
     {
-        public Dictionary<string, string> Texts { get; } = [];
-        public Dictionary<string, bool> Flags { get; } = [];
-        public Dictionary<string, string[]> Lists { get; } = [];
+        public Dictionary<string, JsonNode> Values { get; } = [];
 
-        public string? Text(string key) => this.Texts.GetValueOrDefault(key);
-        public double? Number(string key) => null;
-        public bool? Flag(string key) => this.Flags.TryGetValue(key, out var v) ? v : null;
-        public string[]? List(string key) => this.Lists.GetValueOrDefault(key);
+        public JsonNode? Read(string key, SettingKind kind) => this.Values.TryGetValue(key, out var v) && ChipSettings.IsKind(v, kind) ? v.DeepClone() : null;
     }
 
     sealed class FakeShell : IPlatformShell
@@ -258,11 +294,11 @@ public sealed class ChipTests : IDisposable
     }
 }
 
-public sealed record CounterSettings
+public sealed class CounterSettings : ChipSettings
 {
-    public string Note { get; init; } = "";
+    public string Note
+    {
+        get => this.Text(nameof(this.Note)) ?? "";
+        set => this.Set(nameof(this.Note), value);
+    }
 }
-
-[JsonSerializable(typeof(CounterSettings))]
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-partial class CounterJson : JsonSerializerContext;

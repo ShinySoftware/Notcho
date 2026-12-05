@@ -13,22 +13,4 @@ Ouvrez les Paramètres (le ⚙ dans l'encoche) pour coller votre propre texte, p
 
 Éloignez le pointeur : l'encoche reste ouverte tant que le texte défile. Appuyez sur pause pour arrêter.</value>
   </data>
-  <data name="NotABackup" xml:space="preserve">
-    <value>Ce n'est pas une sauvegarde des paramètres de Notcho.</value>
-  </data>
-  <data name="NotJson" xml:space="preserve">
-    <value>Ce n'est pas une sauvegarde des paramètres de Notcho : le JSON n'est pas valide.</value>
-  </data>
-  <data name="NoFormat" xml:space="preserve">
-    <value>Cette sauvegarde est abîmée : elle n'indique pas son format.</value>
-  </data>
-  <data name="NewerVersion" xml:space="preserve">
-    <value>Cette sauvegarde a été faite par une version plus récente de Notcho. Mettez Notcho à jour, puis restaurez-la.</value>
-  </data>
-  <data name="BadChecksum" xml:space="preserve">
-    <value>Cette sauvegarde est abîmée ou a été modifiée : sa somme de contrôle ne correspond pas à ses paramètres.</value>
-  </data>
-  <data name="BadSetting" xml:space="preserve">
-    <value>Cette sauvegarde est abîmée : le paramètre « {0} » ne contient pas le type de valeur attendu.</value>
-  </data>
 </root>

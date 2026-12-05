@@ -13,22 +13,4 @@ Abre Ajustes (el ⚙ en la muesca) para pegar tu propio guion y luego pulsa repr
 
 Aleja el puntero y la muesca sigue abierta mientras corre el guion. Pulsa pausa para detenerlo.</value>
   </data>
-  <data name="NotABackup" xml:space="preserve">
-    <value>Esto no es una copia de los ajustes de Notcho.</value>
-  </data>
-  <data name="NotJson" xml:space="preserve">
-    <value>Esto no es una copia de los ajustes de Notcho: no es JSON válido.</value>
-  </data>
-  <data name="NoFormat" xml:space="preserve">
-    <value>Esta copia está dañada: no indica en qué formato está.</value>
-  </data>
-  <data name="NewerVersion" xml:space="preserve">
-    <value>Esta copia se hizo con una versión más reciente de Notcho. Actualiza Notcho y luego restáurala.</value>
-  </data>
-  <data name="BadChecksum" xml:space="preserve">
-    <value>Esta copia está dañada o fue editada: su suma de comprobación no coincide con sus ajustes.</value>
-  </data>
-  <data name="BadSetting" xml:space="preserve">
-    <value>Esta copia está dañada: el ajuste "{0}" no tiene el tipo de valor que debería.</value>
-  </data>
 </root>

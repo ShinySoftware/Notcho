@@ -42,7 +42,7 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
     static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(20);
     static readonly TimeSpan FixTimeout = TimeSpan.FromSeconds(10);
 
-    readonly WeatherSettingsAccess settings;
+    readonly WeatherSettings settings;
     readonly TimeProvider time;
     readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(15) };
     readonly Dictionary<string, WeatherReport> reports = new();
@@ -55,7 +55,7 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
     int unitVersion;
 
     /// <param name="gps">Null where Shiny.Gps has no GPS for the platform: only places added by hand then.</param>
-    public WeatherService(WeatherSettingsAccess settings, TimeProvider time, IGeocoder geocoder, IGpsManager? gps = null)
+    public WeatherService(WeatherSettings settings, TimeProvider time, IGeocoder geocoder, IGpsManager? gps = null)
     {
         this.settings = settings;
         this.time = time;

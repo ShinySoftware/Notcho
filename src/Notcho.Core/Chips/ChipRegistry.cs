@@ -123,11 +123,23 @@ public sealed class ChipRegistry
         foreach (var source in this.DeckSources)
             source.Changed += (_, _) => this.DeckChanged?.Invoke(this, EventArgs.Empty);
 
+        this.storage.Started = true;
         if (this.failures.Count > 0)
             this.shell.ShowAlert(this.l.ChipsFailedTitle, String.Join("\n", this.failures.Select(f => $"{f.ChipId}: {f.Error.Message}")));
     }
 
     readonly Dictionary<(string Chip, Type Service), DateTimeOffset> nextRefresh = [];
+
+    /// <summary>A backup was restored: each chip whose settings it changed is told, so its background work can follow.</summary>
+    public async Task SettingsRestoredAsync(IReadOnlyCollection<string> chipIds)
+    {
+        var lifecycles = this.running
+            .Where(c => chipIds.Contains(c.Id))
+            .SelectMany(c => c.Lifecycles)
+            .Select(l => (IChipLifecycle)this.services.GetRequiredService(l.Service));
+        foreach (var lifecycle in lifecycles)
+            await this.TryAsync(() => lifecycle.OnSettingsChangedAsync(new SettingsChange(SettingsChangeReason.Restored)));
+    }
 
     /// <summary>Asks each running chip's refreshes that are due; called once a minute by the shared clock.</summary>
     public void RefreshDue(DateTimeOffset now)

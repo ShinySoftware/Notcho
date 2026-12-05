@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shiny;
-using Shiny.Extensions.Stores;
+using Notcho.Chips;
 using Notcho.Views;
 
 namespace Notcho.Services;
@@ -11,25 +11,14 @@ namespace Notcho.Services;
 /// <summary>
 /// Persisted preferences, on Shiny's default store: NSUserDefaults on macOS, a settings file elsewhere.
 /// </summary>
-[Singleton]
-public sealed class AppSettings
+public sealed class AppSettings : ChipSettings
 {
-    readonly IKeyValueStore store;
-    /// <summary>The sample script and the reasons a backup is turned away, in the language Notcho shows.</summary>
-    readonly AppSettingsLocalized l;
-
-    public AppSettings(IKeyValueStore store, Notcho.Services.AppSettingsLocalized l)
-    {
-        this.store = store;
-        this.l = l;
-    }
-
-    /// <summary>A setting the user controls changed. The argument is the setting's name.</summary>
-    public event EventHandler<string>? Changed;
+    /// <summary>The sample script, in the language Notcho shows: settings are made by their chip, so looked up here (see <see cref="Strings"/>).</summary>
+    static readonly AppSettingsLocalized L = new(Strings.For<AppSettings>());
 
     public string TeleprompterScript
     {
-        get => this.Text(nameof(this.TeleprompterScript)) ?? this.l.DefaultScript;
+        get => this.Text(nameof(this.TeleprompterScript)) ?? L.DefaultScript;
         set => this.Set(nameof(this.TeleprompterScript), value);
     }
 
@@ -1484,10 +1473,6 @@ public sealed class AppSettings
         set => this.Set(nameof(this.LastTab), value, notify: false);
     }
 
-    // ---------------------------------------------------------------------------------------------
-    // Backup and restore
-    // ---------------------------------------------------------------------------------------------
-
     /// <summary>
     /// Left out of a backup: what you've made rather than chosen (tasks, the clipboard, the tape, the
     /// tray's files - which name files on this computer only), and the app's own bookkeeping.
@@ -1525,204 +1510,8 @@ public sealed class AppSettings
         nameof(CaptureFolder), nameof(CaptureRecent), nameof(CaptureDisplay)
     ];
 
-    /// <summary>What a key is stored as, learnt as each setting is read (see <see cref="StoredKinds"/>).</summary>
-    enum Kind { Text, Number, Flag, List }
-
-    /// <summary>Concurrent: settings are read off the main thread too (AirPlay, the deck's server), and each read notes its key.</summary>
-    readonly System.Collections.Concurrent.ConcurrentDictionary<string, Kind> kinds = new();
-
-    /// <summary>
-    /// Every key a setting reads, with what it's stored as. The store can't list its keys, so each public
-    /// setting is read once and the helpers below note the keys they're asked for - a setting added
-    /// later is backed up without anyone remembering to list it.
-    /// </summary>
-    Dictionary<string, Kind> StoredKinds()
-    {
-        foreach (var property in typeof(AppSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanRead && p.GetIndexParameters().Length == 0))
-            property.GetValue(this);
-        return this.kinds.Where(k => !NotBackedUp.Contains(k.Key)).ToDictionary();
-    }
-
-    /// <summary>The backup format this version writes, and the newest it can read.</summary>
-    const int BackupFormat = 1;
-
-    /// <summary>Bigger than any real backup by far; anything this size isn't one.</summary>
-    public const long MaxBackupBytes = 4 * 1024 * 1024;
-
-    /// <summary>
-    /// The settings you've changed, as JSON: each stored key and its value as stored, with a SHA-256 of
-    /// them so a restore can tell the file hasn't been damaged or edited since.
-    /// </summary>
-    public string Export(DateTimeOffset now)
-    {
-        var values = new JsonObject();
-        foreach (var (key, kind) in this.StoredKinds().Where(k => this.store.Contains(k.Key)).OrderBy(k => k.Key, StringComparer.Ordinal))
-        {
-            values[key] = kind switch
-            {
-                Kind.Text => JsonValue.Create(this.Text(key)),
-                Kind.Number => JsonValue.Create(this.store.Get(key, 0d)),
-                Kind.Flag => JsonValue.Create(this.store.Get(key, false)),
-                _ => new JsonArray((this.List(key) ?? []).Select(v => (JsonNode?)JsonValue.Create(v)).ToArray())
-            };
-        }
-        var backup = new JsonObject
-        {
-            ["app"] = "Notcho",
-            ["format"] = BackupFormat,
-            ["created"] = now.ToString("O", CultureInfo.InvariantCulture),
-            ["checksum"] = Checksum(values),
-            ["settings"] = values
-        };
-        return backup.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
-    }
-
-    /// <summary>
-    /// Checks a backup through and through without changing anything: that it's a Notcho backup, in a
-    /// format this version reads, that its checksum matches its settings, and that every setting this
-    /// version knows holds a value of the kind it keeps there.
-    /// </summary>
-    /// <exception cref="FormatException">It isn't a backup this version can restore, and why.</exception>
-    public BackupContents Verify(string json)
-    {
-        JsonObject root;
-        try
-        {
-            root = JsonNode.Parse(json) as JsonObject ?? throw new FormatException(this.l.NotABackup);
-        }
-        catch (JsonException ex)
-        {
-            throw new FormatException(this.l.NotJson, ex);
-        }
-
-        if (Text(root["app"]) != "Notcho" || root["settings"] is not JsonObject values)
-            throw new FormatException(this.l.NotABackup);
-        if (root["format"] is not JsonValue formatValue || !formatValue.TryGetValue<int>(out var format) || format < 1)
-            throw new FormatException(this.l.NoFormat);
-        if (format > BackupFormat)
-            throw new FormatException(this.l.NewerVersion);
-        if (Text(root["checksum"]) is not { } checksum || !checksum.Equals(Checksum(values), StringComparison.OrdinalIgnoreCase))
-            throw new FormatException(this.l.BadChecksum);
-
-        var known = this.StoredKinds();
-        var restorable = new Dictionary<string, JsonNode>();
-        var unknown = 0;
-        foreach (var (key, node) in values)
-        {
-            if (!known.TryGetValue(key, out var kind))
-            {
-                // A setting from a newer version, or one this version has retired: passed over.
-                unknown++;
-            }
-            else if (node == null || !IsKind(node, kind))
-            {
-                throw new FormatException(this.l.BadSettingFormat(key));
-            }
-            else
-            {
-                restorable[key] = node;
-            }
-        }
-
-        var created = DateTimeOffset.TryParse(Text(root["created"]), CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at : (DateTimeOffset?)null;
-        return new BackupContents(restorable, unknown, created);
-    }
-
-    /// <summary>
-    /// Puts back a verified backup's settings, raising <see cref="Changed"/> for each, as changing it in
-    /// Settings would. Only ever given what <see cref="Verify"/> passed, so it can't stop half way.
-    /// </summary>
-    /// <returns>How many settings were restored.</returns>
-    public int Restore(BackupContents backup)
-    {
-        var known = this.StoredKinds();
-        foreach (var (key, node) in backup.Settings)
-        {
-            switch (known[key])
-            {
-                case Kind.Text:
-                    this.store.Set(key, node.GetValue<string>());
-                    break;
-                case Kind.Number:
-                    this.store.Set(key, node.GetValue<double>());
-                    break;
-                case Kind.Flag:
-                    this.store.Set(key, node.GetValue<bool>());
-                    break;
-                default:
-                    this.store.Set(key, node.AsArray().Select(v => v!.GetValue<string>()).ToArray());
-                    break;
-            }
-        }
-        foreach (var key in backup.Settings.Keys)
-            this.Changed?.Invoke(this, key);
-        return backup.Settings.Count;
-    }
-
-    static bool IsKind(JsonNode node, Kind kind) => kind switch
-    {
-        Kind.Text => node.GetValueKind() == JsonValueKind.String,
-        Kind.Number => node.GetValueKind() == JsonValueKind.Number,
-        Kind.Flag => node.GetValueKind() is JsonValueKind.True or JsonValueKind.False,
-        _ => node is JsonArray array && array.All(v => v?.GetValueKind() == JsonValueKind.String)
-    };
-
-    /// <summary>A string value, or null when it's missing or not a string.</summary>
-    static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
-
-    /// <summary>SHA-256 of the settings as compact JSON, in hex.</summary>
-    static string Checksum(JsonObject values)
-        => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(values.ToJsonString())));
-
-    string? Text(string key)
-    {
-        this.kinds[key] = Kind.Text;
-        return this.store.Get<string?>(key, null);
-    }
-
-    double Double(string key, double fallback)
-    {
-        this.kinds[key] = Kind.Number;
-        return this.store.Get(key, fallback);
-    }
-
-    bool Bool(string key, bool fallback)
-    {
-        this.kinds[key] = Kind.Flag;
-        return this.store.Get(key, fallback);
-    }
-
-    /// <summary>A list, or null when unset - or unreadable, which is no worse than unset for a tray or a place list.</summary>
-    string[]? List(string key)
-    {
-        this.kinds[key] = Kind.List;
-        try
-        {
-            return this.store.Get<string[]?>(key, null);
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    /// <param name="notify">
-    /// False for bookkeeping the app writes itself (the last tab, the tray list), which nothing needs to
-    /// react to — raising Changed for those would rebuild the notch for no reason.
-    /// </param>
-    void Set<T>(string key, T value, bool notify = true)
-    {
-        this.store.Set(key, value);
-        if (notify)
-            this.Changed?.Invoke(this, key);
-    }
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 }
-
-/// <summary>A backup that passed <see cref="AppSettings.Verify"/>, ready to restore.</summary>
-/// <param name="Settings">The settings this version knows, each holding the right kind of value.</param>
-/// <param name="Unknown">Settings it holds that this version doesn't know, which are passed over.</param>
-/// <param name="Created">When it was made, when it says.</param>
-public sealed record BackupContents(IReadOnlyDictionary<string, JsonNode> Settings, int Unknown, DateTimeOffset? Created);
 
 /// <summary>Who may send files with Notcho Drop (Settings ▸ Drop).</summary>
 public enum DropReceiving

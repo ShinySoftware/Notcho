@@ -1,5 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Text.Json.Serialization.Metadata;
+using System.Reflection;
 using Notcho.Services.Deck;
 
 namespace Notcho.Chips;
@@ -8,7 +8,7 @@ namespace Notcho.Chips;
 public sealed class ChipBuilder
 {
     readonly List<TabRegistration> tabs = [];
-    readonly List<DocumentRegistration> documents = [];
+    SettingsRegistration? settings;
     readonly List<Type> deckSources = [];
     readonly List<(Type Service, TimeSpan Every)> refreshes = [];
     readonly List<(Type Service, StartPhase Phase)> lifecycles = [];
@@ -43,13 +43,30 @@ public sealed class ChipBuilder
         return this;
     }
 
-    /// <summary>The chip's settings: backed up, and migrated from <paramref name="version"/>'s predecessors on load and on restore.</summary>
-    public ChipBuilder Settings<T>(JsonTypeInfo<T> json, int version, Action<MigrationBuilder>? migrations = null) where T : class, new()
-        => this.Document(ChipScope.Settings, json, version, migrations);
+    /// <summary>
+    /// The chip's settings, one class of properties (see <see cref="ChipSettings"/>), registered in the container. Read from
+    /// today's settings the first time, by key; migrated from older versions with <paramref name="migrations"/>, on
+    /// load and on restore.
+    /// </summary>
+    public ChipBuilder Settings<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T>(int version = 1, Action<MigrationBuilder>? migrations = null)
+        where T : ChipSettings, new()
+    {
+        var migration = new MigrationBuilder();
+        migrations?.Invoke(migration);
+        var registration = new SettingsRegistration(this.ChipId, version, migration, () => new T(), Sweep<T>);
+        this.settings = registration;
+        this.Services.AddSingleton(sp => (T)sp.GetRequiredService<IChipSettingsHost>().Bound(registration));
+        return this;
+    }
 
-    /// <summary>What only makes sense on this computer (folders, paired devices, positions): never backed up.</summary>
-    public ChipBuilder Local<T>(JsonTypeInfo<T> json, int version, Action<MigrationBuilder>? migrations = null) where T : class, new()
-        => this.Document(ChipScope.Local, json, version, migrations);
+    /// <summary>Reads every public property once, so each setting's key and kind is noted.</summary>
+    static void Sweep<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(ChipSettings settings)
+    {
+        var properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.CanRead && p.GetIndexParameters().Length == 0 && p.Name != nameof(ChipSettings.LocalKeys));
+        foreach (var property in properties)
+            property.GetValue(settings);
+    }
 
     /// <summary>Keys and dials for the deck.</summary>
     public ChipBuilder DeckActions<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : class, IDeckActionSource
@@ -83,30 +100,17 @@ public sealed class ChipBuilder
         return this;
     }
 
-    ChipBuilder Document<T>(ChipScope scope, JsonTypeInfo<T> json, int version, Action<MigrationBuilder>? migrations) where T : class, new()
-    {
-        var migration = new MigrationBuilder();
-        migrations?.Invoke(migration);
-        var name = typeof(T).Name;
-        var registration = new DocumentRegistration(this.ChipId, name, scope, version, typeof(T), migration, json);
-        this.documents.Add(registration);
-        this.Services.AddSingleton<IChipStore<T>>(sp => sp.GetRequiredService<IChipStoreFactory>().Create(registration, json));
-        return this;
-    }
-
-    internal ChipDescriptor Build(int order) => new(this.ChipId, order, this.tabs, this.documents, this.deckSources, this.refreshes, this.lifecycles, this.requires);
+    internal ChipDescriptor Build(int order) => new(this.ChipId, order, this.tabs, this.settings, this.deckSources, this.refreshes, this.lifecycles, this.requires);
 }
 
 public enum StartPhase { Early, Normal, Late }
-
-public enum ChipScope { Settings, Local }
 
 /// <summary>Everything one chip registered, in the order chips were added.</summary>
 public sealed record ChipDescriptor(
     string Id,
     int Order,
     IReadOnlyList<TabRegistration> Tabs,
-    IReadOnlyList<DocumentRegistration> Documents,
+    SettingsRegistration? Settings,
     IReadOnlyList<Type> DeckSources,
     IReadOnlyList<(Type Service, TimeSpan Every)> Refreshes,
     IReadOnlyList<(Type Service, StartPhase Phase)> Lifecycles,
@@ -114,10 +118,19 @@ public sealed record ChipDescriptor(
 
 public sealed record TabRegistration(string Id, string ChipId, TabOptions Options, Func<IServiceProvider, ChipTabHost, View> Build);
 
-public sealed record DocumentRegistration(string ChipId, string Name, ChipScope Scope, int Version, Type Type, MigrationBuilder Migrations, JsonTypeInfo Json)
+/// <summary>A chip's settings class, as the host loads, migrates and backs it up.</summary>
+/// <param name="Create">A new, unbound instance.</param>
+/// <param name="Sweep">Reads every setting once, noting its key and kind.</param>
+public sealed record SettingsRegistration(string ChipId, int Version, MigrationBuilder Migrations, Func<ChipSettings> Create, Action<ChipSettings> Sweep)
 {
     /// <summary>The document's id in the store.</summary>
-    public string Key => $"{this.ChipId}/{this.Name}";
+    public string Key => $"{this.ChipId}/settings";
+}
+
+/// <summary>The host's side of chip settings: an instance bound to its loaded document.</summary>
+public interface IChipSettingsHost
+{
+    ChipSettings Bound(SettingsRegistration registration);
 }
 
 /// <summary>What a tab needs from wherever it's shown - the notch's panel, or a desktop widget.</summary>

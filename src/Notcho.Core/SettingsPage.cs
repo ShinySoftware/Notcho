@@ -65,7 +65,7 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, Notcho.Chips.Weather.WeatherSettingsAccess weatherSettings, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, PostService post, NotchoPlate plate, VoiceTypingService dictation, DropService drop, Notcho.SettingsPageLocalized l)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, Notcho.Chips.Weather.WeatherSettings weatherSettings, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, PostService post, NotchoPlate plate, VoiceTypingService dictation, DropService drop, Chips.SettingsBackup backup, Notcho.SettingsPageLocalized l)
     {
         this.l = l;
         this.airPlayAvailable = receiver.IsAvailable;
@@ -124,7 +124,7 @@ public sealed partial class SettingsPage : ContentPage
                 sections.Add(this.LanguageSection(settings));
                 if (calendar.IsSupported || contacts.IsSupported)
                     sections.Add(this.PermissionsSection(calendar, contacts));
-                sections.Add(this.BackupSection(settings, dialogs, time));
+                sections.Add(this.BackupSection(backup, dialogs, time));
                 break;
             case SettingsCategory.Notch:
                 // Only with a choice to make: a second display connected.
@@ -933,7 +933,7 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    TableSection WeatherSection(Notcho.Chips.Weather.WeatherSettingsAccess settings, WeatherService weather)
+    TableSection WeatherSection(Notcho.Chips.Weather.WeatherSettings settings, WeatherService weather)
     {
         // On Windows and Linux your location's name comes from OpenStreetMap, whose terms ask for this wherever
         // it's shown. The Mac names it with Apple's geocoder.
@@ -962,7 +962,7 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    TableSection TemperatureSection(Notcho.Chips.Weather.WeatherSettingsAccess settings, WeatherService weather)
+    TableSection TemperatureSection(Notcho.Chips.Weather.WeatherSettings settings, WeatherService weather)
     {
         var section = Section(this.l.TemperatureTitle, this.l.TemperatureFooter);
         foreach (var (key, text) in new[] { ("auto", this.l.TemperatureAuto), ("c", this.l.Celsius), ("f", this.l.Fahrenheit) })
@@ -977,7 +977,7 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    TableSection PlacesSection(Notcho.Chips.Weather.WeatherSettingsAccess settings, WeatherService weather)
+    TableSection PlacesSection(Notcho.Chips.Weather.WeatherSettings settings, WeatherService weather)
     {
         var places = settings.WeatherPlaces;
         var section = Section(this.l.PlacesTitle, places.Count == 0 ? this.l.NoPlaces : this.l.PlacesFooter);
@@ -1319,7 +1319,7 @@ public sealed partial class SettingsPage : ContentPage
     /// Back up your settings to a file wherever you choose, and restore from one. A restore checks the
     /// whole file first (see <see cref="AppSettings.Verify"/>), and changes nothing unless it all passes.
     /// </summary>
-    TableSection BackupSection(AppSettings settings, IFileDialogs dialogs, TimeProvider time)
+    TableSection BackupSection(Chips.SettingsBackup backup, IFileDialogs dialogs, TimeProvider time)
     {
         var section = Section(this.l.BackupTitle, this.l.BackupFooter);
 
@@ -1331,7 +1331,7 @@ public sealed partial class SettingsPage : ContentPage
                 return;
             try
             {
-                await File.WriteAllTextAsync(path, settings.Export(now));
+                await File.WriteAllTextAsync(path, await backup.ExportAsync(now));
                 backupStatus = this.l.BackedUpToFormat(Path.GetFileName(path));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -1346,7 +1346,7 @@ public sealed partial class SettingsPage : ContentPage
             var path = await dialogs.OpenAsync(this.l.RestoreDialogTitle);
             if (path == null)
                 return;
-            backupStatus = await this.RestoreAsync(settings, path);
+            backupStatus = await this.RestoreAsync(backup, path);
             this.Rebuild();
         }));
 
@@ -1356,19 +1356,19 @@ public sealed partial class SettingsPage : ContentPage
     }
 
     /// <summary>Verifies the file, and only then restores it. What happened, to show under the buttons.</summary>
-    async Task<string> RestoreAsync(AppSettings settings, string path)
+    async Task<string> RestoreAsync(Chips.SettingsBackup backup, string path)
     {
         var name = Path.GetFileName(path);
         try
         {
-            if (new FileInfo(path).Length > AppSettings.MaxBackupBytes)
+            if (new FileInfo(path).Length > Chips.SettingsBackup.MaxBackupBytes)
                 return this.l.RestoreTooBigFormat(name);
-            var backup = settings.Verify(await File.ReadAllTextAsync(path));
-            var count = settings.Restore(backup);
-            var restored = backup.Created is { } created
+            var contents = backup.Verify(await File.ReadAllTextAsync(path));
+            var count = await backup.RestoreAsync(contents);
+            var restored = contents.Created is { } created
                 ? this.l.RestoredDatedFormat(count, name, created.LocalDateTime.ToString("g"))
                 : this.l.RestoredFormat(count, name);
-            return backup.Unknown > 0 ? $"{restored} {this.l.RestoreSkippedFormat(backup.Unknown)}" : restored;
+            return contents.Unknown > 0 ? $"{restored} {this.l.RestoreSkippedFormat(contents.Unknown)}" : restored;
         }
         catch (FormatException ex)
         {

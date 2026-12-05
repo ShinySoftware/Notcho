@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Notcho.Chips;
 using Notcho.Platform;
 
@@ -11,16 +10,16 @@ namespace Notcho.Tray;
 [Singleton]
 public sealed class FileTrayService
 {
-    readonly IChipStore<TrayFiles> settings;
+    readonly TraySettings settings;
     readonly List<string> files;
     readonly FileTrayServiceLocalized l;
 
-    public FileTrayService(IChipStore<TrayFiles> settings, IFileActions actions, Notcho.Tray.FileTrayServiceLocalized l)
+    public FileTrayService(TraySettings settings, IFileActions actions, Notcho.Tray.FileTrayServiceLocalized l)
     {
         this.settings = settings;
         this.l = l;
         this.Actions = actions;
-        this.files = settings.Value.Paths.Where(Exists).ToList();
+        this.files = settings.TrayFiles.Where(Exists).ToList();
     }
 
     public IReadOnlyList<string> Files => this.files;
@@ -92,22 +91,27 @@ public sealed class FileTrayService
 
     void Save()
     {
-        _ = this.settings.UpdateAsync(_ => new TrayFiles { Paths = this.files.ToList() });
+        this.settings.TrayFiles = this.files.ToList();
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 }
 
 public sealed record TrayNotice(string Message, bool Failed = false, bool Working = false);
 
-/// <summary>The files on the tray: paths on this computer, so never backed up. Version 1.</summary>
-public sealed record TrayFiles
+/// <summary>The tray's settings: paths on this computer, so never backed up.</summary>
+public sealed class TraySettings : ChipSettings
 {
-    public IReadOnlyList<string> Paths { get; init; } = [];
-}
+    static readonly HashSet<string> NotBackedUp = [nameof(TrayFiles)];
 
-[JsonSerializable(typeof(TrayFiles))]
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-partial class TrayJson : JsonSerializerContext;
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
+
+    /// <summary>Paths in the file tray, in the order they were dropped.</summary>
+    public IReadOnlyList<string> TrayFiles
+    {
+        get => this.List(nameof(this.TrayFiles)) ?? [];
+        set => this.Set(nameof(this.TrayFiles), value.ToArray(), notify: false);
+    }
+}
 
 /// <summary>
 /// The tray's own chip: no tab, just its document and service, so it loads (and can fail) on its own. A chip that
@@ -123,9 +127,6 @@ public sealed class TrayLibrary : NotchoChip
     {
         chip.Services.AddTrayServices();
         chip.Services.AddStronglyTypedLocalizations();
-        chip.Local(TrayJson.Default.TrayFiles, version: 1, m => m.FromLegacy(old => new System.Text.Json.Nodes.JsonObject
-        {
-            ["paths"] = new System.Text.Json.Nodes.JsonArray((old.List("TrayFiles") ?? []).Select(p => (System.Text.Json.Nodes.JsonNode?)System.Text.Json.Nodes.JsonValue.Create(p)).ToArray())
-        }));
+        chip.Settings<TraySettings>();
     }
 }

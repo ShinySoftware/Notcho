@@ -80,7 +80,7 @@ public static class NotchoHosting
         // Chips: their documents (DocumentDb SQLite, read from today's settings the first time) and the stores made from them.
         builder.Services.AddSingleton<Chips.LegacySettings>();
         builder.Services.AddSingleton(sp => new Chips.ChipStorage(sp.GetRequiredService<Chips.LegacySettings>()));
-        builder.Services.AddSingleton<Notcho.Chips.IChipStoreFactory>(sp => sp.GetRequiredService<Chips.ChipStorage>());
+        builder.Services.AddSingleton<Notcho.Chips.IChipSettingsHost>(sp => sp.GetRequiredService<Chips.ChipStorage>());
         // English, French and Spanish: each Foo.resx becomes a FooLocalized, registered here.
         builder.Services.AddLocalization();
         builder.Services.AddStronglyTypedLocalizations();
@@ -89,6 +89,7 @@ public static class NotchoHosting
 
         // The chips every head has, in strip order. (SPIKE: here in Core; for real, AddNotchoDefaultChips in a project
         // of its own that references every chip, so Core never does.)
+        builder.AddNotchoChip<Chips.CoreChip>();
         builder.AddNotchoChip<Tray.TrayLibrary>();
         builder.AddNotchoChip<Chips.Weather.WeatherChip>();
         builder.AddNotchoChip<Chips.Timer.TimerChip>();
