@@ -103,8 +103,13 @@ public sealed partial class SettingsPage : ContentPage
         // The inset goes inside the scroller, not around it: the rows scroll right to the window's edges
         // (and under its title bar), and the scroll bar runs down the window's own edge. The table has no
         // inset of its own, so it goes on the stack of rows it scrolls.
-        if (table.Content is ScrollView { Content: Layout rows })
+        if (table.Content is ScrollView { Content: Layout rows } scroll)
+        {
             rows.Padding = new Thickness(16, 0, 16, 16);
+            // At least as tall as the scroller: AppKit pins content shorter than its scroller to the bottom,
+            // which left a short category (Code, About) halfway down the window under an empty gap.
+            scroll.SizeChanged += (_, _) => rows.MinimumHeightRequest = scroll.Height;
+        }
 
         // Only the chosen category's sections: the whole lot made one very long page.
         var sections = table.Root.Sections;

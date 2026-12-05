@@ -339,6 +339,18 @@ public sealed class NotchoPlate
         this.shownKey = PlateView.Key(context);
         this.view = view;
         this.page.Content = view;
+        // The AppKit head doesn't always lay out content swapped into a page already on screen: the new tiles
+        // stayed unmeasured (no size at all) and the plate went blank until it was turned off and on.
+        var page = this.page;
+        ((IView)page).InvalidateMeasure();
+        this.dispatcher.Dispatch(() =>
+        {
+            if (page.Content == view)
+            {
+                ((IView)view).InvalidateMeasure();
+                ((IView)page).InvalidateMeasure();
+            }
+        });
         if (view.Grip is { } grip)
             this.windows!.AttachDrag(this.window, grip);
         this.Place();
@@ -384,7 +396,9 @@ public sealed class NotchoPlate
             this.view?.Tick();
         if (++this.ticks % SourcesEveryTicks == 0)
             this.RefreshSources();
-        this.Refresh();
+        // Hidden (at the edge, or under a full-screen app), it's built again as it comes back instead.
+        if (this.visible)
+            this.Refresh();
         this.FollowDrag();
         this.UpdateVisibility();
     }
@@ -423,13 +437,22 @@ public sealed class NotchoPlate
         if (this.window == null || this.windows == null || this.screen is not { } screen)
             return;
         var fullScreen = this.settings.PlateHideInFullScreen && this.windows.IsFullScreen(screen);
+        // Nothing to bring up over a full-screen app: the pointer is let be until it's gone (the clock looks every second).
+        if (fullScreen)
+            this.pointer?.Stop();
+        else
+            this.UpdatePointerWatch();
         var show = !fullScreen && (this.settings.PlatePosition != PlatePosition.Reveal || this.revealed);
         if (show == this.visible)
             return;
         this.visible = show;
         this.windows.SetVisible(this.window, show);
         if (show)
+        {
+            // Not built while it was hidden: caught up before it's seen.
+            this.Refresh();
             this.view?.Tick();
+        }
     }
 
     /// <summary>Revealed at the edge: the pointer is watched while the plate's open, to bring it up and send it away.</summary>
