@@ -1,5 +1,18 @@
-// Prompter settings taken out of AppSettings.
-// LOCAL: 
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Prompter's settings, under the names they always had.</summary>
+public sealed class PrompterSettings : ChipSettings
+{
+    static readonly PrompterSettingsLocalized L = new(Strings.For<PrompterSettings>());
+
+    public const double MinTeleprompterWidth = 640;
+    public const double MaxTeleprompterWidth = 1000;
+    public const double MinTeleprompterHeight = 80;
+    public const double MaxTeleprompterHeight = 400;
+
 
     public string TeleprompterScript
     {
@@ -46,3 +59,4 @@
         get => this.Bool(nameof(this.TeleprompterFollowVoice), false);
         set => this.Set(nameof(this.TeleprompterFollowVoice), value);
     }
+}

@@ -6,7 +6,7 @@ namespace Notcho.Views;
 /// The script, scrolling right under the camera and fading out at the edges, over a bar of controls. The bar
 /// has presentation mode's switch too, so a talk can start from here; its profile is edited on the Deck tab.
 /// </summary>
-sealed class PrompterTab : VerticalStackLayout
+sealed class PrompterTab : VerticalStackLayout, IShownView
 {
     const double FadeHeight = 18;
 
@@ -20,7 +20,7 @@ sealed class PrompterTab : VerticalStackLayout
     /// <summary>The words drawn read and highlighted: up to this one.</summary>
     int shownWord = -1;
 
-    public PrompterTab(TeleprompterService prompter, PresentationService presentation, Action openSettings, PrompterTabLocalized l)
+    public PrompterTab(TeleprompterService prompter, IPresentationMode presentation, Action openSettings, PrompterTabLocalized l)
     {
         this.prompter = prompter;
         this.l = l;
@@ -158,7 +158,7 @@ sealed class PrompterTab : VerticalStackLayout
     /// Presentation mode on or off, filled while it's on. Its tooltip says what the profile does, since the
     /// profile itself is on the Deck tab.
     /// </summary>
-    Border PresentButton(PresentationService presentation)
+    Border PresentButton(IPresentationMode presentation)
     {
         var on = presentation.IsOn;
         var hint = on ? this.l.StopPresenting : this.l.StartPresentingFormat(presentation.Summary);
@@ -260,4 +260,7 @@ sealed class PrompterTab : VerticalStackLayout
         // The voice moves a line at a time: glide there. The timer moves a little every frame already.
         _ = this.scroller.ScrollToAsync(0, Math.Min(this.prompter.Offset, max > 0 ? max : this.prompter.Offset), this.prompter.IsListening);
     }
+
+    /// <summary>A fresh teleprompter starts at the top: back to where the script is, once it's laid out.</summary>
+    public void Shown() => this.Scroll();
 }

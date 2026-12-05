@@ -16,7 +16,7 @@ namespace Notcho.Services;
 [Singleton]
 public sealed class TeleprompterService
 {
-    readonly AppSettings settings;
+    readonly PrompterSettings settings;
     readonly IDispatcherTimer timer;
     readonly TimeProvider time;
     readonly IDispatcher dispatcher;
@@ -25,7 +25,7 @@ public sealed class TeleprompterService
     readonly TeleprompterServiceLocalized l;
     DateTimeOffset lastTick;
 
-    public TeleprompterService(AppSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, ILogger<TeleprompterService> logger, Notcho.Services.TeleprompterServiceLocalized l)
+    public TeleprompterService(PrompterSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, ILogger<TeleprompterService> logger, Notcho.Services.TeleprompterServiceLocalized l)
     {
         this.l = l;
         this.settings = settings;
@@ -41,10 +41,10 @@ public sealed class TeleprompterService
         {
             // A new script starts the voice over from its first word. Subscribed before the notch's own
             // handler, so the tab it rebuilds already reads the new words.
-            if (key == nameof(AppSettings.TeleprompterScript))
+            if (key == nameof(PrompterSettings.TeleprompterScript))
                 this.Follower = new ScriptFollower(this.Script);
             // Turned off while listening: stop, and drop the highlight with it.
-            else if (key == nameof(AppSettings.TeleprompterFollowVoice) && !this.CanFollowVoice)
+            else if (key == nameof(PrompterSettings.TeleprompterFollowVoice) && !this.CanFollowVoice)
             {
                 this.Follower.Reset();
                 this.ListenProblem = null;

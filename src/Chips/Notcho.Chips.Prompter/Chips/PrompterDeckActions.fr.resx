@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="GroupPrompter" xml:space="preserve">
+    <value>Prompteur</value>
+  </data>
+  <data name="PrompterToggle" xml:space="preserve">
+    <value>Lecture / pause du prompteur</value>
+  </data>
+  <data name="Prompter" xml:space="preserve">
+    <value>Prompteur</value>
+  </data>
+  <data name="PrompterRestart" xml:space="preserve">
+    <value>Prompteur depuis le début</value>
+  </data>
+  <data name="FromTop" xml:space="preserve">
+    <value>Au début</value>
+  </data>
+  <data name="PrompterFaster" xml:space="preserve">
+    <value>Prompteur plus rapide</value>
+  </data>
+  <data name="Faster" xml:space="preserve">
+    <value>Plus vite</value>
+  </data>
+  <data name="PrompterSlower" xml:space="preserve">
+    <value>Prompteur plus lent</value>
+  </data>
+  <data name="Slower" xml:space="preserve">
+    <value>Moins vite</value>
+  </data>
+  <data name="PrompterListen" xml:space="preserve">
+    <value>Le prompteur suit ma voix</value>
+  </data>
+  <data name="FollowMe" xml:space="preserve">
+    <value>Suivre</value>
+  </data>
+  <data name="PrompterSpeed" xml:space="preserve">
+    <value>Vitesse du prompteur</value>
+  </data>
+  <data name="PrompterTextSize" xml:space="preserve">
+    <value>Taille du texte du prompteur</value>
+  </data>
+</root>
