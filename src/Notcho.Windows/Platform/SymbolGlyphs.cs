@@ -245,6 +245,18 @@ static class SymbolGlyphs
         // The Display tab.
         ["laptopcomputer"] = "\uE7F8",
         ["circle.lefthalf.filled"] = "\uE793",
-        ["arrow.uturn.backward"] = "\uE7A7"
+        ["arrow.uturn.backward"] = "\uE7A7",
+        // Drawn by the views but missing until now, so they showed nothing on Windows.
+        ["arrow.down.circle"] = Download,
+        ["doc.text"] = "\uE8A5",
+        ["dot.radiowaves.left.and.right"] = "\uE701",
+        ["exclamationmark.triangle.fill"] = "\uE7BA",
+        ["info.circle"] = "\uE946",
+        ["line.3.horizontal"] = "\uE700",
+        ["mic.circle.fill"] = "\uE720",
+        ["mic.slash.fill"] = "\uEC54",
+        ["plus.rectangle.on.rectangle"] = "\uE8C8",
+        ["slider.horizontal.3"] = "\uE9E9",
+        ["text.bubble"] = "\uE8BD"
     };
 }

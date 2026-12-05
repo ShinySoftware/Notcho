@@ -1,3 +1,6 @@
+using Microsoft.Graphics.Canvas;
+using Microsoft.Graphics.Canvas.Text;
+using Microsoft.Maui.Platform;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System.Runtime.InteropServices.WindowsRuntime;
@@ -26,18 +29,50 @@ sealed class WindowsPlatformUi : IPlatformUi
     static readonly Color Rain = Color.FromArgb("#64D2FF");
     static readonly Color Cloud = Color.FromArgb("#D1D1D6");
 
+    /// <summary>
+    /// The glyph drawn here with Win2D into a PNG the size of the symbol's box, at the screen's scale, ink centred -
+    /// as the Linux head does with its icons. Not a FontImageSource: in an unpackaged app MAUI's Windows
+    /// FontImageSourceService takes a system font's name for a file path (new Uri("Segoe Fluent Icons").LocalPath,
+    /// which throws), so every one fails and draws nothing; it also renders at 1x, blurry on a HiDPI screen.
+    /// </summary>
     public ImageSource? Symbol(string name, double size, Color ink, bool multicolor, bool bold)
     {
         if (!SymbolGlyphs.Map.TryGetValue(name, out var glyph))
             return null;
 
-        return new FontImageSource
+        var scale = Math.Max(1, PointerInterop.GetDpiForSystem() / 96.0);
+        var box = (float)Math.Ceiling(Notcho.Views.Ui.SymbolBox(size) * scale);
+        var color = (multicolor ? Tint(name) : ink).ToWindowsColor();
+
+        var png = Run(async () =>
         {
-            Glyph = glyph,
-            FontFamily = IconFont,
-            Size = size,
-            Color = multicolor ? Tint(name) : ink
-        };
+            var device = CanvasDevice.GetSharedDevice();
+            using var format = new CanvasTextFormat
+            {
+                FontFamily = IconFont,
+                FontSize = (float)(size * scale),
+                FontWeight = bold ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal,
+                WordWrapping = CanvasWordWrapping.NoWrap
+            };
+            using var layout = new CanvasTextLayout(device, glyph, format, 0, 0);
+            var bounds = layout.DrawBounds;
+
+            using var target = new CanvasRenderTarget(device, box, box, 96);
+            using (var session = target.CreateDrawingSession())
+            {
+                session.Clear(Microsoft.UI.Colors.Transparent);
+                session.DrawTextLayout(layout, (float)((box - bounds.Width) / 2 - bounds.X), (float)((box - bounds.Height) / 2 - bounds.Y), color);
+            }
+
+            using var stream = new InMemoryRandomAccessStream();
+            await target.SaveAsync(stream, CanvasBitmapFileFormat.Png);
+            var bytes = new byte[stream.Size];
+            stream.Seek(0);
+            await stream.ReadAsync(bytes.AsBuffer(), (uint)bytes.Length, InputStreamOptions.None);
+            return bytes;
+        });
+
+        return png == null ? null : ImageSource.FromStream(() => new MemoryStream(png));
     }
 
     /// <summary>
