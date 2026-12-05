@@ -1,5 +1,15 @@
-// Share settings taken out of AppSettings.
-// LOCAL: ShareFolder,ShareCode
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Share's settings, under the names they always had.</summary>
+public sealed class ShareSettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(ShareFolder), nameof(ShareCode)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>The folder the Share tab shares. Empty until one is chosen.</summary>
     public string ShareFolder
@@ -28,3 +38,4 @@
         get => this.Text(nameof(this.ShareCode)) ?? "";
         set => this.Set(nameof(this.ShareCode), value, notify: false);
     }
+}

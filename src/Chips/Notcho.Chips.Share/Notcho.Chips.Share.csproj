@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="../../Notcho.Share.Server/Notcho.Share.Server.csproj" />
+        <!-- The computer's network addresses (DeckNetwork), shared with the deck's Remote. -->
+        <ProjectReference Include="../../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
+    </ItemGroup>
+</Project>

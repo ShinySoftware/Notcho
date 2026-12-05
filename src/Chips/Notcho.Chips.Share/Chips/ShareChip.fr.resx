@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="Share" xml:space="preserve">
+    <value>Partage</value>
+  </data>
+  <data name="ItemShare" xml:space="preserve">
+    <value>Qui est sur votre partage</value>
+  </data>
+  <data name="PeopleFormat" xml:space="preserve">
+    <value>{0} connectés</value>
+  </data>
+  <data name="PeekShareNote" xml:space="preserve">
+    <value>Quand vous partagez un dossier et que quelqu'un y est : combien de personnes, et pendant les transferts, à quelle vitesse et dans quel sens. Une personne compte comme présente deux minutes après sa dernière action.</value>
+  </data>
+</root>

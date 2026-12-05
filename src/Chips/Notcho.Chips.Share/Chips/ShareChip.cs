@@ -1,0 +1,124 @@
+using Notcho.Services;
+using Notcho.Views;
+using Notcho.Share.Server;
+
+namespace Notcho.Chips;
+
+/// <summary>Share: a folder shared over the network (and a tunnel); who's on it on the closed notch and the plate.</summary>
+public sealed class ShareChip : NotchoChip
+{
+    public override string Id => "share";
+
+    public override void Configure(ChipBuilder chip)
+    {
+        chip.Services.AddShareChipServices();
+        chip.Services.AddStronglyTypedLocalizations();
+        chip.Settings<ShareSettings>();
+        chip.Tab<ShareTab>(t =>
+        {
+            t.Id = "Share";
+            t.Symbol = "folder.badge.person.crop";
+            t.Name = sp => sp.GetRequiredService<ShareChipLocalized>().Share;
+            t.Group = TabGroup.Files;
+            t.GroupOrder = 1;
+            t.StripByDefault = 8;
+            t.RebuildOn<ShareService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+        });
+        chip.Notch<ShareNotch>();
+        chip.Item<ShareItem>();
+    }
+}
+
+/// <summary>Transfers' progress, speed and time left move every second on the tab.</summary>
+sealed class ShareNotch : NotchBehaviour
+{
+    public override void Attach(INotch notch)
+    {
+    }
+
+    public override bool NeedsSeconds(INotch notch) => notch.IsShowing("Share");
+}
+
+/// <summary>Someone's on the shared folder: how many, and while files move, how fast and which way.</summary>
+sealed class ShareItem : NotchItem
+{
+    readonly ShareService share;
+    readonly ShareChipLocalized l;
+
+    public ShareItem(ShareService share, ShareChipLocalized l, IDispatcher dispatcher)
+    {
+        this.share = share;
+        this.l = l;
+        share.Activity.Changed += (_, _) => dispatcher.Dispatch(this.RaiseChanged);
+    }
+
+    public override string Id => "Share";
+    public override string Name => this.l.ItemShare;
+    public override string Symbol => "folder.badge.person.crop";
+    public override Color Color => Ui.Blue;
+    public override string Tab => "Share";
+    public override int? PeekSettingsOrder => 20;
+    public override int PeekOrder => 120;
+    public override int? PlateSettingsOrder => 20;
+    public override string? PeekSettingsNote => this.l.PeekShareNote;
+    public override string Key => this.share.Glance is { } glance ? $"{glance.People}|{Look(glance).Symbol}" : "";
+
+    public override PeekPart? Peek(PeekKit kit)
+    {
+        if (this.share.Glance is not { } glance)
+            return null;
+        var (symbol, tint) = Look(glance);
+        return kit.TickingBadge(symbol, tint, () => this.share.Glance is { } now ? Text(now) : "", Ui.Text, widest: "888.8 MB/s · 88");
+    }
+
+    public override View? Plate(PlateKit kit)
+    {
+        if (this.share.Glance is not { } glance)
+            return null;
+        var (symbol, tint) = Look(glance);
+        string People(ShareGlance g) => this.l.PeopleFormat(g.People);
+        string Speed(ShareGlance g) => g.IsMoving ? $"{ByteText.Compact(g.BytesPerSecond)}/s" : this.Name;
+        var main = kit.Main(People(glance), width: kit.Widest(this.l.PeopleFormat(88), kit.M.Title));
+        var sub = kit.Sub(Speed(glance), width: kit.Widest("888.8M/s", kit.M.Sub, bold: false));
+        kit.Tick(() =>
+        {
+            if (this.share.Glance is not { } now)
+                return;
+            main.Text = People(now);
+            sub.Text = Speed(now);
+        });
+        return kit.Tile(this, kit.Row(kit.Symbol(symbol, tint), kit.Lines(main, sub)));
+    }
+
+    /// <summary>The badge's symbol: which way files are moving, or the share itself while nothing is.</summary>
+    static (string Symbol, Color Tint) Look(ShareGlance glance)
+        => (glance.DownloadBytesPerSecond > 0, glance.UploadBytesPerSecond > 0) switch
+        {
+            (true, false) => ("arrow.down.circle.fill", Ui.Teal),
+            (false, true) => ("arrow.up.circle.fill", Ui.Orange),
+            (true, true) => ("folder.badge.person.crop", Ui.Green),
+            _ => ("folder.badge.person.crop", Ui.Blue)
+        };
+
+    /// <summary>"4.1 MB/s · 2" while files move (the count only when it's more than one), else just how many are on.</summary>
+    static string Text(ShareGlance glance)
+    {
+        if (!glance.IsMoving)
+            return glance.People.ToString();
+        var speed = Speed(glance.BytesPerSecond);
+        return glance.People > 1 ? $"{speed} · {glance.People}" : speed;
+    }
+
+    static string Speed(double bytesPerSecond)
+    {
+        string[] units = ["B/s", "KB/s", "MB/s", "GB/s"];
+        var value = bytesPerSecond;
+        var unit = 0;
+        while (value >= 1000 && unit < units.Length - 1)
+        {
+            value /= 1000;
+            unit++;
+        }
+        return unit == 0 ? $"{value:0} {units[0]}" : value >= 100 ? $"{value:0} {units[unit]}" : $"{value:0.#} {units[unit]}";
+    }
+}

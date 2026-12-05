@@ -4,7 +4,6 @@ using Shiny;
 using Shiny.Net.HttpServer.Ssh;
 using Notcho.Deck.Server;
 using Notcho.Platform;
-using Notcho.Services.Deck;
 using Notcho.Share.Server;
 
 namespace Notcho.Services;
@@ -25,11 +24,12 @@ public sealed class ShareService : IDisposable
     /// <summary>No 0/O or 1/I/L: read off a notch and typed on a phone.</summary>
     const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-    readonly AppSettings settings;
+    readonly ShareSettings settings;
     readonly IFileDialogs dialogs;
     readonly IClipboardWatcher clipboard;
     readonly IDispatcher dispatcher;
-    readonly DeckRemote remote;
+    /// <summary>The computer's certificate, from the Deck chip; without it the share is served over HTTP.</summary>
+    readonly IComputerCertificate? certificate;
     readonly ILogger logger;
     readonly ShareServiceLocalized l;
     readonly ShareServerOptions options;
@@ -37,14 +37,14 @@ public sealed class ShareService : IDisposable
     CancellationTokenSource? tunnelCancel;
     bool busy;
 
-    public ShareService(AppSettings settings, IFileDialogs dialogs, IClipboardWatcher clipboard, IDispatcher dispatcher, DeckRemote remote, ILoggerFactory loggers, Notcho.Services.ShareServiceLocalized l)
+    public ShareService(ShareSettings settings, IFileDialogs dialogs, IClipboardWatcher clipboard, IDispatcher dispatcher, IEnumerable<IComputerCertificate> certificates, ILoggerFactory loggers, Notcho.Services.ShareServiceLocalized l)
     {
         this.settings = settings;
         this.l = l;
         this.dialogs = dialogs;
         this.clipboard = clipboard;
         this.dispatcher = dispatcher;
-        this.remote = remote;
+        this.certificate = certificates.FirstOrDefault();
         this.logger = loggers.CreateLogger<ShareService>();
         if (String.IsNullOrEmpty(settings.ShareCode))
             settings.ShareCode = NewCodeText();
@@ -138,7 +138,7 @@ public sealed class ShareService : IDisposable
             this.options.Folder = this.Folder;
             this.options.AllowWrite = this.AllowWrite;
             // Off the UI thread: reading the keychain can wait on the system asking whether Notcho may.
-            this.options.Certificate = await Task.Run(this.remote.EnsureCertificate);
+            this.options.Certificate = this.certificate is { } certificate ? await Task.Run(certificate.Ensure) : null;
             await this.server.StartAsync();
         }
         catch (Exception ex)
