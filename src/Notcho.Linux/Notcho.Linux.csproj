@@ -29,6 +29,8 @@
     <ItemGroup>
         <ProjectReference Include="../Notcho.Core/Notcho.Core.csproj" />
         <ProjectReference Include="../Notcho.Chips/Notcho.Chips.csproj" />
+        <!-- For the webcam controls (ICameraControls) this head has, ready for when GTK gets a camera handler and the Mirror chip. -->
+        <ProjectReference Include="../Chips/Notcho.Chips.Mirror/Notcho.Chips.Mirror.csproj" />
     </ItemGroup>
 
     <ItemGroup>
