@@ -39,7 +39,7 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     /// </summary>
     const float PreviewBrightnessReach = 0.6f;
 
-    readonly AppSettings settings;
+    readonly MirrorSettings settings;
     readonly MirrorTabLocalized l;
     readonly FileTrayService tray;
     readonly ICameraControls? controls;
@@ -63,7 +63,7 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     /// <summary>Set once ConnectAsync has found the cameras and picked one; camera errors before that are ignored.</summary>
     bool cameraChosen;
 
-    public MirrorTab(AppSettings settings, FileTrayService tray, ICameraControls? controls, MirrorTabLocalized l)
+    public MirrorTab(MirrorSettings settings, FileTrayService tray, ICameraControls? controls, MirrorTabLocalized l)
     {
         this.settings = settings;
         this.l = l;
