@@ -22,6 +22,7 @@ public sealed class WeatherChip : NotchoChip
 
         chip.Tab<WeatherTab>(t =>
         {
+            t.Id = "Weather";
             t.Symbol = "cloud.sun.fill";
             t.Name = sp => sp.GetRequiredService<WeatherItemLocalized>().Weather;
             t.Group = TabGroup.Now;
