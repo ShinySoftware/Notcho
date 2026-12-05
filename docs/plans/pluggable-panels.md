@@ -19,9 +19,21 @@ Out of scope: loading chips that aren't compiled into the app (that is [WASM plu
 | Projects | One project per chip, under `src/Chips/`. Shared services chips use go in libraries under `src/Libraries/` | Chips never reference other chips. |
 | Generators | Each chip project runs its own DI, localization and JSON generators | AOT-safe; each chip's generated code stays in its own namespace. |
 | Moving over | All at once: no running the old enum tabs and chips side by side | No throwaway wrapper code. The cost is one large change. |
-| Settings | Each chip's documents in a DocumentDb SQLite file (`chips.db`), read from today's settings the first time | Typed, versioned, migratable documents in place of 89 key/value properties. |
+| Settings | One document per chip in a DocumentDb SQLite file (`chips.db`), written through a `ChipSettings` class whose properties look like today's `AppSettings` ones, read from today's keys the first time | Each setting moves into its chip as it was, with the same key, so moving over, backups and restores need no per-setting code. |
 | Chip fails at launch | Left out of the run, named in one alert; its place in saved settings kept | One broken chip never takes the notch down, and comes back where it was. |
 | UI | Identical to today | The tabs are the same classes, moved. The order, names and icons come from the chips but match what's there now. |
+
+## Where it landed
+
+Done on branch `chips` (worktree `../ShinyNotch-chips-spike`). Every panel is a chip, Core references only `Notcho.Sdk`, and the heads register the chips. Where the build differs from the plan below:
+
+- **Settings are a bag, not typed documents.** Each chip has one `ChipSettings` subclass (`"<chip>/settings"`) with properties written as `AppSettings`' were (`Text`, `Double`, `Bool`, `List`, `Set`). The keys are today's, learnt by reading every property once, so the first launch copies each one over by key, backup format 2 groups them by chip with a checksum, a format 1 backup is shared out by key, and `LocalKeys` never travel. No `FromLegacy` or migration code per setting.
+- **Tab ids are today's enum names** (`"Media"`, `"Rss"`, `"AllTabs"`), so the strip, the last tab, deck keys and automation ids carry over unchanged. No lower-casing.
+- **Presentation mode** is a tab-less Presentation chip: the switch (`IPresentationMode`), its Settings page, the `present.*` keys and the desktop's own steps (appearance, icons and the Dock, Focus). Display brings the resolutions step, Keep Awake keeping the screen on, the Deck Remote, the slide keys and phones' input. The host runs every chip's `PutBackLeftoversAsync` after the documents load and before any chip starts. The summary line is joined from each step's phrase, so it reads as before.
+- **Deck keys** come from every chip's `IDeckActionSource`, placed by its `Order` so the picker's groups stay in today's order.
+- **Libraries** under `src/Libraries`: Tray, Clipboard, Speech, Convert. Share uses `Notcho.Deck.Server` for the network addresses and asks for the computer's certificate through `IComputerCertificate`, which the Deck chip provides. The one chip-to-chip reference is AirPlay to Capture (screenshots and recordings go to Capture's folder), with `Requires("capture")`.
+- **Mirror and AirPlay** are registered by the heads that can show them (`UseNotchMirror`, `UseNotchAirPlay`), in place of the `MirrorSupport` and `AirPlaySupport` markers.
+- **Tests:** the localization test covers every chip's strings in all three languages, and the presentation tests follow the split (`PresentationPlan` for the desktop, `DisplayPlan` for monitors). The Windows head can't be built on a Mac (its XAML compiler needs Windows), so it still needs a build there.
 
 ## What the spike found
 
