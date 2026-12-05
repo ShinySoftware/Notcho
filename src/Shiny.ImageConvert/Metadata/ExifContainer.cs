@@ -293,7 +293,7 @@ static class ExifContainer
                 WriteRiffChunk(body, "VP8X"u8, vp8x);
                 continue;
             }
-            body.Write(data, start - 8, 8 + length + (length & 1));
+            body.Write(data, start - 8, RiffChunkSpan(data, start, length));
         }
 
         // EXIF goes after the image data
@@ -323,7 +323,7 @@ static class ExifContainer
             }
             else
             {
-                body.Write(data, start - 8, 8 + length + (length & 1));
+                body.Write(data, start - 8, RiffChunkSpan(data, start, length));
             }
         }
 
@@ -345,6 +345,11 @@ static class ExifContainer
         if ((payload.Length & 1) == 1)
             output.WriteByte(0);
     }
+
+
+    // a chunk with its header and pad byte; a last chunk of odd length whose writer left the pad byte off ends at the file's end
+    static int RiffChunkSpan(byte[] data, int start, int length)
+        => Math.Min(8 + length + (length & 1), data.Length - (start - 8));
 
 
     static void WriteU24(byte[] buffer, int offset, int value)

@@ -780,8 +780,7 @@ public sealed class ShareServer : IAsyncDisposable
         {
             if (folder == null || !Directory.Exists(folder) || this.store == null)
                 throw new IOException("The folder it was going to isn't there any more.");
-            var destination = SharePaths.Unique(folder, name);
-            File.Move(this.store.Disk.GetFilePath(upload.Id), destination);
+            var destination = MoveToFree(this.store.Disk.GetFilePath(upload.Id), folder, name);
             this.Activity.Log(client, ShareRequestKind.Uploaded, SharePaths.Relative(this.Root, destination), 201);
             if (transfer != null)
                 this.Activity.Finish(transfer, ShareTransferState.Done);
@@ -806,6 +805,27 @@ public sealed class ShareServer : IAsyncDisposable
         catch (Exception ex) when (ex is IOException or TusException)
         {
             this.logger.LogDebug(ex, "An upload's leftovers weren't removed");
+        }
+    }
+
+    /// <summary>
+    /// Moves a file in under a name that's free. Two uploads of the same name finishing together can both find
+    /// "name.ext" free; the one that loses takes the next free name instead of failing.
+    /// </summary>
+    static string MoveToFree(string source, string folder, string name)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var destination = SharePaths.Unique(folder, name);
+            try
+            {
+                File.Move(source, destination);
+                return destination;
+            }
+            catch (IOException) when (attempt < 5 && (File.Exists(destination) || Directory.Exists(destination)))
+            {
+                // Taken since it was found free: another go.
+            }
         }
     }
 

@@ -258,7 +258,8 @@ sealed class HtmlDocumentWriter : IDocumentWriter, IMetadataWriter
                 close.Insert(0, $"</{tag}>");
             }
 
-            Wrap(run.Hyperlink != null, "a", run.Hyperlink == null ? null : $" href=\"{Encode(run.Hyperlink)}\"");
+            var link = SafeLink(run.Hyperlink);
+            Wrap(link != null, "a", link == null ? null : $" href=\"{Encode(link)}\"");
             Wrap(run.Bold, "strong");
             Wrap(run.Italic, "em");
             Wrap(run.Underline, "u");
@@ -271,5 +272,22 @@ sealed class HtmlDocumentWriter : IDocumentWriter, IMetadataWriter
 
 
     static string Encode(string value) => WebUtility.HtmlEncode(value);
+
+    // a link from the document only when it goes somewhere ordinary: javascript: and the like would run in the page
+    static string? SafeLink(string? link)
+    {
+        var trimmed = link?.Trim();
+        if (String.IsNullOrEmpty(trimmed))
+            return null;
+        var colon = trimmed.IndexOf(':');
+        var slash = trimmed.IndexOfAny(['/', '?', '#']);
+        var relative = colon < 0 || (slash >= 0 && slash < colon);
+        if (relative)
+            return trimmed;
+        var scheme = trimmed[..colon];
+        return scheme.Equals("http", StringComparison.OrdinalIgnoreCase) || scheme.Equals("https", StringComparison.OrdinalIgnoreCase) || scheme.Equals("mailto", StringComparison.OrdinalIgnoreCase) || scheme.Equals("tel", StringComparison.OrdinalIgnoreCase)
+            ? trimmed
+            : null;
+    }
     static string Css(string family) => family.Contains(' ') ? $"'{family.Replace("'", "")}'" : family;
 }

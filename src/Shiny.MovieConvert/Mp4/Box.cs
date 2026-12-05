@@ -14,6 +14,10 @@ sealed class Box
     // full boxes (4 bytes version/flags) that contain children
     static readonly HashSet<string> FullContainers = ["meta"];
 
+    // real files nest a dozen deep at most; past this, boxes are kept whole rather than parsed (a file nesting
+    // thousands deep would otherwise overflow the stack)
+    const int MaxDepth = 32;
+
 
     public Box(string type, byte[] payload)
     {
@@ -45,7 +49,7 @@ sealed class Box
     }
 
 
-    public static List<Box> ParseChildren(ReadOnlySpan<byte> data, string? parentType = null)
+    public static List<Box> ParseChildren(ReadOnlySpan<byte> data, string? parentType = null, int depth = 0)
     {
         var list = new List<Box>();
         var pos = 0;
@@ -70,26 +74,29 @@ sealed class Box
                 break; // truncated / garbage - keep what we have
 
             var payload = data.Slice(pos + header, (int)size - header);
-            list.Add(Parse(type, payload, parentType));
+            list.Add(Parse(type, payload, parentType, depth));
             pos += (int)size;
         }
         return list;
     }
 
 
-    static Box Parse(string type, ReadOnlySpan<byte> payload, string? parentType)
+    static Box Parse(string type, ReadOnlySpan<byte> payload, string? parentType, int depth)
     {
+        if (depth >= MaxDepth)
+            return new Box(type, payload.ToArray());
+
         // ilst items are containers of 'data' boxes; QuickTime 'meta' can be a full box or (older files) a plain container
         if (Containers.Contains(type) || parentType == "ilst")
-            return new Box(type, []) { Children = ParseChildren(payload, type) };
+            return new Box(type, []) { Children = ParseChildren(payload, type, depth + 1) };
 
         if (FullContainers.Contains(type))
         {
             // ISO full box: [version/flags][child boxes...]; old QuickTime: [child boxes...]
             if (payload.Length >= 12 && IsBoxType(payload.Slice(4, 8)))
-                return new Box(type, payload[..4].ToArray()) { Children = ParseChildren(payload[4..], type) };
+                return new Box(type, payload[..4].ToArray()) { Children = ParseChildren(payload[4..], type, depth + 1) };
 
-            return new Box(type, []) { Children = ParseChildren(payload, type) };
+            return new Box(type, []) { Children = ParseChildren(payload, type, depth + 1) };
         }
 
         return new Box(type, payload.ToArray());
@@ -194,7 +201,7 @@ static class BoxScanner
             if (size < headerSize || pos + size > length)
             {
                 // truncated final box (common for interrupted recordings) - stop here
-                if (pos + size > length && size >= headerSize)
+                if (pos + size > length && size >= headerSize && length - pos >= headerSize)
                     boxes.Add(new TopLevelBox(type, pos, length - pos, headerSize));
                 break;
             }

@@ -599,7 +599,18 @@ public sealed class DeckServer : IAsyncDisposable
                 slot.Pending = null;
             }
 
-            var result = await this.host.SetDialAsync(dialId, value, deviceId, CancellationToken.None);
+            PressResult result;
+            try
+            {
+                result = await this.host.SetDialAsync(dialId, value, deviceId, CancellationToken.None);
+            }
+            catch
+            {
+                // Let the next value through: left running, the dial would take every later one and set none.
+                lock (slot)
+                    slot.Running = false;
+                throw;
+            }
             if (isFirst)
                 first = result;
             isFirst = false;

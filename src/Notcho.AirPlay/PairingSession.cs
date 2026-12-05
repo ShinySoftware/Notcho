@@ -34,6 +34,9 @@ public sealed class PairingSession
     {
         if (body.Length != 32)
             throw new InvalidDataException($"pair-setup sent {body.Length} bytes, not a 32-byte key.");
+        // A new key hasn't been verified: a verification with another key mustn't carry over to this one.
+        this.IsVerified = false;
+        this.SharedSecret = null;
         this.DeviceSigningKey = body.ToArray();
         return this.identity.PublicKey;
     }
@@ -56,6 +59,9 @@ public sealed class PairingSession
         if (keys.Length != 64)
             throw new InvalidDataException($"pair-verify sent {keys.Length} bytes of keys, not 64.");
 
+        // Starting again: whatever was verified before was for other keys.
+        this.IsVerified = false;
+        this.SharedSecret = null;
         this.deviceEphemeral = keys[..32].ToArray();
         // Some devices skip pair-setup when they already know us: the signing key comes here too.
         this.DeviceSigningKey = keys[32..].ToArray();

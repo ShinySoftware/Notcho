@@ -13,7 +13,10 @@ namespace Notcho.AirPlay;
 public sealed class CodeGate : IDisposable
 {
     const int MaxAttempts = 3;
+    /// <summary>Tries at the code allowed a minute, from every device together: a 4-digit code can't stand guessing.</summary>
+    const int TriesPerMinute = 5;
     readonly Lock gate = new();
+    readonly Queue<long> tries = new();
     readonly Timer expiry;
     string? code;
     int failures;
@@ -46,6 +49,24 @@ public sealed class CodeGate : IDisposable
         }
         this.Shown?.Invoke(this, shown);
         return shown;
+    }
+
+    /// <summary>
+    /// Whether a device may try the code now: a few tries a minute in all, so the 10,000 codes can't be run
+    /// through. Counts the try when it's allowed.
+    /// </summary>
+    public bool MayTry()
+    {
+        var now = Environment.TickCount64;
+        lock (this.gate)
+        {
+            while (this.tries.Count > 0 && now - this.tries.Peek() > 60_000)
+                this.tries.Dequeue();
+            if (this.tries.Count >= TriesPerMinute)
+                return false;
+            this.tries.Enqueue(now);
+            return true;
+        }
     }
 
     /// <summary>A device proved it knew the code: it's hidden and done with, and the next device gets a new one.</summary>
@@ -97,14 +118,17 @@ public sealed class CodeGate : IDisposable
         lock (this.gate)
             current = this.code;
 
-        if (authorization != null && current != null && nonce != null && Verify(request.Method, authorization, current, nonce))
+        // Too many tries lately: refused without looking, and not counted as wrong.
+        var tried = authorization != null && current != null && nonce != null;
+        var allowed = !tried || this.MayTry();
+        if (tried && allowed && Verify(request.Method, authorization!, current!, nonce!))
         {
             nonce = null;
             this.Passed();
             return null;
         }
 
-        if (authorization != null && current != null)
+        if (tried && allowed)
             this.Failed();
         else
             this.Ask();

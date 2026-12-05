@@ -31,6 +31,9 @@ public static class BinaryPlist
         var count = checked((int)BinaryPrimitives.ReadUInt64BigEndian(trailer[8..]));
         var top = checked((int)BinaryPrimitives.ReadUInt64BigEndian(trailer[16..]));
         var tableAt = checked((int)BinaryPrimitives.ReadUInt64BigEndian(trailer[24..]));
+        // The table has to be there before anything is made the size it claims.
+        if (offsetSize is < 1 or > 8 || refSize is < 1 or > 8 || count <= 0 || top >= count || (long)tableAt + (long)count * offsetSize > data.Length - 32)
+            throw new FormatException("A binary plist's offset table doesn't fit in it.");
 
         var offsets = new int[count];
         for (var i = 0; i < count; i++)
@@ -42,10 +45,19 @@ public static class BinaryPlist
 
     sealed class Reader(byte[] data, int[] offsets, int refSize)
     {
+        /// <summary>
+        /// Objects read in all. One object can be referred to many times, so a small plist could otherwise
+        /// unfold into billions (an array holding itself, over and over).
+        /// </summary>
+        const int MaxObjects = 100_000;
+        int read;
+
         public object Object(int index, int depth)
         {
             if (depth > 64)
                 throw new FormatException("Binary plist nested too deeply.");
+            if (++this.read > MaxObjects)
+                throw new FormatException("Binary plist holds too many objects.");
 
             var at = offsets[index];
             var marker = data[at];

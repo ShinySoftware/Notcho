@@ -21,10 +21,13 @@ public sealed class MirrorStream : IAsyncDisposable
     readonly ILogger logger;
     readonly CancellationTokenSource stop = new();
     readonly Task running;
+    readonly IPAddress? device;
     VideoCodec codec = VideoCodec.H264;
 
-    public MirrorStream(byte[] key, byte[] iv, Func<IMirrorSink?> sink, ILogger logger)
+    /// <param name="device">Where the stream has to come from (the control channel's address); any address when null.</param>
+    public MirrorStream(byte[] key, byte[] iv, Func<IMirrorSink?> sink, ILogger logger, IPAddress? device = null)
     {
+        this.device = device == null ? null : Normalize(device);
         this.cipher = new AesCtr(key, iv);
         this.sink = sink;
         this.logger = logger;
@@ -45,7 +48,7 @@ public sealed class MirrorStream : IAsyncDisposable
     {
         try
         {
-            using var client = await this.listener.AcceptTcpClientAsync(ct);
+            using var client = await this.AcceptDeviceAsync(ct);
             this.listener.Stop();
             client.NoDelay = true;
             client.ReceiveBufferSize = 1024 * 1024;
@@ -76,6 +79,26 @@ public sealed class MirrorStream : IAsyncDisposable
         this.logger.LogInformation("AirPlay: mirror stream ended after {Frames} pictures", this.Frames);
         this.sink()?.VideoStopped();
     }
+
+    /// <summary>
+    /// The device's connection. Anyone else on the network connecting first is hung up on, rather than taking
+    /// the one place there is.
+    /// </summary>
+    async Task<TcpClient> AcceptDeviceAsync(CancellationToken ct)
+    {
+        while (true)
+        {
+            var client = await this.listener.AcceptTcpClientAsync(ct);
+            var from = (client.Client.RemoteEndPoint as IPEndPoint)?.Address;
+            var fromDevice = this.device == null || (from != null && Normalize(from).Equals(this.device));
+            if (fromDevice)
+                return client;
+            this.logger.LogWarning("AirPlay: refused a mirror stream from {Remote}, not the device", client.Client.RemoteEndPoint);
+            client.Dispose();
+        }
+    }
+
+    static IPAddress Normalize(IPAddress address) => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
 
     void Handle(byte[] header, byte[] payload)
     {

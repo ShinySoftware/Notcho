@@ -30,6 +30,20 @@ static class DataUri
     }
 
 
+    // the content type comes from the document read: anything but a plain "type/subtype" could break out of the
+    // attribute or link it's written into
     public static string Create(byte[] data, string contentType)
-        => $"data:{contentType};base64,{Convert.ToBase64String(data)}";
+        => $"data:{(IsPlainType(contentType) ? contentType : "application/octet-stream")};base64,{Convert.ToBase64String(data)}";
+
+
+    static bool IsPlainType(string? contentType)
+    {
+        if (contentType == null)
+            return false;
+        var slash = contentType.IndexOf('/');
+        return slash > 0
+            && slash < contentType.Length - 1
+            && contentType.IndexOf('/', slash + 1) < 0
+            && contentType.All(c => Char.IsAsciiLetterOrDigit(c) || c is '/' or '.' or '+' or '-' or '_');
+    }
 }

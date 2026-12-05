@@ -89,13 +89,16 @@ public sealed class AirPlayConnection : IAsyncDisposable
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, this.closing.Token);
         var stream = this.client.GetStream();
+        // Requests are read through a buffer, as their headers are read a byte at a time. Not disposed: the
+        // socket is closed with the client.
+        var reading = new BufferedStream(stream, 16 * 1024);
         this.logger.LogInformation("AirPlay: {Remote} connected", this.Remote);
         var watching = this.WatchAsync(linked.Token);
         try
         {
             while (!linked.IsCancellationRequested)
             {
-                var request = await RtspRequest.ReadAsync(stream, linked.Token);
+                var request = await RtspRequest.ReadAsync(reading, linked.Token);
                 if (request == null)
                     break;
 
@@ -223,6 +226,12 @@ public sealed class AirPlayConnection : IAsyncDisposable
         var pin = this.pin ?? throw new InvalidOperationException("pair-setup-pin went on before it started.");
         if (plist.ContainsKey("proof"))
         {
+            if (!this.codes.MayTry())
+            {
+                this.logger.LogWarning("AirPlay: {Remote} tried the code too often: refused", this.Remote);
+                this.pin = null;
+                return RtspResponse.Error(470, "Connection Authorization Required");
+            }
             if (pin.Prove(plist) is { } proof)
                 return RtspResponse.Plist(proof);
             this.logger.LogWarning("AirPlay: {Remote} typed the wrong code", this.Remote);
@@ -406,7 +415,7 @@ public sealed class AirPlayConnection : IAsyncDisposable
                     var (key, iv) = StreamKeys.Mirror(this.sessionKey, id);
                     if (this.mirror != null)
                         await this.mirror.DisposeAsync();
-                    this.mirror = new MirrorStream(key, iv, () => this.Sink, this.logger);
+                    this.mirror = new MirrorStream(key, iv, () => this.Sink, this.logger, this.Remote?.Address);
                     return new Dictionary<string, object> { ["type"] = MirrorStreamType, ["dataPort"] = this.mirror.Port };
                 }
             case AudioStreamType:
