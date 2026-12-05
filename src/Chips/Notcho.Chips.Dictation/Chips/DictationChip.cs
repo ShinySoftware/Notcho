@@ -1,0 +1,147 @@
+using Notcho.Pages;
+using Notcho.Services;
+using Notcho.Services.Deck;
+using Notcho.Views;
+
+namespace Notcho.Chips;
+
+/// <summary>
+/// Dictation: hold a key in any app, speak, let go, and the words are typed there. Its page in Settings, its keys, and
+/// its badge on the closed notch and the plate whatever's turned on. Only where the platform can (not Linux).
+/// </summary>
+public sealed class DictationChip : NotchoChip
+{
+    public override string Id => "dictation";
+
+    public override void Configure(ChipBuilder chip)
+    {
+        chip.Requires(SpeechChip.ChipId);
+        chip.Services.AddDictationChipServices();
+        chip.Services.AddStronglyTypedLocalizations();
+        chip.Settings<DictationSettings>();
+        chip.SettingsPage<DictationPage>();
+        chip.Item<DictationItem>();
+        chip.DeckActions<DictationDeckActions>();
+        chip.Services.AddSingleton<DictationStart>();
+        chip.Lifecycle<DictationStart>();
+    }
+}
+
+/// <summary>Watching for the key from launch, when it's on.</summary>
+sealed class DictationStart(VoiceTypingService dictation) : IChipLifecycle
+{
+    public Task StartAsync(CancellationToken ct)
+    {
+        dictation.Start();
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Dictation, whatever's turned on: listening (the length, and a meter that moves with your voice), working the words out,
+/// then a tick or what went wrong.
+/// </summary>
+sealed class DictationItem : NotchItem
+{
+    /// <summary>How wide the closed notch's level meter is.</summary>
+    const double LevelWidth = 18;
+
+    readonly VoiceTypingService dictation;
+    readonly DictationChipLocalized l;
+
+    public DictationItem(VoiceTypingService dictation, IDispatcher dispatcher, DictationChipLocalized l)
+    {
+        this.dictation = dictation;
+        this.l = l;
+        dictation.Changed += (_, _) => dispatcher.Dispatch(this.RaiseChanged);
+    }
+
+    public override string Id => "Dictation";
+    public override string Name => this.l.Dictation;
+    public override string Symbol => "mic.fill";
+    public override Color Color => Ui.Red;
+    public override bool AlwaysInPeek => true;
+    public override int PeekOrder => 60;
+    public override bool PlateBadge => true;
+    public override int PlateBadgeOrder => 1;
+    public override bool IsAvailable => this.dictation.IsSupported;
+
+    public override string Key => this.dictation.State == VoiceTypingState.Idle ? "" : $"{this.dictation.State}|{this.dictation.IsHandsFree}|{this.dictation.Message}";
+
+    public override PeekPart? Peek(PeekKit kit)
+    {
+        var dictation = this.dictation;
+        switch (dictation.State)
+        {
+            case VoiceTypingState.Idle:
+                return null;
+            case VoiceTypingState.Listening:
+            {
+                var graph = this.Meter(LevelWidth, 5);
+                string Length() => Durations.Elapsed(dictation.Elapsed);
+                var textWidth = PeekKit.TextWidth("88:88");
+                var label = PeekKit.Text(Length(), PeekKit.RightTextSize, Ui.Red, textWidth);
+                label.VerticalOptions = LayoutOptions.Center;
+                kit.Tick(label, Length);
+                var width = Ui.SymbolBox(PeekKit.BadgeSymbolSize) + PeekKit.RightSpacing + LevelWidth + PeekKit.RightSpacing + textWidth;
+                var view = new HorizontalStackLayout { Spacing = PeekKit.RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { PeekKit.Glyph(dictation.IsHandsFree ? "mic.circle.fill" : "mic.fill", Ui.Red), graph, label } };
+                return new PeekPart(view, width);
+            }
+            case VoiceTypingState.Working:
+                return PeekKit.GlyphPart("waveform", Ui.Teal);
+            case VoiceTypingState.Done:
+                return PeekKit.GlyphPart("checkmark.circle.fill", Ui.Green);
+            default:
+            {
+                var message = dictation.Message ?? "";
+                var part = PeekKit.BadgePart("exclamationmark.triangle.fill", Ui.Orange, message, Ui.Orange);
+                ToolTipProperties.SetText(part.View, message);
+                return part;
+            }
+        }
+    }
+
+    public override View? Plate(PlateKit kit)
+    {
+        var dictation = this.dictation;
+        switch (dictation.State)
+        {
+            case VoiceTypingState.Idle:
+                return null;
+            case VoiceTypingState.Listening:
+            {
+                string Length() => Durations.Elapsed(dictation.Elapsed);
+                var length = kit.Main(Length(), Ui.Red, kit.Widest("88:88", kit.M.Title));
+                kit.Tick(() => length.Text = Length());
+                var graph = this.Meter(kit.M.Spark * 0.6, 6);
+                var lines = new VerticalStackLayout { Spacing = 3, VerticalOptions = LayoutOptions.Center, Children = { length, graph } };
+                return kit.Tile(this.Id, this.Name, null, kit.Row(kit.Symbol(dictation.IsHandsFree ? "mic.circle.fill" : "mic.fill", Ui.Red), lines), dictation.Cancel);
+            }
+            case VoiceTypingState.Working:
+                return kit.Tile(this.Id, this.Name, null, kit.Row(kit.Symbol("waveform", Ui.Teal), kit.Lines(kit.Main(this.l.Working), kit.Sub(this.l.Dictation))), () => { });
+            case VoiceTypingState.Done:
+                return kit.Tile(this.Id, this.Name, null, kit.Row(kit.Symbol("checkmark.circle.fill", Ui.Green), kit.Lines(kit.Main(this.l.Typed), kit.Sub(this.l.Dictation))), () => { });
+            default:
+            {
+                var message = kit.Sub(dictation.Message ?? "", Ui.Orange);
+                message.MaximumWidthRequest = kit.TitleWidth;
+                return kit.Tile(this.Id, this.Name, null, kit.Row(kit.Symbol("exclamationmark.triangle.fill", Ui.Orange), kit.Lines(kit.Main(this.l.Dictation), message)), () => { });
+            }
+        }
+    }
+
+    /// <summary>A level meter that moves with your voice while it's on screen.</summary>
+    GraphicsView Meter(double width, double height)
+    {
+        var meter = new CapsuleDrawable { Fill = Ui.Red, Track = Ui.Raised };
+        var graph = Drawing.View(meter, width, height);
+        EventHandler moved = (_, _) =>
+        {
+            meter.Value = this.dictation.Level;
+            graph.Invalidate();
+        };
+        graph.Loaded += (_, _) => this.dictation.LevelChanged += moved;
+        graph.Unloaded += (_, _) => this.dictation.LevelChanged -= moved;
+        return graph;
+    }
+}

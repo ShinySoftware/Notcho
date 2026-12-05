@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="CategoryDictation" xml:space="preserve">
+    <value>Dictation</value>
+    <comment>Settings category: push-to-talk dictation into any app</comment>
+  </data>
+  <data name="DictationAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="DictationClear" xml:space="preserve">
+    <value>Clear recent dictations</value>
+  </data>
+  <data name="DictationCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="DictationDoubleTap" xml:space="preserve">
+    <value>Double tap for hands free</value>
+  </data>
+  <data name="DictationDoubleTapNote" xml:space="preserve">
+    <value>Listens until the key is pressed again, for anything longer than a sentence or two.</value>
+  </data>
+  <data name="DictationEngineFooter" xml:space="preserve">
+    <value>Dictation uses the engine picked in Speech to Text, which voice notes, Translation and the Teleprompter share.</value>
+  </data>
+  <data name="DictationEngineNeedsModel" xml:space="preserve">
+    <value>Its model isn't on this computer yet: download it in Speech to Text.</value>
+  </data>
+  <data name="DictationEngineOther" xml:space="preserve">
+    <value>Parakeet is faster: the text appears as you let go.</value>
+  </data>
+  <data name="DictationEngineParakeet" xml:space="preserve">
+    <value>The fastest: the text appears as you let go.</value>
+  </data>
+  <data name="DictationEngineTitle" xml:space="preserve">
+    <value>Speech engine</value>
+  </data>
+  <data name="DictationFillers" xml:space="preserve">
+    <value>Take out um and uh</value>
+  </data>
+  <data name="DictationFooter" xml:space="preserve">
+    <value>Hold the key in any app, say what you want typed, and let go: the words go in where the cursor is, written out on this computer. Double tap it to talk hands free; Esc calls it off. The closed notch shows when it's listening.</value>
+  </data>
+  <data name="DictationHeardAs" xml:space="preserve">
+    <value>Heard as</value>
+  </data>
+  <data name="DictationInsert" xml:space="preserve">
+    <value>Put text in by</value>
+  </data>
+  <data name="DictationKey" xml:space="preserve">
+    <value>Hold to talk</value>
+  </data>
+  <data name="DictationKeyFooter" xml:space="preserve">
+    <value>A modifier held on its own types nothing if a press is missed. Pressing another key while holding it (⌥E, Ctrl+C) is a shortcut, not dictation, and goes through as usual.</value>
+  </data>
+  <data name="DictationKeyTitle" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="DictationNeedsAccess" xml:space="preserve">
+    <value>To see the key in other apps and type there, Notcho needs Accessibility (the same one the slide keys use).</value>
+  </data>
+  <data name="DictationNeedsAccessTitle" xml:space="preserve">
+    <value>Needs Accessibility</value>
+  </data>
+  <data name="DictationOn" xml:space="preserve">
+    <value>Dictation</value>
+  </data>
+  <data name="DictationOpenSpeech" xml:space="preserve">
+    <value>Speech to Text settings</value>
+  </data>
+  <data name="DictationPaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="DictationReady" xml:space="preserve">
+    <value>Ready: hold {0} and speak</value>
+    <comment>{0} = the key's name</comment>
+  </data>
+  <data name="DictationRecentFooter" xml:space="preserve">
+    <value>The last twenty, kept on this computer only and never backed up. The Deck's Paste last dictation key types the newest again.</value>
+  </data>
+  <data name="DictationRecentNone" xml:space="preserve">
+    <value>Nothing dictated yet</value>
+  </data>
+  <data name="DictationRecentTitle" xml:space="preserve">
+    <value>Recent dictations</value>
+  </data>
+  <data name="DictationRemove" xml:space="preserve">
+    <value>Remove {0}</value>
+    <comment>{0} = the words replaced</comment>
+  </data>
+  <data name="DictationReplacementsFooter" xml:space="preserve">
+    <value>Words or phrases changed in what's typed, whole words in any case: names it hears wrong ("nacho" → "Notcho"), or short ones that stand for longer.</value>
+  </data>
+  <data name="DictationReplacementsTitle" xml:space="preserve">
+    <value>Replacements</value>
+  </data>
+  <data name="DictationRestoreClipboard" xml:space="preserve">
+    <value>Put the clipboard back after pasting</value>
+  </data>
+  <data name="DictationSounds" xml:space="preserve">
+    <value>Sounds</value>
+  </data>
+  <data name="DictationSpaceAfter" xml:space="preserve">
+    <value>Space after the text</value>
+  </data>
+  <data name="DictationTitle" xml:space="preserve">
+    <value>Dictation</value>
+  </data>
+  <data name="DictationType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="DictationTypedAs" xml:space="preserve">
+    <value>Typed as</value>
+  </data>
+  <data name="DictationTypingFooter" xml:space="preserve">
+    <value>Paste is fast and right in every keyboard layout; the pasted text is kept out of clipboard managers. Type presses the keys, for apps that won't take a paste. Where neither can (a password field), the text is left on the clipboard.</value>
+  </data>
+  <data name="DictationTypingTitle" xml:space="preserve">
+    <value>Typing it in</value>
+  </data>
+  <data name="DictationUseParakeet" xml:space="preserve">
+    <value>Use Parakeet</value>
+  </data>
+  <data name="PlateAllowAccess" xml:space="preserve">
+    <value>Allow Accessibility</value>
+  </data>
+</root>

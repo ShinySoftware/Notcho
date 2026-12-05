@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="CategoryDictation" xml:space="preserve">
+    <value>Dictado</value>
+  </data>
+  <data name="DictationAdd" xml:space="preserve">
+    <value>Añadir</value>
+  </data>
+  <data name="DictationClear" xml:space="preserve">
+    <value>Borrar los dictados recientes</value>
+  </data>
+  <data name="DictationCopy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="DictationDoubleTap" xml:space="preserve">
+    <value>Doble pulsación sin manos</value>
+  </data>
+  <data name="DictationDoubleTapNote" xml:space="preserve">
+    <value>Escucha hasta que vuelvas a pulsar la tecla, para algo más largo que una o dos frases.</value>
+  </data>
+  <data name="DictationEngineFooter" xml:space="preserve">
+    <value>El Dictado usa el motor elegido en Voz a texto, compartido con las notas de voz, la traducción y el teleprompter.</value>
+  </data>
+  <data name="DictationEngineNeedsModel" xml:space="preserve">
+    <value>Su modelo aún no está en este ordenador: descárgalo en Voz a texto.</value>
+  </data>
+  <data name="DictationEngineOther" xml:space="preserve">
+    <value>Parakeet es más rápido: el texto aparece en cuanto sueltas.</value>
+  </data>
+  <data name="DictationEngineParakeet" xml:space="preserve">
+    <value>El más rápido: el texto aparece en cuanto sueltas.</value>
+  </data>
+  <data name="DictationEngineTitle" xml:space="preserve">
+    <value>Motor de voz</value>
+  </data>
+  <data name="DictationFillers" xml:space="preserve">
+    <value>Quitar los eh y em</value>
+  </data>
+  <data name="DictationFooter" xml:space="preserve">
+    <value>Mantén pulsada la tecla en cualquier app, di lo que quieras escribir y suéltala: las palabras aparecen donde está el cursor, transcritas en este ordenador. Púlsala dos veces para hablar sin manos; Esc lo cancela. La muesca cerrada muestra cuándo escucha.</value>
+  </data>
+  <data name="DictationHeardAs" xml:space="preserve">
+    <value>Oído</value>
+  </data>
+  <data name="DictationInsert" xml:space="preserve">
+    <value>Insertar con</value>
+  </data>
+  <data name="DictationKey" xml:space="preserve">
+    <value>Mantener para hablar</value>
+  </data>
+  <data name="DictationKeyFooter" xml:space="preserve">
+    <value>Una tecla modificadora sola no escribe nada si se falla una pulsación. Pulsar otra tecla mientras la mantienes (⌥E, Ctrl+C) es un atajo, no un dictado, y funciona como siempre.</value>
+  </data>
+  <data name="DictationKeyTitle" xml:space="preserve">
+    <value>Tecla</value>
+  </data>
+  <data name="DictationNeedsAccess" xml:space="preserve">
+    <value>Para ver la tecla en otras apps y escribir en ellas, Notcho necesita Accesibilidad (la misma que usan las teclas de diapositivas).</value>
+  </data>
+  <data name="DictationNeedsAccessTitle" xml:space="preserve">
+    <value>Necesita Accesibilidad</value>
+  </data>
+  <data name="DictationOn" xml:space="preserve">
+    <value>Dictado</value>
+  </data>
+  <data name="DictationOpenSpeech" xml:space="preserve">
+    <value>Ajustes de Voz a texto</value>
+  </data>
+  <data name="DictationPaste" xml:space="preserve">
+    <value>Pegar</value>
+  </data>
+  <data name="DictationReady" xml:space="preserve">
+    <value>Listo: mantén {0} y habla</value>
+  </data>
+  <data name="DictationRecentFooter" xml:space="preserve">
+    <value>Los últimos veinte, guardados solo en este ordenador y nunca en copias de seguridad.</value>
+  </data>
+  <data name="DictationRecentNone" xml:space="preserve">
+    <value>Nada dictado todavía</value>
+  </data>
+  <data name="DictationRecentTitle" xml:space="preserve">
+    <value>Dictados recientes</value>
+  </data>
+  <data name="DictationRemove" xml:space="preserve">
+    <value>Quitar {0}</value>
+  </data>
+  <data name="DictationReplacementsFooter" xml:space="preserve">
+    <value>Palabras o frases cambiadas en lo que se escribe, palabras completas sin importar mayúsculas: nombres que oye mal («nacho» → «Notcho»), o abreviaturas de textos más largos.</value>
+  </data>
+  <data name="DictationReplacementsTitle" xml:space="preserve">
+    <value>Reemplazos</value>
+  </data>
+  <data name="DictationRestoreClipboard" xml:space="preserve">
+    <value>Restaurar el portapapeles tras pegar</value>
+  </data>
+  <data name="DictationSounds" xml:space="preserve">
+    <value>Sonidos</value>
+  </data>
+  <data name="DictationSpaceAfter" xml:space="preserve">
+    <value>Espacio tras el texto</value>
+  </data>
+  <data name="DictationTitle" xml:space="preserve">
+    <value>Dictado</value>
+  </data>
+  <data name="DictationType" xml:space="preserve">
+    <value>Escribir</value>
+  </data>
+  <data name="DictationTypedAs" xml:space="preserve">
+    <value>Escrito</value>
+  </data>
+  <data name="DictationTypingFooter" xml:space="preserve">
+    <value>Pegar es rápido y correcto con cualquier distribución de teclado; el texto pegado no queda en los gestores de portapapeles. Escribir pulsa las teclas, para apps que no aceptan pegar. Donde ninguno puede (un campo de contraseña), el texto queda en el portapapeles.</value>
+  </data>
+  <data name="DictationTypingTitle" xml:space="preserve">
+    <value>Escribir el texto</value>
+  </data>
+  <data name="DictationUseParakeet" xml:space="preserve">
+    <value>Usar Parakeet</value>
+  </data>
+  <data name="PlateAllowAccess" xml:space="preserve">
+    <value>Permitir Accesibilidad</value>
+  </data>
+</root>

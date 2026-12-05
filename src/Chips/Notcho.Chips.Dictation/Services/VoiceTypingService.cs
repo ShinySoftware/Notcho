@@ -48,7 +48,7 @@ public sealed class VoiceTypingService
     readonly ITextInserter? inserter;
     readonly IAudioSource audio;
     readonly SpeechToText speech;
-    readonly AppSettings settings;
+    readonly DictationSettings settings;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly ILogger logger;
@@ -68,7 +68,7 @@ public sealed class VoiceTypingService
         IEnumerable<ITextInserter> inserters,
         IAudioSource audio,
         SpeechToText speech,
-        AppSettings settings,
+        DictationSettings settings,
         IDispatcher dispatcher,
         TimeProvider time,
         ILogger<VoiceTypingService> logger,
@@ -164,9 +164,9 @@ public sealed class VoiceTypingService
         this.key!.Changed += (_, e) => this.OnKey(e);
         this.settings.Changed += (_, name) =>
         {
-            if (name is nameof(AppSettings.VoiceTypingOn) or nameof(AppSettings.VoiceTypingKey))
+            if (name is nameof(DictationSettings.VoiceTypingOn) or nameof(DictationSettings.VoiceTypingKey))
                 this.Follow();
-            else if (name is nameof(AppSettings.VoiceTypingDoubleTap))
+            else if (name is nameof(DictationSettings.VoiceTypingDoubleTap))
                 this.gesture.DoubleTap = this.settings.VoiceTypingDoubleTap;
         };
         this.gesture.DoubleTap = this.settings.VoiceTypingDoubleTap;

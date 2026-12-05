@@ -1,38 +1,62 @@
+using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
+using static Notcho.Chips.SettingsKit;
+using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
+using CommandCell = Shiny.Maui.Controls.Cells.CommandCell;
+using RadioCell = Shiny.Maui.Controls.Cells.RadioCell;
+using CellBase = Shiny.Maui.Controls.Cells.CellBase;
 using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
+using EntryCell = Shiny.Maui.Controls.Cells.EntryCell;
 using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
+using SwitchCell = Shiny.Maui.Controls.Cells.SwitchCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
+using Slider = Shiny.Maui.Controls.Slider;
 
-namespace Notcho;
+namespace Notcho.Pages;
 
-/// <summary>
-/// Settings ▸ Dictation: hold a key in any app, speak, let go, and the words are typed there. Turned on here, with
-/// the key, hands-free double tap, how the text goes in and is tidied, replacements, and the recent dictations. Only
-/// where the platform can (not Linux).
-/// </summary>
-public sealed partial class SettingsPage
+sealed class DictationPage : ChipSettingsPage
 {
-    void AddDictationSections(IList<TableSection> sections, AppSettings settings, VoiceTypingService dictation, SpeechToText speech)
+    readonly DictationSettings settings;
+    readonly VoiceTypingService dictation;
+    readonly SpeechToText speech;
+    readonly DictationPageLocalized l;
+    SettingsPageHost page = null!;
+
+    public DictationPage(DictationSettings settings, VoiceTypingService dictation, SpeechToText speech, Notcho.Pages.DictationPageLocalized l)
     {
-        // Accessibility may have been allowed since: watch for the key now if so.
-        dictation.Follow();
-        sections.Add(this.DictationSection(settings, dictation));
-        sections.Add(this.DictationKeySection(settings, dictation));
-        sections.Add(this.DictationEngineSection(speech));
-        sections.Add(this.DictationTypingSection(settings));
-        sections.Add(this.DictationReplacementsSection(settings));
-        sections.Add(this.DictationRecentSection(dictation));
+        this.settings = settings;
+        this.dictation = dictation;
+        this.speech = speech;
+        this.l = l;
     }
 
-    TableSection DictationSection(AppSettings settings, VoiceTypingService dictation)
+    public override string Id => "Dictation";
+    public override string Title => this.l.CategoryDictation;
+    public override int Order => 140;
+    public override bool IsShown => this.dictation.IsSupported;
+
+    public override void Build(IList<TableSection> sections, SettingsPageHost page)
+    {
+        this.page = page;
+        // Accessibility may have been allowed since: watch for the key now if so.
+        this.dictation.Follow();
+        sections.Add(this.DictationSection(this.settings, this.dictation));
+        sections.Add(this.DictationKeySection(this.settings, this.dictation));
+        sections.Add(this.DictationEngineSection(this.speech));
+        sections.Add(this.DictationTypingSection(this.settings));
+        sections.Add(this.DictationReplacementsSection(this.settings));
+        sections.Add(this.DictationRecentSection(this.dictation));
+    }
+
+    TableSection DictationSection(DictationSettings settings, VoiceTypingService dictation)
     {
         var section = Section(this.l.DictationTitle, this.l.DictationFooter);
         section.Cells.Add(Switch(this.l.DictationOn, "mic.fill", Ui.Red, settings.VoiceTypingOn, on =>
         {
             settings.VoiceTypingOn = on;
-            this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(300), () => this.Rebuild());
+            this.page.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(300), () => this.page.RebuildPage());
         }));
         if (settings.VoiceTypingOn && !dictation.IsTrusted)
         {
@@ -40,7 +64,7 @@ public sealed partial class SettingsPage
             section.Cells.Add(Button(this.l.PlateAllowAccess, () =>
             {
                 dictation.RequestTrust();
-                this.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.Rebuild());
+                this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.page.RebuildPage());
             }));
         }
         else if (settings.VoiceTypingOn && dictation.IsWatching)
@@ -50,7 +74,7 @@ public sealed partial class SettingsPage
         return section;
     }
 
-    TableSection DictationKeySection(AppSettings settings, VoiceTypingService dictation)
+    TableSection DictationKeySection(DictationSettings settings, VoiceTypingService dictation)
     {
         var section = Section(this.l.DictationKeyTitle, this.l.DictationKeyFooter);
         var mac = OperatingSystem.IsMacOS();
@@ -59,7 +83,7 @@ public sealed partial class SettingsPage
             .Select(b => Chip(b.DisplayName(mac), () =>
             {
                 settings.VoiceTypingKey = b.Name;
-                this.Rebuild();
+                this.page.RebuildPage();
             }, b == current, Ui.Red))
             .ToList();
         section.Cells.Add(Captioned(this.l.DictationKey, ChipRows(chips)));
@@ -87,14 +111,14 @@ public sealed partial class SettingsPage
             section.Cells.Add(Button(this.l.DictationUseParakeet, () =>
             {
                 speech.Use(SpeechEngine.Parakeet);
-                this.ShowCategory(SettingsCategory.Speech);
+                this.page.ShowPage(SpeechChip.PageId);
             }));
         }
-        section.Cells.Add(Button(this.l.DictationOpenSpeech, () => this.ShowCategory(SettingsCategory.Speech)));
+        section.Cells.Add(Button(this.l.DictationOpenSpeech, () => this.page.ShowPage(SpeechChip.PageId)));
         return section;
     }
 
-    TableSection DictationTypingSection(AppSettings settings)
+    TableSection DictationTypingSection(DictationSettings settings)
     {
         var section = Section(this.l.DictationTypingTitle, this.l.DictationTypingFooter);
         var method = Enum.TryParse<InsertMethod>(settings.VoiceTypingInsert, out var m) ? m : InsertMethod.Paste;
@@ -113,7 +137,7 @@ public sealed partial class SettingsPage
     }
 
     /// <summary>Your replacements, a row each with Remove, and a row to add one.</summary>
-    TableSection DictationReplacementsSection(AppSettings settings)
+    TableSection DictationReplacementsSection(DictationSettings settings)
     {
         var section = Section(this.l.DictationReplacementsTitle, this.l.DictationReplacementsFooter);
         var replacements = VoiceTypingText.ParseReplacements(settings.VoiceTypingReplacements);
@@ -122,7 +146,7 @@ public sealed partial class SettingsPage
             var remove = Ui.SymbolButton("trash", () =>
             {
                 settings.VoiceTypingReplacements = replacements.Where(r => r != replacement).Select(VoiceTypingText.Format).ToList();
-                this.Rebuild();
+                this.page.RebuildPage();
             }, 12, Ui.Red, this.l.DictationRemoveFormat(replacement.From));
             section.Cells.Add(new CustomCell
             {
@@ -141,7 +165,7 @@ public sealed partial class SettingsPage
                 return;
             var kept = replacements.Where(r => !String.Equals(r.From, said, StringComparison.OrdinalIgnoreCase)).Select(VoiceTypingText.Format);
             settings.VoiceTypingReplacements = kept.Append(VoiceTypingText.Format(new VoiceTypingText.Replacement(said, to.Text?.Trim() ?? ""))).ToList();
-            this.Rebuild();
+            this.page.RebuildPage();
         }
         to.Completed += (_, _) => Add();
         var add = Ui.Chip(this.l.DictationAdd, Add, tint: Ui.Blue, symbol: "plus");
@@ -187,7 +211,7 @@ public sealed partial class SettingsPage
         section.Cells.Add(Button(this.l.DictationClear, () =>
         {
             dictation.ClearRecent();
-            this.Rebuild();
+            this.page.RebuildPage();
         }));
         return section;
     }

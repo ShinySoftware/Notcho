@@ -19,6 +19,9 @@ public sealed class SpeechChip : NotchoChip
 {
     public const string ChipId = "speech";
 
+    /// <summary>Its page in Settings, for chips that send people there (Dictation, to pick an engine).</summary>
+    public const string PageId = SpeechPage.PageId;
+
     public override string Id => ChipId;
 
     public override void Configure(ChipBuilder chip)

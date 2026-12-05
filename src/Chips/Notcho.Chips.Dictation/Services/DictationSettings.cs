@@ -1,5 +1,15 @@
-// Dictation settings taken out of AppSettings.
-// LOCAL: VoiceTypingRecent
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Dictation's settings, under the names they always had.</summary>
+public sealed class DictationSettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(VoiceTypingRecent)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     // ---------------------------------------------------------------------------------------------
     // Dictation
@@ -74,3 +84,4 @@
         get => this.List(nameof(this.VoiceTypingRecent)) ?? [];
         set => this.Set(nameof(this.VoiceTypingRecent), value.ToArray(), notify: false);
     }
+}
