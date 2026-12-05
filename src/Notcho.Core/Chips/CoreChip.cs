@@ -12,5 +12,12 @@ public sealed class CoreChip : NotchoChip
 
     public override string Id => ChipId;
 
-    public override void Configure(ChipBuilder chip) => chip.Settings<AppSettings>();
+    public override void Configure(ChipBuilder chip)
+    {
+        chip.Settings<AppSettings>();
+        chip.Item<MuteItem>();
+        chip.Item<BatteryItem>();
+        chip.Item<ClockItem>();
+        chip.Item<LaunchersItem>();
+    }
 }
