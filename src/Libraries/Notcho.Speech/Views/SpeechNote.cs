@@ -48,7 +48,7 @@ sealed class ProgressTrack : Grid
 /// <see cref="Dictation"/>'s note, which says the computer's own recognizer needs Dictation turned on.
 /// </summary>
 /// <remarks>Not a static class only so its strings can be looked up by it (see <see cref="L"/>).</remarks>
-sealed class SpeechNote
+public sealed class SpeechNote
 {
     /// <summary>Its strings: everything here is static, so not from the container (see <see cref="Strings"/>).</summary>
     static readonly SpeechNoteLocalized L = new(Strings.For<SpeechNote>());

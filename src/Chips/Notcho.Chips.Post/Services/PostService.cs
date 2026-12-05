@@ -237,12 +237,12 @@ public static partial class PostText
 [Singleton]
 public sealed class PostService
 {
-    readonly AppSettings settings;
+    readonly PostSettings settings;
     readonly IClipboardWatcher clipboard;
     readonly ClipboardService history;
     readonly PostServiceLocalized l;
 
-    public PostService(AppSettings settings, IClipboardWatcher clipboard, ClipboardService history, Notcho.Services.PostServiceLocalized l)
+    public PostService(PostSettings settings, IClipboardWatcher clipboard, ClipboardService history, Notcho.Services.PostServiceLocalized l)
     {
         this.l = l;
         this.settings = settings;
@@ -251,7 +251,7 @@ public sealed class PostService
         // People added, changed or restored from a backup: every mention may read differently.
         this.settings.Changed += (_, key) =>
         {
-            if (key == nameof(AppSettings.PostPeople))
+            if (key == nameof(PostSettings.PostPeople))
                 this.Raise();
         };
     }

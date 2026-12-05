@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="DeepLKey" xml:space="preserve">
+    <value>Clé API DeepL</value>
+  </data>
+  <data name="GetDeepLKey" xml:space="preserve">
+    <value>Obtenir une clé API DeepL</value>
+  </data>
+  <data name="GetDeepLKeyNote" xml:space="preserve">
+    <value>Inscrivez-vous à DeepL API Free, puis copiez la clé depuis la page API Keys de votre compte</value>
+  </data>
+  <data name="TranslationFooter" xml:space="preserve">
+    <value>Ce que vous traduisez est envoyé au service qui le traduit, et nulle part ailleurs, et n'est pas conservé. Sans clé, c'est MyMemory (mymemory.translated.net), qui ne demande aucun compte et offre à chaque réseau environ 5 000 caractères gratuits par jour. Avec une clé DeepL, c'est DeepL qui traduit, sauf l'hébreu, le hindi, le vietnamien et le thaï, qui passent toujours par MyMemory. Un forfait DeepL API Free traduit 500 000 caractères par mois. La clé est conservée dans votre trousseau, et jamais dans une sauvegarde.</value>
+  </data>
+  <data name="Translation" xml:space="preserve">
+    <value>Traduction</value>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="FeedTokenSaved" xml:space="preserve">
+    <value>{0} : jeton enregistré</value>
+  </data>
+  <data name="FeedTokenPlaceholder" xml:space="preserve">
+    <value>{0}, puis Retour</value>
+  </data>
+</root>

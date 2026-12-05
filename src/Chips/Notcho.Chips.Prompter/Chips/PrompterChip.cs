@@ -72,6 +72,8 @@ sealed class PrompterNotch(TeleprompterService prompter) : NotchBehaviour
                 tab.Scroll();
         });
     }
+
+    public override bool HoldsOpen(INotch notch) => prompter.IsRunning || prompter.IsListening;
 }
 
 /// <summary>The teleprompter rolling or listening: on the plate with play and pause.</summary>

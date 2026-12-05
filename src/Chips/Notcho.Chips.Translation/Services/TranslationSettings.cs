@@ -1,5 +1,11 @@
-// Translation settings taken out of AppSettings.
-// LOCAL: 
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Translation's settings, under the names they always had.</summary>
+public sealed class TranslationSettings : ChipSettings
+{
 
     /// <summary>
     /// The Translation tab's languages, as last left, by <see cref="TranslationLanguage.Code"/>: from
@@ -17,3 +23,4 @@
         get => this.Text(nameof(this.TranslationTo)) ?? (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "en" : "es");
         set => this.Set(nameof(this.TranslationTo), value, notify: false);
     }
+}

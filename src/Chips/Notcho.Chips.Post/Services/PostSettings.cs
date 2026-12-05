@@ -1,5 +1,15 @@
-// Post settings taken out of AppSettings.
-// LOCAL: PostDraft,PostPlatform
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Post's settings, under the names they always had.</summary>
+public sealed class PostSettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(PostDraft), nameof(PostPlatform)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>
     /// The Post tab's people. Stored as "alias|first|last|x|bluesky|linkedin|facebook|discord" strings, by alias;
@@ -30,3 +40,4 @@
         get => Enum.TryParse<PostPlatform>(this.Text(nameof(this.PostPlatform)), out var platform) ? platform : PostPlatform.X;
         set => this.Set(nameof(this.PostPlatform), value.ToString(), notify: false);
     }
+}

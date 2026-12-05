@@ -27,6 +27,7 @@ sealed class PostTab : Grid, IDisposable
     readonly PostService post;
     readonly PostTabLocalized l;
     readonly Action type;
+    /// <summary>Opens Settings at Post, for the people a post can mention.</summary>
     readonly Action openSettings;
     readonly Label preview = Ui.Label("", 13);
     /// <summary>Each network's chip and the count on it, which follow the post in place while it's typed.</summary>
@@ -302,11 +303,7 @@ sealed class PostTab : Grid, IDisposable
             Children =
             {
                 Ui.Caption(this.l.MentionSomeone).CenteredVertically().At(column: 0),
-                Ui.Chip(this.l.People, () =>
-                {
-                    SettingsPage.StartOnPost();
-                    this.openSettings();
-                }, symbol: "person.crop.circle").At(column: 1),
+                Ui.Chip(this.l.People, this.openSettings, symbol: "person.crop.circle").At(column: 1),
                 Ui.Chip(this.l.Done, () => this.post.SetPicking(false), selected: true).At(column: 2)
             }
         };

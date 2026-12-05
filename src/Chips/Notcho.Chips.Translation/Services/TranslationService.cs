@@ -57,7 +57,7 @@ public sealed class TranslationService
     static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(900);
     const string MyMemoryUrl = "https://api.mymemory.translated.net/get";
 
-    readonly AppSettings settings;
+    readonly TranslationSettings settings;
     readonly Secrets secrets;
     readonly IClipboardWatcher clipboard;
     readonly ClipboardService history;
@@ -79,7 +79,7 @@ public sealed class TranslationService
     int speakings;
 
     public TranslationService(
-        AppSettings settings,
+        TranslationSettings settings,
         Secrets secrets,
         IClipboardWatcher clipboard,
         ClipboardService history,
@@ -120,7 +120,7 @@ public sealed class TranslationService
         // A DeepL key saved or removed changes who translates: the tab says so, and translates again.
         secrets.Changed += (_, key) =>
         {
-            if (key != nameof(Secrets.DeepLKey))
+            if (key != nameof(TranslationSecrets.DeepLKey))
                 return;
             this.dispatcher.Dispatch(() =>
             {
