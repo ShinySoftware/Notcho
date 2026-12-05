@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="../../Libraries/Notcho.Convert/Notcho.Convert.csproj" />
+        <ProjectReference Include="../../Libraries/Notcho.Tray/Notcho.Tray.csproj" />
+    </ItemGroup>
+</Project>

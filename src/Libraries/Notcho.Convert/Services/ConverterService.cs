@@ -260,9 +260,9 @@ public sealed partial class ConverterService
     readonly TimeProvider time;
     DateTimeOffset lastProgress;
 
-    readonly AppSettings settings;
+    readonly ConvertSettings settings;
 
-    public ConverterService(IDispatcher dispatcher, ILogger<ConverterService> logger, TimeProvider time, AppSettings settings)
+    public ConverterService(IDispatcher dispatcher, ILogger<ConverterService> logger, TimeProvider time, ConvertSettings settings)
     {
         this.dispatcher = dispatcher;
         this.logger = logger;
