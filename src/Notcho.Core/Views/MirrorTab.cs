@@ -60,6 +60,8 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     IReadOnlyList<CameraInfo> cameras = [];
     bool capturing;
     bool fillingPicker;
+    /// <summary>Set once ConnectAsync has found the cameras and picked one; camera errors before that are ignored.</summary>
+    bool cameraChosen;
 
     public MirrorTab(AppSettings settings, FileTrayService tray, ICameraControls? controls, MirrorTabLocalized l)
     {
@@ -86,7 +88,16 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
             if (this.camera.Handler != null)
                 await this.ConnectAsync();
         };
-        this.camera.CameraError += (_, e) => this.Show(e.Message);
+        // Shiny's handler starts the camera itself as soon as it connects (and again when the camera id is set),
+        // before ConnectAsync has asked for permission or counted the cameras: on a PC with none, that start fails
+        // and its "Failed to start camera" landed over "No camera found". So an error only counts once a camera
+        // has been chosen, and it says why - the generic text alone gave no clue (in use, privacy, a driver).
+        this.camera.CameraError += (_, e) =>
+        {
+            if (!this.cameraChosen)
+                return;
+            this.Show(e.Exception is { } ex ? this.l.CameraFailedFormat(Reason(ex)) : e.Message);
+        };
 
         this.message = Ui.Label("", 12, color: Ui.Secondary).Centered();
         this.message.VerticalOptions = LayoutOptions.Center;
@@ -245,6 +256,7 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
             var chosen = this.cameras.FirstOrDefault(c => c.Id == this.settings.MirrorCamera)
                 ?? this.cameras.FirstOrDefault(c => c.IsDefault)
                 ?? this.cameras[0];
+            this.cameraChosen = true;
             this.Use(chosen);
 
             this.fillingPicker = true;
@@ -418,6 +430,10 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
         if (this.link is { } uri)
             _ = Launcher.OpenAsync(uri);
     }
+
+    /// <summary>What the platform said went wrong; a COM error can come with no text, only its HRESULT.</summary>
+    static string Reason(Exception ex) =>
+        string.IsNullOrWhiteSpace(ex.Message) ? $"0x{ex.HResult:X8}" : ex.Message.Trim();
 
     void Show(string text)
     {

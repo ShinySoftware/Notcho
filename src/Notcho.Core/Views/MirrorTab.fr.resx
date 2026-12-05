@@ -22,6 +22,9 @@
   <data name="NoCamera" xml:space="preserve">
     <value>Aucune caméra trouvée.</value>
   </data>
+  <data name="CameraFailed" xml:space="preserve">
+    <value>La caméra n'a pas démarré : {0}</value>
+  </data>
   <data name="AllApps" xml:space="preserve">
     <value>Toutes les apps</value>
   </data>
