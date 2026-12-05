@@ -99,7 +99,7 @@ sealed class FeedTab : VerticalStackLayout
                     HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
                     Content = strip
                 }.At(column: 0),
-                Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, TabParts.L.ChooseInSettings, Ui.Raised, new Thickness(7, 5)).At(column: 1)
+                Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, TabParts.Text.ChooseInSettings, Ui.Raised, new Thickness(7, 5)).At(column: 1)
             }
         };
     }
@@ -152,9 +152,9 @@ sealed class FeedTab : VerticalStackLayout
     /// <summary>Like <see cref="TabParts.Age"/>, in its words, but in days however old: stories don't last months.</summary>
     static string Age(TimeSpan ago) => ago switch
     {
-        { TotalMinutes: < 1 } => TabParts.L.JustNow,
-        { TotalHours: < 1 } => TabParts.L.MinutesAgoFormat((int)ago.TotalMinutes),
-        { TotalDays: < 1 } => TabParts.L.HoursAgoFormat((int)ago.TotalHours),
-        _ => TabParts.L.DaysAgoFormat((int)ago.TotalDays)
+        { TotalMinutes: < 1 } => TabParts.Text.JustNow,
+        { TotalHours: < 1 } => TabParts.Text.MinutesAgoFormat((int)ago.TotalMinutes),
+        { TotalDays: < 1 } => TabParts.Text.HoursAgoFormat((int)ago.TotalHours),
+        _ => TabParts.Text.DaysAgoFormat((int)ago.TotalDays)
     };
 }

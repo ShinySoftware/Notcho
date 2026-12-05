@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="FeedAzureExample" xml:space="preserve">
+    <value>organisation/project, e.g. contoso/website</value>
+  </data>
+  <data name="FeedCodeAccounts" xml:space="preserve">
+    <value>Code accounts</value>
+  </data>
+  <data name="FeedCodeEmpty" xml:space="preserve">
+    <value>No accounts yet. Pick where your code lives, type the account and press Return. The Code tab lists its open issues, pull requests and CI builds, and with a token, your notifications inbox.</value>
+  </data>
+  <data name="FeedCodeFooter" xml:space="preserve">
+    <value>Each account is a chip on the Code tab, after All, with its open issues, pull requests and CI builds. The Inbox needs a token for the server (below).</value>
+  </data>
+  <data name="FeedCreateToken" xml:space="preserve">
+    <value>Create a token on {0}</value>
+    <comment>{0} is a host name</comment>
+  </data>
+  <data name="FeedGitHubExample" xml:space="preserve">
+    <value>e.g. shinyorg</value>
+  </data>
+  <data name="FeedGitLabExample" xml:space="preserve">
+    <value>e.g. gitlab-org or gitlab-org/cli</value>
+  </data>
+  <data name="FeedGiteaExample" xml:space="preserve">
+    <value>e.g. forgejo</value>
+  </data>
+  <data name="FeedGroupOrProject" xml:space="preserve">
+    <value>Group or project</value>
+  </data>
+  <data name="FeedLookingUp" xml:space="preserve">
+    <value>Looking it up…</value>
+  </data>
+  <data name="FeedProject" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="FeedProviderToken" xml:space="preserve">
+    <value>{0} token</value>
+    <comment>{0} is a service name, e.g. GitHub</comment>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="FeedServer" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="FeedServerGitea" xml:space="preserve">
+    <value>{0}, or your Gitea / Forgejo</value>
+    <comment>{0} is a host name</comment>
+  </data>
+  <data name="FeedServerOwn" xml:space="preserve">
+    <value>{0}, or your own</value>
+    <comment>{0} is a host name</comment>
+  </data>
+  <data name="FeedTokenPlaceholder" xml:space="preserve">
+    <value>{0}, then Return</value>
+    <comment>{0} is what to paste, e.g. Bearer token</comment>
+  </data>
+  <data name="FeedTokenSaved" xml:space="preserve">
+    <value>{0}: token saved</value>
+    <comment>{0} is a service name</comment>
+  </data>
+  <data name="FeedTokens" xml:space="preserve">
+    <value>Tokens</value>
+  </data>
+  <data name="FeedTokensFooter" xml:space="preserve">
+    <value>Kept in your Keychain, never in a backup. The row under each opens the page that makes one, with what it needs filled in where the site allows. Azure DevOps reads nothing without one; the others only need one for private repositories and higher rate limits.</value>
+  </data>
+  <data name="FeedUserOrOrg" xml:space="preserve">
+    <value>User or organisation</value>
+  </data>
+  <data name="FeedWhere" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+    <comment>Tab name</comment>
+  </data>
+</root>

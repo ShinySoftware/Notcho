@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="AddRssFeed" xml:space="preserve">
+    <value>Ajouter un flux</value>
+  </data>
+  <data name="LookingForRss" xml:space="preserve">
+    <value>Recherche d'un flux…</value>
+  </data>
+  <data name="NewsCategoriesFooter" xml:space="preserve">
+    <value>Une puce dans l'onglet Actualités pour chacune, avec les articles de cette catégorie de chaque média ci-dessus qui la couvre.</value>
+  </data>
+  <data name="NewsCategoriesTitle" xml:space="preserve">
+    <value>Catégories d'actualités</value>
+  </data>
+  <data name="NewsNetworksFooter" xml:space="preserve">
+    <value>D'où viennent les titres de l'onglet Actualités. Un clic ouvre l'article sur le site du média.</value>
+  </data>
+  <data name="NewsNetworksTitle" xml:space="preserve">
+    <value>Médias</value>
+  </data>
+  <data name="NoRssFeeds" xml:space="preserve">
+    <value>Aucun flux pour l'instant. Collez l'adresse d'un flux, ou simplement celle d'un site, et appuyez sur Retour : Notcho trouve le flux qu'un site annonce.</value>
+  </data>
+  <data name="RssFooter" xml:space="preserve">
+    <value>Chaque flux est une puce dans l'onglet RSS, après Tout.</value>
+  </data>
+  <data name="RssPlaceholder" xml:space="preserve">
+    <value>ex. daringfireball.net</value>
+  </data>
+  <data name="RssTitle" xml:space="preserve">
+    <value>Flux RSS</value>
+  </data>
+  <data name="News" xml:space="preserve">
+    <value>Actualités</value>
+  </data>
+</root>

@@ -12,6 +12,16 @@ public sealed class TabParts
 
     TabParts() { }
 
+    /// <summary>The shared pieces' strings, for chips that word things the same way (a feed's "5 min ago").</summary>
+    public static class Text
+    {
+        public static string ChooseInSettings => L.ChooseInSettings;
+        public static string JustNow => L.JustNow;
+        public static string MinutesAgoFormat(object minutes) => L.MinutesAgoFormat(minutes);
+        public static string HoursAgoFormat(object hours) => L.HoursAgoFormat(hours);
+        public static string DaysAgoFormat(object days) => L.DaysAgoFormat(days);
+    }
+
     /// <summary>What a tab says before anything is set up in Settings, with the way there.</summary>
     public static View Empty(string symbol, Color tint, string title, string text, string action, Action tapped)
         => Ui.Card(new VerticalStackLayout

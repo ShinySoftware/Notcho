@@ -23,6 +23,10 @@
     <Project Path="src/Chips/Notcho.Chips.Awake/Notcho.Chips.Awake.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Media/Notcho.Chips.Media.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Sports/Notcho.Chips.Sports.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.News/Notcho.Chips.News.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Social/Notcho.Chips.Social.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Code/Notcho.Chips.Code.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Stocks/Notcho.Chips.Stocks.csproj" />
     <Project Path="src/Notcho.Core/Notcho.Core.csproj" />
     <Project Path="src/Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
     <Project Path="src/Notcho.Deck.Server/Notcho.Deck.Server.csproj" />

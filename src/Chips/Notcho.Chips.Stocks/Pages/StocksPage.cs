@@ -1,0 +1,100 @@
+using Notcho.Chips;
+using Notcho.Platform;
+using Notcho.Services;
+using Notcho.Views;
+using static Notcho.Chips.SettingsKit;
+using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
+using CommandCell = Shiny.Maui.Controls.Cells.CommandCell;
+using RadioCell = Shiny.Maui.Controls.Cells.RadioCell;
+using CellBase = Shiny.Maui.Controls.Cells.CellBase;
+using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
+using EntryCell = Shiny.Maui.Controls.Cells.EntryCell;
+using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
+using SwitchCell = Shiny.Maui.Controls.Cells.SwitchCell;
+using TableSection = Shiny.Maui.Controls.Sections.TableSection;
+using Slider = Shiny.Maui.Controls.Slider;
+
+namespace Notcho.Pages;
+
+sealed class StocksPage : ChipSettingsPage
+{
+    readonly StocksService stocks;
+    readonly StocksPageLocalized l;
+    SettingsPageHost page = null!;
+
+    public StocksPage(StocksService stocks, Notcho.Pages.StocksPageLocalized l)
+    {
+        this.stocks = stocks;
+        this.l = l;
+    }
+
+    public override string Id => "Stocks";
+    public override string Title => this.l.Stocks;
+    public override int Order => 100;
+
+    public override void Build(IList<TableSection> sections, SettingsPageHost page)
+    {
+        this.page = page;
+        sections.Add(this.StocksSection(this.stocks));
+    }
+    // Kept across rebuilds, like the RSS box: what the box last typed, and why it couldn't be added.
+    static string stockText = "";
+    static string? stockError;
+
+    TableSection StocksSection(StocksService stocks)
+    {
+        var symbols = stocks.Symbols;
+        var section = Section(this.l.FeedStocks, this.l.FeedStocksFooter);
+
+        for (var i = 0; i < symbols.Count; i++)
+        {
+            var symbol = symbols[i];
+            var buttons = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
+            if (i > 0)
+                buttons.Children.Add(Ui.SymbolButton("chevron.up", () => { stocks.Move(symbol, 1); this.page.RebuildPage(); }, 12, Ui.Secondary, this.l.FeedMoveUp, Ui.Separator));
+            if (i < symbols.Count - 1)
+                buttons.Children.Add(Ui.SymbolButton("chevron.down", () => { stocks.Move(symbol, -1); this.page.RebuildPage(); }, 12, Ui.Secondary, this.l.FeedMoveDown, Ui.Separator));
+            buttons.Children.Add(this.RemoveButton(() => stocks.Remove(symbol)));
+
+            section.Cells.Add(new CustomCell
+            {
+                Title = symbol,
+                Description = stocks.Get(symbol)?.Name ?? "",
+                IconSource = Ui.SymbolSource("chart.line.uptrend.xyaxis", 16, Ui.Green),
+                IsSelectable = false,
+                CustomContent = buttons
+            });
+        }
+
+        var add = new EntryCell { Title = this.l.FeedAddSymbol, Placeholder = this.l.FeedSymbolPlaceholder, ValueText = stockText, IconSource = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green) };
+        async void Add()
+        {
+            stockText = add.ValueText ?? "";
+            if (stockText.Trim().Length == 0)
+                return;
+            add.Description = this.l.FeedLookingUp;
+            stockError = await stocks.AddAsync(stockText);
+            if (stockError == null)
+                stockText = "";
+            this.page.RebuildPage();
+        }
+        add.Completed += (_, _) => Add();
+        section.Cells.Add(add);
+
+        if (stockError != null)
+            section.Cells.Add(new LabelCell { Title = stockError, IsSelectable = false, TitleColor = Ui.Orange });
+        section.Cells.Add(Link(this.l.FeedYahooLookup, this.l.FeedYahooLookupNote, "https://finance.yahoo.com/lookup"));
+        return section;
+    }
+
+    Button RemoveButton(Action remove)
+    {
+        var button = new Button { Text = this.l.FeedRemove, FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
+        button.Clicked += (_, _) =>
+        {
+            remove();
+            this.page.RebuildPage();
+        };
+        return button;
+    }
+}

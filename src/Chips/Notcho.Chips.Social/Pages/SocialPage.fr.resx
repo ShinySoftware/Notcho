@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="FeedBearerToken" xml:space="preserve">
+    <value>Jeton bearer</value>
+  </data>
+  <data name="FeedCategory" xml:space="preserve">
+    <value>Catégorie</value>
+  </data>
+  <data name="FeedCategoryExample" xml:space="preserve">
+    <value>ex. {0}</value>
+  </data>
+  <data name="FeedCategoryPlaceholder" xml:space="preserve">
+    <value>ex. Tech</value>
+  </data>
+  <data name="FeedFindBluesky" xml:space="preserve">
+    <value>Trouver des gens sur Bluesky</value>
+  </data>
+  <data name="FeedFindBlueskyNote" xml:space="preserve">
+    <value>Cherchez des identifiants à suivre sur Bluesky, ou créez un compte</value>
+  </data>
+  <data name="FeedHandle" xml:space="preserve">
+    <value>Identifiant</value>
+  </data>
+  <data name="FeedHandlePlaceholder" xml:space="preserve">
+    <value>ex. bsky.app ou @quelquun</value>
+  </data>
+  <data name="FeedLookingUpAccount" xml:space="preserve">
+    <value>Recherche du compte…</value>
+  </data>
+  <data name="FeedNetwork" xml:space="preserve">
+    <value>Réseau</value>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="FeedSocialAccounts" xml:space="preserve">
+    <value>Comptes sociaux</value>
+  </data>
+  <data name="FeedSocialEmpty" xml:space="preserve">
+    <value>Aucun compte pour l'instant. Choisissez le réseau, tapez un identifiant et une catégorie à vous (Tech, Amis, Actus…), puis appuyez sur Retour. Chaque catégorie est une puce dans l'onglet Social.</value>
+  </data>
+  <data name="FeedSocialFooter" xml:space="preserve">
+    <value>Chaque catégorie est une puce dans l'onglet Social, après Tout. Pour classer un compte ailleurs, supprimez-le et ajoutez-le de nouveau. LinkedIn n'y est pas : il ne permet pas aux apps de lire les fils.</value>
+  </data>
+  <data name="FeedTokenPlaceholder" xml:space="preserve">
+    <value>{0}, puis Retour</value>
+  </data>
+  <data name="FeedTokenSaved" xml:space="preserve">
+    <value>{0} : jeton enregistré</value>
+  </data>
+  <data name="FeedXApi" xml:space="preserve">
+    <value>API X</value>
+  </data>
+  <data name="FeedXApiFooter" xml:space="preserve">
+    <value>X n'offre aucun moyen gratuit de lire les publications : les comptes X demandent un jeton bearer d'un compte développeur X avec une offre payante qui permet de lire les publications. Chaque compte X est relu au plus toutes les 15 minutes pour limiter les lectures. Gardé dans votre trousseau, jamais dans une sauvegarde. Bluesky n'a besoin de rien.</value>
+  </data>
+  <data name="FeedXPortal" xml:space="preserve">
+    <value>Ouvrir le portail développeur X</value>
+  </data>
+  <data name="FeedXPortalNote" xml:space="preserve">
+    <value>Créez-y une app, puis copiez son jeton bearer depuis Keys and tokens</value>
+  </data>
+  <data name="Social" xml:space="preserve">
+    <value>Social</value>
+  </data>
+</root>

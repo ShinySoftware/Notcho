@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="FeedAddSymbol" xml:space="preserve">
+    <value>Add a symbol</value>
+  </data>
+  <data name="FeedLookingUp" xml:space="preserve">
+    <value>Looking it up…</value>
+  </data>
+  <data name="FeedMoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="FeedMoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="FeedStocks" xml:space="preserve">
+    <value>Stocks</value>
+  </data>
+  <data name="FeedStocksFooter" xml:space="preserve">
+    <value>A row each on the Stocks tab, in this order. Type a symbol as Yahoo Finance writes it (AAPL, SHOP.TO, ^GSPC, BTC-USD, CAD=X) or a company's name, and press Return. Prices may be delayed.</value>
+  </data>
+  <data name="FeedSymbolPlaceholder" xml:space="preserve">
+    <value>e.g. MSFT or Shopify</value>
+  </data>
+  <data name="FeedYahooLookup" xml:space="preserve">
+    <value>Look up a symbol on Yahoo Finance</value>
+  </data>
+  <data name="FeedYahooLookupNote" xml:space="preserve">
+    <value>For the exact symbol of a fund, an index or a stock on another exchange</value>
+  </data>
+  <data name="Stocks" xml:space="preserve">
+    <value>Stocks</value>
+    <comment>Tab name</comment>
+  </data>
+</root>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="Code" xml:space="preserve">
+    <value>Code</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="ItemBuilds" xml:space="preserve">
+    <value>CI build status</value>
+    <comment>Closed-notch item in Settings</comment>
+  </data>
+  <data name="ItemInbox" xml:space="preserve">
+    <value>Unread notifications</value>
+    <comment>Closed-notch item in Settings</comment>
+  </data>
+  <data name="PeekBuildsNote" xml:space="preserve">
+    <value>The latest runs across your Code accounts: running, failed or passed. Fetched every couple of minutes while it's on.</value>
+  </data>
+  <data name="PeekInboxNote" xml:space="preserve">
+    <value>Across every Code inbox you have a token for: GitHub, GitLab to-dos and Gitea.</value>
+  </data>
+</root>

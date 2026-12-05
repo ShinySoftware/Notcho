@@ -1,103 +1,50 @@
+using Notcho.Chips;
+using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
+using static Notcho.Chips.SettingsKit;
+using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
 using CommandCell = Shiny.Maui.Controls.Cells.CommandCell;
+using RadioCell = Shiny.Maui.Controls.Cells.RadioCell;
+using CellBase = Shiny.Maui.Controls.Cells.CellBase;
 using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
 using EntryCell = Shiny.Maui.Controls.Cells.EntryCell;
 using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
+using SwitchCell = Shiny.Maui.Controls.Cells.SwitchCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
+using Slider = Shiny.Maui.Controls.Slider;
 
-namespace Notcho;
+namespace Notcho.Pages;
 
-/// <summary>Settings' Social, Code and Stocks categories.</summary>
-public sealed partial class SettingsPage
+sealed class CodePage : ChipSettingsPage
 {
+    readonly CodeService code;
+    readonly CodePageLocalized l;
+    SettingsPageHost page = null!;
+
+    public CodePage(CodeService code, Notcho.Pages.CodePageLocalized l)
+    {
+        this.code = code;
+        this.l = l;
+    }
+
+    public override string Id => "Code";
+    public override string Title => this.l.Code;
+    public override int Order => 90;
+
+    public override void Build(IList<TableSection> sections, SettingsPageHost page)
+    {
+        this.page = page;
+        sections.Add(this.CodeAccountsSection(this.code));
+        sections.Add(this.CodeTokensSection(this.code));
+    }
     // Kept across rebuilds, like the RSS box: what each box last typed, and why it couldn't be added.
-    static SocialNetwork socialNetwork = SocialNetwork.Bluesky;
-    static string socialHandle = "";
-    static string socialCategory = "";
-    static string? socialError;
     static CodeProvider codeProvider = CodeProvider.GitHub;
     static string codeHost = "";
     static string codeText = "";
     static string? codeError;
     /// <summary>An Azure DevOps organisation asked about before it has a token, so the token rows offer one for it.</summary>
     static (CodeProvider, string)? codePendingServer;
-    static string stockText = "";
-    static string? stockError;
-
-    // ---------------------------------------------------------------------------------------------
-    // Social
-    // ---------------------------------------------------------------------------------------------
-
-    /// <summary>The Social tab's accounts, each removable, then the network, handle and category boxes to add another.</summary>
-    TableSection SocialAccountsSection(SocialService social)
-    {
-        var accounts = social.Accounts;
-        var section = Section(this.l.FeedSocialAccounts, accounts.Count == 0
-            ? this.l.FeedSocialEmpty
-            : this.l.FeedSocialFooter);
-
-        foreach (var account in accounts)
-        {
-            var network = account.Network == SocialNetwork.X ? "X" : "Bluesky";
-            section.Cells.Add(new CustomCell
-            {
-                Title = "@" + account.Handle,
-                Description = $"{network} · {account.Category}",
-                IconSource = Ui.SymbolSource("bubble.left.and.bubble.right.fill", 16, account.Network == SocialNetwork.X ? Ui.Secondary : Ui.Blue),
-                IsSelectable = false,
-                CustomContent = this.RemoveButton(() => social.Remove(account))
-            });
-        }
-
-        section.Cells.Add(ChoiceCell(this.l.FeedNetwork, "network", Ui.Blue, [(SocialNetwork.Bluesky, "Bluesky"), (SocialNetwork.X, "X")], socialNetwork, n => socialNetwork = n));
-
-        var categories = social.Categories;
-        var handle = new EntryCell { Title = this.l.FeedHandle, Placeholder = this.l.FeedHandlePlaceholder, ValueText = socialHandle, IconSource = Ui.SymbolSource("at", 16, Ui.Secondary) };
-        var category = new EntryCell
-        {
-            Title = this.l.FeedCategory,
-            Placeholder = categories.Count > 0 ? this.l.FeedCategoryExampleFormat(String.Join(", ", categories.Take(3))) : this.l.FeedCategoryPlaceholder,
-            ValueText = socialCategory,
-            IconSource = Ui.SymbolSource("tag", 16, Ui.Secondary)
-        };
-
-        async void Add()
-        {
-            socialHandle = handle.ValueText ?? "";
-            socialCategory = category.ValueText ?? "";
-            if (socialHandle.Trim().Length == 0)
-                return;
-            handle.Description = this.l.FeedLookingUpAccount;
-            socialError = await social.AddAsync(socialNetwork, socialHandle, socialCategory);
-            // The category stays for the next account; the handle is done with.
-            if (socialError == null)
-                socialHandle = "";
-            this.Rebuild();
-        }
-        handle.Completed += (_, _) => Add();
-        category.Completed += (_, _) => Add();
-        section.Cells.Add(handle);
-        section.Cells.Add(category);
-
-        if (socialError != null)
-            section.Cells.Add(new LabelCell { Title = socialError, IsSelectable = false, TitleColor = Ui.Orange });
-
-        section.Cells.Add(Link(this.l.FeedFindBluesky, this.l.FeedFindBlueskyNote, "https://bsky.app/search"));
-        return section;
-    }
-
-    TableSection XTokenSection(SocialService social, Secrets secrets)
-    {
-        var section = Section(this.l.FeedXApi, this.l.FeedXApiFooter);
-        this.AddTokenCells(section, "X", this.l.FeedBearerToken, social.HasXToken, token => secrets.XBearerToken = token);
-        section.Cells.Add(Link(this.l.FeedXPortal, this.l.FeedXPortalNote, "https://developer.x.com/en/portal/dashboard"));
-        return section;
-    }
-
-    // ---------------------------------------------------------------------------------------------
-    // Code
-    // ---------------------------------------------------------------------------------------------
 
     TableSection CodeAccountsSection(CodeService code)
     {
@@ -129,7 +76,7 @@ public sealed partial class SettingsPage
                 codeProvider = p;
                 codeHost = "";
                 codeError = null;
-                this.Dispatcher.Dispatch(() => this.Rebuild());
+                this.page.Dispatcher.Dispatch(() => this.page.RebuildPage());
             }));
 
         EntryCell? server = null;
@@ -171,7 +118,7 @@ public sealed partial class SettingsPage
                 // Its first project can't be looked up without a token, so offer the token row for the organisation.
                 codePendingServer = (CodeProvider.AzureDevOps, AzureDevOpsSource.OrgHost(org));
             }
-            this.Rebuild();
+            this.page.RebuildPage();
         }
         add.Completed += (_, _) => Add();
         server?.Completed += (_, _) => Add();
@@ -196,58 +143,6 @@ public sealed partial class SettingsPage
         return section;
     }
 
-    // ---------------------------------------------------------------------------------------------
-    // Stocks
-    // ---------------------------------------------------------------------------------------------
-
-    TableSection StocksSection(StocksService stocks)
-    {
-        var symbols = stocks.Symbols;
-        var section = Section(this.l.FeedStocks, this.l.FeedStocksFooter);
-
-        for (var i = 0; i < symbols.Count; i++)
-        {
-            var symbol = symbols[i];
-            var buttons = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
-            if (i > 0)
-                buttons.Children.Add(Ui.SymbolButton("chevron.up", () => { stocks.Move(symbol, 1); this.Rebuild(); }, 12, Ui.Secondary, this.l.FeedMoveUp, Ui.Separator));
-            if (i < symbols.Count - 1)
-                buttons.Children.Add(Ui.SymbolButton("chevron.down", () => { stocks.Move(symbol, -1); this.Rebuild(); }, 12, Ui.Secondary, this.l.FeedMoveDown, Ui.Separator));
-            buttons.Children.Add(this.RemoveButton(() => stocks.Remove(symbol)));
-
-            section.Cells.Add(new CustomCell
-            {
-                Title = symbol,
-                Description = stocks.Get(symbol)?.Name ?? "",
-                IconSource = Ui.SymbolSource("chart.line.uptrend.xyaxis", 16, Ui.Green),
-                IsSelectable = false,
-                CustomContent = buttons
-            });
-        }
-
-        var add = new EntryCell { Title = this.l.FeedAddSymbol, Placeholder = this.l.FeedSymbolPlaceholder, ValueText = stockText, IconSource = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green) };
-        async void Add()
-        {
-            stockText = add.ValueText ?? "";
-            if (stockText.Trim().Length == 0)
-                return;
-            add.Description = this.l.FeedLookingUp;
-            stockError = await stocks.AddAsync(stockText);
-            if (stockError == null)
-                stockText = "";
-            this.Rebuild();
-        }
-        add.Completed += (_, _) => Add();
-        section.Cells.Add(add);
-
-        if (stockError != null)
-            section.Cells.Add(new LabelCell { Title = stockError, IsSelectable = false, TitleColor = Ui.Orange });
-        section.Cells.Add(Link(this.l.FeedYahooLookup, this.l.FeedYahooLookupNote, "https://finance.yahoo.com/lookup"));
-        return section;
-    }
-
-    // ---------------------------------------------------------------------------------------------
-
     /// <summary>A row that opens a page in the browser: where an account or a token is made.</summary>
     static CommandCell Link(string title, string description, string url)
         => new()
@@ -264,7 +159,7 @@ public sealed partial class SettingsPage
         button.Clicked += (_, _) =>
         {
             remove();
-            this.Rebuild();
+            this.page.RebuildPage();
         };
         return button;
     }
@@ -302,7 +197,7 @@ public sealed partial class SettingsPage
             if (String.IsNullOrWhiteSpace(box.Text))
                 return;
             save(box.Text);
-            this.Rebuild();
+            this.page.RebuildPage();
         };
         section.Cells.Add(new CustomCell
         {

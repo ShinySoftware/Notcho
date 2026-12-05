@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="AddRssFeed" xml:space="preserve">
+    <value>Add a feed</value>
+  </data>
+  <data name="LookingForRss" xml:space="preserve">
+    <value>Looking for a feed…</value>
+  </data>
+  <data name="NewsCategoriesFooter" xml:space="preserve">
+    <value>A chip on the News tab for each, with that category's stories from every network above that covers it.</value>
+  </data>
+  <data name="NewsCategoriesTitle" xml:space="preserve">
+    <value>News categories</value>
+  </data>
+  <data name="NewsNetworksFooter" xml:space="preserve">
+    <value>Where the News tab's headlines come from. A click opens the story on the network's own site.</value>
+  </data>
+  <data name="NewsNetworksTitle" xml:space="preserve">
+    <value>News networks</value>
+  </data>
+  <data name="NoRssFeeds" xml:space="preserve">
+    <value>No feeds yet. Paste a feed's address, or just a site's, and press Return: Notcho finds the feed a site advertises.</value>
+  </data>
+  <data name="RssFooter" xml:space="preserve">
+    <value>Each feed is a chip on the RSS tab, after All.</value>
+  </data>
+  <data name="RssPlaceholder" xml:space="preserve">
+    <value>e.g. daringfireball.net</value>
+  </data>
+  <data name="RssTitle" xml:space="preserve">
+    <value>RSS feeds</value>
+  </data>
+  <data name="News" xml:space="preserve">
+    <value>News</value>
+    <comment>Tab name</comment>
+  </data>
+</root>

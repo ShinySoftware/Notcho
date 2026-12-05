@@ -37,7 +37,7 @@ public sealed record SocialPost(
 /// <summary>
 /// Posts from the Bluesky and X accounts you follow here, a chip per category you file them under. Bluesky's
 /// public API needs no account; X has no free way to read posts, so X accounts need an API bearer token
-/// (see <see cref="Secrets.XBearerToken"/>). LinkedIn offers no API for reading feeds at all.
+/// (see <see cref="SocialSecrets"/>). LinkedIn offers no API for reading feeds at all.
 /// </summary>
 /// <remarks>
 /// Only the chosen chip's accounts are fetched, each once it goes stale: Bluesky after five minutes, X after
@@ -55,7 +55,7 @@ public sealed class SocialService
     const string BlueskyApi = "https://public.api.bsky.app/xrpc/";
     const string XApi = "https://api.x.com/2/";
 
-    readonly AppSettings settings;
+    readonly SocialSettings settings;
     readonly Secrets secrets;
     readonly TimeProvider time;
     readonly SocialServiceLocalized l;
@@ -67,7 +67,7 @@ public sealed class SocialService
 
     sealed record Fetched(IReadOnlyList<SocialPost> Posts, DateTime FetchedUtc, string? Error = null);
 
-    public SocialService(AppSettings settings, Secrets secrets, TimeProvider time, Notcho.Services.SocialServiceLocalized l)
+    public SocialService(SocialSettings settings, Secrets secrets, TimeProvider time, Notcho.Services.SocialServiceLocalized l)
     {
         this.settings = settings;
         this.l = l;
@@ -77,14 +77,14 @@ public sealed class SocialService
 
         settings.Changed += (_, key) =>
         {
-            if (key != nameof(AppSettings.SocialAccounts))
+            if (key != nameof(SocialSettings.SocialAccounts))
                 return;
             this.Raise();
             _ = this.RefreshAsync();
         };
         secrets.Changed += (_, key) =>
         {
-            if (key != nameof(Secrets.XBearerToken))
+            if (key != "XBearerToken")
                 return;
             // Whatever X said before was said to the old token.
             foreach (var account in this.Accounts.Where(a => a.Network == SocialNetwork.X))

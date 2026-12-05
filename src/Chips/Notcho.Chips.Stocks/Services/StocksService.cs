@@ -44,7 +44,7 @@ public sealed class StocksService
     const string Chart = "https://query1.finance.yahoo.com/v8/finance/chart/";
     const string Search = "https://query2.finance.yahoo.com/v1/finance/search";
 
-    readonly AppSettings settings;
+    readonly StocksSettings settings;
     readonly TimeProvider time;
     readonly HttpClient http;
     readonly StocksServiceLocalized l;
@@ -54,7 +54,7 @@ public sealed class StocksService
     bool refreshing;
     bool refreshQueued;
 
-    public StocksService(AppSettings settings, TimeProvider time, Notcho.Services.StocksServiceLocalized l)
+    public StocksService(StocksSettings settings, TimeProvider time, Notcho.Services.StocksServiceLocalized l)
     {
         this.settings = settings;
         this.l = l;
@@ -65,7 +65,7 @@ public sealed class StocksService
 
         settings.Changed += (_, key) =>
         {
-            if (key != nameof(AppSettings.StockSymbols))
+            if (key != nameof(StocksSettings.StockSymbols))
                 return;
             this.Raise();
             _ = this.RefreshAsync();

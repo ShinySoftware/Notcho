@@ -1,5 +1,15 @@
-// Code settings taken out of AppSettings.
-// LOCAL: CodeFilter
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Code's settings, under the names they always had.</summary>
+public sealed class CodeSettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(CodeFilter)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>The Code tab's accounts. Stored as "provider|host|name|scope" strings, in the order they were added.</summary>
     public IReadOnlyList<CodeAccount> CodeAccounts
@@ -39,3 +49,4 @@
         get => this.Bool(nameof(this.CodeInboxGrouped), true);
         set => this.Set(nameof(this.CodeInboxGrouped), value, notify: false);
     }
+}

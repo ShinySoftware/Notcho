@@ -25,7 +25,7 @@ public sealed class CodeService
     /// <summary>GitHub asks for no more than a poll a minute (X-Poll-Interval).</summary>
     static readonly TimeSpan InboxStale = TimeSpan.FromMinutes(1);
 
-    readonly AppSettings settings;
+    readonly CodeSettings settings;
     readonly Secrets secrets;
     readonly TimeProvider time;
     readonly CodeServiceLocalized l;
@@ -44,7 +44,7 @@ public sealed class CodeService
 
     sealed record Inbox(IReadOnlyList<CodeNotification> Items, DateTime FetchedUtc, string? Error);
 
-    public CodeService(AppSettings settings, Secrets secrets, TimeProvider time, Notcho.Services.CodeServiceLocalized l)
+    public CodeService(CodeSettings settings, Secrets secrets, TimeProvider time, Notcho.Services.CodeServiceLocalized l)
     {
         this.settings = settings;
         this.l = l;
@@ -53,7 +53,7 @@ public sealed class CodeService
 
         settings.Changed += (_, key) =>
         {
-            if (key != nameof(AppSettings.CodeAccounts))
+            if (key != nameof(CodeSettings.CodeAccounts))
                 return;
             this.Raise();
             _ = this.RefreshAsync();

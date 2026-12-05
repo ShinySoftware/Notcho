@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="Code" xml:space="preserve">
+    <value>Código</value>
+  </data>
+  <data name="ItemBuilds" xml:space="preserve">
+    <value>Estado de builds de CI</value>
+  </data>
+  <data name="ItemInbox" xml:space="preserve">
+    <value>Notificaciones sin leer</value>
+  </data>
+  <data name="PeekBuildsNote" xml:space="preserve">
+    <value>Las últimas ejecuciones de tus cuentas de Código: en curso, fallidas o correctas. Se consultan cada par de minutos mientras está activado.</value>
+  </data>
+  <data name="PeekInboxNote" xml:space="preserve">
+    <value>En cada bandeja de Código para la que tienes un token: GitHub, los pendientes de GitLab y Gitea.</value>
+  </data>
+</root>

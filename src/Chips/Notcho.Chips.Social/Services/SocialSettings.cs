@@ -1,5 +1,15 @@
-// Social settings taken out of AppSettings.
-// LOCAL: SocialFilter
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Social's settings, under the names they always had.</summary>
+public sealed class SocialSettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(SocialFilter)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>
     /// The Social tab's accounts. Stored as "network|handle|category" strings, in the order they were added.
@@ -20,3 +30,4 @@
         get => this.Text(nameof(this.SocialFilter));
         set => this.Set(nameof(this.SocialFilter), value ?? "", notify: false);
     }
+}

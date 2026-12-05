@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="AddRssFeed" xml:space="preserve">
+    <value>Agregar una fuente</value>
+  </data>
+  <data name="LookingForRss" xml:space="preserve">
+    <value>Buscando una fuente…</value>
+  </data>
+  <data name="NewsCategoriesFooter" xml:space="preserve">
+    <value>Un chip en la pestaña Noticias para cada una, con las noticias de esa categoría de cada medio de arriba que la cubre.</value>
+  </data>
+  <data name="NewsCategoriesTitle" xml:space="preserve">
+    <value>Categorías de noticias</value>
+  </data>
+  <data name="NewsNetworksFooter" xml:space="preserve">
+    <value>De dónde vienen los titulares de la pestaña Noticias. Un clic abre la noticia en el sitio del medio.</value>
+  </data>
+  <data name="NewsNetworksTitle" xml:space="preserve">
+    <value>Medios de noticias</value>
+  </data>
+  <data name="NoRssFeeds" xml:space="preserve">
+    <value>Aún no hay fuentes. Pega la dirección de una fuente, o solo la de un sitio, y pulsa Retorno: Notcho encuentra la fuente que anuncia el sitio.</value>
+  </data>
+  <data name="RssFooter" xml:space="preserve">
+    <value>Cada fuente es un chip en la pestaña RSS, después de Todo.</value>
+  </data>
+  <data name="RssPlaceholder" xml:space="preserve">
+    <value>p. ej. daringfireball.net</value>
+  </data>
+  <data name="RssTitle" xml:space="preserve">
+    <value>Fuentes RSS</value>
+  </data>
+  <data name="News" xml:space="preserve">
+    <value>Noticias</value>
+  </data>
+</root>

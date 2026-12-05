@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="FeedBearerToken" xml:space="preserve">
+    <value>Bearer token</value>
+  </data>
+  <data name="FeedCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="FeedCategoryExample" xml:space="preserve">
+    <value>e.g. {0}</value>
+    <comment>{0} is a list of existing categories</comment>
+  </data>
+  <data name="FeedCategoryPlaceholder" xml:space="preserve">
+    <value>e.g. Tech</value>
+  </data>
+  <data name="FeedFindBluesky" xml:space="preserve">
+    <value>Find people on Bluesky</value>
+  </data>
+  <data name="FeedFindBlueskyNote" xml:space="preserve">
+    <value>Search Bluesky for handles to follow, or make an account</value>
+  </data>
+  <data name="FeedHandle" xml:space="preserve">
+    <value>Handle</value>
+  </data>
+  <data name="FeedHandlePlaceholder" xml:space="preserve">
+    <value>e.g. bsky.app or @someone</value>
+  </data>
+  <data name="FeedLookingUpAccount" xml:space="preserve">
+    <value>Looking up the account…</value>
+  </data>
+  <data name="FeedNetwork" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="FeedSocialAccounts" xml:space="preserve">
+    <value>Social accounts</value>
+  </data>
+  <data name="FeedSocialEmpty" xml:space="preserve">
+    <value>No accounts yet. Pick the network, type a handle and a category of your own (Tech, Friends, News…), then press Return. Each category is a chip on the Social tab.</value>
+  </data>
+  <data name="FeedSocialFooter" xml:space="preserve">
+    <value>Each category is a chip on the Social tab, after All. To file an account under another category, remove it and add it again. LinkedIn isn't here: it has no way for apps to read feeds.</value>
+  </data>
+  <data name="FeedTokenPlaceholder" xml:space="preserve">
+    <value>{0}, then Return</value>
+    <comment>{0} is what to paste, e.g. Bearer token</comment>
+  </data>
+  <data name="FeedTokenSaved" xml:space="preserve">
+    <value>{0}: token saved</value>
+    <comment>{0} is a service name</comment>
+  </data>
+  <data name="FeedXApi" xml:space="preserve">
+    <value>X API</value>
+  </data>
+  <data name="FeedXApiFooter" xml:space="preserve">
+    <value>X has no free way to read posts, so X accounts need a bearer token from an X developer account on a plan that allows reading posts, which X charges for. Each X account is fetched at most every 15 minutes to keep the reads down. Kept in your Keychain, and never in a backup. Bluesky needs nothing.</value>
+  </data>
+  <data name="FeedXPortal" xml:space="preserve">
+    <value>Open the X Developer Portal</value>
+  </data>
+  <data name="FeedXPortalNote" xml:space="preserve">
+    <value>Make an app there, then copy its bearer token from Keys and tokens</value>
+  </data>
+  <data name="Social" xml:space="preserve">
+    <value>Social</value>
+    <comment>Tab name</comment>
+  </data>
+</root>

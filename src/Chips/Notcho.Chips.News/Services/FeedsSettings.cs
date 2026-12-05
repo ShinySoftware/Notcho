@@ -1,5 +1,15 @@
-// Feeds settings taken out of AppSettings.
-// LOCAL: NewsFilter,RssFilter
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Feeds's settings, under the names they always had.</summary>
+public sealed class FeedsSettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(NewsFilter), nameof(RssFilter)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>The news networks the News tab reads, by key ("cbc"), in Settings' order.</summary>
     public IReadOnlyList<string> NewsNetworks
@@ -39,3 +49,4 @@
         get => this.Text(nameof(this.RssFilter));
         set => this.Set(nameof(this.RssFilter), value ?? "", notify: false);
     }
+}

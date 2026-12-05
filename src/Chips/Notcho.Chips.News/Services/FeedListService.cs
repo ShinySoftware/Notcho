@@ -18,12 +18,12 @@ public abstract class FeedListService
     /// <summary>Stories shown at most: a notch is for a glance, not an afternoon.</summary>
     const int MaxItems = 60;
 
-    protected readonly AppSettings Settings;
+    protected readonly FeedsSettings Settings;
     readonly FeedService feeds;
     bool refreshing;
     bool refreshQueued;
 
-    protected FeedListService(AppSettings settings, FeedService feeds)
+    protected FeedListService(FeedsSettings settings, FeedService feeds)
     {
         this.Settings = settings;
         this.feeds = feeds;
@@ -147,11 +147,11 @@ public abstract class FeedListService
 [Singleton]
 public sealed class NewsService : FeedListService
 {
-    public NewsService(AppSettings settings, FeedService feeds) : base(settings, feeds)
+    public NewsService(FeedsSettings settings, FeedService feeds) : base(settings, feeds)
     {
         settings.Changed += (_, key) =>
         {
-            if (key is not (nameof(AppSettings.NewsNetworks) or nameof(AppSettings.NewsCategories)))
+            if (key is not (nameof(FeedsSettings.NewsNetworks) or nameof(FeedsSettings.NewsCategories)))
                 return;
             this.Raise();
             _ = this.RefreshAsync();
@@ -212,13 +212,13 @@ public sealed class RssService : FeedListService
     readonly FeedService feeds;
     readonly RssServiceLocalized l;
 
-    public RssService(AppSettings settings, FeedService feeds, Notcho.Services.RssServiceLocalized l) : base(settings, feeds)
+    public RssService(FeedsSettings settings, FeedService feeds, Notcho.Services.RssServiceLocalized l) : base(settings, feeds)
     {
         this.feeds = feeds;
         this.l = l;
         settings.Changed += (_, key) =>
         {
-            if (key != nameof(AppSettings.RssFeeds))
+            if (key != nameof(FeedsSettings.RssFeeds))
                 return;
             this.Raise();
             _ = this.RefreshAsync();
