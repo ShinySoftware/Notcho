@@ -51,6 +51,52 @@ public static class DevFlowActions
     public static Task<string> DisplayState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => String.Join(" | ", Services.GetRequiredService<Services.DisplayService>().Monitors.Select(DescribeMonitor)));
 
+    [DevFlowAction("virtual-display-add", Description = "Adds a virtual display at a size the Display tab offers (in points), HiDPI or not, as its chips do")]
+    public static Task<string> VirtualDisplayAdd(int width = 1920, int height = 1080, bool hiDpi = false)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var service = Services.GetRequiredService<Services.VirtualDisplayService>();
+            service.Add(width, height, hiDpi);
+            return DescribeVirtual(service);
+        });
+
+    [DevFlowAction("virtual-display-remove", Description = "Removes a virtual display by its serial, as its card's Remove does")]
+    public static async Task<string> VirtualDisplayRemove(int serial)
+    {
+        var service = Services.GetRequiredService<Services.VirtualDisplayService>();
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => service.RemoveAsync((uint)serial));
+        return await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => DescribeVirtual(service));
+    }
+
+    [DevFlowAction("virtual-display-resize", Description = "Changes a virtual display's size by its serial, as its card's size chips do (it's made again at the new size)")]
+    public static async Task<string> VirtualDisplayResize(int serial, int width, int height, bool hiDpi = false)
+    {
+        var service = Services.GetRequiredService<Services.VirtualDisplayService>();
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => service.ResizeAsync((uint)serial, width, height, hiDpi));
+        return await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => DescribeVirtual(service));
+    }
+
+    [DevFlowAction("virtual-display-window", Description = "Shows or hides a virtual display's window by its serial")]
+    public static async Task<string> VirtualDisplayWindow(int serial, bool show = true)
+    {
+        var service = Services.GetRequiredService<Services.VirtualDisplayService>();
+        if (show)
+            await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => service.ShowWindow((uint)serial));
+        else
+            await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => service.HideWindowAsync((uint)serial));
+        return await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => DescribeVirtual(service));
+    }
+
+    [DevFlowAction("virtual-display-state", Description = "The virtual displays there now: serial, size, window and its problem, and the last problem")]
+    public static Task<string> VirtualDisplayState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => DescribeVirtual(Services.GetRequiredService<Services.VirtualDisplayService>()));
+
+    static string DescribeVirtual(Services.VirtualDisplayService service)
+    {
+        var displays = service.Displays.Select(d => $"#{d.Serial} {Notcho.Services.VirtualDisplayPlan.Describe(d)} window={service.HasWindow(d.Serial)} problem={service.WindowProblem(d.Serial)}");
+        return $"supported={service.IsSupported} bringBack={service.BringBack} problem={service.Problem} | {String.Join(" | ", displays)}";
+    }
+
     static string DescribeMonitor(Services.MonitorState m)
     {
         static string Mode(Platform.DisplayMode x)

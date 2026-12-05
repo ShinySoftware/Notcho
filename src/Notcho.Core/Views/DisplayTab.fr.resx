@@ -52,4 +52,34 @@
   <data name="GoingBack" xml:space="preserve">
     <value>Retour dans {0} secondes</value>
   </data>
+  <data name="Virtual" xml:space="preserve">
+    <value>VIRTUEL</value>
+  </data>
+  <data name="SettingUp" xml:space="preserve">
+    <value>Préparation…</value>
+  </data>
+  <data name="VirtualName" xml:space="preserve">
+    <value>Virtuel {0}</value>
+  </data>
+  <data name="ShowWindow" xml:space="preserve">
+    <value>Afficher dans une fenêtre</value>
+  </data>
+  <data name="HideWindow" xml:space="preserve">
+    <value>Masquer la fenêtre</value>
+  </data>
+  <data name="OnTop" xml:space="preserve">
+    <value>Au premier plan</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="AddVirtual" xml:space="preserve">
+    <value>Ajouter un écran virtuel</value>
+  </data>
+  <data name="AddVirtualHint" xml:space="preserve">
+    <value>Un écran qui n'existe pas, à la taille choisie. Partagez sa fenêtre en visio pour un bureau propre, ou servez-vous-en comme espace en plus.</value>
+  </data>
+  <data name="BringBack" xml:space="preserve">
+    <value>Recréer au démarrage</value>
+  </data>
 </root>

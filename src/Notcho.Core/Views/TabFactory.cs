@@ -68,6 +68,7 @@ public sealed class TabFactory
     readonly PostService post;
     readonly PostEntry postEntry;
     readonly DisplayService display;
+    readonly VirtualDisplayService virtualDisplays;
     readonly DeckService deck;
     readonly DeckRemote remote;
     readonly ICameraControls? cameraControls;
@@ -115,6 +116,7 @@ public sealed class TabFactory
         PostService post,
         PostEntry postEntry,
         DisplayService display,
+        VirtualDisplayService virtualDisplays,
         DeckService deck,
         DeckRemote remote,
         IEnumerable<ICameraControls> cameraControls,
@@ -162,6 +164,7 @@ public sealed class TabFactory
         this.post = post;
         this.postEntry = postEntry;
         this.display = display;
+        this.virtualDisplays = virtualDisplays;
         this.deck = deck;
         this.remote = remote;
         this.cameraControls = cameraControls.FirstOrDefault();
@@ -211,7 +214,7 @@ public sealed class TabFactory
 ,
         NotchTab.Post => new PostTab(this.post, this.postEntry.Show, host.OpenSettings, this.L<PostTabLocalized>()),
         NotchTab.AirPlay => new AirPlayTab(this.receiver, this.settings, host.OpenSettings, this.L<AirPlayTabLocalized>()),
-        NotchTab.Display => new DisplayTab(this.display, this.L<DisplayTabLocalized>()),
+        NotchTab.Display => new DisplayTab(this.display, this.virtualDisplays, this.L<DisplayTabLocalized>()),
         _ => new PrompterTab(this.prompter, this.presentation, host.OpenSettings, this.L<PrompterTabLocalized>())
     };
 
@@ -298,7 +301,10 @@ public sealed class TabFactory
                 this.post.Changed += posted;
                 watch.Add(() => this.post.Changed -= posted);
                 break;
-            case NotchTab.Display: On(h => this.display.Changed += h, h => this.display.Changed -= h); break;
+            case NotchTab.Display:
+                On(h => this.display.Changed += h, h => this.display.Changed -= h);
+                On(h => this.virtualDisplays.Changed += h, h => this.virtualDisplays.Changed -= h);
+                break;
             case NotchTab.AirPlay:
                 On(h => this.receiver.Changed += h, h => this.receiver.Changed -= h);
                 OnSettings(nameof(AppSettings.AirPlayEnabled));

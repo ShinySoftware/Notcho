@@ -10,6 +10,10 @@ namespace Notcho.Views;
 /// chips. A new resolution is a trial: a banner over the cards counts down to it going back, with Keep
 /// and Revert. The countdown and the built-in panel's brightness (the keys move it too) update in place;
 /// the cards are built again when the monitors are read again.
+/// <para>
+/// Where the system can make virtual displays, each one Notcho made gets a card of its own (its size, a window to
+/// show it in, Remove), and a card at the end adds one.
+/// </para>
 /// </summary>
 sealed class DisplayTab : VerticalStackLayout, ILiveView
 {
@@ -19,14 +23,16 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
     const double CardHeight = 168;
 
     readonly DisplayService display;
+    readonly VirtualDisplayService virtualDisplays;
     readonly DisplayTabLocalized l;
     readonly List<Slider> systemSliders = [];
     readonly Label? countdown;
     bool syncing;
 
-    public DisplayTab(DisplayService display, DisplayTabLocalized l)
+    public DisplayTab(DisplayService display, VirtualDisplayService virtualDisplays, DisplayTabLocalized l)
     {
         this.display = display;
+        this.virtualDisplays = virtualDisplays;
         this.l = l;
         this.Spacing = 8;
         display.RefreshIfStale();
@@ -55,9 +61,15 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
 
         var cards = new VerticalStackLayout { Spacing = 8 };
         foreach (var monitor in display.Monitors)
-            cards.Children.Add(this.Card(monitor));
+            cards.Children.Add(virtualDisplays.Find(monitor.Info.Id) is { } spec ? this.VirtualCard(spec, monitor) : this.Card(monitor));
+        // Made, but not in the monitors read yet: they're read again in a moment.
+        var listed = display.Monitors.Select(m => virtualDisplays.Find(m.Info.Id)?.Serial).ToHashSet();
+        foreach (var spec in virtualDisplays.Displays.Where(d => !listed.Contains(d.Serial)))
+            cards.Children.Add(this.VirtualCard(spec, null));
+        if (virtualDisplays.IsSupported)
+            cards.Children.Add(this.AddCard());
 
-        this.Children.Add(display.Monitors.Count > CardsBeforeScrolling
+        this.Children.Add(cards.Children.Count > CardsBeforeScrolling
             ? GrowingList.Attach(this, cards, CardsBeforeScrolling * CardHeight + 8)
             : cards);
 
@@ -125,6 +137,111 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
             v => this.display.SetContrast(monitor, v), false));
 
         rows.Children.Add(this.Resolutions(monitor));
+        return Ui.Card(rows, new Thickness(12, 10));
+    }
+
+    /// <summary>
+    /// One of Notcho's virtual displays: its size (changed by making it again), a window to show it in, and Remove.
+    /// No brightness or contrast: there's no panel. <paramref name="monitor"/> is null until it's been read.
+    /// </summary>
+    View VirtualCard(VirtualDisplaySpec spec, MonitorState? monitor)
+    {
+        var serial = spec.Serial;
+        var shown = this.virtualDisplays.HasWindow(serial);
+        var pill = Ui.Label(this.l.Virtual, 10, bold: true, color: Ui.Purple);
+        var detail = Ui.Label(monitor == null ? this.l.SettingUp : VirtualDisplayPlan.Describe(spec), 11, color: Ui.Tertiary);
+        detail.HorizontalOptions = LayoutOptions.End;
+        var heading = new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                Ui.Symbol("display", 14, Ui.Purple).At(column: 0),
+                Ui.Label(monitor?.Name ?? this.l.VirtualNameFormat(VirtualDisplayPlan.Describe(spec)), 13, bold: true).At(column: 1),
+                pill.CenteredVertically().At(column: 2),
+                detail.At(column: 3)
+            }
+        };
+
+        var actions = new HorizontalStackLayout
+        {
+            Spacing = 6,
+            Children =
+            {
+                Ui.Chip(shown ? this.l.HideWindow : this.l.ShowWindow, () =>
+                {
+                    if (this.virtualDisplays.HasWindow(serial))
+                        _ = this.virtualDisplays.HideWindowAsync(serial);
+                    else
+                        this.virtualDisplays.ShowWindow(serial);
+                }, selected: shown, tint: Ui.Purple, symbol: "macwindow", id: "VirtualDisplayWindow")
+            }
+        };
+        if (shown)
+            actions.Children.Add(Ui.Chip(this.l.OnTop, () => this.virtualDisplays.ToggleOnTop(serial), selected: this.virtualDisplays.IsOnTop(serial), symbol: "pin.fill", id: "VirtualDisplayOnTop"));
+        actions.Children.Add(Ui.Chip(this.l.Remove, () => _ = this.virtualDisplays.RemoveAsync(serial), tint: Ui.Red, symbol: "xmark", id: "VirtualDisplayRemove"));
+
+        var rows = new VerticalStackLayout { Spacing = 8, Children = { heading, actions, this.Sizes(spec) } };
+        if (this.virtualDisplays.WindowProblem(serial) is { } problem)
+            rows.Children.Add(TabParts.Wrapped(Ui.Label(problem, 11, color: Ui.Orange)));
+        return Ui.Card(rows, new Thickness(12, 10));
+    }
+
+    /// <summary>The sizes a virtual display can be, as chips, four across: the current one filled, or every one to add a display at.</summary>
+    View Sizes(VirtualDisplaySpec? current)
+    {
+        var abilities = this.virtualDisplays.Abilities;
+        var choices = VirtualDisplayPlan.Offered(abilities, false).Select(s => (s.Width, s.Height, HiDpi: false))
+            .Concat(VirtualDisplayPlan.Offered(abilities, true).Select(s => (s.Width, s.Height, HiDpi: true)))
+            .ToList();
+
+        var grid = new Grid { ColumnSpacing = 6, RowSpacing = 6 };
+        for (var c = 0; c < ChipColumns; c++)
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        for (var r = 0; r < (choices.Count + ChipColumns - 1) / ChipColumns; r++)
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+
+        for (var i = 0; i < choices.Count; i++)
+        {
+            var (width, height, hiDpi) = choices[i];
+            var isCurrent = current is { } spec && spec.Width == width && spec.Height == height && spec.HiDpi == hiDpi;
+            var text = VirtualDisplayPlan.Describe(new VirtualDisplaySpec(0, width, height, hiDpi));
+            Action tapped = current is { } existing
+                ? () =>
+                {
+                    if (!isCurrent)
+                        _ = this.virtualDisplays.ResizeAsync(existing.Serial, width, height, hiDpi);
+                }
+                : () => this.virtualDisplays.Add(width, height, hiDpi);
+            var chip = Ui.Chip(text, tapped, selected: isCurrent, tint: current == null ? Ui.Purple : Ui.Teal, symbol: current == null ? "plus" : null, id: $"VirtualDisplaySize{width}x{height}{(hiDpi ? "HiDpi" : "")}");
+            grid.Children.Add(chip.At(row: i / ChipColumns, column: i % ChipColumns));
+        }
+        return grid;
+    }
+
+    /// <summary>Adding a virtual display: what it's for, a chip per size, and whether they come back when Notcho starts.</summary>
+    View AddCard()
+    {
+        var bringBack = this.virtualDisplays.BringBack;
+        var heading = new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                Ui.Symbol("plus.rectangle.on.rectangle", 14, Ui.Purple).At(column: 0),
+                Ui.Label(this.l.AddVirtual, 13, bold: true).At(column: 1),
+                Ui.Chip(this.l.BringBack, () => this.virtualDisplays.BringBack = !bringBack, selected: bringBack, symbol: "arrow.clockwise", id: "VirtualDisplayBringBack").At(column: 2)
+            }
+        };
+        var rows = new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children = { heading, TabParts.Wrapped(Ui.Label(this.l.AddVirtualHint, 11, color: Ui.Secondary)), this.Sizes(null) }
+        };
+        if (this.virtualDisplays.Problem is { } problem)
+            rows.Children.Add(TabParts.Wrapped(Ui.Label(problem, 11, color: Ui.Orange)));
         return Ui.Card(rows, new Thickness(12, 10));
     }
 

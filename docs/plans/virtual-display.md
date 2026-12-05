@@ -14,6 +14,22 @@ Presentation mode and recording a fixed canvas aren't part of this plan, but bot
 display is a monitor like any other to the Capture tab, and a presentation profile could add one the way it sets
 resolutions.
 
+## Status (December 2026)
+
+Phases 1 to 3 are built for macOS, view only: `IVirtualDisplays` and `IVirtualDisplayWindow`, `VirtualDisplayPlan`
+(tested), `VirtualDisplayService`, the Display tab's Virtual cards and Add card, Bring Back at Start, `MacVirtualDisplays`
+(the private classes through `objc_msgSend`, from .NET inside Notcho.app) and `MacVirtualDisplayWindow`
+(ScreenCaptureKit into a sample buffer layer), and DevFlow actions `virtual-display-add`, `-resize`, `-remove`,
+`-window` and `-state`. Tried on this Mac: add, resize (plain to HiDPI to 2560 × 1440), remove, gone when Notcho quits
+and back when it starts.
+
+Learned while building: **macOS remembers a display's mode by vendor, product and serial**, and a remembered mode wins
+over the one asked for (serial 1 made plain, then HiDPI, came back plain, even after being removed). So the serial macOS
+sees carries the size too (`MacVirtualDisplays.SystemSerial`): each size of each display keeps its own arrangement and
+mode. Not built yet: Custom sizes, the pointer (Phase 3b), Windows (Phases 5 and 6, waiting on Decisions 1 and 2) and
+Linux (Phase 4), and the Words of Phase 7 beyond the README. The window's capture is untested on a build with Screen
+Recording allowed (Debug builds lose it at every rebuild).
+
 ## Spike results (December 2026)
 
 Run on macOS 27.2.1, Apple M5 Pro, with two external monitors, from a throwaway Objective-C program (not in the repo).

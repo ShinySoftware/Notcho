@@ -188,6 +188,8 @@ New in 4.0. Every connected monitor on a card of its own: its name, resolution a
 
 A new resolution is a trial: a banner asks **Keep 1512 × 982?** and counts down 15 seconds, then goes back by itself unless you press **Keep**, so a mode a monitor can't show never strands you. The panel stays open while it counts down, wherever the pointer goes.
 
+**Virtual displays** (macOS for now). **Add a Virtual Display** makes a display that isn't there, at 1280 × 720, 1920 × 1080, 2560 × 1440 or 3840 × 2160, or 1920 × 1080 HiDPI (drawn at 3840 × 2160, as a Retina display is). macOS treats it like a monitor plugged in, so arrange it, drag apps onto it, or send it to Sidecar or AirPlay. **Show in Window** shows it live in a window of its own: share that one window in Zoom or Teams and the call sees a clean desktop at the size you picked, whatever your real monitors are (it needs Screen Recording, as Capture does). Its card changes its size, keeps the window on top, or removes it. Virtual displays go when Notcho quits, and come back when it starts while **Bring Back at Start** is on, each size of each one where you last arranged it.
+
 On Windows, external monitors use DDC/CI through the Monitor Configuration API and resolutions through Windows' own display settings API. On Linux, DDC/CI needs `ddcutil` (and access to the I2C buses), and resolutions are changed with `xrandr` on X11; on Wayland the tab points you to the desktop's own settings.
 
 <img src="docs/screenshots/display.png" width="668" alt="Display tab: the built-in Retina display at 1800 × 1169 and 120 Hz, a brightness slider, a note that built-in displays have no contrast control, and its looks-like sizes as chips" />

@@ -55,6 +55,7 @@ public sealed record DisplayMode(int Width, int Height, int PixelWidth, int Pixe
 /// <param name="ContrastNote">Why contrast can't be changed, when it can't.</param>
 /// <param name="Modes">Every mode it offers; <see cref="Services.DisplayService"/> picks the sensible ones to show.</param>
 /// <param name="ResolutionNote">Why resolution can't be changed, when <paramref name="Modes"/> is empty.</param>
+/// <param name="IsVirtual">One of Notcho's virtual displays (see <see cref="IVirtualDisplays"/>): its size changes by making it again, never through <see cref="IDisplayControls.SetMode"/>.</param>
 public sealed record MonitorInfo(
     string Id,
     string Name,
@@ -67,7 +68,8 @@ public sealed record MonitorInfo(
     string? BrightnessNote,
     string? ContrastNote,
     IReadOnlyList<DisplayMode> Modes,
-    string? ResolutionNote)
+    string? ResolutionNote,
+    bool IsVirtual = false)
 {
     public bool CanControlBrightness => this.Brightness != BrightnessVia.None;
 

@@ -210,6 +210,13 @@ sealed unsafe class MacDisplayControls : IDisplayControls, IDisposable
                 modes, resolutionNote);
         }
 
+        // One of Notcho's own virtual displays: no panel to brighten, and its size changes by making it again.
+        if (CGDisplayVendorNumber(display) == MacVirtualDisplays.Vendor && CGDisplayModelNumber(display) == MacVirtualDisplays.Product)
+        {
+            this.reach[id] = new Reach(display, IntPtr.Zero, false, 0, 0);
+            return new MonitorInfo(id, name, false, display == main, BrightnessVia.None, false, null, null, null, null, modes, resolutionNote, IsVirtual: true);
+        }
+
         // Apple's own displays answer to DisplayServices, as the built-in panel does, and not to DDC/CI.
         var apple = AppleBrightness(display);
         if (apple is { } appleValue)

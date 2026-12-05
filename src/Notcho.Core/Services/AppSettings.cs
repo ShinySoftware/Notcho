@@ -603,6 +603,27 @@ public sealed class AppSettings
         set => this.Set(nameof(this.AirPlayBackground), value);
     }
 
+    /// <summary>The virtual displays there when Notcho last changed them, one line each (see <see cref="VirtualDisplayPlan"/>), made again at start.</summary>
+    public IReadOnlyList<string> VirtualDisplays
+    {
+        get => this.List(nameof(this.VirtualDisplays)) ?? [];
+        set => this.Set(nameof(this.VirtualDisplays), value.ToArray(), notify: false);
+    }
+
+    /// <summary>The virtual displays are made again when Notcho starts.</summary>
+    public bool VirtualDisplaysBringBack
+    {
+        get => this.Bool(nameof(this.VirtualDisplaysBringBack), true);
+        set => this.Set(nameof(this.VirtualDisplaysBringBack), value);
+    }
+
+    /// <summary>A virtual display's window floats over everything.</summary>
+    public bool VirtualDisplayKeepOnTop
+    {
+        get => this.Bool(nameof(this.VirtualDisplayKeepOnTop), false);
+        set => this.Set(nameof(this.VirtualDisplayKeepOnTop), value, notify: false);
+    }
+
     /// <summary>The devices that have typed the connection code, by their public keys (hex): they aren't asked again.</summary>
     public IReadOnlyList<string> AirPlayPairedDevices
     {

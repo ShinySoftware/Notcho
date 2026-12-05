@@ -90,6 +90,7 @@ public sealed class NotchController : IDisposable
     readonly TranslationService translation;
     readonly PostService post;
     readonly DisplayService display;
+    readonly VirtualDisplayService virtualDisplays;
     readonly bool hasMirror;
     readonly ICameraControls? cameraControls;
     readonly CaptureService capture;
@@ -189,6 +190,7 @@ public sealed class NotchController : IDisposable
         TranslationService translation,
         PostService post,
         DisplayService display,
+        VirtualDisplayService virtualDisplays,
         IEnumerable<MirrorSupport> mirror,
         IEnumerable<ICameraControls> cameraControls,
         CaptureService capture,
@@ -241,6 +243,7 @@ public sealed class NotchController : IDisposable
         this.translation = translation;
         this.post = post;
         this.display = display;
+        this.virtualDisplays = virtualDisplays;
         this.hasMirror = mirror.Any();
         this.cameraControls = cameraControls.FirstOrDefault();
         this.capture = capture;
@@ -493,6 +496,7 @@ public sealed class NotchController : IDisposable
                 this.ScheduleClose();
             this.postTyped = false;
         });
+        this.On<EventHandler>(h => this.virtualDisplays.Changed += h, h => this.virtualDisplays.Changed -= h, (_, _) => this.Rebuild(NotchTab.Display));
         this.On<EventHandler>(h => this.display.Changed += h, h => this.display.Changed -= h, (_, _) =>
         {
             this.Rebuild(NotchTab.Display);

@@ -57,4 +57,35 @@
   <data name="GoingBack" xml:space="preserve">
     <value>Going back in {0} seconds</value>
   </data>
+  <data name="Virtual" xml:space="preserve">
+    <value>VIRTUAL</value>
+  </data>
+  <data name="SettingUp" xml:space="preserve">
+    <value>Setting up…</value>
+  </data>
+  <data name="VirtualName" xml:space="preserve">
+    <value>Virtual {0}</value>
+    <comment>{0} is a size like 1920 × 1080.</comment>
+  </data>
+  <data name="ShowWindow" xml:space="preserve">
+    <value>Show in Window</value>
+  </data>
+  <data name="HideWindow" xml:space="preserve">
+    <value>Hide Window</value>
+  </data>
+  <data name="OnTop" xml:space="preserve">
+    <value>On Top</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="AddVirtual" xml:space="preserve">
+    <value>Add a Virtual Display</value>
+  </data>
+  <data name="AddVirtualHint" xml:space="preserve">
+    <value>A display that isn't there, at the size you pick. Share its window in a call for a clean desktop, or use it as extra space.</value>
+  </data>
+  <data name="BringBack" xml:space="preserve">
+    <value>Bring Back at Start</value>
+  </data>
 </root>

@@ -55,6 +55,7 @@ public sealed class App : Application
             this.started = true;
             await this.notch.StartAsync();
             this.services.GetRequiredService<Services.AirPlayService>().Start();
+            this.services.GetRequiredService<Services.VirtualDisplayService>().Start();
             this.widgets.Start(this.notch.AvailableTabs);
             _ = this.SetUpLoginItemOnceAsync();
 #if DEBUG

@@ -52,4 +52,34 @@
   <data name="GoingBack" xml:space="preserve">
     <value>Se revierte en {0} segundos</value>
   </data>
+  <data name="Virtual" xml:space="preserve">
+    <value>VIRTUAL</value>
+  </data>
+  <data name="SettingUp" xml:space="preserve">
+    <value>Preparando…</value>
+  </data>
+  <data name="VirtualName" xml:space="preserve">
+    <value>Virtual {0}</value>
+  </data>
+  <data name="ShowWindow" xml:space="preserve">
+    <value>Mostrar en ventana</value>
+  </data>
+  <data name="HideWindow" xml:space="preserve">
+    <value>Ocultar ventana</value>
+  </data>
+  <data name="OnTop" xml:space="preserve">
+    <value>Encima</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="AddVirtual" xml:space="preserve">
+    <value>Añadir una pantalla virtual</value>
+  </data>
+  <data name="AddVirtualHint" xml:space="preserve">
+    <value>Una pantalla que no existe, del tamaño que elijas. Comparte su ventana en una llamada para un escritorio limpio, o úsala como espacio extra.</value>
+  </data>
+  <data name="BringBack" xml:space="preserve">
+    <value>Recrear al iniciar</value>
+  </data>
 </root>
