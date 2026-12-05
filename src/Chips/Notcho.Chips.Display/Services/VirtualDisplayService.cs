@@ -6,7 +6,7 @@ namespace Notcho.Services;
 /// <summary>
 /// Virtual displays: monitors that aren't there, made at a size picked in the Display tab, for screen sharing a
 /// clean desktop (shown in a window) or as extra workspace. Adds, resizes and removes them through
-/// <see cref="IVirtualDisplays"/>, remembers them (<see cref="AppSettings.VirtualDisplays"/>) and makes them again
+/// <see cref="IVirtualDisplays"/>, remembers them (<see cref="DisplaySettings.VirtualDisplays"/>) and makes them again
 /// when Notcho starts, opens their windows, and asks <see cref="DisplayService"/> to read the monitors again after
 /// each change so their cards appear. Everything here is on the main thread.
 /// </summary>
@@ -20,7 +20,7 @@ public sealed class VirtualDisplayService
     /// <summary>A new display takes a moment to settle before the monitors are read again.</summary>
     static readonly TimeSpan Settle = TimeSpan.FromSeconds(1.5);
 
-    readonly AppSettings settings;
+    readonly DisplaySettings settings;
     readonly IVirtualDisplays? platform;
     readonly DisplayService display;
     readonly IDispatcher dispatcher;
@@ -28,7 +28,7 @@ public sealed class VirtualDisplayService
     readonly List<VirtualDisplaySpec> alive = [];
     readonly Dictionary<uint, IVirtualDisplayWindow> windows = [];
 
-    public VirtualDisplayService(AppSettings settings, IEnumerable<IVirtualDisplays> platform, DisplayService display, IDispatcher dispatcher, Notcho.Services.VirtualDisplayServiceLocalized l)
+    public VirtualDisplayService(DisplaySettings settings, IEnumerable<IVirtualDisplays> platform, DisplayService display, IDispatcher dispatcher, Notcho.Services.VirtualDisplayServiceLocalized l)
     {
         this.settings = settings;
         this.platform = platform.FirstOrDefault();

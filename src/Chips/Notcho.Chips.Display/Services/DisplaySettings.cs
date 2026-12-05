@@ -1,5 +1,15 @@
-// Display settings taken out of AppSettings.
-// LOCAL: PresentRestoreDisplays,PresentDisplayModes
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Display's settings, under the names they always had.</summary>
+public sealed class DisplaySettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(PresentRestoreDisplays), nameof(PresentDisplayModes)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>The virtual displays there when Notcho last changed them, one line each (see <see cref="VirtualDisplayPlan"/>), made again at start.</summary>
     public IReadOnlyList<string> VirtualDisplays
@@ -45,3 +55,4 @@
         get => this.List(nameof(this.PresentRestoreDisplays)) ?? [];
         set => this.Set(nameof(this.PresentRestoreDisplays), value, notify: false);
     }
+}
