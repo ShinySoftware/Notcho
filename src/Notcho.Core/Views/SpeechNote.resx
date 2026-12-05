@@ -28,4 +28,15 @@
     <value>Whisper needs its model ({0}, {1}) before it can listen. Download it in Settings.</value>
     <comment>{0} = model name, {1} = its size</comment>
   </data>
+  <data name="ParakeetModel" xml:space="preserve">
+    <value>Parakeet model</value>
+  </data>
+  <data name="ParakeetPercent" xml:space="preserve">
+    <value>Parakeet {0}%</value>
+    <comment>Download progress, {0} = percent number</comment>
+  </data>
+  <data name="ParakeetNeedsModel" xml:space="preserve">
+    <value>{0} needs its model ({1}) before it can listen. Download it in Settings.</value>
+    <comment>{0} = model name, {1} = its size</comment>
+  </data>
 </root>

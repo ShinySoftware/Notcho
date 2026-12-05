@@ -1,0 +1,12 @@
+<Project>
+    <!--
+        Building against the local shinyorg/speech checkout (see Directory.Build.props): a project reference doesn't
+        bring a package's buildTransitive targets, so Shiny.Speech.Whisper's filter, which gives each app only its own
+        platform's Whisper natives, is imported here as the package would have done. Without it the macOS head gets
+        every platform's natives and fails to build.
+    -->
+    <PropertyGroup>
+        <_ShinyWhisperLocalTargets>$(ShinySpeechRepo)src/speech/Shiny.Speech.Whisper/buildTransitive/Shiny.Speech.Whisper.targets</_ShinyWhisperLocalTargets>
+    </PropertyGroup>
+    <Import Project="$(_ShinyWhisperLocalTargets)" Condition="'$(UseLocalShinySpeech)' == 'true' AND Exists('$(_ShinyWhisperLocalTargets)')" />
+</Project>

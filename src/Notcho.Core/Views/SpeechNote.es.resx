@@ -25,4 +25,13 @@
   <data name="NeedsModel" xml:space="preserve">
     <value>Whisper necesita su modelo ({0}, {1}) para escuchar. Descárgalo en Ajustes.</value>
   </data>
+  <data name="ParakeetModel" xml:space="preserve">
+    <value>Modelo Parakeet</value>
+  </data>
+  <data name="ParakeetPercent" xml:space="preserve">
+    <value>Parakeet {0} %</value>
+  </data>
+  <data name="ParakeetNeedsModel" xml:space="preserve">
+    <value>{0} necesita su modelo ({1}) antes de poder escuchar. Descárgalo en Ajustes.</value>
+  </data>
 </root>

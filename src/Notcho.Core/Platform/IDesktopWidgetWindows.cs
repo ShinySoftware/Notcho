@@ -31,6 +31,15 @@ public interface IDesktopWidgetWindows
     /// </summary>
     double TopInset(Window window) => 0;
 
+    /// <summary>
+    /// Brings the window to the front with the keyboard, as a widget opened from the plate is. <paramref name="lostFocus"/>,
+    /// when given, is told once when it loses the keyboard (a click anywhere else), which puts it away.
+    /// </summary>
+    void Present(Window window, Action? lostFocus) { }
+
+    /// <summary>A widget presented from the plate, dragged off to stay: back to a widget's place, behind app windows.</summary>
+    void Rest(Window window) { }
+
     /// <summary>The primary display's usable area (clear of the menu bar, Dock or taskbar), in the same units, for placing a new widget.</summary>
     Rect WorkArea { get; }
 }

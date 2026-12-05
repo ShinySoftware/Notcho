@@ -72,6 +72,7 @@ public sealed class DeckCatalog
         notes.Changed += (_, _) => this.OnChanged();
         presentation.Changed += (_, _) => this.OnChanged();
         this.AirPlay.Changed += (_, _) => this.OnChanged();
+        this.Dictation.Changed += (_, _) => this.OnChanged();
         controls.ChangedExternally += (_, _) => this.OnChanged();
         settings.Changed += (_, key) =>
         {
@@ -87,6 +88,9 @@ public sealed class DeckCatalog
 
     /// <summary>Mirrored devices: the AirPlay keys act on the latest to start mirroring.</summary>
     AirPlayService AirPlay => this.services.GetRequiredService<AirPlayService>();
+
+    /// <summary>Dictation, from the container when first used: it depends on more than the deck needs up front.</summary>
+    VoiceTypingService Dictation => this.services.GetRequiredService<VoiceTypingService>();
 
     /// <summary>The catalog's strings, for the default deck's folder names.</summary>
     internal DeckCatalogLocalized Localized => this.l;
@@ -268,6 +272,23 @@ public sealed class DeckCatalog
         {
             Id = "notes.record", Name = c.l.RecordNote, Group = c.l.GroupNotes, Look = Look("microphone", "record", Red, stateful: true),
             Run = (_, _) => c.notes.ToggleRecordingAsync(), State = _ => new DeckActionState(c.notes.IsRecording), Describe = _ => c.l.Record
+        };
+
+        // Dictation: a deck key can't be held, so it starts hands-free listening, and a second press types what was said.
+        yield return new DeckAction
+        {
+            Id = "dictation.toggle", Name = c.l.DictationToggle, Group = c.l.GroupDictation, Look = Look("microphone", "microphone", Red, stateful: true),
+            Available = () => c.Dictation.IsSupported,
+            Run = (_, _) => c.Dictation.ToggleHandsFreeAsync(),
+            State = _ => new DeckActionState(c.Dictation.State == VoiceTypingState.Listening),
+            Describe = _ => c.l.Dictate
+        };
+        yield return new DeckAction
+        {
+            Id = "dictation.pastelast", Name = c.l.DictationPasteLast, Group = c.l.GroupDictation, Look = Look("file-text"),
+            Available = () => c.Dictation.IsSupported,
+            Run = (_, _) => c.Dictation.PasteLastAsync(),
+            Describe = _ => c.l.PasteLast
         };
 
         // AirPlay: the latest device to start mirroring.

@@ -76,7 +76,7 @@ public sealed class VoiceNotesService
         this.speech.ResultReceived += (_, result) => dispatcher.Dispatch(() => this.OnHeard(result));
         this.speech.Error += (_, error) => dispatcher.Dispatch(() =>
         {
-            if (!this.speech.IsWhisper)
+            if (this.speech.IsPlatform)
                 Views.Dictation.Report(error.Message);
             if (!this.listening)
                 return;
@@ -234,8 +234,8 @@ public sealed class VoiceNotesService
             // Nothing heard (stopped straight away): no empty note.
             if (result == null || result.Duration < TimeSpan.FromSeconds(0.5))
                 TryDelete(result?.Path ?? this.recording);
-            // Whisper reads the whole note better than the phrases it heard live: it keeps the context across it.
-            else if (this.TranscribesNew && this.speech.IsWhisper && this.speech.CanTranscribeFile)
+            // Whisper and Parakeet read the whole note better than the phrases they heard live: they keep the context across it.
+            else if (this.TranscribesNew && !this.speech.IsPlatform && this.speech.CanTranscribeFile)
                 _ = this.TranscribeAsync(result.Path);
             else if (words.Length > 0)
                 await this.SaveTranscriptAsync(result.Path, words).ConfigureAwait(true);
@@ -381,7 +381,7 @@ public sealed class VoiceNotesService
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Couldn't transcribe {Note}", Path.GetFileName(path));
-            if (!this.speech.IsWhisper)
+            if (this.speech.IsPlatform)
                 Views.Dictation.Report(ex.Message);
             this.failures[path] = ex is InvalidOperationException ? VoiceNotesText.Explain(ex.Message) : this.l.CouldntTranscribe;
         }

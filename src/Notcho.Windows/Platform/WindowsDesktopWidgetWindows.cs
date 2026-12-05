@@ -63,6 +63,9 @@ sealed partial class WindowsDesktopWidgetWindows : IDesktopWidgetWindows
 
     /// <summary>Kept for as long as the app runs: Windows calls it for every widget's window messages.</summary>
     static readonly SubclassProc KeepAtBottom = OnMessage;
+    /// <summary>Widgets opened from the plate, which sit above app windows until they're put away or dragged off.</summary>
+    static readonly HashSet<IntPtr> raised = new();
+    static readonly IntPtr HWND_TOP = IntPtr.Zero;
 
     public void Configure(MauiWindow window, MauiView dragHandle)
     {
@@ -95,7 +98,7 @@ sealed partial class WindowsDesktopWidgetWindows : IDesktopWidgetWindows
     /// <summary>Whatever else moves the window in the stack (a click on it, Show Desktop), it goes back to the bottom.</summary>
     static IntPtr OnMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
     {
-        if (message == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero)
+        if (message == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero && !raised.Contains(hwnd))
         {
             var pos = Marshal.PtrToStructure<WindowPos>(lParam);
             if ((pos.Flags & SWP_NOZORDER) == 0)
@@ -148,6 +151,36 @@ sealed partial class WindowsDesktopWidgetWindows : IDesktopWidgetWindows
             return;
         var scale = Scale(native);
         native.AppWindow.Resize(new global::Windows.Graphics.SizeInt32((int)Math.Ceiling(size.Width * scale), (int)Math.Ceiling(size.Height * scale)));
+    }
+
+    public void Present(MauiWindow window, Action? lostFocus)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(native);
+        if (lostFocus != null)
+        {
+            raised.Add(hwnd);
+            void Lost(object sender, WindowActivatedEventArgs e)
+            {
+                if (e.WindowActivationState != WindowActivationState.Deactivated)
+                    return;
+                native.Activated -= Lost;
+                lostFocus();
+            }
+            native.Activated += Lost;
+        }
+        SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+        native.Activate();
+    }
+
+    public void Rest(MauiWindow window)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(native);
+        raised.Remove(hwnd);
+        SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     public Rect WorkArea

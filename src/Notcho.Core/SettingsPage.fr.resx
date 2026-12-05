@@ -1315,4 +1315,241 @@
   <data name="PresentMakeShortcut" xml:space="preserve">
     <value>Créer « {0} » dans Raccourcis</value>
   </data>
+  <data name="CategoryPlate" xml:space="preserve">
+    <value>Assiette</value>
+  </data>
+  <data name="PlateTitle" xml:space="preserve">
+    <value>Notcho Plate</value>
+  </data>
+  <data name="PlateFooter" xml:space="preserve">
+    <value>Une barre de tuiles au bas de l'écran, au-dessus du Dock ou de la barre des tâches : ce que montre l'encoche fermée, avec de la place pour en dire plus. Cliquez sur une tuile pour ouvrir son onglet au-dessus ; faites-le glisser par son en-tête pour le garder sur le bureau.</value>
+  </data>
+  <data name="PlateOn" xml:space="preserve">
+    <value>Afficher l'assiette</value>
+  </data>
+  <data name="PlatePositionTitle" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="PlatePositionFooter" xml:space="preserve">
+    <value>Au-dessus du Dock, elle est toujours là. Révélée en bas, elle apparaît quand le pointeur reste sur le bord inférieur. Flottante, elle va où vous la faites glisser par sa poignée. Garder dégagé réserve la bande de l'assiette comme la barre des tâches : les fenêtres s'arrêtent au-dessus. Cela ne vaut qu'au-dessus du Dock (révélée ou flottante, l'assiette est au premier plan). Derrière les apps la place sur le bureau, sous vos fenêtres.</value>
+  </data>
+  <data name="PlatePosition" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="PlateAboveDock" xml:space="preserve">
+    <value>Au-dessus du Dock</value>
+  </data>
+  <data name="PlateAboveTaskbar" xml:space="preserve">
+    <value>Au-dessus de la barre des tâches</value>
+  </data>
+  <data name="PlateReveal" xml:space="preserve">
+    <value>Révéler en bas</value>
+  </data>
+  <data name="PlateFloating" xml:space="preserve">
+    <value>Flottante</value>
+  </data>
+  <data name="PlateShowDelay" xml:space="preserve">
+    <value>Afficher après</value>
+  </data>
+  <data name="PlateHideDelay" xml:space="preserve">
+    <value>Masquer après</value>
+  </data>
+  <data name="PlateWindows" xml:space="preserve">
+    <value>Fenêtres</value>
+  </data>
+  <data name="PlateKeepClear" xml:space="preserve">
+    <value>Garder dégagé</value>
+  </data>
+  <data name="PlateOnTop" xml:space="preserve">
+    <value>Toujours au premier plan</value>
+  </data>
+  <data name="PlateBehind" xml:space="preserve">
+    <value>Derrière les apps</value>
+  </data>
+  <data name="PlateNeedsAccess" xml:space="preserve">
+    <value>Garder dégagé déplace les fenêtres des autres apps, ce qui demande l'accessibilité. En attendant, l'assiette est au premier plan.</value>
+  </data>
+  <data name="PlateAllowAccess" xml:space="preserve">
+    <value>Autoriser l'accessibilité</value>
+  </data>
+  <data name="PlateHideFullScreen" xml:space="preserve">
+    <value>Masquer en plein écran</value>
+  </data>
+  <data name="PlateLookTitle" xml:space="preserve">
+    <value>Apparence</value>
+  </data>
+  <data name="PlateSize" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="PlateSmall" xml:space="preserve">
+    <value>Petite</value>
+  </data>
+  <data name="PlateMedium" xml:space="preserve">
+    <value>Moyenne</value>
+  </data>
+  <data name="PlateLarge" xml:space="preserve">
+    <value>Grande</value>
+  </data>
+  <data name="PlateTileBackgrounds" xml:space="preserve">
+    <value>Fond des tuiles</value>
+  </data>
+  <data name="PlateDisplay" xml:space="preserve">
+    <value>Écran</value>
+  </data>
+  <data name="PlateMainDisplay" xml:space="preserve">
+    <value>Écran principal</value>
+  </data>
+  <data name="PlateColourTitle" xml:space="preserve">
+    <value>Couleur de l'assiette</value>
+  </data>
+  <data name="PlateColourFooter" xml:space="preserve">
+    <value>Ce dont l'assiette est peinte.</value>
+  </data>
+  <data name="PlateTilesTitle" xml:space="preserve">
+    <value>Tuiles</value>
+  </data>
+  <data name="PlateTilesFooter" xml:space="preserve">
+    <value>Les tuiles de l'assiette, dans l'ordre. Une tuile s'affiche quand elle a quelque chose à dire (une chanson, un enregistrement, un match) ; l'horloge, le volume et Rester éveillé sont toujours là. Cette liste est propre à l'assiette : celle de l'encoche est dans Réglages ▸ Encoche.</value>
+  </data>
+  <data name="PlateLaunchersNote" xml:space="preserve">
+    <value>Vos onglets favoris de la bande, en icônes</value>
+  </data>
+  <data name="PlateMoveUpFormat" xml:space="preserve">
+    <value>Avancer {0}</value>
+  </data>
+  <data name="PlateMoveDownFormat" xml:space="preserve">
+    <value>Reculer {0}</value>
+  </data>
+  <data name="PlateTileOnFormat" xml:space="preserve">
+    <value>{0} dans l'assiette</value>
+  </data>
+  <data name="SpeechParakeetAbout" xml:space="preserve">
+    <value>Parakeet de NVIDIA, sur cet ordinateur et hors ligne : bien plus rapide que Whisper pour la même précision, si bien que le texte de la saisie vocale apparaît dès que vous relâchez. 25 langues européennes, ou l'anglais seul. Son modèle se télécharge ci-dessous.</value>
+  </data>
+  <data name="SpeechParakeetFooter" xml:space="preserve">
+    <value>Les modèles sont rangés dans {0}. Les poids de Parakeet appartiennent à NVIDIA, sous licence CC-BY-4.0 ; il fonctionne grâce à sherpa-onnx.</value>
+  </data>
+  <data name="SpeechParakeetLanguages" xml:space="preserve">
+    <value>25 langues européennes</value>
+  </data>
+  <data name="SpeechParakeetDownloaded" xml:space="preserve">
+    <value>Sur cet ordinateur</value>
+  </data>
+  <data name="CategoryDictation" xml:space="preserve">
+    <value>Saisie vocale</value>
+  </data>
+  <data name="DictationTitle" xml:space="preserve">
+    <value>Saisie vocale</value>
+  </data>
+  <data name="DictationFooter" xml:space="preserve">
+    <value>Maintenez la touche dans n'importe quelle app, dites ce que vous voulez taper, puis relâchez : les mots s'insèrent là où se trouve le curseur, transcrits sur cet ordinateur. Touchez-la deux fois pour parler sans les mains ; Échap annule. L'encoche fermée montre quand elle écoute.</value>
+  </data>
+  <data name="DictationOn" xml:space="preserve">
+    <value>Saisie vocale</value>
+  </data>
+  <data name="DictationNeedsAccessTitle" xml:space="preserve">
+    <value>Accessibilité requise</value>
+  </data>
+  <data name="DictationNeedsAccess" xml:space="preserve">
+    <value>Pour voir la touche dans les autres apps et y taper, Notcho a besoin de l'accessibilité (la même que pour les touches de diapositives).</value>
+  </data>
+  <data name="DictationReady" xml:space="preserve">
+    <value>Prêt : maintenez {0} et parlez</value>
+  </data>
+  <data name="DictationKeyTitle" xml:space="preserve">
+    <value>Touche</value>
+  </data>
+  <data name="DictationKeyFooter" xml:space="preserve">
+    <value>Une touche de modification seule ne tape rien si un appui est manqué. Appuyer sur une autre touche en la maintenant (⌥E, Ctrl+C) est un raccourci, pas une dictée, et fonctionne comme d'habitude.</value>
+  </data>
+  <data name="DictationKey" xml:space="preserve">
+    <value>Maintenir pour parler</value>
+  </data>
+  <data name="DictationDoubleTap" xml:space="preserve">
+    <value>Double appui sans les mains</value>
+  </data>
+  <data name="DictationDoubleTapNote" xml:space="preserve">
+    <value>Écoute jusqu'au prochain appui, pour tout ce qui dépasse une phrase ou deux.</value>
+  </data>
+  <data name="DictationEngineTitle" xml:space="preserve">
+    <value>Moteur vocal</value>
+  </data>
+  <data name="DictationEngineFooter" xml:space="preserve">
+    <value>La saisie vocale utilise le moteur choisi dans Dictée, partagé avec les notes vocales, la traduction et le téléprompteur.</value>
+  </data>
+  <data name="DictationEngineNeedsModel" xml:space="preserve">
+    <value>Son modèle n'est pas encore sur cet ordinateur : téléchargez-le dans Dictée.</value>
+  </data>
+  <data name="DictationEngineParakeet" xml:space="preserve">
+    <value>Le plus rapide : le texte apparaît dès que vous relâchez.</value>
+  </data>
+  <data name="DictationEngineOther" xml:space="preserve">
+    <value>Parakeet est plus rapide : le texte apparaît dès que vous relâchez.</value>
+  </data>
+  <data name="DictationUseParakeet" xml:space="preserve">
+    <value>Utiliser Parakeet</value>
+  </data>
+  <data name="DictationOpenSpeech" xml:space="preserve">
+    <value>Réglages de Dictée</value>
+  </data>
+  <data name="DictationTypingTitle" xml:space="preserve">
+    <value>Insertion du texte</value>
+  </data>
+  <data name="DictationTypingFooter" xml:space="preserve">
+    <value>Coller est rapide et juste quelle que soit la disposition du clavier ; le texte collé échappe aux gestionnaires de presse-papiers. Taper appuie sur les touches, pour les apps qui refusent le collage. Là où rien ne passe (un champ de mot de passe), le texte reste dans le presse-papiers.</value>
+  </data>
+  <data name="DictationInsert" xml:space="preserve">
+    <value>Insérer par</value>
+  </data>
+  <data name="DictationPaste" xml:space="preserve">
+    <value>Coller</value>
+  </data>
+  <data name="DictationType" xml:space="preserve">
+    <value>Taper</value>
+  </data>
+  <data name="DictationRestoreClipboard" xml:space="preserve">
+    <value>Rétablir le presse-papiers après le collage</value>
+  </data>
+  <data name="DictationFillers" xml:space="preserve">
+    <value>Retirer les euh et hum</value>
+  </data>
+  <data name="DictationSpaceAfter" xml:space="preserve">
+    <value>Espace après le texte</value>
+  </data>
+  <data name="DictationSounds" xml:space="preserve">
+    <value>Sons</value>
+  </data>
+  <data name="DictationReplacementsTitle" xml:space="preserve">
+    <value>Remplacements</value>
+  </data>
+  <data name="DictationReplacementsFooter" xml:space="preserve">
+    <value>Mots ou expressions changés dans le texte tapé, mots entiers sans tenir compte de la casse : les noms qu'elle entend mal (« nacho » → « Notcho »), ou des abréviations pour du texte plus long.</value>
+  </data>
+  <data name="DictationHeardAs" xml:space="preserve">
+    <value>Entendu</value>
+  </data>
+  <data name="DictationTypedAs" xml:space="preserve">
+    <value>Tapé</value>
+  </data>
+  <data name="DictationAdd" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="DictationRemove" xml:space="preserve">
+    <value>Retirer {0}</value>
+  </data>
+  <data name="DictationRecentTitle" xml:space="preserve">
+    <value>Saisies récentes</value>
+  </data>
+  <data name="DictationRecentFooter" xml:space="preserve">
+    <value>Les vingt dernières, gardées sur cet ordinateur seulement et jamais sauvegardées.</value>
+  </data>
+  <data name="DictationRecentNone" xml:space="preserve">
+    <value>Rien de dicté pour l'instant</value>
+  </data>
+  <data name="DictationCopy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="DictationClear" xml:space="preserve">
+    <value>Effacer les saisies récentes</value>
+  </data>
 </root>

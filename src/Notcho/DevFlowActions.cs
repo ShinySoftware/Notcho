@@ -45,6 +45,104 @@ public static class DevFlowActions
             ((App)Application.Current!).ShowUpdate(release);
         });
 
+    [DevFlowAction("plate-on", Description = "Turns the Notcho Plate on or off, as Settings ▸ Plate does, and says where it is")]
+    public static async Task<string> PlateOn(bool on = true)
+    {
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.AppSettings>().PlateOn = on);
+        await Task.Delay(1200);
+        return await PlateState();
+    }
+
+    [DevFlowAction("plate-state", Description = "The plate: on or off, its frame, its display, the window mode in effect and the tiles it shows")]
+    public static Task<string> PlateState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.NotchoPlate>().Describe());
+
+    [DevFlowAction("plate-set", Description = "Sets the plate's position (AboveDock, Reveal, Floating), window mode (KeepClear, OnTop, Behind) and size (Small, Medium, Large); empty leaves one as it is")]
+    public static async Task<string> PlateSet(string position = "", string mode = "", string size = "")
+    {
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Services.AppSettings>();
+            if (Enum.TryParse<Services.PlatePosition>(position, true, out var p))
+                settings.PlatePosition = p;
+            if (Enum.TryParse<Services.PlateWindowMode>(mode, true, out var m))
+                settings.PlateWindowMode = m;
+            if (Enum.TryParse<Services.PlateSize>(size, true, out var z))
+                settings.PlateSize = z;
+        });
+        await Task.Delay(800);
+        return await PlateState();
+    }
+
+    [DevFlowAction("plate-items", Description = "Sets the plate's tiles, in order, by name (comma separated: Music,Weather,Cpu,KeepAwake,Timer,Clock,Launchers...)")]
+    public static async Task<string> PlateItems(string items)
+    {
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+            Services.GetRequiredService<Services.AppSettings>().PlateItems = items.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        await Task.Delay(800);
+        return await PlateState();
+    }
+
+    [DevFlowAction("plate-open-tile", Description = "Clicks a plate tile by its item name (opens its tab's widget above it, or toggles it)")]
+    public static Task<string> PlateOpenTile(string item = "Weather")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var window = Services.GetRequiredService<Services.NotchoPlate>().Window;
+            var tile = window?.Page is ContentPage { Content: View root } ? Find(root, $"Plate-{item}") : null;
+            if (tile is not Border { Content: var content })
+                return $"no tile Plate-{item}";
+            // The part of the tile that's clicked: its face, the first pressable border inside.
+            var face = content as Border ?? (content as Layout)?.Children.OfType<Border>().FirstOrDefault();
+            var tap = face?.GestureRecognizers.OfType<TapGestureRecognizer>().FirstOrDefault();
+            if (tap?.Command == null)
+                return "tile has no tap";
+            tap.Command.Execute(tap.CommandParameter);
+            return "clicked";
+        });
+
+    [DevFlowAction("dictation-state", Description = "Dictation: on or off, watching for its key or not (Accessibility), the key, the engine and whether its model is ready, where it is now, and the recent dictations")]
+    public static Task<string> DictationState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var d = Services.GetRequiredService<Services.VoiceTypingService>();
+            var speech = Services.GetRequiredService<Services.SpeechToText>();
+            var settings = Services.GetRequiredService<Services.AppSettings>();
+            return $"on {settings.VoiceTypingOn} | watching {d.IsWatching} | trusted {d.IsTrusted} | key {d.Binding.Name} | engine {speech.Engine} (needs model {speech.NeedsModel}) | state {d.State} {d.Message} | recent: {String.Join(" / ", d.Recent.Take(3))}";
+        });
+
+    [DevFlowAction("dictation-toggle", Description = "Starts hands-free dictation, or types what was said if it's listening, as the Deck's Dictate key does")]
+    public static async Task<string> DictationToggle()
+    {
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.VoiceTypingService>().ToggleHandsFreeAsync());
+        return await DictationState();
+    }
+
+    [DevFlowAction("dictation-transcribe-file", Description = "Transcribes a WAV file with the speech engine in use and tidies it as Dictation would, without typing it")]
+    public static async Task<string> DictationTranscribeFile(string path)
+    {
+        var speech = Services.GetRequiredService<Services.SpeechToText>();
+        var settings = Services.GetRequiredService<Services.AppSettings>();
+        var started = DateTime.UtcNow;
+        var text = await speech.TranscribeFileAsync(path, CancellationToken.None);
+        var tidy = Notcho.Services.VoiceTypingText.Tidy(text, settings.VoiceTypingFillers, Notcho.Services.VoiceTypingText.ParseReplacements(settings.VoiceTypingReplacements), false);
+        return $"{speech.Engine} in {(DateTime.UtcNow - started).TotalMilliseconds:0} ms: {tidy}";
+    }
+
+    static View? Find(View view, string id)
+    {
+        if (view.AutomationId == id)
+            return view;
+        var children = view switch
+        {
+            Layout layout => layout.Children.OfType<View>(),
+            ContentView { Content: { } inner } => [inner],
+            Border { Content: { } inner } => [inner],
+            ScrollView { Content: { } inner } => [inner],
+            _ => []
+        };
+        return children.Select(c => Find(c, id)).FirstOrDefault(found => found != null);
+    }
+
     static string SourceFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
     [DevFlowAction("display-state", Description = "Each monitor the Display tab shows: how its brightness and contrast are reached and read, and the resolutions it offers")]

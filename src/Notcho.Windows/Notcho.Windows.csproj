@@ -49,7 +49,7 @@
     <!-- Referenced here too, not only through Core: Core is net11.0, so these resolve their Windows
          assets only when this head asks for them. -->
     <ItemGroup>
-        <PackageReference Include="Shiny.Audio" />
+        <PackageReference Include="Shiny.Audio" Condition="'$(UseLocalShinySpeech)' != 'true'" />
         <PackageReference Include="Shiny.Calendar" />
         <PackageReference Include="Shiny.Core" />
         <PackageReference Include="Shiny.Extensions.Stores" />
@@ -59,10 +59,17 @@
         <PackageReference Include="Shiny.Maui.Controls.Camera" />
         <PackageReference Include="Shiny.Maui.Controls.Analysis.Barcode" />
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
-        <PackageReference Include="Shiny.Speech" />
-        <PackageReference Include="Shiny.Speech.Whisper" />
+        <PackageReference Include="Shiny.Speech" Condition="'$(UseLocalShinySpeech)' != 'true'" />
+        <PackageReference Include="Shiny.Speech.Whisper" Condition="'$(UseLocalShinySpeech)' != 'true'" />
         <PackageReference Include="Shiny.Net.Http" />
         <!-- The Capture tab's recordings (Windows.Graphics.Capture). -->
         <PackageReference Include="Shiny.ScreenRecorder" />
+    </ItemGroup>
+
+    <!-- The local checkout of shinyorg/speech instead of the packages above (see Directory.Build.props). -->
+    <ItemGroup Condition="'$(UseLocalShinySpeech)' == 'true'">
+        <ProjectReference Include="$(ShinyAudioProject)" />
+        <ProjectReference Include="$(ShinySpeechProject)" />
+        <ProjectReference Include="$(ShinySpeechWhisperProject)" />
     </ItemGroup>
 </Project>

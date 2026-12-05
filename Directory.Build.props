@@ -8,6 +8,22 @@
         <ShinyDIExtensionInternalAccessor>true</ShinyDIExtensionInternalAccessor>
     </PropertyGroup>
 
+    <!--
+        Local copies of the Shiny speech and audio libraries (shinyorg/speech, checked out beside this repo as
+        ../../shinyorg/speech): while it's there, the heads and Core build against its projects instead of the NuGet
+        packages, so a fix there shows up here on the next build. Never in CI, which has no such checkout and builds
+        from the packages. Turn it off with -p:UseLocalShinySpeech=false, or point ShinySpeechRepo somewhere else.
+    -->
+    <PropertyGroup>
+        <ShinySpeechRepo Condition="'$(ShinySpeechRepo)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'shinyorg', 'speech'))</ShinySpeechRepo>
+        <UseLocalShinySpeech Condition="'$(UseLocalShinySpeech)' == '' AND '$(CI)' != 'true' AND Exists('$(ShinySpeechRepo)Speech.slnx')">true</UseLocalShinySpeech>
+        <ShinyAudioProject>$(ShinySpeechRepo)src/audio/Shiny.Audio/Shiny.Audio.csproj</ShinyAudioProject>
+        <ShinyAudioLinuxProject>$(ShinySpeechRepo)src/audio/Shiny.Audio.Linux/Shiny.Audio.Linux.csproj</ShinyAudioLinuxProject>
+        <ShinySpeechProject>$(ShinySpeechRepo)src/speech/Shiny.Speech/Shiny.Speech.csproj</ShinySpeechProject>
+        <ShinySpeechWhisperProject>$(ShinySpeechRepo)src/speech/Shiny.Speech.Whisper/Shiny.Speech.Whisper.csproj</ShinySpeechWhisperProject>
+        <ShinySpeechParakeetProject>$(ShinySpeechRepo)src/speech/Shiny.Speech.Parakeet/Shiny.Speech.Parakeet.csproj</ShinySpeechParakeetProject>
+    </PropertyGroup>
+
     <ItemGroup>
         <PackageReference Include="Shiny.Extensions.DependencyInjection" />
     </ItemGroup>

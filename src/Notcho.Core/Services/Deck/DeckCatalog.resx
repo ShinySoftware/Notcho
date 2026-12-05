@@ -446,4 +446,24 @@
     <value>On Top</value>
     <comment>Key label</comment>
   </data>
+  <data name="GroupDictation" xml:space="preserve">
+    <value>Dictation</value>
+    <comment>Deck action group</comment>
+  </data>
+  <data name="DictationToggle" xml:space="preserve">
+    <value>Dictate (press again to type it)</value>
+    <comment>Deck action: starts hands-free dictation; a second press types the words</comment>
+  </data>
+  <data name="Dictate" xml:space="preserve">
+    <value>Dictate</value>
+    <comment>Key label</comment>
+  </data>
+  <data name="DictationPasteLast" xml:space="preserve">
+    <value>Paste last dictation</value>
+    <comment>Deck action</comment>
+  </data>
+  <data name="PasteLast" xml:space="preserve">
+    <value>Paste last</value>
+    <comment>Key label</comment>
+  </data>
 </root>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NeedsModel" xml:space="preserve">
+    <value>La saisie vocale a besoin d'un modèle vocal : téléchargez-en un dans Réglages ▸ Dictée</value>
+  </data>
+  <data name="Busy" xml:space="preserve">
+    <value>La reconnaissance vocale est occupée ailleurs</value>
+  </data>
+  <data name="CouldntListen" xml:space="preserve">
+    <value>Impossible d'utiliser le micro</value>
+  </data>
+  <data name="CouldntTranscribe" xml:space="preserve">
+    <value>Impossible de comprendre les mots</value>
+  </data>
+  <data name="NothingHeard" xml:space="preserve">
+    <value>Rien entendu</value>
+  </data>
+  <data name="OnClipboard" xml:space="preserve">
+    <value>Impossible de taper ici : c'est dans le presse-papiers</value>
+  </data>
+</root>

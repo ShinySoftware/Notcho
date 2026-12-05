@@ -13,7 +13,8 @@ namespace Notcho.Services;
 public enum SpeechEngine
 {
     Platform,
-    Whisper
+    Whisper,
+    Parakeet
 }
 
 /// <summary>Where a Whisper model is, from not on this computer to ready to use.</summary>

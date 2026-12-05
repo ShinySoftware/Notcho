@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NeedsModel" xml:space="preserve">
+    <value>El Dictado necesita un modelo de voz: descarga uno en Ajustes ▸ Voz a texto</value>
+  </data>
+  <data name="Busy" xml:space="preserve">
+    <value>La voz a texto está ocupada con otra cosa</value>
+  </data>
+  <data name="CouldntListen" xml:space="preserve">
+    <value>No se pudo usar el micrófono</value>
+  </data>
+  <data name="CouldntTranscribe" xml:space="preserve">
+    <value>No se entendieron las palabras</value>
+  </data>
+  <data name="NothingHeard" xml:space="preserve">
+    <value>No se oyó nada</value>
+  </data>
+  <data name="OnClipboard" xml:space="preserve">
+    <value>No se pudo escribir aquí: está en el portapapeles</value>
+  </data>
+</root>

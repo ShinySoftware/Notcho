@@ -246,3 +246,48 @@ sealed class RangeDrawable(double low, double high, double weekLow, double weekS
         }
     }
 }
+
+/// <summary>
+/// A line through recent values, newest at the right, with a faint fill under it: a reading's last minute on the
+/// plate, a stock's day. Scaled to its own highest value, or to <see cref="Ceiling"/> when there is one.
+/// </summary>
+sealed class SparklineDrawable : IDrawable
+{
+    public IReadOnlyList<double> Values { get; set; } = [];
+    public Color Line { get; set; } = Ui.Teal;
+    /// <summary>The top of the scale (100 for a percentage); null scales to the values.</summary>
+    public double? Ceiling { get; set; }
+
+    public void Draw(ICanvas canvas, RectF rect)
+    {
+        var values = this.Values;
+        if (values.Count < 2)
+            return;
+        var low = this.Ceiling != null ? 0 : values.Min();
+        var high = this.Ceiling ?? values.Max();
+        var span = high - low;
+        if (span <= 0)
+            span = Math.Max(1, Math.Abs(high));
+
+        const float inset = 1.5f;
+        var step = (rect.Width - 2 * inset) / (values.Count - 1);
+        PointF At(int i) => new(rect.Left + inset + i * step, rect.Bottom - inset - (float)((Math.Clamp(values[i], low, low + span) - low) / span) * (rect.Height - 2 * inset));
+
+        var line = new PathF();
+        line.MoveTo(At(0));
+        foreach (var i in Enumerable.Range(1, values.Count - 1))
+            line.LineTo(At(i));
+
+        var fill = new PathF(line);
+        fill.LineTo(At(values.Count - 1).X, rect.Bottom);
+        fill.LineTo(At(0).X, rect.Bottom);
+        fill.Close();
+        canvas.FillColor = this.Line.WithAlpha(0.18f);
+        canvas.FillPath(fill);
+
+        canvas.StrokeColor = this.Line;
+        canvas.StrokeSize = 1.5f;
+        canvas.StrokeLineJoin = LineJoin.Round;
+        canvas.DrawPath(line);
+    }
+}

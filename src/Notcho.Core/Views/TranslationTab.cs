@@ -121,7 +121,7 @@ sealed class TranslationTab : Grid, IDisposable
         }
         // Dictation off: the button says so and goes to the setting, rather than failing when pressed; on macOS,
         // Whisper can listen instead.
-        else if (this.translation.CanDictate && !speech.IsWhisper && Dictation.IsOff && !this.translation.IsDictating)
+        else if (this.translation.CanDictate && speech.IsPlatform && Dictation.IsOff && !this.translation.IsDictating)
         {
             var off = Ui.Chip(this.l.DictationOff, () => Ui.Platform.OpenDictationSettings(), tint: Ui.Orange, symbol: "mic.slash.fill");
             ToolTipProperties.SetText(off, Dictation.Note);

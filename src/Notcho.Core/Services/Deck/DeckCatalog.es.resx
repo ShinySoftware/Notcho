@@ -343,4 +343,19 @@
   <data name="OnTop" xml:space="preserve">
     <value>Encima</value>
   </data>
+  <data name="GroupDictation" xml:space="preserve">
+    <value>Dictado</value>
+  </data>
+  <data name="DictationToggle" xml:space="preserve">
+    <value>Dictar (pulsa otra vez para escribir)</value>
+  </data>
+  <data name="Dictate" xml:space="preserve">
+    <value>Dictar</value>
+  </data>
+  <data name="DictationPasteLast" xml:space="preserve">
+    <value>Pegar el último dictado</value>
+  </data>
+  <data name="PasteLast" xml:space="preserve">
+    <value>Pegar último</value>
+  </data>
 </root>

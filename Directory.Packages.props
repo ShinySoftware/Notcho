@@ -61,6 +61,8 @@
         <PackageVersion Include="Shiny.Speech" Version="4.0.0-beta.2" />
         <!-- Speech to text on every head without the OS recognizer: on-device Whisper (whisper.cpp). -->
         <PackageVersion Include="Shiny.Speech.Whisper" Version="4.0.0-beta.2" />
+        <!-- Not on nuget.org yet: packed locally from shinyorg/speech until its next tag publishes it. -->
+        <PackageVersion Include="Shiny.Speech.Parakeet" Version="4.0.0-beta.2" />
         <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="11.0.0" />
         <PackageVersion Include="System.Management" Version="11.0.0" />
         <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />

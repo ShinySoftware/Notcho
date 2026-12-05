@@ -14,16 +14,19 @@ public sealed class App : Application
     readonly IPlatformShell shell;
     readonly Services.UpdateService updates;
     readonly Services.DesktopWidgets widgets;
+    readonly Services.NotchoPlate plate;
     /// <summary>The window titles, in the language Notcho shows.</summary>
     readonly AppLocalized l;
     Window? settingsWindow;
     Window? updateWindow;
     bool started;
 
-    public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates, Services.DesktopWidgets widgets, Notcho.AppLocalized l)
+    public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates, Services.DesktopWidgets widgets, Services.NotchoPlate plate, Notcho.AppLocalized l)
     {
         this.l = l;
         this.widgets = widgets;
+        this.plate = plate;
+        this.plate.OpenSettings = this.ShowPlateSettings;
         this.services = services;
         this.notch = notch;
         this.shell = shell;
@@ -57,6 +60,8 @@ public sealed class App : Application
             this.services.GetRequiredService<Services.AirPlayService>().Start();
             this.services.GetRequiredService<Services.VirtualDisplayService>().Start();
             this.widgets.Start(this.notch.AvailableTabs);
+            this.plate.Start(this.notch.AvailableTabs);
+            this.services.GetRequiredService<Services.VoiceTypingService>().Start();
             _ = this.SetUpLoginItemOnceAsync();
 #if DEBUG
             // No update check on startup: a debug build is always out of date, so it would offer to replace
@@ -111,6 +116,15 @@ public sealed class App : Application
     public void ShowSpeechSettings()
     {
         SettingsPage.StartOnSpeech();
+        if (this.settingsWindow != null)
+            this.settingsWindow.Page = this.services.GetRequiredService<SettingsPage>();
+        this.ShowSettings();
+    }
+
+    /// <summary>Settings at Plate: from the plate's gear. A window already open on another category shows this one instead.</summary>
+    public void ShowPlateSettings()
+    {
+        SettingsPage.StartOnPlate();
         if (this.settingsWindow != null)
             this.settingsWindow.Page = this.services.GetRequiredService<SettingsPage>();
         this.ShowSettings();

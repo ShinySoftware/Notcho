@@ -213,7 +213,7 @@ public sealed class TeleprompterService
     void OnSpeechError(SpeechRecognitionError error)
     {
         this.logger.LogDebug(error.Exception, "Teleprompter speech: {Message}", error.Message);
-        if (!this.speech.IsWhisper)
+        if (this.speech.IsPlatform)
             Views.Dictation.Report(error.Message);
         // The session gets over passing errors on its own; one it couldn't, it has stopped.
         if (this.IsListening && !this.speech.IsListening)

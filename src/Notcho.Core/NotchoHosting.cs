@@ -2,6 +2,7 @@ using Shiny;
 using Shiny.Calendar;
 using Shiny.Maui.Controls;
 using Shiny.Maui.Controls.Camera;
+using Shiny.Speech.Parakeet;
 using Shiny.Speech.Whisper;
 using Notcho.Platform;
 using Notcho.Services;
@@ -65,6 +66,10 @@ public static class NotchoHosting
         // head's Shiny.Net.Http transfers. Live recognition reads the microphone through Shiny.Audio's IAudioSource.
         builder.Services.AddWhisperTranscriber(new WhisperConfig { AutoDownloadModel = false });
         builder.Services.AddSingleton<WhisperSpeechToTextProvider>();
+        // Parakeet (NVIDIA's, through sherpa-onnx): much faster than Whisper, for Dictation's push to talk and as a
+        // third engine for everything else. Its models download from Settings too, never by themselves.
+        builder.Services.AddParakeetTranscriber(new ParakeetConfig { AutoDownloadModel = false });
+        builder.Services.AddSingleton<ParakeetSpeechToTextProvider>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IDispatcherProvider>().GetForCurrentThread()!);
         // Everything marked [Singleton] / [Transient] in Core.

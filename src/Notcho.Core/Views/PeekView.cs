@@ -133,7 +133,9 @@ public sealed record PeekStatus(
     ModelDownloadState? ModelDownloadState = null,
     Action? OpenModelDownload = null,
     Func<string>? AirPlay = null,
-    string? AirPlayShape = null
+    string? AirPlayShape = null,
+    VoiceTypingService? Dictation = null,
+    string? DictationShape = null
 )
 {
     public static readonly PeekStatus None = new();
@@ -142,7 +144,7 @@ public sealed record PeekStatus(
     public string Key => String.Join('|',
         this.Recording != null, this.ScreenRecording != null, this.Prompting, this.Build, this.BuildsGoing, this.Unread, this.Tasks, this.TrayFiles,
         this.Stock?.Symbol, this.Stock?.Price.ToString("0.00"), this.Stock?.ChangePercent.ToString("0.0"),
-        this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote, this.ShareShape, this.ModelDownloadState, this.AirPlayShape);
+        this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote, this.ShareShape, this.ModelDownloadState, this.AirPlayShape, this.DictationShape);
 }
 
 /// <summary>
@@ -362,6 +364,13 @@ sealed class PeekView : Grid, ILiveView, IWinged
             Add(part, width, NotchTab.AirPlay);
             ticking.Add((label, receiver));
         }
+        // Dictation, whatever's turned on: listening (the length, and a meter that moves with your voice), working
+        // the words out, then a tick or what went wrong.
+        if (status.Dictation is { } dictation)
+        {
+            var part = DictationBadge(dictation, out var width, ticking);
+            Add(part, width);
+        }
         if (status.Prompting)
             Add(Glyph("text.alignleft", Ui.Orange), Ui.SymbolBox(BadgeSymbolSize), NotchTab.Prompter);
         // A Whisper model coming down: how far, ticking each second; clicking it goes to its row in Settings.
@@ -528,6 +537,49 @@ sealed class PeekView : Grid, ILiveView, IWinged
         width = Ui.SymbolBox(BadgeSymbolSize) + RightSpacing + textWidth;
         return new HorizontalStackLayout { Spacing = RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { Glyph(symbol, color), label } };
     }
+
+    /// <summary>Dictation's badge for where it is: the mic, its length and level while listening, then a spinner, a tick or a problem.</summary>
+    static View DictationBadge(VoiceTypingService dictation, out double width, List<(Label, Func<string>)> ticking)
+    {
+        switch (dictation.State)
+        {
+            case VoiceTypingState.Listening:
+            {
+                var meter = new CapsuleDrawable { Fill = Ui.Red, Track = Ui.Raised };
+                var graph = Drawing.View(meter, LevelWidth, 5);
+                EventHandler moved = (_, _) =>
+                {
+                    meter.Value = dictation.Level;
+                    graph.Invalidate();
+                };
+                graph.Loaded += (_, _) => dictation.LevelChanged += moved;
+                graph.Unloaded += (_, _) => dictation.LevelChanged -= moved;
+                string Length() => VoiceNotesService.Format(dictation.Elapsed);
+                var textWidth = TextWidth("88:88");
+                var label = Text(Length(), RightTextSize, Ui.Red, textWidth);
+                label.VerticalOptions = LayoutOptions.Center;
+                ticking.Add((label, Length));
+                width = Ui.SymbolBox(BadgeSymbolSize) + RightSpacing + LevelWidth + RightSpacing + textWidth;
+                return new HorizontalStackLayout { Spacing = RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { Glyph(dictation.IsHandsFree ? "mic.circle.fill" : "mic.fill", Ui.Red), graph, label } };
+            }
+            case VoiceTypingState.Working:
+                width = Ui.SymbolBox(BadgeSymbolSize);
+                return Glyph("waveform", Ui.Teal);
+            case VoiceTypingState.Done:
+                width = Ui.SymbolBox(BadgeSymbolSize);
+                return Glyph("checkmark.circle.fill", Ui.Green);
+            default:
+            {
+                var message = dictation.Message ?? "";
+                var part = Badge("exclamationmark.triangle.fill", Ui.Orange, message, Ui.Orange, out width);
+                ToolTipProperties.SetText(part, message);
+                return part;
+            }
+        }
+    }
+
+    /// <summary>How wide the dictation badge's level meter is.</summary>
+    const double LevelWidth = 18;
 
     /// <summary>The download badge's symbol: coming down, waiting (paused, or for a connection), or being checked.</summary>
     public static (string Symbol, Color Tint) DownloadLook(ModelDownloadState state) => state switch

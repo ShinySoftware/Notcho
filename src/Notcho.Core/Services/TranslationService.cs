@@ -95,7 +95,7 @@ public sealed class TranslationService
         this.listener.ResultReceived += (_, result) => dispatcher.Dispatch(() => this.OnDictated(result));
         this.listener.Error += (_, error) => dispatcher.Dispatch(() =>
         {
-            if (!this.listener.IsWhisper)
+            if (this.listener.IsPlatform)
                 Views.Dictation.Report(error.Message);
             // A passing error the recognizer gets over by itself; one it couldn't, it has stopped.
             if (this.IsDictating && !this.listener.IsListening)

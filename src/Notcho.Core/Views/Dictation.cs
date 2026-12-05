@@ -96,7 +96,7 @@ public sealed class Dictation
     {
         if (speech.NeedsModel)
             return SpeechNote.Create(speech);
-        if (!speech.IsWhisper && IsOff)
+        if (speech.IsPlatform && IsOff)
             return NoteView(speech);
         return null;
     }

@@ -47,7 +47,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Shiny.Audio.Linux" />
+        <PackageReference Include="Shiny.Audio.Linux" Condition="'$(UseLocalShinySpeech)' != 'true'" />
         <PackageReference Include="Shiny.Calendar" />
         <PackageReference Include="Shiny.Core" />
         <PackageReference Include="Shiny.Extensions.Stores" />
@@ -57,7 +57,7 @@
         <PackageReference Include="Shiny.Maui.Controls" />
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
         <!-- Speech to text on Linux is Whisper only: there is no OS recognizer. -->
-        <PackageReference Include="Shiny.Speech.Whisper" />
+        <PackageReference Include="Shiny.Speech.Whisper" Condition="'$(UseLocalShinySpeech)' != 'true'" />
         <PackageReference Include="Shiny.Net.Http" />
         <!-- The Capture tab's recordings: the portal's ScreenCast stream, encoded by GStreamer (or ffmpeg on X11). -->
         <PackageReference Include="Shiny.ScreenRecorder.Linux" />
@@ -71,4 +71,10 @@
             <None Remove="@(_WhisperOtherNatives)" />
         </ItemGroup>
     </Target>
+
+    <!-- The local checkout of shinyorg/speech instead of the packages above (see Directory.Build.props). -->
+    <ItemGroup Condition="'$(UseLocalShinySpeech)' == 'true'">
+        <ProjectReference Include="$(ShinyAudioLinuxProject)" />
+        <ProjectReference Include="$(ShinySpeechWhisperProject)" />
+    </ItemGroup>
 </Project>

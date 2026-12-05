@@ -77,8 +77,11 @@ public sealed class DesktopWidgets
             .Where(t => TabFactory.CanBeWidget(t.Tab) && this.settings.DesktopWidgets.Contains(t.Tab.ToString()))
             .ToList();
 
-        foreach (var gone in this.open.Keys.Where(t => wanted.All(w => w.Tab != t)).ToList())
+        // A widget opened from the plate isn't Settings' to close; one turned on in Settings while it's open stays, as Settings' now.
+        foreach (var gone in this.open.Where(kv => !kv.Value.FromPlate && wanted.All(w => w.Tab != kv.Key)).Select(kv => kv.Key).ToList())
             this.Close(gone);
+        foreach (var kept in wanted.Where(w => this.open.TryGetValue(w.Tab, out var widget) && widget.FromPlate))
+            this.Adopt(this.open[kept.Tab]);
         foreach (var info in wanted.Where(w => !this.open.ContainsKey(w.Tab)))
             this.Open(info);
 
@@ -87,10 +90,72 @@ public sealed class DesktopWidgets
 
     void Open(NotchTabInfo info)
     {
-        var widget = new Widget(info, this);
+        var widget = new Widget(info, this, null);
         this.open[info.Tab] = widget;
         widget.Show();
     }
+
+    /// <summary>
+    /// Opens a tab's widget from a plate tile, placed by <paramref name="place"/> from its size (above the tile).
+    /// Clicking the tile again, or anywhere else, puts it away; dragged off by its header, it stays on the desktop
+    /// as an ordinary widget, turned on in Settings. A tab already on the desktop just comes forward.
+    /// </summary>
+    /// <returns>False when the platform has no widgets, or the tab can't be one: the caller opens it in the notch instead.</returns>
+    public bool OpenFromPlate(NotchTabInfo info, Func<Size, Point> place)
+    {
+        if (this.windows == null || !TabFactory.CanBeWidget(info.Tab))
+            return false;
+        if (this.open.TryGetValue(info.Tab, out var showing))
+        {
+            if (showing.FromPlate)
+                this.Close(info.Tab);
+            else
+                this.windows.Present(showing.Window, null);
+            return true;
+        }
+        // The click on the tile took the keyboard from the widget it opened a moment ago, which put it away: that
+        // click was to put it away, not to open it again.
+        if (this.putAway is { } last && last.Tab == info.Tab && DateTimeOffset.UtcNow - last.At < PutAwayGuard)
+            return true;
+
+        var widget = new Widget(info, this, place);
+        this.open[info.Tab] = widget;
+        widget.Show();
+        this.UpdateTimer();
+        return true;
+    }
+
+    /// <summary>A widget opened from the plate is showing: a revealed plate stays up under it.</summary>
+    public bool ShowsPlateWidget => this.open.Values.Any(w => w.FromPlate);
+
+    /// <summary>A plate widget lost the keyboard: put away, unless it was dragged off, when it stays.</summary>
+    void LostFocus(Widget widget)
+    {
+        if (!widget.FromPlate || !this.open.TryGetValue(widget.Tab, out var current) || current != widget)
+            return;
+        if (widget.WasMoved())
+        {
+            this.Adopt(widget);
+            return;
+        }
+        this.putAway = (widget.Tab, DateTimeOffset.UtcNow);
+        this.Close(widget.Tab);
+    }
+
+    /// <summary>A plate widget dragged off: an ordinary widget from now on, turned on in Settings where it was left.</summary>
+    void Adopt(Widget widget)
+    {
+        widget.Keep();
+        this.windows?.Rest(widget.Window);
+        this.SavePosition(widget);
+        var name = widget.Tab.ToString();
+        if (!this.settings.DesktopWidgets.Contains(name))
+            this.settings.DesktopWidgets = this.settings.DesktopWidgets.Append(name).ToList();
+    }
+
+    /// <summary>A click this soon after a plate widget was put away was the click that put it away.</summary>
+    static readonly TimeSpan PutAwayGuard = TimeSpan.FromMilliseconds(400);
+    (NotchTab Tab, DateTimeOffset At)? putAway;
 
     void Close(NotchTab tab)
     {
@@ -123,11 +188,13 @@ public sealed class DesktopWidgets
     void Tick()
     {
         var refresh = this.ticks++ % RefreshEveryTicks == 0;
-        foreach (var widget in this.open.Values)
+        foreach (var widget in this.open.Values.ToList())
         {
             widget.Tick();
             if (refresh)
                 this.tabs.Refresh(widget.Tab);
+            if (widget.FromPlate && widget.WasMoved())
+                this.Adopt(widget);
             this.SavePosition(widget);
         }
     }
@@ -135,7 +202,7 @@ public sealed class DesktopWidgets
     /// <summary>Remembers where a widget is, when it has moved: dragged there by its header.</summary>
     void SavePosition(Widget widget)
     {
-        if (this.windows?.GetPosition(widget.Window) is not { } at)
+        if (widget.FromPlate || this.windows?.GetPosition(widget.Window) is not { } at)
             return;
         var key = widget.Tab.ToString();
         var saved = this.settings.WidgetPositions;
@@ -167,14 +234,19 @@ public sealed class DesktopWidgets
         readonly Border card;
         readonly Grid layout;
         readonly IDisposable watch;
+        /// <summary>Places a plate widget from its size; null for one Settings turned on, which opens where it was left.</summary>
+        Func<Size, Point>? place;
+        /// <summary>Where a plate widget was last put, to tell a drag from it.</summary>
+        Point? placed;
         View body;
         bool rebuildQueued;
         bool disposed;
 
-        public Widget(NotchTabInfo info, DesktopWidgets owner)
+        public Widget(NotchTabInfo info, DesktopWidgets owner, Func<Size, Point>? place)
         {
             this.owner = owner;
             this.info = info;
+            this.place = place;
 
             var handle = this.Header(out var buttons);
             var header = new Grid
@@ -223,8 +295,11 @@ public sealed class DesktopWidgets
                 if (this.Window.Handler?.PlatformView == null || this.disposed)
                     return;
                 owner.windows!.Configure(this.Window, handle);
-                owner.windows.SetPosition(this.Window, owner.PlaceFor(info.Tab));
+                if (this.place == null)
+                    owner.windows.SetPosition(this.Window, owner.PlaceFor(info.Tab));
                 this.Fit();
+                if (this.place != null)
+                    owner.windows.Present(this.Window, () => owner.LostFocus(this));
                 // Again once the first layout has happened: before it the card has no height, and nothing
                 // else would size the window if the card's size never changes after that.
                 owner.dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), this.Fit);
@@ -234,6 +309,20 @@ public sealed class DesktopWidgets
         }
 
         public NotchTab Tab => this.info.Tab;
+
+        /// <summary>Opened from the plate, and not dragged off yet.</summary>
+        public bool FromPlate => this.place != null;
+
+        /// <summary>No longer the plate's: it stays where it is.</summary>
+        public void Keep()
+        {
+            this.place = null;
+            this.placed = null;
+        }
+
+        /// <summary>A plate widget has been dragged from where it was put.</summary>
+        public bool WasMoved()
+            => this.placed is { } at && this.owner.windows!.GetPosition(this.Window) is { } now && (Math.Abs(now.X - at.X) > 3 || Math.Abs(now.Y - at.Y) > 3);
 
         public Window Window { get; }
 
@@ -307,6 +396,13 @@ public sealed class DesktopWidgets
             var size = new Size(Ui.PanelWidth, Math.Ceiling(top + height));
             if (Math.Abs(this.Window.Height - size.Height) >= 1)
                 this.owner.windows.SetSize(this.Window, size);
+            // From the plate: placed above its tile, again for each new size, until it's dragged off.
+            if (this.place != null && !this.WasMoved())
+            {
+                var at = this.place(size);
+                this.owner.windows.SetPosition(this.Window, at);
+                this.placed = this.owner.windows.GetPosition(this.Window) ?? at;
+            }
         }
 
         public void Dispose()

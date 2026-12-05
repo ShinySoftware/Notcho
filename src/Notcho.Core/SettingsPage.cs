@@ -52,16 +52,25 @@ public sealed partial class SettingsPage : ContentPage
     readonly SettingsPageLocalized l;
     /// <summary>This head can receive mirrored screens: only then is there an AirPlay category.</summary>
     readonly bool airPlayAvailable;
+    /// <summary>The platform has a plate (not Linux): Settings ▸ Plate is offered.</summary>
+    readonly bool plateAvailable;
+    /// <summary>The platform can dictate into other apps (not Linux): Settings ▸ Dictation is offered.</summary>
+    readonly bool dictationAvailable;
+    /// <summary>The platform can capture the screen, so the plate's screen recording tile is offered.</summary>
+    readonly bool captureAvailable;
     readonly SpeechToText speech;
     /// <summary>The release the Update section was built for, so only a different one rebuilds the page.</summary>
     readonly string? shownUpdate;
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, PostService post, Notcho.SettingsPageLocalized l)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, PostService post, NotchoPlate plate, VoiceTypingService dictation, Notcho.SettingsPageLocalized l)
     {
         this.l = l;
         this.airPlayAvailable = receiver.IsAvailable;
+        this.plateAvailable = plate.IsSupported;
+        this.dictationAvailable = dictation.IsSupported;
+        this.captureAvailable = notch.AvailableTabs.Any(t => t.Tab == NotchTab.Capture);
         this.updates = updates;
         this.speech = speech;
         this.notches = notch;
@@ -126,6 +135,12 @@ public sealed partial class SettingsPage : ContentPage
                 break;
             case SettingsCategory.Tabs:
                 sections.Add(this.TabsSection(settings, notch.AvailableTabs, widgets.IsSupported));
+                break;
+            case SettingsCategory.Dictation when dictation.IsSupported:
+                this.AddDictationSections(sections, settings, dictation, speech);
+                break;
+            case SettingsCategory.Plate when plate.IsSupported:
+                this.AddPlateSections(sections, settings, plate, notch);
                 break;
             case SettingsCategory.Teleprompter:
                 sections.Add(this.TeleprompterSection(settings, prompter));
@@ -374,24 +389,29 @@ public sealed partial class SettingsPage : ContentPage
     /// colour changes in place too, and the notch repaints as it's picked.
     /// </summary>
     TableSection FillSection(AppSettings settings, bool closed)
+        => this.FillSection(
+            closed ? this.l.ClosedColourTitle : this.l.OpenColourTitle,
+            closed ? this.l.ClosedColourFooter : this.l.OpenColourFooter,
+            () => closed ? settings.ClosedNotchFill : settings.OpenNotchFill,
+            fill =>
+            {
+                if (closed)
+                    settings.ClosedNotchFill = fill;
+                else
+                    settings.OpenNotchFill = fill;
+            });
+
+    /// <summary>A fill's section (see the one above), for any surface: the notch closed or open, or the plate.</summary>
+    TableSection FillSection(string title, string footer, Func<NotchFill> current, Action<NotchFill> save)
     {
-        NotchFill Current() => closed ? settings.ClosedNotchFill : settings.OpenNotchFill;
-        void Save(NotchFill fill)
-        {
-            if (closed)
-                settings.ClosedNotchFill = fill;
-            else
-                settings.OpenNotchFill = fill;
-        }
+        NotchFill Current() => current();
+        void Save(NotchFill fill) => save(fill);
 
         // Frosted glass is only offered where the head really blurs behind the window: elsewhere it would be
         // a see-through tint, which reads badly over a busy desktop.
         var canFrost = Ui.Platform.CanFrost;
         var glass = canFrost ? " " + this.l.FrostedGlassFooter : "";
-        var section = Section(
-            closed ? this.l.ClosedColourTitle : this.l.OpenColourTitle,
-            (closed ? this.l.ClosedColourFooter : this.l.OpenColourFooter) + glass
-        );
+        var section = Section(title, footer + glass);
         var fill = Current();
         // Glass saved where it isn't offered (settings brought over from a Mac) becomes its tint, as a colour.
         if (fill.IsGlass && !canFrost)
@@ -1657,7 +1677,7 @@ public sealed partial class SettingsPage : ContentPage
         // Two rows of chips: fourteen words don't fit across the window, and a sideways scroller measured short
         // on the AppKit head (see below).
         var chips = new VerticalStackLayout { Spacing = 6 };
-        foreach (var line in this.CategoryInfo().Where(c => c.Category != SettingsCategory.AirPlay || this.airPlayAvailable).Chunk(CategoriesPerRow))
+        foreach (var line in this.CategoryInfo().Where(c => (c.Category != SettingsCategory.AirPlay || this.airPlayAvailable) && (c.Category != SettingsCategory.Plate || this.plateAvailable) && (c.Category != SettingsCategory.Dictation || this.dictationAvailable)).Chunk(CategoriesPerRow))
         {
             var row = new HorizontalStackLayout { Spacing = 6 };
             foreach (var info in line)
@@ -1692,6 +1712,7 @@ public sealed partial class SettingsPage : ContentPage
         (SettingsCategory.General, this.l.General),
         (SettingsCategory.Notch, this.l.Notch),
         (SettingsCategory.Tabs, this.l.Tabs),
+        (SettingsCategory.Plate, this.l.CategoryPlate),
         (SettingsCategory.Deck, TabName(NotchTab.Deck)),
         (SettingsCategory.Teleprompter, TabName(NotchTab.Prompter)),
         (SettingsCategory.Calculator, TabName(NotchTab.Calculator)),
@@ -1705,6 +1726,7 @@ public sealed partial class SettingsPage : ContentPage
         (SettingsCategory.Translation, TabName(NotchTab.Translation)),
         (SettingsCategory.Post, TabName(NotchTab.Post)),
         (SettingsCategory.Speech, this.l.CategorySpeech),
+        (SettingsCategory.Dictation, this.l.CategoryDictation),
         (SettingsCategory.Presentation, this.l.CategoryPresentation),
         (SettingsCategory.AirPlay, this.l.CategoryAirPlay),
         (SettingsCategory.About, this.l.About)
@@ -1867,5 +1889,7 @@ enum SettingsCategory
     Speech,
     Presentation,
     AirPlay,
-    Post
+    Post,
+    Plate,
+    Dictation
 }

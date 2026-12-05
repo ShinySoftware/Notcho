@@ -25,7 +25,7 @@
         <PackageReference Include="Microsoft.Maui.Controls" />
         <PackageReference Include="Microsoft.Extensions.Localization" />
         <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
-        <PackageReference Include="Shiny.Audio" />
+        <PackageReference Include="Shiny.Audio" Condition="'$(UseLocalShinySpeech)' != 'true'" />
         <PackageReference Include="Shiny.Calendar" />
         <PackageReference Include="Shiny.Contacts" />
         <PackageReference Include="Shiny.Core" />
@@ -38,8 +38,9 @@
         <PackageReference Include="Shiny.Maui.Controls.Barcodes" />
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
         <PackageReference Include="Shiny.Maui.Controls.Markdown" />
-        <PackageReference Include="Shiny.Speech" />
-        <PackageReference Include="Shiny.Speech.Whisper" />
+        <PackageReference Include="Shiny.Speech" Condition="'$(UseLocalShinySpeech)' != 'true'" />
+        <PackageReference Include="Shiny.Speech.Whisper" Condition="'$(UseLocalShinySpeech)' != 'true'" />
+        <PackageReference Include="Shiny.Speech.Parakeet" Condition="'$(UseLocalShinySpeech)' != 'true'" />
         <PackageReference Include="Shiny.Net.Http" />
         <PackageReference Include="UnitsNet" />
     </ItemGroup>
@@ -68,4 +69,11 @@
         <InternalsVisibleTo Include="Notcho.Core.Tests" />
     </ItemGroup>
 
+    <!-- The local checkout of shinyorg/speech instead of the packages above (see Directory.Build.props). -->
+    <ItemGroup Condition="'$(UseLocalShinySpeech)' == 'true'">
+        <ProjectReference Include="$(ShinyAudioProject)" />
+        <ProjectReference Include="$(ShinySpeechProject)" />
+        <ProjectReference Include="$(ShinySpeechWhisperProject)" />
+        <ProjectReference Include="$(ShinySpeechParakeetProject)" />
+    </ItemGroup>
 </Project>

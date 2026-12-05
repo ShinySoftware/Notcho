@@ -129,6 +129,17 @@ They're split across the camera so the two wings come out as even as they can, s
 
 The music buttons are there when **Click the notch to open it** is on (Settings ▸ Notch). With hovering, the notch would open before you could reach them. Clicking a button never opens the notch, and skipping to the next song doesn't pop Now Playing open.
 
+### Notcho Plate
+A bar of tiles docked along the bottom of the screen, above the Dock (the taskbar on Windows), turned on in Settings ▸ Plate. It shows what the closed notch shows, with room to say more: the artwork with the title, artist and buttons; the weather with its high and low and the next few hours; a game's score with the clock; CPU, GPU, memory, network and disk as a value and a sparkline of the last minute; a stock with its day; the battery, the volume, a recording with **Stop**, builds, unread, tasks, the tray and the share. The plate's own tiles are **Keep Awake** (click to turn it on or off), **Timer or meeting** (a running timer, else a meeting in the next hour), a **Clock**, and **Tab shortcuts** (your strip's favourites as icons). Its list is its own, picked and ordered in Settings ▸ Plate, apart from the notch's.
+
+Click a tile and its tab's desktop widget opens above it; click anywhere else and it's put away, or drag it off by its header to keep it on the desktop. Tabs that can't be widgets open in the notch.
+
+- **Position:** above the Dock (always there), revealed at the bottom (comes up when the pointer rests on the bottom edge, with show and hide delays), or floating (drag it by its grip; remembered per display).
+- **Windows:** **Keep clear** (the default) reserves the plate's band, as the taskbar does, so windows stop above it. On Windows it's an app bar; on a Mac, where apps can't reserve space, Notcho moves other apps' windows out of the band, which needs the Accessibility permission (until it's allowed, the plate is on top). **Always on top** floats over windows; **Behind apps** sits on the desktop under them.
+- Small, Medium or Large, any of the notch's colours or frosted glass, tile backgrounds on or off, on the display you pick, and out of the way of full-screen apps.
+
+macOS and Windows; not on Linux.
+
 ### Now Playing
 Artwork, title, a scrubber and previous/play/next for Apple Music and Spotify, on a card tinted with the artwork's colour. Skipping keeps a playing song playing.
 
@@ -333,9 +344,22 @@ Nothing is posted from Notcho, and it needs no account or key on any network: it
 New in 4.0. Everything that listens (voice notes, Translation's **Speak**, the Teleprompter following your voice) uses one engine, picked in Settings ▸ Speech to Text and switched straight away, no restart:
 
 - **Apple** on a Mac, or **Windows** on Windows: the computer's own recognizer. Words appear as you say them. On a Mac it only runs while Dictation is on in System Settings ▸ Keyboard, and each place that listens says so, with **Use Whisper instead**.
-- **Whisper**: OpenAI's speech recognition, run on your computer by [whisper.cpp](https://github.com/ggerganov/whisper.cpp). It's free and MIT licensed, works offline once its model is downloaded, and your audio never leaves the computer. It hears a phrase at a time, once you pause. Linux has no recognizer of its own, so there it's Whisper.
+- **Whisper**: OpenAI's speech recognition, run on your computer by [whisper.cpp](https://github.com/ggerganov/whisper.cpp). It's free and MIT licensed, works offline once its model is downloaded, and your audio never leaves the computer. It hears a phrase at a time, once you pause. Linux has no recognizer of its own, so there it's Whisper or Parakeet.
+- **Parakeet**: NVIDIA's Parakeet TDT, run on your computer through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) by [Shiny.Speech.Parakeet](https://www.shinylib.net/speech/parakeet). Offline, and much faster than Whisper at the same accuracy: half a minute of speech is written out in under a second. Two models, about 670 MB each: v3 for 25 European languages, or v2 for English only (recommended on an English system). Settings has **Download**, **Cancel** and **Delete** for each; the weights are NVIDIA's, under CC-BY-4.0.
 
 Whisper needs a model, and nothing downloads until you ask. Settings lists the models that suit a desktop, from Tiny (78 MB) to Large v3 Turbo (1.6 GB), each with its size, whether it's English only or multilingual, and what it's good for; the one recommended for your computer (Base, or Base English on an English system) is marked. Each has **Download**, then **Pause**, **Resume** and **Cancel** while it comes down, with a progress bar, the amount, the speed and the time left, and **Delete** once it's there. A download carries on where it left off after a dropped connection, and after quitting Notcho (a paused one stays paused). Once it's finished it's checked against its exact size and SHA-256 before it's used, and a damaged one is deleted and reported. **Download models only on Wi-Fi** waits for Wi-Fi on any other connection. Models are kept in `~/Library/Application Support/shiny.speech/whisper` on a Mac, `%LOCALAPPDATA%\shiny.speech\whisper` on Windows and `~/.local/share/shiny.speech/whisper` on Linux.
+
+### Dictation
+Hold a key in any app, say what you want typed, and let go: the words go in where the cursor is, in a mail, a chat, a terminal or a form, written out on your computer. Turn it on in Settings ▸ Dictation.
+
+- **The key:** right ⌥ on a Mac or right Ctrl on Windows, unless you pick another (right ⌘, right ⇧, fn, or F13 to F19). A press shorter than a quarter of a second is ignored, and pressing another key while holding it (⌥E, Ctrl+C) is a shortcut, not dictation.
+- **Hands free:** double tap the key and it listens until you press it again. **Esc** calls it off.
+- **In the notch:** while it listens, the closed notch shows a red mic, a level meter that moves with your voice and the length so far; then a waveform while it works the words out, and a tick when they've gone in (or what went wrong). The plate shows the same as a tile.
+- **The engine** is the one picked in Speech to Text. **Parakeet** is the one to use: the text appears as you let go. Whisper and the computer's own work too.
+- **Typing it in:** pasted by default (the clipboard put back afterwards, and the pasted text kept out of clipboard managers, the Clipboard tab included), or typed key by key for apps that won't take a paste. Where nothing can type (a password field, a terminal with Secure Keyboard Entry), the text is left on the clipboard and the notch says so.
+- **Tidying:** "um", "uh" and the like are taken out, a space goes after, and your **replacements** are made ("nacho" → "Notcho"), all of which can be turned off.
+- **Recent dictations:** the last twenty, with **Copy**, kept on this computer and never backed up. The Deck has **Dictate** (press to start, press again to type it) and **Paste last dictation** keys.
+- It needs the Accessibility permission on a Mac (the one the slide keys use) and the microphone. macOS and Windows; not on Linux.
 
 ### Teleprompter
 Your script scrolls right under the camera, so you read while looking at the lens. There's play/pause, nudge, speed and text size, and the notch stays open while it runs. Edit the script in Settings, and make the teleprompter wider or taller there too. Turn on **Follow my voice** and it scrolls with you as you read, marking the word you're on, with the speech to text picked in Settings ▸ Speech to Text (Whisper moves a phrase at a time). That works on Linux too, with Whisper.

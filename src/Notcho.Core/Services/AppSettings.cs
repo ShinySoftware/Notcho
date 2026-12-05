@@ -396,6 +396,183 @@ public sealed class AppSettings
         set => this.Set(nameof(this.WidgetPositions), value.Select(kv => String.Create(CultureInfo.InvariantCulture, $"{kv.Key}|{Math.Round(kv.Value.X)}|{Math.Round(kv.Value.Y)}")).ToArray(), notify: false);
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // The Notcho Plate
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>The plate: a bar of tiles along the bottom of the screen, above the Dock or taskbar. Off unless turned on.</summary>
+    public bool PlateOn
+    {
+        get => this.Bool(nameof(this.PlateOn), false);
+        set => this.Set(nameof(this.PlateOn), value);
+    }
+
+    /// <summary>
+    /// The plate's tiles, by <c>PlateItem</c> name, in the order they show. Its own list, apart from the notch's:
+    /// until it's set, the notch's items in the notch's order, then Keep Awake, the timer or meeting, and the clock,
+    /// so turning the plate on shows something straight away.
+    /// </summary>
+    public IReadOnlyList<string> PlateItems
+    {
+        get => this.List(nameof(this.PlateItems)) ?? Views.PlateItemInfo.Defaults(this.PeekItems);
+        set => this.Set(nameof(this.PlateItems), value.Distinct().ToArray());
+    }
+
+    /// <summary>Where the plate sits: a <c>PlatePosition</c> name. Above the Dock unless changed.</summary>
+    public PlatePosition PlatePosition
+    {
+        get => Enum.TryParse<PlatePosition>(this.Text(nameof(this.PlatePosition)), out var p) ? p : PlatePosition.AboveDock;
+        set => this.Set(nameof(this.PlatePosition), value.ToString());
+    }
+
+    /// <summary>How the plate and app windows share the screen: a <c>PlateWindowMode</c> name. Windows are kept clear of it unless changed.</summary>
+    public PlateWindowMode PlateWindowMode
+    {
+        get => Enum.TryParse<PlateWindowMode>(this.Text(nameof(this.PlateWindowMode)), out var m) ? m : PlateWindowMode.KeepClear;
+        set => this.Set(nameof(this.PlateWindowMode), value.ToString());
+    }
+
+    /// <summary>How tall the plate is, its tiles scaled with it: a <c>PlateSize</c> name. Medium unless changed.</summary>
+    public PlateSize PlateSize
+    {
+        get => Enum.TryParse<PlateSize>(this.Text(nameof(this.PlateSize)), out var s) ? s : PlateSize.Medium;
+        set => this.Set(nameof(this.PlateSize), value.ToString());
+    }
+
+    /// <summary>What the plate is painted with. Frosted glass, as the open notch, unless changed.</summary>
+    public NotchFill PlateFill
+    {
+        get => this.Text(nameof(this.PlateFill)) is { Length: > 0 } text ? NotchFill.Parse(text) : NotchFill.Frosted;
+        set => this.Set(nameof(this.PlateFill), value.Serialize());
+    }
+
+    /// <summary>Each tile on a rounded card of its own; off, the tiles sit straight on the plate. On unless changed.</summary>
+    public bool PlateTileBackgrounds
+    {
+        get => this.Bool(nameof(this.PlateTileBackgrounds), true);
+        set => this.Set(nameof(this.PlateTileBackgrounds), value);
+    }
+
+    /// <summary>The display the plate is on, by id; empty for the primary display (and when the one picked isn't connected).</summary>
+    public string PlateDisplay
+    {
+        get => this.Text(nameof(this.PlateDisplay)) ?? "";
+        set => this.Set(nameof(this.PlateDisplay), value);
+    }
+
+    public const double MaxPlateDelay = 1500;
+
+    /// <summary>Revealed at the bottom: how long the pointer rests on the edge before the plate comes up, in milliseconds.</summary>
+    public double PlateShowDelay
+    {
+        get => this.Double(nameof(this.PlateShowDelay), 150);
+        set => this.Set(nameof(this.PlateShowDelay), Math.Clamp(Math.Round(value), 0, MaxPlateDelay));
+    }
+
+    /// <summary>Revealed at the bottom: how long after the pointer leaves the plate it goes away, in milliseconds.</summary>
+    public double PlateHideDelay
+    {
+        get => this.Double(nameof(this.PlateHideDelay), 500);
+        set => this.Set(nameof(this.PlateHideDelay), Math.Clamp(Math.Round(value), 0, MaxPlateDelay));
+    }
+
+    /// <summary>The plate stays out of the way of a full-screen app or video on its display. On unless changed.</summary>
+    public bool PlateHideInFullScreen
+    {
+        get => this.Bool(nameof(this.PlateHideInFullScreen), true);
+        set => this.Set(nameof(this.PlateHideInFullScreen), value);
+    }
+
+    /// <summary>
+    /// Where a floating plate was left on each display: its top left, in points from the top left of the primary
+    /// display. Stored as "display|x|y".
+    /// </summary>
+    public IReadOnlyDictionary<string, Point> PlateFloatingPositions
+    {
+        get => (this.List(nameof(this.PlateFloatingPositions)) ?? [])
+            .Select(s => s.Split('|'))
+            .Where(p => p.Length == 3
+                && System.Double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out _)
+                && System.Double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+            .DistinctBy(p => p[0])
+            .ToDictionary(p => p[0], p => new Point(System.Double.Parse(p[1], CultureInfo.InvariantCulture), System.Double.Parse(p[2], CultureInfo.InvariantCulture)));
+        set => this.Set(nameof(this.PlateFloatingPositions), value.Select(kv => String.Create(CultureInfo.InvariantCulture, $"{kv.Key}|{Math.Round(kv.Value.X)}|{Math.Round(kv.Value.Y)}")).ToArray(), notify: false);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Dictation
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>Dictation: hold a key in any app, speak, let go, and the words are typed there. Off unless turned on.</summary>
+    public bool VoiceTypingOn
+    {
+        get => this.Bool(nameof(this.VoiceTypingOn), false);
+        set => this.Set(nameof(this.VoiceTypingOn), value);
+    }
+
+    /// <summary>The key Dictation is held on, by <c>KeyBinding</c> name; empty for the platform's default.</summary>
+    public string VoiceTypingKey
+    {
+        get => this.Text(nameof(this.VoiceTypingKey)) ?? "";
+        set => this.Set(nameof(this.VoiceTypingKey), value);
+    }
+
+    /// <summary>A double tap of the key starts hands-free listening, until the key is pressed again. On unless turned off.</summary>
+    public bool VoiceTypingDoubleTap
+    {
+        get => this.Bool(nameof(this.VoiceTypingDoubleTap), true);
+        set => this.Set(nameof(this.VoiceTypingDoubleTap), value);
+    }
+
+    /// <summary>How the text goes in: an <c>InsertMethod</c> name. Pasted unless changed.</summary>
+    public string VoiceTypingInsert
+    {
+        get => this.Text(nameof(this.VoiceTypingInsert)) ?? "Paste";
+        set => this.Set(nameof(this.VoiceTypingInsert), value);
+    }
+
+    /// <summary>After pasting, what was on the clipboard is put back. On unless turned off.</summary>
+    public bool VoiceTypingRestoreClipboard
+    {
+        get => this.Bool(nameof(this.VoiceTypingRestoreClipboard), true);
+        set => this.Set(nameof(this.VoiceTypingRestoreClipboard), value);
+    }
+
+    /// <summary>"Um", "uh" and the like are taken out. On unless turned off.</summary>
+    public bool VoiceTypingFillers
+    {
+        get => this.Bool(nameof(this.VoiceTypingFillers), true);
+        set => this.Set(nameof(this.VoiceTypingFillers), value);
+    }
+
+    /// <summary>A space goes after the text, so the next dictation doesn't run on. On unless turned off.</summary>
+    public bool VoiceTypingSpaceAfter
+    {
+        get => this.Bool(nameof(this.VoiceTypingSpaceAfter), true);
+        set => this.Set(nameof(this.VoiceTypingSpaceAfter), value);
+    }
+
+    /// <summary>A soft sound when listening starts and when the text has gone in. On unless turned off.</summary>
+    public bool VoiceTypingSounds
+    {
+        get => this.Bool(nameof(this.VoiceTypingSounds), true);
+        set => this.Set(nameof(this.VoiceTypingSounds), value);
+    }
+
+    /// <summary>Words and phrases replaced in dictated text, "from|to" each (see <c>VoiceTypingText</c>).</summary>
+    public IReadOnlyList<string> VoiceTypingReplacements
+    {
+        get => this.List(nameof(this.VoiceTypingReplacements)) ?? [];
+        set => this.Set(nameof(this.VoiceTypingReplacements), value.ToArray());
+    }
+
+    /// <summary>The last dictations, newest first: kept on this computer only, and never backed up.</summary>
+    public IReadOnlyList<string> VoiceTypingRecent
+    {
+        get => this.List(nameof(this.VoiceTypingRecent)) ?? [];
+        set => this.Set(nameof(this.VoiceTypingRecent), value.ToArray(), notify: false);
+    }
+
     /// <summary>The task list, as JSON (see <see cref="TasksService"/>).</summary>
     public string? Tasks
     {
@@ -1267,6 +1444,16 @@ public sealed class AppSettings
     }
 
     /// <summary>
+    /// The Parakeet model in use, by <c>ParakeetModel</c> name; empty for the one recommended for the computer's
+    /// language (English only for English, else the 25-language model).
+    /// </summary>
+    public string ParakeetModel
+    {
+        get => this.Text(nameof(this.ParakeetModel)) ?? "";
+        set => this.Set(nameof(this.ParakeetModel), value);
+    }
+
+    /// <summary>
     /// What turns speech into text everywhere Notcho listens (voice notes, Translation's Speak, the Teleprompter):
     /// the computer's own recognizer, or Whisper on this computer. Linux has no recognizer of its own, so
     /// there it's always Whisper, whatever this says (see <see cref="SpeechToText.Engine"/>).
@@ -1331,7 +1518,9 @@ public sealed class AppSettings
         // Ids only this computer's contacts know.
         nameof(ContactFavourites),
         // Places on this computer's displays.
-        nameof(WidgetPositions),
+        nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
+        // What was said, which stays on this computer.
+        nameof(VoiceTypingRecent),
         // Phones paired with this computer; and scripts, which a backup must never turn on elsewhere.
         nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices),
         // What Notcho changed on this computer's desktop and still has to put back.

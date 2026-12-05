@@ -1369,4 +1369,249 @@
   <data name="PresentMakeShortcut" xml:space="preserve">
     <value>Make "{0}" in Shortcuts</value>
   </data>
+  <data name="CategoryPlate" xml:space="preserve">
+    <value>Plate</value>
+    <comment>Settings category: the Notcho Plate, a bar docked at the bottom of the screen</comment>
+  </data>
+  <data name="PlateTitle" xml:space="preserve">
+    <value>Notcho Plate</value>
+    <comment>Feature name</comment>
+  </data>
+  <data name="PlateFooter" xml:space="preserve">
+    <value>A bar of tiles along the bottom of the screen, above the Dock or taskbar: what the closed notch shows, with room to say more. Click a tile to open its tab above it; drag that off by its header to keep it on the desktop.</value>
+  </data>
+  <data name="PlateOn" xml:space="preserve">
+    <value>Show the plate</value>
+  </data>
+  <data name="PlatePositionTitle" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="PlatePositionFooter" xml:space="preserve">
+    <value>Above the Dock, it's always there. Revealed at the bottom, it comes up when the pointer rests on the bottom edge. Floating, it goes wherever you drag it by its grip. Keep clear reserves the plate's band as the taskbar does, so windows stop above it; it only applies above the Dock (revealed or floating, the plate is on top). Behind apps puts it on the desktop, under your windows.</value>
+  </data>
+  <data name="PlatePosition" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="PlateAboveDock" xml:space="preserve">
+    <value>Above the Dock</value>
+  </data>
+  <data name="PlateAboveTaskbar" xml:space="preserve">
+    <value>Above the taskbar</value>
+  </data>
+  <data name="PlateReveal" xml:space="preserve">
+    <value>Reveal at the bottom</value>
+  </data>
+  <data name="PlateFloating" xml:space="preserve">
+    <value>Floating</value>
+  </data>
+  <data name="PlateShowDelay" xml:space="preserve">
+    <value>Show after</value>
+  </data>
+  <data name="PlateHideDelay" xml:space="preserve">
+    <value>Hide after</value>
+  </data>
+  <data name="PlateWindows" xml:space="preserve">
+    <value>Windows</value>
+    <comment>How the plate and app windows share the screen</comment>
+  </data>
+  <data name="PlateKeepClear" xml:space="preserve">
+    <value>Keep clear</value>
+    <comment>Windows are kept out of the plate's band</comment>
+  </data>
+  <data name="PlateOnTop" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
+  <data name="PlateBehind" xml:space="preserve">
+    <value>Behind apps</value>
+  </data>
+  <data name="PlateNeedsAccess" xml:space="preserve">
+    <value>Keeping windows clear moves other apps' windows out of the way, which needs Accessibility. Until it's allowed, the plate is on top.</value>
+  </data>
+  <data name="PlateAllowAccess" xml:space="preserve">
+    <value>Allow Accessibility</value>
+  </data>
+  <data name="PlateHideFullScreen" xml:space="preserve">
+    <value>Hide in full screen</value>
+  </data>
+  <data name="PlateLookTitle" xml:space="preserve">
+    <value>Look</value>
+  </data>
+  <data name="PlateSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="PlateSmall" xml:space="preserve">
+    <value>Small</value>
+  </data>
+  <data name="PlateMedium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="PlateLarge" xml:space="preserve">
+    <value>Large</value>
+  </data>
+  <data name="PlateTileBackgrounds" xml:space="preserve">
+    <value>Tile backgrounds</value>
+  </data>
+  <data name="PlateDisplay" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="PlateMainDisplay" xml:space="preserve">
+    <value>Main display</value>
+  </data>
+  <data name="PlateColourTitle" xml:space="preserve">
+    <value>Plate colour</value>
+  </data>
+  <data name="PlateColourFooter" xml:space="preserve">
+    <value>What the plate is painted with.</value>
+  </data>
+  <data name="PlateTilesTitle" xml:space="preserve">
+    <value>Tiles</value>
+  </data>
+  <data name="PlateTilesFooter" xml:space="preserve">
+    <value>The tiles on the plate, in order. A tile shows while it has something to say (a song playing, a recording, a game on); the clock, the volume and Keep Awake are always there. This list is the plate's own: the notch's is in Settings ▸ Notch.</value>
+  </data>
+  <data name="PlateLaunchersNote" xml:space="preserve">
+    <value>Your favourite tabs from the strip, as icons</value>
+  </data>
+  <data name="PlateMoveUpFormat" xml:space="preserve">
+    <value>Move {0} earlier</value>
+  </data>
+  <data name="PlateMoveDownFormat" xml:space="preserve">
+    <value>Move {0} later</value>
+  </data>
+  <data name="PlateTileOnFormat" xml:space="preserve">
+    <value>{0} on the plate</value>
+  </data>
+  <data name="SpeechParakeetAbout" xml:space="preserve">
+    <value>NVIDIA's Parakeet, on this computer and offline: much faster than Whisper at the same accuracy, so Dictation's text appears as you let go. 25 European languages, or English only. Its model is downloaded below.</value>
+  </data>
+  <data name="SpeechParakeetFooter" xml:space="preserve">
+    <value>Models are kept in {0}. Parakeet's weights are NVIDIA's, under CC-BY-4.0; it runs through sherpa-onnx.</value>
+    <comment>{0} = a folder</comment>
+  </data>
+  <data name="SpeechParakeetLanguages" xml:space="preserve">
+    <value>25 European languages</value>
+  </data>
+  <data name="SpeechParakeetDownloaded" xml:space="preserve">
+    <value>On this computer</value>
+  </data>
+  <data name="CategoryDictation" xml:space="preserve">
+    <value>Dictation</value>
+    <comment>Settings category: push-to-talk dictation into any app</comment>
+  </data>
+  <data name="DictationTitle" xml:space="preserve">
+    <value>Dictation</value>
+  </data>
+  <data name="DictationFooter" xml:space="preserve">
+    <value>Hold the key in any app, say what you want typed, and let go: the words go in where the cursor is, written out on this computer. Double tap it to talk hands free; Esc calls it off. The closed notch shows when it's listening.</value>
+  </data>
+  <data name="DictationOn" xml:space="preserve">
+    <value>Dictation</value>
+  </data>
+  <data name="DictationNeedsAccessTitle" xml:space="preserve">
+    <value>Needs Accessibility</value>
+  </data>
+  <data name="DictationNeedsAccess" xml:space="preserve">
+    <value>To see the key in other apps and type there, Notcho needs Accessibility (the same one the slide keys use).</value>
+  </data>
+  <data name="DictationReady" xml:space="preserve">
+    <value>Ready: hold {0} and speak</value>
+    <comment>{0} = the key's name</comment>
+  </data>
+  <data name="DictationKeyTitle" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="DictationKeyFooter" xml:space="preserve">
+    <value>A modifier held on its own types nothing if a press is missed. Pressing another key while holding it (⌥E, Ctrl+C) is a shortcut, not dictation, and goes through as usual.</value>
+  </data>
+  <data name="DictationKey" xml:space="preserve">
+    <value>Hold to talk</value>
+  </data>
+  <data name="DictationDoubleTap" xml:space="preserve">
+    <value>Double tap for hands free</value>
+  </data>
+  <data name="DictationDoubleTapNote" xml:space="preserve">
+    <value>Listens until the key is pressed again, for anything longer than a sentence or two.</value>
+  </data>
+  <data name="DictationEngineTitle" xml:space="preserve">
+    <value>Speech engine</value>
+  </data>
+  <data name="DictationEngineFooter" xml:space="preserve">
+    <value>Dictation uses the engine picked in Speech to Text, which voice notes, Translation and the Teleprompter share.</value>
+  </data>
+  <data name="DictationEngineNeedsModel" xml:space="preserve">
+    <value>Its model isn't on this computer yet: download it in Speech to Text.</value>
+  </data>
+  <data name="DictationEngineParakeet" xml:space="preserve">
+    <value>The fastest: the text appears as you let go.</value>
+  </data>
+  <data name="DictationEngineOther" xml:space="preserve">
+    <value>Parakeet is faster: the text appears as you let go.</value>
+  </data>
+  <data name="DictationUseParakeet" xml:space="preserve">
+    <value>Use Parakeet</value>
+  </data>
+  <data name="DictationOpenSpeech" xml:space="preserve">
+    <value>Speech to Text settings</value>
+  </data>
+  <data name="DictationTypingTitle" xml:space="preserve">
+    <value>Typing it in</value>
+  </data>
+  <data name="DictationTypingFooter" xml:space="preserve">
+    <value>Paste is fast and right in every keyboard layout; the pasted text is kept out of clipboard managers. Type presses the keys, for apps that won't take a paste. Where neither can (a password field), the text is left on the clipboard.</value>
+  </data>
+  <data name="DictationInsert" xml:space="preserve">
+    <value>Put text in by</value>
+  </data>
+  <data name="DictationPaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="DictationType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="DictationRestoreClipboard" xml:space="preserve">
+    <value>Put the clipboard back after pasting</value>
+  </data>
+  <data name="DictationFillers" xml:space="preserve">
+    <value>Take out um and uh</value>
+  </data>
+  <data name="DictationSpaceAfter" xml:space="preserve">
+    <value>Space after the text</value>
+  </data>
+  <data name="DictationSounds" xml:space="preserve">
+    <value>Sounds</value>
+  </data>
+  <data name="DictationReplacementsTitle" xml:space="preserve">
+    <value>Replacements</value>
+  </data>
+  <data name="DictationReplacementsFooter" xml:space="preserve">
+    <value>Words or phrases changed in what's typed, whole words in any case: names it hears wrong ("nacho" → "Notcho"), or short ones that stand for longer.</value>
+  </data>
+  <data name="DictationHeardAs" xml:space="preserve">
+    <value>Heard as</value>
+  </data>
+  <data name="DictationTypedAs" xml:space="preserve">
+    <value>Typed as</value>
+  </data>
+  <data name="DictationAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="DictationRemove" xml:space="preserve">
+    <value>Remove {0}</value>
+    <comment>{0} = the words replaced</comment>
+  </data>
+  <data name="DictationRecentTitle" xml:space="preserve">
+    <value>Recent dictations</value>
+  </data>
+  <data name="DictationRecentFooter" xml:space="preserve">
+    <value>The last twenty, kept on this computer only and never backed up. The Deck's Paste last dictation key types the newest again.</value>
+  </data>
+  <data name="DictationRecentNone" xml:space="preserve">
+    <value>Nothing dictated yet</value>
+  </data>
+  <data name="DictationCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="DictationClear" xml:space="preserve">
+    <value>Clear recent dictations</value>
+  </data>
 </root>

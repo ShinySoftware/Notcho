@@ -1,0 +1,431 @@
+using System.Runtime.InteropServices;
+using Microsoft.UI.Input;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Shiny;
+using Notcho.Platform;
+using Notcho.Services;
+using MauiWindow = Microsoft.Maui.Controls.Window;
+using MauiView = Microsoft.Maui.Controls.View;
+using WinUIWindow = Microsoft.UI.Xaml.Window;
+
+namespace Notcho.Windows;
+
+/// <summary>
+/// The plate's window on Windows: no frame or title bar, acrylic behind it and rounded by DWM, out of the taskbar and
+/// Alt+Tab, never activated by a click (<c>WS_EX_NOACTIVATE</c>), topmost or held at the bottom of the stack as its mode
+/// wants. Keeping windows clear registers it as an app bar at the bottom edge: Windows stacks it above the taskbar and
+/// takes its band out of the work area, so maximized windows stop above it.
+/// </summary>
+/// <remarks>
+/// Points are the window's physical pixels over its display's scale, from the primary display's top left, as the
+/// desktop widgets have them. The app bar is taken away when the plate is turned off, when Notcho quits, and on a
+/// crash, or Explorer keeps its band reserved until it restarts.
+/// </remarks>
+[Singleton]
+sealed partial class WindowsPlateWindows : IPlateWindows
+{
+    const int GWL_EXSTYLE = -20;
+    const long WS_EX_TOOLWINDOW = 0x00000080;
+    const long WS_EX_NOACTIVATE = 0x08000000;
+    const uint WM_WINDOWPOSCHANGING = 0x0046;
+    const uint WM_MOUSEACTIVATE = 0x0021;
+    const int MA_NOACTIVATE = 3;
+    const uint WM_APP = 0x8000;
+    /// <summary>The message the app bar's notifications come in.</summary>
+    const uint AppBarCallback = WM_APP + 0x4E4;
+    const uint SWP_NOSIZE = 0x0001;
+    const uint SWP_NOMOVE = 0x0002;
+    const uint SWP_NOZORDER = 0x0004;
+    const uint SWP_NOACTIVATE = 0x0010;
+    const int SW_HIDE = 0;
+    const int SW_SHOWNOACTIVATE = 4;
+    const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    const int DWMWCP_ROUND = 2;
+    static readonly IntPtr HWND_BOTTOM = new(1);
+    static readonly IntPtr HWND_TOPMOST = new(-1);
+
+    const uint ABM_NEW = 0;
+    const uint ABM_REMOVE = 1;
+    const uint ABM_QUERYPOS = 2;
+    const uint ABM_SETPOS = 3;
+    const uint ABM_GETSTATE = 4;
+    const uint ABM_GETTASKBARPOS = 5;
+    const uint ABE_BOTTOM = 3;
+    const int ABS_AUTOHIDE = 1;
+    const int ABN_POSCHANGED = 1;
+    const int ABN_FULLSCREENAPP = 2;
+    const uint MONITORINFOF_PRIMARY = 1;
+    const int MDT_EFFECTIVE_DPI = 0;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Rect32
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct AppBarData
+    {
+        public int Size;
+        public IntPtr Hwnd;
+        public uint CallbackMessage;
+        public uint Edge;
+        public Rect32 Rect;
+        public IntPtr Param;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct MonitorInfoEx
+    {
+        public int Size;
+        public Rect32 Monitor;
+        public Rect32 Work;
+        public uint Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string Device;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct WindowPos
+    {
+        public IntPtr Hwnd;
+        public IntPtr HwndInsertAfter;
+        public int X;
+        public int Y;
+        public int Cx;
+        public int Cy;
+        public uint Flags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Point32
+    {
+        public int X;
+        public int Y;
+    }
+
+    delegate IntPtr SubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data);
+    delegate bool MonitorEnumProc(IntPtr monitor, IntPtr hdc, IntPtr rect, IntPtr data);
+
+    [DllImport("shell32.dll")]
+    static extern UIntPtr SHAppBarMessage(uint message, ref AppBarData data);
+
+    [DllImport("shell32.dll")]
+    static extern int SHQueryUserNotificationState(out int state);
+
+    [DllImport("user32.dll")]
+    static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonitorEnumProc callback, IntPtr data);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfoEx info);
+
+    [DllImport("shcore.dll")]
+    static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint dpiX, out uint dpiY);
+
+    [DllImport("user32.dll")]
+    static extern bool GetCursorPos(out Point32 point);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
+
+    [DllImport("user32.dll")]
+    static extern bool ShowWindow(IntPtr hwnd, int command);
+
+    [DllImport("comctl32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool SetWindowSubclass(IntPtr hwnd, SubclassProc proc, UIntPtr id, UIntPtr data);
+
+    [DllImport("comctl32.dll")]
+    static extern IntPtr DefSubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForSystem();
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>Kept for as long as the app runs: Windows calls it for the plate's window messages.</summary>
+    static readonly SubclassProc Messages = OnMessage;
+    /// <summary>The plate's mode by window, which its messages follow (held at the bottom, or not).</summary>
+    static readonly Dictionary<IntPtr, PlateWindowMode> modes = new();
+    /// <summary>The app bar the plate holds: its window, display and height in pixels, while it holds one.</summary>
+    static (IntPtr Hwnd, IntPtr Monitor, int Height)? appBar;
+    /// <summary>Windows says a full-screen app is on (an app bar is told so).</summary>
+    static bool fullScreenApp;
+
+    public WindowsPlateWindows()
+    {
+        // Never leave the band reserved behind: Explorer would keep it until it restarts.
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => RemoveAppBar();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => RemoveAppBar();
+    }
+
+    public event EventHandler? CanReserveChanged
+    {
+        add { }
+        remove { }
+    }
+
+    public bool CanReserve => true;
+
+    public void AskToReserve()
+    {
+    }
+
+    static IntPtr Hwnd(WinUIWindow native) => WinRT.Interop.WindowNative.GetWindowHandle(native);
+
+    public void Configure(MauiWindow window)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+
+        var app = native.AppWindow;
+        if (app.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.SetBorderAndTitleBar(false, false);
+            presenter.IsResizable = false;
+            presenter.IsMaximizable = false;
+            presenter.IsMinimizable = false;
+        }
+        app.IsShownInSwitchers = false;
+        native.SystemBackdrop = new Microsoft.UI.Xaml.Media.DesktopAcrylicBackdrop();
+
+        var hwnd = Hwnd(native);
+        var style = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(style));
+        var round = DWMWCP_ROUND;
+        _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
+        SetWindowSubclass(hwnd, Messages, UIntPtr.Zero, UIntPtr.Zero);
+    }
+
+    public void SetMode(MauiWindow window, PlateWindowMode mode)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+        var hwnd = Hwnd(native);
+        modes[hwnd] = mode;
+        SetWindowPos(hwnd, mode == PlateWindowMode.Behind ? HWND_BOTTOM : HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+
+    static IntPtr OnMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
+    {
+        // A click never takes the keyboard from the app in front.
+        if (message == WM_MOUSEACTIVATE)
+            return new IntPtr(MA_NOACTIVATE);
+
+        // Behind apps: whatever moves the window in the stack (a click on it, Show Desktop), it goes back to the bottom.
+        if (message == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero && modes.TryGetValue(hwnd, out var mode) && mode == PlateWindowMode.Behind)
+        {
+            var pos = Marshal.PtrToStructure<WindowPos>(lParam);
+            if ((pos.Flags & SWP_NOZORDER) == 0)
+            {
+                pos.HwndInsertAfter = HWND_BOTTOM;
+                Marshal.StructureToPtr(pos, lParam, false);
+            }
+        }
+
+        if (message == AppBarCallback)
+        {
+            var note = wParam.ToInt32();
+            if (note == ABN_FULLSCREENAPP)
+                fullScreenApp = lParam != IntPtr.Zero;
+            // The taskbar moved or changed size: the band is asked for again, at the same height.
+            else if (note == ABN_POSCHANGED && appBar is { } bar && bar.Hwnd == hwnd)
+                SetAppBarPosition(bar.Hwnd, bar.Monitor, bar.Height);
+        }
+        return DefSubclassProc(hwnd, message, wParam, lParam);
+    }
+
+    /// <summary>A display: its handle, its whole area and its work area in pixels, its device name, and whether it's primary.</summary>
+    sealed record Monitor(IntPtr Handle, Rect32 Bounds, Rect32 Work, string Device, bool IsPrimary)
+    {
+        public double Scale => GetDpiForMonitor(this.Handle, MDT_EFFECTIVE_DPI, out var dpi, out _) == 0 && dpi > 0 ? dpi / 96d : 1;
+    }
+
+    static List<Monitor> Monitors()
+    {
+        var found = new List<Monitor>();
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (handle, _, _, _) =>
+        {
+            var info = new MonitorInfoEx { Size = Marshal.SizeOf<MonitorInfoEx>() };
+            if (GetMonitorInfo(handle, ref info))
+                found.Add(new Monitor(handle, info.Monitor, info.Work, info.Device, (info.Flags & MONITORINFOF_PRIMARY) != 0));
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public PlateScreen GetScreen(string? displayId)
+    {
+        var monitors = Monitors();
+        var monitor = (String.IsNullOrEmpty(displayId) ? null : monitors.FirstOrDefault(m => String.Equals(m.Device, displayId, StringComparison.OrdinalIgnoreCase)))
+            ?? monitors.FirstOrDefault(m => m.IsPrimary)
+            ?? monitors.FirstOrDefault();
+        if (monitor == null)
+            return new PlateScreen(null, new Rect(0, 0, 1920, 1080), new Rect(0, 0, 1920, 1032), false);
+
+        var scale = monitor.Scale;
+        var work = monitor.Work;
+        // The plate's own app bar is out of the work area: the plate goes where it would be without it.
+        if (appBar is { } bar && bar.Monitor == monitor.Handle)
+            work.Bottom = Math.Min(monitor.Bounds.Bottom, work.Bottom + bar.Height);
+
+        Rect Points(Rect32 r) => new(r.Left / scale, r.Top / scale, (r.Right - r.Left) / scale, (r.Bottom - r.Top) / scale);
+        return new PlateScreen(monitor.IsPrimary ? null : monitor.Device, Points(monitor.Bounds), Points(work), monitor.IsPrimary && TaskbarHidesAtBottom());
+    }
+
+    /// <summary>The taskbar is at the bottom and hides itself.</summary>
+    static bool TaskbarHidesAtBottom()
+    {
+        var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>() };
+        var state = (int)SHAppBarMessage(ABM_GETSTATE, ref data);
+        var at = new AppBarData { Size = Marshal.SizeOf<AppBarData>() };
+        SHAppBarMessage(ABM_GETTASKBARPOS, ref at);
+        return (state & ABS_AUTOHIDE) != 0 && at.Edge == ABE_BOTTOM;
+    }
+
+    static double Scale(WinUIWindow native)
+    {
+        var monitors = Monitors();
+        var position = native.AppWindow.Position;
+        var monitor = monitors.FirstOrDefault(m => position.X >= m.Bounds.Left && position.X < m.Bounds.Right && position.Y >= m.Bounds.Top && position.Y < m.Bounds.Bottom)
+            ?? monitors.FirstOrDefault(m => m.IsPrimary);
+        return monitor?.Scale ?? GetDpiForSystem() / 96d;
+    }
+
+    public Rect? GetFrame(MauiWindow window)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return null;
+        var scale = Scale(native);
+        var at = native.AppWindow.Position;
+        var size = native.AppWindow.Size;
+        return new Rect(at.X / scale, at.Y / scale, size.Width / scale, size.Height / scale);
+    }
+
+    public void SetFrame(MauiWindow window, Rect frame)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+        // The scale of the display the frame is on, not the one the window is on now.
+        var monitors = Monitors();
+        var monitor = monitors.FirstOrDefault(m => frame.Center.X * m.Scale >= m.Bounds.Left && frame.Center.X * m.Scale < m.Bounds.Right && frame.Center.Y * m.Scale >= m.Bounds.Top && frame.Center.Y * m.Scale < m.Bounds.Bottom);
+        var scale = monitor?.Scale ?? Scale(native);
+        window.Width = frame.Width;
+        window.Height = frame.Height;
+        native.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(
+            (int)Math.Round(frame.X * scale),
+            (int)Math.Round(frame.Y * scale),
+            (int)Math.Ceiling(frame.Width * scale),
+            (int)Math.Ceiling(frame.Height * scale)));
+    }
+
+    public void SetVisible(MauiWindow window, bool visible)
+    {
+        if (window.Handler?.PlatformView is WinUIWindow native)
+            ShowWindow(Hwnd(native), visible ? SW_SHOWNOACTIVATE : SW_HIDE);
+    }
+
+    public void AttachDrag(MauiWindow window, MauiView handle)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+        void Update() => SetCaption(native, handle);
+        handle.SizeChanged += (_, _) => Update();
+        window.SizeChanged += (_, _) => Update();
+        Update();
+    }
+
+    /// <summary>Makes the grip a caption region, in the window's physical pixels, so it drags the window.</summary>
+    static void SetCaption(WinUIWindow native, MauiView handle)
+    {
+        if (handle.Handler?.PlatformView is not FrameworkElement element || element.XamlRoot == null || native.Content is not UIElement root)
+            return;
+        var scale = element.XamlRoot.RasterizationScale;
+        var origin = element.TransformToVisual(root).TransformPoint(new global::Windows.Foundation.Point(0, 0));
+        var rect = new global::Windows.Graphics.RectInt32(
+            (int)Math.Round(origin.X * scale),
+            (int)Math.Round(origin.Y * scale),
+            (int)Math.Round(element.ActualWidth * scale),
+            (int)Math.Round(element.ActualHeight * scale));
+        InputNonClientPointerSource.GetForWindowId(native.AppWindow.Id).SetRegionRects(NonClientRegionKind.Caption, [rect]);
+    }
+
+    public void Reserve(MauiWindow window, PlateScreen screen, Rect band)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+        var hwnd = Hwnd(native);
+        var monitors = Monitors();
+        var monitor = monitors.FirstOrDefault(m => (screen.Id == null && m.IsPrimary) || String.Equals(m.Device, screen.Id, StringComparison.OrdinalIgnoreCase)) ?? monitors.FirstOrDefault(m => m.IsPrimary);
+        if (monitor == null)
+            return;
+        var height = (int)Math.Ceiling(band.Height * monitor.Scale);
+        if (appBar is { } bar && bar.Hwnd == hwnd && bar.Monitor == monitor.Handle && bar.Height == height)
+            return;
+
+        if (appBar is not { } held || held.Hwnd != hwnd)
+        {
+            var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Hwnd = hwnd, CallbackMessage = AppBarCallback };
+            SHAppBarMessage(ABM_NEW, ref data);
+        }
+        appBar = (hwnd, monitor.Handle, height);
+        SetAppBarPosition(hwnd, monitor.Handle, height);
+    }
+
+    /// <summary>Asks Windows for a band of this height along the display's bottom edge, above the taskbar.</summary>
+    static void SetAppBarPosition(IntPtr hwnd, IntPtr monitorHandle, int height)
+    {
+        if (Monitors().FirstOrDefault(m => m.Handle == monitorHandle) is not { } monitor)
+            return;
+        var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Hwnd = hwnd, Edge = ABE_BOTTOM, Rect = monitor.Bounds };
+        data.Rect.Top = data.Rect.Bottom - height;
+        SHAppBarMessage(ABM_QUERYPOS, ref data);
+        // Windows moves the band up above the taskbar; it keeps the height asked for.
+        data.Rect.Top = data.Rect.Bottom - height;
+        SHAppBarMessage(ABM_SETPOS, ref data);
+    }
+
+    public void Release(MauiWindow window) => RemoveAppBar();
+
+    static void RemoveAppBar()
+    {
+        if (appBar is not { } bar)
+            return;
+        appBar = null;
+        var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Hwnd = bar.Hwnd };
+        SHAppBarMessage(ABM_REMOVE, ref data);
+    }
+
+    public Point PointerPosition
+    {
+        get
+        {
+            if (!GetCursorPos(out var at))
+                return Point.Zero;
+            var monitor = Monitors().FirstOrDefault(m => at.X >= m.Bounds.Left && at.X < m.Bounds.Right && at.Y >= m.Bounds.Top && at.Y < m.Bounds.Bottom);
+            var scale = monitor?.Scale ?? GetDpiForSystem() / 96d;
+            return new Point(at.X / scale, at.Y / scale);
+        }
+    }
+
+    /// <summary>A full-screen app or game, or a presentation: as an app bar is told, or as the shell says otherwise.</summary>
+    public bool IsFullScreen(PlateScreen screen)
+    {
+        if (appBar != null)
+            return fullScreenApp;
+        // QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN, QUNS_PRESENTATION_MODE
+        return SHQueryUserNotificationState(out var state) == 0 && state is 2 or 3 or 4;
+    }
+}

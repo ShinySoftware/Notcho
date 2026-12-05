@@ -20,6 +20,8 @@ public sealed partial class SettingsPage
     void AddSpeechSections(IList<TableSection> sections, SpeechToText speech, AppSettings settings)
     {
         sections.Add(this.SpeechEngineSection(speech));
+        if (speech.IsParakeet)
+            sections.Add(this.ParakeetModelsSection(speech.ParakeetModels));
         if (speech.IsWhisper)
         {
             sections.Add(this.WhisperSection(speech.Models, settings));
@@ -30,37 +32,117 @@ public sealed partial class SettingsPage
     TableSection SpeechEngineSection(SpeechToText speech)
     {
         var section = Section(this.l.SpeechTitle, this.l.SpeechFooter);
-        if (!speech.HasPlatform)
-        {
-            section.Cells.Add(new LabelCell
-            {
-                Title = "Whisper",
-                Description = this.l.SpeechLinuxWhisper,
-                IconSource = Ui.SymbolSource("waveform", 16, Ui.Teal),
-                IsSelectable = false
-            });
-            return section;
-        }
-
         var platform = SpeechToText.PlatformName;
-        section.Cells.Add(ChoiceCell(this.l.SpeechEngine, "waveform", Ui.Teal, [(SpeechEngine.Platform, platform), (SpeechEngine.Whisper, "Whisper")], speech.Engine, engine =>
+        // Linux has no recognizer of its own: Parakeet and Whisper are the choice there.
+        (SpeechEngine, string)[] engines = speech.HasPlatform
+            ? [(SpeechEngine.Platform, platform), (SpeechEngine.Parakeet, "Parakeet"), (SpeechEngine.Whisper, "Whisper")]
+            : [(SpeechEngine.Parakeet, "Parakeet"), (SpeechEngine.Whisper, "Whisper")];
+        section.Cells.Add(ChoiceCell(this.l.SpeechEngine, "waveform", Ui.Teal, engines, speech.Engine, engine =>
         {
-            // Picking Whisper downloads nothing: its models, below, download only when you ask.
+            // Picking one downloads nothing: its models, below, download only when you ask.
             // The page is built again for it by OnSpeechChanged.
             speech.Use(engine);
         }));
         section.Cells.Add(new LabelCell
         {
-            Title = speech.IsWhisper ? "Whisper" : platform,
-            Description = speech.IsWhisper
-                ? this.l.SpeechWhisperAbout
-                : OperatingSystem.IsMacOS()
-                    ? this.l.SpeechAppleAbout
-                    : this.l.SpeechWindowsAbout,
-            IconSource = Ui.SymbolSource(speech.IsWhisper ? "cpu" : "info.circle", 16, Ui.Secondary),
+            Title = speech.Engine switch { SpeechEngine.Whisper => "Whisper", SpeechEngine.Parakeet => "Parakeet", _ => platform },
+            Description = speech.Engine switch
+            {
+                SpeechEngine.Whisper => this.l.SpeechWhisperAbout,
+                SpeechEngine.Parakeet => this.l.SpeechParakeetAbout,
+                _ => OperatingSystem.IsMacOS() ? this.l.SpeechAppleAbout : this.l.SpeechWindowsAbout
+            },
+            IconSource = Ui.SymbolSource(speech.IsPlatform ? "info.circle" : "cpu", 16, Ui.Secondary),
             IsSelectable = false
         });
         return section;
+    }
+
+    /// <summary>Parakeet's two models: picked or not, size and languages, and downloading, cancelling and deleting them.</summary>
+    TableSection ParakeetModelsSection(ParakeetDownloads models)
+    {
+        var section = Section(this.l.SpeechModels, this.l.SpeechParakeetFooterFormat(models.ModelDirectory));
+        foreach (var model in models.Choices)
+            section.Cells.Add(this.ParakeetCell(models, model));
+        return section;
+    }
+
+    CustomCell ParakeetCell(ParakeetDownloads models, Shiny.Speech.Parakeet.ParakeetModelInfo model)
+    {
+        var selected = models.Selected == model;
+        var mark = Ui.SymbolButton(selected ? "checkmark.circle.fill" : "circle", () => models.Select(model), 16, selected ? Ui.Teal : Ui.Secondary, selected ? this.l.SpeechInUse : this.l.SpeechUseThisModel);
+        var name = Ui.Label(model == models.Recommended ? this.l.SpeechRecommendedFormat(model.DisplayName) : model.DisplayName, 13, bold: true);
+        var about = Ui.Label($"{SpeechModelText.Bytes(model.SizeBytes)} · {(model.IsEnglishOnly ? this.l.SpeechEnglishOnly : this.l.SpeechParakeetLanguages)}", 11, color: Ui.Secondary);
+        about.LineBreakMode = LineBreakMode.WordWrap;
+        about.MaxLines = 2;
+        var status = Ui.Label("", 11);
+        var bar = new ProgressTrack();
+        var text = new VerticalStackLayout { Spacing = 3, VerticalOptions = LayoutOptions.Center, Children = { name, about, status, bar } };
+
+        void Show()
+        {
+            var now = models.Status(model);
+            status.Text = now.State switch
+            {
+                ModelDownloadState.Downloading => $"{now.Fraction * 100:0}% · {SpeechModelText.Bytes((long)(now.Fraction * model.SizeBytes))} / {SpeechModelText.Bytes(model.SizeBytes)}",
+                ModelDownloadState.Downloaded => this.l.SpeechParakeetDownloaded,
+                ModelDownloadState.Failed => now.Problem ?? "",
+                _ => ""
+            };
+            status.TextColor = now.State switch { ModelDownloadState.Failed => Ui.Red, ModelDownloadState.Downloaded => Ui.Green, _ => Ui.Text };
+            status.IsVisible = now.State != ModelDownloadState.NotDownloaded;
+            bar.IsVisible = now.IsInFlight;
+            bar.Progress = now.Fraction;
+        }
+
+        var buttons = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
+        foreach (var button in this.ParakeetButtons(models, model, selected))
+            buttons.Children.Add(button);
+
+        var row = new Grid
+        {
+            ColumnSpacing = 10,
+            Padding = new Thickness(0, 8),
+            WidthRequest = CellContentWidth,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { mark.CenteredVertically().At(column: 0), text.At(column: 1), buttons.At(column: 2) }
+        };
+        Show();
+        EventHandler moved = (_, _) => Show();
+        models.ProgressChanged += moved;
+        row.Unloaded += (_, _) => models.ProgressChanged -= moved;
+
+        var cell = new CustomCell { CustomContent = row, IsSelectable = false, AutomationId = $"ParakeetModel{model.Model}" };
+        cell.GestureRecognizers.Clear();
+        return cell;
+    }
+
+    IEnumerable<View> ParakeetButtons(ParakeetDownloads models, Shiny.Speech.Parakeet.ParakeetModelInfo model, bool selected)
+    {
+        switch (models.Status(model).State)
+        {
+            case ModelDownloadState.Downloading:
+                yield return Ui.Chip(this.l.SpeechCancel, () => models.Cancel(model), tint: Ui.Red, symbol: "xmark");
+                break;
+            case ModelDownloadState.Downloaded:
+                if (!selected)
+                    yield return Ui.Chip(this.l.SpeechUse, () => models.Select(model), tint: Ui.Teal, symbol: "checkmark");
+                yield return Ui.Chip(this.l.SpeechDelete, () => models.Delete(model), tint: Ui.Red, symbol: "trash");
+                break;
+            case ModelDownloadState.Failed:
+                yield return Ui.Chip(this.l.SpeechRetry, () =>
+                {
+                    models.Dismiss(model);
+                    _ = models.DownloadAsync(model);
+                }, tint: Ui.Blue, symbol: "arrow.clockwise");
+                yield return Ui.Chip(this.l.SpeechDismiss, () => models.Dismiss(model), symbol: "xmark");
+                break;
+            default:
+                if (!selected)
+                    yield return Ui.Chip(this.l.SpeechUse, () => models.Select(model), symbol: "checkmark");
+                yield return Ui.Chip(this.l.SpeechDownload, () => _ = models.DownloadAsync(model), tint: Ui.Blue, symbol: "arrow.down.circle");
+                break;
+        }
     }
 
     TableSection WhisperSection(SpeechModels models, AppSettings settings)

@@ -98,10 +98,8 @@ public sealed class NotchController : IDisposable
     readonly TabFactory tabs;
     readonly DeckService deck;
     readonly DeckRemote remote;
-    readonly IBatteryReader? battery;
-    /// <summary>The battery as last read, and when: read at most every <see cref="BatteryReadEvery"/>.</summary>
-    (BatteryReading? Reading, DateTimeOffset At) lastBattery = (null, DateTimeOffset.MinValue);
-    static readonly TimeSpan BatteryReadEvery = TimeSpan.FromSeconds(30);
+    readonly PeekReader peekReader;
+    readonly VoiceTypingService dictation;
     readonly IPlatformShell shell;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
@@ -195,7 +193,8 @@ public sealed class NotchController : IDisposable
         IEnumerable<ICameraControls> cameraControls,
         CaptureService capture,
         AirPlayService receiver,
-        IEnumerable<IBatteryReader> batteries,
+        PeekReader peekReader,
+        VoiceTypingService dictation,
         TabFactory tabs,
         DeckService deck,
         DeckRemote remote,
@@ -248,7 +247,8 @@ public sealed class NotchController : IDisposable
         this.cameraControls = cameraControls.FirstOrDefault();
         this.capture = capture;
         this.receiver = receiver;
-        this.battery = batteries.FirstOrDefault();
+        this.peekReader = peekReader;
+        this.dictation = dictation;
         this.tabs = tabs;
         this.deck = deck;
         this.remote = remote;
@@ -508,6 +508,8 @@ public sealed class NotchController : IDisposable
         });
         // A Whisper model starting or finishing its download shows on the closed notch at once.
         this.On<EventHandler>(h => this.speechModels.Changed += h, h => this.speechModels.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnModelDownload));
+        // Dictation listening, working or done shows on the closed notch at once (the same redraw as a download's).
+        this.On<EventHandler>(h => this.dictation.Changed += h, h => this.dictation.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnModelDownload));
         // Someone arriving on the share shows on the closed notch at once, not at the next minute's tick.
         this.On<EventHandler>(h => this.share.Activity.Changed += h, h => this.share.Activity.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnShareActivity));
         // Typing a task holds the panel open behind the popup; done typing, it closes as usual.
@@ -1097,64 +1099,8 @@ public sealed class NotchController : IDisposable
     }
 
     /// <summary>The rest of what the closed notch shows, read from the services for the items turned on.</summary>
-    PeekStatus PeekStatus(IReadOnlySet<PeekItem> items)
-    {
-        int? deckRemote = this.remote.IsOn ? this.remote.ConnectedCount : null;
-        var (download, downloadState, openDownload) = this.PeekDownload();
-        if (items.Count == 0)
-            return deckRemote == null && download == null && !this.receiver.ShowsInPeek ? Views.PeekStatus.None : new PeekStatus(DeckRemote: deckRemote, ModelDownload: download, ModelDownloadState: downloadState, OpenModelDownload: openDownload, AirPlay: this.PeekAirPlay(), AirPlayShape: this.PeekAirPlayShape);
-
-        var (build, going) = items.Contains(PeekItem.Builds) ? this.code.BuildSummary : (null, 0);
-        var shareGlance = items.Contains(PeekItem.Share) ? this.share.Glance : null;
-        var symbol = this.stocks.Symbols.FirstOrDefault();
-        return new PeekStatus(
-            Recording: items.Contains(PeekItem.VoiceRecording) && this.notes.IsRecording ? () => this.notes.Elapsed : null,
-            ScreenRecording: items.Contains(PeekItem.ScreenRecording) && this.capture.ShowsInPeek ? () => this.capture.PeekText : null,
-            AirPlay: this.PeekAirPlay(),
-            AirPlayShape: this.PeekAirPlayShape,
-            Prompting: items.Contains(PeekItem.Teleprompter) && (this.prompter.IsRunning || this.prompter.IsListening),
-            Build: build,
-            BuildsGoing: going,
-            Unread: items.Contains(PeekItem.Inbox) ? this.code.UnreadCount : 0,
-            Tasks: items.Contains(PeekItem.Tasks) ? this.tasks.Remaining : 0,
-            TrayFiles: items.Contains(PeekItem.Tray) ? this.tray.Files.Count : 0,
-            Stock: items.Contains(PeekItem.Stock) && symbol != null ? this.stocks.Get(symbol) : null,
-            Muted: items.Contains(PeekItem.Mute) && this.controls.IsMuted,
-            Battery: items.Contains(PeekItem.Battery) ? this.ReadBattery() : null,
-            DeckRemote: deckRemote,
-            Share: shareGlance != null ? () => this.share.Glance : null,
-            ShareShape: shareGlance is { } glance ? $"{glance.People}|{PeekView.ShareLook(glance).Symbol}" : null,
-            ModelDownload: download,
-            ModelDownloadState: downloadState,
-            OpenModelDownload: openDownload
-        );
-    }
-
-    /// <summary>
-    /// The receiver in the closed notch, like a Live Activity (whatever's turned on): the code a device is asking
-    /// for, or a device's recording and its length. Null when there's neither.
-    /// </summary>
-    Func<string>? PeekAirPlay()
-    {
-        if (this.receiver.Code is { } code)
-            return () => this.receiver.Code ?? code;
-        if (this.receiver.Devices.FirstOrDefault(d => d.IsRecording) is { } recording)
-            return () => $"{recording.Name} · {(recording.RecordingElapsed.TotalHours >= 1 ? recording.RecordingElapsed.ToString(@"h\:mm\:ss") : recording.RecordingElapsed.ToString(@"m\:ss"))}";
-        return null;
-    }
-
-    /// <summary>Which receiver badge shows ("code", "recording" or none): a change rebuilds the closed notch.</summary>
-    string? PeekAirPlayShape => this.receiver.Code != null ? "code" : this.receiver.Devices.Any(d => d.IsRecording) ? "recording" : null;
-
-    BatteryReading? ReadBattery()
-    {
-        if (this.battery == null)
-            return null;
-        var now = this.time.GetUtcNow();
-        if (now - this.lastBattery.At >= BatteryReadEvery)
-            this.lastBattery = (this.battery.Read(), now);
-        return this.lastBattery.Reading;
-    }
+    /// <remarks>The download's badge is taken as a part's click, so the notch doesn't also open on it.</remarks>
+    PeekStatus PeekStatus(IReadOnlySet<PeekItem> items) => this.peekReader.Read(items, () => this.partPressedAt = this.time.GetUtcNow());
 
     /// <summary>
     /// Wings of uneven width just went in: the old content, collapsing with the window, should close onto
@@ -1374,21 +1320,6 @@ public sealed class NotchController : IDisposable
             _ = this.RenderAsync();
         this.RefreshNeck();
         this.ScheduleTick();
-    }
-
-    /// <summary>
-    /// The Whisper download the closed notch shows, while one is under way, and clicking it: Settings at Speech to
-    /// Text. Taken as a part's click, so the notch doesn't also open on it.
-    /// </summary>
-    (Func<ModelDownload?>? Download, ModelDownloadState? State, Action? Open) PeekDownload()
-    {
-        if (this.speechModels.Current is not { IsInFlight: true } download)
-            return (null, null, null);
-        return (() => this.speechModels.Current is { IsInFlight: true } now ? now : null, download.State, () =>
-        {
-            this.partPressedAt = this.time.GetUtcNow();
-            SpeechNote.OpenSettings?.Invoke();
-        });
     }
 
     void ScheduleTick()

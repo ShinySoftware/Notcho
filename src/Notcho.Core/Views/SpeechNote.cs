@@ -61,6 +61,8 @@ sealed class SpeechNote
     /// <summary>The note, with a bar under it while the model downloads, and a button to Settings.</summary>
     public static View Create(SpeechToText speech)
     {
+        if (speech.IsParakeet)
+            return CreateParakeet(speech.ParakeetModels);
         var models = speech.Models;
         var label = Ui.Label("", 11, color: Ui.Orange);
         label.LineBreakMode = LineBreakMode.WordWrap;
@@ -96,6 +98,8 @@ sealed class SpeechNote
     /// </summary>
     public static View Chip(SpeechToText speech)
     {
+        if (speech.IsParakeet)
+            return ParakeetChip(speech.ParakeetModels);
         var models = speech.Models;
         var chip = Ui.Chip(L.WhisperModel, () => OpenSettings?.Invoke(), tint: Ui.Orange, symbol: "arrow.down.circle");
         var label = chip is Border { Content: Layout row } ? row.Children.OfType<Label>().LastOrDefault() : null;
@@ -117,6 +121,82 @@ sealed class SpeechNote
 
         Follow(chip, models, Show);
         return chip;
+    }
+
+    /// <summary>The note for Parakeet: it needs its model, or how the download is going, and a button to Settings.</summary>
+    static View CreateParakeet(ParakeetDownloads models)
+    {
+        var label = Ui.Label("", 11, color: Ui.Orange);
+        label.LineBreakMode = LineBreakMode.WordWrap;
+        label.MaxLines = 2;
+        var bar = new ProgressTrack();
+
+        void Show()
+        {
+            var download = models.Status(models.Selected);
+            label.Text = ParakeetText(download);
+            label.TextColor = download.IsInFlight ? Ui.Secondary : Ui.Orange;
+            bar.IsVisible = download.IsInFlight;
+            bar.Progress = download.Fraction;
+        }
+
+        var row = new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { new VerticalStackLayout { Spacing = 5, VerticalOptions = LayoutOptions.Center, Children = { label, bar } }.At(column: 0) }
+        };
+        row.Children.Add(Ui.Chip(L.Settings, () => OpenSettings?.Invoke(), tint: Ui.Orange, symbol: "waveform").At(column: 1));
+        FollowParakeet(row, models, Show);
+        return row;
+    }
+
+    static View ParakeetChip(ParakeetDownloads models)
+    {
+        var chip = Ui.Chip(L.ParakeetModel, () => OpenSettings?.Invoke(), tint: Ui.Orange, symbol: "arrow.down.circle");
+        var label = chip is Border { Content: Layout row } ? row.Children.OfType<Label>().LastOrDefault() : null;
+        void Show()
+        {
+            var download = models.Status(models.Selected);
+            if (label != null)
+                label.Text = download.IsInFlight ? L.ParakeetPercentFormat((download.Fraction * 100).ToString("0")) : L.ParakeetModel;
+            ToolTipProperties.SetText(chip, ParakeetText(download));
+        }
+        FollowParakeet(chip, models, Show);
+        return chip;
+    }
+
+    static string ParakeetText(ParakeetDownload download) => download.State switch
+    {
+        ModelDownloadState.Downloading => L.ParakeetPercentFormat((download.Fraction * 100).ToString("0")),
+        ModelDownloadState.Failed => download.Problem ?? L.ParakeetModel,
+        _ => L.ParakeetNeedsModelFormat(download.Model.DisplayName, SpeechModelText.Bytes(download.Model.SizeBytes))
+    };
+
+    static void FollowParakeet(View view, ParakeetDownloads models, Action show)
+    {
+        EventHandler moved = (_, _) => show();
+        var following = false;
+        void Set(bool on)
+        {
+            if (on == following)
+                return;
+            following = on;
+            if (on)
+            {
+                models.ProgressChanged += moved;
+                models.Changed += moved;
+                show();
+            }
+            else
+            {
+                models.ProgressChanged -= moved;
+                models.Changed -= moved;
+            }
+        }
+        Set(true);
+        view.Loaded += (_, _) => Set(true);
+        view.Unloaded += (_, _) => Set(false);
     }
 
     /// <summary>The note's words for where the selected model's download is.</summary>

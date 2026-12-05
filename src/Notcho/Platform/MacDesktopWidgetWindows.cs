@@ -97,6 +97,42 @@ sealed class MacDesktopWidgetWindows : IDesktopWidgetWindows
     public double TopInset(Window window)
         => window.Handler?.PlatformView is NSWindow native ? Math.Max(0, native.Frame.Height - native.ContentLayoutRect.Height) : 0;
 
+    /// <summary>The resign-key watch of each widget presented from the plate, until it fires or the widget is presented again.</summary>
+    readonly Dictionary<IntPtr, NSObject> resignWatches = new();
+
+    public void Present(Window window, Action? lostFocus)
+    {
+        if (window.Handler?.PlatformView is not NSWindow native)
+            return;
+        var handle = native.Handle.Handle;
+        if (this.resignWatches.Remove(handle, out var old))
+            old.Dispose();
+        if (lostFocus != null)
+        {
+            NSObject? watch = null;
+            watch = NSWindow.Notifications.ObserveDidResignKey(native, (_, _) =>
+            {
+                if (watch != null && this.resignWatches.Remove(handle, out var mine))
+                    mine.Dispose();
+                lostFocus();
+            });
+            this.resignWatches[handle] = watch;
+        }
+        // Above app windows while it's open from the plate: one level above the desktop would put it behind them.
+        native.Level = lostFocus != null ? NSWindowLevel.Floating : (NSWindowLevel)(CGWindowLevelForKey(DesktopIconWindowLevelKey) + 1);
+        NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+        native.MakeKeyAndOrderFront(null);
+    }
+
+    public void Rest(Window window)
+    {
+        if (window.Handler?.PlatformView is not NSWindow native)
+            return;
+        if (this.resignWatches.Remove(native.Handle.Handle, out var watch))
+            watch.Dispose();
+        native.Level = (NSWindowLevel)(CGWindowLevelForKey(DesktopIconWindowLevelKey) + 1);
+    }
+
     public Rect WorkArea
     {
         get
