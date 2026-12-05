@@ -4,92 +4,17 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Media" xml:space="preserve">
-    <value>À l'écoute</value>
-  </data>
   <data name="Deck" xml:space="preserve">
     <value>Deck</value>
-  </data>
-  <data name="Weather" xml:space="preserve">
-    <value>Météo</value>
-  </data>
-  <data name="Sports" xml:space="preserve">
-    <value>Sports</value>
-  </data>
-  <data name="Stocks" xml:space="preserve">
-    <value>Bourse</value>
-  </data>
-  <data name="News" xml:space="preserve">
-    <value>Actualités</value>
-  </data>
-  <data name="Rss" xml:space="preserve">
-    <value>RSS</value>
-  </data>
-  <data name="Social" xml:space="preserve">
-    <value>Social</value>
   </data>
   <data name="Code" xml:space="preserve">
     <value>Code</value>
   </data>
-  <data name="Tray" xml:space="preserve">
-    <value>Plateau de fichiers</value>
-  </data>
-  <data name="Stats" xml:space="preserve">
-    <value>Système</value>
-  </data>
-  <data name="Processes" xml:space="preserve">
-    <value>Processus</value>
-  </data>
-  <data name="Capture" xml:space="preserve">
-    <value>Capture</value>
-  </data>
-  <data name="Mirror" xml:space="preserve">
-    <value>Miroir</value>
-  </data>
   <data name="Notes" xml:space="preserve">
     <value>Notes vocales</value>
   </data>
-  <data name="Tasks" xml:space="preserve">
-    <value>Tâches</value>
-  </data>
-  <data name="Clipboard" xml:space="preserve">
-    <value>Presse-papiers</value>
-  </data>
   <data name="Calendar" xml:space="preserve">
     <value>Calendrier</value>
-  </data>
-  <data name="Contacts" xml:space="preserve">
-    <value>Contacts</value>
-  </data>
-  <data name="Timer" xml:space="preserve">
-    <value>Minuteur</value>
-  </data>
-  <data name="Awake" xml:space="preserve">
-    <value>Rester éveillé</value>
-  </data>
-  <data name="Calculator" xml:space="preserve">
-    <value>Calculatrice</value>
-  </data>
-  <data name="Units" xml:space="preserve">
-    <value>Unités</value>
-  </data>
-  <data name="Converter" xml:space="preserve">
-    <value>Convertisseur</value>
-  </data>
-  <data name="Passwords" xml:space="preserve">
-    <value>Mots de passe</value>
-  </data>
-  <data name="Share" xml:space="preserve">
-    <value>Partage</value>
-  </data>
-  <data name="Prompter" xml:space="preserve">
-    <value>Prompteur</value>
-  </data>
-  <data name="Translation" xml:space="preserve">
-    <value>Traduction</value>
-  </data>
-  <data name="Display" xml:space="preserve">
-    <value>Écran</value>
   </data>
   <data name="AllTabs" xml:space="preserve">
     <value>Tous les onglets</value>
@@ -108,11 +33,5 @@
   </data>
   <data name="GroupSystem" xml:space="preserve">
     <value>Système</value>
-  </data>
-  <data name="AirPlay" xml:space="preserve">
-    <value>AirPlay</value>
-  </data>
-  <data name="Post" xml:space="preserve">
-    <value>Publication</value>
   </data>
 </root>

@@ -20,78 +20,6 @@
     <value>Next</value>
     <comment>Music button</comment>
   </data>
-  <data name="ItemMusic" xml:space="preserve">
-    <value>What's playing</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemWeather" xml:space="preserve">
-    <value>Weather</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemSports" xml:space="preserve">
-    <value>Score of a picked game</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemCpu" xml:space="preserve">
-    <value>CPU load</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemGpu" xml:space="preserve">
-    <value>GPU load</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemMemory" xml:space="preserve">
-    <value>Memory used</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemNetworkIn" xml:space="preserve">
-    <value>Network in</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemNetworkOut" xml:space="preserve">
-    <value>Network out</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemDiskRead" xml:space="preserve">
-    <value>Disk reads</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemDiskWrite" xml:space="preserve">
-    <value>Disk writes</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemVoiceRecording" xml:space="preserve">
-    <value>Voice note recording</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemScreenRecording" xml:space="preserve">
-    <value>Screen recording</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemTeleprompter" xml:space="preserve">
-    <value>Teleprompter running</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemBuilds" xml:space="preserve">
-    <value>CI build status</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemInbox" xml:space="preserve">
-    <value>Unread notifications</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemTasks" xml:space="preserve">
-    <value>Tasks left</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemTray" xml:space="preserve">
-    <value>Files in the tray</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemStock" xml:space="preserve">
-    <value>Stock ticker</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
   <data name="ItemMute" xml:space="preserve">
     <value>Muted</value>
     <comment>Closed-notch item in Settings</comment>
@@ -99,21 +27,5 @@
   <data name="ItemBattery" xml:space="preserve">
     <value>Battery</value>
     <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="ItemShare" xml:space="preserve">
-    <value>Who's on your share</value>
-    <comment>Closed-notch item in Settings</comment>
-  </data>
-  <data name="Verifying" xml:space="preserve">
-    <value>Verifying</value>
-    <comment>Short badge beside a download's symbol on the closed notch</comment>
-  </data>
-  <data name="Paused" xml:space="preserve">
-    <value>Paused</value>
-    <comment>Short badge beside a download's symbol on the closed notch</comment>
-  </data>
-  <data name="InMinutes" xml:space="preserve">
-    <value>in {0}m</value>
-    <comment>Next calendar event starts in {0} minutes; very short, on the closed notch</comment>
   </data>
 </root>

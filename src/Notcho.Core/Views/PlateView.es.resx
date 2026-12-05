@@ -4,12 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="ItemKeepAwake" xml:space="preserve">
-    <value>Mantener activo</value>
-  </data>
-  <data name="ItemTimer" xml:space="preserve">
-    <value>Temporizador o reunión</value>
-  </data>
   <data name="ItemClock" xml:space="preserve">
     <value>Reloj</value>
   </data>
@@ -25,23 +19,8 @@
   <data name="Drag" xml:space="preserve">
     <value>Arrastra para mover el plato</value>
   </data>
-  <data name="HighLowFormat" xml:space="preserve">
-    <value>Máx {0}  Mín {1}</value>
-  </data>
-  <data name="VoiceRecording" xml:space="preserve">
-    <value>Nota de voz</value>
-  </data>
-  <data name="ScreenRecording" xml:space="preserve">
-    <value>Grabación de pantalla</value>
-  </data>
   <data name="Stop" xml:space="preserve">
     <value>Detener</value>
-  </data>
-  <data name="Rolling" xml:space="preserve">
-    <value>En marcha</value>
-  </data>
-  <data name="Listening" xml:space="preserve">
-    <value>Siguiendo tu voz</value>
   </data>
   <data name="PlayPause" xml:space="preserve">
     <value>Reproducir o pausar</value>
@@ -54,24 +33,6 @@
   </data>
   <data name="Running" xml:space="preserve">
     <value>En curso</value>
-  </data>
-  <data name="RunningFormat" xml:space="preserve">
-    <value>{0} en curso</value>
-  </data>
-  <data name="Failed" xml:space="preserve">
-    <value>Falló</value>
-  </data>
-  <data name="Passed" xml:space="preserve">
-    <value>Correcto</value>
-  </data>
-  <data name="NoRuns" xml:space="preserve">
-    <value>Sin ejecuciones</value>
-  </data>
-  <data name="Unread" xml:space="preserve">
-    <value>Sin leer</value>
-  </data>
-  <data name="TasksLeft" xml:space="preserve">
-    <value>Tareas pendientes</value>
   </data>
   <data name="Files" xml:space="preserve">
     <value>En la bandeja</value>
@@ -91,37 +52,10 @@
   <data name="OnBattery" xml:space="preserve">
     <value>Con batería</value>
   </data>
-  <data name="PeopleFormat" xml:space="preserve">
-    <value>{0} conectados</value>
-  </data>
-  <data name="Off" xml:space="preserve">
-    <value>Desactivado</value>
-  </data>
   <data name="On" xml:space="preserve">
     <value>Activado</value>
   </data>
-  <data name="Timer" xml:space="preserve">
-    <value>Temporizador</value>
-  </data>
-  <data name="InMinutesFormat" xml:space="preserve">
-    <value>en {0} min</value>
-  </data>
   <data name="Now" xml:space="preserve">
     <value>Ahora</value>
-  </data>
-  <data name="Remote" xml:space="preserve">
-    <value>Remote</value>
-  </data>
-  <data name="Whisper" xml:space="preserve">
-    <value>Whisper</value>
-  </data>
-  <data name="Dictation" xml:space="preserve">
-    <value>Dictado</value>
-  </data>
-  <data name="Working" xml:space="preserve">
-    <value>Procesando…</value>
-  </data>
-  <data name="Typed" xml:space="preserve">
-    <value>Escrito</value>
   </data>
 </root>
