@@ -17,6 +17,8 @@ namespace Notcho.Views;
 sealed class PostTab : Grid, IDisposable
 {
     const double TabHeight = 5 * 34 + 4 * 6;
+    /// <summary>How much taller the panel can drag it: a long post's worth, before the screen runs out anyway.</summary>
+    const double MaxExtraHeight = 480;
     const double HeaderHeight = 26;
     const double ChipsHeight = 34;
     const int PickerColumns = 4;
@@ -41,6 +43,12 @@ sealed class PostTab : Grid, IDisposable
         this.openSettings = openSettings;
         this.HeightRequest = TabHeight;
         this.RowSpacing = 8;
+        // Dragged taller, the cards take the room: the box to write in and the network's side grow together.
+        GrowingList.Attach(this, () => MaxExtraHeight, extra =>
+        {
+            this.HeightRequest = TabHeight + extra;
+            return extra;
+        });
         if (post.Picking)
         {
             this.RowDefinitions = [new RowDefinition(HeaderHeight), new RowDefinition(GridLength.Star)];
@@ -118,7 +126,16 @@ sealed class PostTab : Grid, IDisposable
             StrokeShape = new RoundRectangle { CornerRadius = 10 },
             BackgroundColor = selected ? tint : Ui.Raised,
             Padding = new Thickness(10, 0),
-            Content = new VerticalStackLayout { Spacing = 1, VerticalOptions = LayoutOptions.Center, Children = { name, count } }
+            Content = new HorizontalStackLayout
+            {
+                Spacing = 7,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    NetworkLogo.View(platform, 16, selected ? Colors.Black : tint),
+                    new VerticalStackLayout { Spacing = 1, VerticalOptions = LayoutOptions.Center, Children = { name, count } }
+                }
+            }
         };
         this.chips[platform] = (chip, count);
         return chip.Pressable(() => this.Act(() => this.post.Choose(platform)));
