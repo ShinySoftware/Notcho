@@ -13,7 +13,8 @@ namespace Notcho;
 /// what's done once however many there are: starting the chips and the shared services, and asking the chips'
 /// refreshes on a clock.
 /// </summary>
-[Singleton]
+/// <remarks>Registered as itself: Shiny's generator would otherwise register it only by its interfaces.</remarks>
+[Singleton(AsSelf = true)]
 public sealed class Notches : INotches
 {
     /// <summary>A display change arrives as a burst of notifications; act once it settles.</summary>

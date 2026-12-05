@@ -22,7 +22,8 @@ namespace Notcho.Services;
 /// the monitors), and each says how it went on the report as it finishes.
 /// </para>
 /// </remarks>
-[Singleton]
+/// <remarks>Registered as itself: Shiny's generator would otherwise register it only by its interfaces.</remarks>
+[Singleton(AsSelf = true)]
 public sealed class PresentationService : IPresentationMode
 {
     /// <summary>The one profile there is for now. Steps keep their options under it, so more can come.</summary>

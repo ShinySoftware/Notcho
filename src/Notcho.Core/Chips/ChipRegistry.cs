@@ -13,7 +13,8 @@ public sealed record ChipFailure(string ChipId, Exception Error);
 /// throws is left out of the running set: its tab, deck actions and settings page are gone until the next launch,
 /// while its place in saved settings (the strip, hidden tabs, deck layouts) is kept, so it comes back where it was.
 /// </summary>
-[Singleton]
+/// <remarks>Registered as itself: Shiny's generator would otherwise register it only by its interfaces.</remarks>
+[Singleton(AsSelf = true)]
 public sealed class ChipRegistry : IChipHost
 {
     /// <summary>The whole quit gets this long, every chip together.</summary>

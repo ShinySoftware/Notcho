@@ -35,7 +35,8 @@ public sealed record WeatherReport(
 /// "Where you are" comes from Shiny.Gps: a fix once per refresh, named with its reverse geocoder.
 /// Temperatures follow the region's units: Fahrenheit where the region isn't metric.
 /// </remarks>
-[Singleton]
+/// <remarks>Registered as itself: Shiny's generator would otherwise register it only by its interfaces.</remarks>
+[Singleton(AsSelf = true)]
 public sealed class WeatherService : IRefreshable, IChipLifecycle
 {
     static readonly WeatherServiceLocalized L = new(Strings.For<WeatherService>());

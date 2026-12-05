@@ -59,6 +59,8 @@ public static class NotchoHosting
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IDispatcherProvider>().GetForCurrentThread()!);
         // Everything marked [Singleton] / [Transient] in Core.
         builder.Services.AddNotchoServices();
+        // And in the SDK, shared by Core and the chips: Secrets, RemoteImages, SystemControlsService.
+        builder.Services.AddNotchoSdk();
         // Chips: their documents (DocumentDb SQLite, read from today's settings the first time) and the stores made from them.
         builder.Services.AddSingleton<Chips.LegacySettings>();
         builder.Services.AddSingleton(sp => new Chips.ChipStorage(sp.GetRequiredService<Chips.LegacySettings>()));

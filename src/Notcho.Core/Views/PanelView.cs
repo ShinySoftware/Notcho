@@ -14,6 +14,9 @@ public static class HostTabs
     /// <summary>The names, in the language Notcho shows: a static list, so not from the container (see <see cref="Strings"/>).</summary>
     static readonly TabNamesLocalized L = new(Strings.For<TabNames>());
 
+    /// <summary>The closed notch's strings, for the music buttons' names. Before <see cref="MusicButtons"/>, which reads them as it's made.</summary>
+    static readonly PeekViewLocalized P = new(Strings.For<PeekView>());
+
     /// <summary>The launcher's button at the end of the strip. Not a tab of its own, and never kept as the last tab.</summary>
     public static readonly NotchTabInfo AllTabs = new(NotchTabInfo.AllTabsId, "square.grid.3x3", L.AllTabs, TabGroup.Tools);
 
@@ -24,9 +27,6 @@ public static class HostTabs
         ("PlayPause", P.PlayPause, "playpause.fill"),
         ("Next", P.Next, "forward.fill")
     ];
-
-    /// <summary>The closed notch's strings, for the music buttons' names.</summary>
-    static readonly PeekViewLocalized P = new(Strings.For<PeekView>());
 
     /// <summary>A group's name in All tabs.</summary>
     public static string GroupName(TabGroup group) => group switch
