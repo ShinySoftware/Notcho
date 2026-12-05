@@ -61,7 +61,6 @@
         <PackageVersion Include="Shiny.Speech" Version="4.0.0-beta.3" />
         <!-- Speech to text on every head without the OS recognizer: on-device Whisper (whisper.cpp). -->
         <PackageVersion Include="Shiny.Speech.Whisper" Version="4.0.0-beta.3" />
-        <!-- The other on-device speech to text: NVIDIA Parakeet through sherpa-onnx. -->
         <PackageVersion Include="Shiny.Speech.Parakeet" Version="4.0.0-beta.3" />
         <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="11.0.0" />
         <PackageVersion Include="System.Management" Version="11.0.0" />
