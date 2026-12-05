@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="AirPlayBackground" xml:space="preserve">
+    <value>Color del lienzo</value>
+  </data>
+  <data name="AirPlayBlack" xml:space="preserve">
+    <value>Negro</value>
+  </data>
+  <data name="AirPlayCanvas" xml:space="preserve">
+    <value>Tamaño del lienzo</value>
+  </data>
+  <data name="AirPlayFooter" xml:space="preserve">
+    <value>Los iPhone, iPad y Mac de la misma red pueden duplicar su pantalla en Notcho: abre el Centro de control, elige Duplicar pantalla y luego el nombre de Notcho.</value>
+  </data>
+  <data name="AirPlayGreen" xml:space="preserve">
+    <value>Verde</value>
+  </data>
+  <data name="AirPlayGrey" xml:space="preserve">
+    <value>Gris</value>
+  </data>
+  <data name="AirPlayHelperMissing" xml:space="preserve">
+    <value>Visible, pero no se puede duplicar: a esta copia de Notcho le falta su herramienta FairPlay.</value>
+  </data>
+  <data name="AirPlayModeCanvas" xml:space="preserve">
+    <value>Lienzo</value>
+  </data>
+  <data name="AirPlayModeOriginal" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="AirPlayName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="AirPlayOn" xml:space="preserve">
+    <value>Recibir pantallas duplicadas</value>
+  </data>
+  <data name="AirPlayOpenLog" xml:space="preserve">
+    <value>Abrir el registro de AirPlay</value>
+  </data>
+  <data name="AirPlayRecordingFooter" xml:space="preserve">
+    <value>Original conserva la imagen del dispositivo tal cual y empieza un archivo nuevo al girarlo. Lienzo ajusta cada imagen a un tamaño y color fijos, así que la grabación es un solo archivo aunque el dispositivo gire. Las grabaciones y capturas van a la carpeta de Captura.</value>
+  </data>
+  <data name="AirPlayRecordingMode" xml:space="preserve">
+    <value>Grabación</value>
+  </data>
+  <data name="AirPlayRecordingSection" xml:space="preserve">
+    <value>Grabar un dispositivo</value>
+  </data>
+  <data name="AirPlayRequireCode" xml:space="preserve">
+    <value>Pedir un código</value>
+  </data>
+  <data name="AirPlayRequireCodeHint" xml:space="preserve">
+    <value>El dispositivo escribe un código de 4 dígitos que muestra Notcho antes de duplicarse.</value>
+  </data>
+  <data name="AirPlayResolution" xml:space="preserve">
+    <value>Resolución</value>
+  </data>
+  <data name="AirPlayStatusDevices" xml:space="preserve">
+    <value>Visible como «{0}» en el puerto {1}. Conectados: {2}.</value>
+  </data>
+  <data name="AirPlayStatusError" xml:space="preserve">
+    <value>No se pudo iniciar: {0}</value>
+  </data>
+  <data name="AirPlayStatusOff" xml:space="preserve">
+    <value>Desactivado.</value>
+  </data>
+  <data name="AirPlayStatusOn" xml:space="preserve">
+    <value>Visible como «{0}» en el puerto {1}.</value>
+  </data>
+  <data name="AirPlayStatusStarting" xml:space="preserve">
+    <value>Iniciando…</value>
+  </data>
+  <data name="AirPlayWhite" xml:space="preserve">
+    <value>Blanco</value>
+  </data>
+  <data name="CategoryAirPlay" xml:space="preserve">
+    <value>AirPlay</value>
+  </data>
+</root>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="AirPlayBackground" xml:space="preserve">
+    <value>Couleur du canevas</value>
+  </data>
+  <data name="AirPlayBlack" xml:space="preserve">
+    <value>Noir</value>
+  </data>
+  <data name="AirPlayCanvas" xml:space="preserve">
+    <value>Taille du canevas</value>
+  </data>
+  <data name="AirPlayFooter" xml:space="preserve">
+    <value>Les iPhone, iPad et Mac du même réseau peuvent recopier leur écran sur Notcho : ouvrez le Centre de contrôle, choisissez Recopie de l'écran, puis le nom de Notcho.</value>
+  </data>
+  <data name="AirPlayGreen" xml:space="preserve">
+    <value>Vert</value>
+  </data>
+  <data name="AirPlayGrey" xml:space="preserve">
+    <value>Gris</value>
+  </data>
+  <data name="AirPlayHelperMissing" xml:space="preserve">
+    <value>Visible, mais la recopie est impossible : cette copie de Notcho n'a pas son outil FairPlay.</value>
+  </data>
+  <data name="AirPlayModeCanvas" xml:space="preserve">
+    <value>Canevas</value>
+  </data>
+  <data name="AirPlayModeOriginal" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="AirPlayName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="AirPlayOn" xml:space="preserve">
+    <value>Recevoir des écrans recopiés</value>
+  </data>
+  <data name="AirPlayOpenLog" xml:space="preserve">
+    <value>Ouvrir le journal AirPlay</value>
+  </data>
+  <data name="AirPlayRecordingFooter" xml:space="preserve">
+    <value>Original garde l'image de l'appareil telle quelle et commence un nouveau fichier à chaque rotation. Canevas place chaque image sur une taille et une couleur fixes : un seul fichier, quelle que soit l'orientation. Enregistrements et captures vont dans le dossier Capture.</value>
+  </data>
+  <data name="AirPlayRecordingMode" xml:space="preserve">
+    <value>Enregistrement</value>
+  </data>
+  <data name="AirPlayRecordingSection" xml:space="preserve">
+    <value>Enregistrement d'un appareil</value>
+  </data>
+  <data name="AirPlayRequireCode" xml:space="preserve">
+    <value>Demander un code</value>
+  </data>
+  <data name="AirPlayRequireCodeHint" xml:space="preserve">
+    <value>L'appareil doit saisir un code à 4 chiffres affiché par Notcho avant de se recopier.</value>
+  </data>
+  <data name="AirPlayResolution" xml:space="preserve">
+    <value>Résolution</value>
+  </data>
+  <data name="AirPlayStatusDevices" xml:space="preserve">
+    <value>Visible sous « {0} », port {1}. Connectés : {2}.</value>
+  </data>
+  <data name="AirPlayStatusError" xml:space="preserve">
+    <value>Impossible de démarrer : {0}</value>
+  </data>
+  <data name="AirPlayStatusOff" xml:space="preserve">
+    <value>Désactivé.</value>
+  </data>
+  <data name="AirPlayStatusOn" xml:space="preserve">
+    <value>Visible sous « {0} », port {1}.</value>
+  </data>
+  <data name="AirPlayStatusStarting" xml:space="preserve">
+    <value>Démarrage…</value>
+  </data>
+  <data name="AirPlayWhite" xml:space="preserve">
+    <value>Blanc</value>
+  </data>
+  <data name="CategoryAirPlay" xml:space="preserve">
+    <value>AirPlay</value>
+  </data>
+</root>

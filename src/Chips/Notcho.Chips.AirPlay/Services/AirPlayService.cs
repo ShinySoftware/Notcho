@@ -18,7 +18,7 @@ namespace Notcho.Services;
 [Singleton]
 public sealed class AirPlayService
 {
-    readonly AppSettings settings;
+    readonly AirPlaySettings settings;
     readonly Secrets secrets;
     readonly IMdnsManager? mdns;
     readonly IAirPlayDisplay? display;
@@ -33,7 +33,7 @@ public sealed class AirPlayService
     volatile AirPlayReceiver? receiver;
     Task work = Task.CompletedTask;
 
-    public AirPlayService(AppSettings settings, Secrets secrets, IEnumerable<IMdnsManager> mdns, IEnumerable<IAirPlayDisplay> display, CaptureService captures, IDispatcher dispatcher, TimeProvider time, ILogger<AirPlayService> logger)
+    public AirPlayService(AirPlaySettings settings, Secrets secrets, IEnumerable<IMdnsManager> mdns, IEnumerable<IAirPlayDisplay> display, CaptureService captures, IDispatcher dispatcher, TimeProvider time, ILogger<AirPlayService> logger)
     {
         this.settings = settings;
         this.secrets = secrets;
@@ -48,9 +48,9 @@ public sealed class AirPlayService
         settings.Changed += (_, key) =>
         {
             // Only turning it on or off starts or stops it: anything else is changed in place, and nobody's dropped.
-            if (key is nameof(AppSettings.AirPlayEnabled))
+            if (key is nameof(AirPlaySettings.AirPlayEnabled))
                 this.Restart();
-            else if (key is nameof(AppSettings.AirPlayName) or nameof(AppSettings.AirPlayResolution) or nameof(AppSettings.AirPlayRequireCode))
+            else if (key is nameof(AirPlaySettings.AirPlayName) or nameof(AirPlaySettings.AirPlayResolution) or nameof(AirPlaySettings.AirPlayRequireCode))
                 this.Change();
         };
     }

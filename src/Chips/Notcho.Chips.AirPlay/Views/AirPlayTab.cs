@@ -12,11 +12,11 @@ namespace Notcho.Views;
 sealed class AirPlayTab : VerticalStackLayout, ILiveView
 {
     readonly AirPlayService receiver;
-    readonly AppSettings settings;
+    readonly AirPlaySettings settings;
     readonly AirPlayTabLocalized l;
     readonly List<(AirPlayDevice Device, Label Label)> recordings = [];
 
-    public AirPlayTab(AirPlayService receiver, AppSettings settings, Action openSettings, AirPlayTabLocalized l)
+    public AirPlayTab(AirPlayService receiver, AirPlaySettings settings, Action openSettings, AirPlayTabLocalized l)
     {
         this.receiver = receiver;
         this.settings = settings;

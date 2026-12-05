@@ -1,21 +1,56 @@
+using Notcho.Chips;
+using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
+using static Notcho.Chips.SettingsKit;
+using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
+using CommandCell = Shiny.Maui.Controls.Cells.CommandCell;
+using RadioCell = Shiny.Maui.Controls.Cells.RadioCell;
+using CellBase = Shiny.Maui.Controls.Cells.CellBase;
+using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
+using EntryCell = Shiny.Maui.Controls.Cells.EntryCell;
 using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
+using SwitchCell = Shiny.Maui.Controls.Cells.SwitchCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
+using Slider = Shiny.Maui.Controls.Slider;
 
-namespace Notcho;
+namespace Notcho.Pages;
 
-public sealed partial class SettingsPage
+sealed class AirPlayPage : ChipSettingsPage
 {
+    readonly AirPlaySettings settings;
+    readonly AirPlayService receiver;
+    readonly AirPlayPageLocalized l;
+    SettingsPageHost page = null!;
+
+    public AirPlayPage(AirPlaySettings settings, AirPlayService receiver, Notcho.Pages.AirPlayPageLocalized l)
+    {
+        this.settings = settings;
+        this.receiver = receiver;
+        this.l = l;
+    }
+
+    public override string Id => "AirPlay";
+    public override string Title => this.l.CategoryAirPlay;
+    public override int Order => 160;
+    public override bool IsShown => this.receiver.IsAvailable;
+
+    public override void Build(IList<TableSection> sections, SettingsPageHost page)
+    {
+        this.page = page;
+        sections.Add(this.AirPlaySection(this.settings, this.receiver));
+        sections.Add(this.AirPlayRecordingSection(this.settings));
+    }
+
     /// <summary>
     /// AirPlay: on or off, the name devices list it under, and how it's doing, updated in place as devices
     /// come and go.
     /// </summary>
-    TableSection AirPlaySection(AppSettings settings, AirPlayService receiver)
+    TableSection AirPlaySection(AirPlaySettings settings, AirPlayService receiver)
     {
         var section = Section(this.l.CategoryAirPlay, this.l.AirPlayFooter);
         section.Cells.Add(Switch(this.l.AirPlayOn, "airplayvideo", Ui.Blue, settings.AirPlayEnabled, on => settings.AirPlayEnabled = on));
-        section.Cells.Add(this.DebouncedEntry(this.l.AirPlayName, settings.AirPlayName, "Notcho", name => settings.AirPlayName = name));
+        section.Cells.Add(DebouncedEntry(this.l.AirPlayName, settings.AirPlayName, "Notcho", name => settings.AirPlayName = name));
 
         var status = new LabelCell { Title = "", Description = "", IconSource = Ui.SymbolSource("dot.radiowaves.left.and.right", 16, Ui.Secondary), IsSelectable = false };
         void Show() => status.Title = this.AirPlayStatus(settings, receiver);
@@ -34,7 +69,7 @@ public sealed partial class SettingsPage
     }
 
     /// <summary>How a device is recorded: its own stream, or re-encoded onto a canvas of a size and colour.</summary>
-    TableSection AirPlayRecordingSection(AppSettings settings)
+    TableSection AirPlayRecordingSection(AirPlaySettings settings)
     {
         var section = Section(this.l.AirPlayRecordingSection, this.l.AirPlayRecordingFooter);
         section.Cells.Add(ChoiceCell(this.l.AirPlayRecordingMode, "record.circle", Ui.Red, [("Original", this.l.AirPlayModeOriginal), ("Canvas", this.l.AirPlayModeCanvas)], settings.AirPlayRecordingMode, v => settings.AirPlayRecordingMode = v));
@@ -43,7 +78,7 @@ public sealed partial class SettingsPage
         return section;
     }
 
-    string AirPlayStatus(AppSettings settings, AirPlayService receiver)
+    string AirPlayStatus(AirPlaySettings settings, AirPlayService receiver)
     {
         if (!settings.AirPlayEnabled)
             return this.l.AirPlayStatusOff;

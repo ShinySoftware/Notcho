@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <PackageReference Include="Shiny.Net.Discovery" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../Notcho.AirPlay/Notcho.AirPlay.csproj" />
+        <ProjectReference Include="../Notcho.Chips.Capture/Notcho.Chips.Capture.csproj" />
+    </ItemGroup>
+</Project>

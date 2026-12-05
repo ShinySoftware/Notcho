@@ -1,5 +1,15 @@
-// AirPlay settings taken out of AppSettings.
-// LOCAL: AirPlayPairedDevices
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>AirPlay's settings, under the names they always had.</summary>
+public sealed class AirPlaySettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(AirPlayPairedDevices)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>Phones, tablets and Macs can mirror their screen to Notcho: it's advertised on the network while on.</summary>
     public bool AirPlayEnabled
@@ -63,3 +73,4 @@
         get => this.List(nameof(this.AirPlayPairedDevices)) ?? [];
         set => this.Set(nameof(this.AirPlayPairedDevices), value.ToArray(), notify: false);
     }
+}
