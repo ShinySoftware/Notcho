@@ -1,7 +1,8 @@
-using Shiny;
+using System.Text.Json.Serialization;
+using Notcho.Chips;
 using Notcho.Platform;
 
-namespace Notcho.Services;
+namespace Notcho.Tray;
 
 /// <summary>
 /// A shelf for files: drop them on the notch, then copy them back out to paste anywhere, share them,
@@ -10,16 +11,16 @@ namespace Notcho.Services;
 [Singleton]
 public sealed class FileTrayService
 {
-    readonly AppSettings settings;
+    readonly IChipStore<TrayFiles> settings;
     readonly List<string> files;
     readonly FileTrayServiceLocalized l;
 
-    public FileTrayService(AppSettings settings, IFileActions actions, Notcho.Services.FileTrayServiceLocalized l)
+    public FileTrayService(IChipStore<TrayFiles> settings, IFileActions actions, Notcho.Tray.FileTrayServiceLocalized l)
     {
         this.settings = settings;
         this.l = l;
         this.Actions = actions;
-        this.files = settings.TrayFiles.Where(Exists).ToList();
+        this.files = settings.Value.Paths.Where(Exists).ToList();
     }
 
     public IReadOnlyList<string> Files => this.files;
@@ -91,9 +92,40 @@ public sealed class FileTrayService
 
     void Save()
     {
-        this.settings.TrayFiles = this.files.ToList();
+        _ = this.settings.UpdateAsync(_ => new TrayFiles { Paths = this.files.ToList() });
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 }
 
 public sealed record TrayNotice(string Message, bool Failed = false, bool Working = false);
+
+/// <summary>The files on the tray: paths on this computer, so never backed up. Version 1.</summary>
+public sealed record TrayFiles
+{
+    public IReadOnlyList<string> Paths { get; init; } = [];
+}
+
+[JsonSerializable(typeof(TrayFiles))]
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+partial class TrayJson : JsonSerializerContext;
+
+/// <summary>
+/// The tray's own chip: no tab, just its document and service, so it loads (and can fail) on its own. A chip that
+/// uses the tray says <c>chip.Requires(TrayLibrary.Id)</c>, and is left out with a reason when the tray didn't start.
+/// </summary>
+public sealed class TrayLibrary : NotchoChip
+{
+    public const string ChipId = "tray-files";
+
+    public override string Id => ChipId;
+
+    public override void Configure(ChipBuilder chip)
+    {
+        chip.Services.AddTrayServices();
+        chip.Services.AddStronglyTypedLocalizations();
+        chip.Local(TrayJson.Default.TrayFiles, version: 1, m => m.FromLegacy(old => new System.Text.Json.Nodes.JsonObject
+        {
+            ["paths"] = new System.Text.Json.Nodes.JsonArray((old.List("TrayFiles") ?? []).Select(p => (System.Text.Json.Nodes.JsonNode?)System.Text.Json.Nodes.JsonValue.Create(p)).ToArray())
+        }));
+    }
+}

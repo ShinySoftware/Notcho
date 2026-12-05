@@ -66,7 +66,7 @@ public static class MauiProgram
         // This runs before anything else of Core's has been touched, so its JSON types aren't in yet.
         Services.SettingsJson.Register();
         var defaults = NSUserDefaults.StandardUserDefaults;
-        foreach (var key in new[] { nameof(Services.AppSettings.TrayFiles), nameof(Services.AppSettings.WeatherPlaces) })
+        foreach (var key in new[] { "TrayFiles", "WeatherPlaces" })
         {
             if (defaults[key] is NSArray array)
                 Stores.Default.Set(key, Enumerable.Range(0, (int)array.Count).Select(i => array.GetItem<NSObject>((nuint)i)?.ToString() ?? "").ToArray());

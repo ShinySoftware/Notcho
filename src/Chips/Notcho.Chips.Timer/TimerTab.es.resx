@@ -28,4 +28,7 @@
   <data name="OfDuration" xml:space="preserve">
     <value>DE {0}</value>
   </data>
+  <data name="Timer" xml:space="preserve">
+    <value>Temporizador</value>
+  </data>
 </root>

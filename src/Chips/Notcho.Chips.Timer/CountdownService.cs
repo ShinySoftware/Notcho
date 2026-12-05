@@ -1,7 +1,7 @@
-using Shiny;
 using Notcho.Platform;
+using Notcho.Services.Deck;
 
-namespace Notcho.Services;
+namespace Notcho.Chips.Timer;
 
 /// <summary>A single countdown timer, with pause and a chime when it ends.</summary>
 /// <remarks>
@@ -126,8 +126,7 @@ public sealed class CountdownService : IDisposable
         this.Finished?.Invoke(this, EventArgs.Empty);
     }
 
-    public static string Format(TimeSpan t)
-        => t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
+    public static string Format(TimeSpan t) => Durations.Format(t);
 
     public void Dispose() => this.finish.Dispose();
 }

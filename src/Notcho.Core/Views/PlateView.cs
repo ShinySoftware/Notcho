@@ -1,3 +1,5 @@
+using Notcho.Chips.Weather; // SPIKE: host reaching into a chip
+using Notcho.Chips.Timer; // SPIKE: host reaching into a chip
 using Microsoft.Maui.Controls.Shapes;
 using Notcho.Platform;
 using Notcho.Services;

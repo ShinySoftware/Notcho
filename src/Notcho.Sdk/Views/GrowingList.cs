@@ -12,7 +12,7 @@ namespace Notcho.Views;
 /// A tab has one, registered against its root view: the one the panel shows. A tab built again starts at its
 /// own size, and the panel grows the new one to the height it keeps.
 /// </remarks>
-sealed class GrowingList
+public sealed class GrowingList
 {
     static readonly ConditionalWeakTable<View, GrowingList> lists = new();
 

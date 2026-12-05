@@ -6,30 +6,29 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Minutes" xml:space="preserve">
     <value>{0} min</value>
-    <comment>A timer length chip, e.g. 5 min</comment>
   </data>
   <data name="StartATimer" xml:space="preserve">
-    <value>Start a timer</value>
+    <value>Lancer un minuteur</value>
   </data>
   <data name="Resume" xml:space="preserve">
-    <value>Resume</value>
+    <value>Reprendre</value>
   </data>
   <data name="Pause" xml:space="preserve">
     <value>Pause</value>
   </data>
   <data name="Cancel" xml:space="preserve">
-    <value>Cancel</value>
+    <value>Annuler</value>
   </data>
   <data name="Ready" xml:space="preserve">
-    <value>READY</value>
-    <comment>Caption under 0:00 in the ring, in capitals</comment>
+    <value>PRÊT</value>
   </data>
   <data name="Paused" xml:space="preserve">
-    <value>PAUSED</value>
-    <comment>Caption in the ring, in capitals</comment>
+    <value>EN PAUSE</value>
   </data>
   <data name="OfDuration" xml:space="preserve">
-    <value>OF {0}</value>
-    <comment>Caption in the ring: of the timer's full length, e.g. OF 25:00, in capitals</comment>
+    <value>SUR {0}</value>
+  </data>
+  <data name="Timer" xml:space="preserve">
+    <value>Minuteur</value>
   </data>
 </root>

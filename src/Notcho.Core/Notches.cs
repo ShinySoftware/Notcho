@@ -18,8 +18,6 @@ public sealed class Notches
     static readonly TimeSpan ScreensSettleDelay = TimeSpan.FromMilliseconds(400);
     /// <summary>The store says when events change; this only catches the day moving on.</summary>
     static readonly TimeSpan CalendarRefreshEvery = TimeSpan.FromMinutes(15);
-    /// <summary>The forecast refreshes itself when stale (20 minutes); asking every five is cheap.</summary>
-    static readonly TimeSpan WeatherCheckEvery = TimeSpan.FromMinutes(5);
 
     readonly IServiceProvider services;
     readonly INotchWindowFactory factory;
@@ -32,7 +30,6 @@ public sealed class Notches
     readonly ClipboardService clipboard;
     readonly KeepAwakeService awake;
     readonly CalendarService calendar;
-    readonly WeatherService weather;
     readonly SportsService sports;
     readonly TasksService tasks;
     readonly ContactsService contacts;
@@ -49,7 +46,6 @@ public sealed class Notches
     bool reconcileQueued;
     int screensToken;
     DateTimeOffset nextCalendarRefresh;
-    DateTimeOffset nextWeatherCheck;
 
     public Notches(
         IServiceProvider services,
@@ -63,7 +59,6 @@ public sealed class Notches
         ClipboardService clipboard,
         KeepAwakeService awake,
         CalendarService calendar,
-        WeatherService weather,
         SportsService sports,
         TasksService tasks,
         ContactsService contacts,
@@ -85,7 +80,6 @@ public sealed class Notches
         this.clipboard = clipboard;
         this.awake = awake;
         this.calendar = calendar;
-        this.weather = weather;
         this.sports = sports;
         this.tasks = tasks;
         this.contacts = contacts;
@@ -108,7 +102,7 @@ public sealed class Notches
     }
 
     /// <summary>The tabs this platform has.</summary>
-    public IReadOnlyList<NotchTabInfo> AvailableTabs => NotchController.Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported, this.receiver.IsAvailable);
+    public IReadOnlyList<NotchTabInfo> AvailableTabs => NotchController.Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported, this.receiver.IsAvailable, this.services.GetRequiredService<Chips.ChipRegistry>());
 
     /// <summary>The displays connected now, the primary first.</summary>
     public IReadOnlyList<NotchDisplay> Displays => this.factory.GetDisplays();
@@ -134,6 +128,9 @@ public sealed class Notches
             return;
         this.started = true;
 
+        // Chips first: their documents loaded and migrated, their background work started, before any notch is built.
+        await this.services.GetRequiredService<Chips.ChipRegistry>().StartAsync();
+
         this.media.Start();
         this.controls.Start();
         this.clipboard.Start();
@@ -142,11 +139,9 @@ public sealed class Notches
         this.awake.StartIfAskedAtLaunch();
         this.remote.StartIfAskedAtLaunch();
         _ = this.calendar.RefreshAsync();
-        _ = this.weather.RefreshAsync();
         _ = this.sports.RefreshAsync();
         var now = this.time.GetUtcNow();
         this.nextCalendarRefresh = now + CalendarRefreshEvery;
-        this.nextWeatherCheck = now + WeatherCheckEvery;
         this.ScheduleClock();
 
         this.shell.ScreensChanged += (_, _) => this.OnScreensChanged();
@@ -255,11 +250,8 @@ public sealed class Notches
                 _ = this.calendar.RefreshAsync();
             }
 
-            if (now >= this.nextWeatherCheck)
-            {
-                this.nextWeatherCheck = now + WeatherCheckEvery;
-                _ = this.weather.RefreshAsync();
-            }
+            // Each chip's own refreshes, on the same minute.
+            this.services.GetRequiredService<Chips.ChipRegistry>().RefreshDue(now);
 
             this.ScheduleClock();
         });

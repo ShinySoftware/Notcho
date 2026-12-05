@@ -1,6 +1,6 @@
-using Notcho.Services;
+using Notcho.Views;
 
-namespace Notcho.Views;
+namespace Notcho.Chips.Timer;
 
 /// <summary>A ring that drains as the countdown runs, the time in its middle, presets and controls beside it.</summary>
 sealed class TimerTab : Grid, ILiveView

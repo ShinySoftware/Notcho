@@ -31,7 +31,7 @@ public sealed class DeckCatalog
     readonly INowPlayingService media;
     readonly SystemControlsService controls;
     readonly KeepAwakeService awake;
-    readonly CountdownService countdown;
+    readonly Notcho.Chips.ChipRegistry chips;
     readonly TeleprompterService prompter;
     readonly VoiceNotesService notes;
     readonly AppSettings settings;
@@ -45,10 +45,9 @@ public sealed class DeckCatalog
     readonly HashSet<string> runningScripts = [];
 
     /// <summary>What the timer and keep-awake dials set while nothing is running; a press starts it.</summary>
-    double nextTimerMinutes = 5;
     double nextAwakeMinutes = 60;
 
-    public DeckCatalog(IServiceProvider services, INowPlayingService media, SystemControlsService controls, KeepAwakeService awake, CountdownService countdown, TeleprompterService prompter, VoiceNotesService notes, AppSettings settings, IDeckLauncher launcher, PresentationService presentation, DeckInput input, Notcho.Services.Deck.DeckCatalogLocalized l)
+    public DeckCatalog(IServiceProvider services, INowPlayingService media, SystemControlsService controls, KeepAwakeService awake, Notcho.Chips.ChipRegistry chips, TeleprompterService prompter, VoiceNotesService notes, AppSettings settings, IDeckLauncher launcher, PresentationService presentation, DeckInput input, Notcho.Services.Deck.DeckCatalogLocalized l)
     {
         this.l = l;
         this.presentation = presentation;
@@ -57,7 +56,7 @@ public sealed class DeckCatalog
         this.media = media;
         this.controls = controls;
         this.awake = awake;
-        this.countdown = countdown;
+        this.chips = chips;
         this.prompter = prompter;
         this.notes = notes;
         this.settings = settings;
@@ -66,7 +65,7 @@ public sealed class DeckCatalog
         this.dials = this.BuildDials().ToDictionary(d => d.Id);
 
         media.Changed += (_, _) => this.OnChanged();
-        countdown.StateChanged += (_, _) => this.OnChanged();
+        chips.DeckChanged += (_, _) => this.OnChanged();
         awake.StateChanged += (_, _) => this.OnChanged();
         prompter.StateChanged += (_, _) => this.OnChanged();
         notes.Changed += (_, _) => this.OnChanged();
@@ -95,13 +94,13 @@ public sealed class DeckCatalog
     /// <summary>The catalog's strings, for the default deck's folder names.</summary>
     internal DeckCatalogLocalized Localized => this.l;
 
-    public IReadOnlyCollection<DeckAction> Actions => this.actions.Values;
+    public IReadOnlyCollection<DeckAction> Actions => [.. this.actions.Values, .. this.chips.DeckSources.SelectMany(s => s.Actions)];
 
-    public IReadOnlyCollection<DeckDialAction> Dials => this.dials.Values;
+    public IReadOnlyCollection<DeckDialAction> Dials => [.. this.dials.Values, .. this.chips.DeckSources.SelectMany(s => s.Dials)];
 
-    public DeckAction? Action(string? id) => id != null && this.actions.TryGetValue(id, out var action) ? action : null;
+    public DeckAction? Action(string? id) => id != null && this.actions.TryGetValue(id, out var action) ? action : this.chips.DeckSources.SelectMany(s => s.Actions).FirstOrDefault(a => a.Id == id);
 
-    public DeckDialAction? Dial(string? id) => id != null && this.dials.TryGetValue(id, out var dial) ? dial : null;
+    public DeckDialAction? Dial(string? id) => id != null && this.dials.TryGetValue(id, out var dial) ? dial : this.chips.DeckSources.SelectMany(s => s.Dials).FirstOrDefault(d => d.Id == id);
 
     /// <summary>A Motion Icons name that exists, falling back to <paramref name="fallback"/>.</summary>
     public static string Icon(string name, string fallback = "circle")
@@ -199,44 +198,6 @@ public sealed class DeckCatalog
             Run = (k, _) => Done(() => c.awake.Start(TimeSpan.FromMinutes(c.Action("awake.start")!.Number(k, "minutes")))),
             State = _ => new DeckActionState(c.awake.IsActive, c.AwakeLabel()),
             Describe = k => Minutes(c.Action("awake.start")!.Number(k, "minutes"))
-        };
-
-        // Timer
-        DeckParameter timerFor = new("minutes", c.l.Minutes, DeckParameterKind.Number, "5", "min", 1, 24 * 60);
-        yield return new DeckAction
-        {
-            Id = "timer.start", Name = c.l.StartTimer, Group = c.l.GroupTimer, Look = Look("hourglass", "hourglass", Orange, stateful: true), Parameters = [timerFor],
-            Run = (k, _) => Done(() => c.countdown.Start(TimeSpan.FromMinutes(c.Action("timer.start")!.Number(k, "minutes")))),
-            State = _ => new DeckActionState(c.countdown.IsActive, c.TimerLabel()),
-            Describe = k => Minutes(c.Action("timer.start")!.Number(k, "minutes"))
-        };
-        DeckParameter timerAdd = new("minutes", c.l.Minutes, DeckParameterKind.Number, "1", "min", 1, 120);
-        yield return new DeckAction
-        {
-            Id = "timer.add", Name = c.l.AddTime, Group = c.l.GroupTimer, Look = Look("plus"), Parameters = [timerAdd],
-            Available = () => true,
-            Run = (k, _) => Done(() =>
-            {
-                if (c.countdown.IsActive)
-                    c.countdown.Add(TimeSpan.FromMinutes(c.Action("timer.add")!.Number(k, "minutes")));
-            }),
-            Describe = k => "+" + Minutes(c.Action("timer.add")!.Number(k, "minutes"))
-        };
-        yield return new DeckAction
-        {
-            Id = "timer.pause", Name = c.l.PauseTimer, Group = c.l.GroupTimer, Look = Look("pause", "play", Orange, stateful: true),
-            Run = (_, _) => Done(() =>
-            {
-                if (c.countdown.IsActive)
-                    c.countdown.TogglePause();
-            }),
-            State = _ => new DeckActionState(c.countdown.IsPaused, c.TimerLabel()),
-            Describe = _ => c.l.Pause
-        };
-        yield return new DeckAction
-        {
-            Id = "timer.cancel", Name = c.l.CancelTimer, Group = c.l.GroupTimer, Look = Look("x-circle", null, Red),
-            Run = (_, _) => Done(c.countdown.Cancel), Describe = _ => c.l.Cancel
         };
 
         // Teleprompter
@@ -505,9 +466,8 @@ public sealed class DeckCatalog
         }
     }
 
-    string? TimerLabel() => this.countdown.IsActive ? CountdownService.Format(this.countdown.Remaining) : null;
 
-    string? AwakeLabel() => this.awake.IsActive && !this.awake.IsIndefinite ? CountdownService.Format(this.awake.Remaining) : null;
+    string? AwakeLabel() => this.awake.IsActive && !this.awake.IsIndefinite ? Durations.Format(this.awake.Remaining) : null;
 
     /// <summary>Arguments as typed: split on spaces, with "double quotes" keeping spaces inside one.</summary>
     public static IReadOnlyList<string> SplitArguments(string text)
@@ -582,32 +542,10 @@ public sealed class DeckCatalog
         };
         yield return new DeckDialAction
         {
-            Id = "dial.timer", Name = c.l.Timer, Look = Look("hourglass", "hourglass", Orange, stateful: true),
-            Minimum = () => 1, Maximum = () => 120, DefaultStep = 1,
-            Value = () => c.countdown.IsActive ? Math.Max(1, Math.Ceiling(c.countdown.Remaining.TotalMinutes)) : c.nextTimerMinutes,
-            Format = v => !c.countdown.IsActive ? Minutes(v) : c.countdown.IsPaused ? c.l.PausedFormat(CountdownService.Format(c.countdown.Remaining)) : CountdownService.Format(c.countdown.Remaining),
-            Set = v => Done(() =>
-            {
-                if (c.countdown.IsActive)
-                    c.countdown.Add(TimeSpan.FromMinutes(v) - c.countdown.Remaining);
-                else
-                    c.nextTimerMinutes = v;
-            }),
-            IsActive = () => c.countdown.IsActive,
-            Press = () => Done(() =>
-            {
-                if (c.countdown.IsActive)
-                    c.countdown.TogglePause();
-                else
-                    c.countdown.Start(TimeSpan.FromMinutes(c.nextTimerMinutes));
-            })
-        };
-        yield return new DeckDialAction
-        {
             Id = "dial.awake", Name = c.l.AwakeForDial, Look = Look("coffee", "coffee", Yellow, stateful: true),
             Minimum = () => 15, Maximum = () => 8 * 60, DefaultStep = 15,
             Value = () => c.awake.IsActive && !c.awake.IsIndefinite ? Math.Clamp(Math.Ceiling(c.awake.Remaining.TotalMinutes), 15, 8 * 60) : c.nextAwakeMinutes,
-            Format = v => c.awake.IsIndefinite ? c.l.UntilStopped : c.awake.IsActive ? CountdownService.Format(c.awake.Remaining) : Minutes(v),
+            Format = v => c.awake.IsIndefinite ? c.l.UntilStopped : c.awake.IsActive ? Durations.Format(c.awake.Remaining) : Minutes(v),
             Set = v => Done(() =>
             {
                 c.nextAwakeMinutes = v;

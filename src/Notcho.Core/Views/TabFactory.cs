@@ -1,3 +1,5 @@
+using Notcho.Tray;
+using Notcho.Chips;
 using Shiny;
 using Notcho.Platform;
 using Notcho.Services;
@@ -37,13 +39,12 @@ public sealed class TabFactory
     readonly SystemStatsService stats;
     readonly ProcessListService processes;
     readonly CalendarService calendar;
-    readonly CountdownService countdown;
+    readonly ChipRegistry chips;
     readonly KeepAwakeService awake;
     readonly PresentationService presentation;
     readonly FileTrayService tray;
     readonly DropService drop;
     readonly TeleprompterService prompter;
-    readonly WeatherService weather;
     readonly SportsService sports;
     readonly NewsService news;
     readonly RssService rss;
@@ -86,13 +87,12 @@ public sealed class TabFactory
         SystemStatsService stats,
         ProcessListService processes,
         CalendarService calendar,
-        CountdownService countdown,
+        ChipRegistry chips,
         KeepAwakeService awake,
         PresentationService presentation,
         FileTrayService tray,
         DropService drop,
         TeleprompterService prompter,
-        WeatherService weather,
         SportsService sports,
         NewsService news,
         RssService rss,
@@ -135,13 +135,12 @@ public sealed class TabFactory
         this.stats = stats;
         this.processes = processes;
         this.calendar = calendar;
-        this.countdown = countdown;
+        this.chips = chips;
         this.awake = awake;
         this.presentation = presentation;
         this.tray = tray;
         this.drop = drop;
         this.prompter = prompter;
-        this.weather = weather;
         this.sports = sports;
         this.news = news;
         this.rss = rss;
@@ -183,12 +182,19 @@ public sealed class TabFactory
     /// </summary>
     public static bool CanBeWidget(NotchTab tab) => tab is not (NotchTab.Tray or NotchTab.Converter or NotchTab.Capture or NotchTab.Mirror or NotchTab.Prompter or NotchTab.Deck or NotchTab.AirPlay);
 
-    public View Build(NotchTab tab, TabHost host) => tab switch
+    /// <summary>The chip tab standing for <paramref name="tab"/> while the enum and chips live side by side (SPIKE).</summary>
+    TabRegistration? Chip(NotchTab tab) => this.chips.Tab(tab.ToString().ToLowerInvariant());
+
+    public View Build(NotchTab tab, TabHost host)
+        => this.Chip(tab) is { } chip
+            ? chip.Build(this.services, new ChipTabHost(host.OpenSettings, host.Rebuild, host.FoldAway))
+            : this.BuildBuiltIn(tab, host);
+
+    View BuildBuiltIn(NotchTab tab, TabHost host) => tab switch
     {
         NotchTab.Media => new MediaTab(this.media, this.L<MediaTabLocalized>()),
         NotchTab.Deck => new DeckTab(this.deck, this.remote, this.presentation, this.settings, host.OpenSettings, host.Rebuild, this.L<DeckTabLocalized>())
 ,
-        NotchTab.Weather => new WeatherTab(this.weather, host.OpenSettings, this.L<WeatherTabLocalized>()),
         NotchTab.Sports => new SportsTab(this.sports, host.OpenSettings, this.L<SportsTabLocalized>()),
         NotchTab.News => new FeedTab(this.news, this.L<FeedTabLocalized>().News, "newspaper.fill", Ui.Red, this.L<FeedTabLocalized>().NewsEmpty, host.OpenSettings, this.time, this.L<FeedTabLocalized>()),
         NotchTab.Rss => new FeedTab(this.rss, this.L<FeedTabLocalized>().Rss, "dot.radiowaves.up.forward", Ui.Orange, this.L<FeedTabLocalized>().RssEmpty, host.OpenSettings, this.time, this.L<FeedTabLocalized>()),
@@ -200,7 +206,6 @@ public sealed class TabFactory
         NotchTab.Stats => new StatsTab(this.stats, this.L<StatsTabLocalized>()),
         NotchTab.Processes => new ProcessesTab(this.processes, this.L<ProcessesTabLocalized>()),
         NotchTab.Calendar => new CalendarTab(this.calendar, this.time, this.shell, host.Rebuild, this.eventEntry.Show, this.L<CalendarTabLocalized>()),
-        NotchTab.Timer => new TimerTab(this.countdown, this.L<TimerTabLocalized>()),
         NotchTab.Awake => new KeepAwakeTab(this.awake, this.settings, this.presentation, this.L<KeepAwakeTabLocalized>()),
         NotchTab.Capture when this.capture.IsAvailable => new CaptureTab(this.capture, host.FoldAway, host.OpenTab, this.L<CaptureTabLocalized>()),
         NotchTab.Mirror => new MirrorTab(this.settings, this.tray, this.cameraControls, this.L<MirrorTabLocalized>()),
@@ -254,6 +259,14 @@ public sealed class TabFactory
             watch.Add(() => this.settings.Changed -= handler);
         }
 
+        foreach (var (service, add, remove) in this.Chip(tab)?.Options.RebuildOnEvents ?? [])
+        {
+            var source = this.services.GetRequiredService(service);
+            EventHandler handler = (_, _) => changed();
+            add(source, handler);
+            watch.Add(() => remove(source, handler));
+        }
+
         switch (tab)
         {
             case NotchTab.Media: On(h => this.media.Changed += h, h => this.media.Changed -= h); break;
@@ -261,7 +274,6 @@ public sealed class TabFactory
                 On(h => this.deck.LayoutChanged += h, h => this.deck.LayoutChanged -= h);
                 On(h => this.remote.Changed += h, h => this.remote.Changed -= h);
                 break;
-            case NotchTab.Weather: On(h => this.weather.Changed += h, h => this.weather.Changed -= h); break;
             case NotchTab.Sports: On(h => this.sports.Changed += h, h => this.sports.Changed -= h); break;
             case NotchTab.News: On(h => this.news.Changed += h, h => this.news.Changed -= h); break;
             case NotchTab.Rss: On(h => this.rss.Changed += h, h => this.rss.Changed -= h); break;
@@ -274,8 +286,7 @@ public sealed class TabFactory
                 On(h => this.drop.Changed += h, h => this.drop.Changed -= h);
                 break;
             case NotchTab.Calendar: On(h => this.calendar.Changed += h, h => this.calendar.Changed -= h); break;
-            case NotchTab.Timer: On(h => this.countdown.StateChanged += h, h => this.countdown.StateChanged -= h); break;
-            case NotchTab.Awake:
+                case NotchTab.Awake:
                 On(h => this.awake.StateChanged += h, h => this.awake.StateChanged -= h);
                 OnSettings(nameof(AppSettings.AwakeKeepDisplayOn));
                 break;
@@ -328,6 +339,9 @@ public sealed class TabFactory
     /// </summary>
     public void Refresh(NotchTab tab)
     {
+        foreach (var service in this.Chip(tab)?.Options.RefreshWhileShownServices ?? [])
+            _ = ((IRefreshable)this.services.GetRequiredService(service)).RefreshAsync(CancellationToken.None);
+
         switch (tab)
         {
             case NotchTab.News: _ = this.news.RefreshAsync(); break;

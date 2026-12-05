@@ -1,3 +1,4 @@
+using Notcho.Tray;
 using Notcho.Services;
 using RoundRectangle = Microsoft.Maui.Controls.Shapes.RoundRectangle;
 

@@ -77,11 +77,21 @@ public static class NotchoHosting
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IDispatcherProvider>().GetForCurrentThread()!);
         // Everything marked [Singleton] / [Transient] in Core.
         builder.Services.AddNotchoServices();
+        // Chips: their documents (DocumentDb SQLite, read from today's settings the first time) and the stores made from them.
+        builder.Services.AddSingleton<Chips.LegacySettings>();
+        builder.Services.AddSingleton(sp => new Chips.ChipStorage(sp.GetRequiredService<Chips.LegacySettings>()));
+        builder.Services.AddSingleton<Notcho.Chips.IChipStoreFactory>(sp => sp.GetRequiredService<Chips.ChipStorage>());
         // English, French and Spanish: each Foo.resx becomes a FooLocalized, registered here.
         builder.Services.AddLocalization();
         builder.Services.AddStronglyTypedLocalizations();
         // After UseShiny's, so the settings store is ready when the language is read from it.
         builder.Services.AddSingleton<IMauiInitializeService, AppLanguageInitializer>();
+
+        // The chips every head has, in strip order. (SPIKE: here in Core; for real, AddNotchoDefaultChips in a project
+        // of its own that references every chip, so Core never does.)
+        builder.AddNotchoChip<Tray.TrayLibrary>();
+        builder.AddNotchoChip<Chips.Weather.WeatherChip>();
+        builder.AddNotchoChip<Chips.Timer.TimerChip>();
         return builder;
     }
 

@@ -10,7 +10,7 @@ namespace Notcho.Views;
 /// Values that only change (a clock, a percentage, a meter) are updated in place instead: text on a
 /// label, a symbol's image source, or a <see cref="GraphicsView"/> redrawn.
 /// </summary>
-static class Ui
+public static class Ui
 {
     /// <summary>The head's icons, text measuring and hover. Set once at startup, before any view is built.</summary>
     public static IPlatformUi Platform { get; set; } = null!;
@@ -333,7 +333,7 @@ static class Ui
 }
 
 /// <summary>A view that refreshes in place while it is in the notch.</summary>
-interface ILiveView
+public interface ILiveView
 {
     void Tick();
 }

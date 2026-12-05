@@ -1,6 +1,6 @@
-using Notcho.Services;
+using Notcho.Views;
 
-namespace Notcho.Views;
+namespace Notcho.Chips.Weather;
 
 /// <summary>
 /// The iOS weather widget, in a notch: the place and the conditions now over the next twelve hours, on a
@@ -10,8 +10,9 @@ sealed class WeatherTab : VerticalStackLayout
 {
     readonly WeatherTabLocalized l;
 
-    public WeatherTab(WeatherService weather, Action openSettings, WeatherTabLocalized l)
+    public WeatherTab(WeatherService weather, ChipTabHost host, WeatherTabLocalized l)
     {
+        var openSettings = host.OpenSettings;
         this.l = l;
         this.Spacing = 10;
 

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="GroupTimer" xml:space="preserve">
+    <value>Timer</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>Minutes</value>
+    <comment>Setting title.</comment>
+  </data>
+  <data name="StartTimer" xml:space="preserve">
+    <value>Start a timer</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="AddTime" xml:space="preserve">
+    <value>Add time to the timer</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="PauseTimer" xml:space="preserve">
+    <value>Pause / resume the timer</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="CancelTimer" xml:space="preserve">
+    <value>Cancel the timer</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="Timer" xml:space="preserve">
+    <value>Timer</value>
+    <comment>Dial name.</comment>
+  </data>
+  <data name="PausedFormat" xml:space="preserve">
+    <value>{0} paused</value>
+    <comment>{0} is the time left, like 4:32.</comment>
+  </data>
+</root>

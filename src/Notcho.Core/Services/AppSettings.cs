@@ -1016,47 +1016,6 @@ public sealed class AppSettings
         set => this.Set(nameof(this.MirrorFilter), value, notify: false);
     }
 
-    /// <summary>Paths in the file tray, in the order they were dropped.</summary>
-    public IReadOnlyList<string> TrayFiles
-    {
-        get => this.List(nameof(this.TrayFiles)) ?? [];
-        set => this.Set(nameof(this.TrayFiles), value.ToArray(), notify: false);
-    }
-
-    /// <summary>"auto" (the region's units), "c" or "f".</summary>
-    public string TemperatureUnit
-    {
-        get => this.Text(nameof(this.TemperatureUnit)) ?? "auto";
-        set => this.Set(nameof(this.TemperatureUnit), value);
-    }
-
-    public bool WeatherUseCurrentLocation
-    {
-        get => this.Bool(nameof(this.WeatherUseCurrentLocation), true);
-        set => this.Set(nameof(this.WeatherUseCurrentLocation), value);
-    }
-
-    /// <summary>Places added in Settings. Stored as "name|latitude|longitude" strings.</summary>
-    public IReadOnlyList<WeatherPlace> WeatherPlaces
-    {
-        get => (this.List(nameof(this.WeatherPlaces)) ?? [])
-            .Select(s => s.Split('|'))
-            .Where(p => p.Length == 3)
-            .Select(p => new WeatherPlace(p[0], System.Double.Parse(p[1], CultureInfo.InvariantCulture), System.Double.Parse(p[2], CultureInfo.InvariantCulture)))
-            .ToList();
-        set => this.Set(
-            nameof(this.WeatherPlaces),
-            value.Select(p => String.Join('|', p.Name.Replace("|", " "), p.Latitude.ToString(CultureInfo.InvariantCulture), p.Longitude.ToString(CultureInfo.InvariantCulture))).ToArray()
-        );
-    }
-
-    /// <summary>The key of the place the Weather tab shows.</summary>
-    public string? WeatherSelected
-    {
-        get => this.Text(nameof(this.WeatherSelected));
-        set => this.Set(nameof(this.WeatherSelected), value ?? "", notify: false);
-    }
-
     /// <summary>The leagues the Sports tab follows, by ESPN path ("hockey/nhl"), in the strip's order.</summary>
     public IReadOnlyList<string> SportsLeagues
     {
@@ -1535,8 +1494,8 @@ public sealed class AppSettings
     /// </summary>
     static readonly HashSet<string> NotBackedUp =
     [
-        nameof(Tasks), nameof(ClipboardHistory), nameof(CalculatorTape), nameof(TrayFiles),
-        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(WeatherSelected),
+        nameof(Tasks), nameof(ClipboardHistory), nameof(CalculatorTape),
+        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab),
         nameof(SportsFilter), nameof(SportsPinnedGame), nameof(NewsFilter), nameof(RssFilter),
         nameof(MirrorCamera), nameof(VoiceNoteInput), nameof(SocialFilter), nameof(CodeFilter),
         // The post being written, and which network it shows for.

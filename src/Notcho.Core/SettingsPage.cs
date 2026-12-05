@@ -1,3 +1,4 @@
+using Notcho.Chips.Weather; // SPIKE: host reaching into a chip
 using Shiny;
 using Notcho.Platform;
 using Notcho.Services;
@@ -64,7 +65,7 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, PostService post, NotchoPlate plate, VoiceTypingService dictation, DropService drop, Notcho.SettingsPageLocalized l)
+    public SettingsPage(AppSettings settings, CalendarService calendar, WeatherService weather, Notcho.Chips.Weather.WeatherSettingsAccess weatherSettings, SportsService sports, NewsService news, RssService rss, SocialService social, CodeService code, StocksService stocks, ContactsService contacts, Secrets secrets, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, TeleprompterService prompter, CalculatorService calculator, IFileDialogs dialogs, DesktopWidgets widgets, DeckService deck, DeckRemote remote, IDeckLauncher launcher, TimeProvider time, PresentationService presentation, SpeechToText speech, AirPlayService receiver, PostService post, NotchoPlate plate, VoiceTypingService dictation, DropService drop, Notcho.SettingsPageLocalized l)
     {
         this.l = l;
         this.airPlayAvailable = receiver.IsAvailable;
@@ -159,9 +160,9 @@ public sealed partial class SettingsPage : ContentPage
             case SettingsCategory.Weather:
                 // Nothing to ask for where the platform can't locate: the places are the whole story.
                 if (!weather.IsLocationUnavailable)
-                    sections.Add(this.WeatherSection(settings, weather));
-                sections.Add(this.TemperatureSection(settings, weather));
-                sections.Add(this.PlacesSection(settings, weather));
+                    sections.Add(this.WeatherSection(weatherSettings, weather));
+                sections.Add(this.TemperatureSection(weatherSettings, weather));
+                sections.Add(this.PlacesSection(weatherSettings, weather));
                 break;
             case SettingsCategory.Sports:
                 // Teams first, so the team box is near the top of the window (see TeamsSection).
@@ -932,7 +933,7 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    TableSection WeatherSection(AppSettings settings, WeatherService weather)
+    TableSection WeatherSection(Notcho.Chips.Weather.WeatherSettingsAccess settings, WeatherService weather)
     {
         // On Windows and Linux your location's name comes from OpenStreetMap, whose terms ask for this wherever
         // it's shown. The Mac names it with Apple's geocoder.
@@ -961,7 +962,7 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    TableSection TemperatureSection(AppSettings settings, WeatherService weather)
+    TableSection TemperatureSection(Notcho.Chips.Weather.WeatherSettingsAccess settings, WeatherService weather)
     {
         var section = Section(this.l.TemperatureTitle, this.l.TemperatureFooter);
         foreach (var (key, text) in new[] { ("auto", this.l.TemperatureAuto), ("c", this.l.Celsius), ("f", this.l.Fahrenheit) })
@@ -976,7 +977,7 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    TableSection PlacesSection(AppSettings settings, WeatherService weather)
+    TableSection PlacesSection(Notcho.Chips.Weather.WeatherSettingsAccess settings, WeatherService weather)
     {
         var places = settings.WeatherPlaces;
         var section = Section(this.l.PlacesTitle, places.Count == 0 ? this.l.NoPlaces : this.l.PlacesFooter);

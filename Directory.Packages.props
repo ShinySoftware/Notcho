@@ -39,6 +39,8 @@
         <PackageVersion Include="Shiny.Calendar" Version="7.2.2" />
         <PackageVersion Include="Shiny.Contacts" Version="7.2.2" />
         <PackageVersion Include="Shiny.Core" Version="7.2.2" />
+        <PackageVersion Include="Shiny.DocumentDb" Version="15.0.0" />
+        <PackageVersion Include="Shiny.DocumentDb.Sqlite" Version="15.0.0" />
         <PackageVersion Include="Shiny.Extensions.DependencyInjection" Version="6.0.2" />
         <PackageVersion Include="Shiny.Extensions.Stores" Version="6.0.2" />
         <PackageVersion Include="Shiny.Gps" Version="7.2.2" />

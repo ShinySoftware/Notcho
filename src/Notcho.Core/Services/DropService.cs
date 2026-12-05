@@ -1,3 +1,4 @@
+using Notcho.Tray;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Shiny;

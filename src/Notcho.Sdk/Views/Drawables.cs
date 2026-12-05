@@ -7,7 +7,7 @@ namespace Notcho.Views;
 /// The notch's custom shapes, drawn with Maui.Graphics. Each is hosted by a <see cref="GraphicsView"/>:
 /// change a value and invalidate, and only that view repaints - no rebuild, nothing re-laid out.
 /// </summary>
-static class Drawing
+public static class Drawing
 {
     public static GraphicsView View(IDrawable drawable, double width, double height)
         => new()
@@ -25,7 +25,7 @@ static class Drawing
 /// A colour fading to clear from the top-left corner, behind a card's content. Drawn rather than set as a
 /// background: on the AppKit head neither a Border nor a layout paints a gradient brush.
 /// </summary>
-sealed class WashDrawable(Color color, float reach = 0.8f) : IDrawable
+public sealed class WashDrawable(Color color, float reach = 0.8f) : IDrawable
 {
     public void Draw(ICanvas canvas, RectF rect)
     {
@@ -35,7 +35,7 @@ sealed class WashDrawable(Color color, float reach = 0.8f) : IDrawable
 }
 
 /// <summary>A rounded bar filled to <see cref="Value"/>: progress, meters, the HUD.</summary>
-sealed class CapsuleDrawable : IDrawable
+public sealed class CapsuleDrawable : IDrawable
 {
     public double Value { get; set; }
     public Color Fill { get; set; } = Ui.Text;
@@ -57,7 +57,7 @@ sealed class CapsuleDrawable : IDrawable
 }
 
 /// <summary>A ring filled clockwise from the top to <see cref="Value"/>.</summary>
-sealed class RingDrawable : IDrawable
+public sealed class RingDrawable : IDrawable
 {
     public double Value { get; set; }
     public Color Fill { get; set; } = Ui.Teal;
@@ -94,7 +94,7 @@ sealed class RingDrawable : IDrawable
 /// screen. A pause rebuilds the view, so paused bars are a static <see cref="PausedBarsDrawable"/> and cost
 /// nothing. Each track's beat comes from its key, so every song dances its own way.
 /// </summary>
-static class MusicBars
+public static class MusicBars
 {
     const int Count = 4;
     const float BarWidth = 4f;
@@ -158,7 +158,7 @@ static class MusicBars
 }
 
 /// <summary>The music bars while paused: a flat, dimmed line.</summary>
-sealed class PausedBarsDrawable : IDrawable
+public sealed class PausedBarsDrawable : IDrawable
 {
     const int Count = 4;
 
@@ -180,7 +180,7 @@ sealed class PausedBarsDrawable : IDrawable
 /// An area chart of recent percentages, newest at the right. Scaled to what has happened lately (but
 /// never closer than 0-20%), so an idle Mac's few percent is a shape rather than a line on the floor.
 /// </summary>
-sealed class SparkDrawable : IDrawable
+public sealed class SparkDrawable : IDrawable
 {
     public IReadOnlyCollection<double> Values { get; set; } = [];
     public int Capacity { get; set; } = 24;
@@ -221,7 +221,7 @@ sealed class SparkDrawable : IDrawable
 /// A day's low-to-high on a track spanning the week's range, shaded from the low's colour to the
 /// high's, with a dot at the temperature now on today's - the iOS weather widget's bar.
 /// </summary>
-sealed class RangeDrawable(double low, double high, double weekLow, double weekSpan, double? now, Func<double, Color> colorOf) : IDrawable
+public sealed class RangeDrawable(double low, double high, double weekLow, double weekSpan, double? now, Func<double, Color> colorOf) : IDrawable
 {
     public void Draw(ICanvas canvas, RectF rect)
     {
@@ -251,7 +251,7 @@ sealed class RangeDrawable(double low, double high, double weekLow, double weekS
 /// A line through recent values, newest at the right, with a faint fill under it: a reading's last minute on the
 /// plate, a stock's day. Scaled to its own highest value, or to <see cref="Ceiling"/> when there is one.
 /// </summary>
-sealed class SparklineDrawable : IDrawable
+public sealed class SparklineDrawable : IDrawable
 {
     public IReadOnlyList<double> Values { get; set; } = [];
     public Color Line { get; set; } = Ui.Teal;

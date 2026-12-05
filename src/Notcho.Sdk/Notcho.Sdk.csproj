@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- What a chip (one feature of Notcho: its tab, settings, deck actions and background work) builds on: the
+         chip contract, storage, and the look every tab shares. Chips reference this and never Notcho.Core. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho</RootNamespace>
+        <ShinyDIExtensionMethodName>AddNotchoSdkServices</ShinyDIExtensionMethodName>
+        <ShinyDIExtensionNamespace>Notcho</ShinyDIExtensionNamespace>
+        <!-- The SDK's own strings (NotchFill) stay internal: Strings.For looks them up statically. Public, its
+             generated ServiceCollectionExtensions_Generated would clash with Core's in the same namespace. -->
+        <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
+        <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
+        <IsTrimmable>true</IsTrimmable>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" />
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
+        <PackageReference Include="Shiny.Maui.Controls" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
+    </ItemGroup>
+
+</Project>

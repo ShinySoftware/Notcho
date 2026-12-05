@@ -91,7 +91,7 @@ sealed class KeepAwakeTab : Grid, ILiveView
     public void Tick()
     {
         var on = this.awake.IsActive;
-        this.remaining.Text = !on ? this.l.Off : this.awake.IsIndefinite ? this.l.On : CountdownService.Format(this.awake.Remaining);
+        this.remaining.Text = !on ? this.l.Off : this.awake.IsIndefinite ? this.l.On : Notcho.Services.Deck.Durations.Format(this.awake.Remaining);
         this.remaining.TextColor = on ? Ui.Text : Ui.Tertiary;
         this.caption.Text = !on ? this.l.ClickToStart
             : this.awake.EndsAt is { } ends ? this.l.UntilFormat(ends.ToString("t")).ToUpper()

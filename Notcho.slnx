@@ -9,6 +9,7 @@
         <File Path="NuGet.config" />
         <File Path="README.md" />
     </Folder>
+    <Project Path="src/Notcho.Sdk/Notcho.Sdk.csproj" />
     <Project Path="src/Notcho.Core/Notcho.Core.csproj" />
     <Project Path="src/Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
     <Project Path="src/Notcho.Deck.Server/Notcho.Deck.Server.csproj" />

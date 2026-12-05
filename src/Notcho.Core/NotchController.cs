@@ -1,3 +1,6 @@
+using Notcho.Tray;
+using Notcho.Chips.Weather; // SPIKE: host reaching into a chip
+using Notcho.Chips.Timer; // SPIKE: host reaching into a chip
 using Microsoft.Extensions.Logging;
 using Shiny;
 using Shiny.Maui.Controls;
@@ -63,6 +66,7 @@ public sealed class NotchController : IDisposable
     readonly ProcessListService processes;
     readonly CalendarService calendar;
     readonly CountdownService countdown;
+    readonly Chips.ChipRegistry chips;
     readonly KeepAwakeService awake;
     readonly PresentationService presentation;
     readonly FileTrayService tray;
@@ -208,8 +212,9 @@ public sealed class NotchController : IDisposable
         IPlatformShell shell,
         IDispatcher dispatcher,
         TimeProvider time,
-        ILogger<NotchController> logger)
+        ILogger<NotchController> logger, Chips.ChipRegistry chips)
     {
+        this.chips = chips;
         this.logger = logger;
         this.speechModels = speechModels;
         this.notch = notch;
@@ -274,10 +279,12 @@ public sealed class NotchController : IDisposable
     public string? DisplayId => this.notch.DisplayId;
 
     /// <summary>The tabs this platform has.</summary>
-    public IReadOnlyList<NotchTabInfo> AvailableTabs => Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported, this.receiver.IsAvailable);
+    public IReadOnlyList<NotchTabInfo> AvailableTabs => Available(this.capture.IsAvailable, this.hasMirror, this.contacts.IsSupported, this.receiver.IsAvailable, this.chips);
 
     /// <summary>The tabs a platform that can capture the screen or not, with a camera or not, contacts or not, and a receiver or not, has.</summary>
-    public static IReadOnlyList<NotchTabInfo> Available(bool hasCapture, bool hasMirror, bool hasContacts, bool hasAirPlay) => NotchTabInfo.All
+    public static IReadOnlyList<NotchTabInfo> Available(bool hasCapture, bool hasMirror, bool hasContacts, bool hasAirPlay, Chips.ChipRegistry chips) => NotchTabInfo.All
+        // A chip that didn't start this run has no tab; its place on the strip is kept for the next.
+        .Where(t => chips.IsShown(t.Tab.ToString().ToLowerInvariant()))
         .Where(t => t.Tab switch
         {
             NotchTab.Capture => hasCapture,

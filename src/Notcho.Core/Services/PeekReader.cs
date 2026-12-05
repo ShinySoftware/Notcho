@@ -1,3 +1,4 @@
+using Notcho.Tray;
 using Shiny;
 using Notcho.Platform;
 using Notcho.Services.Deck;

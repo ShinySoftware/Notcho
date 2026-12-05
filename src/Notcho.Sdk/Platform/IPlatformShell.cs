@@ -57,4 +57,7 @@ public interface IPlatformShell
     /// </summary>
     /// <param name="notch">The notch window: with a notch on more than one display, there's one each.</param>
     double? RoomBelowTop(Window? notch) => null;
+
+    /// <summary>A message the user has to see, in the platform's own alert. Logged where there's none.</summary>
+    void ShowAlert(string title, string message) => System.Diagnostics.Debug.WriteLine($"{title}: {message}");
 }

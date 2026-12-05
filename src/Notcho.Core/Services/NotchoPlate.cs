@@ -1,3 +1,5 @@
+using Notcho.Chips.Weather; // SPIKE: host reaching into a chip
+using Notcho.Chips.Timer; // SPIKE: host reaching into a chip
 using Shiny;
 using Notcho.Platform;
 using Notcho.Views;

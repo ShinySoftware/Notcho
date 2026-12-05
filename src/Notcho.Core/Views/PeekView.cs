@@ -1,3 +1,5 @@
+using Notcho.Chips.Weather; // SPIKE: host reaching into a chip
+using Notcho.Chips.Timer; // SPIKE: host reaching into a chip
 using Microsoft.Maui.Controls.Shapes;
 using Notcho.Platform;
 using Notcho.Services;
@@ -147,11 +149,6 @@ public sealed record PeekStatus(
         this.Muted, this.Battery?.Percent.ToString("0"), this.Battery?.Charging, this.Battery?.OnPower, this.DeckRemote, this.ShareShape, this.ModelDownloadState, this.AirPlayShape, this.DictationShape);
 }
 
-/// <summary>
-/// Where a winged view (<see cref="PeekView.Lay"/>) draws its black: how far in from each side of the window
-/// it starts, and the window's whole width.
-/// </summary>
-public readonly record struct Wings(double LeftInset, double RightInset, double Width);
 
 /// <summary>Content laid out as wings either side of the camera, black over only the width each wants.</summary>
 interface IWinged

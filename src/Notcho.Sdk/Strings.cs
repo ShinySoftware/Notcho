@@ -10,7 +10,7 @@ namespace Notcho;
 /// FooLocalized as a constructor parameter instead.
 /// </summary>
 /// <example><code>static readonly PanelViewLocalized L = new(Strings.For&lt;PanelView&gt;());</code></example>
-static class Strings
+public static class Strings
 {
     static readonly IStringLocalizerFactory Factory = new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
 

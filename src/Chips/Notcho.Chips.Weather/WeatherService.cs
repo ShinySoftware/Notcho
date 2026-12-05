@@ -4,7 +4,7 @@ using Shiny;
 using Shiny.Locations;
 using Notcho.Platform;
 
-namespace Notcho.Services;
+namespace Notcho.Chips.Weather;
 
 public sealed record WeatherPlace(string Name, double Latitude, double Longitude, bool IsCurrent = false)
 {
@@ -36,13 +36,13 @@ public sealed record WeatherReport(
 /// Temperatures follow the region's units: Fahrenheit where the region isn't metric.
 /// </remarks>
 [Singleton]
-public sealed class WeatherService
+public sealed class WeatherService : IRefreshable, IChipLifecycle
 {
     static readonly WeatherServiceLocalized L = new(Strings.For<WeatherService>());
     static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(20);
     static readonly TimeSpan FixTimeout = TimeSpan.FromSeconds(10);
 
-    readonly AppSettings settings;
+    readonly WeatherSettingsAccess settings;
     readonly TimeProvider time;
     readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(15) };
     readonly Dictionary<string, WeatherReport> reports = new();
@@ -55,7 +55,7 @@ public sealed class WeatherService
     int unitVersion;
 
     /// <param name="gps">Null where Shiny.Gps has no GPS for the platform: only places added by hand then.</param>
-    public WeatherService(AppSettings settings, TimeProvider time, IGeocoder geocoder, IGpsManager? gps = null)
+    public WeatherService(WeatherSettingsAccess settings, TimeProvider time, IGeocoder geocoder, IGpsManager? gps = null)
     {
         this.settings = settings;
         this.time = time;
@@ -436,4 +436,21 @@ public sealed class WeatherService
     };
 
     public static string Degrees(double t) => $"{Math.Round(t):0}°";
+
+    Task IRefreshable.RefreshAsync(CancellationToken ct) => this.RefreshAsync();
+
+    /// <summary>The first forecast at launch, as the notches used to ask for.</summary>
+    Task IChipLifecycle.StartAsync(CancellationToken ct)
+    {
+        _ = this.RefreshAsync();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Restored or edited elsewhere: what was fetched may be for places or a unit no longer chosen.</summary>
+    Task IChipLifecycle.OnSettingsChangedAsync(SettingsChange change)
+    {
+        this.reports.Clear();
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        return this.RefreshAsync(force: true);
+    }
 }

@@ -29,6 +29,7 @@
         <PackageReference Include="Shiny.Calendar" />
         <PackageReference Include="Shiny.Contacts" />
         <PackageReference Include="Shiny.Core" />
+        <PackageReference Include="Shiny.DocumentDb.Sqlite" />
         <PackageReference Include="Shiny.Extensions.Stores" />
         <PackageReference Include="Shiny.Gps" />
         <PackageReference Include="Shiny.Hosting.Maui" />
@@ -47,6 +48,12 @@
 
     <ItemGroup>
         <!-- The deck: its model (Contracts) and the server that takes it to phones on the local network. -->
+        <ProjectReference Include="../Notcho.Sdk/Notcho.Sdk.csproj" />
+        <ProjectReference Include="../Libraries/Notcho.Tray/Notcho.Tray.csproj" />
+        <!-- SPIKE: Core reaching into chips. Each is a place the host still knows a chip by name (the peek, the plate,
+             the controller, Settings) and needs an extension point before the reference can go. -->
+        <ProjectReference Include="../Chips/Notcho.Chips.Timer/Notcho.Chips.Timer.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.Weather/Notcho.Chips.Weather.csproj" />
         <ProjectReference Include="../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
         <ProjectReference Include="../Notcho.Share.Server/Notcho.Share.Server.csproj" />
         <ProjectReference Include="../Notcho.AirPlay/Notcho.AirPlay.csproj" />
