@@ -19,6 +19,12 @@
   <data name="NeedsToken" xml:space="preserve">
     <value>Un jeton est requis. Ajoutez-en un dans Paramètres &gt; Code.</value>
   </data>
+  <data name="TokenNotAllowed" xml:space="preserve">
+    <value>Le jeton n'a pas le droit de lire ceci. Il lui faut peut-être plus de portées : voir Paramètres &gt; Code.</value>
+  </data>
+  <data name="TokenCantReadNotifications" xml:space="preserve">
+    <value>Le jeton ne peut pas lire les notifications. GitHub ne les laisse lire qu'à un jeton classique avec la portée notifications : voir Paramètres &gt; Code.</value>
+  </data>
   <data name="RateLimitUsedUp" xml:space="preserve">
     <value>La limite de requêtes est atteinte pour le moment.</value>
   </data>
@@ -32,7 +38,7 @@
     <value>Le serveur a répondu {0}.</value>
   </data>
   <data name="GitHubTokenHint" xml:space="preserve">
-    <value>Un jeton d'accès personnel classique avec repo, read:org et notifications (le bouton les coche). Facultatif pour les dépôts publics : il augmente la limite de requêtes et ajoute les dépôts privés. La boîte de réception en exige un.</value>
+    <value>Il faut un jeton classique (pas à granularité fine) avec les portées repo, read:org et notifications. Le bouton les coche. Un jeton à granularité fine ne peut pas lire la boîte de réception. Facultatif pour les dépôts publics : il augmente la limite de requêtes et ajoute les dépôts privés.</value>
   </data>
   <data name="TypeUserOrOrgFirst" xml:space="preserve">
     <value>Saisissez d'abord un utilisateur ou une organisation.</value>
@@ -41,7 +47,7 @@
     <value>GitHub n'a aucun utilisateur ni organisation nommé {0}.</value>
   </data>
   <data name="GitLabTokenHint" xml:space="preserve">
-    <value>Un jeton d'accès personnel avec read_api (le bouton le coche). Facultatif pour les groupes et projets publics. Avec lui, la boîte de réception liste vos tâches ; les marquer comme faites exige plutôt api.</value>
+    <value>Il faut la portée read_api (le bouton la coche), ou api pour marquer comme faites les tâches de la boîte de réception. Facultatif pour les groupes et projets publics.</value>
   </data>
   <data name="TypeGroupOrProject" xml:space="preserve">
     <value>Saisissez un groupe ou un projet, p. ex. gitlab-org/cli.</value>
@@ -50,7 +56,7 @@
     <value>{0} n'a aucun groupe ni projet à {1}. Un espace de noms personnel n'est pas un groupe : ajoutez ses projets un par un.</value>
   </data>
   <data name="AzureTokenHint" xml:space="preserve">
-    <value>Un jeton d'accès personnel pour l'organisation, avec Read sur Work Items, Code et Build. Azure DevOps ne lit rien sans lui.</value>
+    <value>Il faut un jeton pour cette organisation avec Read sur Work Items, Code et Build. Azure DevOps ne lit rien sans lui.</value>
   </data>
   <data name="AzureNeedsToken" xml:space="preserve">
     <value>Azure DevOps exige un jeton pour {0}. Ajoutez-en un dans Paramètres &gt; Code.</value>
@@ -62,7 +68,7 @@
     <value>Ajoutez d'abord un jeton pour {0} ci-dessous : Azure DevOps ne lit rien sans lui.</value>
   </data>
   <data name="GiteaTokenHint" xml:space="preserve">
-    <value>Un jeton d'accès avec lecture des tickets et des dépôts, et lecture et écriture des notifications pour la boîte de réception. Facultatif pour les dépôts publics.</value>
+    <value>Il faut Read sur issue et repository, et Read et Write sur notification pour la boîte de réception. Facultatif pour les dépôts publics.</value>
   </data>
   <data name="NoActionsRuns" xml:space="preserve">
     <value>Aucune exécution Actions dans les dépôts mis à jour récemment.</value>

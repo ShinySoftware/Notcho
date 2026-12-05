@@ -20,6 +20,12 @@
   <data name="NeedsToken" xml:space="preserve">
     <value>This needs a token. Add one in Settings &gt; Code.</value>
   </data>
+  <data name="TokenNotAllowed" xml:space="preserve">
+    <value>The token isn't allowed to read this. It may need more scopes: see Settings &gt; Code.</value>
+  </data>
+  <data name="TokenCantReadNotifications" xml:space="preserve">
+    <value>The token can't read notifications. GitHub only lets a classic token with the notifications scope read them: see Settings &gt; Code.</value>
+  </data>
   <data name="RateLimitUsedUp" xml:space="preserve">
     <value>The rate limit is used up for now.</value>
   </data>
@@ -34,7 +40,7 @@
     <comment>{0} is an HTTP status code number</comment>
   </data>
   <data name="GitHubTokenHint" xml:space="preserve">
-    <value>A classic personal access token with repo, read:org and notifications (the button fills those in). Optional for public repositories: it raises the rate limit and brings in private ones. The Inbox needs one.</value>
+    <value>Needs a classic token (not fine-grained) with the repo, read:org and notifications scopes. The button fills them in. A fine-grained token can't read the Inbox. Optional for public repositories: it raises the rate limit and brings in private ones.</value>
     <comment>repo, read:org and notifications are GitHub scope names: keep them as is</comment>
   </data>
   <data name="TypeUserOrOrgFirst" xml:space="preserve">
@@ -45,7 +51,7 @@
     <comment>{0} is a login name</comment>
   </data>
   <data name="GitLabTokenHint" xml:space="preserve">
-    <value>A personal access token with read_api (the button fills that in). Optional for public groups and projects. The Inbox lists your to-dos with one; marking them done needs api instead.</value>
+    <value>Needs the read_api scope (the button fills it in), or api to mark Inbox to-dos done. Optional for public groups and projects.</value>
     <comment>read_api and api are GitLab scope names: keep them as is</comment>
   </data>
   <data name="TypeGroupOrProject" xml:space="preserve">
@@ -56,7 +62,7 @@
     <comment>{0} is a server's host name, {1} a path</comment>
   </data>
   <data name="AzureTokenHint" xml:space="preserve">
-    <value>A personal access token for the organisation, with Read on Work Items, Code and Build. Azure DevOps reads nothing without one.</value>
+    <value>Needs a token for this organisation with Read on Work Items, Code and Build. Azure DevOps reads nothing without one.</value>
     <comment>Read, Work Items, Code and Build are Azure DevOps permission names: keep them as is</comment>
   </data>
   <data name="AzureNeedsToken" xml:space="preserve">
@@ -71,7 +77,7 @@
     <comment>{0} is the organisation's host</comment>
   </data>
   <data name="GiteaTokenHint" xml:space="preserve">
-    <value>An access token with read access to issues and repositories, and read and write to notifications for the Inbox. Optional for public repositories.</value>
+    <value>Needs Read on issue and repository, and Read and Write on notification for the Inbox. Optional for public repositories.</value>
   </data>
   <data name="NoActionsRuns" xml:space="preserve">
     <value>No Actions runs in the most recently updated repositories.</value>

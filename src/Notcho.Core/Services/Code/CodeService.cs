@@ -37,6 +37,8 @@ public sealed class CodeService
     string? inboxProblem;
     bool refreshing;
     bool refreshQueued;
+    /// <summary>Goes up as a token changes: a fetch begun with the old one doesn't keep what it hears.</summary>
+    int tokenGeneration;
 
     sealed record Fetched(IReadOnlyList<CodeItem> Items, IReadOnlyList<CodeBuild> Builds, int Total, DateTime FetchedUtc, string? Error);
 
@@ -60,9 +62,11 @@ public sealed class CodeService
         {
             if (!key.StartsWith("CodeToken|", StringComparison.Ordinal))
                 return;
-            // What any server said before, it said to another token.
+            // What any server said before, it said to another token, and what's on its way is for that token too.
+            this.tokenGeneration++;
             this.results.Clear();
             this.inboxes.Clear();
+            this.loads.Clear();
             this.Raise();
             _ = this.RefreshAsync();
         };
@@ -215,27 +219,42 @@ public sealed class CodeService
             return loading;
 
         var load = this.LoadAsync(account, view, key, old);
-        this.loads[key] = load;
+        // One that finished at once (no token to ask with) has already cleared its entry: kept, it would answer for ever.
+        if (!load.IsCompleted)
+            this.loads[key] = load;
         return load;
     }
 
     async Task<bool> LoadAsync(CodeAccount account, CodeView view, string key, Fetched? old)
     {
+        var generation = this.tokenGeneration;
         try
         {
             var source = CodeSources.For(account.Provider);
             var token = this.Token(account);
             Fetched fresh;
-            if (view == CodeView.Builds)
+            try
             {
-                var page = await source.BuildsAsync(account, token).ConfigureAwait(true);
-                fresh = new Fetched([], page.Items, page.Total, this.UtcNow, page.Error);
+                if (view == CodeView.Builds)
+                {
+                    var page = await source.BuildsAsync(account, token).ConfigureAwait(true);
+                    fresh = new Fetched([], page.Items, page.Total, this.UtcNow, page.Error);
+                }
+                else
+                {
+                    var page = await source.ItemsAsync(account, view == CodeView.PullRequests, token).ConfigureAwait(true);
+                    fresh = new Fetched(page.Items, [], page.Total, this.UtcNow, page.Error);
+                }
             }
-            else
+            catch (Exception ex)
             {
-                var page = await source.ItemsAsync(account, view == CodeView.PullRequests, token).ConfigureAwait(true);
-                fresh = new Fetched(page.Items, [], page.Total, this.UtcNow, page.Error);
+                // An answer in a shape the parsing didn't expect: said like any other failure, rather than loading for ever.
+                fresh = new Fetched([], [], 0, this.UtcNow, ex.Message);
             }
+
+            // Asked with a token that has since changed: what it heard is for the old one.
+            if (generation != this.tokenGeneration)
+                return false;
 
             // A failure keeps what was there to show, and says why.
             if (fresh.Error != null && old != null)
@@ -248,7 +267,9 @@ public sealed class CodeService
         }
         finally
         {
-            this.loads.Remove(key);
+            // After a token change the entry under this key, if any, is a newer fetch's.
+            if (generation == this.tokenGeneration)
+                this.loads.Remove(key);
         }
     }
 
@@ -445,19 +466,36 @@ public sealed class CodeService
             return loading;
 
         var load = this.LoadInboxAsync(provider, host, key, old);
-        this.loads[key] = load;
+        // One that finished at once (no token) has already cleared its entry: kept, it would answer for ever.
+        if (!load.IsCompleted)
+            this.loads[key] = load;
         return load;
     }
 
     async Task<bool> LoadInboxAsync(CodeProvider provider, string host, string key, Inbox? old)
     {
+        var generation = this.tokenGeneration;
         try
         {
             var token = this.secrets.CodeToken(provider, host);
             if (token == null)
                 return false;
 
-            var page = await CodeSources.For(provider).InboxAsync(host, token).ConfigureAwait(true);
+            CodePage<CodeNotification> page;
+            try
+            {
+                page = await CodeSources.For(provider).InboxAsync(host, token).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                // An answer in a shape the parsing didn't expect: said like any other failure, rather than loading for ever.
+                page = CodePage<CodeNotification>.Failed(ex.Message);
+            }
+
+            // Asked with a token that has since changed: what it heard is for the old one.
+            if (generation != this.tokenGeneration)
+                return false;
+
             var fresh = page.Error != null && old != null
                 ? old with { FetchedUtc = this.UtcNow, Error = page.Error }
                 : new Inbox(page.Items, this.UtcNow, page.Error);
@@ -482,7 +520,9 @@ public sealed class CodeService
         }
         finally
         {
-            this.loads.Remove(key);
+            // After a token change the entry under this key, if any, is a newer fetch's.
+            if (generation == this.tokenGeneration)
+                this.loads.Remove(key);
         }
     }
 

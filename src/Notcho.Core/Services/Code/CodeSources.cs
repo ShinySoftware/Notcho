@@ -119,7 +119,7 @@ public abstract class CodeSource(HttpClient http)
 
             var response = await http.SendAsync(request).ConfigureAwait(true);
             if (!response.IsSuccessStatusCode)
-                return (null, this.Explain(response.StatusCode, token != null), response);
+                return (null, this.Explain(response, token != null), response);
             var text = await response.Content.ReadAsStringAsync().ConfigureAwait(true);
             return (text.Trim().Length == 0 ? null : JsonNode.Parse(text), null, response);
         }
@@ -129,14 +129,30 @@ public abstract class CodeSource(HttpClient http)
         }
     }
 
-    protected virtual string Explain(HttpStatusCode status, bool hasToken) => status switch
+    protected virtual string Explain(HttpResponseMessage response, bool hasToken) => response.StatusCode switch
     {
         HttpStatusCode.Unauthorized => hasToken ? L.TokenRefused : L.NeedsToken,
+        // A 403 is also "this token can't see that"; only one that says the limit's gone is the limit.
+        HttpStatusCode.Forbidden when hasToken && !IsRateLimited(response) => L.TokenNotAllowed,
         HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests => hasToken ? L.RateLimitUsedUp : L.RateLimitUsedUpNoToken,
         HttpStatusCode.NotFound => L.NotFound,
         HttpStatusCode.Found => L.NeedsToken,
-        _ => L.ServerAnsweredFormat((int)status)
+        _ => L.ServerAnsweredFormat((int)response.StatusCode)
     };
+
+    /// <summary>
+    /// The server turned it down for asking too often: none of the limit left, or told when to come back.
+    /// GitHub, GitLab and Gitea all say so in these headers.
+    /// </summary>
+    protected static bool IsRateLimited(HttpResponseMessage? response)
+    {
+        if (response == null)
+            return false;
+        if (response.StatusCode == HttpStatusCode.TooManyRequests || response.Headers.RetryAfter != null)
+            return true;
+        var remaining = response.Headers.TryGetValues("X-RateLimit-Remaining", out var values) ? values.FirstOrDefault() : null;
+        return remaining == "0";
+    }
 
     /// <summary>A header's count ("X-Total-Count", "X-Total"), when the server sends one.</summary>
     protected static int? TotalHeader(HttpResponseMessage? response, string name)
@@ -311,7 +327,10 @@ sealed class GitHubSource(HttpClient http) : CodeSource(http)
     public override async Task<CodePage<CodeNotification>> InboxAsync(string host, string token)
     {
         // all=true brings in the read ones too, as the web inbox shows them; done ones are gone.
-        var (root, error, _) = await this.SendAsync($"{Api}notifications?all=true&per_page={MaxItems}", token).ConfigureAwait(true);
+        var (root, error, response) = await this.SendAsync($"{Api}notifications?all=true&per_page={MaxItems}", token).ConfigureAwait(true);
+        // GitHub only lets a classic token with the notifications scope read them; a fine-grained one never can.
+        if (error != null && response?.StatusCode == HttpStatusCode.Forbidden && !IsRateLimited(response))
+            return CodePage<CodeNotification>.Failed(L.TokenCantReadNotifications);
         if (error != null)
             return CodePage<CodeNotification>.Failed(error);
 

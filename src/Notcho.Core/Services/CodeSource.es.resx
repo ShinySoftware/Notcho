@@ -19,6 +19,12 @@
   <data name="NeedsToken" xml:space="preserve">
     <value>Esto necesita un token. Agrega uno en Ajustes &gt; Código.</value>
   </data>
+  <data name="TokenNotAllowed" xml:space="preserve">
+    <value>El token no tiene permiso para leer esto. Puede que necesite más permisos: consulta Ajustes &gt; Código.</value>
+  </data>
+  <data name="TokenCantReadNotifications" xml:space="preserve">
+    <value>El token no puede leer notificaciones. GitHub solo deja leerlas a un token clásico con el permiso notifications: consulta Ajustes &gt; Código.</value>
+  </data>
   <data name="RateLimitUsedUp" xml:space="preserve">
     <value>Por ahora se agotó el límite de solicitudes.</value>
   </data>
@@ -32,7 +38,7 @@
     <value>El servidor respondió {0}.</value>
   </data>
   <data name="GitHubTokenHint" xml:space="preserve">
-    <value>Un token de acceso personal clásico con repo, read:org y notifications (el botón los marca). Opcional para repositorios públicos: aumenta el límite de solicitudes y trae los privados. La bandeja de entrada necesita uno.</value>
+    <value>Necesita un token clásico (no de grano fino) con los permisos repo, read:org y notifications. El botón los marca. Un token de grano fino no puede leer la bandeja de entrada. Opcional para repositorios públicos: aumenta el límite de solicitudes y trae los privados.</value>
   </data>
   <data name="TypeUserOrOrgFirst" xml:space="preserve">
     <value>Primero escribe un usuario u organización.</value>
@@ -41,7 +47,7 @@
     <value>GitHub no tiene ningún usuario ni organización llamado {0}.</value>
   </data>
   <data name="GitLabTokenHint" xml:space="preserve">
-    <value>Un token de acceso personal con read_api (el botón lo marca). Opcional para grupos y proyectos públicos. Con él, la bandeja de entrada muestra tus pendientes; marcarlos como hechos necesita api.</value>
+    <value>Necesita el permiso read_api (el botón lo marca), o api para marcar como hechos los pendientes de la bandeja de entrada. Opcional para grupos y proyectos públicos.</value>
   </data>
   <data name="TypeGroupOrProject" xml:space="preserve">
     <value>Escribe un grupo o un proyecto, p. ej. gitlab-org/cli.</value>
@@ -50,7 +56,7 @@
     <value>{0} no tiene ningún grupo ni proyecto en {1}. Un espacio de nombres personal no es un grupo: agrega sus proyectos uno por uno.</value>
   </data>
   <data name="AzureTokenHint" xml:space="preserve">
-    <value>Un token de acceso personal para la organización, con Read en Work Items, Code y Build. Azure DevOps no lee nada sin uno.</value>
+    <value>Necesita un token para esta organización con Read en Work Items, Code y Build. Azure DevOps no lee nada sin uno.</value>
   </data>
   <data name="AzureNeedsToken" xml:space="preserve">
     <value>Azure DevOps necesita un token para {0}. Agrega uno en Ajustes &gt; Código.</value>
@@ -62,7 +68,7 @@
     <value>Primero agrega abajo un token para {0}: Azure DevOps no lee nada sin uno.</value>
   </data>
   <data name="GiteaTokenHint" xml:space="preserve">
-    <value>Un token de acceso con lectura de issues y repositorios, y lectura y escritura de notificaciones para la bandeja de entrada. Opcional para repositorios públicos.</value>
+    <value>Necesita Read en issue y repository, y Read y Write en notification para la bandeja de entrada. Opcional para repositorios públicos.</value>
   </data>
   <data name="NoActionsRuns" xml:space="preserve">
     <value>No hay ejecuciones de Actions en los repositorios actualizados más recientemente.</value>
