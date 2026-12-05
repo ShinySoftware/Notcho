@@ -34,4 +34,7 @@ public static class Durations
 {
     public static string Format(TimeSpan t)
         => t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
+
+    /// <summary>"12:04": how long a recording has run, in minutes however long.</summary>
+    public static string Elapsed(TimeSpan t) => $"{(int)t.TotalMinutes}:{t.Seconds:00}";
 }

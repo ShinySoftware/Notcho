@@ -1,3 +1,4 @@
+using Notcho.Services.Deck;
 using Microsoft.Maui.Controls.Shapes;
 using Notcho.Platform;
 using Notcho.Services;
@@ -29,7 +30,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
 
     /// <param name="foldAway">Folds the panel back to the peek, before anything is picked or captured.</param>
     /// <param name="openTab">Opens another tab: the Converter, once a capture is handed to it.</param>
-    public CaptureTab(CaptureService capture, Action foldAway, Action<NotchTab> openTab, CaptureTabLocalized l)
+    public CaptureTab(CaptureService capture, Action foldAway, Action<string> openTab, CaptureTabLocalized l)
     {
         this.capture = capture;
         this.l = l;
@@ -61,7 +62,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     public void Tick()
     {
         if (this.elapsed != null && this.capture.State == CaptureState.Recording)
-            this.elapsed.Text = this.l.RecordingElapsedFormat(VoiceNotesService.Format(this.capture.Elapsed));
+            this.elapsed.Text = this.l.RecordingElapsedFormat(Durations.Elapsed(this.capture.Elapsed));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -274,7 +275,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
             CaptureState.Ready => ("record.circle", Ui.Red, this.l.Ready),
             CaptureState.CountingDown => ("timer", Ui.Orange, this.l.CapturingInFormat(this.capture.CountdownLeft)),
             CaptureState.Capturing => ("camera.fill", Ui.Blue, this.l.SavingScreenshot),
-            CaptureState.Recording => ("record.circle.fill", Ui.Red, this.l.RecordingElapsedFormat(VoiceNotesService.Format(this.capture.Elapsed))),
+            CaptureState.Recording => ("record.circle.fill", Ui.Red, this.l.RecordingElapsedFormat(Durations.Elapsed(this.capture.Elapsed))),
             _ => ("hourglass", Ui.Purple, this.capture.Progress is { } p ? this.l.MakingGifFormat((p * 100).ToString("0")) : this.l.Finishing)
         };
 
@@ -326,7 +327,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     // The latest captures
     // ---------------------------------------------------------------------------------------------
 
-    View Recent(Action<NotchTab> openTab)
+    View Recent(Action<string> openTab)
     {
         var recent = this.capture.Recent;
         var section = new VerticalStackLayout { Spacing = 8, Children = { Ui.Caption(this.l.Recent) } };
@@ -395,7 +396,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
         };
     }
 
-    View Actions(CaptureFile file, Action<NotchTab> openTab)
+    View Actions(CaptureFile file, Action<string> openTab)
     {
         var name = Ui.Label(file.Name, 12, bold: true);
         name.LineBreakMode = LineBreakMode.MiddleTruncation;
@@ -416,7 +417,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
 
                 {
                     this.capture.Convert(file);
-                    openTab(NotchTab.Converter);
+                    openTab("Converter");
                 }, selected: true, tint: Ui.Purple, symbol: "arrow.triangle.2.circlepath")
             }
         };

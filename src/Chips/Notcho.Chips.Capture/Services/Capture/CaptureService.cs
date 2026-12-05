@@ -1,3 +1,4 @@
+using Notcho.Services.Deck;
 using Microsoft.Extensions.Logging;
 using Shiny;
 using Shiny.MovieConvert;
@@ -53,7 +54,7 @@ public sealed class CaptureService
     static readonly TimeSpan FoldDelay = TimeSpan.FromMilliseconds(250);
 
     readonly IScreenCapture? capture;
-    readonly AppSettings settings;
+    readonly CaptureChoices settings;
     readonly IClipboardWatcher clipboard;
     readonly IFileDialogs dialogs;
     readonly FileTrayService tray;
@@ -77,7 +78,7 @@ public sealed class CaptureService
 
     public CaptureService(
         IEnumerable<IScreenCapture> captures,
-        AppSettings settings,
+        CaptureChoices settings,
         IClipboardWatcher clipboard,
         IFileDialogs dialogs,
         FileTrayService tray,
@@ -136,7 +137,7 @@ public sealed class CaptureService
     {
         CaptureState.Ready => this.l.Ready,
         CaptureState.CountingDown => this.CountdownLeft.ToString(),
-        CaptureState.Recording => VoiceNotesService.Format(this.Elapsed),
+        CaptureState.Recording => Durations.Elapsed(this.Elapsed),
         CaptureState.Finishing => this.Progress is { } p ? $"{p * 100:0}%" : "…",
         _ => ""
     };

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="../../Libraries/Notcho.Convert/Notcho.Convert.csproj" />
+        <ProjectReference Include="../../Libraries/Notcho.Tray/Notcho.Tray.csproj" />
+        <!-- A capture's thumbnail, made as the clipboard's are. -->
+        <ProjectReference Include="../../Libraries/Notcho.Clipboard/Notcho.Clipboard.csproj" />
+    </ItemGroup>
+</Project>

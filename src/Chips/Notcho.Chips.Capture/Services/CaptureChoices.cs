@@ -1,5 +1,15 @@
-// Capture settings taken out of AppSettings.
-// LOCAL: CaptureFolder,CaptureRecent,CaptureDisplay
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Capture's settings, under the names they always had.</summary>
+public sealed class CaptureChoices : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(CaptureFolder), nameof(CaptureRecent), nameof(CaptureDisplay)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     // The Capture tab's choices, as last left. Bookkeeping the tab writes itself: the tab hears of changes from
     // CaptureService, so none of them notify.
@@ -63,3 +73,4 @@
         get => this.List(nameof(this.CaptureRecent)) ?? [];
         set => this.Set(nameof(this.CaptureRecent), value.ToArray(), notify: false);
     }
+}
