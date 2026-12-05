@@ -24,7 +24,7 @@ public sealed class DeckService : IDeckHost
     static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
     const long MaxImageBytes = 4 * 1024 * 1024;
 
-    readonly AppSettings settings;
+    readonly DeckSettings settings;
     readonly DeckCatalog catalog;
     readonly IDispatcher dispatcher;
     readonly ILogger<DeckService> logger;
@@ -39,7 +39,7 @@ public sealed class DeckService : IDeckHost
     string? savedJson;
     long revision;
 
-    public DeckService(AppSettings settings, DeckCatalog catalog, IDispatcher dispatcher, ILogger<DeckService> logger, Notcho.Services.Deck.DeckServiceLocalized l)
+    public DeckService(DeckSettings settings, DeckCatalog catalog, IDispatcher dispatcher, ILogger<DeckService> logger, Notcho.Services.Deck.DeckServiceLocalized l)
     {
         this.l = l;
         this.settings = settings;
@@ -54,7 +54,7 @@ public sealed class DeckService : IDeckHost
         settings.Changed += (_, key) =>
         {
             // A restored backup (or another window) changed it: read it again.
-            if (key == nameof(AppSettings.DeckLayout) && settings.DeckLayout != this.savedJson)
+            if (key == nameof(DeckSettings.DeckLayout) && settings.DeckLayout != this.savedJson)
             {
                 this.Layout = this.Load();
                 this.LayoutReplaced();

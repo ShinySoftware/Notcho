@@ -1,5 +1,15 @@
-// Deck settings taken out of AppSettings.
-// LOCAL: DeckDevices,DeckScriptsEnabled,DeckInputEnabled,DeckInputDevices,PresentRestoreInput,PresentPhoneInput
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Deck's settings, under the names they always had.</summary>
+public sealed class DeckSettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices), nameof(PresentRestoreInput), nameof(PresentPhoneInput)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     // ---------------------------------------------------------------------------------------------
     // The deck
@@ -116,3 +126,4 @@
         get => this.Bool(nameof(this.PresentRestoreInput), false);
         set => this.Set(nameof(this.PresentRestoreInput), value, notify: false);
     }
+}

@@ -15,7 +15,7 @@ namespace Notcho.Services.Deck;
 public sealed class DeckInput : IDeckInput
 {
     readonly IRemoteInput platform;
-    readonly AppSettings settings;
+    readonly DeckSettings settings;
     readonly ILogger<DeckInput> logger;
     readonly DeckInputLocalized l;
     readonly Lock gate = new();
@@ -25,7 +25,7 @@ public sealed class DeckInput : IDeckInput
     volatile IReadOnlySet<string> allowed;
     bool trusted;
 
-    public DeckInput(IRemoteInput platform, AppSettings settings, ILogger<DeckInput> logger, Notcho.Services.Deck.DeckInputLocalized l)
+    public DeckInput(IRemoteInput platform, DeckSettings settings, ILogger<DeckInput> logger, Notcho.Services.Deck.DeckInputLocalized l)
     {
         this.l = l;
         this.platform = platform;
@@ -36,7 +36,7 @@ public sealed class DeckInput : IDeckInput
         this.trusted = platform.IsAvailable && platform.IsTrusted;
         settings.Changed += (_, key) =>
         {
-            if (key is not (nameof(AppSettings.DeckInputEnabled) or nameof(AppSettings.DeckInputDevices)))
+            if (key is not (nameof(DeckSettings.DeckInputEnabled) or nameof(DeckSettings.DeckInputDevices)))
                 return;
             this.enabled = settings.DeckInputEnabled;
             this.allowed = settings.DeckInputDevices.ToHashSet();

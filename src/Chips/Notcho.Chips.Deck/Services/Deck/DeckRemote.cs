@@ -17,7 +17,7 @@ public sealed class DeckRemote : IDisposable
     static readonly TimeSpan ApprovalTimeout = TimeSpan.FromSeconds(60);
 
     readonly DeckService deck;
-    readonly AppSettings settings;
+    readonly DeckSettings settings;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly ILogger<DeckRemote> logger;
@@ -27,7 +27,7 @@ public sealed class DeckRemote : IDisposable
     DateTimeOffset lastActivity;
     TaskCompletionSource<bool>? approval;
 
-    public DeckRemote(DeckService deck, DeckInput input, AppSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
+    public DeckRemote(DeckService deck, DeckInput input, DeckSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
     {
         this.deck = deck;
         this.Input = input;
@@ -60,7 +60,7 @@ public sealed class DeckRemote : IDisposable
         // HTTPS turned on or off while Remote is on: it starts again the other way.
         settings.Changed += (_, key) =>
         {
-            if (key == nameof(AppSettings.DeckUseHttps) && this.IsOn)
+            if (key == nameof(DeckSettings.DeckUseHttps) && this.IsOn)
                 _ = this.RestartAsync();
         };
     }
@@ -354,7 +354,7 @@ public sealed class DeckRemote : IDisposable
 /// The paired phones: their names and dates in settings (left out of backups), and their token hashes in
 /// the secure store.
 /// </summary>
-sealed class SettingsDeviceStore(AppSettings settings, Secrets secrets) : IDeckDeviceStore
+sealed class SettingsDeviceStore(DeckSettings settings, Secrets secrets) : IDeckDeviceStore
 {
     public IReadOnlyList<DeckDevice> Load()
     {

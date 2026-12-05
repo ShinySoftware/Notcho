@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="TurnsOnRemote" xml:space="preserve">
+    <value>active Remote</value>
+  </data>
+  <data name="OpensSlideKeys" xml:space="preserve">
+    <value>ouvre les touches de diapositives</value>
+  </data>
+  <data name="LetsPhonesInput" xml:space="preserve">
+    <value>laisse les téléphones utiliser la souris et le clavier</value>
+  </data>
+  <data name="RemoteOn" xml:space="preserve">
+    <value>Remote activé</value>
+  </data>
+  <data name="RemoteFailedFormat" xml:space="preserve">
+    <value>Remote n'a pas pu démarrer : {0}</value>
+  </data>
+  <data name="SomethingWentWrong" xml:space="preserve">
+    <value>un problème est survenu</value>
+  </data>
+  <data name="SlideKeysOpen" xml:space="preserve">
+    <value>Touches de diapositives ouvertes dans l'onglet Deck</value>
+  </data>
+  <data name="NoRoomForSlideKeys" xml:space="preserve">
+    <value>Pas de place sur la première page du deck pour les touches de diapositives : libérez une touche et recommencez</value>
+  </data>
+  <data name="PhonesHaveInput" xml:space="preserve">
+    <value>Les téléphones peuvent utiliser la souris et le clavier</value>
+  </data>
+  <data name="NeedsAccessibility" xml:space="preserve">
+    <value>Les téléphones ne peuvent pas utiliser la souris et le clavier tant que Notcho n'est pas autorisé dans Accessibilité</value>
+  </data>
+  <data name="NoPhoneHasInput" xml:space="preserve">
+    <value>Aucun téléphone jumelé n'a Souris et clavier : activez-le dans Paramètres ▸ Deck ▸ Téléphones jumelés</value>
+  </data>
+  <data name="PresentTurnOnRemote" xml:space="preserve">
+    <value>Activer la télécommande</value>
+  </data>
+  <data name="PresentSlideKeys" xml:space="preserve">
+    <value>Ouvrir les touches de diapos</value>
+  </data>
+  <data name="PresentSlideKeysReady" xml:space="preserve">
+    <value>Le dossier Présentation du deck s'ouvre dans l'encoche : Suivante, Précédente, Noir, Fin et le reste.</value>
+  </data>
+  <data name="PresentSlideKeysAdded" xml:space="preserve">
+    <value>Le dossier Présentation du deck est ajouté au démarrage et s'ouvre dans l'encoche.</value>
+  </data>
+  <data name="PresentSlideKeysNoRoom" xml:space="preserve">
+    <value>Il n'y a pas de place sur la première page du deck pour le dossier Présentation. Libérez-y une touche.</value>
+  </data>
+  <data name="PresentPhoneInput" xml:space="preserve">
+    <value>Souris et clavier depuis les téléphones</value>
+  </data>
+  <data name="PresentAllowFirst" xml:space="preserve">
+    <value>Le système doit d'abord autoriser Notcho : {0}.</value>
+  </data>
+  <data name="PresentNoPhoneAllowed" xml:space="preserve">
+    <value>Aucun téléphone jumelé n'a encore Souris et clavier : activez-le pour l'un d'eux dans Paramètres ▸ Deck ▸ Téléphones jumelés.</value>
+  </data>
+  <data name="PresentPhonesAllowed" xml:space="preserve">
+    <value>Les téléphones jumelés autorisés peuvent utiliser le pavé tactile et le clavier de leur page Télécommande.</value>
+  </data>
+  <data name="PresentAllowNotcho" xml:space="preserve">
+    <value>Autoriser Notcho…</value>
+  </data>
+</root>

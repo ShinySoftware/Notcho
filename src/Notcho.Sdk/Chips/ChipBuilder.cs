@@ -228,6 +228,12 @@ public interface IRefreshable
 /// <summary>Keys and dials for the deck: the deck's own <see cref="DeckAction"/> and <see cref="DeckDialAction"/>.</summary>
 public interface IDeckActionSource
 {
+    /// <summary>
+    /// Where its keys come in the picker, among the deck's own: Media 10, sound 20, Keep Awake 30, Timer 35, Teleprompter 40,
+    /// voice notes 50, Dictation 60, AirPlay 70, opening a tab 80, Presentation 85, the slide keys and the rest 90.
+    /// </summary>
+    int Order => 100;
+
     IEnumerable<DeckAction> Actions { get; }
 
     IEnumerable<DeckDialAction> Dials => [];

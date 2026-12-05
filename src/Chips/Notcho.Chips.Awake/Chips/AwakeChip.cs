@@ -33,6 +33,7 @@ public sealed class AwakeChip : NotchoChip
         chip.Item<AwakeCup>();
         chip.Item<AwakeTile>();
         chip.DeckActions<AwakeDeckActions>();
+        chip.PresentationStep<AwakePresentationStep>();
         chip.Services.AddSingleton<AwakeAtLaunch>();
         chip.Lifecycle<AwakeAtLaunch>();
     }
@@ -135,6 +136,8 @@ sealed class AwakeTile : NotchItem
 /// <summary>Keep Awake's keys and dial. Ids are saved in deck layouts: never renamed.</summary>
 sealed class AwakeDeckActions : IDeckActionSource
 {
+    public int Order => 30;
+
     readonly KeepAwakeService awake;
     readonly AwakeChipLocalized l;
     readonly IReadOnlyList<DeckAction> actions;

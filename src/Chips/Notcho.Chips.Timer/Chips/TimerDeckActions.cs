@@ -8,6 +8,8 @@ namespace Notcho.Chips;
 /// <summary>The timer's keys and dial. Ids are saved in deck layouts: never renamed.</summary>
 sealed class TimerDeckActions : IDeckActionSource
 {
+    public int Order => 35;
+
     readonly CountdownService countdown;
     readonly TimerDeckActionsLocalized l;
     readonly IReadOnlyList<DeckAction> actions;

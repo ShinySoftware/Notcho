@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Shiny;
 using Shiny.Controls.MotionIcons;
+using Notcho.Chips;
 using Notcho.Deck;
 using Notcho.Platform;
 using Notcho.Views;
@@ -9,7 +10,9 @@ using Notcho.Views;
 namespace Notcho.Services.Deck;
 
 /// <summary>
-/// Every action a key can run and every value a dial can turn, over the services Notcho already has.
+/// Every action a key can run and every value a dial can turn: the deck's own (sound, brightness, the slide keys, opening
+/// a tab, several at once, your own) and every chip's (see <see cref="IDeckActionSource"/>), in the order the picker
+/// always had them.
 /// </summary>
 [Singleton]
 public sealed class DeckCatalog
@@ -28,54 +31,35 @@ public sealed class DeckCatalog
     const string Blue = "#0A84FF";
 
     readonly IServiceProvider services;
-    readonly INowPlayingService media;
     readonly SystemControlsService controls;
-    readonly KeepAwakeService awake;
-    readonly Notcho.Chips.ChipRegistry chips;
-    readonly TeleprompterService prompter;
-    readonly VoiceNotesService notes;
-    readonly AppSettings settings;
+    readonly IChipHost chips;
+    readonly DeckSettings settings;
     readonly IDeckLauncher launcher;
-    readonly PresentationService presentation;
     readonly DeckInput input;
     readonly DeckCatalogLocalized l;
-    readonly Dictionary<string, DeckAction> actions;
-    readonly Dictionary<string, DeckDialAction> dials;
+    /// <summary>The deck's own keys in three blocks, each placed among the chips' (see <see cref="IDeckActionSource.Order"/>).</summary>
+    readonly IReadOnlyList<(int Order, IReadOnlyList<DeckAction> Actions)> own;
+    readonly IReadOnlyList<DeckDialAction> ownDials;
     /// <summary>The scripts running now, by key, so their keys show Active.</summary>
     readonly HashSet<string> runningScripts = [];
 
-    /// <summary>What the timer and keep-awake dials set while nothing is running; a press starts it.</summary>
-    double nextAwakeMinutes = 60;
-
-    public DeckCatalog(IServiceProvider services, INowPlayingService media, SystemControlsService controls, KeepAwakeService awake, Notcho.Chips.ChipRegistry chips, TeleprompterService prompter, VoiceNotesService notes, AppSettings settings, IDeckLauncher launcher, PresentationService presentation, DeckInput input, Notcho.Services.Deck.DeckCatalogLocalized l)
+    public DeckCatalog(IServiceProvider services, SystemControlsService controls, IChipHost chips, DeckSettings settings, IDeckLauncher launcher, DeckInput input, Notcho.Services.Deck.DeckCatalogLocalized l)
     {
         this.l = l;
-        this.presentation = presentation;
         this.input = input;
         this.services = services;
-        this.media = media;
         this.controls = controls;
-        this.awake = awake;
         this.chips = chips;
-        this.prompter = prompter;
-        this.notes = notes;
         this.settings = settings;
         this.launcher = launcher;
-        this.actions = this.BuildActions().ToDictionary(a => a.Id);
-        this.dials = this.BuildDials().ToDictionary(d => d.Id);
+        this.own = [(20, this.SoundActions().ToList()), (80, this.NotchActions().ToList()), (90, this.LaterActions().ToList())];
+        this.ownDials = this.BuildDials().ToList();
 
-        media.Changed += (_, _) => this.OnChanged();
         chips.DeckChanged += (_, _) => this.OnChanged();
-        awake.StateChanged += (_, _) => this.OnChanged();
-        prompter.StateChanged += (_, _) => this.OnChanged();
-        notes.Changed += (_, _) => this.OnChanged();
-        presentation.Changed += (_, _) => this.OnChanged();
-        this.AirPlay.Changed += (_, _) => this.OnChanged();
-        this.Dictation.Changed += (_, _) => this.OnChanged();
         controls.ChangedExternally += (_, _) => this.OnChanged();
         settings.Changed += (_, key) =>
         {
-            if (key is nameof(AppSettings.TeleprompterSpeed) or nameof(AppSettings.TeleprompterFontSize) or nameof(AppSettings.DeckScriptsEnabled))
+            if (key is nameof(DeckSettings.DeckScriptsEnabled))
                 this.OnChanged();
         };
     }
@@ -85,22 +69,23 @@ public sealed class DeckCatalog
 
     void OnChanged() => this.Changed?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>Mirrored devices: the AirPlay keys act on the latest to start mirroring.</summary>
-    AirPlayService AirPlay => this.services.GetRequiredService<AirPlayService>();
-
-    /// <summary>Dictation, from the container when first used: it depends on more than the deck needs up front.</summary>
-    VoiceTypingService Dictation => this.services.GetRequiredService<VoiceTypingService>();
-
     /// <summary>The catalog's strings, for the default deck's folder names.</summary>
     internal DeckCatalogLocalized Localized => this.l;
 
-    public IReadOnlyCollection<DeckAction> Actions => [.. this.actions.Values, .. this.chips.DeckSources.SelectMany(s => s.Actions)];
+    /// <summary>Every key, the deck's own blocks and each chip's in order: the picker groups them as they come.</summary>
+    public IReadOnlyCollection<DeckAction> Actions => this.own
+        .Select(b => (b.Order, b.Actions))
+        .Concat(this.chips.DeckSources.Select(s => (s.Order, Actions: (IReadOnlyList<DeckAction>)s.Actions.ToList())))
+        .OrderBy(b => b.Order)
+        .SelectMany(b => b.Actions)
+        .ToList();
 
-    public IReadOnlyCollection<DeckDialAction> Dials => [.. this.dials.Values, .. this.chips.DeckSources.SelectMany(s => s.Dials)];
+    /// <summary>The deck's own dials, then each chip's.</summary>
+    public IReadOnlyCollection<DeckDialAction> Dials => [.. this.ownDials, .. this.chips.DeckSources.OrderBy(s => s.Order).SelectMany(s => s.Dials)];
 
-    public DeckAction? Action(string? id) => id != null && this.actions.TryGetValue(id, out var action) ? action : this.chips.DeckSources.SelectMany(s => s.Actions).FirstOrDefault(a => a.Id == id);
+    public DeckAction? Action(string? id) => id == null ? null : this.Actions.FirstOrDefault(a => a.Id == id);
 
-    public DeckDialAction? Dial(string? id) => id != null && this.dials.TryGetValue(id, out var dial) ? dial : this.chips.DeckSources.SelectMany(s => s.Dials).FirstOrDefault(d => d.Id == id);
+    public DeckDialAction? Dial(string? id) => id == null ? null : this.Dials.FirstOrDefault(d => d.Id == id);
 
     /// <summary>A Motion Icons name that exists, falling back to <paramref name="fallback"/>.</summary>
     public static string Icon(string name, string fallback = "circle")
@@ -109,42 +94,14 @@ public sealed class DeckCatalog
     static ActionLook Look(string icon, string? activeIcon = null, string accent = Blue, bool stateful = false)
         => new(Icon(icon), activeIcon == null ? null : Icon(activeIcon, icon), accent, stateful);
 
-    static string Minutes(double minutes) => minutes >= 60 && minutes % 60 == 0 ? $"{minutes / 60:0} h" : $"{minutes:0} min";
-
-    static string Clock(double seconds)
-    {
-        var t = TimeSpan.FromSeconds(Math.Max(0, seconds));
-        return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
-    }
-
     // ---------------------------------------------------------------------------------------------
     // Keys
     // ---------------------------------------------------------------------------------------------
 
-    IEnumerable<DeckAction> BuildActions()
+    /// <summary>Sound and brightness: after Media, before Keep Awake.</summary>
+    IEnumerable<DeckAction> SoundActions()
     {
         var c = this;
-
-        // Media
-        yield return new DeckAction
-        {
-            Id = "media.playpause", Name = c.l.PlayPause, Group = c.l.GroupMedia,
-            Look = Look("play", "pause", Green, stateful: true),
-            Run = (_, _) => Done(() => c.media.PlayPause()),
-            State = _ => new DeckActionState(c.media.Current?.IsPlaying == true),
-            Describe = _ => c.l.Play
-        };
-        yield return new DeckAction
-        {
-            Id = "media.next", Name = c.l.NextTrack, Group = c.l.GroupMedia, Look = Look("skip-forward"),
-            Run = (_, _) => Done(() => c.media.Next()), Describe = _ => c.l.Next
-        };
-        yield return new DeckAction
-        {
-            Id = "media.previous", Name = c.l.PreviousTrack, Group = c.l.GroupMedia, Look = Look("skip-back"),
-            Run = (_, _) => Done(() => c.media.Previous()), Describe = _ => c.l.Previous
-        };
-
         // Sound and display
         DeckParameter step = new("step", c.l.Step, DeckParameterKind.Number, "10", "%", 1, 50);
         yield return new DeckAction
@@ -183,155 +140,34 @@ public sealed class DeckCatalog
             Describe = _ => c.l.Dimmer
         };
 
-        // Keep awake
-        yield return new DeckAction
-        {
-            Id = "awake.toggle", Name = c.l.AwakeToggle, Group = c.l.GroupAwake, Look = Look("coffee", "coffee", Yellow, stateful: true),
-            Run = (_, _) => Done(c.awake.Toggle),
-            State = _ => new DeckActionState(c.awake.IsActive, c.AwakeLabel()),
-            Describe = _ => c.l.Awake
-        };
-        DeckParameter awakeFor = new("minutes", c.l.Minutes, DeckParameterKind.Number, "60", "min", 1, 24 * 60);
-        yield return new DeckAction
-        {
-            Id = "awake.start", Name = c.l.AwakeFor, Group = c.l.GroupAwake, Look = Look("coffee", "coffee", Yellow, stateful: true), Parameters = [awakeFor],
-            Run = (k, _) => Done(() => c.awake.Start(TimeSpan.FromMinutes(c.Action("awake.start")!.Number(k, "minutes")))),
-            State = _ => new DeckActionState(c.awake.IsActive, c.AwakeLabel()),
-            Describe = k => Minutes(c.Action("awake.start")!.Number(k, "minutes"))
-        };
+    }
 
-        // Teleprompter
-        yield return new DeckAction
-        {
-            Id = "prompter.toggle", Name = c.l.PrompterToggle, Group = c.l.GroupPrompter, Look = Look("file-text", "pause", Orange, stateful: true),
-            Run = (_, _) => Done(c.prompter.Toggle), State = _ => new DeckActionState(c.prompter.IsRunning), Describe = _ => c.l.Prompter
-        };
-        yield return new DeckAction
-        {
-            Id = "prompter.restart", Name = c.l.PrompterRestart, Group = c.l.GroupPrompter, Look = Look("refresh"),
-            Run = (_, _) => Done(c.prompter.Restart), Describe = _ => c.l.FromTop
-        };
-        yield return new DeckAction
-        {
-            Id = "prompter.faster", Name = c.l.PrompterFaster, Group = c.l.GroupPrompter, Look = Look("chevron-up"),
-            Run = (_, _) => Done(() => c.prompter.ChangeSpeed(5)), Describe = _ => c.l.Faster
-        };
-        yield return new DeckAction
-        {
-            Id = "prompter.slower", Name = c.l.PrompterSlower, Group = c.l.GroupPrompter, Look = Look("chevron-down"),
-            Run = (_, _) => Done(() => c.prompter.ChangeSpeed(-5)), Describe = _ => c.l.Slower
-        };
-        yield return new DeckAction
-        {
-            Id = "prompter.listen", Name = c.l.PrompterListen, Group = c.l.GroupPrompter, Look = Look("microphone", "microphone", Green, stateful: true),
-            Available = () => c.prompter.CanFollowVoice,
-            Run = (_, _) => c.prompter.ToggleListening(), State = _ => new DeckActionState(c.prompter.IsListening), Describe = _ => c.l.FollowMe
-        };
-
-        // Voice notes
-        yield return new DeckAction
-        {
-            Id = "notes.record", Name = c.l.RecordNote, Group = c.l.GroupNotes, Look = Look("microphone", "record", Red, stateful: true),
-            Run = (_, _) => c.notes.ToggleRecordingAsync(), State = _ => new DeckActionState(c.notes.IsRecording), Describe = _ => c.l.Record
-        };
-
-        // Dictation: a deck key can't be held, so it starts hands-free listening, and a second press types what was said.
-        yield return new DeckAction
-        {
-            Id = "dictation.toggle", Name = c.l.DictationToggle, Group = c.l.GroupDictation, Look = Look("microphone", "microphone", Red, stateful: true),
-            Available = () => c.Dictation.IsSupported,
-            Run = (_, _) => c.Dictation.ToggleHandsFreeAsync(),
-            State = _ => new DeckActionState(c.Dictation.State == VoiceTypingState.Listening),
-            Describe = _ => c.l.Dictate
-        };
-        yield return new DeckAction
-        {
-            Id = "dictation.pastelast", Name = c.l.DictationPasteLast, Group = c.l.GroupDictation, Look = Look("file-text"),
-            Available = () => c.Dictation.IsSupported,
-            Run = (_, _) => c.Dictation.PasteLastAsync(),
-            Describe = _ => c.l.PasteLast
-        };
-
-        // AirPlay: the latest device to start mirroring.
-        yield return new DeckAction
-        {
-            Id = "airplay.screenshot", Name = c.l.AirPlayScreenshot, Group = c.l.GroupAirPlay, Look = Look("camera"),
-            Available = () => c.AirPlay.IsAvailable,
-            Run = async (_, _) =>
-            {
-                if (c.AirPlay.Latest is { } device)
-                    await c.AirPlay.ScreenshotAsync(device);
-            },
-            Describe = _ => c.l.Screenshot
-        };
-        yield return new DeckAction
-        {
-            Id = "airplay.record", Name = c.l.AirPlayRecord, Group = c.l.GroupAirPlay, Look = Look("video", "record", Red, stateful: true),
-            Available = () => c.AirPlay.IsAvailable,
-            Run = async (_, _) =>
-            {
-                if (c.AirPlay.Latest is { } device)
-                    await c.AirPlay.ToggleRecordingAsync(device);
-            },
-            State = _ => new DeckActionState(c.AirPlay.Latest?.IsRecording == true),
-            Describe = _ => c.l.Record
-        };
-        yield return new DeckAction
-        {
-            Id = "airplay.ontop", Name = c.l.AirPlayOnTop, Group = c.l.GroupAirPlay, Look = Look("pin", "pin", Blue, stateful: true),
-            Available = () => c.AirPlay.IsAvailable,
-            Run = (_, _) => Done(() =>
-            {
-                if (c.AirPlay.Latest is { } device)
-                    c.AirPlay.ToggleKeepOnTop(device);
-            }),
-            State = _ => new DeckActionState(c.AirPlay.Latest?.KeepOnTop == true),
-            Describe = _ => c.l.OnTop
-        };
-
+    /// <summary>Opening a tab: after AirPlay, before Presentation's switch.</summary>
+    IEnumerable<DeckAction> NotchActions()
+    {
+        var c = this;
         // The notch
         yield return new DeckAction
         {
             Id = "notch.tab", Name = c.l.OpenTab, Group = c.l.GroupNotch, Look = Look("home"),
-            Parameters = [new DeckParameter("tab", c.l.Tab, DeckParameterKind.Tab, nameof(NotchTab.Media))],
-            Run = (k, _) => Done(() =>
-            {
-                if (Enum.TryParse<NotchTab>(k.Parameter("tab") ?? nameof(NotchTab.Media), out var tab))
-                    c.services.GetRequiredService<Notches>().OpenPinned(tab);
-            }),
-            Describe = k => NotchTabInfo.All.FirstOrDefault(t => t.Tab.ToString() == (k.Parameter("tab") ?? nameof(NotchTab.Media)))?.Name ?? c.l.Tab
+            Parameters = [new DeckParameter("tab", c.l.Tab, DeckParameterKind.Tab, "Media")],
+            Run = (k, _) => Done(() => c.services.GetRequiredService<INotches>().OpenPinned(k.Parameter("tab") ?? "Media")),
+            Describe = k => c.services.GetRequiredService<INotches>().AvailableTabs.FirstOrDefault(t => t.Id == (k.Parameter("tab") ?? "Media"))?.Name ?? c.l.Tab
         };
 
-        // Presentation
-        yield return new DeckAction
-        {
-            Id = "present.mode", Name = c.l.PresentMode, Group = c.l.GroupPresent, Look = Look("window", "window", Orange, stateful: true),
-            Run = (_, _) => Done(c.presentation.Toggle),
-            State = _ => new DeckActionState(c.presentation.IsOn),
-            Describe = _ => c.l.Present
-        };
-        yield return new DeckAction
-        {
-            Id = "present.icons", Name = c.l.HideIcons, Group = c.l.GroupPresent, Look = Look("folder", "eye", Orange, stateful: true),
-            Available = () => c.presentation.CanHideIcons,
-            Run = (_, _) => Done(c.presentation.ToggleIcons),
-            State = _ => new DeckActionState(c.presentation.IconsHidden),
-            Describe = _ => c.l.Icons
-        };
-        yield return new DeckAction
-        {
-            Id = "present.dock", Name = c.presentation.HideDockTitle, Group = c.l.GroupPresent, Look = Look("collapse", "expand", Orange, stateful: true),
-            Available = () => c.presentation.CanHideDock,
-            Run = (_, _) => Done(c.presentation.ToggleDock),
-            State = _ => new DeckActionState(c.presentation.DockHidden),
-            Describe = _ => c.presentation.DockLabel
-        };
+    }
+
+    /// <summary>The slide keys, then several at once and your own: after Presentation's switch.</summary>
+    IEnumerable<DeckAction> LaterActions()
+    {
+        var c = this;
         yield return this.KeysAction("slides.next", c.l.NextSlide, c.l.GroupPresent, Look("arrow-right"), "Right", _ => c.l.Next);
         yield return this.KeysAction("slides.previous", c.l.PreviousSlide, c.l.GroupPresent, Look("arrow-left"), "Left", _ => c.l.Back);
         yield return this.KeysAction("slides.start", c.l.StartShow, c.l.GroupPresent, Look("play", null, Green), StartShowKeys, _ => c.l.Start);
         yield return this.KeysAction("slides.black", c.l.BlackScreen, c.l.GroupPresent, Look("square"), "B", _ => c.l.Black);
         yield return this.KeysAction("slides.end", c.l.EndShow, c.l.GroupPresent, Look("x-circle", null, Red), "Esc", _ => c.l.End);
         yield return this.KeysAction("keys.press", c.l.PressKeys, c.l.GroupRun, Look("keys", "edit"), "", k => KeyCombo.Parse(k.Parameter("keys"))?.Format(OperatingSystem.IsMacOS()) ?? c.l.Keys);
+
 
         // Several at once
         yield return new DeckAction
@@ -467,7 +303,6 @@ public sealed class DeckCatalog
     }
 
 
-    string? AwakeLabel() => this.awake.IsActive && !this.awake.IsIndefinite ? Durations.Format(this.awake.Remaining) : null;
 
     /// <summary>Arguments as typed: split on spaces, with "double quotes" keeping spaces inside one.</summary>
     public static IReadOnlyList<string> SplitArguments(string text)
@@ -527,57 +362,6 @@ public sealed class DeckCatalog
             Value = () => c.controls.DisplayBrightness is { } b ? Math.Round(b * 100) : null,
             Format = v => $"{v:0}%",
             Set = v => Done(() => c.controls.SetBrightness((float)(v / 100))),
-            DefaultPressActionId = DeckActionIds.None
-        };
-        yield return new DeckDialAction
-        {
-            Id = "dial.seek", Name = c.l.TrackPosition, Look = Look("music", "music", Green, stateful: true),
-            Available = () => c.media.Current is { Duration: > 0 },
-            Minimum = () => 0, Maximum = () => Math.Max(1, c.media.Current?.Duration ?? 1), DefaultStep = 1,
-            Value = () => c.media.Current is { Duration: > 0 } ? Math.Round(c.media.Position) : null,
-            Format = v => c.media.Current is { Duration: > 0 } now ? $"{Clock(v)} / {Clock(now.Duration)}" : c.l.NothingPlaying,
-            Set = v => Done(() => c.media.Seek(v)),
-            IsActive = () => c.media.Current?.IsPlaying == true,
-            DefaultPressActionId = "media.playpause"
-        };
-        yield return new DeckDialAction
-        {
-            Id = "dial.awake", Name = c.l.AwakeForDial, Look = Look("coffee", "coffee", Yellow, stateful: true),
-            Minimum = () => 15, Maximum = () => 8 * 60, DefaultStep = 15,
-            Value = () => c.awake.IsActive && !c.awake.IsIndefinite ? Math.Clamp(Math.Ceiling(c.awake.Remaining.TotalMinutes), 15, 8 * 60) : c.nextAwakeMinutes,
-            Format = v => c.awake.IsIndefinite ? c.l.UntilStopped : c.awake.IsActive ? Durations.Format(c.awake.Remaining) : Minutes(v),
-            Set = v => Done(() =>
-            {
-                c.nextAwakeMinutes = v;
-                if (c.awake.IsActive)
-                    c.awake.Start(TimeSpan.FromMinutes(v));
-            }),
-            IsActive = () => c.awake.IsActive,
-            Press = () => Done(() =>
-            {
-                if (c.awake.IsActive)
-                    c.awake.Stop();
-                else
-                    c.awake.Start(TimeSpan.FromMinutes(c.nextAwakeMinutes));
-            })
-        };
-        yield return new DeckDialAction
-        {
-            Id = "dial.prompterspeed", Name = c.l.PrompterSpeed, Look = Look("file-text", "pause", Orange, stateful: true),
-            Minimum = () => 5, Maximum = () => 200, DefaultStep = 5,
-            Value = () => c.prompter.Speed,
-            Format = v => $"{v:0} pt/s",
-            Set = v => Done(() => c.settings.TeleprompterSpeed = v),
-            IsActive = () => c.prompter.IsRunning,
-            DefaultPressActionId = "prompter.toggle"
-        };
-        yield return new DeckDialAction
-        {
-            Id = "dial.prompterfont", Name = c.l.PrompterTextSize, Look = Look("file-text"),
-            Minimum = () => 12, Maximum = () => 48, DefaultStep = 2,
-            Value = () => c.prompter.FontSize,
-            Format = v => $"{v:0} pt",
-            Set = v => Done(() => c.settings.TeleprompterFontSize = v),
             DefaultPressActionId = DeckActionIds.None
         };
     }

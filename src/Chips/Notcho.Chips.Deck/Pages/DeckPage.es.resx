@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="DeckAddFirstStep" xml:space="preserve">
+    <value>Agregar el primer paso</value>
+  </data>
+  <data name="DeckAddStep" xml:space="preserve">
+    <value>Agregar un paso</value>
+  </data>
+  <data name="DeckAllowNotcho" xml:space="preserve">
+    <value>Permitir Notcho…</value>
+  </data>
+  <data name="DeckAllowScripts" xml:space="preserve">
+    <value>Permitir scripts y Atajos</value>
+  </data>
+  <data name="DeckAllowScriptsNote" xml:space="preserve">
+    <value>Las teclas que ejecutan un script o un atajo solo funcionan con esto activado. Restaurar una copia de seguridad nunca lo activa.</value>
+  </data>
+  <data name="DeckAllowed" xml:space="preserve">
+    <value>Permitido</value>
+  </data>
+  <data name="DeckArgumentsHint" xml:space="preserve">
+    <value>Separados por espacios; entre comillas si lleva espacios</value>
+  </data>
+  <data name="DeckAskFirst" xml:space="preserve">
+    <value>Preguntar antes de ejecutar</value>
+  </data>
+  <data name="DeckAskPairing" xml:space="preserve">
+    <value>Preguntar antes de vincular un teléfono nuevo</value>
+  </data>
+  <data name="DeckAutoOff" xml:space="preserve">
+    <value>Desactivar sin teléfono conectado después de</value>
+  </data>
+  <data name="DeckBack" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="DeckBackground" xml:space="preserve">
+    <value>Fondo</value>
+  </data>
+  <data name="DeckCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="DeckCertificate" xml:space="preserve">
+    <value>Certificado</value>
+  </data>
+  <data name="DeckCertificateGet" xml:space="preserve">
+    <value>Obtenlo en un teléfono desde {0}. Comprueba que la huella empiece igual.</value>
+  </data>
+  <data name="DeckCertificateTurnOn" xml:space="preserve">
+    <value>Activa el control remoto para obtenerlo en un teléfono.</value>
+  </data>
+  <data name="DeckChange" xml:space="preserve">
+    <value>Cambiar</value>
+  </data>
+  <data name="DeckChangeDial" xml:space="preserve">
+    <value>Cambiar lo que controla esta perilla</value>
+  </data>
+  <data name="DeckChangeKey" xml:space="preserve">
+    <value>Cambiar lo que hace esta tecla</value>
+  </data>
+  <data name="DeckChangePicture" xml:space="preserve">
+    <value>Cambiar imagen…</value>
+  </data>
+  <data name="DeckChoose" xml:space="preserve">
+    <value>Elegir…</value>
+  </data>
+  <data name="DeckChooseAppOrFile" xml:space="preserve">
+    <value>Elegir una app o un archivo</value>
+  </data>
+  <data name="DeckChoosePicture" xml:space="preserve">
+    <value>Elige una imagen, o una app para usar su ícono</value>
+  </data>
+  <data name="DeckChooseScript" xml:space="preserve">
+    <value>Elegir un script</value>
+  </data>
+  <data name="DeckClickWhere" xml:space="preserve">
+    <value>Haz clic donde va…</value>
+  </data>
+  <data name="DeckConnectedPaired" xml:space="preserve">
+    <value>Conectado ahora · vinculado el {0}</value>
+  </data>
+  <data name="DeckControls" xml:space="preserve">
+    <value>Controla</value>
+  </data>
+  <data name="DeckDefault" xml:space="preserve">
+    <value>Predeterminado</value>
+  </data>
+  <data name="DeckDial" xml:space="preserve">
+    <value>Perilla</value>
+  </data>
+  <data name="DeckDialAbout" xml:space="preserve">
+    <value>Una perilla sube y baja un valor, y ejecuta algo al presionarla.</value>
+  </data>
+  <data name="DeckDialFooter" xml:space="preserve">
+    <value>Arrastra su control deslizante, o desliza sobre ella en un teléfono. Al presionarla ejecuta su acción.</value>
+  </data>
+  <data name="DeckDials" xml:space="preserve">
+    <value>{0} perillas</value>
+  </data>
+  <data name="DeckDoes" xml:space="preserve">
+    <value>Acción</value>
+  </data>
+  <data name="DeckEmptyDial" xml:space="preserve">
+    <value>Perilla vacía</value>
+  </data>
+  <data name="DeckEmptySlot" xml:space="preserve">
+    <value>Espacio vacío</value>
+  </data>
+  <data name="DeckFaceActive" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="DeckFaceActiveNote" xml:space="preserve">
+    <value>Mientras está activa: reproduciendo, silenciada, en ejecución. Sin ajustar, toma el aspecto Inactivo con el ícono y el color "activo" de la acción.</value>
+  </data>
+  <data name="DeckFaceInactive" xml:space="preserve">
+    <value>Inactivo</value>
+  </data>
+  <data name="DeckFacePressed" xml:space="preserve">
+    <value>Presionado</value>
+  </data>
+  <data name="DeckFacePressedNote" xml:space="preserve">
+    <value>Mientras se mantiene presionada y se ejecuta. Sin ajustar, toma el aspecto que tenía antes, un poco más claro.</value>
+  </data>
+  <data name="DeckFaceRestingNote" xml:space="preserve">
+    <value>Su aspecto en reposo.</value>
+  </data>
+  <data name="DeckFolder" xml:space="preserve">
+    <value>Carpeta</value>
+  </data>
+  <data name="DeckFolderFooter" xml:space="preserve">
+    <value>Una carpeta abre otra página de teclas. Su primera tecla siempre es Atrás.</value>
+  </data>
+  <data name="DeckGridFooter" xml:space="preserve">
+    <value>Haz clic en una tecla o perilla para configurarla. Arrastra una tecla para moverla, o elígela y usa Mover. El mismo deck aparece en la pestaña Deck de la muesca y en los teléfonos vinculados.</value>
+  </data>
+  <data name="DeckHours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="DeckHttpsNote" xml:space="preserve">
+    <value>Cifra el deck en la red con un certificado propio de esta computadora. Cada teléfono muestra una advertencia hasta que confíes en él; el HTTP simple funciona sin ese paso.</value>
+  </data>
+  <data name="DeckIcon" xml:space="preserve">
+    <value>Ícono</value>
+  </data>
+  <data name="DeckIconColour" xml:space="preserve">
+    <value>Color del ícono</value>
+  </data>
+  <data name="DeckIconsShown" xml:space="preserve">
+    <value>Se muestran {0} de {1}. Busca para encontrar el resto.</value>
+  </data>
+  <data name="DeckInputFooter" xml:space="preserve">
+    <value>La página de Control remoto de un teléfono vinculado se vuelve un touchpad y un teclado para esta computadora: mueve el puntero, hace clic y escribe en lo que esté al frente, como lo harías tú. Solo los teléfonos que actives abajo, solo con esto activado, y la pestaña Deck de la muesca muestra cuando un teléfono tiene el control. Las teclas de pulsación del deck (teclas de diapositivas, teclas Presionar) necesitan el permiso del sistema, pero no este interruptor.</value>
+  </data>
+  <data name="DeckInputUnavailable" xml:space="preserve">
+    <value>Usar el mouse y el teclado de esta computadora desde un teléfono aún no está disponible aquí. El resto del deck y el modo presentación de las teclas de diapositivas siguen funcionando.</value>
+  </data>
+  <data name="DeckIntoFolder" xml:space="preserve">
+    <value>A la carpeta</value>
+  </data>
+  <data name="DeckInto" xml:space="preserve">
+    <value>A {0}</value>
+  </data>
+  <data name="DeckItsOwn" xml:space="preserve">
+    <value>La suya</value>
+  </data>
+  <data name="DeckKey" xml:space="preserve">
+    <value>Tecla</value>
+  </data>
+  <data name="DeckLabel" xml:space="preserve">
+    <value>Etiqueta</value>
+  </data>
+  <data name="DeckLabelWhileOn" xml:space="preserve">
+    <value>Etiqueta si está activa</value>
+  </data>
+  <data name="DeckLabelWhilePressed" xml:space="preserve">
+    <value>Etiqueta al presionar</value>
+  </data>
+  <data name="DeckLastUsedPaired" xml:space="preserve">
+    <value>Último uso {0} · vinculado el {1}</value>
+  </data>
+  <data name="DeckLetPhones" xml:space="preserve">
+    <value>Permitir que los teléfonos vinculados usen el mouse y el teclado</value>
+  </data>
+  <data name="DeckMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="DeckMouseKeyboard" xml:space="preserve">
+    <value>Mouse y teclado</value>
+  </data>
+  <data name="DeckMove" xml:space="preserve">
+    <value>Mover</value>
+  </data>
+  <data name="DeckName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="DeckNeedsScripts" xml:space="preserve">
+    <value>Solo se ejecuta con los scripts y Atajos activados abajo. Los scripts se ejecutan con {0}.</value>
+  </data>
+  <data name="DeckNever" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="DeckNewCertificate" xml:space="preserve">
+    <value>Crear un certificado nuevo</value>
+  </data>
+  <data name="DeckNoDials" xml:space="preserve">
+    <value>Sin perillas</value>
+  </data>
+  <data name="DeckNoIcons" xml:space="preserve">
+    <value>Ningún ícono coincide.</value>
+  </data>
+  <data name="DeckNone" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="DeckNoneChosen" xml:space="preserve">
+    <value>Nada elegido</value>
+  </data>
+  <data name="DeckNotAllowed" xml:space="preserve">
+    <value>Aún no permitido</value>
+  </data>
+  <data name="DeckNotInVersion" xml:space="preserve">
+    <value>No está en esta versión de Notcho</value>
+  </data>
+  <data name="DeckNothing" xml:space="preserve">
+    <value>Nada</value>
+  </data>
+  <data name="DeckOff" xml:space="preserve">
+    <value>Desactivado</value>
+  </data>
+  <data name="DeckOpenFolder" xml:space="preserve">
+    <value>Abrir carpeta</value>
+  </data>
+  <data name="DeckOpenThisFolder" xml:space="preserve">
+    <value>Abrir esta carpeta</value>
+  </data>
+  <data name="DeckPairedFooter" xml:space="preserve">
+    <value>Quitar un teléfono deja de funcionar su deck hasta que se vincule otra vez.</value>
+  </data>
+  <data name="DeckPairedPhones" xml:space="preserve">
+    <value>Teléfonos vinculados</value>
+  </data>
+  <data name="DeckPermission" xml:space="preserve">
+    <value>Permiso</value>
+  </data>
+  <data name="DeckPickAction" xml:space="preserve">
+    <value>Elige lo que hace la tecla. Después puedes cambiar su ícono y colores.</value>
+  </data>
+  <data name="DeckPicture" xml:space="preserve">
+    <value>Imagen…</value>
+  </data>
+  <data name="DeckPort" xml:space="preserve">
+    <value>Puerto</value>
+  </data>
+  <data name="DeckPortNote" xml:space="preserve">
+    <value>Se usa la próxima vez que se active el control remoto. Si está ocupado, elige otro.</value>
+  </data>
+  <data name="DeckRemote" xml:space="preserve">
+    <value>Control remoto</value>
+  </data>
+  <data name="DeckRemoteAtLaunch" xml:space="preserve">
+    <value>Activar el control remoto al iniciar Notcho</value>
+  </data>
+  <data name="DeckRemoteFooter" xml:space="preserve">
+    <value>El control remoto sirve el deck a los teléfonos de la red local de esta computadora. Se vinculan una vez con el código que muestra la pestaña Deck de la muesca. Solo se pueden presionar las teclas de tu deck; un teléfono no puede enviar nada más para ejecutar.</value>
+  </data>
+  <data name="DeckRemoteHttpsFooter" xml:space="preserve">
+    <value>Para confiar en el certificado en un iPhone: abre la dirección del certificado en Safari y permite la descarga, instálalo en Configuración ▸ Perfil descargado y actívalo en Configuración ▸ General ▸ Información ▸ Ajustes de confianza de certificados. En Android: descárgalo y ve a Ajustes ▸ Seguridad ▸ Encriptación y credenciales ▸ Instalar un certificado ▸ Certificado de CA. Un certificado nuevo (o una dirección nueva para esta computadora) necesita confianza otra vez; la dirección .local sigue funcionando cuando cambia la dirección.</value>
+  </data>
+  <data name="DeckRemoteNoNetwork" xml:space="preserve">
+    <value>Activo, pero no hay red local</value>
+  </data>
+  <data name="DeckRemoteOnAt" xml:space="preserve">
+    <value>Activo en {0} (o {1})</value>
+  </data>
+  <data name="DeckRemove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="DeckRemoveDial" xml:space="preserve">
+    <value>Quitar esta perilla</value>
+  </data>
+  <data name="DeckRemoveEveryPhone" xml:space="preserve">
+    <value>Quitar todos los teléfonos</value>
+  </data>
+  <data name="DeckRemoveFolder" xml:space="preserve">
+    <value>Quitar esta carpeta y todo lo que contiene</value>
+  </data>
+  <data name="DeckRemoveKey" xml:space="preserve">
+    <value>Quitar esta tecla</value>
+  </data>
+  <data name="DeckReset" xml:space="preserve">
+    <value>Restablecer el deck</value>
+  </data>
+  <data name="DeckSameAsKey" xml:space="preserve">
+    <value>La de la tecla</value>
+  </data>
+  <data name="DeckSameLook" xml:space="preserve">
+    <value>Usar este aspecto para todos los estados</value>
+  </data>
+  <data name="DeckSearchIcons" xml:space="preserve">
+    <value>Buscar íconos</value>
+  </data>
+  <data name="DeckSliderColour" xml:space="preserve">
+    <value>Color del control deslizante</value>
+  </data>
+  <data name="DeckStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="DeckStepSize" xml:space="preserve">
+    <value>Incremento</value>
+  </data>
+  <data name="DeckStepTitle" xml:space="preserve">
+    <value>Paso {0}: {1}</value>
+  </data>
+  <data name="DeckThenWait" xml:space="preserve">
+    <value>Luego esperar (ms)</value>
+  </data>
+  <data name="DeckTitle" xml:space="preserve">
+    <value>Deck</value>
+  </data>
+  <data name="DeckTrustNote" xml:space="preserve">
+    <value>El sistema tiene que permitir que Notcho controle esta computadora, para los teléfonos y las teclas de pulsación: {0}. Una nueva versión de Notcho puede necesitar permiso otra vez.</value>
+  </data>
+  <data name="DeckUnknown" xml:space="preserve">
+    <value>Desconocido</value>
+  </data>
+  <data name="DeckUnknownAction" xml:space="preserve">
+    <value>Acción desconocida</value>
+  </data>
+  <data name="DeckUpLevel" xml:space="preserve">
+    <value>Subir un nivel</value>
+  </data>
+  <data name="DeckUrlHint" xml:space="preserve">
+    <value>p. ej. github.com</value>
+  </data>
+  <data name="DeckUseHttps" xml:space="preserve">
+    <value>Usar HTTPS</value>
+  </data>
+  <data name="DeckWhenPressed" xml:space="preserve">
+    <value>Al presionar</value>
+  </data>
+  <data name="Deck" xml:space="preserve">
+    <value>Deck</value>
+  </data>
+</root>

@@ -218,6 +218,8 @@ sealed class MusicButtonsItem : NotchItem
 /// <summary>The player's keys and dial. Ids are saved in deck layouts: never renamed.</summary>
 sealed class MediaDeckActions : IDeckActionSource
 {
+    public int Order => 10;
+
     readonly INowPlayingService media;
     readonly MediaDeckActionsLocalized l;
     readonly IReadOnlyList<DeckAction> actions;

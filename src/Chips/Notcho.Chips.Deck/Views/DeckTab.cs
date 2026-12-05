@@ -24,14 +24,14 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
     readonly DeckService deck;
     readonly DeckTabLocalized l;
     readonly DeckRemote remote;
-    readonly PresentationService presentation;
-    readonly AppSettings settings;
+    readonly IPresentationMode presentation;
+    readonly DeckSettings settings;
     readonly Action rebuild;
     readonly DeckGridView grid;
     readonly Label? countdown;
     readonly Label? pairedNote;
 
-    public DeckTab(DeckService deck, DeckRemote remote, PresentationService presentation, AppSettings settings, Action openSettings, Action rebuild, DeckTabLocalized l)
+    public DeckTab(DeckService deck, DeckRemote remote, IPresentationMode presentation, DeckSettings settings, Action openSettings, Action openPresentationSettings, Action rebuild, DeckTabLocalized l)
     {
         this.deck = deck;
         this.l = l;
@@ -50,7 +50,7 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         // A first phone: the card comes up by itself.
         var cardShows = remote.IsOn && (showPairing || remote.Devices.Count == 0 || remote.PendingPairing != null || remote.Status == DeckServerStatus.Failed);
 
-        this.Children.Add(this.Bar(folder, openSettings));
+        this.Children.Add(this.Bar(folder, openSettings, openPresentationSettings));
         if (presentation.IsOn && presentation.Problems.Count > 0)
             this.Children.Add(Wrapped(String.Join(" · ", presentation.Problems), Ui.Orange));
 
@@ -70,7 +70,7 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         this.Tick();
     }
 
-    View Bar(DeckFolder folder, Action openSettings)
+    View Bar(DeckFolder folder, Action openSettings, Action openPresentationSettings)
     {
         var left = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         if (!folder.IsRoot)
@@ -93,8 +93,7 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
             right.Children.Add(present);
             right.Children.Add(Ui.SymbolButton("slider.horizontal.3", () =>
             {
-                SettingsPage.StartOnPresentation();
-                openSettings();
+                openPresentationSettings();
             }, 12, Ui.Secondary, this.l.SetUpPresentation, Ui.Raised, new Thickness(7, 5)));
             // A phone moving the pointer and typing: whoever is here sees which, and can stop it.
             if (this.remote.IsOn && this.remote.Driving is { Count: > 0 } driving)

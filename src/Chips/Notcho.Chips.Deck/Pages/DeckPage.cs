@@ -12,15 +12,50 @@ using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
 using EntryCell = Shiny.Maui.Controls.Cells.EntryCell;
 using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
+using SwitchCell = Shiny.Maui.Controls.Cells.SwitchCell;
+using Notcho.Chips;
+using static Notcho.Chips.SettingsKit;
 
-namespace Notcho;
+namespace Notcho.Pages;
 
 /// <summary>
 /// Settings ▸ Deck: the deck editor (the grid, with a key or dial picked and its faces edited under it),
 /// Remote, and the paired phones.
 /// </summary>
-public sealed partial class SettingsPage
+public sealed class DeckPage : ChipSettingsPage
 {
+    public const string PageId = "Deck";
+
+    readonly DeckService deck;
+    readonly DeckRemote remote;
+    readonly DeckSettings settings;
+    readonly IFileDialogs dialogs;
+    readonly IDeckLauncher launcher;
+    readonly INotches notches;
+    readonly DeckPageLocalized l;
+    SettingsPageHost page = null!;
+
+    public DeckPage(DeckService deck, DeckRemote remote, DeckSettings settings, IFileDialogs dialogs, IDeckLauncher launcher, INotches notches, Notcho.Pages.DeckPageLocalized l)
+    {
+        this.deck = deck;
+        this.remote = remote;
+        this.settings = settings;
+        this.dialogs = dialogs;
+        this.launcher = launcher;
+        this.notches = notches;
+        this.l = l;
+    }
+
+    public override string Id => PageId;
+    public override string Title => this.l.Deck;
+    public override int Order => 10;
+
+    public override void Build(IList<TableSection> sections, SettingsPageHost page)
+    {
+        this.page = page;
+        this.AddDeckSections(sections, this.deck, this.remote, this.settings, this.dialogs, this.launcher);
+    }
+
     /// <summary>The editor's state, kept across rebuilds of the page.</summary>
     static string? deckFolderId;
     static DeckSlot? deckSelected;
@@ -29,12 +64,11 @@ public sealed partial class SettingsPage
     static bool deckMoving;
     static bool deckChoosingAction;
 
-    const double DeckEditorWidth = WindowWidth;
+    const double DeckEditorWidth = SettingsKit.WindowWidth;
 
-    /// <summary>Opens on the deck with a slot picked: for automation in debug builds.</summary>
-    internal static void StartOnDeck(int? slot)
+    /// <summary>Opens on the deck with a slot picked (then open Settings at <see cref="PageId"/>): for automation in debug builds.</summary>
+    public static void StartOnDeck(int? slot)
     {
-        category = SettingsCategory.Deck;
         deckFolderId = null;
         deckSelected = slot is { } index ? new DeckSlot(DeckLayoutEditor.RootId, index) : null;
         deckFace = KeyState.Inactive;
@@ -42,7 +76,7 @@ public sealed partial class SettingsPage
     const int IconColumns = 11;
     const int IconsShown = 60;
 
-    void AddDeckSections(IList<TableSection> sections, DeckService deck, DeckRemote remote, AppSettings settings, IFileDialogs dialogs, IDeckLauncher launcher, PresentationService presentation)
+    void AddDeckSections(IList<TableSection> sections, DeckService deck, DeckRemote remote, DeckSettings settings, IFileDialogs dialogs, IDeckLauncher launcher)
     {
         var layout = deck.Layout;
         var folder = layout.Folder(deckFolderId) ?? layout.Root;
@@ -66,7 +100,7 @@ public sealed partial class SettingsPage
         if (!ReferenceEquals(layout, deck.Layout))
             deck.Save(layout);
         if (rebuild)
-            this.Rebuild();
+            this.page.RebuildPage();
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -95,7 +129,7 @@ public sealed partial class SettingsPage
         var tools = new List<View>();
         if (deckSelected is { IsDial: false } slot && DeckLayoutEditor.KeyAt(layout, slot) is { } key)
         {
-            tools.Add(Chip(deckMoving ? this.l.DeckClickWhere : this.l.DeckMove, () => { deckMoving = !deckMoving; this.Rebuild(); }, deckMoving, Ui.Blue, "arrow.left.and.right.square"));
+            tools.Add(Chip(deckMoving ? this.l.DeckClickWhere : this.l.DeckMove, () => { deckMoving = !deckMoving; this.page.RebuildPage(); }, deckMoving, Ui.Blue, "arrow.left.and.right.square"));
             tools.Add(Chip("←", () => this.NudgeKey(deck, slot, -1)));
             tools.Add(Chip("→", () => this.NudgeKey(deck, slot, 1)));
             if (!folder.IsRoot)
@@ -107,7 +141,7 @@ public sealed partial class SettingsPage
         }
         else if (deckSelected is { IsDial: true } dialSlot && DeckLayoutEditor.DialAt(layout, dialSlot) != null)
         {
-            tools.Add(Chip(deckMoving ? this.l.DeckClickWhere : this.l.DeckMove, () => { deckMoving = !deckMoving; this.Rebuild(); }, deckMoving, Ui.Blue, "arrow.left.and.right.square"));
+            tools.Add(Chip(deckMoving ? this.l.DeckClickWhere : this.l.DeckMove, () => { deckMoving = !deckMoving; this.page.RebuildPage(); }, deckMoving, Ui.Blue, "arrow.left.and.right.square"));
         }
 
         var body = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(0, 8), Children = { sizes, path, grid } };
@@ -120,7 +154,7 @@ public sealed partial class SettingsPage
             deck.Reset();
             deckSelected = null;
             deckFolderId = null;
-            this.Rebuild();
+            this.page.RebuildPage();
         });
         reset.ButtonTextColor = Ui.Red;
         section.Cells.Add(reset);
@@ -145,7 +179,7 @@ public sealed partial class SettingsPage
         deckFolderId = folderId;
         deckSelected = null;
         deckMoving = false;
-        this.Rebuild();
+        this.page.RebuildPage();
     }
 
     void ResizeDeck(DeckService deck, DeckGridSize size, int dials)
@@ -172,7 +206,7 @@ public sealed partial class SettingsPage
         var back = !slot.IsDial && slot.Index == 0 && deck.Layout.Folder(slot.FolderId) is { IsRoot: false };
         deckSelected = back || deckSelected == slot ? null : slot;
         deckFace = KeyState.Inactive;
-        this.Rebuild();
+        this.page.RebuildPage();
     }
 
     void NudgeKey(DeckService deck, DeckSlot slot, int by)
@@ -189,7 +223,7 @@ public sealed partial class SettingsPage
     // A key
     // ---------------------------------------------------------------------------------------------
 
-    TableSection DeckKeySection(DeckService deck, AppSettings settings, IFileDialogs dialogs, IDeckLauncher launcher, DeckSlot slot)
+    TableSection DeckKeySection(DeckService deck, DeckSettings settings, IFileDialogs dialogs, IDeckLauncher launcher, DeckSlot slot)
     {
         var key = DeckLayoutEditor.KeyAt(deck.Layout, slot);
         var action = key == null ? null : deck.Catalog.Action(key.ActionId);
@@ -199,7 +233,7 @@ public sealed partial class SettingsPage
             var empty = Section(key == null ? this.l.DeckEmptySlot : this.l.DeckChangeKey, this.l.DeckPickAction);
             empty.Cells.Add(new CustomCell { CustomContent = this.ActionPicker(deck, slot, key), IsSelectable = false });
             if (key != null)
-                empty.Cells.Add(Button(this.l.DeckCancel, () => { deckChoosingAction = false; this.Rebuild(); }));
+                empty.Cells.Add(Button(this.l.DeckCancel, () => { deckChoosingAction = false; this.page.RebuildPage(); }));
             return empty;
         }
 
@@ -217,7 +251,7 @@ public sealed partial class SettingsPage
                 {
                     Spacing = 8,
                     HorizontalOptions = LayoutOptions.End,
-                    Children = { Ui.Label(action?.Name ?? this.l.DeckUnknownAction, 13, color: Ui.Secondary), Chip(this.l.DeckChange, () => { deckChoosingAction = true; this.Rebuild(); }) }
+                    Children = { Ui.Label(action?.Name ?? this.l.DeckUnknownAction, 13, color: Ui.Secondary), Chip(this.l.DeckChange, () => { deckChoosingAction = true; this.page.RebuildPage(); }) }
                 }
             });
 
@@ -378,16 +412,16 @@ public sealed partial class SettingsPage
                         if (path == null)
                             return;
                         set(path);
-                        this.Rebuild();
+                        this.page.RebuildPage();
                     })
                 };
 
             case DeckParameterKind.Tab:
-                var tabs = NotchTabInfo.All.Where(t => t.Tab != NotchTab.Deck).Select(t => Chip(t.Name, () =>
+                var tabs = this.notches.AvailableTabs.Where(t => t.Id != PageId).Select(t => Chip(t.Name, () =>
                 {
-                    set(t.Tab.ToString());
-                    this.Rebuild();
-                }, (value ?? parameter.Default) == t.Tab.ToString()));
+                    set(t.Id);
+                    this.page.RebuildPage();
+                }, (value ?? parameter.Default) == t.Id));
                 return Captioned(parameter.Title, ChipRows(tabs));
 
             default:
@@ -422,7 +456,7 @@ public sealed partial class SettingsPage
         {
             deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k with { Steps = steps }));
             if (rebuild)
-                this.Rebuild();
+                this.page.RebuildPage();
         }
 
         IReadOnlyList<DeckStep> Replace(int index, DeckStep step)
@@ -485,11 +519,11 @@ public sealed partial class SettingsPage
                 }))));
             }
             section.Cells.Add(Captioned(this.l.DeckAddStep, picker));
-            section.Cells.Add(Button(this.l.DeckCancel, () => { deckAddingStep = false; this.Rebuild(); }));
+            section.Cells.Add(Button(this.l.DeckCancel, () => { deckAddingStep = false; this.page.RebuildPage(); }));
         }
         else
         {
-            section.Cells.Add(Button(key.Steps.Count == 0 ? this.l.DeckAddFirstStep : this.l.DeckAddStep, () => { deckAddingStep = true; this.Rebuild(); }));
+            section.Cells.Add(Button(key.Steps.Count == 0 ? this.l.DeckAddFirstStep : this.l.DeckAddStep, () => { deckAddingStep = true; this.page.RebuildPage(); }));
         }
     }
 
@@ -519,7 +553,7 @@ public sealed partial class SettingsPage
             if (e.PropertyName != EntryCell.ValueTextProperty.PropertyName)
                 return;
             var mine = ++token;
-            this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(700), () =>
+            this.page.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(700), () =>
             {
                 if (mine == token)
                     Commit();
@@ -547,12 +581,12 @@ public sealed partial class SettingsPage
         void Save(KeyFace changed)
         {
             save(state, changed);
-            this.Rebuild();
+            this.page.RebuildPage();
         }
 
         var states = new HorizontalStackLayout { Spacing = 6 };
         foreach (var each in Enum.GetValues<KeyState>().Where(s => stateful || s != KeyState.Active))
-            states.Children.Add(Chip(this.FaceName(each), () => { deckFace = each; this.Rebuild(); }, each == state, Ui.Blue));
+            states.Children.Add(Chip(this.FaceName(each), () => { deckFace = each; this.page.RebuildPage(); }, each == state, Ui.Blue));
         var explain = state switch
         {
             KeyState.Active => this.l.DeckFaceActiveNote,
@@ -592,7 +626,7 @@ public sealed partial class SettingsPage
             var current = stored(state);
             foreach (var other in Enum.GetValues<KeyState>().Where(s => s != state && (stateful || s != KeyState.Active)))
                 save(other, current with { Label = other == KeyState.Inactive ? stored(KeyState.Inactive).Label : current.Label });
-            this.Rebuild();
+            this.page.RebuildPage();
         }));
     }
 
@@ -610,12 +644,12 @@ public sealed partial class SettingsPage
         search.TextChanged += (_, e) =>
         {
             var mine = ++token;
-            this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () =>
+            this.page.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () =>
             {
                 if (mine != token)
                     return;
                 deckIconSearch = e.NewTextValue ?? "";
-                this.Rebuild();
+                this.page.RebuildPage();
             });
         };
 
@@ -727,7 +761,7 @@ public sealed partial class SettingsPage
             }, dial?.ActionId == d.Id));
             empty.Cells.Add(new CustomCell { CustomContent = new VerticalStackLayout { Padding = new Thickness(0, 8), WidthRequest = CellContentWidth, Children = { ChipRows(chips) } }, IsSelectable = false });
             if (dial != null)
-                empty.Cells.Add(Button(this.l.DeckCancel, () => { deckChoosingAction = false; this.Rebuild(); }));
+                empty.Cells.Add(Button(this.l.DeckCancel, () => { deckChoosingAction = false; this.page.RebuildPage(); }));
             return empty;
         }
 
@@ -740,7 +774,7 @@ public sealed partial class SettingsPage
             {
                 Spacing = 8,
                 HorizontalOptions = LayoutOptions.End,
-                Children = { Ui.Label(action?.Name ?? this.l.DeckUnknown, 13, color: Ui.Secondary), Chip(this.l.DeckChange, () => { deckChoosingAction = true; this.Rebuild(); }) }
+                Children = { Ui.Label(action?.Name ?? this.l.DeckUnknown, 13, color: Ui.Secondary), Chip(this.l.DeckChange, () => { deckChoosingAction = true; this.page.RebuildPage(); }) }
             }
         });
         section.Cells.Add(this.DebouncedEntry(this.l.DeckLabel, dial.Label ?? "", action?.Name ?? "", text => deck.Save(DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { Label = text.Length == 0 ? null : text }))));
@@ -797,7 +831,7 @@ public sealed partial class SettingsPage
     // Remote and devices
     // ---------------------------------------------------------------------------------------------
 
-    TableSection DeckRemoteSection(DeckRemote remote, AppSettings settings)
+    TableSection DeckRemoteSection(DeckRemote remote, DeckSettings settings)
     {
         var footer = this.l.DeckRemoteFooter;
         if (settings.DeckUseHttps)
@@ -817,10 +851,10 @@ public sealed partial class SettingsPage
 
         var offAfter = new List<View>();
         foreach (var minutes in new[] { 15d, 60, 240, 0 })
-            offAfter.Add(Chip(minutes == 0 ? this.l.DeckNever : minutes >= 60 ? this.l.DeckHoursFormat((minutes / 60).ToString("0")) : this.l.DeckMinutesFormat(minutes.ToString("0")), () => { settings.DeckRemoteAutoOff = minutes; this.Rebuild(); }, settings.DeckRemoteAutoOff == minutes));
+            offAfter.Add(Chip(minutes == 0 ? this.l.DeckNever : minutes >= 60 ? this.l.DeckHoursFormat((minutes / 60).ToString("0")) : this.l.DeckMinutesFormat(minutes.ToString("0")), () => { settings.DeckRemoteAutoOff = minutes; this.page.RebuildPage(); }, settings.DeckRemoteAutoOff == minutes));
         section.Cells.Add(Captioned(this.l.DeckAutoOff, ChipRows(offAfter)));
 
-        var port = this.DebouncedEntry(this.l.DeckPort, ((int)settings.DeckPort).ToString(System.Globalization.CultureInfo.InvariantCulture), AppSettings.DefaultDeckPort.ToString(System.Globalization.CultureInfo.InvariantCulture), text =>
+        var port = this.DebouncedEntry(this.l.DeckPort, ((int)settings.DeckPort).ToString(System.Globalization.CultureInfo.InvariantCulture), DeckSettings.DefaultDeckPort.ToString(System.Globalization.CultureInfo.InvariantCulture), text =>
         {
             if (Int32.TryParse(text, out var value))
                 settings.DeckPort = value;
@@ -832,7 +866,7 @@ public sealed partial class SettingsPage
         var https = Switch(this.l.DeckUseHttps, "lock.fill", Ui.Blue, settings.DeckUseHttps, on =>
         {
             settings.DeckUseHttps = on;
-            this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(600), () => this.Rebuild());
+            this.page.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(600), () => this.page.RebuildPage());
         });
         https.Description = this.l.DeckHttpsNote;
         section.Cells.Add(https);
@@ -843,7 +877,7 @@ public sealed partial class SettingsPage
                 ? this.l.DeckCertificateGetFormat(download)
                 : this.l.DeckCertificateTurnOn;
             section.Cells.Add(certificate);
-            section.Cells.Add(Button(this.l.DeckNewCertificate, () => _ = remote.NewCertificateAsync().ContinueWith(_ => this.Dispatcher.Dispatch(() => this.Rebuild()))));
+            section.Cells.Add(Button(this.l.DeckNewCertificate, () => _ = remote.NewCertificateAsync().ContinueWith(_ => this.page.Dispatcher.Dispatch(() => this.page.RebuildPage()))));
         }
 
         var scripts = Switch(this.l.DeckAllowScripts, "terminal.fill", Ui.Red, settings.DeckScriptsEnabled, on => settings.DeckScriptsEnabled = on);
@@ -873,13 +907,13 @@ public sealed partial class SettingsPage
                         Chip(this.l.DeckMouseKeyboard, () =>
                         {
                             remote.Input.Allow(device.Id, !remote.Input.IsAllowed(device.Id));
-                            this.Rebuild();
+                            this.page.RebuildPage();
                         }, remote.Input.IsAllowed(device.Id), tint: Ui.Orange),
                         Chip(this.l.DeckRemove, () =>
                         {
                             remote.Input.Allow(device.Id, false);
                             remote.Revoke(device.Id);
-                            this.Rebuild();
+                            this.page.RebuildPage();
                         }, tint: Ui.Red)
                     }
                 }
@@ -893,7 +927,7 @@ public sealed partial class SettingsPage
                 foreach (var device in remote.Devices)
                     remote.Input.Allow(device.Id, false);
                 remote.RevokeAll();
-                this.Rebuild();
+                this.page.RebuildPage();
             });
             all.ButtonTextColor = Ui.Red;
             section.Cells.Add(all);
@@ -905,7 +939,7 @@ public sealed partial class SettingsPage
     // Mouse and keyboard, and presentation mode
     // ---------------------------------------------------------------------------------------------
 
-    TableSection DeckInputSection(DeckInput input, AppSettings settings)
+    TableSection DeckInputSection(DeckInput input, DeckSettings settings)
     {
         var footer = input.IsAvailable
             ? this.l.DeckInputFooter
@@ -931,7 +965,7 @@ public sealed partial class SettingsPage
                 section.Cells.Add(Button(this.l.DeckAllowNotcho, () =>
                 {
                     input.RequestTrust();
-                    this.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.Rebuild());
+                    this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.page.RebuildPage());
                 }));
         }
         return section;

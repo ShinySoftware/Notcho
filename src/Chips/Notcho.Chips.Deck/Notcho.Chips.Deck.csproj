@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <PackageReference Include="Shiny.Maui.Controls.Barcodes" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
+    </ItemGroup>
+</Project>

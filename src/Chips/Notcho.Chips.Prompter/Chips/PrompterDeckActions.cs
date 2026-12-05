@@ -8,6 +8,8 @@ namespace Notcho.Chips;
 /// <summary>The teleprompter's keys and dials. Ids are saved in deck layouts: never renamed.</summary>
 sealed class PrompterDeckActions : IDeckActionSource
 {
+    public int Order => 40;
+
     readonly TeleprompterService prompter;
     readonly PrompterSettings settings;
     readonly PrompterDeckActionsLocalized l;

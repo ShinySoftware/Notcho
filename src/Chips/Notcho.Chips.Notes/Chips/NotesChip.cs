@@ -87,6 +87,8 @@ sealed class RecordingItem : NotchItem
 /// <summary>Recording a note from the deck. Ids are saved in deck layouts: never renamed.</summary>
 sealed class NotesDeckActions : IDeckActionSource
 {
+    public int Order => 50;
+
     readonly VoiceNotesService notes;
     readonly NotesChipLocalized l;
 
