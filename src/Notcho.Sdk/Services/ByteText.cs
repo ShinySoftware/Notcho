@@ -35,6 +35,15 @@ public static class ByteText
         return i > 0 && value < 9.95 ? $"{value:0.0}{units[i]}" : $"{value:0}{units[i]}";
     }
 
+    /// <summary>"24 MB": a file's size, as the tray, the converter and Drop write it.</summary>
+    public static string FileSize(long bytes) => bytes switch
+    {
+        < 1024 => L.SizeBytesFormat(bytes),
+        < 1024 * 1024 => L.SizeKilobytesFormat($"{bytes / 1024.0:0.#}"),
+        < 1024L * 1024 * 1024 => L.SizeMegabytesFormat($"{bytes / 1024.0 / 1024:0.#}"),
+        _ => L.SizeGigabytesFormat($"{bytes / 1024.0 / 1024 / 1024:0.##}")
+    };
+
     /// <summary>The widest <see cref="Compact"/> can be, to measure by.</summary>
     public const string CompactWidest = "888M";
 }

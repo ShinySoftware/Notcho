@@ -1,7 +1,6 @@
-using Notcho.Chips;
 using Notcho.Platform;
 
-namespace Notcho.Tray;
+namespace Notcho.Services;
 
 /// <summary>
 /// A shelf for files: drop them on the notch, then copy them back out to paste anywhere, share them,
@@ -14,7 +13,7 @@ public sealed class FileTrayService
     readonly List<string> files;
     readonly FileTrayServiceLocalized l;
 
-    public FileTrayService(TraySettings settings, IFileActions actions, Notcho.Tray.FileTrayServiceLocalized l)
+    public FileTrayService(TraySettings settings, IFileActions actions, Notcho.Services.FileTrayServiceLocalized l)
     {
         this.settings = settings;
         this.l = l;
@@ -97,36 +96,3 @@ public sealed class FileTrayService
 }
 
 public sealed record TrayNotice(string Message, bool Failed = false, bool Working = false);
-
-/// <summary>The tray's settings: paths on this computer, so never backed up.</summary>
-public sealed class TraySettings : ChipSettings
-{
-    static readonly HashSet<string> NotBackedUp = [nameof(TrayFiles)];
-
-    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
-
-    /// <summary>Paths in the file tray, in the order they were dropped.</summary>
-    public IReadOnlyList<string> TrayFiles
-    {
-        get => this.List(nameof(this.TrayFiles)) ?? [];
-        set => this.Set(nameof(this.TrayFiles), value.ToArray(), notify: false);
-    }
-}
-
-/// <summary>
-/// The tray's own chip: no tab, just its document and service, so it loads (and can fail) on its own. A chip that
-/// uses the tray says <c>chip.Requires(TrayLibrary.Id)</c>, and is left out with a reason when the tray didn't start.
-/// </summary>
-public sealed class TrayLibrary : NotchoChip
-{
-    public const string ChipId = "tray-files";
-
-    public override string Id => ChipId;
-
-    public override void Configure(ChipBuilder chip)
-    {
-        chip.Services.AddTrayServices();
-        chip.Services.AddStronglyTypedLocalizations();
-        chip.Settings<TraySettings>();
-    }
-}

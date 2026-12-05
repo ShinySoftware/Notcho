@@ -1,0 +1,159 @@
+using Notcho.Pages;
+using Notcho.Services;
+using Notcho.Views;
+
+namespace Notcho.Chips;
+
+/// <summary>
+/// The tray: files dropped on the notch, shared, revealed or sent to another Notcho nearby (Notcho Drop, with its page in
+/// Settings). Files dragged over the notch open it; how many it holds shows on the closed notch and the plate.
+/// </summary>
+public sealed class TrayChip : NotchoChip
+{
+    public override string Id => "tray";
+
+    public override void Configure(ChipBuilder chip)
+    {
+        chip.Requires(TrayLibrary.ChipId);
+        chip.Services.AddTrayChipServices();
+        chip.Services.AddStronglyTypedLocalizations();
+        chip.Settings<DropSettings>();
+        chip.Tab((sp, host) =>
+        {
+            var tray = sp.GetRequiredService<FileTrayService>();
+            tray.Prune();
+            return new TrayTab(tray, sp.GetRequiredService<DropService>(), sp.GetRequiredService<TrayTabLocalized>(), host.DropTargets);
+        }, t =>
+        {
+            t.Id = "Tray";
+            t.Symbol = "tray.and.arrow.down.fill";
+            t.Name = sp => sp.GetRequiredService<TrayChipLocalized>().Tray;
+            t.Group = TabGroup.Files;
+            t.GroupOrder = 0;
+            t.StripByDefault = 5;
+            // Files are dropped on the notch: not a desktop widget.
+            t.CanBeWidget = false;
+            t.IsDropTab = true;
+            t.RebuildOn<FileTrayService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+        });
+        chip.DropTarget<TrayDropTarget>();
+        chip.DropTarget<TrustDropTarget>();
+        chip.SettingsPage<DropPage>();
+        chip.Notch<DropNotch>();
+        chip.Item<TrayItem>();
+        chip.Services.AddSingleton<DropStart>();
+        chip.Lifecycle<DropStart>();
+    }
+}
+
+/// <summary>Notcho Drop listening for others nearby, from launch.</summary>
+sealed class DropStart(DropService drop) : IChipLifecycle
+{
+    public Task StartAsync(CancellationToken ct)
+    {
+        drop.Start();
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Another Notcho offering files opens the tray, so the offer can be answered; the offer and the Drop picker hold the panel
+/// open, and let go once answered or closed, as any panel does.
+/// </summary>
+sealed class DropNotch(DropService drop) : NotchBehaviour
+{
+    /// <summary>An offer or the picker was holding the panel open, at the last change.</summary>
+    bool held;
+
+    public override void Attach(INotch notch) => this.On(h => drop.Changed += h, h => drop.Changed -= h, () =>
+    {
+        if (drop.Pending != null && !notch.IsShowing("Tray"))
+            notch.Open("Tray");
+        else
+            notch.Rebuild("Tray");
+        var held = drop.Pending != null || drop.Picking != null;
+        if (this.held && !held)
+            notch.CloseSoon();
+        this.held = held;
+    });
+
+    public override bool HoldsOpen(INotch notch) => drop.Pending != null || drop.Picking != null;
+}
+
+/// <summary>Into the tray: where files dropped on the notch go unless they're dropped on another target.</summary>
+sealed class TrayDropTarget(FileTrayService tray, TrayChipLocalized l) : IFileDropTarget
+{
+    public string Id => "tray";
+    public int Order => 0;
+    public string Symbol => "tray.and.arrow.down.fill";
+    public Color Tint => Ui.Teal;
+    public string Title => l.AddToTray;
+    public string Detail => l.AddToTrayDetail;
+    public bool Offers(IReadOnlyList<string> paths) => true;
+
+    public void Drop(IReadOnlyList<string> paths, INotch notch)
+    {
+        tray.Add(paths);
+        notch.Open("Tray");
+    }
+}
+
+/// <summary>Trusting the apps dragged in (see <see cref="Platform.IFileActions.RemoveQuarantineAsync"/>): anything else in the drag still goes in the tray.</summary>
+sealed class TrustDropTarget(FileTrayService tray, TrayChipLocalized l) : IFileDropTarget
+{
+    public string Id => "trust";
+    public int Order => 2;
+    public string Symbol => "checkmark.shield.fill";
+    public Color Tint => Ui.Green;
+    public string Title => l.RemoveQuarantine;
+    public string Detail => l.RemoveQuarantineDetail;
+    public bool Offers(IReadOnlyList<string> paths) => paths.Any(tray.Actions.CanRemoveQuarantine);
+
+    public void Drop(IReadOnlyList<string> paths, INotch notch)
+    {
+        var apps = paths.Where(tray.Actions.CanRemoveQuarantine).ToList();
+        tray.Add(paths.Except(apps));
+        foreach (var app in apps)
+            _ = tray.RemoveQuarantineAsync(app);
+        notch.Open("Tray");
+    }
+}
+
+/// <summary>How many files the tray holds, on the closed notch and the plate.</summary>
+sealed class TrayItem : NotchItem
+{
+    readonly FileTrayService tray;
+    readonly TrayChipLocalized l;
+
+    public TrayItem(FileTrayService tray, TrayChipLocalized l)
+    {
+        this.tray = tray;
+        this.l = l;
+        tray.Changed += (_, _) => this.RaiseChanged();
+    }
+
+    public override string Id => "Tray";
+    public override string Name => this.l.ItemTray;
+    public override string Symbol => "tray.and.arrow.down.fill";
+    public override Color Color => Ui.Teal;
+    public override string Tab => "Tray";
+    public override int? PeekSettingsOrder => 16;
+    public override int PeekOrder => 190;
+    public override int? PlateSettingsOrder => 16;
+    public override string Key => this.tray.Files.Count.ToString();
+
+    public override PeekPart? Peek(PeekKit kit)
+        => this.tray.Files.Count is > 0 and var n ? PeekKit.BadgePart("tray.and.arrow.down.fill", Ui.Teal, PeekKit.Badged(n), Ui.Text) : null;
+
+    public override View? Plate(PlateKit kit)
+    {
+        var count = this.tray.Files.Count;
+        if (count == 0)
+            return null;
+        var main = kit.Main(count > 99 ? "99+" : count.ToString());
+        var sub = kit.Sub(this.l.Files);
+        sub.MaximumWidthRequest = kit.TitleWidth;
+        var text = kit.M.TwoLines ? kit.Lines(main, sub) : kit.Row(main, kit.Sub(this.l.Files));
+        return kit.Tile(this, kit.Row(kit.Symbol(this.Symbol, this.Color), text));
+    }
+}

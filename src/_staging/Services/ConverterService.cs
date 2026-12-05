@@ -658,13 +658,7 @@ public sealed partial class ConverterService
         _ => L.Text
     };
 
-    public static string Bytes(long bytes) => bytes switch
-    {
-        < 1024 => L.SizeBytesFormat(bytes),
-        < 1024 * 1024 => L.SizeKilobytesFormat($"{bytes / 1024.0:0.#}"),
-        < 1024L * 1024 * 1024 => L.SizeMegabytesFormat($"{bytes / 1024.0 / 1024:0.#}"),
-        _ => L.SizeGigabytesFormat($"{bytes / 1024.0 / 1024 / 1024:0.##}")
-    };
+    public static string Bytes(long bytes) => ByteText.FileSize(bytes);
 
     static string Duration(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
 }

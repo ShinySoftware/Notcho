@@ -1,4 +1,3 @@
-using Notcho.Tray;
 using Microsoft.Extensions.Logging;
 using Shiny;
 using Shiny.MovieConvert;

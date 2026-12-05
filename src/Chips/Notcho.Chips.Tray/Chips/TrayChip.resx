@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="Tray" xml:space="preserve">
+    <value>File Tray</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="ItemTray" xml:space="preserve">
+    <value>Files in the tray</value>
+    <comment>Closed-notch item in Settings</comment>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>In the tray</value>
+    <comment>Files kept in the tray</comment>
+  </data>
+  <data name="AddToTray" xml:space="preserve">
+    <value>Add to the tray</value>
+  </data>
+  <data name="AddToTrayDetail" xml:space="preserve">
+    <value>keep it here to open or copy</value>
+  </data>
+  <data name="RemoveQuarantine" xml:space="preserve">
+    <value>Remove Quarantine</value>
+  </data>
+  <data name="RemoveQuarantineDetail" xml:space="preserve">
+    <value>trust it, so macOS lets it open</value>
+  </data>
+</root>

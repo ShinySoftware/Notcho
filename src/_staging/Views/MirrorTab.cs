@@ -1,4 +1,3 @@
-using Notcho.Tray;
 using RoundRectangle = Microsoft.Maui.Controls.Shapes.RoundRectangle;
 using Shiny.Controls.Analysis;
 using Shiny.Controls.Camera;

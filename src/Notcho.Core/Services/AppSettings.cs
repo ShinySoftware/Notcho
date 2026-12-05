@@ -503,13 +503,3 @@ public sealed class AppSettings : ChipSettings, INotchSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 }
-
-/// <summary>Who may send files with Notcho Drop (Settings ▸ Drop).</summary>
-public enum DropReceiving
-{
-    /// <summary>Anyone nearby can offer; the notch asks, unless the sender is trusted.</summary>
-    Everyone,
-    /// <summary>Only trusted machines; anyone else is turned away without asking.</summary>
-    TrustedOnly,
-    Off
-}

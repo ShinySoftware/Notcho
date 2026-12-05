@@ -1,4 +1,3 @@
-using Notcho.Tray;
 using Microsoft.Maui.Controls.Shapes;
 using Notcho.Services;
 

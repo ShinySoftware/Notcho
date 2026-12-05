@@ -1,4 +1,3 @@
-using Notcho.Tray;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Shiny;
@@ -24,7 +23,7 @@ public sealed class DropService
     static readonly TimeSpan AskFor = TimeSpan.FromSeconds(60);
     const int MaxTransfersKept = 4;
 
-    readonly AppSettings settings;
+    readonly DropSettings settings;
     readonly Secrets secrets;
     readonly FileTrayService tray;
     readonly IMdnsManager? mdns;
@@ -43,7 +42,7 @@ public sealed class DropService
     bool started;
     int restartToken;
 
-    public DropService(AppSettings settings, Secrets secrets, FileTrayService tray, IEnumerable<IMdnsManager> mdns, IDispatcher dispatcher, TimeProvider time, ILogger<DropService> logger)
+    public DropService(DropSettings settings, Secrets secrets, FileTrayService tray, IEnumerable<IMdnsManager> mdns, IDispatcher dispatcher, TimeProvider time, ILogger<DropService> logger)
     {
         this.settings = settings;
         this.secrets = secrets;
@@ -126,7 +125,7 @@ public sealed class DropService
         this.started = true;
         this.settings.Changed += (_, key) =>
         {
-            if (key is nameof(AppSettings.DropReceiving) or nameof(AppSettings.DropName))
+            if (key is nameof(DropSettings.DropReceiving) or nameof(DropSettings.DropName))
                 this.Restart();
         };
         this.Restart();

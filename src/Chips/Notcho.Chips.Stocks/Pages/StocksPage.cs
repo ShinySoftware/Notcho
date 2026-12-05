@@ -97,4 +97,13 @@ sealed class StocksPage : ChipSettingsPage
         };
         return button;
     }
+
+    static CommandCell Link(string title, string description, string url)
+        => new()
+        {
+            Title = title,
+            Description = description,
+            IconSource = Ui.SymbolSource("arrow.up.right", 16, Ui.Blue),
+            Command = new Command(() => TabParts.Open(url))
+        };
 }

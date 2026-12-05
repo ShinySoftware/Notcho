@@ -1,5 +1,15 @@
-// Drop settings taken out of AppSettings.
-// LOCAL: DropName,DropFolder,DropTrusted
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Drop's settings, under the names they always had.</summary>
+public sealed class DropSettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(DropName), nameof(DropFolder), nameof(DropTrusted)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>Who may send files to this Notcho from another one nearby (Notcho Drop). Off stops advertising too.</summary>
     public DropReceiving DropReceiving
@@ -31,3 +41,14 @@
         get => this.List(nameof(this.DropTrusted)) ?? [];
         set => this.Set(nameof(this.DropTrusted), value.ToArray());
     }
+}
+
+/// <summary>Who may send files with Notcho Drop (Settings ▸ Drop).</summary>
+public enum DropReceiving
+{
+    /// <summary>Anyone nearby can offer; the notch asks, unless the sender is trusted.</summary>
+    Everyone,
+    /// <summary>Only trusted machines; anyone else is turned away without asking.</summary>
+    TrustedOnly,
+    Off
+}

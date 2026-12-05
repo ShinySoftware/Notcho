@@ -2,6 +2,7 @@ using Notcho.Views;
 using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
 using CellBase = Shiny.Maui.Controls.Cells.CellBase;
 using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
+using EntryCell = Shiny.Maui.Controls.Cells.EntryCell;
 using SwitchCell = Shiny.Maui.Controls.Cells.SwitchCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 using Slider = Shiny.Maui.Controls.Slider;
@@ -277,4 +278,33 @@ public static class SettingsKit
     }
 
     public static bool Same(Color a, Color b) => a.ToArgbHex() == b.ToArgbHex();
+
+    /// <summary>A text box that saves a moment after typing stops (and when Return is pressed), without rebuilding the page.</summary>
+    public static EntryCell DebouncedEntry(string title, string value, string placeholder, Action<string> save)
+    {
+        var entry = new EntryCell { Title = title, ValueText = value, Placeholder = placeholder };
+        var token = 0;
+        var saved = value;
+        void Commit()
+        {
+            var text = (entry.ValueText ?? "").Trim();
+            if (text == saved)
+                return;
+            saved = text;
+            save(text);
+        }
+        entry.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != EntryCell.ValueTextProperty.PropertyName)
+                return;
+            var mine = ++token;
+            entry.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(700), () =>
+            {
+                if (mine == token)
+                    Commit();
+            });
+        };
+        entry.Completed += (_, _) => Commit();
+        return entry;
+    }
 }

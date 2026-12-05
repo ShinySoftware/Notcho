@@ -1,44 +1,29 @@
-using Notcho.Tray;
 using Microsoft.Maui.Controls.Shapes;
 using Notcho.Drop;
 using Notcho.Services;
 
 namespace Notcho.Views;
 
-/// <summary>Where files dragged over the notch can go.</summary>
-public enum DropTargetKind
-{
-    Tray,
-    /// <summary>The Converter tab.</summary>
-    Convert,
-    /// <summary>Trust the apps (see <see cref="Platform.IFileActions.RemoveQuarantineAsync"/>).</summary>
-    Trust
-}
-
-/// <summary>A drag over the notch: which targets it's offered besides the tray.</summary>
-/// <param name="Convert">The Converter tab is shown, so the files can go there.</param>
-/// <param name="App">An app is in the drag, so it can be trusted.</param>
-public sealed record TrayDrag(bool Convert, bool App);
-
 /// <summary>The shelf: a drop target when empty, otherwise the files as tiles with their actions.</summary>
 /// <remarks>
-/// While files are being dragged in, targets slide in beside the tray's: Convert (the Converter tab) and,
-/// for an app, one to trust it. The drop lands on the window as a whole, so the controller asks
+/// While files are being dragged in, the other targets that want them slide in beside the tray's: Convert (the
+/// Converter tab) and, for an app, one to trust it. The drop lands on the window as a whole, so the notch asks
 /// <see cref="TargetAt"/> where it fell.
 /// </remarks>
-sealed class TrayTab : VerticalStackLayout, ILiveView
+sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
 {
     const int Columns = 6;
     const int MaxShown = 12;
     const double DropHeight = 112;
     const int PeerColumns = 3;
 
-    readonly List<(DropTargetKind Kind, Border Target, Color Tint)> targets = [];
+    readonly List<(string Id, Border Target, Color Tint)> targets = [];
     /// <summary>Each transfer's row, which moves in place every second (see <see cref="Tick"/>).</summary>
     readonly List<Action> transferLines = [];
     readonly TrayTabLocalized l;
 
-    public TrayTab(FileTrayService tray, DropService drop, TrayTabLocalized l, TrayDrag? drag = null)
+    /// <param name="offered">Files are being dragged over the notch: every target that wants them, the tray's first.</param>
+    public TrayTab(FileTrayService tray, DropService drop, TrayTabLocalized l, IReadOnlyList<IFileDropTarget>? offered = null)
     {
         this.l = l;
         this.Spacing = 10;
@@ -48,16 +33,13 @@ sealed class TrayTab : VerticalStackLayout, ILiveView
             this.Children.Add(this.Notice(tray, notice));
 
         // Another Notcho offering files: answered here, before anything else.
-        if (drag == null && drop.Pending is { } offer)
+        if (offered == null && drop.Pending is { } offer)
             this.Children.Add(this.Offer(drop, offer));
 
-        if (drag is { Convert: true } or { App: true })
+        if (offered is { Count: > 1 })
         {
-            this.targets.Add((DropTargetKind.Tray, DropTarget("tray.and.arrow.down.fill", Ui.Teal, l.AddToTray, l.AddToTrayDetail), Ui.Teal));
-            if (drag.Convert)
-                this.targets.Add((DropTargetKind.Convert, DropTarget("arrow.triangle.2.circlepath", Ui.Purple, l.Convert, l.ConvertDetail), Ui.Purple));
-            if (drag.App)
-                this.targets.Add((DropTargetKind.Trust, DropTarget("checkmark.shield.fill", Ui.Green, l.RemoveQuarantine, l.RemoveQuarantineDetail), Ui.Green));
+            foreach (var target in offered)
+                this.targets.Add((target.Id, DropTarget(target.Symbol, target.Tint, target.Title, target.Detail), target.Tint));
 
             var row = new Grid { ColumnSpacing = 10 };
             for (var i = 0; i < this.targets.Count; i++)
@@ -155,19 +137,16 @@ sealed class TrayTab : VerticalStackLayout, ILiveView
         this.Children.Add(actions);
     }
 
-    /// <summary>The target at <paramref name="point"/> in the window: the tray's when it's over none.</summary>
-    public DropTargetKind TargetAt(Point point)
-    {
-        var over = this.targets.Where(t => WindowBounds(t.Target).Contains(point)).Select(t => (DropTargetKind?)t.Kind).FirstOrDefault();
-        return over ?? DropTargetKind.Tray;
-    }
+    /// <summary>The target at <paramref name="point"/> in the window: the tray's (the first) when it's over none.</summary>
+    public string? TargetAt(Point point)
+        => this.targets.Where(t => WindowBounds(t.Target).Contains(point)).Select(t => t.Id).FirstOrDefault() ?? this.targets.FirstOrDefault().Id;
 
     /// <summary>Lights up the target the drag is over.</summary>
     public void DragMoved(Point point)
     {
         var over = this.TargetAt(point);
-        foreach (var (kind, target, tint) in this.targets)
-            Light(target, tint, kind == over);
+        foreach (var (id, target, tint) in this.targets)
+            Light(target, tint, id == over);
     }
 
     static void Light(Border target, Color tint, bool on)
@@ -322,7 +301,7 @@ sealed class TrayTab : VerticalStackLayout, ILiveView
     /// <summary>"Allan's Mac wants to send 3 files (24 MB)", with Accept, Always accept and Decline.</summary>
     View Offer(DropService drop, DropOfferRequest offer)
     {
-        var message = Ui.Label(this.l.WantsToSendFormat(offer.SenderName, this.Count(offer.Files.Count), ConverterService.Bytes(offer.TotalBytes)), 13, bold: true);
+        var message = Ui.Label(this.l.WantsToSendFormat(offer.SenderName, this.Count(offer.Files.Count), ByteText.FileSize(offer.TotalBytes)), 13, bold: true);
         message.LineBreakMode = LineBreakMode.WordWrap;
         message.MaxLines = 2;
         var names = Ui.Label(String.Join(", ", offer.Files.Take(4).Select(f => f.Name)) + (offer.Files.Count > 4 ? "…" : ""), 11, color: Ui.Secondary);
@@ -506,10 +485,10 @@ sealed class TrayTab : VerticalStackLayout, ILiveView
             case DropTransferState.Waiting:
                 return transfer.Files.Count == 0 ? this.l.Preparing : this.l.WaitingFormat(transfer.PeerName);
             case DropTransferState.Moving:
-                var amount = this.l.AmountOfFormat(ConverterService.Bytes(transfer.BytesDone), ConverterService.Bytes(transfer.TotalBytes));
+                var amount = this.l.AmountOfFormat(ByteText.FileSize(transfer.BytesDone), ByteText.FileSize(transfer.TotalBytes));
                 if (transfer.BytesPerSecond <= 0)
                     return amount;
-                var speed = this.l.PerSecondFormat(ConverterService.Bytes((long)transfer.BytesPerSecond));
+                var speed = this.l.PerSecondFormat(ByteText.FileSize((long)transfer.BytesPerSecond));
                 var left = TimeSpan.FromSeconds(Math.Max(0, transfer.TotalBytes - transfer.BytesDone) / transfer.BytesPerSecond);
                 return $"{amount} · {speed} · {this.l.LeftFormat(Left(left))}";
             case DropTransferState.Done:

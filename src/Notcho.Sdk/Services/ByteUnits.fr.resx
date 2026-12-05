@@ -19,4 +19,16 @@
   <data name="UnitTB" xml:space="preserve">
     <value>To</value>
   </data>
+  <data name="SizeBytes" xml:space="preserve">
+    <value>{0} o</value>
+  </data>
+  <data name="SizeKilobytes" xml:space="preserve">
+    <value>{0} Ko</value>
+  </data>
+  <data name="SizeMegabytes" xml:space="preserve">
+    <value>{0} Mo</value>
+  </data>
+  <data name="SizeGigabytes" xml:space="preserve">
+    <value>{0} Go</value>
+  </data>
 </root>

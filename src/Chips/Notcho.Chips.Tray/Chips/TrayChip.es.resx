@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="Tray" xml:space="preserve">
+    <value>Bandeja de archivos</value>
+  </data>
+  <data name="ItemTray" xml:space="preserve">
+    <value>Archivos en la bandeja</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>En la bandeja</value>
+  </data>
+  <data name="AddToTray" xml:space="preserve">
+    <value>Añadir a la bandeja</value>
+  </data>
+  <data name="AddToTrayDetail" xml:space="preserve">
+    <value>guárdalo aquí para abrir o copiar</value>
+  </data>
+  <data name="RemoveQuarantine" xml:space="preserve">
+    <value>Quitar cuarentena</value>
+  </data>
+  <data name="RemoveQuarantineDetail" xml:space="preserve">
+    <value>confiar en ella para que macOS la abra</value>
+  </data>
+</root>
