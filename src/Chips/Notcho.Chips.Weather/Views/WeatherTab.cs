@@ -1,6 +1,7 @@
+using Notcho.Services;
 using Notcho.Views;
 
-namespace Notcho.Chips.Weather;
+namespace Notcho.Views;
 
 /// <summary>
 /// The iOS weather widget, in a notch: the place and the conditions now over the next twelve hours, on a

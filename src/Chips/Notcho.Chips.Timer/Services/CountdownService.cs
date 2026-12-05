@@ -1,7 +1,7 @@
 using Notcho.Platform;
 using Notcho.Services.Deck;
 
-namespace Notcho.Chips.Timer;
+namespace Notcho.Services;
 
 /// <summary>A single countdown timer, with pause and a chime when it ends.</summary>
 /// <remarks>

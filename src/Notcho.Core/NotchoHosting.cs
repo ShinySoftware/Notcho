@@ -81,6 +81,9 @@ public static class NotchoHosting
         builder.Services.AddSingleton<Chips.LegacySettings>();
         builder.Services.AddSingleton(sp => new Chips.ChipStorage(sp.GetRequiredService<Chips.LegacySettings>()));
         builder.Services.AddSingleton<Notcho.Chips.IChipSettingsHost>(sp => sp.GetRequiredService<Chips.ChipStorage>());
+        builder.Services.AddSingleton<Notcho.Chips.INotchSettings>(sp => sp.GetRequiredService<Services.AppSettings>());
+        builder.Services.AddSingleton<Notcho.Chips.INotches>(sp => sp.GetRequiredService<Notches>());
+        builder.Services.AddSingleton<Notcho.Chips.IChipHost>(sp => sp.GetRequiredService<Chips.ChipRegistry>());
         // English, French and Spanish: each Foo.resx becomes a FooLocalized, registered here.
         builder.Services.AddLocalization();
         builder.Services.AddStronglyTypedLocalizations();
@@ -91,8 +94,8 @@ public static class NotchoHosting
         // of its own that references every chip, so Core never does.)
         builder.AddNotchoChip<Chips.CoreChip>();
         builder.AddNotchoChip<Tray.TrayLibrary>();
-        builder.AddNotchoChip<Chips.Weather.WeatherChip>();
-        builder.AddNotchoChip<Chips.Timer.TimerChip>();
+        builder.AddNotchoChip<Chips.WeatherChip>();
+        builder.AddNotchoChip<Chips.TimerChip>();
         return builder;
     }
 

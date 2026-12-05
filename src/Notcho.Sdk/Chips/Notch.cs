@@ -79,11 +79,15 @@ public abstract class NotchBehaviour : IDisposable
         this.undo.Add(() => remove(handler));
     }
 
+    /// <summary>The notch went: stop anything the behaviour started on its own (a polling loop).</summary>
+    protected virtual void Detached() { }
+
     public void Dispose()
     {
         foreach (var remove in this.undo)
             remove();
         this.undo.Clear();
+        this.Detached();
         GC.SuppressFinalize(this);
     }
 }

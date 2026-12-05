@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="AddCity" xml:space="preserve">
+    <value>Ajouter une ville</value>
+  </data>
+  <data name="AddCityPlaceholder" xml:space="preserve">
+    <value>ex. Toronto</value>
+  </data>
+  <data name="AllowLocation" xml:space="preserve">
+    <value>Autoriser l'accès à la position</value>
+  </data>
+  <data name="Celsius" xml:space="preserve">
+    <value>Celsius (°C)</value>
+  </data>
+  <data name="Fahrenheit" xml:space="preserve">
+    <value>Fahrenheit (°F)</value>
+  </data>
+  <data name="LocationOff" xml:space="preserve">
+    <value>L'accès à la position est désactivé : autorisez-le dans les réglages de confidentialité du système.</value>
+  </data>
+  <data name="NoPlaces" xml:space="preserve">
+    <value>Aucun autre lieu pour l'instant.</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Aucun résultat pour « {0} »</value>
+  </data>
+  <data name="PlacesFooter" xml:space="preserve">
+    <value>Utilisez ‹ › dans l'encoche pour passer de l'un à l'autre.</value>
+  </data>
+  <data name="PlacesTitle" xml:space="preserve">
+    <value>Lieux</value>
+  </data>
+  <data name="TemperatureAuto" xml:space="preserve">
+    <value>Automatique</value>
+  </data>
+  <data name="TemperatureFooter" xml:space="preserve">
+    <value>Automatique suit votre région. Vous pouvez aussi toucher la température dans l'encoche pour changer.</value>
+  </data>
+  <data name="TemperatureTitle" xml:space="preserve">
+    <value>Température</value>
+  </data>
+  <data name="WeatherAttribution" xml:space="preserve">
+    <value>Noms de lieux pour votre position : {0}</value>
+  </data>
+  <data name="WeatherHere" xml:space="preserve">
+    <value>Afficher la météo là où je suis</value>
+  </data>
+  <data name="Weather" xml:space="preserve">
+    <value>Météo</value>
+  </data>
+</root>

@@ -1,5 +1,11 @@
-// Awake settings taken out of AppSettings.
-// LOCAL: 
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Awake's settings, under the names they always had.</summary>
+public sealed class AwakeSettings : ChipSettings
+{
 
     /// <summary>While keeping awake, the screen stays on too, rather than only the computer.</summary>
     public bool AwakeKeepDisplayOn
@@ -28,3 +34,4 @@
         get => this.Bool(nameof(this.PresentKeepAwake), true);
         set => this.Set(nameof(this.PresentKeepAwake), value);
     }
+}

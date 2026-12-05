@@ -1,5 +1,15 @@
-// Sports settings taken out of AppSettings.
-// LOCAL: SportsFilter,SportsPinnedGame
+using System.Globalization;
+using Notcho.Chips;
+
+namespace Notcho.Services;
+
+/// <summary>Sports's settings, under the names they always had.</summary>
+public sealed class SportsSettings : ChipSettings
+{
+    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(SportsFilter), nameof(SportsPinnedGame)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>The leagues the Sports tab follows, by ESPN path ("hockey/nhl"), in the strip's order.</summary>
     public IReadOnlyList<string> SportsLeagues
@@ -35,3 +45,4 @@
         get => this.Text(nameof(this.SportsPinnedGame)) is { Length: > 0 } key ? key : null;
         set => this.Set(nameof(this.SportsPinnedGame), value ?? "", notify: false);
     }
+}

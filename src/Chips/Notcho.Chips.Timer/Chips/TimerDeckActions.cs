@@ -1,7 +1,9 @@
+using Notcho.Services;
+using Notcho.Views;
 using Notcho.Services.Deck;
 using static Notcho.Services.Deck.DeckKit;
 
-namespace Notcho.Chips.Timer;
+namespace Notcho.Chips;
 
 /// <summary>The timer's keys and dial. Ids are saved in deck layouts: never renamed.</summary>
 sealed class TimerDeckActions : IDeckActionSource

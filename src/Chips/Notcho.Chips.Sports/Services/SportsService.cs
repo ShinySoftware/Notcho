@@ -41,7 +41,8 @@ public sealed class SportsService
     const int ScheduleUpcoming = 7;
     const string Site = "https://site.api.espn.com/apis/site/v2/sports/";
 
-    readonly AppSettings settings;
+    readonly SportsSettings settings;
+    readonly INotchSettings notch;
     readonly TimeProvider time;
     readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(15) };
     readonly Dictionary<string, Scoreboard> boards = new();
@@ -58,15 +59,24 @@ public sealed class SportsService
     bool refreshQueued;
     bool changedWhileRefreshing;
 
-    public SportsService(AppSettings settings, TimeProvider time)
+    public SportsService(SportsSettings settings, INotchSettings notch, TimeProvider time)
     {
         this.settings = settings;
+        this.notch = notch;
         this.time = time;
         this.Day = this.Today;
         // A league followed or a team picked, here or in Settings: the tab shows it and fetches for it.
         settings.Changed += (_, key) =>
         {
-            if (key is not (nameof(AppSettings.SportsLeagues) or nameof(AppSettings.SportsTeams) or nameof(AppSettings.PeekItems)))
+            if (key is not (nameof(SportsSettings.SportsLeagues) or nameof(SportsSettings.SportsTeams)))
+                return;
+            this.Raise();
+            _ = this.RefreshAsync();
+        };
+        // The game picked for the closed notch shows only while Sports is on there.
+        notch.Changed += (_, key) =>
+        {
+            if (key != nameof(INotchSettings.PeekItems))
                 return;
             this.Raise();
             _ = this.RefreshAsync();
@@ -77,7 +87,7 @@ public sealed class SportsService
     public event EventHandler? Changed;
 
     /// <summary>The closed notch can show a picked game's score: turned on in Settings.</summary>
-    public bool CanPin => this.settings.PeekItems.Contains(nameof(Views.PeekItem.Sports));
+    public bool CanPin => this.notch.PeekItems.Contains("Sports");
 
     DateTime UtcNow => this.time.GetUtcNow().UtcDateTime;
 

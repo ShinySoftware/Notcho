@@ -4,7 +4,7 @@ using Shiny;
 using Shiny.Locations;
 using Notcho.Platform;
 
-namespace Notcho.Chips.Weather;
+namespace Notcho.Services;
 
 public sealed record WeatherPlace(string Name, double Latitude, double Longitude, bool IsCurrent = false)
 {

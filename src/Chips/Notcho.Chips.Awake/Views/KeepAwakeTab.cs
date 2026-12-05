@@ -20,7 +20,7 @@ sealed class KeepAwakeTab : Grid, ILiveView
     readonly Label remaining;
     readonly Label caption;
 
-    public KeepAwakeTab(KeepAwakeService awake, AppSettings settings, PresentationService presentation, KeepAwakeTabLocalized l)
+    public KeepAwakeTab(KeepAwakeService awake, AwakeSettings settings, IPresentationMode presentation, KeepAwakeTabLocalized l)
     {
         this.awake = awake;
         this.l = l;

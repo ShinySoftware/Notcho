@@ -11,7 +11,7 @@ namespace Notcho.Services;
 /// <summary>
 /// Persisted preferences, on Shiny's default store: NSUserDefaults on macOS, a settings file elsewhere.
 /// </summary>
-public sealed class AppSettings : ChipSettings
+public sealed class AppSettings : ChipSettings, INotchSettings
 {
     /// <summary>The sample script, in the language Notcho shows: settings are made by their chip, so looked up here (see <see cref="Strings"/>).</summary>
     static readonly AppSettingsLocalized L = new(Strings.For<AppSettings>());

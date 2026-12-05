@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Notcho.Chips.Weather;
+namespace Notcho.Services;
 
 /// <summary>The weather's settings, under the names they always had.</summary>
 public sealed class WeatherSettings : ChipSettings

@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Maui.Controls;
 using Notcho.Chips;
-using Notcho.Chips.Weather;
+using Notcho.Services;
 using Notcho.Platform;
 
 namespace Notcho.Core.Tests;

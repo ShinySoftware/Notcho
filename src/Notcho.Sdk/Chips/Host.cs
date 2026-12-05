@@ -30,6 +30,25 @@ public interface INotches
     void OpenSettings(string? page = null);
 }
 
+/// <summary>How the notch itself behaves, from Settings ▸ Notch, for the chips whose parts follow it (Media's buttons).</summary>
+public interface INotchSettings
+{
+    /// <summary>The notch opens on a click rather than a hover: only then does it carry buttons.</summary>
+    bool ClickToOpen { get; }
+
+    /// <summary>The music buttons the closed notch carries, by id ("Previous", "PlayPause", "Next").</summary>
+    IReadOnlyList<string> PeekMusicButtons { get; }
+
+    /// <summary>A new song opens the panel for a moment.</summary>
+    bool ShowTrackChanges { get; }
+
+    /// <summary>The closed notch's items turned on, by id.</summary>
+    IReadOnlyList<string> PeekItems { get; }
+
+    /// <summary>One of these changed. The argument is the setting's name.</summary>
+    event EventHandler<string>? Changed;
+}
+
 /// <summary>The chips running in this run, as a chip that gathers from the others (the deck) sees them.</summary>
 public interface IChipHost
 {
@@ -79,6 +98,9 @@ public interface IPresentationMode
 
     /// <summary>What starting it does, in a line: "Hides the Dock and icons, keeps the Mac awake".</summary>
     string Summary { get; }
+
+    /// <summary>What this run couldn't do, while it's on.</summary>
+    IReadOnlyList<string> Problems { get; }
 
     void Toggle();
 

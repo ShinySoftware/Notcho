@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="LeaguesFooter" xml:space="preserve">
+    <value>The leagues across the top of the Sports tab. Scores, schedules, stats, standings and logos come from ESPN.</value>
+  </data>
+  <data name="LeaguesTitle" xml:space="preserve">
+    <value>Leagues</value>
+  </data>
+  <data name="MyTeams" xml:space="preserve">
+    <value>My Teams</value>
+  </data>
+  <data name="NoTeamCalled" xml:space="preserve">
+    <value>No team called "{0}" in the leagues you follow</value>
+  </data>
+  <data name="NoTeams" xml:space="preserve">
+    <value>No teams yet. Start typing a team from a league you follow and pick it from the list, or tap the star on a team's page in the notch.</value>
+  </data>
+  <data name="TeamPlaceholder" xml:space="preserve">
+    <value>Add a team, e.g. Maple Leafs</value>
+  </data>
+  <data name="TeamsFooter" xml:space="preserve">
+    <value>Your teams' games come first, and the closed notch can show their live scores.</value>
+  </data>
+  <data name="Sports" xml:space="preserve">
+    <value>Sports</value>
+    <comment>Tab name</comment>
+  </data>
+</root>

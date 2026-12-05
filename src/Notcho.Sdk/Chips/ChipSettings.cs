@@ -75,6 +75,9 @@ public abstract class ChipSettings
 
     protected bool Contains(string key) => this.Backend.Get(key) != null;
 
+    /// <summary>Null for an empty string: a setting cleared to "" reads as unset.</summary>
+    protected static string? NullIfEmpty(string s) => s.Length == 0 ? null : s;
+
     /// <param name="notify">
     /// False for bookkeeping the app writes itself (the last tab, the tray list), which nothing needs to react to:
     /// raising Changed for those would rebuild the notch for no reason.

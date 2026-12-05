@@ -17,14 +17,14 @@ public sealed class KeepAwakeService : IDisposable
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly IKeepAwake platform;
-    readonly AppSettings settings;
+    readonly AwakeSettings settings;
     readonly ITimer finish;
     // UTC, so a DST switch or a time zone change doesn't move a session that's running.
     DateTimeOffset endsAt;
     /// <summary>The screen kept on (or not) for this session whatever Settings says: a presentation needs it on.</summary>
     bool? displayOverride;
 
-    public KeepAwakeService(IDispatcher dispatcher, TimeProvider time, IKeepAwake platform, AppSettings settings)
+    public KeepAwakeService(IDispatcher dispatcher, TimeProvider time, IKeepAwake platform, AwakeSettings settings)
     {
         this.dispatcher = dispatcher;
         this.time = time;
@@ -34,7 +34,7 @@ public sealed class KeepAwakeService : IDisposable
         this.finish = time.CreateTimer(_ => this.dispatcher.Dispatch(this.OnFinish), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         this.settings.Changed += (_, key) =>
         {
-            if (key == nameof(AppSettings.AwakeKeepDisplayOn) && this.IsActive)
+            if (key == nameof(AwakeSettings.AwakeKeepDisplayOn) && this.IsActive)
                 this.platform.Hold(this.KeepsDisplayOn);
         };
     }
