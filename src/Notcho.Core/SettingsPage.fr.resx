@@ -505,6 +505,9 @@
   <data name="NotchoWebsite" xml:space="preserve">
     <value>Site web de Notcho</value>
   </data>
+  <data name="StarOnGitHub" xml:space="preserve">
+    <value>Mettre une étoile à Notcho sur GitHub</value>
+  </data>
   <data name="PresentModeTitle" xml:space="preserve">
     <value>Mode présentation</value>
   </data>

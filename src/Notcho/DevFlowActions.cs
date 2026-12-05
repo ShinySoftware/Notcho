@@ -311,6 +311,17 @@ public static class DevFlowActions
                 window.Page = Services.GetRequiredService<SettingsPage>();
         });
 
+    [DevFlowAction("open-settings", Description = "Opens Settings on a category by name (General, About, Deck, Post...)")]
+    public static Task OpenSettings([Description("The category's name, e.g. About")] string category = "General")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            if (Enum.TryParse<SettingsCategory>(category, true, out var which))
+                SettingsPage.StartOn(which);
+            Services.GetRequiredService<Notches>().OpenSettings?.Invoke();
+            foreach (var window in Application.Current!.Windows.Where(w => w.Page is SettingsPage))
+                window.Page = Services.GetRequiredService<SettingsPage>();
+        });
+
     [DevFlowAction("translation-state", Description = "The Translation tab's languages, text, translation, engine and any problem")]
     public static Task<string> TranslationState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

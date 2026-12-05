@@ -1613,6 +1613,13 @@ public sealed partial class SettingsPage : ContentPage
         });
         section.Cells.Add(new CommandCell
         {
+            Title = this.l.StarOnGitHub,
+            ValueText = "github.com/ShinySoftware/Notcho",
+            IconSource = Ui.SymbolSource("star.fill", 16, Ui.Yellow),
+            Command = new Command(() => _ = Launcher.OpenAsync("https://github.com/ShinySoftware/Notcho"))
+        });
+        section.Cells.Add(new CommandCell
+        {
             Title = "ShinySoft Technologies",
             ValueText = "shinysoft.biz",
             IconSource = Ui.SymbolSource("sparkles", 16, Ui.Yellow),
@@ -1845,6 +1852,9 @@ public sealed partial class SettingsPage : ContentPage
             CustomContent = new HorizontalStackLayout { Spacing = 10, HorizontalOptions = LayoutOptions.End, Children = { shown, stepper } }
         };
     }
+
+    /// <summary>The next Settings page opens on a category: for automation in debug builds.</summary>
+    internal static void StartOn(SettingsCategory next) => category = next;
 
     /// <summary>Shows another category: a fresh page, from the top.</summary>
     void ShowCategory(SettingsCategory next)
