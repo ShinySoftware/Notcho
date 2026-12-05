@@ -30,6 +30,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Notcho.Core.Tests" />
+        <InternalsVisibleTo Include="Notcho.Deck.Tests" />
+        <InternalsVisibleTo Include="Notcho.Metadata.Tests" />
         <!-- The chip contract, everywhere a chip's code is. -->
         <Using Include="Notcho.Chips" />
     </ItemGroup>

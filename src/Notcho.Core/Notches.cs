@@ -91,6 +91,12 @@ public sealed class Notches : INotches
         return displays.Where(d => d.IsPrimary).Take(1).ToList();
     }
 
+    /// <summary>The plate's list before it's set: the closed notch's items that are tiles, in Settings' order, then the tiles on by default.</summary>
+    public static IReadOnlyList<string> PlateDefaults(IReadOnlyList<NotchItem> items, IReadOnlyList<string> peek)
+        => items.Where(i => i.PlateSettingsOrder != null && i.PeekSettingsOrder != null && peek.Contains(i.Id)).OrderBy(i => i.PeekSettingsOrder)
+            .Concat(items.Where(i => i.PlateOnByDefault).OrderBy(i => i.PlateSettingsOrder))
+            .Select(i => i.Id).Distinct().ToList();
+
     public async Task StartAsync()
     {
         if (this.started)
@@ -103,10 +109,7 @@ public sealed class Notches : INotches
         this.settings.DefaultStripTabs = this.chips.DefaultStrip();
         this.settings.AllTabIds = this.chips.Tabs.Select(t => t.Id).ToList();
         var items = this.chips.Items();
-        // The plate's list before it's set: the closed notch's items that are tiles, in Settings' order, then the tiles on by default.
-        this.settings.PlateDefaults = peek => items.Where(i => i.PlateSettingsOrder != null && i.PeekSettingsOrder != null && peek.Contains(i.Id)).OrderBy(i => i.PeekSettingsOrder)
-            .Concat(items.Where(i => i.PlateOnByDefault).OrderBy(i => i.PlateSettingsOrder))
-            .Select(i => i.Id).Distinct().ToList();
+        this.settings.PlateDefaults = peek => PlateDefaults(items, peek);
 
         this.controls.Start();
         this.ScheduleClock();

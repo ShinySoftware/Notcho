@@ -209,8 +209,12 @@ public sealed class NotchoPlate
     }
 
     /// <summary>The tiles turned on, in Settings' order: only those this platform has.</summary>
-    IReadOnlyList<NotchItem> Items => this.settings.PlateItems
-        .Select(id => this.items.FirstOrDefault(i => i.Id == id && i.PlateSettingsOrder != null && i.IsAvailable))
+    IReadOnlyList<NotchItem> Items => Shown(this.items, this.settings.PlateItems);
+
+    /// <summary>The tiles named, in that order, once each: only those that are tiles and this platform has.</summary>
+    public static IReadOnlyList<NotchItem> Shown(IReadOnlyList<NotchItem> items, IReadOnlyList<string> names) => names
+        .Distinct()
+        .Select(id => items.FirstOrDefault(i => i.Id == id && i.PlateSettingsOrder != null && i.IsAvailable))
         .OfType<NotchItem>()
         .ToList();
 

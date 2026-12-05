@@ -165,14 +165,29 @@ public class PlateLayoutTests
         Assert.Equal(new Rect(0, 25, 1800, band.Y - 25), clear);
     }
 
+    /// <summary>A tile with the orders the real one has.</summary>
+    sealed class Tile(string id, int? peek, int plate, bool onByDefault = false) : Notcho.Chips.NotchItem
+    {
+        public override string Id => id;
+        public override string Name => id;
+        public override string Symbol => "circle";
+        public override Color Color => Colors.White;
+        public override int? PeekSettingsOrder => peek;
+        public override int? PlateSettingsOrder => plate;
+        public override bool PlateOnByDefault => onByDefault;
+    }
+
+    static readonly Notcho.Chips.NotchItem[] Tiles =
+    [
+        new Tile("Clock", null, 23, onByDefault: true), new Tile("Weather", 1, 1), new Tile("Timer", null, 22, onByDefault: true),
+        new Tile("Music", 0, 0), new Tile("Cpu", 3, 3), new Tile("KeepAwake", null, 21, onByDefault: true), new Tile("Tasks", 15, 15)
+    ];
+
     [Fact]
     public void PlateDefaultsStartFromTheNotchsItems()
-    {
-        var defaults = PlateItemInfo.Defaults(["Weather", "Music", "Cpu"]);
-        Assert.Equal(["Music", "Weather", "Cpu", "KeepAwake", "Timer", "Clock"], defaults);
-    }
+        => Assert.Equal(["Music", "Weather", "Cpu", "KeepAwake", "Timer", "Clock"], Notches.PlateDefaults(Tiles, ["Weather", "Music", "Cpu"]));
 
     [Fact]
     public void UnknownTileNamesAreSkipped()
-        => Assert.Equal([PlateItem.Clock, PlateItem.Weather], PlateItemInfo.Shown(["Clock", "Nope", "Weather", "Clock"]));
+        => Assert.Equal(["Clock", "Weather"], NotchoPlate.Shown(Tiles, ["Clock", "Nope", "Weather", "Clock"]).Select(t => t.Id));
 }
