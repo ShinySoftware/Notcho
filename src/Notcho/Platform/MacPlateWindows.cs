@@ -115,7 +115,9 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
     {
         var screens = NSScreen.Screens;
         var primary = screens.FirstOrDefault();
-        var screen = (String.IsNullOrEmpty(displayId) ? null : screens.FirstOrDefault(s => Matches(s, displayId))) ?? primary;
+        var ids = DisplayIds(screens);
+        var index = String.IsNullOrEmpty(displayId) ? -1 : Array.IndexOf(ids, displayId);
+        var screen = index >= 0 ? screens[index] : primary;
         if (screen == null || primary == null)
             return new PlateScreen(null, new Rect(0, 0, 1440, 900), new Rect(0, 25, 1440, 875), false);
 
@@ -126,7 +128,7 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
         // The Dock hides at the bottom of whichever display it's on: with the visible frame reaching (almost) the
         // bottom edge, there's no Dock shown along it.
         var hidesAtBottom = this.DockHidesAtBottom() && frame.Bottom - visible.Bottom < 8;
-        return new PlateScreen(screen == primary ? null : IdOf(screen), frame, visible, hidesAtBottom);
+        return new PlateScreen(screen == primary ? null : ids[index], frame, visible, hidesAtBottom);
     }
 
     /// <summary>The Dock is at the bottom and hides itself, from its own settings.</summary>
@@ -143,21 +145,21 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
     }
 
     /// <summary>
-    /// The notch's id for a screen: its vendor, model and serial number. The notch library's exact spelling isn't
-    /// promised, so a match is any id holding the same three numbers.
+    /// The notch's id for each screen, spelled as the notch library spells it: vendor, model and serial in hex, with a
+    /// second screen alike down to the serial told apart by its order.
     /// </summary>
-    static string IdOf(NSScreen screen)
+    static string[] DisplayIds(NSScreen[] screens)
     {
-        var display = DisplayOf(screen);
-        return $"{CGDisplayVendorNumber(display)}-{CGDisplayModelNumber(display)}-{CGDisplaySerialNumber(display)}";
-    }
-
-    static bool Matches(NSScreen screen, string id)
-    {
-        var display = DisplayOf(screen);
-        var numbers = new[] { CGDisplayVendorNumber(display), CGDisplayModelNumber(display), CGDisplaySerialNumber(display) }.Select(n => n.ToString()).ToList();
-        var parts = id.Split(['-', ':', '|', ' ', '_', ','], StringSplitOptions.RemoveEmptyEntries).ToList();
-        return id == IdOf(screen) || (parts.Count >= 3 && numbers.All(parts.Contains));
+        var ids = new string[screens.Length];
+        var seen = new Dictionary<string, int>();
+        for (var i = 0; i < screens.Length; i++)
+        {
+            var display = DisplayOf(screens[i]);
+            var id = $"{CGDisplayVendorNumber(display):x}-{CGDisplayModelNumber(display):x}-{CGDisplaySerialNumber(display):x}";
+            seen[id] = seen.TryGetValue(id, out var count) ? count + 1 : 1;
+            ids[i] = seen[id] == 1 ? id : $"{id}-{seen[id]}";
+        }
+        return ids;
     }
 
     static uint DisplayOf(NSScreen screen)

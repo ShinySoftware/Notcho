@@ -378,6 +378,8 @@ sealed partial class WindowsPlateWindows : IPlateWindows
         if (appBar is not { } held || held.Hwnd != hwnd)
         {
             var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Hwnd = hwnd, CallbackMessage = AppBarCallback };
+            // A new app bar hears of full-screen apps only as they come and go: it starts from what the shell says now.
+            fullScreenApp = SHQueryUserNotificationState(out var state) == 0 && state is 2 or 3 or 4;
             SHAppBarMessage(ABM_NEW, ref data);
         }
         appBar = (hwnd, monitor.Handle, height);
@@ -404,6 +406,7 @@ sealed partial class WindowsPlateWindows : IPlateWindows
         if (appBar is not { } bar)
             return;
         appBar = null;
+        fullScreenApp = false;
         var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Hwnd = bar.Hwnd };
         SHAppBarMessage(ABM_REMOVE, ref data);
     }

@@ -23,12 +23,23 @@ sealed class MacWindowKeeper : IDisposable
     const string CoreFoundationLib = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
     /// <summary>A moved or resized window is looked at this long after its last change, so a drag or a live resize settles first.</summary>
     static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(350);
+    /// <summary>
+    /// How long an app is waited on for each question or move. Every call here is on the main thread, and an app that
+    /// has hung would otherwise hold it for Accessibility's default of about six seconds a call.
+    /// </summary>
+    const float MessagingTimeout = 0.5f;
 
     const int kAXValueCGPointType = 1;
     const int kAXValueCGSizeType = 2;
 
     [DllImport(ApplicationServicesLib)]
     static extern IntPtr AXUIElementCreateApplication(int pid);
+
+    [DllImport(ApplicationServicesLib)]
+    static extern IntPtr AXUIElementCreateSystemWide();
+
+    [DllImport(ApplicationServicesLib)]
+    static extern int AXUIElementSetMessagingTimeout(IntPtr element, float seconds);
 
     [DllImport(ApplicationServicesLib)]
     static extern int AXUIElementCopyAttributeValue(IntPtr element, IntPtr attribute, out IntPtr value);
@@ -119,6 +130,13 @@ sealed class MacWindowKeeper : IDisposable
     {
         this.running = true;
         current = this;
+        // Set on the system-wide element, it's the timeout for every element this app asks about, windows included.
+        var systemWide = AXUIElementCreateSystemWide();
+        if (systemWide != IntPtr.Zero)
+        {
+            AXUIElementSetMessagingTimeout(systemWide, MessagingTimeout);
+            CFRelease(systemWide);
+        }
         foreach (var app in NSWorkspace.SharedWorkspace.RunningApplications.Where(IsWatchable))
             this.Watch(app.ProcessIdentifier);
 

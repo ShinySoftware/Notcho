@@ -19,7 +19,14 @@ sealed partial class WindowsSystemCounters : ISystemCounters
     const uint IoctlDiskPerformance = 0x00070020;
     const int MaxDisks = 16;
 
+    /// <summary>
+    /// How often the GPU engines are listed again. Listing them is slow (hundreds of instances, tens of milliseconds and
+    /// more), and the readings are taken every second on the main thread.
+    /// </summary>
+    static readonly TimeSpan GpuListEvery = TimeSpan.FromSeconds(15);
+
     readonly Dictionary<string, PerformanceCounter> gpuEngines = new();
+    DateTime gpuListedAt = DateTime.MinValue;
     bool gpuUnavailable;
 
     public (ulong Busy, ulong Total) CpuTicks()
@@ -40,8 +47,8 @@ sealed partial class WindowsSystemCounters : ISystemCounters
 
     /// <summary>
     /// The busiest kind of engine across every process's 3D engines, as Task Manager shows it. The
-    /// instances come and go with processes, so they're re-listed each reading; a counter's first reading
-    /// is always 0, which only matters for a process that just started.
+    /// instances come and go with processes, so they're re-listed every <see cref="GpuListEvery"/>; a counter's
+    /// first reading is always 0, which only matters for a process that just started.
     /// </summary>
     public double? GpuUtilisation()
     {
@@ -50,23 +57,25 @@ sealed partial class WindowsSystemCounters : ISystemCounters
 
         try
         {
-            var category = new PerformanceCounterCategory("GPU Engine");
-            var names = category.GetInstanceNames().Where(n => n.EndsWith("engtype_3D", StringComparison.Ordinal)).ToHashSet();
-
-            foreach (var gone in this.gpuEngines.Keys.Where(k => !names.Contains(k)).ToList())
+            var now = DateTime.UtcNow;
+            if (now - this.gpuListedAt >= GpuListEvery)
             {
-                this.gpuEngines[gone].Dispose();
-                this.gpuEngines.Remove(gone);
+                this.gpuListedAt = now;
+                var category = new PerformanceCounterCategory("GPU Engine");
+                var names = category.GetInstanceNames().Where(n => n.EndsWith("engtype_3D", StringComparison.Ordinal)).ToHashSet();
+
+                foreach (var gone in this.gpuEngines.Keys.Where(k => !names.Contains(k)).ToList())
+                {
+                    this.gpuEngines[gone].Dispose();
+                    this.gpuEngines.Remove(gone);
+                }
+                foreach (var name in names.Where(n => !this.gpuEngines.ContainsKey(n)))
+                    this.gpuEngines[name] = new PerformanceCounter("GPU Engine", "Utilization Percentage", name, readOnly: true);
             }
 
             double total = 0;
-            foreach (var name in names)
+            foreach (var counter in this.gpuEngines.Values)
             {
-                if (!this.gpuEngines.TryGetValue(name, out var counter))
-                {
-                    counter = new PerformanceCounter("GPU Engine", "Utilization Percentage", name, readOnly: true);
-                    this.gpuEngines[name] = counter;
-                }
                 try
                 {
                     total += counter.NextValue();

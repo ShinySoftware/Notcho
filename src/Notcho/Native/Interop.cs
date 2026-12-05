@@ -155,7 +155,14 @@ static unsafe class CoreAudio
     [UnmanagedCallersOnly]
     static int OnPropertyChanged(uint objectId, uint count, PropertyAddress* addresses, IntPtr clientData)
     {
-        changed?.Invoke();
+        try
+        {
+            changed?.Invoke();
+        }
+        catch
+        {
+            // Nothing from a callback may escape into native code.
+        }
         return 0;
     }
 }
@@ -189,7 +196,10 @@ static unsafe class Brightness
     [DllImport(CoreGraphicsLib)]
     static extern uint CGMainDisplayID();
 
-    static uint Display()
+    static uint Display() => BuiltIn() ?? CGMainDisplayID();
+
+    /// <summary>The built-in panel, or null when it's off (a closed lid) or there isn't one.</summary>
+    static uint? BuiltIn()
     {
         var displays = new uint[16];
         if (CGGetActiveDisplayList(16, displays, out var count) == 0)
@@ -200,7 +210,7 @@ static unsafe class Brightness
                     return displays[i];
             }
         }
-        return CGMainDisplayID();
+        return null;
     }
 
     /// <summary>0..1, or null when the display's brightness can't be read (most external monitors).</summary>
@@ -233,14 +243,16 @@ static unsafe class Brightness
     /// <summary>
     /// Calls <paramref name="onChange"/> whenever the built-in display's brightness changes - keys, Control
     /// Centre or auto-brightness - delivered on the main run loop. False when the private call is missing
-    /// (a future macOS), so the caller can fall back to polling.
+    /// (a future macOS), or when there's no built-in panel to listen to now (a closed lid, a desktop Mac), so the caller
+    /// falls back to polling, which finds the panel again when the lid opens.
     /// </summary>
     public static bool Observe(Action onChange)
     {
         try
         {
+            if (BuiltIn() is not { } display)
+                return false;
             changed = onChange;
-            var display = Display();
             // The observer is only an identity for the notification centre; the display id will do.
             return DisplayServicesRegisterForBrightnessChangeNotifications(display, (IntPtr)display, &OnBrightnessChanged) == 0;
         }
@@ -256,7 +268,16 @@ static unsafe class Brightness
 
     [UnmanagedCallersOnly]
     static void OnBrightnessChanged(IntPtr center, IntPtr observer, IntPtr name, IntPtr obj, IntPtr userInfo)
-        => changed?.Invoke();
+    {
+        try
+        {
+            changed?.Invoke();
+        }
+        catch
+        {
+            // Nothing from a callback may escape into native code.
+        }
+    }
 }
 
 /// <summary>Mach host statistics, sysctl, IOKit registry and getifaddrs — the raw counters behind the Stats tab.</summary>

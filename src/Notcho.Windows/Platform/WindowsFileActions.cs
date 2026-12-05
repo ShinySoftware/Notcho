@@ -25,14 +25,21 @@ sealed class WindowsFileActions : IFileActions
     /// <summary>Storage items on the clipboard, so Ctrl+V in File Explorer copies the files there.</summary>
     public async void Copy(IReadOnlyList<string> paths)
     {
-        var items = await Items(paths);
-        if (items.Count == 0)
-            return;
+        try
+        {
+            var items = await Items(paths);
+            if (items.Count == 0)
+                return;
 
-        var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
-        package.SetStorageItems(items);
-        Clipboard.SetContent(package);
-        Clipboard.Flush();
+            var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
+            package.SetStorageItems(items);
+            Clipboard.SetContent(package);
+            Clipboard.Flush();
+        }
+        catch (Exception)
+        {
+            // Another app holds the clipboard open for the moment: nothing is copied, and nothing falls over.
+        }
     }
 
     /// <summary>
@@ -49,10 +56,17 @@ sealed class WindowsFileActions : IFileActions
 
     public async void Open(string path)
     {
-        if (Directory.Exists(path))
-            await Launcher.LaunchFolderPathAsync(path);
-        else
-            await Launcher.LaunchFileAsync(await StorageFile.GetFileFromPathAsync(path));
+        try
+        {
+            if (Directory.Exists(path))
+                await Launcher.LaunchFolderPathAsync(path);
+            else
+                await Launcher.LaunchFileAsync(await StorageFile.GetFileFromPathAsync(path));
+        }
+        catch (Exception)
+        {
+            // Gone or locked since it was dropped: the tray prunes it on its next showing.
+        }
     }
 
     public string? ShareName => this.l.Share;

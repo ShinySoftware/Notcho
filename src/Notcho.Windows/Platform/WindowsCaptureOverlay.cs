@@ -164,6 +164,8 @@ static class WindowsCaptureOverlay
         static readonly ConcurrentDictionary<IntPtr, Overlay> Live = new();
         static readonly WindowProc Procedure = Dispatch;
         static readonly Lazy<string> ClassName = new(Register);
+        /// <summary>Made once: the hint is drawn on every redraw.</summary>
+        static readonly Lazy<SKTypeface> HintTypeface = new(() => SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.Medium, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright));
 
         readonly Session session;
         readonly IntPtr monitor;
@@ -177,6 +179,8 @@ static class WindowsCaptureOverlay
         (int X, int Y)? anchor;
         CaptureRect? dragged;
         (int X, int Y)? pointer;
+        /// <summary>A redraw is waiting on its timer: pointer moves come far faster than the screen shows them.</summary>
+        bool renderPending;
 
         public Overlay(Session session, IntPtr monitor, Rect bounds)
         {
@@ -226,10 +230,19 @@ static class WindowsCaptureOverlay
             if (this.session.Pointed is { } last && last != this)
             {
                 last.pointer = null;
-                last.Render();
+                last.RenderSoon();
             }
             this.session.Pointed = this;
-            this.Render();
+            this.RenderSoon();
+        }
+
+        /// <summary>Redraws within a frame, once however many moves come in the meantime.</summary>
+        void RenderSoon()
+        {
+            if (this.renderPending)
+                return;
+            this.renderPending = true;
+            SetTimer(this.Window, RenderTimer, 16, IntPtr.Zero);
         }
 
         public void Dispose()
@@ -270,6 +283,12 @@ static class WindowsCaptureOverlay
             {
                 case WmTimer when wParam == EscapeTimer:
                     this.session.EscapePolled();
+                    return IntPtr.Zero;
+
+                case WmTimer when wParam == RenderTimer:
+                    KillTimer(this.Window, RenderTimer);
+                    this.renderPending = false;
+                    this.Render();
                     return IntPtr.Zero;
 
                 case WmKeyDown when wParam == VkEscape:
@@ -412,8 +431,7 @@ static class WindowsCaptureOverlay
         /// <summary>White text on a dark pill, kept on the monitor.</summary>
         void Pill(SKCanvas canvas, string text, float x, float y)
         {
-            using var typeface = SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.Medium, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
-            using var font = new SKFont(typeface, this.Points(12));
+            using var font = new SKFont(HintTypeface.Value, this.Points(12));
             var metrics = font.Metrics;
             var textWidth = font.MeasureText(text);
             var width = textWidth + this.Points(16);
@@ -459,6 +477,7 @@ static class WindowsCaptureOverlay
     const int MaActivate = 1;
     static readonly IntPtr VkEscape = 0x1B;
     static readonly IntPtr EscapeTimer = 1;
+    static readonly IntPtr RenderTimer = 2;
     const uint Popup = 0x80000000;
     const uint ExLayered = 0x00080000;
     const uint ExTopmost = 0x00000008;

@@ -179,11 +179,15 @@ sealed class MacPresentationDesktop : IPresentationDesktop
         using var process = Process.Start(info);
         if (process == null)
             return [];
-        var output = process.StandardOutput.ReadToEnd();
-        process.StandardError.ReadToEnd();
+        // Both streams read alongside the wait, so neither fills up and the timeout holds.
+        var output = process.StandardOutput.ReadToEndAsync();
+        _ = process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(5000))
+        {
             process.Kill();
-        return output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+            return [];
+        }
+        return output.GetAwaiter().GetResult().Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
     }
 
     static string? ReadString(string domain, string key)
@@ -220,13 +224,15 @@ sealed class MacPresentationDesktop : IPresentationDesktop
         foreach (var arg in args)
             info.ArgumentList.Add(arg);
         using var process = Process.Start(info) ?? throw new InvalidOperationException(this.l.CouldntRunFormat(Path.GetFileName(file)));
-        var error = process.StandardError.ReadToEnd();
-        process.StandardOutput.ReadToEnd();
+        // Both streams read alongside the wait, so neither fills up and the timeout holds.
+        var errorRead = process.StandardError.ReadToEndAsync();
+        _ = process.StandardOutput.ReadToEndAsync();
         if (!process.WaitForExit(timeout))
         {
             process.Kill();
             throw new InvalidOperationException(this.l.DidntFinishFormat(Path.GetFileName(file)));
         }
+        var error = errorRead.GetAwaiter().GetResult();
         // "defaults delete" of a setting that isn't there, and killall of an app that isn't running, are fine.
         var harmless = args.FirstOrDefault() == "delete" || Path.GetFileName(file) == "killall";
         if (process.ExitCode != 0 && !harmless)

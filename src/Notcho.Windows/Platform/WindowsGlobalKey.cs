@@ -117,7 +117,7 @@ sealed partial class WindowsGlobalKey : IGlobalKey
         if (this.thread != null)
             return true;
 
-        var ready = new ManualResetEventSlim();
+        using var ready = new ManualResetEventSlim();
         var hooked = false;
         this.thread = new Thread(() =>
         {
@@ -135,7 +135,8 @@ sealed partial class WindowsGlobalKey : IGlobalKey
         })
         { IsBackground = true, Name = "Notcho dictation key" };
         this.thread.Start();
-        ready.Wait(TimeSpan.FromSeconds(2));
+        // Waited for however long it takes: given up on early, the hook would go in anyway with nothing to stop it.
+        ready.Wait();
         if (!hooked)
             this.thread = null;
         return hooked;

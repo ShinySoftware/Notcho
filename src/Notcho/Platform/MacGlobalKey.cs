@@ -6,7 +6,8 @@ using Notcho.Platform;
 namespace Notcho.MacOS;
 
 /// <summary>
-/// Dictation's key, anywhere: an event tap on the session's key and modifier events, on the main run loop. A
+/// Dictation's key, anywhere: an event tap on the session's key and modifier events, on a thread and run loop of its
+/// own, so every key pressed anywhere never waits on Notcho's main thread. A
 /// modifier held alone (right ⌥) is read from its flags-changed events and passed through untouched; an F13 to F19 key
 /// is kept from the app in front, so it never types. Needs Accessibility. The tap does nothing itself but hand the
 /// press on, and turns itself back on when macOS turns it off for being slow.
@@ -45,7 +46,13 @@ sealed class MacGlobalKey : IGlobalKey
     static extern IntPtr CFMachPortCreateRunLoopSource(IntPtr allocator, IntPtr port, nint order);
 
     [DllImport(CoreFoundationLib)]
-    static extern IntPtr CFRunLoopGetMain();
+    static extern IntPtr CFRunLoopGetCurrent();
+
+    [DllImport(CoreFoundationLib)]
+    static extern int CFRunLoopRunInMode(IntPtr mode, double seconds, [MarshalAs(UnmanagedType.I1)] bool returnAfterSourceHandled);
+
+    [DllImport(CoreFoundationLib)]
+    static extern void CFRunLoopStop(IntPtr runLoop);
 
     [DllImport(CoreFoundationLib)]
     static extern void CFRunLoopAddSource(IntPtr runLoop, IntPtr source, IntPtr mode);
@@ -85,8 +92,12 @@ sealed class MacGlobalKey : IGlobalKey
     static MacGlobalKey? current;
 
     readonly IRemoteInput input;
+    /// <summary>Guards <see cref="watched"/> and <see cref="held"/>, read on the tap's thread and set on the main one.</summary>
+    readonly object gate = new();
     IntPtr tap;
-    IntPtr source;
+    IntPtr loop;
+    Thread? thread;
+    volatile bool stopping;
     Key watched;
     bool held;
 
@@ -102,42 +113,79 @@ sealed class MacGlobalKey : IGlobalKey
 
     public bool IsWatching => this.tap != IntPtr.Zero;
 
-    public unsafe bool Watch(string binding)
+    public bool Watch(string binding)
     {
         if (!Keys.TryGetValue(binding, out var key))
             key = Keys["RightOption"];
-        this.watched = key;
-        this.held = false;
+        lock (this.gate)
+        {
+            this.watched = key;
+            this.held = false;
+        }
         if (this.tap != IntPtr.Zero)
             return true;
         if (!this.IsTrusted)
             return false;
 
         current = this;
-        var mask = (1UL << (int)KeyDown) | (1UL << (int)KeyUp) | (1UL << (int)FlagsChanged);
-        this.tap = CGEventTapCreate(SessionEventTap, HeadInsertEventTap, TapOptionDefault, mask, &OnEvent, IntPtr.Zero);
+        this.stopping = false;
+        using var ready = new ManualResetEventSlim();
+        var worker = new Thread(() => this.Run(ready)) { IsBackground = true, Name = "Notcho dictation key" };
+        worker.Start();
+        ready.Wait();
         if (this.tap == IntPtr.Zero)
+        {
+            worker.Join(TimeSpan.FromSeconds(1));
             return false;
-        this.source = CFMachPortCreateRunLoopSource(IntPtr.Zero, this.tap, 0);
-        using var common = new Foundation.NSString("kCFRunLoopCommonModes");
-        CFRunLoopAddSource(CFRunLoopGetMain(), this.source, common.Handle);
-        CGEventTapEnable(this.tap, true);
+        }
+        this.thread = worker;
         return true;
+    }
+
+    /// <summary>The tap's thread: makes the tap, runs its run loop until stopped, then takes the tap down.</summary>
+    unsafe void Run(ManualResetEventSlim ready)
+    {
+        var mask = (1UL << (int)KeyDown) | (1UL << (int)KeyUp) | (1UL << (int)FlagsChanged);
+        var port = CGEventTapCreate(SessionEventTap, HeadInsertEventTap, TapOptionDefault, mask, &OnEvent, IntPtr.Zero);
+        if (port == IntPtr.Zero)
+        {
+            ready.Set();
+            return;
+        }
+
+        var runLoop = CFRunLoopGetCurrent();
+        var source = CFMachPortCreateRunLoopSource(IntPtr.Zero, port, 0);
+        using var common = new Foundation.NSString("kCFRunLoopCommonModes");
+        using var defaultMode = new Foundation.NSString("kCFRunLoopDefaultMode");
+        CFRunLoopAddSource(runLoop, source, common.Handle);
+        CGEventTapEnable(port, true);
+        this.loop = runLoop;
+        this.tap = port;
+        ready.Set();
+
+        // In slices rather than CFRunLoopRun, so a stop asked for before the loop got going is still seen.
+        while (!this.stopping)
+            CFRunLoopRunInMode(defaultMode.Handle, 1.0, false);
+
+        CGEventTapEnable(port, false);
+        CFRunLoopRemoveSource(runLoop, source, common.Handle);
+        CFMachPortInvalidate(port);
+        CFRelease(source);
+        CFRelease(port);
     }
 
     public void Stop()
     {
         if (this.tap == IntPtr.Zero)
             return;
-        CGEventTapEnable(this.tap, false);
-        using var common = new Foundation.NSString("kCFRunLoopCommonModes");
-        CFRunLoopRemoveSource(CFRunLoopGetMain(), this.source, common.Handle);
-        CFMachPortInvalidate(this.tap);
-        CFRelease(this.source);
-        CFRelease(this.tap);
+        this.stopping = true;
+        CFRunLoopStop(this.loop);
+        this.thread?.Join(TimeSpan.FromSeconds(2));
+        this.thread = null;
         this.tap = IntPtr.Zero;
-        this.source = IntPtr.Zero;
-        this.held = false;
+        this.loop = IntPtr.Zero;
+        lock (this.gate)
+            this.held = false;
         if (current == this)
             current = null;
     }
@@ -167,36 +215,39 @@ sealed class MacGlobalKey : IGlobalKey
         }
 
         var code = CGEventGetIntegerValueField(evt, KeycodeField);
-        var key = this.watched;
-        if (key.IsModifier && type == FlagsChanged && code == key.Code)
+        lock (this.gate)
         {
-            var down = (CGEventGetFlags(evt) & key.Flag) != 0;
-            if (down != this.held)
+            var key = this.watched;
+            if (key.IsModifier && type == FlagsChanged && code == key.Code)
             {
-                this.held = down;
-                this.Raise(down ? GlobalKeyEvent.Down : GlobalKeyEvent.Up);
+                var down = (CGEventGetFlags(evt) & key.Flag) != 0;
+                if (down != this.held)
+                {
+                    this.held = down;
+                    this.Raise(down ? GlobalKeyEvent.Down : GlobalKeyEvent.Up);
+                }
+                return evt;
             }
+
+            if (!key.IsModifier && code == key.Code && type is KeyDown or KeyUp)
+            {
+                var repeat = CGEventGetIntegerValueField(evt, AutorepeatField) != 0;
+                if (!repeat)
+                {
+                    this.held = type == KeyDown;
+                    this.Raise(this.held ? GlobalKeyEvent.Down : GlobalKeyEvent.Up);
+                }
+                return IntPtr.Zero;
+            }
+
+            if (type == KeyDown && code == EscapeKey)
+                this.Raise(GlobalKeyEvent.Escape);
+            else if (type == KeyDown && this.held)
+                this.Raise(GlobalKeyEvent.OtherKey);
             return evt;
         }
-
-        if (!key.IsModifier && code == key.Code && type is KeyDown or KeyUp)
-        {
-            var repeat = CGEventGetIntegerValueField(evt, AutorepeatField) != 0;
-            if (!repeat)
-            {
-                this.held = type == KeyDown;
-                this.Raise(this.held ? GlobalKeyEvent.Down : GlobalKeyEvent.Up);
-            }
-            return IntPtr.Zero;
-        }
-
-        if (type == KeyDown && code == EscapeKey)
-            this.Raise(GlobalKeyEvent.Escape);
-        else if (type == KeyDown && this.held)
-            this.Raise(GlobalKeyEvent.OtherKey);
-        return evt;
     }
 
-    /// <summary>Handed on after the tap returns, so the tap itself stays quick.</summary>
+    /// <summary>Handed to the main thread, so the tap itself stays quick and every listener runs where it expects.</summary>
     void Raise(GlobalKeyEvent e) => NSApplication.SharedApplication.BeginInvokeOnMainThread(() => this.Changed?.Invoke(this, e));
 }

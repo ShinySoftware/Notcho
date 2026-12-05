@@ -406,7 +406,23 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
             this.finishing = new(this.CropAsync);
             inner.Ended += async (_, why) =>
             {
-                await this.finishing.Value;
+                try
+                {
+                    // The recording is stopped (and its file finished) before it's cropped.
+                    await this.inner.StopAsync();
+                }
+                catch (Exception)
+                {
+                    // Already gone wrong: whatever was saved is cropped, or kept whole.
+                }
+                try
+                {
+                    await this.finishing.Value;
+                }
+                catch (Exception)
+                {
+                    // Neither cropped nor kept: the recording ends all the same.
+                }
                 this.Ended?.Invoke(this, why);
             };
         }
@@ -425,20 +441,30 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
 
         async Task CropAsync()
         {
+            var keep = false;
             try
             {
                 await Crop(this.recording, this.path, this.display, this.area);
             }
             catch (Exception)
             {
-                if (File.Exists(this.recording))
-                    File.Move(this.recording, this.path, overwrite: true);
+                try
+                {
+                    if (File.Exists(this.recording))
+                        File.Move(this.recording, this.path, overwrite: true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // The destination is held open: the whole display's recording is left where it was made.
+                    keep = true;
+                }
             }
             finally
             {
                 try
                 {
-                    File.Delete(this.recording);
+                    if (!keep)
+                        File.Delete(this.recording);
                 }
                 catch (IOException)
                 {

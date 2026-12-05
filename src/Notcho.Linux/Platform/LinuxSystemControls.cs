@@ -12,28 +12,141 @@ namespace Notcho.Linux;
 /// The default sink through <c>pactl</c>, which PulseAudio and PipeWire (pipewire-pulse) both answer,
 /// and <c>pactl subscribe</c> for word of changes.
 /// </summary>
+/// <remarks>
+/// Every pactl call is a process, so none is made on the main thread once the sink is observed: the subscriber's
+/// thread reads the volume and mute after each change and keeps them, and the getters hand back what it kept. A set
+/// is taken at once and written by a worker that only ever writes the newest value, so a dragged slider doesn't
+/// queue up a process for every step.
+/// </remarks>
 [Singleton]
 sealed partial class LinuxAudioControl : IAudioControl
 {
     const string Sink = "@DEFAULT_SINK@";
 
-    /// <summary>The first channel's percentage; PulseAudio allows over 100%, which reads as full.</summary>
+    readonly object gate = new();
+    bool observing;
+    float? volume;
+    bool muted;
+    float? pendingVolume;
+    bool? pendingMute;
+    bool writing;
+
     public float? Volume
+    {
+        get
+        {
+            lock (this.gate)
+            {
+                if (this.observing)
+                    return this.volume;
+            }
+            return ReadVolume();
+        }
+    }
+
+    public bool IsMuted
+    {
+        get
+        {
+            lock (this.gate)
+            {
+                if (this.observing)
+                    return this.muted;
+            }
+            return ReadMuted();
+        }
+    }
+
+    public void SetVolume(float value)
+    {
+        var level = Math.Clamp(value, 0f, 1f);
+        lock (this.gate)
+        {
+            this.volume = level;
+            this.pendingVolume = level;
+            // Turned up after a mute asked for a moment ago: the volume unmutes, as it would had the mute gone first.
+            if (level > 0 && this.pendingMute == true)
+                this.pendingMute = false;
+            if (level > 0)
+                this.muted = false;
+        }
+        this.Write();
+    }
+
+    public void SetMuted(bool muted)
+    {
+        lock (this.gate)
+        {
+            this.muted = muted;
+            this.pendingMute = muted;
+        }
+        this.Write();
+    }
+
+    /// <summary>Writes what's been set, only the newest of each, on the pool; one worker at a time.</summary>
+    void Write()
+    {
+        lock (this.gate)
+        {
+            if (this.writing)
+                return;
+            this.writing = true;
+        }
+
+        _ = Task.Run(() =>
+        {
+            while (true)
+            {
+                float? level;
+                bool? mute;
+                lock (this.gate)
+                {
+                    level = this.pendingVolume;
+                    mute = this.pendingMute;
+                    this.pendingVolume = null;
+                    this.pendingMute = null;
+                    if (level == null && mute == null)
+                    {
+                        this.writing = false;
+                        return;
+                    }
+                }
+
+                if (level is { } l)
+                {
+                    var percent = (int)Math.Round(l * 100);
+                    Command.Read("pactl", "set-sink-volume", Sink, $"{percent}%");
+                    if (percent > 0 && mute == null && ReadMuted())
+                        Command.Read("pactl", "set-sink-mute", Sink, "0");
+                }
+                if (mute is { } m)
+                    Command.Read("pactl", "set-sink-mute", Sink, m ? "1" : "0");
+            }
+        });
+    }
+
+    /// <summary>The first channel's percentage; PulseAudio allows over 100%, which reads as full.</summary>
+    static float? ReadVolume()
         => Command.Read("pactl", "get-sink-volume", Sink) is { } output && Percent().Match(output) is { Success: true } m
             ? Math.Clamp(Int32.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) / 100f, 0f, 1f)
             : null;
 
-    public bool IsMuted => Command.Read("pactl", "get-sink-mute", Sink)?.Contains("yes", StringComparison.Ordinal) == true;
+    static bool ReadMuted() => Command.Read("pactl", "get-sink-mute", Sink)?.Contains("yes", StringComparison.Ordinal) == true;
 
-    public void SetVolume(float value)
+    /// <summary>Reads the sink on this thread and keeps it. True when either value moved.</summary>
+    bool Remember()
     {
-        var percent = (int)Math.Round(Math.Clamp(value, 0f, 1f) * 100);
-        Command.Read("pactl", "set-sink-volume", Sink, $"{percent}%");
-        if (percent > 0 && this.IsMuted)
-            this.SetMuted(false);
+        var level = ReadVolume();
+        var mute = ReadMuted();
+        lock (this.gate)
+        {
+            var moved = !this.observing || level != this.volume || mute != this.muted;
+            this.volume = level;
+            this.muted = mute;
+            this.observing = true;
+            return moved;
+        }
     }
-
-    public void SetMuted(bool muted) => Command.Read("pactl", "set-sink-mute", Sink, muted ? "1" : "0");
 
     /// <summary>
     /// A long-running <c>pactl subscribe</c>, read on a thread of its own. Only sink and server events
@@ -52,17 +165,25 @@ sealed partial class LinuxAudioControl : IAudioControl
                     if (process == null)
                         return;
 
+                    // Read once the subscriber is listening, so a change made in between isn't missed.
+                    if (this.Remember())
+                        onChange();
                     while (process.StandardOutput.ReadLine() is { } line)
                     {
-                        if (line.Contains(" on sink #", StringComparison.Ordinal) || line.Contains(" on server", StringComparison.Ordinal))
+                        if ((line.Contains(" on sink #", StringComparison.Ordinal) || line.Contains(" on server", StringComparison.Ordinal)) && this.Remember())
                             onChange();
                     }
                 }
                 catch
                 {
                     // No pactl: nothing to observe, and nothing to show anyway.
+                    lock (this.gate)
+                        this.observing = false;
                     return;
                 }
+                // The sound server went away: read straight from pactl until the subscriber is back.
+                lock (this.gate)
+                    this.observing = false;
                 Thread.Sleep(5000);
             }
         })
