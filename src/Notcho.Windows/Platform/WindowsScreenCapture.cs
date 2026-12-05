@@ -3,6 +3,12 @@ using Shiny;
 using Shiny.ScreenRecorder;
 using SkiaSharp;
 using Notcho.Platform;
+using Notcho.Services;
+using Windows.Media.Editing;
+using Windows.Media.Effects;
+using Windows.Media.MediaProperties;
+using Windows.Media.Transcoding;
+using Windows.Storage;
 using CaptureTarget = Notcho.Platform.CaptureTarget;
 
 namespace Notcho.Windows;
@@ -13,8 +19,10 @@ namespace Notcho.Windows;
 /// (<c>WDA_EXCLUDEFROMCAPTURE</c>) while one is taken, so the closed notch isn't in the shot.
 /// </summary>
 /// <remarks>
-/// Windows are picked from a list in the tab: there's no overlay here for pointing at one, or for dragging out an
-/// area, so an area isn't offered. Windows.Graphics.Capture has no sound, so neither is a recording's.
+/// An area is dragged out on an overlay of Notcho's own (<see cref="WindowsCaptureOverlay"/>) and, for a screenshot,
+/// held there until it's clicked. Windows are picked from a list in the tab: there's no overlay for pointing at one.
+/// Windows.Graphics.Capture can't record part of a display, so an area's recording is of its whole display, cropped
+/// to the area when it stops. It has no sound, so neither is a recording's.
 /// </remarks>
 [Singleton]
 sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
@@ -25,7 +33,7 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     bool Records => recorder.Capabilities.HasFlag(ScreenRecorderCapabilities.Recording);
 
     public bool Supports(CaptureMode mode, CaptureScope scope)
-        => scope != CaptureScope.Area && (mode == CaptureMode.Screenshot || this.Records);
+        => mode == CaptureMode.Screenshot || this.Records;
 
     public CaptureExtras Extras(CaptureMode mode)
         => mode == CaptureMode.Screenshot || recorder.Capabilities.HasFlag(ScreenRecorderCapabilities.CursorToggle) ? CaptureExtras.Cursor : CaptureExtras.None;
@@ -58,7 +66,7 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     /// <summary>The displays, by Shiny.ScreenRecorder's id for them ("Display:" and the monitor's handle), the primary first.</summary>
     public IReadOnlyList<CaptureDisplay> Displays => Monitors()
         .OrderByDescending(m => m.Primary)
-        .Select((m, i) => new CaptureDisplay($"Display:{m.Handle.ToInt64()}", L.DisplayFormat(i + 1), m.Primary))
+        .Select((m, i) => new CaptureDisplay(DisplayId(m.Handle), L.DisplayFormat(i + 1), m.Primary))
         .ToList();
 
     /// <summary>Where ⊞ PrtScn saves: Pictures\Screenshots, once Windows has made it.</summary>
@@ -73,34 +81,61 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
 
     public string MovieExtension => ".mp4";
 
-    /// <summary>A screen needs no picking; a window comes from the tab's list, and an area isn't offered.</summary>
-    public Task<CaptureTarget?> ChooseAsync(CaptureScope scope, string? displayId, CancellationToken cancellationToken)
-        => Task.FromResult(scope == CaptureScope.Screen ? new CaptureTarget(CaptureScope.Screen, displayId ?? this.Displays.FirstOrDefault()?.Id) : null);
+    /// <summary>An area is dragged out on any monitor; a screen needs no picking, and a window comes from the tab's list.</summary>
+    public async Task<CaptureTarget?> ChooseAsync(CaptureScope scope, string? displayId, CancellationToken cancellationToken)
+    {
+        switch (scope)
+        {
+            case CaptureScope.Area:
+                var pick = await WindowsCaptureOverlay.PickAreaAsync(cancellationToken);
+                return pick is { } a ? new CaptureTarget(CaptureScope.Area, DisplayId(a.Monitor), a.Rect, Name: CaptureGeometry.SizeLabel(a.Rect)) : null;
+
+            case CaptureScope.Screen:
+                return new CaptureTarget(CaptureScope.Screen, displayId ?? this.Displays.FirstOrDefault()?.Id);
+
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>An area is held on screen, lit, until it's clicked; a screen or window is taken at once.</summary>
+    public Task<CaptureConfirm> ConfirmAsync(CaptureTarget target, CancellationToken cancellationToken)
+        => target is { Scope: CaptureScope.Area, Area: { } area } && Handle(target.DisplayId) is { } monitor
+            ? WindowsCaptureOverlay.ConfirmAsync(monitor, area, cancellationToken)
+            : Task.FromResult(CaptureConfirm.Take);
 
     public Task ScreenshotAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken) => Task.Run(() =>
     {
         using var hidden = new HiddenFromCapture();
-        var png = target.Scope == CaptureScope.Window
-            ? Window(Handle(target.WindowId) ?? throw new InvalidOperationException(L.WindowClosed), settings.ShowCursor)
-            : Screen(MonitorBounds(Handle(target.DisplayId)), settings.ShowCursor);
+        var png = target.Scope switch
+        {
+            CaptureScope.Window => Window(Handle(target.WindowId) ?? throw new InvalidOperationException(L.WindowClosed), settings.ShowCursor),
+            CaptureScope.Area => Screen(AreaBounds(target), settings.ShowCursor),
+            _ => Screen(MonitorBounds(Handle(target.DisplayId)), settings.ShowCursor)
+        };
         File.WriteAllBytes(path, png);
     }, cancellationToken);
 
     public async Task<ICaptureRecording> RecordAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)
     {
         var id = target.Scope == CaptureScope.Window ? target.WindowId : target.DisplayId;
+        // An area: its whole display, recorded beside the file and cropped into it when it stops.
+        var crop = target.Scope == CaptureScope.Area ? AreaBounds(target) : (Rect?)null;
+        var display = MonitorBounds(Handle(target.DisplayId));
+        var recording = crop == null ? path : Path.Combine(Path.GetTempPath(), $"notcho-area-{Guid.NewGuid():N}.mp4");
         var targets = await recorder.GetTargets(cancellationToken);
         var hidden = new HiddenFromCapture();
         try
         {
             var session = await recorder.Start(new ScreenRecordingRequest
             {
-                OutputPath = path,
+                OutputPath = recording,
                 Target = targets.FirstOrDefault(t => t.Id == id),
                 ShowCursor = settings.ShowCursor,
                 FrameRate = 30
             }, cancellationToken);
-            return new ShinyCaptureRecording(session, hidden);
+            var shiny = new ShinyCaptureRecording(session, hidden);
+            return crop is { } area ? new CroppedCaptureRecording(shiny, recording, path, display, area) : shiny;
         }
         catch
         {
@@ -108,6 +143,34 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
             throw;
         }
     }
+
+    /// <summary>
+    /// An area on screen, in physical pixels: its rectangle (points from its monitor's top-left) snapped outwards onto
+    /// the monitor's pixel grid, times its scale, and kept on the monitor.
+    /// </summary>
+    static Rect AreaBounds(CaptureTarget target)
+    {
+        var monitor = Handle(target.DisplayId);
+        var display = MonitorBounds(monitor);
+        if (target.Area is not { } area)
+            return display;
+        var scale = monitor is { } m ? WindowsCaptureOverlay.Scale(m) : 1;
+        var snapped = CaptureGeometry.Snap(area, scale);
+        var pixels = CaptureGeometry.Clamp(
+            new CaptureRect(snapped.X * scale, snapped.Y * scale, snapped.Width * scale, snapped.Height * scale),
+            new CaptureRect(0, 0, display.Right - display.Left, display.Bottom - display.Top));
+        if (!CaptureGeometry.IsArea(pixels))
+            throw new InvalidOperationException(L.AreaOffDisplay);
+        return new Rect
+        {
+            Left = display.Left + (int)Math.Round(pixels.X),
+            Top = display.Top + (int)Math.Round(pixels.Y),
+            Right = display.Left + (int)Math.Round(pixels.Right),
+            Bottom = display.Top + (int)Math.Round(pixels.Bottom)
+        };
+    }
+
+    static string DisplayId(IntPtr monitor) => $"Display:{monitor.ToInt64()}";
 
     // ---------------------------------------------------------------------------------------------
     // GDI
@@ -315,6 +378,112 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
             {
                 this.hidden.Dispose();
             }
+        }
+    }
+
+    /// <summary>
+    /// A recording of an area: its whole display recorded to a file of its own, cropped to the area into the real one
+    /// once it stops (Windows.Graphics.Capture records whole displays only). Should the crop fail, the whole display is
+    /// kept rather than nothing.
+    /// </summary>
+    sealed class CroppedCaptureRecording : ICaptureRecording
+    {
+        readonly ShinyCaptureRecording inner;
+        readonly string recording;
+        readonly string path;
+        readonly Rect display;
+        readonly Rect area;
+        readonly Lazy<Task> finishing;
+        Task? stopping;
+
+        public CroppedCaptureRecording(ShinyCaptureRecording inner, string recording, string path, Rect display, Rect area)
+        {
+            this.inner = inner;
+            this.recording = recording;
+            this.path = path;
+            this.display = display;
+            this.area = area;
+            this.finishing = new(this.CropAsync);
+            inner.Ended += async (_, why) =>
+            {
+                await this.finishing.Value;
+                this.Ended?.Invoke(this, why);
+            };
+        }
+
+        public TimeSpan Elapsed => this.inner.Elapsed;
+
+        public event EventHandler<string?>? Ended;
+
+        public Task StopAsync() => this.stopping ??= this.StopOnceAsync();
+
+        async Task StopOnceAsync()
+        {
+            await this.inner.StopAsync();
+            await this.finishing.Value;
+        }
+
+        async Task CropAsync()
+        {
+            try
+            {
+                await Crop(this.recording, this.path, this.display, this.area);
+            }
+            catch (Exception)
+            {
+                if (File.Exists(this.recording))
+                    File.Move(this.recording, this.path, overwrite: true);
+            }
+            finally
+            {
+                try
+                {
+                    File.Delete(this.recording);
+                }
+                catch (IOException)
+                {
+                }
+            }
+        }
+
+        /// <summary>The part of the display's recording that's the area, re-encoded to a movie of its own size.</summary>
+        static async Task Crop(string source, string destination, Rect display, Rect area)
+        {
+            var clip = await MediaClip.CreateFromFileAsync(await StorageFile.GetFileFromPathAsync(source));
+            var video = clip.GetVideoEncodingProperties();
+            // The recording may be smaller than the display (downscaled); the area is measured against it.
+            var sx = video.Width > 0 ? video.Width / (double)(display.Right - display.Left) : 1;
+            var sy = video.Height > 0 ? video.Height / (double)(display.Bottom - display.Top) : 1;
+            var x = Math.Round((area.Left - display.Left) * sx);
+            var y = Math.Round((area.Top - display.Top) * sy);
+            // Even, as H.264 needs.
+            var width = Math.Max(2, (int)Math.Round((area.Right - area.Left) * sx) & ~1);
+            var height = Math.Max(2, (int)Math.Round((area.Bottom - area.Top) * sy) & ~1);
+
+            clip.VideoEffectDefinitions.Add(new VideoTransformEffectDefinition
+            {
+                CropRectangle = new global::Windows.Foundation.Rect(x, y, width, height),
+                OutputSize = new global::Windows.Foundation.Size(width, height)
+            });
+            var composition = new MediaComposition();
+            composition.Clips.Add(clip);
+
+            var profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.Auto);
+            profile.Video.Width = (uint)width;
+            profile.Video.Height = (uint)height;
+            if (video.FrameRate.Numerator > 0)
+            {
+                profile.Video.FrameRate.Numerator = video.FrameRate.Numerator;
+                profile.Video.FrameRate.Denominator = video.FrameRate.Denominator;
+            }
+            profile.Video.Bitrate = (uint)Math.Clamp(width * height * 8L, 1_000_000, 40_000_000);
+            profile.Audio = null;
+
+            var folder = await StorageFolder.GetFolderFromPathAsync(Path.GetDirectoryName(Path.GetFullPath(destination))!);
+            var file = await folder.CreateFileAsync(Path.GetFileName(destination), CreationCollisionOption.ReplaceExisting);
+            var result = await composition.RenderToFileAsync(file, MediaTrimmingPreference.Precise, profile);
+            if (result != TranscodeFailureReason.None)
+                throw new IOException(result.ToString());
         }
     }
 

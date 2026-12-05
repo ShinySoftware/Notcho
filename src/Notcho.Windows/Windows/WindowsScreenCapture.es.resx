@@ -5,7 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Note" xml:space="preserve">
-    <value>Elegir un área y el sonido en las grabaciones solo están en Mac por ahora.</value>
+    <value>El sonido en las grabaciones solo está en Mac por ahora.</value>
   </data>
   <data name="Display" xml:space="preserve">
     <value>Pantalla {0}</value>
@@ -24,5 +24,14 @@
   </data>
   <data name="RecordingStopped" xml:space="preserve">
     <value>La grabación se detuvo</value>
+  </data>
+  <data name="DragHint" xml:space="preserve">
+    <value>Arrastra para capturar · Esc cancela</value>
+  </data>
+  <data name="ConfirmHint" xml:space="preserve">
+    <value>Haz clic para capturar · clic fuera para elegir otra vez · Esc cancela · {0}</value>
+  </data>
+  <data name="AreaOffDisplay" xml:space="preserve">
+    <value>Esa área está fuera de la pantalla</value>
   </data>
 </root>
