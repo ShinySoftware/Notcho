@@ -207,7 +207,7 @@ public interface IChipSettingsHost
 }
 
 /// <summary>What a tab needs from wherever it's shown - the notch's panel, or a desktop widget.</summary>
-/// <param name="OpenSettings">Opens Settings, from a tab's "Add ... in Settings".</param>
+/// <param name="OpenSettings">Opens Settings on the chip's own page (or as last left, for a chip without one), from a tab's "Add ... in Settings".</param>
 /// <param name="Rebuild">Builds the tab again.</param>
 /// <param name="FoldAway">Folds the notch's panel away; nothing on the desktop.</param>
 /// <param name="OpenTab">Opens another tab (the Capture tab, a new capture's place).</param>

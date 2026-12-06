@@ -154,6 +154,16 @@ public sealed class ChipTests : IDisposable
     }
 
     [Fact]
+    public async Task ATabsSettingsOpenOnItsChipsOwnPage()
+    {
+        using var host = await this.StartedAsync(this.Db(), new CounterChip(version: 1), new PagedChip<ShownPage>("paged"), new PagedChip<HiddenPage>("hidden-page"));
+        Assert.Equal("Paged", host.Registry.SettingsPageOf("paged"));
+        // A chip without a page, or whose page isn't shown here, leaves Settings as it was left.
+        Assert.Null(host.Registry.SettingsPageOf("counter"));
+        Assert.Null(host.Registry.SettingsPageOf("hidden-page"));
+    }
+
+    [Fact]
     public async Task AStopThatHangsDoesntHoldUpTheQuit()
     {
         using var host = await this.StartedAsync(this.Db(), new CounterChip(version: 1, hangOnStop: true));
@@ -248,6 +258,28 @@ public sealed class ChipTests : IDisposable
             chip.Tab<ContentView>(t => t.Name = _ => "Counter");
             chip.Lifecycle<CounterLifecycle>();
         }
+    }
+
+    sealed class PagedChip<TPage>(string id) : NotchoChip where TPage : ChipSettingsPage
+    {
+        public override string Id => id;
+
+        public override void Configure(ChipBuilder chip) => chip.SettingsPage<TPage>();
+    }
+
+    public sealed class ShownPage : ChipSettingsPage
+    {
+        public override string Id => "Paged";
+        public override string Title => "Paged";
+        public override void Build(IList<Shiny.Maui.Controls.Sections.TableSection> sections, SettingsPageHost page) { }
+    }
+
+    public sealed class HiddenPage : ChipSettingsPage
+    {
+        public override string Id => "Hidden";
+        public override string Title => "Hidden";
+        public override bool IsShown => false;
+        public override void Build(IList<Shiny.Maui.Controls.Sections.TableSection> sections, SettingsPageHost page) { }
     }
 
     sealed class NeedsCounterChip : NotchoChip

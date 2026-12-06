@@ -7,7 +7,7 @@ namespace Notcho.Views;
 /// What a tab needs from wherever it's shown - the notch's panel, or a desktop widget - beyond the
 /// services it reads.
 /// </summary>
-/// <param name="OpenSettings">Opens Settings, from a tab's "Add ... in Settings".</param>
+/// <param name="OpenSettings">Opens Settings, from a tab's "Add ... in Settings" when its chip has no page of its own.</param>
 /// <param name="Rebuild">Builds the tab again (the Calendar tab, on a new day picked).</param>
 /// <param name="FoldAway">Folds the notch's panel away (the Capture tab, before a capture); nothing on the desktop.</param>
 /// <param name="DropTargets">Files are being dragged over the notch: the targets offered besides the drop tab's own.</param>
@@ -55,8 +55,17 @@ public sealed class TabFactory
         }
 
         var registration = this.chips.Tab(tab) ?? throw new InvalidOperationException($"No running chip has a {tab} tab.");
-        var chipHost = new ChipTabHost(host.OpenSettings, host.Rebuild, host.FoldAway) { OpenTab = host.OpenTab, DropTargets = host.DropTargets };
+        var chipHost = new ChipTabHost(() => this.OpenSettings(registration.ChipId, host.OpenSettings), host.Rebuild, host.FoldAway) { OpenTab = host.OpenTab, DropTargets = host.DropTargets };
         return registration.Build(this.services, chipHost);
+    }
+
+    /// <summary>A tab's "Add ... in Settings": Settings on its chip's page, or as last left for a chip without one.</summary>
+    void OpenSettings(string chipId, Action openSettings)
+    {
+        if (this.chips.SettingsPageOf(chipId) is { } page)
+            this.services.GetRequiredService<INotches>().OpenSettings(page);
+        else
+            openSettings();
     }
 
     /// <summary>
