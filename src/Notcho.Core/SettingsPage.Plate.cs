@@ -127,14 +127,19 @@ public sealed partial class SettingsPage
                 row.Show(at.Info, at.On, at.Index, on.Count);
         }
 
+        // A switch's own click is still being handled when this runs: the rows are shown again after it, so the clicked
+        // switch isn't given another tile under AppKit's feet, and a toggle that changes nothing writes nothing.
         void Turn(NotchItem info, bool on)
         {
             var name = info.Id;
-            var items = settings.PlateItems.Where(i => i != name).ToList();
-            if (on)
-                items.Add(name);
-            settings.PlateItems = items;
-            Show();
+            if (settings.PlateItems.Contains(name) != on)
+            {
+                var items = settings.PlateItems.Where(i => i != name).ToList();
+                if (on)
+                    items.Add(name);
+                settings.PlateItems = items;
+                this.Dispatcher.Dispatch(Show);
+            }
         }
 
         void Move(NotchItem info, int by)

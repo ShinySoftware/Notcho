@@ -26,6 +26,61 @@ sealed class MacBattery : IBatteryReader
     [DllImport(CoreFoundationLib)]
     static extern void CFRelease(IntPtr value);
 
+    [DllImport(IOKitLib)]
+    static extern unsafe IntPtr IOPSNotificationCreateRunLoopSource(delegate* unmanaged<IntPtr, void> callback, IntPtr context);
+
+    [DllImport(CoreFoundationLib)]
+    static extern IntPtr CFRunLoopGetMain();
+
+    [DllImport(CoreFoundationLib)]
+    static extern void CFRunLoopAddSource(IntPtr runLoop, IntPtr source, IntPtr mode);
+
+    /// <summary>The reader hearing IOKit's notifications, for the unmanaged callback.</summary>
+    static MacBattery? current;
+
+    EventHandler? changed;
+    IntPtr source;
+
+    /// <summary>
+    /// IOKit's power source notification, on the main run loop: it comes when the charge, charging or the power source
+    /// changes. Listened for from the first subscriber on, for the app's life.
+    /// </summary>
+    public event EventHandler? Changed
+    {
+        add
+        {
+            this.changed += value;
+            this.Listen();
+        }
+        remove => this.changed -= value;
+    }
+
+    unsafe void Listen()
+    {
+        if (this.source != IntPtr.Zero)
+            return;
+        current = this;
+        this.source = IOPSNotificationCreateRunLoopSource(&OnPowerChanged, IntPtr.Zero);
+        if (this.source != IntPtr.Zero)
+        {
+            using var mode = new NSString("kCFRunLoopDefaultMode");
+            CFRunLoopAddSource(CFRunLoopGetMain(), this.source, mode.Handle);
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    static void OnPowerChanged(IntPtr context)
+    {
+        try
+        {
+            current?.changed?.Invoke(current, EventArgs.Empty);
+        }
+        catch
+        {
+            // Nothing may escape into IOKit.
+        }
+    }
+
     public BatteryReading? Read()
     {
         var blob = IOPSCopyPowerSourcesInfo();

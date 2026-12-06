@@ -57,6 +57,15 @@ sealed class BatteryItem : NotchItem
         this.battery = battery.FirstOrDefault();
         this.time = time;
         this.l = l;
+        if (this.battery != null)
+        {
+            this.battery.Changed += (_, _) =>
+            {
+                // Read again now, not when the last reading runs out.
+                this.last = (null, DateTimeOffset.MinValue);
+                this.RaiseChanged();
+            };
+        }
     }
 
     public override string Id => "Battery";

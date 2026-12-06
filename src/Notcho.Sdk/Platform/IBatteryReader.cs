@@ -11,4 +11,14 @@ public interface IBatteryReader
 {
     /// <summary>Now, or null with no battery (a desktop) or none that can be read.</summary>
     BatteryReading? Read();
+
+    /// <summary>
+    /// The charge or the power source changed, said by the system (on the main thread), so nothing has to ask every
+    /// second. A head that can't hear it leaves this as it is, and the battery is read when the notch or plate is built.
+    /// </summary>
+    event EventHandler? Changed
+    {
+        add { }
+        remove { }
+    }
 }

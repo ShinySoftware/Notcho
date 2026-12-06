@@ -323,9 +323,8 @@ public sealed class NotchoPlate
             this.view?.Tick();
         if (++this.ticks % SourcesEveryTicks == 0)
             this.RefreshSources();
-        // Hidden (at the edge, or under a full-screen app), it's built again as it comes back instead.
-        if (this.visible)
-            this.Refresh();
+        // No looking for changes here: each tile raises Changed when what it shows changes, and Settings when the tiles
+        // do; the second's tick only updates what ticks in place (the clock, the readings).
         this.FollowDrag();
         this.UpdateVisibility();
     }
