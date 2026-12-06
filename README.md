@@ -433,6 +433,7 @@ What came in each version, newest first. Downloads for every one are on the [rel
 - **Notcho Plate** follows events alone: a tile changes when what it shows changes (the battery from macOS's own power notifications), with no checking every second
 - Fixed: on a computer with no camera, the Mirror tab said "Failed to start camera" over "No camera found", and when a camera won't start it now says why
 - Fixed: **Add accounts** and the like on a tab opened Settings wherever it was last left, rather than on that tab's own page
+- 5.0.1: Settings Tab Fixes
 
 ### 4.2: A display that isn't there
 - **Virtual displays** in the Display tab: add a monitor at 1280 × 720, 1920 × 1080, 2560 × 1440, 3840 × 2160 or 1920 × 1080 HiDPI, which macOS treats like one plugged in; change its size, show it live in a window to share in a call, and bring it back when Notcho starts, where you last arranged it; macOS only for now
