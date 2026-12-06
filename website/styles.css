@@ -1080,7 +1080,7 @@ section h2 { letter-spacing: -.005em; }
 
 /* chips drifting about the hero */
 .floaters { position: absolute; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
-.floaters .nacho { position: absolute; opacity: .34; animation: floater var(--d, 18s) ease-in-out var(--dl, 0s) infinite alternate; }
+.floaters .nacho { position: absolute; opacity: .42; animation: floater var(--d, 18s) ease-in-out var(--dl, 0s) infinite alternate; }
 @keyframes floater { from { transform: translate(0, 0) rotate(var(--r0, 0deg)); } to { transform: translate(var(--dx, 30px), var(--dy, -40px)) rotate(var(--r1, 120deg)); } }
 .nacho svg { display: block; width: 100%; height: 100%; }
 
@@ -1885,3 +1885,33 @@ body.presenting .keys { opacity: 0; transform: translateY(20px); pointer-events:
 .wnr-fly.go { animation: wnr-fly .8s ease-in-out infinite; }
 @keyframes wnr-fly { 0% { transform: translate(-6px, 6px) scale(.7); opacity: 0; } 25% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(46px, -6px) scale(.9); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wnr-fly.go { animation: none; } }
+
+/* Fixins behind the sections further down: faint, out to the sides */
+.fx-sec { position: relative; isolation: isolate; }
+.floaters .nacho.faint { opacity: .2; }
+@media (max-width: 720px) { .floaters .nacho.faint { opacity: .12; } }
+
+/* The New in 5.0 cards as nacho chips: toasted gold with specks, a broken chip's edge, cheese running over the top
+   and onto the picture, a slice of jalapeño, and each one tilted as if piled on the plate. */
+.wn-card { position: relative; padding: 30px 14px 20px; border: 0; border-radius: 0; color: #3a1a06;
+  background:
+    radial-gradient(circle at 18% 62%, rgba(156, 90, 12, .35) 0 1.6px, transparent 2.4px),
+    radial-gradient(circle at 74% 80%, rgba(156, 90, 12, .3) 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 46% 92%, rgba(156, 90, 12, .3) 0 1.8px, transparent 2.6px),
+    radial-gradient(circle at 88% 58%, rgba(156, 90, 12, .28) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 30% 84%, rgba(255, 236, 170, .6) 0 1.4px, transparent 2.2px),
+    radial-gradient(120% 90% at 50% 10%, #ffd877 0%, #f4b23e 55%, #d98a20 100%);
+  clip-path: polygon(0 3%, 6% 0, 18% 1.5%, 31% 0, 47% 2%, 63% 0, 78% 1.5%, 92% 0, 100% 2.5%, 99% 18%, 100% 36%, 98.5% 55%, 100% 74%, 99% 90%, 100% 100%, 88% 98.5%, 74% 100%, 58% 98%, 42% 100%, 27% 98.5%, 12% 100%, 0 98%, 1.2% 82%, 0 64%, 1.5% 46%, 0 28%, 1% 12%);
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .45));
+  transform: rotate(var(--tilt, 0deg)); transition: transform .3s var(--spring), filter .3s; }
+.wn-cards > .wn-card:nth-child(1) { --tilt: -1.6deg; }
+.wn-cards > .wn-card:nth-child(2) { --tilt: 1.1deg; }
+.wn-cards > .wn-card:nth-child(3) { --tilt: -.7deg; }
+.wn-card:hover, .wn-card:focus-visible { background-color: transparent; transform: rotate(0deg) translateY(-6px) scale(1.02); filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .5)) brightness(1.04); }
+.wn-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 44px; z-index: 2; pointer-events: none; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%200%20H300%20V12%20Q292%2012%20290%2018%20Q288%2034%20282%2034%20Q276%2034%20275%2018%20Q273%2011%20262%2012%20Q252%2013%20250%2022%20Q249%2028%20244%2028%20Q239%2028%20238%2020%20Q236%2012%20222%2012%20Q208%2012%20206%2026%20Q205%2038%20198%2038%20Q191%2038%20190%2024%20Q189%2012%20172%2012%20Q158%2012%20156%2018%20Q155%2023%20150%2023%20Q145%2023%20144%2017%20Q142%2011%20126%2012%20Q112%2012%20110%2022%20Q109%2031%20103%2031%20Q97%2031%2096%2021%20Q95%2012%2080%2012%20Q66%2012%2064%2028%20Q63%2036%2057%2036%20Q51%2036%2050%2025%20Q49%2012%2034%2012%20Q22%2012%2020%2018%20Q19%2024%2014%2024%20Q9%2024%208%2017%20Q6%2012%200%2012%20Z%22%20fill%3D%22%23ffc93c%22%20stroke%3D%22%23c98a14%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M8%205%20Q60%202%20120%205%20M170%204%20Q230%202%20290%205%22%20stroke%3D%22%23fff3b0%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.8%22/%3E%3C/svg%3E") top / 100% 100% no-repeat; }
+.wn-card::after { content: ""; position: absolute; right: 12px; bottom: 12px; width: 30px; height: 30px; z-index: 2; pointer-events: none; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2215%22%20fill%3D%22%232e7d32%22%20stroke%3D%22%23173f19%22%20stroke-width%3D%222%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2211.5%22%20fill%3D%22%238bc34a%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%228.5%22%20fill%3D%22%23c5e1a5%22/%3E%3Cg%20fill%3D%22%23fff6c8%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2214.5%22%20r%3D%221.8%22/%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%2218%22%20r%3D%221.8%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%221.8%22/%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2224%22%20r%3D%221.8%22/%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2218%22%20r%3D%221.8%22/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; transform: rotate(18deg); }
+.wn-cards > .wn-card:nth-child(2)::after { transform: rotate(-30deg); }
+.wn-card .wn-shot { border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(122, 63, 10, .35), 0 4px 10px rgba(80, 36, 4, .35); }
+.wn-card h3 { color: #3a1a06; margin-top: 14px; }
+.wn-card p { color: #5a2e0c; padding-right: 26px; }
+@media (prefers-reduced-motion: reduce) { .wn-card { transition: none; } }
