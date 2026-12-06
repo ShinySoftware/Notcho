@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
+        <!-- Other Notchos nearby to share the clipboard with, found and announced with mDNS. -->
+        <PackageReference Include="Shiny.Net.Discovery" />
+    </ItemGroup>
+    <ItemGroup>
         <ProjectReference Include="../../Libraries/Notcho.Clipboard/Notcho.Clipboard.csproj" />
+        <ProjectReference Include="../../Notcho.ClipShare/Notcho.ClipShare.csproj" />
     </ItemGroup>
 </Project>

@@ -14,6 +14,7 @@ namespace Notcho.Services;
 /// <param name="Width">An image's width in pixels.</param>
 /// <param name="Height">An image's height in pixels.</param>
 /// <param name="Bytes">The size of an image's PNG on disk, which counts against the history's disk budget.</param>
+/// <param name="From">The name of the Notcho it was copied on, when it came from one it shares its clipboard with.</param>
 public sealed record ClipboardItem(
     string Id,
     string Text,
@@ -22,7 +23,8 @@ public sealed record ClipboardItem(
     string? Image = null,
     int Width = 0,
     int Height = 0,
-    long Bytes = 0)
+    long Bytes = 0,
+    string? From = null)
 {
     [JsonIgnore]
     public bool IsImage => this.Image != null;

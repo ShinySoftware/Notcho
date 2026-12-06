@@ -54,6 +54,7 @@
     <Project Path="src/Notcho.Share.Server/Notcho.Share.Server.csproj" />
     <Project Path="src/Notcho.AirPlay/Notcho.AirPlay.csproj" />
     <Project Path="src/Notcho.Drop/Notcho.Drop.csproj" />
+    <Project Path="src/Notcho.ClipShare/Notcho.ClipShare.csproj" />
     <Project Path="src/Notcho.Deck.Web/Notcho.Deck.Web.csproj" />
     <Project Path="src/Notcho/Notcho.csproj" />
     <Project Path="src/Notcho.Linux/Notcho.Linux.csproj" />

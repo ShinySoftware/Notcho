@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CategoryClipShare" xml:space="preserve">
+    <value>Clipboard Sharing</value>
+  </data>
+  <data name="ClipShareBusy" xml:space="preserve">
+    <value>Too many tries. Wait a minute and try again.</value>
+  </data>
+  <data name="ClipShareCodeHint" xml:space="preserve">
+    <value>Type this on the other Notcho. It works once, for 5 minutes.</value>
+  </data>
+  <data name="ClipShareCodePlaceholder" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="ClipShareFailed" xml:space="preserve">
+    <value>Pairing didn't work. Try again.</value>
+  </data>
+  <data name="ClipShareFooter" xml:space="preserve">
+    <value>Text and images you copy go to the Notchos paired below, and theirs come here, ready to paste. Files aren't shared. Other Notchos see this computer by the name below while sharing is on.</value>
+  </data>
+  <data name="ClipShareName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ClipShareNeedsNewer" xml:space="preserve">
+    <value>Needs a newer Notcho</value>
+  </data>
+  <data name="ClipShareNoneNearby" xml:space="preserve">
+    <value>No other Notchos sharing nearby</value>
+  </data>
+  <data name="ClipShareNonePaired" xml:space="preserve">
+    <value>None yet</value>
+  </data>
+  <data name="ClipShareNotPairingFormat" xml:space="preserve">
+    <value>{0} isn't showing a code. Choose Show a pairing code there first.</value>
+  </data>
+  <data name="ClipShareOfflineFormat" xml:space="preserve">
+    <value>Paired {0}, not on the network now</value>
+  </data>
+  <data name="ClipShareOn" xml:space="preserve">
+    <value>Share clipboard</value>
+  </data>
+  <data name="ClipShareOnline" xml:space="preserve">
+    <value>On the network</value>
+  </data>
+  <data name="ClipSharePair" xml:space="preserve">
+    <value>Pair</value>
+  </data>
+  <data name="ClipSharePairFooter" xml:space="preserve">
+    <value>Show a code here and type it on the other Notcho, or type the code another Notcho shows beside its name below. Both need sharing on and the same network.</value>
+  </data>
+  <data name="ClipSharePairSection" xml:space="preserve">
+    <value>Pair a Notcho</value>
+  </data>
+  <data name="ClipSharePairedFooter" xml:space="preserve">
+    <value>Copies go to these Notchos while they're on the network, and theirs come here. Removing one stops it on both.</value>
+  </data>
+  <data name="ClipSharePairedFormat" xml:space="preserve">
+    <value>Paired with {0}</value>
+  </data>
+  <data name="ClipSharePairedSection" xml:space="preserve">
+    <value>Paired</value>
+  </data>
+  <data name="ClipSharePairing" xml:space="preserve">
+    <value>Pairing…</value>
+  </data>
+  <data name="ClipShareRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="ClipShareShowCode" xml:space="preserve">
+    <value>Show a pairing code</value>
+  </data>
+  <data name="ClipShareStatusErrorFormat" xml:space="preserve">
+    <value>Couldn't start sharing: {0}</value>
+  </data>
+  <data name="ClipShareStatusOff" xml:space="preserve">
+    <value>Off: other Notchos can't see this computer</value>
+  </data>
+  <data name="ClipShareStatusOnFormat" xml:space="preserve">
+    <value>Sharing as {0}</value>
+  </data>
+  <data name="ClipShareStatusStarting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="ClipShareStopPairing" xml:space="preserve">
+    <value>Stop pairing</value>
+  </data>
+  <data name="ClipShareUnreachableFormat" xml:space="preserve">
+    <value>Couldn't reach {0}</value>
+  </data>
+  <data name="ClipShareWrongCode" xml:space="preserve">
+    <value>That code didn't work. Check it and try again.</value>
+  </data>
+</root>

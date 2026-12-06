@@ -264,6 +264,9 @@ sealed class ClipboardTab : Grid
             VerticalOptions = LayoutOptions.End,
             Children = { Ui.Symbol(symbol, 9, kind == ClipboardKind.Image ? Ui.Text : tint), age }
         };
+        // Copied on another Notcho: which one.
+        if (item.From is { } from)
+            footer.Children.Add(Ui.Label($"· {from}", 10, color: kind == ClipboardKind.Image ? Ui.Text : Ui.Tertiary));
 
         View face = kind switch
         {

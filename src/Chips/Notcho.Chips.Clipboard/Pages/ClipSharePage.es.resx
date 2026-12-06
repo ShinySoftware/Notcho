@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CategoryClipShare" xml:space="preserve">
+    <value>Portapapeles compartido</value>
+  </data>
+  <data name="ClipShareBusy" xml:space="preserve">
+    <value>Demasiados intentos. Espera un minuto e inténtalo de nuevo.</value>
+  </data>
+  <data name="ClipShareCodeHint" xml:space="preserve">
+    <value>Escríbelo en el otro Notcho. Funciona una vez, durante 5 minutos.</value>
+  </data>
+  <data name="ClipShareCodePlaceholder" xml:space="preserve">
+    <value>Código</value>
+  </data>
+  <data name="ClipShareFailed" xml:space="preserve">
+    <value>El emparejamiento no funcionó. Inténtalo de nuevo.</value>
+  </data>
+  <data name="ClipShareFooter" xml:space="preserve">
+    <value>El texto y las imágenes que copies van a los Notchos emparejados abajo, y los suyos llegan aquí, listos para pegar. Los archivos no se comparten. Otros Notchos ven este ordenador con el nombre de abajo mientras se comparte.</value>
+  </data>
+  <data name="ClipShareName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="ClipShareNeedsNewer" xml:space="preserve">
+    <value>Necesita un Notcho más reciente</value>
+  </data>
+  <data name="ClipShareNoneNearby" xml:space="preserve">
+    <value>No hay otros Notchos compartiendo cerca</value>
+  </data>
+  <data name="ClipShareNonePaired" xml:space="preserve">
+    <value>Ninguno todavía</value>
+  </data>
+  <data name="ClipShareNotPairingFormat" xml:space="preserve">
+    <value>{0} no está mostrando un código. Elige primero Mostrar un código de emparejamiento allí.</value>
+  </data>
+  <data name="ClipShareOfflineFormat" xml:space="preserve">
+    <value>Emparejado el {0}, ahora no está en la red</value>
+  </data>
+  <data name="ClipShareOn" xml:space="preserve">
+    <value>Compartir portapapeles</value>
+  </data>
+  <data name="ClipShareOnline" xml:space="preserve">
+    <value>En la red</value>
+  </data>
+  <data name="ClipSharePair" xml:space="preserve">
+    <value>Emparejar</value>
+  </data>
+  <data name="ClipSharePairFooter" xml:space="preserve">
+    <value>Muestra un código aquí y escríbelo en el otro Notcho, o escribe junto a su nombre el código que muestra otro Notcho. Ambos necesitan compartir activado y la misma red.</value>
+  </data>
+  <data name="ClipSharePairSection" xml:space="preserve">
+    <value>Emparejar un Notcho</value>
+  </data>
+  <data name="ClipSharePairedFooter" xml:space="preserve">
+    <value>Las copias van a estos Notchos mientras están en la red, y las suyas llegan aquí. Quitar uno lo detiene en ambos.</value>
+  </data>
+  <data name="ClipSharePairedFormat" xml:space="preserve">
+    <value>Emparejado con {0}</value>
+  </data>
+  <data name="ClipSharePairedSection" xml:space="preserve">
+    <value>Emparejados</value>
+  </data>
+  <data name="ClipSharePairing" xml:space="preserve">
+    <value>Emparejando…</value>
+  </data>
+  <data name="ClipShareRemove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="ClipShareShowCode" xml:space="preserve">
+    <value>Mostrar un código de emparejamiento</value>
+  </data>
+  <data name="ClipShareStatusErrorFormat" xml:space="preserve">
+    <value>No se pudo empezar a compartir: {0}</value>
+  </data>
+  <data name="ClipShareStatusOff" xml:space="preserve">
+    <value>Desactivado: otros Notchos no ven este ordenador</value>
+  </data>
+  <data name="ClipShareStatusOnFormat" xml:space="preserve">
+    <value>Compartiendo como {0}</value>
+  </data>
+  <data name="ClipShareStatusStarting" xml:space="preserve">
+    <value>Iniciando…</value>
+  </data>
+  <data name="ClipShareStopPairing" xml:space="preserve">
+    <value>Dejar de emparejar</value>
+  </data>
+  <data name="ClipShareUnreachableFormat" xml:space="preserve">
+    <value>No se pudo conectar con {0}</value>
+  </data>
+  <data name="ClipShareWrongCode" xml:space="preserve">
+    <value>Ese código no funcionó. Revísalo e inténtalo de nuevo.</value>
+  </data>
+</root>

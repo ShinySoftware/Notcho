@@ -30,12 +30,13 @@
     <key>NSContactsUsageDescription</key>
     <string>Notcho lets you look up your contacts in the notch and call, message or email them.</string>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Notcho uses your local network so iPhones, iPads and Macs can mirror their screen to it, phones can reach the Deck, and files can be sent to and from other Notchos nearby.</string>
+    <string>Notcho uses your local network so iPhones, iPads and Macs can mirror their screen to it, phones can reach the Deck, files can be sent to and from other Notchos nearby, and clipboards can be shared with paired ones.</string>
     <key>NSBonjourServices</key>
     <array>
         <string>_airplay._tcp</string>
         <string>_raop._tcp</string>
         <string>_notchodrop._tcp</string>
+        <string>_notchoclip._tcp</string>
     </array>
 </dict>
 </plist>

@@ -8,6 +8,9 @@ namespace Notcho.Services;
 [JsonSerializable(typeof(List<ClipboardItem>))]
 sealed partial class ClipboardJson : JsonSerializerContext;
 
+/// <summary>What's on the clipboard after a copy: text, or an image as PNG bytes.</summary>
+public sealed record ClipboardCopy(string? Text, byte[]? Png);
+
 /// <summary>
 /// What's been copied, text and images, latest first. Copying the same text (or the same image) again
 /// moves it back to the top rather than adding it twice, and picking an entry puts it back on the
@@ -49,6 +52,13 @@ public sealed class ClipboardService
 
     /// <summary>An entry was added, picked, pinned, deleted or cleared, or the filter changed.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>
+    /// Something was copied here, in any app, or an entry was picked back onto the clipboard: what's on it now, text
+    /// (whole, not cut short as the history keeps it) or PNG bytes. Not raised for what <see cref="Receive"/> puts there,
+    /// though a head whose watcher reports the app's own copies may raise it for that text a moment later. On the main thread.
+    /// </summary>
+    public event EventHandler<ClipboardCopy>? Copied;
 
     /// <summary>When <see cref="Changed"/> was last raised: a tab built just after is built because of it.</summary>
     public DateTimeOffset ChangedAt { get; private set; }
@@ -111,6 +121,7 @@ public sealed class ClipboardService
         if (item.Image is not { } hash)
         {
             this.clipboard.SetText(item.Text);
+            this.Copied?.Invoke(this, new ClipboardCopy(item.Text, null));
             return;
         }
 
@@ -118,7 +129,11 @@ public sealed class ClipboardService
         {
             var png = this.Images.Image(hash);
             if (png != null)
-                this.dispatcher.Dispatch(() => this.clipboard.SetImage(png));
+                this.dispatcher.Dispatch(() =>
+                {
+                    this.clipboard.SetImage(png);
+                    this.Copied?.Invoke(this, new ClipboardCopy(null, png));
+                });
         });
     }
 
@@ -172,6 +187,33 @@ public sealed class ClipboardService
     {
         if (String.IsNullOrWhiteSpace(text))
             return;
+        this.Copied?.Invoke(this, new ClipboardCopy(text, null));
+        this.Add(text, null);
+    }
+
+    /// <summary>
+    /// Something copied on another Notcho: put on the clipboard here, ready to paste, and into the history with the
+    /// name of the Notcho it came from. Doesn't raise <see cref="Copied"/>, so it isn't sent back.
+    /// </summary>
+    public void Receive(string text, string from)
+    {
+        if (String.IsNullOrWhiteSpace(text))
+            return;
+        this.clipboard.SetText(text);
+        this.Add(text, from);
+    }
+
+    /// <summary>An image copied on another Notcho, as <see cref="Receive"/>.</summary>
+    public void ReceiveImage(byte[] png, string from)
+    {
+        if (png.Length == 0 || png.Length > ClipboardHistory.MaxImageBytes)
+            return;
+        this.clipboard.SetImage(png);
+        this.AddImageOffMain(png, from);
+    }
+
+    void Add(string text, string? from)
+    {
         if (text.Length > MaxLength)
             text = text[..MaxLength];
 
@@ -184,7 +226,7 @@ public sealed class ClipboardService
             return;
         }
 
-        this.items.Add(new ClipboardItem(Guid.NewGuid().ToString("N"), text, this.time.GetUtcNow(), false));
+        this.items.Add(new ClipboardItem(Guid.NewGuid().ToString("N"), text, this.time.GetUtcNow(), false, From: from));
         this.Trim();
         this.Save();
     }
@@ -194,7 +236,12 @@ public sealed class ClipboardService
     {
         if (png.Length == 0 || png.Length > ClipboardHistory.MaxImageBytes)
             return;
+        this.Copied?.Invoke(this, new ClipboardCopy(null, png));
+        this.AddImageOffMain(png, null);
+    }
 
+    void AddImageOffMain(byte[] png, string? from)
+    {
         var copied = this.time.GetUtcNow();
         this.OnDisk(() =>
         {
@@ -204,11 +251,11 @@ public sealed class ClipboardService
 
             var hash = ClipboardImageStore.Hash(png);
             this.Images.Save(hash, png, thumbnail.Png);
-            this.dispatcher.Dispatch(() => this.AddImage(hash, thumbnail.Width, thumbnail.Height, png.Length, copied));
+            this.dispatcher.Dispatch(() => this.AddImage(hash, thumbnail.Width, thumbnail.Height, png.Length, copied, from));
         });
     }
 
-    void AddImage(string hash, int width, int height, long bytes, DateTimeOffset copied)
+    void AddImage(string hash, int width, int height, long bytes, DateTimeOffset copied, string? from)
     {
         var existing = this.items.Find(i => i.Image == hash);
         if (existing != null)
@@ -219,7 +266,7 @@ public sealed class ClipboardService
             return;
         }
 
-        this.items.Add(new ClipboardItem(Guid.NewGuid().ToString("N"), "", copied, false, hash, width, height, bytes));
+        this.items.Add(new ClipboardItem(Guid.NewGuid().ToString("N"), "", copied, false, hash, width, height, bytes, from));
         this.Trim();
         this.Save();
     }

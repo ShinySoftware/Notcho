@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Clipboard sharing: text and images copied on one Notcho put on the clipboard of the others it's paired with, on
+         the local network. The wire format, pairing with a code (SRP, so the code never crosses the wire), the server
+         that takes pairings and copies, and the client that sends them. Who a Notcho is comes from Notcho Drop's
+         identity. No MAUI, so it can be tested on its own; finding the others (mDNS) and the clipboard live in the chip. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho.ClipShare</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BouncyCastle.Cryptography" />
+        <PackageReference Include="Shiny.Net.HttpServer" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../Notcho.Drop/Notcho.Drop.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Notcho.Core.Tests" />
+    </ItemGroup>
+</Project>

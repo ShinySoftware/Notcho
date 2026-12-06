@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CategoryClipShare" xml:space="preserve">
+    <value>Presse-papiers partagé</value>
+  </data>
+  <data name="ClipShareBusy" xml:space="preserve">
+    <value>Trop de tentatives. Attendez une minute et réessayez.</value>
+  </data>
+  <data name="ClipShareCodeHint" xml:space="preserve">
+    <value>Saisissez-le sur l'autre Notcho. Il fonctionne une fois, pendant 5 minutes.</value>
+  </data>
+  <data name="ClipShareCodePlaceholder" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="ClipShareFailed" xml:space="preserve">
+    <value>Le jumelage n'a pas fonctionné. Réessayez.</value>
+  </data>
+  <data name="ClipShareFooter" xml:space="preserve">
+    <value>Le texte et les images que vous copiez vont aux Notchos jumelés ci-dessous, et les leurs arrivent ici, prêts à coller. Les fichiers ne sont pas partagés. Les autres Notchos voient cet ordinateur sous le nom ci-dessous pendant le partage.</value>
+  </data>
+  <data name="ClipShareName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="ClipShareNeedsNewer" xml:space="preserve">
+    <value>Nécessite un Notcho plus récent</value>
+  </data>
+  <data name="ClipShareNoneNearby" xml:space="preserve">
+    <value>Aucun autre Notcho ne partage à proximité</value>
+  </data>
+  <data name="ClipShareNonePaired" xml:space="preserve">
+    <value>Aucun pour l'instant</value>
+  </data>
+  <data name="ClipShareNotPairingFormat" xml:space="preserve">
+    <value>{0} n'affiche pas de code. Choisissez d'abord Afficher un code de jumelage sur celui-ci.</value>
+  </data>
+  <data name="ClipShareOfflineFormat" xml:space="preserve">
+    <value>Jumelé le {0}, absent du réseau pour l'instant</value>
+  </data>
+  <data name="ClipShareOn" xml:space="preserve">
+    <value>Partager le presse-papiers</value>
+  </data>
+  <data name="ClipShareOnline" xml:space="preserve">
+    <value>Sur le réseau</value>
+  </data>
+  <data name="ClipSharePair" xml:space="preserve">
+    <value>Jumeler</value>
+  </data>
+  <data name="ClipSharePairFooter" xml:space="preserve">
+    <value>Affichez un code ici et saisissez-le sur l'autre Notcho, ou saisissez à côté de son nom le code qu'affiche un autre Notcho. Les deux doivent avoir le partage activé et être sur le même réseau.</value>
+  </data>
+  <data name="ClipSharePairSection" xml:space="preserve">
+    <value>Jumeler un Notcho</value>
+  </data>
+  <data name="ClipSharePairedFooter" xml:space="preserve">
+    <value>Les copies vont à ces Notchos lorsqu'ils sont sur le réseau, et les leurs arrivent ici. En retirer un arrête le partage des deux côtés.</value>
+  </data>
+  <data name="ClipSharePairedFormat" xml:space="preserve">
+    <value>Jumelé avec {0}</value>
+  </data>
+  <data name="ClipSharePairedSection" xml:space="preserve">
+    <value>Jumelés</value>
+  </data>
+  <data name="ClipSharePairing" xml:space="preserve">
+    <value>Jumelage…</value>
+  </data>
+  <data name="ClipShareRemove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="ClipShareShowCode" xml:space="preserve">
+    <value>Afficher un code de jumelage</value>
+  </data>
+  <data name="ClipShareStatusErrorFormat" xml:space="preserve">
+    <value>Impossible de démarrer le partage : {0}</value>
+  </data>
+  <data name="ClipShareStatusOff" xml:space="preserve">
+    <value>Désactivé : les autres Notchos ne voient pas cet ordinateur</value>
+  </data>
+  <data name="ClipShareStatusOnFormat" xml:space="preserve">
+    <value>Partage sous le nom {0}</value>
+  </data>
+  <data name="ClipShareStatusStarting" xml:space="preserve">
+    <value>Démarrage…</value>
+  </data>
+  <data name="ClipShareStopPairing" xml:space="preserve">
+    <value>Arrêter le jumelage</value>
+  </data>
+  <data name="ClipShareUnreachableFormat" xml:space="preserve">
+    <value>Impossible de joindre {0}</value>
+  </data>
+  <data name="ClipShareWrongCode" xml:space="preserve">
+    <value>Ce code n'a pas fonctionné. Vérifiez-le et réessayez.</value>
+  </data>
+</root>
