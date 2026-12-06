@@ -3623,11 +3623,11 @@
     $('#lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox' || e.target.closest('#lbClose')) lbClose(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lightbox').hidden) lbClose(); });
   }
-  // The hero's neon: 4.2 for a beat, then the last digit flips over to 3. Stays 4.3 with reduced motion.
+  // The hero's neon: 4.0 for a beat, then the first digit flips over to 5. Stays 5.0 with reduced motion.
   function neonFlip() {
     const el = $('#neonVer');
     if (!el || reduced) return;
-    el.innerHTML = '4.<span class="flip"><span class="d old">2</span><span class="d new">3</span></span>';
+    el.innerHTML = '<span class="flip"><span class="d old">4</span><span class="d new">5</span></span>.0';
     setTimeout(() => el.classList.add('flipped'), 1700);
   }
 
