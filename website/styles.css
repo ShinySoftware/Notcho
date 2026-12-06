@@ -1777,3 +1777,24 @@ body.presenting .keys { opacity: 0; transform: translateY(20px); pointer-events:
 @media (max-width: 900px) { .plate-compare, .plate-points { grid-template-columns: minmax(0, 1fr); } }
 .btn-ic { display: inline-grid; width: 17px; height: 17px; }
 .btn-ic svg { width: 17px; height: 17px; }
+
+/* ---------- Pico the parakeet: speech to text, flying about ---------- */
+.parakeet { position: fixed; left: 0; top: 0; z-index: 60; width: 76px; height: 64px; display: block; text-decoration: none; color: inherit; will-change: transform; transform: translate(-200px, -200px); }
+.parakeet .pk-flip { display: block; width: 100%; height: 100%; transition: transform .35s var(--spring); }
+.parakeet.left .pk-flip { transform: scaleX(-1); }
+.parakeet .pk-bird { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+.parakeet .pk-wing { transform-origin: 52px 48px; animation: pk-flap .22s ease-in-out infinite alternate; }
+.parakeet.gliding .pk-wing { animation-duration: .9s; }
+.parakeet .pk-mic circle { animation: pk-rec 1s steps(2) infinite; }
+@keyframes pk-flap { from { transform: rotate(14deg); } to { transform: rotate(-38deg) scaleY(.8); } }
+@keyframes pk-rec { 50% { opacity: .2; } }
+.parakeet .pk-say { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translate(-50%, 6px) scale(.8); opacity: 0; white-space: nowrap; pointer-events: none;
+  background: var(--fg); color: #2a1206; font: 700 13px/1.2 inherit; font-family: inherit; padding: 7px 11px; border-radius: 14px; box-shadow: 0 8px 22px rgba(0,0,0,.35); transition: opacity .25s, transform .3s var(--spring); }
+.parakeet .pk-say::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--fg); }
+.parakeet.talking .pk-say, .parakeet:hover .pk-say, .parakeet:focus-visible .pk-say { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.parakeet:focus-visible { outline: 2px solid var(--cheese); outline-offset: 4px; border-radius: 12px; }
+@media (max-width: 640px) { .parakeet { width: 56px; height: 48px; } }
+@media (prefers-reduced-motion: reduce) {
+  .parakeet { left: auto; top: auto; right: 18px; bottom: 18px; transform: none; }
+  .parakeet .pk-wing, .parakeet .pk-mic circle { animation: none; }
+}

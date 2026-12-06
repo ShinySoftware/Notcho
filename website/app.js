@@ -3708,9 +3708,49 @@
     });
   }
 
+  // Pico the parakeet: wanders about the window on a loose figure of eight, says what Notcho does with speech every
+  // few seconds, and a click lands on Dictation. Sits still in the corner with reduced motion; rests while the tab is hidden.
+  function parakeet() {
+    const bird = $('#parakeet'), say = $('#pkSay');
+    if (!bird) return;
+    const LINES = ['Speech to text!', 'Say it, it\'s typed!', 'Hold right ⌥ and talk', 'Offline, with Parakeet', 'Words as you speak', 'Any app, any text box'];
+    let line = 0;
+    const talk = () => {
+      say.textContent = LINES[line++ % LINES.length];
+      bird.classList.add('talking');
+      setTimeout(() => bird.classList.remove('talking'), 2800);
+    };
+    setTimeout(talk, 2500);
+    setInterval(talk, 7000);
+    if (reduced) return;
+
+    const seed = Math.random() * 100;
+    let last = 0, x = -100, y = 200, t = seed, px = x;
+    function frame(now) {
+      const dt = Math.min(64, now - (last || now));
+      last = now;
+      if (!document.hidden) {
+        t += dt / 1000;
+        const W = innerWidth, H = innerHeight, size = bird.offsetWidth;
+        const tx = (W - size) * (0.5 + 0.46 * Math.sin(t * 0.17)) ;
+        const ty = (H - size) * (0.42 + 0.3 * Math.sin(t * 0.31 + 1.3)) + Math.sin(t * 5) * 4;
+        x += (tx - x) * Math.min(1, dt / 420);
+        y += (ty - y) * Math.min(1, dt / 420);
+        const vx = x - px;
+        px = x;
+        if (Math.abs(vx) > 0.15) bird.classList.toggle('left', vx < 0);
+        bird.classList.toggle('gliding', ty > y);
+        bird.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${Math.max(-12, Math.min(12, vx * 3)).toFixed(1)}deg)`;
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
   function fiesta() {
     bunting();
     floaters();
+    parakeet();
     $('#hat').addEventListener('click', nachoRain);
     $('#rainBtn').addEventListener('click', nachoRain);
   }
