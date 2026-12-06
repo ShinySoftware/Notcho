@@ -3776,6 +3776,36 @@
     nachoRain();
   });
 
+  // What's new: the Dictation card's pill writes the words out as they're "said", then they go into the document.
+  function whatsNew() {
+    const pill = $('#wdPill'), words = $('#wdWords'), typed = $('#wdTyped');
+    if (!pill) return;
+    const PHRASES = ['Running late, start without me', 'Pass the guacamole, please', 'Ship it Friday after the demo'];
+    if (reduced) { typed.textContent = PHRASES[0]; words.textContent = PHRASES[0]; return; }
+    let p = 0;
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    (async function loop() {
+      for (;;) {
+        const phrase = PHRASES[p++ % PHRASES.length];
+        pill.classList.remove('done');
+        $('.wnd-mic', pill).innerHTML = ic('mic');
+        pill.style.opacity = 1;
+        words.textContent = 'Listening…';
+        typed.textContent = '';
+        await wait(900);
+        const ws = phrase.split(' ');
+        for (let i = 1; i <= ws.length; i++) { words.textContent = ws.slice(0, i).join(' '); await wait(260); }
+        await wait(500);
+        pill.classList.add('done');
+        $('.wnd-mic', pill).innerHTML = ic('circle-check');
+        typed.textContent = phrase;
+        await wait(1600);
+        pill.style.opacity = 0;
+        await wait(1400);
+      }
+    })();
+  }
+
   function boot() {
     fillIcons();
     renderDesk();
@@ -3797,6 +3827,7 @@
     gallery();
     works();
     neonFlip();
+    whatsNew();
     fiesta();
   }
   if (window.lucide) boot();

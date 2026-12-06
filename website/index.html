@@ -137,10 +137,40 @@
         <a class="v2-sticker" href="#dictation" aria-label="New in 5.0: Dictation"><span>New!<b>Say it,<br>it's typed</b>in 5.0</span></a></div>
       <p class="slogan reveal">We got all the <span class="fixins">“fixins”</span>.</p>
       <p class="hero-what reveal">Notcho turns the black notch at the top of your MacBook's screen into something useful. Hover over it and it opens into a panel: your music, the weather, your next meeting, a timer, a spot to drop files, and plenty more. Move away and it tucks back behind the camera.</p>
-      <p class="hero-sub reveal"><b>New in 5.0: say it, plate it, drop it.</b> <b>Dictation</b>: hold right ⌥ in any app, say what you want typed, let go, and the words go in where the cursor is, in a mail, a chat or a terminal, written out right on your computer, with a pill over everything that shows the words as you say them. <b>Notcho Drop</b> sends files from the tray to another Notcho on your network, Mac, Windows or Linux, accepted right in its notch. A <b>Notcho Plate</b> of tiles along the bottom of the screen, above the Dock, shows what the closed notch shows with room to say more, and each tile opens its tab's widget. And <b>Parakeet</b> joins the speech to text: offline, and fast enough to write out half a minute of speech in under a second. Underneath, every tab is now a <b>chip</b> of its own, so the next toppings go on easier.</p>
-      <p class="hero-sub reveal"><b>New in 4.2: a display that isn't there.</b> Add a <b>virtual display</b> from the Display tab, at 720p, 1080p, 1440p, 4K or a sharp 1080p HiDPI, and your Mac treats it like a monitor plugged in. Show it in a window and share that one window in Zoom or Teams: the call sees a clean desktop at the size you picked, whatever your real screens are. Or keep it as extra space. Plus <b>Discord</b> in Post with a count against every network's limit, <b>Focus</b> in presentation mode, and an <b>AirPlay</b> receiver that takes the connection code from iPhones and plays as a speaker.</p>
-      <p class="hero-sub reveal"><b>New in 4.1: one post, every network.</b> Write it once in the new <b>Post</b> tab, mention people with an @ and their alias, and copy it for <b>X</b>, <b>Bluesky</b>, <b>LinkedIn</b> or <b>Facebook</b>: each gets the person's handle or name it needs, and a count of the length as that network measures it.</p>
-      <p class="hero-sub reveal"><b>New in 4.0: the works.</b> Every topping on the menu, and then some. <b>AirPlay</b> puts your iPhone, iPad or Mac on your Mac's screen: pick Notcho under Screen Mirroring in Control Centre, then keep it on top, screenshot it or record it, sound and all. <b>Presentation</b> tidies your desktop, hides the Dock and keeps the screen on with one key, then puts it all back; your phone becomes a touchpad, a keyboard and a slide clicker. <b>Translation</b> you can type or say. <b>Display</b> for every monitor's brightness, contrast and resolution. Our own <b>Capture</b>, a <b>speed test</b> with a gauge that revs, a <b>Clipboard</b> of cards, and speech to text with <b>Whisper</b>, right on your computer, offline and free. The notch at the top of this page is the real recipe. Go on, take a bite.</p>
+      <section class="wn reveal" aria-labelledby="wnTitle">
+        <p class="wn-title" id="wnTitle"><b>New in 5.0</b> Say it, plate it, drop it.</p>
+        <div class="wn-cards">
+          <a class="wn-card" href="#dictation">
+            <div class="wn-shot wn-dict" aria-hidden="true">
+              <div class="wnd-doc"><span class="wnd-typed" id="wdTyped"></span><i class="wnd-caret"></i></div>
+              <div class="wnd-pill" id="wdPill">
+                <span class="wnd-mic" data-ic="mic"></span>
+                <span class="wnd-meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="wnd-words" id="wdWords">Say it, and it's typed</span>
+              </div>
+            </div>
+            <h3>Dictation</h3>
+            <p>Hold right ⌥ in any app, talk, let go: it's typed where the cursor is, the words written out as you speak.</p>
+          </a>
+          <a class="wn-card" href="#notcho-plate">
+            <div class="wn-shot wn-plate" aria-hidden="true">
+              <div class="wnp-bar">
+                <div class="wnp-tile wnp-music"><i class="wnp-art"></i><span><b>Gracias</b>Los Nachos</span></div>
+                <div class="wnp-tile"><span class="wnp-ic" data-ic="sun"></span><span><b>18°</b>Sunny · H 21</span></div>
+                <div class="wnp-tile wnp-cpu"><span><b>CPU 14%</b><svg viewBox="0 0 60 18" preserveAspectRatio="none"><path d="M0 14 L8 12 L14 15 L20 8 L27 11 L33 5 L40 9 L46 6 L53 10 L60 4"/></svg></span></div>
+              </div>
+              <div class="wnp-dock"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <h3>Notcho Plate</h3>
+            <p>Tiles along the bottom of the screen, above the Dock: music, weather, a score, your CPU. Click one for its widget.</p>
+          </a>
+        </div>
+        <ul class="wn-list">
+          <li><a href="#notcho-drop"><span data-ic="send"></span><b>Notcho Drop</b> files to a Notcho nearby</a></li>
+          <li><a href="#whisper"><span data-ic="audio-lines"></span><b>Parakeet</b> offline speech to text</a></li>
+          <li><a href="#chips"><span data-ic="puzzle"></span><b>Chips</b> every tab its own project</a></li>
+        </ul>
+      </section>
       <div class="hero-ctas reveal">
         <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>

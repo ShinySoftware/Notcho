@@ -1802,3 +1802,58 @@ body.presenting .keys { opacity: 0; transform: translateY(20px); pointer-events:
   .parakeet { left: auto; top: auto; right: 18px; bottom: 18px; transform: none; }
   .parakeet .pk-wing, .parakeet .pk-wing-far, .parakeet .pk-rec, .parakeet .pk-hat { animation: none; }
 }
+
+/* ---------- What's new: two picture cards and the rest in a line each ---------- */
+.wn { max-width: 820px; margin: 30px auto 0; text-align: left; }
+.wn-title { text-align: center; font-size: 18px; color: var(--muted); margin: 0 0 16px; }
+.wn-title b { color: var(--cheese); margin-right: 6px; text-transform: uppercase; letter-spacing: .08em; font-size: 14px; }
+.wn-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.wn-card { display: block; text-decoration: none; color: inherit; background: rgba(255, 245, 225, .04); border: 1px solid var(--line); border-radius: 22px; padding: 12px 12px 16px; transition: transform .25s var(--spring), border-color .25s, background .25s; }
+.wn-card:hover, .wn-card:focus-visible { transform: translateY(-4px); border-color: rgba(255, 201, 60, .45); background: rgba(255, 245, 225, .07); }
+.wn-card h3 { margin: 12px 6px 4px; font-size: 19px; color: var(--fg); }
+.wn-card p { margin: 0 6px; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+.wn-shot { position: relative; height: 170px; border-radius: 14px; overflow: hidden; background: radial-gradient(120% 90% at 20% 0%, #2ec4b6 0%, #10566a 55%, #0b2f3d 100%); }
+
+/* Dictation: a document being typed into, and the pill over it */
+.wnd-doc { position: absolute; left: 18px; right: 18px; top: 18px; height: 64px; background: #f7f3ea; border-radius: 10px; padding: 10px 12px; font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #2a2a2a; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
+.wnd-caret { display: inline-block; width: 1.5px; height: 15px; background: #0a84ff; vertical-align: -3px; margin-left: 1px; animation: wnd-blink 1s steps(2) infinite; }
+@keyframes wnd-blink { 50% { opacity: 0; } }
+.wnd-pill { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0 auto; width: fit-content; display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 16px; max-width: calc(100% - 28px); border-radius: 19px;
+  background: rgba(30, 30, 32, .62); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 10px 24px rgba(0,0,0,.35);
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #fff; white-space: nowrap; transition: opacity .25s; }
+.wnd-mic { display: inline-flex; width: 16px; height: 16px; color: #ff453a; }
+.wnd-mic svg { width: 16px; height: 16px; }
+.wnd-pill.done .wnd-mic { color: #30d158; }
+.wnd-meter { display: inline-flex; align-items: center; gap: 2px; height: 18px; }
+.wnd-meter i { width: 3px; height: 4px; border-radius: 2px; background: #ff453a; animation: wnd-bar .5s ease-in-out infinite alternate; }
+.wnd-meter i:nth-child(2) { animation-delay: -.12s; } .wnd-meter i:nth-child(3) { animation-delay: -.33s; } .wnd-meter i:nth-child(4) { animation-delay: -.05s; }
+.wnd-meter i:nth-child(5) { animation-delay: -.41s; } .wnd-meter i:nth-child(6) { animation-delay: -.22s; } .wnd-meter i:nth-child(7) { animation-delay: -.29s; }
+@keyframes wnd-bar { to { height: 17px; } }
+.wnd-pill.done .wnd-meter { display: none; }
+.wnd-words { line-height: 1.35; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.wnd-words::after { content: "\200E"; }
+
+/* Notcho Plate: a bar of tiles over the Dock */
+.wn-plate { background: radial-gradient(120% 100% at 80% 0%, #ff9f1c 0%, #b4451f 50%, #3a1408 100%); }
+.wnp-bar { position: absolute; left: 12px; right: 12px; bottom: 44px; display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: rgba(20, 20, 22, .72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+.wnp-tile { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 8px; border-radius: 9px; background: rgba(255,255,255,.07); font: 500 10px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: rgba(235,235,245,.6); }
+.wnp-tile span { display: flex; flex-direction: column; min-width: 0; white-space: nowrap; overflow: hidden; }
+.wnp-tile b { font-size: 12px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; }
+.wnp-art { flex: none; width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #ffd23f, #ff5a4e 60%, #8ac926); }
+.wnp-ic { flex: none; width: 18px; height: 18px; color: #ffd60a; }
+.wnp-ic svg { width: 18px; height: 18px; }
+.wnp-cpu svg { width: 100%; height: 16px; margin-top: 2px; }
+.wnp-cpu path { fill: none; stroke: #30d158; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.wnp-music { flex: 1.4; }
+.wnp-dock { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px 8px; border-radius: 12px; background: rgba(255,255,255,.18); }
+.wnp-dock i { width: 20px; height: 20px; border-radius: 6px; background: rgba(255,255,255,.55); }
+.wnp-dock i:nth-child(2n) { background: rgba(255,255,255,.35); }
+
+.wn-list { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.wn-list a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 245, 225, .04); color: var(--muted); font-size: 13.5px; text-decoration: none; transition: border-color .2s, color .2s; }
+.wn-list a:hover, .wn-list a:focus-visible { border-color: rgba(255, 201, 60, .45); color: var(--fg); }
+.wn-list b { color: var(--fg); }
+.wn-list span { display: inline-flex; width: 16px; height: 16px; color: var(--cheese); }
+.wn-list span svg { width: 16px; height: 16px; }
+@media (max-width: 720px) { .wn-cards { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .wnd-meter i, .wnd-caret { animation: none; } .wnd-meter i { height: 10px; } }
