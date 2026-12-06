@@ -155,9 +155,10 @@ sealed class MacGlobalKey : IGlobalKey
 
         var runLoop = CFRunLoopGetCurrent();
         var source = CFMachPortCreateRunLoopSource(IntPtr.Zero, port, 0);
-        using var common = new Foundation.NSString("kCFRunLoopCommonModes");
+        // The default mode, which this thread runs. Not "common modes": CFRunLoop knows that one only by the pointer of its
+        // own constant, so a string with the same text names a mode that never runs, and the tap never sees a key.
         using var defaultMode = new Foundation.NSString("kCFRunLoopDefaultMode");
-        CFRunLoopAddSource(runLoop, source, common.Handle);
+        CFRunLoopAddSource(runLoop, source, defaultMode.Handle);
         CGEventTapEnable(port, true);
         this.loop = runLoop;
         this.tap = port;
@@ -168,7 +169,7 @@ sealed class MacGlobalKey : IGlobalKey
             CFRunLoopRunInMode(defaultMode.Handle, 1.0, false);
 
         CGEventTapEnable(port, false);
-        CFRunLoopRemoveSource(runLoop, source, common.Handle);
+        CFRunLoopRemoveSource(runLoop, source, defaultMode.Handle);
         CFMachPortInvalidate(port);
         CFRelease(source);
         CFRelease(port);
