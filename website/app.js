@@ -3780,7 +3780,7 @@
   function whatsNew() {
     const pill = $('#wdPill'), words = $('#wdWords'), typed = $('#wdTyped');
     if (!pill) return;
-    const PHRASES = ['Running late, start without me', 'Pass the guacamole, please', 'Ship it Friday after the demo'];
+    const PHRASES = ['Running late, go ahead', 'Pass the guac, please', 'Ship it on Friday'];
     if (reduced) { typed.textContent = PHRASES[0]; words.textContent = PHRASES[0]; return; }
     let p = 0;
     const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -3802,6 +3802,37 @@
         await wait(1600);
         pill.style.opacity = 0;
         await wait(1400);
+      }
+    })();
+  }
+
+  // What's new: the Notcho Drop card. Send to… on the Mac, the PC asks, Accept, the files come across, into its tray.
+  function whatsNewDrop() {
+    const send = $('#wnrSend'), fly = $('#wnrFly'), state = $('#wnrState');
+    if (!send) return;
+    const ask = `<b>Allan's MacBook wants to send 3 files (24 MB)</b><div class="wnr-btns"><span>Decline</span><span class="yes">Accept</span></div>`;
+    const done = `<div class="wnr-ok"><span>${ic('circle-check')}</span>Received, and in the tray</div>`;
+    if (reduced) { state.innerHTML = done; return; }
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    (async function loop() {
+      for (;;) {
+        state.innerHTML = `<span>Receiving from everyone</span>`;
+        await wait(1100);
+        send.classList.add('on');
+        await wait(700);
+        send.classList.remove('on');
+        state.innerHTML = ask;
+        await wait(1500);
+        $('.wnr-btns .yes', state).classList.add('press');
+        await wait(250);
+        state.innerHTML = `<b>From Allan's MacBook</b><div class="wnr-prog"><i></i></div><span>3 files · 14 MB/s</span>`;
+        fly.classList.add('go');
+        await wait(60);
+        $('.wnr-prog i', state).style.width = '100%';
+        await wait(1750);
+        fly.classList.remove('go');
+        state.innerHTML = done;
+        await wait(2200);
       }
     })();
   }
@@ -3828,6 +3859,7 @@
     works();
     neonFlip();
     whatsNew();
+    whatsNewDrop();
     fiesta();
   }
   if (window.lucide) boot();
