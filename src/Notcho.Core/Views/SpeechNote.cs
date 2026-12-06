@@ -168,7 +168,7 @@ sealed class SpeechNote
 
     static string ParakeetText(ParakeetDownload download) => download.State switch
     {
-        ModelDownloadState.Downloading => L.ParakeetPercentFormat((download.Fraction * 100).ToString("0")),
+        _ when download.IsInFlight => L.ParakeetPercentFormat((download.Fraction * 100).ToString("0")),
         ModelDownloadState.Failed => download.Problem ?? L.ParakeetModel,
         _ => L.ParakeetNeedsModelFormat(download.Model.DisplayName, SpeechModelText.Bytes(download.Model.SizeBytes))
     };

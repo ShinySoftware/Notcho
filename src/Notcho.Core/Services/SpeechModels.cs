@@ -740,13 +740,16 @@ public sealed class SpeechModels : IDisposable
 }
 
 /// <summary>
-/// Shiny.Net.Http's word that a transfer finished or failed, handed to <see cref="SpeechModels"/>. Registered by
-/// each head with its transfers (<c>AddHttpClientTransfers</c> or <c>AddHttpTransfers</c>).
+/// Shiny.Net.Http's word that a transfer finished or failed, handed to <see cref="SpeechModels"/> (Whisper) or
+/// <see cref="ParakeetDownloads"/> by its identifier. Registered by each head with its transfers
+/// (<c>AddHttpClientTransfers</c> or <c>AddHttpTransfers</c>).
 /// </summary>
 public sealed class SpeechModelDownloads(IServiceProvider services, ILogger<SpeechModelDownloads> logger) : IHttpTransferDelegate
 {
     public Task OnCompleted(HttpTransferRequest request)
-        => services.GetRequiredService<SpeechModels>().CompleteAsync(request);
+        => request.Identifier.StartsWith(ParakeetDownloadText.IdentifierPrefix, StringComparison.Ordinal)
+            ? services.GetRequiredService<ParakeetDownloads>().CompleteAsync(request)
+            : services.GetRequiredService<SpeechModels>().CompleteAsync(request);
 
     public Task OnError(HttpTransferRequest request, int statusCode, Exception ex)
     {

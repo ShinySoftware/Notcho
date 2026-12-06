@@ -84,7 +84,7 @@ public sealed partial class SettingsPage
             var now = models.Status(model);
             status.Text = now.State switch
             {
-                ModelDownloadState.Downloading => $"{now.Fraction * 100:0}% · {SpeechModelText.Bytes((long)(now.Fraction * model.SizeBytes))} / {SpeechModelText.Bytes(model.SizeBytes)}",
+                _ when now.IsInFlight => $"{now.Fraction * 100:0}% · {SpeechModelText.Bytes((long)(now.Fraction * model.SizeBytes))} / {SpeechModelText.Bytes(model.SizeBytes)}",
                 ModelDownloadState.Downloaded => this.l.SpeechParakeetDownloaded,
                 ModelDownloadState.Failed => now.Problem ?? "",
                 _ => ""
@@ -119,10 +119,11 @@ public sealed partial class SettingsPage
 
     IEnumerable<View> ParakeetButtons(ParakeetDownloads models, Shiny.Speech.Parakeet.ParakeetModelInfo model, bool selected)
     {
-        switch (models.Status(model).State)
+        var status = models.Status(model);
+        switch (status.State)
         {
-            case ModelDownloadState.Downloading:
-                yield return Ui.Chip(this.l.SpeechCancel, () => models.Cancel(model), tint: Ui.Red, symbol: "xmark");
+            case var _ when status.IsInFlight:
+                yield return Ui.Chip(this.l.SpeechCancel, () => _ = models.CancelAsync(model), tint: Ui.Red, symbol: "xmark");
                 break;
             case ModelDownloadState.Downloaded:
                 if (!selected)
