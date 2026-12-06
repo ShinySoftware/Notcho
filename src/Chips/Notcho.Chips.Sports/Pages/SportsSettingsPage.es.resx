@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="LeaguesFooter" xml:space="preserve">
+    <value>Las ligas en la parte superior de la pestaña Deportes. Marcadores, calendarios, estadísticas, posiciones y logotipos vienen de ESPN.</value>
+  </data>
+  <data name="LeaguesTitle" xml:space="preserve">
+    <value>Ligas</value>
+  </data>
+  <data name="MyTeams" xml:space="preserve">
+    <value>Mis equipos</value>
+  </data>
+  <data name="NoTeamCalled" xml:space="preserve">
+    <value>No hay ningún equipo llamado "{0}" en las ligas que sigues</value>
+  </data>
+  <data name="NoTeams" xml:space="preserve">
+    <value>Aún no hay equipos. Empieza a escribir un equipo de una liga que sigas y elígelo de la lista, o toca la estrella en la página de un equipo en la muesca.</value>
+  </data>
+  <data name="TeamPlaceholder" xml:space="preserve">
+    <value>Agrega un equipo, p. ej. Maple Leafs</value>
+  </data>
+  <data name="TeamsFooter" xml:space="preserve">
+    <value>Los partidos de tus equipos van primero, y la muesca cerrada puede mostrar sus marcadores en vivo.</value>
+  </data>
+  <data name="Sports" xml:space="preserve">
+    <value>Deportes</value>
+  </data>
+</root>

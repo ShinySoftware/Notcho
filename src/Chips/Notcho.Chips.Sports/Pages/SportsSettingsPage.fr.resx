@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="LeaguesFooter" xml:space="preserve">
+    <value>Les ligues en haut de l'onglet Sports. Scores, calendriers, statistiques, classements et logos viennent d'ESPN.</value>
+  </data>
+  <data name="LeaguesTitle" xml:space="preserve">
+    <value>Ligues</value>
+  </data>
+  <data name="MyTeams" xml:space="preserve">
+    <value>Mes équipes</value>
+  </data>
+  <data name="NoTeamCalled" xml:space="preserve">
+    <value>Aucune équipe « {0} » dans les ligues que vous suivez</value>
+  </data>
+  <data name="NoTeams" xml:space="preserve">
+    <value>Aucune équipe pour l'instant. Commencez à taper une équipe d'une ligue que vous suivez et choisissez-la dans la liste, ou touchez l'étoile sur la page d'une équipe dans l'encoche.</value>
+  </data>
+  <data name="TeamPlaceholder" xml:space="preserve">
+    <value>Ajouter une équipe, ex. Maple Leafs</value>
+  </data>
+  <data name="TeamsFooter" xml:space="preserve">
+    <value>Les matchs de vos équipes passent en premier, et l'encoche fermée peut afficher leurs scores en direct.</value>
+  </data>
+  <data name="Sports" xml:space="preserve">
+    <value>Sports</value>
+  </data>
+</root>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="AirPlayOnTop" xml:space="preserve">
+    <value>Garder un appareil recopié au premier plan</value>
+  </data>
+  <data name="AirPlayRecord" xml:space="preserve">
+    <value>Enregistrer un appareil recopié</value>
+  </data>
+  <data name="AirPlayScreenshot" xml:space="preserve">
+    <value>Capturer un appareil recopié</value>
+  </data>
+  <data name="GroupAirPlay" xml:space="preserve">
+    <value>AirPlay</value>
+  </data>
+  <data name="OnTop" xml:space="preserve">
+    <value>Devant</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Capture</value>
+  </data>
+</root>

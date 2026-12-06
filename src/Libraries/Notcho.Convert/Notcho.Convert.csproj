@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <ShinyDIExtensionMethodName>AddConvertServices</ShinyDIExtensionMethodName>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../Shiny.ImageConvert/Shiny.ImageConvert.csproj" />
+        <ProjectReference Include="../../Shiny.DocumentConvert/Shiny.DocumentConvert.csproj" />
+        <ProjectReference Include="../../Shiny.MovieConvert/Shiny.MovieConvert.csproj" />
+    </ItemGroup>
+</Project>

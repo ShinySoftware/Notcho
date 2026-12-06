@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="FeedAzureExample" xml:space="preserve">
+    <value>organisation/projet, ex. contoso/website</value>
+  </data>
+  <data name="FeedCodeAccounts" xml:space="preserve">
+    <value>Comptes de code</value>
+  </data>
+  <data name="FeedCodeEmpty" xml:space="preserve">
+    <value>Aucun compte pour l'instant. Choisissez où vit votre code, tapez le compte et appuyez sur Retour. L'onglet Code liste ses tickets ouverts, pull requests et builds CI, et avec un jeton, votre boîte de notifications.</value>
+  </data>
+  <data name="FeedCodeFooter" xml:space="preserve">
+    <value>Chaque compte est une puce dans l'onglet Code, après Tout, avec ses tickets ouverts, pull requests et builds CI. La boîte de réception demande un jeton pour le serveur (ci-dessous).</value>
+  </data>
+  <data name="FeedCreateToken" xml:space="preserve">
+    <value>Créer un jeton sur {0}</value>
+  </data>
+  <data name="FeedGitHubExample" xml:space="preserve">
+    <value>ex. shinyorg</value>
+  </data>
+  <data name="FeedGitLabExample" xml:space="preserve">
+    <value>ex. gitlab-org ou gitlab-org/cli</value>
+  </data>
+  <data name="FeedGiteaExample" xml:space="preserve">
+    <value>ex. forgejo</value>
+  </data>
+  <data name="FeedGroupOrProject" xml:space="preserve">
+    <value>Groupe ou projet</value>
+  </data>
+  <data name="FeedLookingUp" xml:space="preserve">
+    <value>Recherche…</value>
+  </data>
+  <data name="FeedProject" xml:space="preserve">
+    <value>Projet</value>
+  </data>
+  <data name="FeedProviderToken" xml:space="preserve">
+    <value>Jeton {0}</value>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="FeedServer" xml:space="preserve">
+    <value>Serveur</value>
+  </data>
+  <data name="FeedServerGitea" xml:space="preserve">
+    <value>{0}, ou votre Gitea / Forgejo</value>
+  </data>
+  <data name="FeedServerOwn" xml:space="preserve">
+    <value>{0}, ou le vôtre</value>
+  </data>
+  <data name="FeedTokenPlaceholder" xml:space="preserve">
+    <value>{0}, puis Retour</value>
+  </data>
+  <data name="FeedTokenSaved" xml:space="preserve">
+    <value>{0} : jeton enregistré</value>
+  </data>
+  <data name="FeedTokens" xml:space="preserve">
+    <value>Jetons</value>
+  </data>
+  <data name="FeedTokensFooter" xml:space="preserve">
+    <value>Gardés dans votre trousseau, jamais dans une sauvegarde. La ligne sous chacun ouvre la page qui en crée un, préremplie quand le site le permet. Azure DevOps ne lit rien sans jeton ; les autres n'en ont besoin que pour les dépôts privés et des limites de requêtes plus hautes.</value>
+  </data>
+  <data name="FeedUserOrOrg" xml:space="preserve">
+    <value>Utilisateur ou organisation</value>
+  </data>
+  <data name="FeedWhere" xml:space="preserve">
+    <value>Où</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+</root>

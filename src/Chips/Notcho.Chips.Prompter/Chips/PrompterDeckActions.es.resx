@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="GroupPrompter" xml:space="preserve">
+    <value>Teleprompter</value>
+  </data>
+  <data name="PrompterToggle" xml:space="preserve">
+    <value>Reproducir / pausar el teleprompter</value>
+  </data>
+  <data name="Prompter" xml:space="preserve">
+    <value>Teleprompter</value>
+  </data>
+  <data name="PrompterRestart" xml:space="preserve">
+    <value>Teleprompter desde el principio</value>
+  </data>
+  <data name="FromTop" xml:space="preserve">
+    <value>Al inicio</value>
+  </data>
+  <data name="PrompterFaster" xml:space="preserve">
+    <value>Teleprompter más rápido</value>
+  </data>
+  <data name="Faster" xml:space="preserve">
+    <value>Más rápido</value>
+  </data>
+  <data name="PrompterSlower" xml:space="preserve">
+    <value>Teleprompter más lento</value>
+  </data>
+  <data name="Slower" xml:space="preserve">
+    <value>Más lento</value>
+  </data>
+  <data name="PrompterListen" xml:space="preserve">
+    <value>El teleprompter sigue mi voz</value>
+  </data>
+  <data name="FollowMe" xml:space="preserve">
+    <value>Seguirme</value>
+  </data>
+  <data name="PrompterSpeed" xml:space="preserve">
+    <value>Velocidad del teleprompter</value>
+  </data>
+  <data name="PrompterTextSize" xml:space="preserve">
+    <value>Tamaño del texto del teleprompter</value>
+  </data>
+</root>

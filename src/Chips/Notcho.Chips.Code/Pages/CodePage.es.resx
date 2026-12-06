@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="FeedAzureExample" xml:space="preserve">
+    <value>organización/proyecto, p. ej. contoso/website</value>
+  </data>
+  <data name="FeedCodeAccounts" xml:space="preserve">
+    <value>Cuentas de código</value>
+  </data>
+  <data name="FeedCodeEmpty" xml:space="preserve">
+    <value>Aún no hay cuentas. Elige dónde está tu código, escribe la cuenta y presiona Retorno. La pestaña Código muestra sus issues abiertos, pull requests y builds de CI, y con un token, tu bandeja de notificaciones.</value>
+  </data>
+  <data name="FeedCodeFooter" xml:space="preserve">
+    <value>Cada cuenta es un chip en la pestaña Código, después de Todo, con sus issues abiertos, pull requests y builds de CI. La bandeja de entrada necesita un token del servidor (abajo).</value>
+  </data>
+  <data name="FeedCreateToken" xml:space="preserve">
+    <value>Crear un token en {0}</value>
+  </data>
+  <data name="FeedGitHubExample" xml:space="preserve">
+    <value>p. ej. shinyorg</value>
+  </data>
+  <data name="FeedGitLabExample" xml:space="preserve">
+    <value>p. ej. gitlab-org o gitlab-org/cli</value>
+  </data>
+  <data name="FeedGiteaExample" xml:space="preserve">
+    <value>p. ej. forgejo</value>
+  </data>
+  <data name="FeedGroupOrProject" xml:space="preserve">
+    <value>Grupo o proyecto</value>
+  </data>
+  <data name="FeedLookingUp" xml:space="preserve">
+    <value>Buscando…</value>
+  </data>
+  <data name="FeedProject" xml:space="preserve">
+    <value>Proyecto</value>
+  </data>
+  <data name="FeedProviderToken" xml:space="preserve">
+    <value>Token de {0}</value>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="FeedServer" xml:space="preserve">
+    <value>Servidor</value>
+  </data>
+  <data name="FeedServerGitea" xml:space="preserve">
+    <value>{0}, o tu Gitea / Forgejo</value>
+  </data>
+  <data name="FeedServerOwn" xml:space="preserve">
+    <value>{0}, o el tuyo</value>
+  </data>
+  <data name="FeedTokenPlaceholder" xml:space="preserve">
+    <value>{0} y luego Retorno</value>
+  </data>
+  <data name="FeedTokenSaved" xml:space="preserve">
+    <value>{0}: token guardado</value>
+  </data>
+  <data name="FeedTokens" xml:space="preserve">
+    <value>Tokens</value>
+  </data>
+  <data name="FeedTokensFooter" xml:space="preserve">
+    <value>Se guardan en tu llavero, nunca en una copia de seguridad. La fila debajo de cada uno abre la página que lo crea, con lo necesario ya completado si el sitio lo permite. Azure DevOps no lee nada sin uno; los demás solo lo necesitan para repositorios privados y límites de solicitudes más altos.</value>
+  </data>
+  <data name="FeedUserOrOrg" xml:space="preserve">
+    <value>Usuario u organización</value>
+  </data>
+  <data name="FeedWhere" xml:space="preserve">
+    <value>Dónde</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Código</value>
+  </data>
+</root>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="CategoryDrop" xml:space="preserve">
+    <value>Drop</value>
+  </data>
+  <data name="DropEveryone" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="DropFooter" xml:space="preserve">
+    <value>Send files from the tray to another Notcho on the same network with Send to…, and take files from them. Other Notchos see this computer by the name below while receiving is on.</value>
+  </data>
+  <data name="DropName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="DropNoTrusted" xml:space="preserve">
+    <value>None yet</value>
+  </data>
+  <data name="DropOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="DropReceiving" xml:space="preserve">
+    <value>Receive from</value>
+  </data>
+  <data name="DropSaveTo" xml:space="preserve">
+    <value>Save to</value>
+  </data>
+  <data name="DropStatusErrorFormat" xml:space="preserve">
+    <value>Couldn't start receiving: {0}</value>
+  </data>
+  <data name="DropStatusOff" xml:space="preserve">
+    <value>Not receiving: other Notchos can't see this computer</value>
+  </data>
+  <data name="DropStatusOnFormat" xml:space="preserve">
+    <value>Receiving as {0}</value>
+  </data>
+  <data name="DropStatusStarting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="DropTrustedFooter" xml:space="preserve">
+    <value>Files from these computers come in without asking. Add one with Always accept when it sends you something.</value>
+  </data>
+  <data name="DropTrustedOnly" xml:space="preserve">
+    <value>Trusted only</value>
+  </data>
+  <data name="DropTrustedSection" xml:space="preserve">
+    <value>Trusted computers</value>
+  </data>
+  <data name="DropTrustedSinceFormat" xml:space="preserve">
+    <value>Trusted since {0}</value>
+  </data>
+  <data name="DropUseDownloads" xml:space="preserve">
+    <value>Save to Downloads</value>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+</root>

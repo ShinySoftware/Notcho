@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="ItemMute" xml:space="preserve">
+    <value>Son coupé</value>
+  </data>
+  <data name="ItemBattery" xml:space="preserve">
+    <value>Batterie</value>
+  </data>
+  <data name="ItemClock" xml:space="preserve">
+    <value>Horloge</value>
+  </data>
+  <data name="ItemLaunchers" xml:space="preserve">
+    <value>Raccourcis d'onglets</value>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Muet</value>
+  </data>
+  <data name="Volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Charging" xml:space="preserve">
+    <value>En charge</value>
+  </data>
+  <data name="OnPower" xml:space="preserve">
+    <value>Sur secteur</value>
+  </data>
+  <data name="OnBattery" xml:space="preserve">
+    <value>Sur batterie</value>
+  </data>
+  <data name="PeekBatteryNote" xml:space="preserve">
+    <value>Rien ne s'affiche sur un ordinateur sans batterie.</value>
+  </data>
+  <data name="PlateLaunchersNote" xml:space="preserve">
+    <value>Vos onglets favoris de la bande, en icônes</value>
+  </data>
+</root>

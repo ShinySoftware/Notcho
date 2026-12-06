@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <!-- Other Notchos nearby, found and announced with mDNS. -->
+        <PackageReference Include="Shiny.Net.Discovery" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../Libraries/Notcho.Tray/Notcho.Tray.csproj" />
+        <ProjectReference Include="../../Notcho.Drop/Notcho.Drop.csproj" />
+    </ItemGroup>
+</Project>

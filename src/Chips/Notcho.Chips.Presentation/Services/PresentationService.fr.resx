@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Taskbar" xml:space="preserve">
+    <value>Barre des tâches</value>
+  </data>
+  <data name="Panel" xml:space="preserve">
+    <value>Panneau</value>
+  </data>
+  <data name="HideFormat" xml:space="preserve">
+    <value>Masquer {0}</value>
+  </data>
+  <data name="DockHiddenFormat" xml:space="preserve">
+    <value>{0} masqué</value>
+  </data>
+  <data name="TaskbarHidden" xml:space="preserve">
+    <value>Barre des tâches masquée</value>
+  </data>
+  <data name="PanelHidden" xml:space="preserve">
+    <value>Panneau masqué</value>
+  </data>
+  <data name="CouldntHideDockFormat" xml:space="preserve">
+    <value>Impossible de masquer {0}. {1}</value>
+  </data>
+  <data name="IconsHidden" xml:space="preserve">
+    <value>Icônes du bureau masquées</value>
+  </data>
+  <data name="CouldntHideIconsFormat" xml:space="preserve">
+    <value>Impossible de masquer les icônes du bureau. {0}</value>
+  </data>
+  <data name="AppearanceUnread" xml:space="preserve">
+    <value>L'apparence n'a pas pu être lue, elle n'a donc pas été modifiée</value>
+  </data>
+  <data name="DarkModeOn" xml:space="preserve">
+    <value>Mode sombre activé</value>
+  </data>
+  <data name="LightModeOn" xml:space="preserve">
+    <value>Mode clair activé</value>
+  </data>
+  <data name="AutoAppearanceOn" xml:space="preserve">
+    <value>Apparence automatique activée</value>
+  </data>
+  <data name="CouldntDarkModeFormat" xml:space="preserve">
+    <value>Impossible d'activer le mode sombre. {0}</value>
+  </data>
+  <data name="CouldntLightModeFormat" xml:space="preserve">
+    <value>Impossible d'activer le mode clair. {0}</value>
+  </data>
+  <data name="CouldntAutoAppearanceFormat" xml:space="preserve">
+    <value>Impossible d'activer l'apparence automatique. {0}</value>
+  </data>
+  <data name="FocusOn" xml:space="preserve">
+    <value>Concentration activée</value>
+  </data>
+  <data name="DoNotDisturbOn" xml:space="preserve">
+    <value>Ne pas déranger activé</value>
+  </data>
+  <data name="CouldntTurnOnFocusFormat" xml:space="preserve">
+    <value>Impossible d'activer le mode Concentration. {0}</value>
+  </data>
+  <data name="CouldntTurnOnDoNotDisturbFormat" xml:space="preserve">
+    <value>Impossible d'activer Ne pas déranger. {0}</value>
+  </data>
+</root>

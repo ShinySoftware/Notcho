@@ -312,6 +312,9 @@ public sealed class InputSocketTests : IAsyncLifetime
 
         await SendAsync(socket, new InputFrame(InputMessages.Move, Dx: 5));
         Assert.Empty(this.server.InputDeviceIds);
+        // The server reads frames on its own loop, which says nothing back for one it drops: give it the moment to read
+        // this one before access changes, or it would arrive after and (rightly) be applied.
+        await Task.Delay(250, TestContext.Current.CancellationToken);
 
         this.input.Set(InputAccess.Allowed);
         Assert.Equal(InputMessages.Ready, (await ReceiveAsync(socket))?.T);

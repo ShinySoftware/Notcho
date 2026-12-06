@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="FeedAddSymbol" xml:space="preserve">
+    <value>Ajouter un symbole</value>
+  </data>
+  <data name="FeedLookingUp" xml:space="preserve">
+    <value>Recherche…</value>
+  </data>
+  <data name="FeedMoveDown" xml:space="preserve">
+    <value>Descendre</value>
+  </data>
+  <data name="FeedMoveUp" xml:space="preserve">
+    <value>Monter</value>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="FeedStocks" xml:space="preserve">
+    <value>Bourse</value>
+  </data>
+  <data name="FeedStocksFooter" xml:space="preserve">
+    <value>Une ligne chacun dans l'onglet Bourse, dans cet ordre. Tapez un symbole comme l'écrit Yahoo Finance (AAPL, SHOP.TO, ^GSPC, BTC-USD, CAD=X) ou le nom d'une entreprise, puis appuyez sur Retour. Les cours peuvent être différés.</value>
+  </data>
+  <data name="FeedSymbolPlaceholder" xml:space="preserve">
+    <value>ex. MSFT ou Shopify</value>
+  </data>
+  <data name="FeedYahooLookup" xml:space="preserve">
+    <value>Chercher un symbole sur Yahoo Finance</value>
+  </data>
+  <data name="FeedYahooLookupNote" xml:space="preserve">
+    <value>Pour le symbole exact d'un fonds, d'un indice ou d'une action sur une autre place</value>
+  </data>
+  <data name="Stocks" xml:space="preserve">
+    <value>Bourse</value>
+  </data>
+</root>

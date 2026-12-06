@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The file tray, shared by the chips that put files on it or take them off (Tray, Converter, Notes, Mirror,
+         Capture, Drop). A library, not a chip: chips reference it, and never each other. -->
+    <PropertyGroup>
+        <ShinyDIExtensionMethodName>AddTrayServices</ShinyDIExtensionMethodName>
+    </PropertyGroup>
+</Project>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <!-- "Where I am": a fix from Shiny.Gps, named by its geocoder. -->
+        <PackageReference Include="Shiny.Gps" />
+    </ItemGroup>
+</Project>

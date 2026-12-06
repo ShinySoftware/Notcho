@@ -1,0 +1,310 @@
+using Notcho.Views;
+using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
+using CellBase = Shiny.Maui.Controls.Cells.CellBase;
+using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
+using EntryCell = Shiny.Maui.Controls.Cells.EntryCell;
+using SwitchCell = Shiny.Maui.Controls.Cells.SwitchCell;
+using TableSection = Shiny.Maui.Controls.Sections.TableSection;
+using Slider = Shiny.Maui.Controls.Slider;
+
+namespace Notcho.Chips;
+
+/// <summary>
+/// A chip's page in Settings: a chip under the header, and the sections it shows. Built again whole whenever it changes
+/// (the AppKit head never realises rows added to a page already on screen), so anything a page must keep across
+/// rebuilds (a search being typed) it keeps in static fields. Registered with <see cref="ChipBuilder.SettingsPage{T}"/>.
+/// </summary>
+public abstract class ChipSettingsPage
+{
+    /// <summary>The page's id: what Settings opens on (from a tab's "Add ... in Settings").</summary>
+    public abstract string Id { get; }
+
+    /// <summary>Its chip under Settings' header: named as its tab is, where there's a tab of the same name.</summary>
+    public abstract string Title { get; }
+
+    /// <summary>Its place among the chips' pages, after Settings' own (General, Notch, Tabs, Plate) and before About.</summary>
+    public virtual int Order => 100;
+
+    /// <summary>Whether the page is offered at all (Dictation only where the platform can dictate).</summary>
+    public virtual bool IsShown => true;
+
+    /// <summary>Adds the page's sections.</summary>
+    public abstract void Build(IList<TableSection> sections, SettingsPageHost page);
+
+    /// <summary>The page is about to be built again: save anything still waiting (a script edit in its debounce).</summary>
+    public virtual void Flush() { }
+
+    /// <summary>Settings is showing this page: listen for what changes it.</summary>
+    public virtual void Appearing(SettingsPageHost page) { }
+
+    /// <summary>Settings closed or moved to another page: stop listening.</summary>
+    public virtual void Disappearing() { }
+}
+
+/// <summary>The Settings window, as a chip's page sees it.</summary>
+/// <param name="Rebuild">Builds the page again, staying where it was scrolled to (false: from the top).</param>
+/// <param name="ShowPage">Moves to another page, by its id.</param>
+/// <param name="Dispatcher">The window's dispatcher, for a rebuild after something settles.</param>
+public sealed record SettingsPageHost(Action<bool> Rebuild, Action<string> ShowPage, IDispatcher Dispatcher, Page Page)
+{
+    public void RebuildPage() => this.Rebuild(true);
+}
+
+/// <summary>
+/// The rows Settings is made of, shared by Settings' own pages and every chip's, so they look and behave alike.
+/// Use with <c>using static Notcho.Chips.SettingsKit;</c>.
+/// </summary>
+public static class SettingsKit
+{
+    /// <summary>How wide the Settings window opens.</summary>
+    public const double WindowWidth = 720;
+
+    /// <summary>
+    /// The room across a Settings cell for content beside its title: the window, less the table's insets, the
+    /// cell's padding and its icon.
+    /// </summary>
+    public const double CellContentWidth = WindowWidth - 110;
+
+    /// <summary>The room across a Settings cell for chips.</summary>
+    public const double ChipAreaWidth = CellContentWidth - 10;
+
+    public static TableSection Section(string title, string? footer)
+    {
+        var section = new TableSection(title.ToUpper());
+        if (footer != null)
+            section.FooterText = footer;
+        return section;
+    }
+
+    /// <summary>
+    /// A switch row that only the switch toggles. Every cell carries a tap recognizer, and on the AppKit head that is a
+    /// click recognizer that takes the mouse-down from the switch inside it - and with the row not selectable, does
+    /// nothing with it, so clicking the switch did nothing at all.
+    /// </summary>
+    public static SwitchCell NewSwitchCell(string title, ImageSource icon, bool on)
+    {
+        var cell = new SwitchCell { Title = title, On = on, IconSource = icon, IsSelectable = false };
+        cell.GestureRecognizers.Clear();
+        return cell;
+    }
+
+    public static SwitchCell Switch(string title, string symbol, Color tint, bool value, Action<bool> changed)
+    {
+        var cell = NewSwitchCell(title, Ui.SymbolSource(symbol, 16, tint), value);
+        cell.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == SwitchCell.OnProperty.PropertyName)
+                changed(cell.On);
+        };
+        return cell;
+    }
+
+    /// <summary>
+    /// A row that comes and goes, shown and hidden in place with the returned action - not by building the page again,
+    /// which flashed the whole window and lost its scroll position. The AppKit head never realises a row first shown on
+    /// a page that's already on screen, so every such row is drawn, and only then hidden if it isn't wanted; a row the
+    /// table has drawn hides and shows itself.
+    /// </summary>
+    public static Action<bool> Optional(CellBase cell, bool visible)
+    {
+        var wanted = visible;
+        var drawn = false;
+        cell.HandlerChanged += (_, _) =>
+        {
+            if (drawn || cell.Handler == null)
+                return;
+            drawn = true;
+            cell.Dispatcher.Dispatch(() => cell.IsVisible = wanted);
+        };
+        return show =>
+        {
+            wanted = show;
+            if (drawn)
+                cell.IsVisible = show;
+        };
+    }
+
+    public static ButtonCell Button(string title, Action tapped)
+        => new() { Title = title, ButtonTextColor = Ui.Blue, Command = new Command(tapped) };
+
+    /// <summary>Whole points only, and only on a change: every save re-renders the notch, and a drag sends many.</summary>
+    public static CustomCell SliderCell(string title, string symbol, Color tint, double value, double max, List<Slider> sliders, Action<double> changed, double min = 0)
+    {
+        var shown = new Label { Text = $"{value:0} pt", TextColor = Ui.Secondary, FontSize = 12, WidthRequest = 44, HorizontalTextAlignment = TextAlignment.End, VerticalOptions = LayoutOptions.Center };
+        var slider = Ui.Slider(min, max, value, 1, tint, Ui.Purple);
+        slider.WidthRequest = 220;
+        var last = Math.Round(value);
+        slider.ValueChangedEvent += (_, v) =>
+        {
+            var rounded = Math.Round(v);
+            if (rounded == last)
+                return;
+            last = rounded;
+            shown.Text = $"{rounded:0} pt";
+            changed(rounded);
+        };
+        sliders.Add(slider);
+
+        return new CustomCell
+        {
+            Title = title,
+            IconSource = Ui.SymbolSource(symbol, 16, tint),
+            IsSelectable = false,
+            CustomContent = new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.End, Children = { slider, shown } }
+        };
+    }
+
+    public static CustomCell StepperCell(string title, string symbol, Color tint, double value, double min, double max, double step, string unit, Action<double> changed)
+    {
+        var shown = new Label { Text = $"{value:0} {unit}", TextColor = Ui.Secondary, FontSize = 12, VerticalOptions = LayoutOptions.Center };
+        var stepper = new Stepper { Minimum = min, Maximum = max, Increment = step, Value = value, VerticalOptions = LayoutOptions.Center };
+        stepper.ValueChanged += (_, e) =>
+        {
+            shown.Text = $"{e.NewValue:0} {unit}";
+            changed(e.NewValue);
+        };
+
+        return new CustomCell
+        {
+            Title = title,
+            IconSource = Ui.SymbolSource(symbol, 16, tint),
+            IsSelectable = false,
+            CustomContent = new HorizontalStackLayout { Spacing = 10, HorizontalOptions = LayoutOptions.End, Children = { shown, stepper } }
+        };
+    }
+
+    /// <summary>
+    /// One of a few choices, as a row of pills. Not RadioCells: a picked RadioCell also sets its value on the whole
+    /// table, which unticks the radios of every other group - two radio sections on one page undo each other (and with
+    /// the same values, picking one picked the other too).
+    /// </summary>
+    public static CustomCell ChoiceCell<T>(string title, string symbol, Color tint, IReadOnlyList<(T Value, string Text)> choices, T value, Action<T> picked)
+    {
+        var pills = new List<(T Value, Border View, Label Text)>();
+        void Mark(T chosen) => pills.ForEach(p =>
+        {
+            var on = EqualityComparer<T>.Default.Equals(p.Value, chosen);
+            p.View.BackgroundColor = on ? Ui.Blue : Ui.Separator;
+            p.Text.TextColor = on ? Ui.Text : Ui.Secondary;
+        });
+
+        var row = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
+        foreach (var (choice, text) in choices)
+        {
+            var label = new Label { Text = text, FontSize = 12, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center };
+            var pill = new Border
+            {
+                Padding = new Thickness(10, 4),
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+                Content = label,
+                AutomationId = text
+            };
+            pill.GestureRecognizers.Add(new TapGestureRecognizer
+            {
+                Command = new Command(() =>
+                {
+                    Mark(choice);
+                    picked(choice);
+                })
+            });
+            pills.Add((choice, pill, label));
+            row.Children.Add(pill);
+        }
+        Mark(value);
+
+        var cell = new CustomCell
+        {
+            Title = title,
+            IconSource = Ui.SymbolSource(symbol, 16, tint),
+            IsSelectable = false,
+            CustomContent = row
+        };
+        // As for switches (see NewSwitchCell): the row's own tap recognizer would take the pills' clicks.
+        cell.GestureRecognizers.Clear();
+        return cell;
+    }
+
+    /// <summary>
+    /// A chip for a Settings cell: filled darker than the cell (the notch's chips are the cell's own grey), and as wide
+    /// as its text, so <see cref="ChipRows"/> can pack them.
+    /// </summary>
+    public static View Chip(string text, Action tapped, bool selected = false, Color? tint = null, string? symbol = null)
+    {
+        var chip = Ui.Chip(text, tapped, selected, tint, symbol, Ui.Surface);
+        chip.WidthRequest = Math.Ceiling(Ui.Platform.TextWidth(text, 12, bold: true)) + 24 + (symbol != null ? 16 : 0);
+        return chip;
+    }
+
+    /// <summary>
+    /// Chips in rows that fit across a cell, as many to a row as fit. Not a wrapping layout or a sideways scroller: on
+    /// the AppKit head neither measures right, and an overfull row was centred with both ends cut off.
+    /// </summary>
+    public static View ChipRows(IEnumerable<View> chips, double width = ChipAreaWidth)
+    {
+        const double spacing = 6;
+        var rows = new VerticalStackLayout { Spacing = spacing, HorizontalOptions = LayoutOptions.Start };
+        HorizontalStackLayout? row = null;
+        var used = 0d;
+        foreach (var chip in chips)
+        {
+            var chipWidth = chip.WidthRequest > 0 ? chip.WidthRequest : 80;
+            if (row == null || used + spacing + chipWidth > width)
+            {
+                row = new HorizontalStackLayout { Spacing = spacing, HorizontalOptions = LayoutOptions.Start };
+                rows.Children.Add(row);
+                used = -spacing;
+            }
+            row.Children.Add(chip);
+            used += spacing + chipWidth;
+        }
+        return rows;
+    }
+
+    /// <summary>A cell with a heading over its content, which then has the cell's whole width (a title beside it leaves little).</summary>
+    public static CustomCell Captioned(string caption, View content, string? note = null)
+    {
+        // Filling the cell: a custom cell right-aligns content narrower than itself.
+        var stack = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(0, 8), WidthRequest = CellContentWidth, Children = { Ui.Label(caption, 14) } };
+        if (note != null)
+        {
+            var label = Ui.Label(note, 11, color: Ui.Secondary);
+            label.MaxLines = 4;
+            label.LineBreakMode = LineBreakMode.WordWrap;
+            stack.Children.Add(label);
+        }
+        stack.Children.Add(content);
+        return new CustomCell { CustomContent = stack, IsSelectable = false };
+    }
+
+    public static bool Same(Color a, Color b) => a.ToArgbHex() == b.ToArgbHex();
+
+    /// <summary>A text box that saves a moment after typing stops (and when Return is pressed), without rebuilding the page.</summary>
+    public static EntryCell DebouncedEntry(string title, string value, string placeholder, Action<string> save)
+    {
+        var entry = new EntryCell { Title = title, ValueText = value, Placeholder = placeholder };
+        var token = 0;
+        var saved = value;
+        void Commit()
+        {
+            var text = (entry.ValueText ?? "").Trim();
+            if (text == saved)
+                return;
+            saved = text;
+            save(text);
+        }
+        entry.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != EntryCell.ValueTextProperty.PropertyName)
+                return;
+            var mine = ++token;
+            entry.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(700), () =>
+            {
+                if (mine == token)
+                    Commit();
+            });
+        };
+        entry.Completed += (_, _) => Commit();
+        return entry;
+    }
+}

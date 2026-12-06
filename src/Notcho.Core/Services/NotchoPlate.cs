@@ -1,4 +1,5 @@
 using Shiny;
+using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Views;
 
@@ -26,26 +27,12 @@ public sealed class NotchoPlate
     readonly IPlateWindows? windows;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
-    readonly PeekReader reader;
-    readonly INowPlayingService media;
-    readonly WeatherService weather;
-    readonly SportsService sports;
-    readonly CountdownService countdown;
-    readonly CalendarService calendar;
-    readonly KeepAwakeService awake;
-    readonly SystemStatsService stats;
+    readonly ChipRegistry chips;
     readonly SystemControlsService controls;
-    readonly VoiceNotesService notes;
-    readonly CaptureService capture;
-    readonly TeleprompterService prompter;
-    readonly TasksService tasks;
-    readonly CodeService code;
-    readonly StocksService stocks;
     readonly DesktopWidgets widgets;
     readonly Notches notches;
     readonly IPlatformShell shell;
-    readonly VoiceTypingService dictation;
-    readonly PlateHistory history = new();
+    IReadOnlyList<NotchItem> items = [];
 
     IReadOnlyList<NotchTabInfo> available = [];
     Window? window;
@@ -71,46 +58,18 @@ public sealed class NotchoPlate
         IEnumerable<IPlateWindows> windows,
         IDispatcher dispatcher,
         TimeProvider time,
-        PeekReader reader,
-        INowPlayingService media,
-        WeatherService weather,
-        SportsService sports,
-        CountdownService countdown,
-        CalendarService calendar,
-        KeepAwakeService awake,
-        SystemStatsService stats,
+        ChipRegistry chips,
         SystemControlsService controls,
-        VoiceNotesService notes,
-        CaptureService capture,
-        TeleprompterService prompter,
-        TasksService tasks,
-        CodeService code,
-        StocksService stocks,
         DesktopWidgets widgets,
         Notches notches,
-        IPlatformShell shell,
-        VoiceTypingService dictation)
+        IPlatformShell shell)
     {
-        this.dictation = dictation;
         this.settings = settings;
         this.windows = windows.FirstOrDefault();
         this.dispatcher = dispatcher;
         this.time = time;
-        this.reader = reader;
-        this.media = media;
-        this.weather = weather;
-        this.sports = sports;
-        this.countdown = countdown;
-        this.calendar = calendar;
-        this.awake = awake;
-        this.stats = stats;
+        this.chips = chips;
         this.controls = controls;
-        this.notes = notes;
-        this.capture = capture;
-        this.prompter = prompter;
-        this.tasks = tasks;
-        this.code = code;
-        this.stocks = stocks;
         this.widgets = widgets;
         this.notches = notches;
         this.shell = shell;
@@ -175,22 +134,11 @@ public sealed class NotchoPlate
         };
         this.windows.CanReserveChanged += (_, _) => this.dispatcher.Dispatch(this.Place);
 
-        // What changes the plate's shape at once, rather than at the next second's tick.
-        void Changed(object? sender, EventArgs e) => this.QueueRefresh();
-        this.media.Changed += Changed;
-        this.awake.StateChanged += Changed;
-        this.countdown.StateChanged += Changed;
-        this.weather.Changed += Changed;
-        this.sports.Changed += Changed;
-        this.calendar.Changed += Changed;
-        this.tasks.Changed += Changed;
-        this.notes.Changed += Changed;
-        this.capture.Changed += Changed;
-        this.prompter.StateChanged += Changed;
-        this.code.Changed += Changed;
-        this.stocks.Changed += Changed;
+        // What changes the plate's shape at once, rather than at the next second's tick: any item's news.
+        this.items = this.chips.Items();
+        foreach (var item in this.items)
+            item.Changed += (_, _) => this.QueueRefresh();
         this.controls.ChangedExternally += (_, _) => this.QueueRefresh();
-        this.dictation.Changed += Changed;
 
         this.Reconcile();
     }
@@ -230,8 +178,6 @@ public sealed class NotchoPlate
         this.window = window;
         this.visible = true;
         this.revealed = false;
-        this.history.Clear();
-        this.stats.Begin();
         Application.Current?.OpenWindow(window);
 
         if (this.clock == null)
@@ -262,43 +208,26 @@ public sealed class NotchoPlate
         this.mode = null;
     }
 
-    IReadOnlyList<PlateItem> Items => PlateItemInfo.Shown(this.settings.PlateItems)
-        .Where(i => i != PlateItem.ScreenRecording || this.capture.IsAvailable)
+    /// <summary>The tiles turned on, in Settings' order: only those this platform has.</summary>
+    IReadOnlyList<NotchItem> Items => Shown(this.items, this.settings.PlateItems);
+
+    /// <summary>The tiles named, in that order, once each: only those that are tiles and this platform has.</summary>
+    public static IReadOnlyList<NotchItem> Shown(IReadOnlyList<NotchItem> items, IReadOnlyList<string> names) => names
+        .Distinct()
+        .Select(id => items.FirstOrDefault(i => i.Id == id && i.PlateSettingsOrder != null && i.IsAvailable))
+        .OfType<NotchItem>()
         .ToList();
 
-    PlateContext Context()
-    {
-        var items = this.Items;
-        var peek = items.Select(i => PlateItemInfo.For(i).Peek).OfType<PeekItem>().ToHashSet();
-        var launchers = this.settings.StripTabs
-            .Select(name => this.available.FirstOrDefault(t => t.Tab.ToString() == name))
-            .OfType<NotchTabInfo>()
-            .ToList();
-        return new PlateContext(
-            this.settings.PlateSize,
-            this.settings.PlatePosition == PlatePosition.Floating,
-            this.settings.PlateFill,
-            this.settings.PlateTileBackgrounds,
-            items,
-            this.reader.Read(peek),
-            launchers,
-            this.media,
-            this.weather,
-            this.sports,
-            this.countdown,
-            this.calendar,
-            this.awake,
-            this.stats,
-            this.history,
-            this.controls,
-            this.notes,
-            this.capture,
-            this.prompter,
-            this.tasks,
-            this.time,
-            this.OpenTab,
-            () => this.OpenSettings?.Invoke());
-    }
+    PlateContext Context() => new(
+        this.settings.PlateSize,
+        this.settings.PlatePosition == PlatePosition.Floating,
+        this.settings.PlateFill,
+        this.settings.PlateTileBackgrounds,
+        this.Items,
+        this.items.Where(i => i.PlateBadge).OrderBy(i => i.PlateBadgeOrder).ToList(),
+        this.items.Where(i => i.PlateStandsInFor != null).ToList(),
+        this.OpenTab,
+        () => this.OpenSettings?.Invoke());
 
     /// <summary>Builds the plate again once the current burst of changes is done, if what it shows changed shape.</summary>
     void QueueRefresh()
@@ -390,31 +319,21 @@ public sealed class NotchoPlate
     {
         if (this.window == null)
             return;
-        if (this.visible && this.Items.Any(i => PlateItemInfo.For(i).IsReading))
-            this.history.Add(this.stats.Sample());
         if (this.visible)
             this.view?.Tick();
         if (++this.ticks % SourcesEveryTicks == 0)
             this.RefreshSources();
-        // Hidden (at the edge, or under a full-screen app), it's built again as it comes back instead.
-        if (this.visible)
-            this.Refresh();
+        // No looking for changes here: each tile raises Changed when what it shows changes, and Settings when the tiles
+        // do; the second's tick only updates what ticks in place (the clock, the readings).
         this.FollowDrag();
         this.UpdateVisibility();
     }
 
-    /// <summary>Notifications, CI runs, the stock and a picked game, while their tiles are on.</summary>
+    /// <summary>What the tiles turned on show (notifications, CI runs, the stock, a picked game): their services decide what's stale.</summary>
     void RefreshSources()
     {
-        var items = this.Items;
-        var inbox = items.Contains(PlateItem.Inbox);
-        var builds = items.Contains(PlateItem.Builds);
-        if (inbox || builds)
-            _ = this.code.RefreshForPeekAsync(inbox, builds);
-        if (items.Contains(PlateItem.Stock))
-            _ = this.stocks.RefreshAsync();
-        if (items.Contains(PlateItem.Sports) && this.sports.PinnedKey != null)
-            _ = this.sports.RefreshAsync();
+        foreach (var item in this.Items)
+            item.Refresh(null);
     }
 
     /// <summary>A floating plate dragged by its grip: remembered where it was left, on that display.</summary>
@@ -513,9 +432,9 @@ public sealed class NotchoPlate
     /// A tile was clicked: its tab's desktop widget opens above it. A tab that can't be a widget (or a platform without
     /// widgets) opens in the notch instead, pinned.
     /// </summary>
-    void OpenTab(NotchTab tab, View tile)
+    void OpenTab(string tab, View tile)
     {
-        if (this.available.FirstOrDefault(t => t.Tab == tab) is not { } info)
+        if (this.available.FirstOrDefault(t => t.Id == tab) is not { } info)
             return;
         if (this.screen is not { } screen || this.frame is not { } frame)
             return;

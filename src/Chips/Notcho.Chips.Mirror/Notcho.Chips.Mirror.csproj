@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <PackageReference Include="Shiny.Maui.Controls.Camera" />
+        <!-- Reading a QR code the camera sees. -->
+        <PackageReference Include="Shiny.Maui.Controls.Analysis.Barcode" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../Libraries/Notcho.Tray/Notcho.Tray.csproj" />
+    </ItemGroup>
+</Project>

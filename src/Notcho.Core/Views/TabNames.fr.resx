@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Deck" xml:space="preserve">
+    <value>Deck</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>Notes vocales</value>
+  </data>
+  <data name="Calendar" xml:space="preserve">
+    <value>Calendrier</value>
+  </data>
+  <data name="AllTabs" xml:space="preserve">
+    <value>Tous les onglets</value>
+  </data>
+  <data name="GroupNow" xml:space="preserve">
+    <value>Maintenant</value>
+  </data>
+  <data name="GroupInfo" xml:space="preserve">
+    <value>Infos</value>
+  </data>
+  <data name="GroupTools" xml:space="preserve">
+    <value>Outils</value>
+  </data>
+  <data name="GroupFiles" xml:space="preserve">
+    <value>Fichiers</value>
+  </data>
+  <data name="GroupSystem" xml:space="preserve">
+    <value>Système</value>
+  </data>
+</root>

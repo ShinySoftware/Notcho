@@ -25,36 +25,18 @@
         <PackageReference Include="Microsoft.Maui.Controls" />
         <PackageReference Include="Microsoft.Extensions.Localization" />
         <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
-        <PackageReference Include="Shiny.Audio" Condition="'$(UseLocalShinySpeech)' != 'true'" />
-        <PackageReference Include="Shiny.Calendar" />
-        <PackageReference Include="Shiny.Contacts" />
         <PackageReference Include="Shiny.Core" />
+        <PackageReference Include="Shiny.DocumentDb.Sqlite" />
         <PackageReference Include="Shiny.Extensions.Stores" />
-        <PackageReference Include="Shiny.Gps" />
         <PackageReference Include="Shiny.Hosting.Maui" />
         <PackageReference Include="Shiny.Maui.Controls" />
-        <PackageReference Include="Shiny.Maui.Controls.Camera" />
-        <PackageReference Include="Shiny.Maui.Controls.Analysis.Barcode" />
-        <PackageReference Include="Shiny.Maui.Controls.Barcodes" />
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
         <PackageReference Include="Shiny.Maui.Controls.Markdown" />
-        <PackageReference Include="Shiny.Speech" Condition="'$(UseLocalShinySpeech)' != 'true'" />
-        <PackageReference Include="Shiny.Speech.Whisper" Condition="'$(UseLocalShinySpeech)' != 'true'" />
-        <PackageReference Include="Shiny.Speech.Parakeet" Condition="'$(UseLocalShinySpeech)' != 'true'" />
-        <PackageReference Include="Shiny.Net.Http" />
-        <PackageReference Include="UnitsNet" />
     </ItemGroup>
 
     <ItemGroup>
-        <!-- The deck: its model (Contracts) and the server that takes it to phones on the local network. -->
-        <ProjectReference Include="../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
-        <ProjectReference Include="../Notcho.Share.Server/Notcho.Share.Server.csproj" />
-        <ProjectReference Include="../Notcho.AirPlay/Notcho.AirPlay.csproj" />
-        <!-- Notcho Drop: files to and from other Notchos nearby. -->
-        <ProjectReference Include="../Notcho.Drop/Notcho.Drop.csproj" />
-        <ProjectReference Include="../Shiny.ImageConvert/Shiny.ImageConvert.csproj" />
-        <ProjectReference Include="../Shiny.DocumentConvert/Shiny.DocumentConvert.csproj" />
-        <ProjectReference Include="../Shiny.MovieConvert/Shiny.MovieConvert.csproj" />
+        <!-- The host knows chips only through the SDK: the heads reference the chips (Notcho.Chips) and register them. -->
+        <ProjectReference Include="../Notcho.Sdk/Notcho.Sdk.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -71,11 +53,4 @@
         <InternalsVisibleTo Include="Notcho.Core.Tests" />
     </ItemGroup>
 
-    <!-- The local checkout of shinyorg/speech instead of the packages above (see Directory.Build.props). -->
-    <ItemGroup Condition="'$(UseLocalShinySpeech)' == 'true'">
-        <ProjectReference Include="$(ShinyAudioProject)" />
-        <ProjectReference Include="$(ShinySpeechProject)" />
-        <ProjectReference Include="$(ShinySpeechWhisperProject)" />
-        <ProjectReference Include="$(ShinySpeechParakeetProject)" />
-    </ItemGroup>
 </Project>

@@ -1,0 +1,136 @@
+using System.Security.Cryptography.X509Certificates;
+using Notcho.Pages;
+using Notcho.Services;
+using Notcho.Services.Deck;
+using Notcho.Views;
+
+namespace Notcho.Chips;
+
+/// <summary>
+/// The Deck: keys and dials on the notch and on phones (Remote), edited in Settings ▸ Deck. Every chip's keys come to it
+/// through <see cref="IDeckActionSource"/>; it brings sound and brightness, the slide keys, opening a tab, several at once
+/// and your own. In presentation mode, Remote, the slide keys and phones' mouse and keyboard.
+/// </summary>
+public sealed class DeckChip : NotchoChip
+{
+    public override string Id => "deck";
+
+    public override void Configure(ChipBuilder chip)
+    {
+        // Presentation mode's switch is on its tab.
+        chip.Requires("presentation");
+        chip.Services.AddDeckChipServices();
+        chip.Services.AddStronglyTypedLocalizations();
+        chip.Settings<DeckSettings>();
+        // One certificate for everything Notcho serves: Share asks for it too.
+        chip.Services.AddSingleton<IComputerCertificate, DeckComputerCertificate>();
+        chip.Tab((sp, host) =>
+        {
+            var notches = sp.GetRequiredService<INotches>();
+            return new DeckTab(sp.GetRequiredService<DeckService>(), sp.GetRequiredService<DeckRemote>(), sp.GetRequiredService<IPresentationMode>(), sp.GetRequiredService<DeckSettings>(),
+                host.OpenSettings, () => notches.OpenSettings("Presentation"), host.Rebuild, sp.GetRequiredService<DeckTabLocalized>());
+        }, t =>
+        {
+            t.Id = "Deck";
+            t.Symbol = "square.grid.2x2.fill";
+            t.Name = sp => sp.GetRequiredService<DeckChipLocalized>().Deck;
+            t.Group = TabGroup.Now;
+            t.GroupOrder = 1;
+            t.StripByDefault = 1;
+            t.CanBeWidget = false;
+            // Presentation mode's card.
+            t.RebuildOn<IPresentationMode>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+        });
+        chip.SettingsPage<DeckPage>();
+        chip.Notch<DeckNotch>();
+        chip.Item<DeckRemoteItem>();
+        chip.PresentationStep<RemotePresentationStep>();
+        chip.PresentationStep<SlideKeysPresentationStep>();
+        chip.PresentationStep<PhoneInputPresentationStep>();
+        chip.Services.AddSingleton<RemoteAtLaunch>();
+        chip.Lifecycle<RemoteAtLaunch>();
+    }
+}
+
+/// <summary>Remote turned on at launch, when Settings asks.</summary>
+sealed class RemoteAtLaunch(DeckRemote remote) : IChipLifecycle
+{
+    public Task StartAsync(CancellationToken ct)
+    {
+        remote.StartIfAskedAtLaunch();
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Remote's certificate, made the first time it's asked for.</summary>
+sealed class DeckComputerCertificate(DeckRemote remote) : IComputerCertificate
+{
+    public X509Certificate2? Ensure() => remote.EnsureCertificate();
+}
+
+/// <summary>
+/// The layout changing builds the tab again, and closes the panel unless the deck's being edited in it. A phone wanting to
+/// pair opens the deck, so the Allow / Deny can be answered; both hold the panel open. Keys show a timer's countdown and a
+/// track's position, and the pairing code counts down, every second.
+/// </summary>
+sealed class DeckNotch(DeckService deck, DeckRemote remote) : NotchBehaviour
+{
+    public override void Attach(INotch notch)
+    {
+        this.On(h => deck.LayoutChanged += h, h => deck.LayoutChanged -= h, () =>
+        {
+            notch.Rebuild("Deck");
+            if (!deck.NotchEditing)
+                notch.CloseSoon();
+        });
+        this.On(h => remote.Changed += h, h => remote.Changed -= h, () =>
+        {
+            if (remote.PendingPairing != null && !notch.IsShowing("Deck"))
+                notch.Open("Deck");
+            else
+                notch.Rebuild("Deck");
+        });
+    }
+
+    public override bool HoldsOpen(INotch notch) => deck.NotchEditing || remote.PendingPairing != null;
+
+    public override bool NeedsSeconds(INotch notch) => notch.IsShowing("Deck");
+}
+
+/// <summary>The deck listening for phones: always shown while it is, whatever's turned on; green once one is connected.</summary>
+sealed class DeckRemoteItem : NotchItem
+{
+    readonly DeckRemote remote;
+    readonly DeckChipLocalized l;
+
+    public DeckRemoteItem(DeckRemote remote, DeckChipLocalized l)
+    {
+        this.remote = remote;
+        this.l = l;
+        remote.Changed += (_, _) => this.RaiseChanged();
+    }
+
+    public override string Id => "DeckRemote";
+    public override string Name => this.l.Remote;
+    public override string Symbol => "dot.radiowaves.up.forward";
+    public override Color Color => Ui.Green;
+    public override string Tab => "Deck";
+    public override bool AlwaysInPeek => true;
+    public override int PeekOrder => 130;
+    public override bool PlateBadge => true;
+    public override int PlateBadgeOrder => 2;
+
+    int? Phones => this.remote.IsOn ? this.remote.ConnectedCount : null;
+
+    public override string Key => this.Phones?.ToString() ?? "";
+
+    public override PeekPart? Peek(PeekKit kit)
+        => this.Phones is { } phones ? PeekKit.GlyphPart(this.Symbol, phones > 0 ? Ui.Green : Ui.Secondary) : null;
+
+    public override View? Plate(PlateKit kit)
+    {
+        if (this.Phones is not { } phones)
+            return null;
+        return kit.Tile(this, kit.Row(kit.Symbol(this.Symbol, phones > 0 ? Ui.Green : Ui.Secondary), kit.Lines(kit.Main(phones.ToString()), kit.Sub(this.l.Remote))));
+    }
+}

@@ -1,103 +1,42 @@
 using Microsoft.Maui.Controls.Shapes;
 using Path = Microsoft.Maui.Controls.Shapes.Path;
 using Notcho.Services;
+using Notcho.Chips;
 
 namespace Notcho.Views;
 
-public enum NotchTab
-{
-    Media,
-    Deck,
-    Weather,
-    Sports,
-    Stocks,
-    News,
-    Rss,
-    Social,
-    Code,
-    Tray,
-    Stats,
-    Processes,
-    Capture,
-    Mirror,
-    Notes,
-    Tasks,
-    Clipboard,
-    Calendar,
-    Contacts,
-    Timer,
-    Awake,
-    Calculator,
-    Units,
-    Converter,
-    Passwords,
-    Share,
-    Prompter,
-    Translation,
-    Post,
-    Display,
-    AirPlay,
-    /// <summary>Not a tab of its own: the launcher of every tab, opened from the end of the strip. Never kept as the last tab.</summary>
-    AllTabs
-}
+/// <summary>The tabs' names before chips, kept with the strip for its own pieces (see <see cref="HostTabs"/>).</summary>
+sealed class TabNames;
 
-/// <summary>A tab as the strip and Settings show it.</summary>
-public sealed record NotchTabInfo(NotchTab Tab, string Symbol, string Name)
+/// <summary>Notcho's own pieces of the strip and All tabs: the launcher's button, and the groups' names.</summary>
+public static class HostTabs
 {
     /// <summary>The names, in the language Notcho shows: a static list, so not from the container (see <see cref="Strings"/>).</summary>
-    static readonly NotchTabInfoLocalized L = new(Strings.For<NotchTabInfo>());
+    static readonly TabNamesLocalized L = new(Strings.For<TabNames>());
 
-    /// <summary>Every tab, in strip order. Whether one shows depends on the platform and on Settings.</summary>
-    public static readonly IReadOnlyList<NotchTabInfo> All =
+    /// <summary>The closed notch's strings, for the music buttons' names. Before <see cref="MusicButtons"/>, which reads them as it's made.</summary>
+    static readonly PeekViewLocalized P = new(Strings.For<PeekView>());
+
+    /// <summary>The launcher's button at the end of the strip. Not a tab of its own, and never kept as the last tab.</summary>
+    public static readonly NotchTabInfo AllTabs = new(NotchTabInfo.AllTabsId, "square.grid.3x3", L.AllTabs, TabGroup.Tools);
+
+    /// <summary>The music buttons the closed notch can carry, in order (Settings ▸ Notch, when it opens on a click). Kept by these ids.</summary>
+    public static readonly IReadOnlyList<(string Id, string Name, string Symbol)> MusicButtons =
     [
-        new(NotchTab.Media, "music.note", L.Media),
-        new(NotchTab.Deck, "square.grid.2x2.fill", L.Deck),
-        new(NotchTab.Weather, "cloud.sun.fill", L.Weather),
-        new(NotchTab.Sports, "sportscourt.fill", L.Sports),
-        new(NotchTab.Stocks, "chart.line.uptrend.xyaxis", L.Stocks),
-        new(NotchTab.News, "newspaper.fill", L.News),
-        new(NotchTab.Rss, "dot.radiowaves.up.forward", L.Rss),
-        new(NotchTab.Social, "bubble.left.and.bubble.right.fill", L.Social),
-        new(NotchTab.Code, "chevron.left.forwardslash.chevron.right", L.Code),
-        new(NotchTab.Tray, "tray.and.arrow.down.fill", L.Tray),
-        new(NotchTab.Stats, "cpu", L.Stats),
-        new(NotchTab.Processes, "list.bullet.rectangle", L.Processes),
-        new(NotchTab.Capture, "camera.viewfinder", L.Capture),
-        new(NotchTab.Mirror, "person.crop.square.fill", L.Mirror),
-        new(NotchTab.Notes, "waveform", L.Notes),
-        new(NotchTab.Tasks, "checklist", L.Tasks),
-        new(NotchTab.Clipboard, "doc.on.clipboard", L.Clipboard),
-        new(NotchTab.Calendar, "calendar", L.Calendar),
-        new(NotchTab.Contacts, "person.crop.circle", L.Contacts),
-        new(NotchTab.Timer, "timer", L.Timer),
-        new(NotchTab.Awake, "cup.and.saucer.fill", L.Awake),
-        new(NotchTab.Calculator, "plus.forwardslash.minus", L.Calculator),
-        new(NotchTab.Units, "ruler", L.Units),
-        new(NotchTab.Converter, "arrow.triangle.2.circlepath", L.Converter),
-        new(NotchTab.Passwords, "key.fill", L.Passwords),
-        new(NotchTab.Share, "folder.badge.person.crop", L.Share),
-        new(NotchTab.Prompter, "text.alignleft", L.Prompter),
-        new(NotchTab.Translation, "translate", L.Translation),
-        new(NotchTab.Post, "square.and.pencil", L.Post),
-        new(NotchTab.Display, "display", L.Display),
-        new(NotchTab.AirPlay, "airplayvideo", L.AirPlay)
+        ("Previous", P.Previous, "backward.fill"),
+        ("PlayPause", P.PlayPause, "playpause.fill"),
+        ("Next", P.Next, "forward.fill")
     ];
 
-    /// <summary>The launcher's button at the end of the strip.</summary>
-    public static readonly NotchTabInfo AllTabs = new(NotchTab.AllTabs, "square.grid.3x3", L.AllTabs);
-
-    /// <summary>
-    /// How All tabs groups them, in its order. A tab missing here (one added later) lands in the last group,
-    /// so nothing is ever left out of the launcher.
-    /// </summary>
-    public static readonly IReadOnlyList<(string Name, IReadOnlyList<NotchTab> Tabs)> Groups =
-    [
-        (L.GroupNow, [NotchTab.Media, NotchTab.Deck, NotchTab.Weather, NotchTab.Calendar, NotchTab.Sports, NotchTab.Timer, NotchTab.Awake]),
-        (L.GroupInfo, [NotchTab.Stocks, NotchTab.News, NotchTab.Rss, NotchTab.Social, NotchTab.Code, NotchTab.Contacts]),
-        (L.GroupTools, [NotchTab.Calculator, NotchTab.Units, NotchTab.Converter, NotchTab.Passwords, NotchTab.Prompter, NotchTab.Translation, NotchTab.Post]),
-        (L.GroupFiles, [NotchTab.Tray, NotchTab.Share, NotchTab.Clipboard, NotchTab.Notes, NotchTab.Tasks]),
-        (L.GroupSystem, [NotchTab.Stats, NotchTab.Processes, NotchTab.Capture, NotchTab.Mirror, NotchTab.Display, NotchTab.AirPlay])
-    ];
+    /// <summary>A group's name in All tabs.</summary>
+    public static string GroupName(TabGroup group) => group switch
+    {
+        TabGroup.Now => L.GroupNow,
+        TabGroup.Info => L.GroupInfo,
+        TabGroup.Tools => L.GroupTools,
+        TabGroup.Files => L.GroupFiles,
+        _ => L.GroupSystem
+    };
 }
 
 /// <summary>What the panel's resize handle tells the notch it hangs from.</summary>
@@ -164,8 +103,8 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// <summary>Its strings: built by the notch's controller with <c>new</c>, so looked up here (see <see cref="Strings"/>).</summary>
     static readonly PanelViewLocalized L = new(Strings.For<PanelView>());
 
-    readonly Action<NotchTab> select;
-    readonly Action<NotchTab> toggleStrip;
+    readonly Action<string> select;
+    readonly Action<string> toggleStrip;
     readonly Action togglePin;
     readonly Action openSettings;
     readonly PanelResizing resizing;
@@ -196,7 +135,9 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     Drag? drag;
 
     /// <summary>The tab showing: the Teleprompter alone can be dragged shorter than its content.</summary>
-    NotchTab selected;
+    string selected = "";
+    /// <summary>The open tab has a size of its own (the Teleprompter's): the handle changes that.</summary>
+    bool exact;
 
     /// <summary>A drag on the handle: the height it started from, the range it can go, and where the pointer was on screen.</summary>
     sealed record Drag(double From, double Min, double Max, double? PointerFrom, double Base);
@@ -217,7 +158,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// <param name="neck">What the panel hangs from: the collapsed notch, or just the camera.</param>
     /// <param name="toggleStrip">Puts a tab on the strip (a visiting tab's star), or takes it off.</param>
     /// <param name="resizing">What the handle along the bottom edge reports.</param>
-    public PanelView(View neck, Action<NotchTab> select, Action<NotchTab> toggleStrip, Action togglePin, Action openSettings, PanelResizing resizing)
+    public PanelView(View neck, Action<string> select, Action<string> toggleStrip, Action togglePin, Action openSettings, PanelResizing resizing)
     {
         this.neck = neck;
         this.select = select;
@@ -266,10 +207,11 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// <param name="height">The panel's height below the neck, or null to fit the tab. Left alone while the handle is dragged.</param>
     /// <param name="controls">New controls, or null to keep the ones showing.</param>
     /// <param name="stripAtBottom">The strip goes along the bottom, above the handle, rather than at the top.</param>
-    public void Show(NotchTab selected, IReadOnlyList<NotchTabInfo> tabs, NotchTabInfo? visiting, View body, ControlsBar? controls, double width, double? height, bool pinned, bool stripAtBottom)
+    public void Show(string selected, IReadOnlyList<NotchTabInfo> tabs, NotchTabInfo? visiting, View body, ControlsBar? controls, double width, double? height, bool exact, bool pinned, bool stripAtBottom)
     {
         this.width = width;
         this.selected = selected;
+        this.exact = exact;
         this.surface.WidthRequest = width;
         this.Fit();
 
@@ -320,7 +262,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// Every other tab's is a least: the panel is never shorter than the tab's own content, and a taller one
     /// gives the body the room left over.
     /// </summary>
-    bool IsExact => this.selected == NotchTab.Prompter;
+    bool IsExact => this.exact;
 
     /// <summary>
     /// A height of its own, or none to fit the tab. With one, the body's row takes what the rest leaves; only
@@ -472,14 +414,14 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// The strip: the favourites, then a visiting tab (open, but not a favourite) with a star to keep it,
     /// then All tabs; the pin and Settings at the far end.
     /// </summary>
-    View Strip(NotchTab selected, IReadOnlyList<NotchTabInfo> tabs, NotchTabInfo? visiting, double width, bool pinned)
+    View Strip(string selected, IReadOnlyList<NotchTabInfo> tabs, NotchTabInfo? visiting, double width, bool pinned)
     {
-        var selectedInfo = tabs.FirstOrDefault(t => t.Tab == selected);
-        var allSelected = selected == NotchTab.AllTabs;
+        var selectedInfo = tabs.FirstOrDefault(t => t.Id == selected);
+        var allSelected = selected == NotchTabInfo.AllTabsId;
         double NameWidth(string text) => Math.Ceiling(Ui.Platform.TextWidth(text, TabText, bold: true)) + TabTextGap;
         // All tabs carries its name while that leaves the favourites full size; when it's tight (a full strip
         // and a visiting tab) it's just its symbol, unless it's the one open.
-        var allLabel = NameWidth(NotchTabInfo.AllTabs.Name);
+        var allLabel = NameWidth(HostTabs.AllTabs.Name);
 
         // Buttons share the room across the panel, less what has a fixed width (the open tab's pill, a
         // visiting tab and its star, All tabs with its name, the dividers): the more there are, the less
@@ -529,7 +471,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             var row = new HorizontalStackLayout { Spacing = TabTextGap, Children = { Ui.Symbol(t.Symbol, size, ink), label } };
             var pill = new Border
             {
-                AutomationId = t.Tab.ToString(),
+                AutomationId = t.Id,
                 StrokeThickness = on ? 1 : 0,
                 Stroke = on ? Ui.Teal.WithAlpha(0.6f) : Colors.Transparent,
                 StrokeShape = new RoundRectangle { CornerRadius = 8 },
@@ -538,7 +480,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
                 VerticalOptions = LayoutOptions.Center,
                 Content = row
             };
-            return pill.Pressable(() => this.select(t.Tab));
+            return pill.Pressable(() => this.select(t.Id));
         }
 
         // Light enough to show on any fill: black, a colour or frosted glass.
@@ -548,7 +490,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         var left = new HorizontalStackLayout { Spacing = 0, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center };
         foreach (var t in tabs)
         {
-            var tab = t.Tab;
+            var tab = t.Id;
             left.Children.Add(tab == selected ? Named(t, on: true) : Tab(t.Symbol, () => this.select(tab), false, t.Name));
         }
 
@@ -557,7 +499,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         {
             left.Children.Add(Divider());
             left.Children.Add(Named(visiting, on: true));
-            var keep = visiting.Tab;
+            var keep = visiting.Id;
             // The strip's full: nothing more goes on until something comes off (Settings, or a star in All tabs).
             var roomForIt = tabs.Count < AppSettings.MaxStripTabs;
             var star = Ui.SymbolButton("star", () => this.toggleStrip(keep), size - 2, Ui.Teal,
@@ -570,8 +512,8 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         if (tabs.Count > 0 && visiting == null)
             left.Children.Add(Divider());
         left.Children.Add(labelAll
-            ? Named(NotchTabInfo.AllTabs, on: allSelected)
-            : Tab(NotchTabInfo.AllTabs.Symbol, () => this.select(NotchTab.AllTabs), false, NotchTabInfo.AllTabs.Name));
+            ? Named(HostTabs.AllTabs, on: allSelected)
+            : Tab(HostTabs.AllTabs.Symbol, () => this.select(NotchTabInfo.AllTabsId), false, HostTabs.AllTabs.Name));
 
         var right = new HorizontalStackLayout { Spacing = 0, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
         right.Children.Add(Tab(pinned ? "pin.fill" : "pin", this.togglePin, pinned, pinned ? L.Unpin : L.KeepOpen, Ui.Orange));

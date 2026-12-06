@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="SetsOneResolution" xml:space="preserve">
+    <value>sets a monitor's resolution</value>
+    <comment>A clause in a list; starts lowercase.</comment>
+  </data>
+  <data name="SetsResolutionsFormat" xml:space="preserve">
+    <value>sets {0} monitors' resolutions</value>
+    <comment>A clause in a list; {0} is 2 or more.</comment>
+  </data>
+  <data name="DisplayProblemFormat" xml:space="preserve">
+    <value>Display: {0}</value>
+  </data>
+  <data name="SkippedFormat" xml:space="preserve">
+    <value>{0}: skipped</value>
+  </data>
+  <data name="MonitorAtFormat" xml:space="preserve">
+    <value>{0} at {1}</value>
+    <comment>{0} is a monitor's name, {1} a resolution like 1920 × 1080.</comment>
+  </data>
+  <data name="MonitorNotSetFormat" xml:space="preserve">
+    <value>Display: {0} couldn't be set to {1}</value>
+    <comment>{0} is a monitor's name, {1} a resolution like 1920 × 1080.</comment>
+  </data>
+  <data name="PresentResolutions" xml:space="preserve">
+    <value>Resolutions</value>
+  </data>
+  <data name="PresentResolutionsFooter" xml:space="preserve">
+    <value>Pick each monitor's size for the talk, or Leave it as it is. Set at once when presentation mode starts, with no 15-second check, and put back when it stops. A monitor that isn't connected is skipped until it is.</value>
+  </data>
+  <data name="PresentSetResolutions" xml:space="preserve">
+    <value>Set resolutions</value>
+  </data>
+  <data name="PresentReadingMonitors" xml:space="preserve">
+    <value>Reading the monitors…</value>
+  </data>
+  <data name="PresentNoMonitor" xml:space="preserve">
+    <value>No monitor's resolution can be changed here.</value>
+  </data>
+  <data name="PresentLeave" xml:space="preserve">
+    <value>Leave</value>
+    <comment>Leave this setting as it is</comment>
+  </data>
+  <data name="PresentModeNow" xml:space="preserve">
+    <value>{0} · now</value>
+    <comment>{0} is a display resolution</comment>
+  </data>
+  <data name="PresentModeDefault" xml:space="preserve">
+    <value>{0} · default</value>
+    <comment>{0} is a display resolution</comment>
+  </data>
+  <data name="PresentNowSize" xml:space="preserve">
+    <value>Now {0}</value>
+    <comment>{0} is a display resolution</comment>
+  </data>
+</root>

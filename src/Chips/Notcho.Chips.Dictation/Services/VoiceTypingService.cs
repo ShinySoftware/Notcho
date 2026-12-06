@@ -1,0 +1,568 @@
+using Microsoft.Extensions.Logging;
+using Shiny;
+using Shiny.Audio;
+using Shiny.Speech;
+using Shiny.Speech.Whisper;
+using Notcho.Platform;
+
+namespace Notcho.Services;
+
+/// <summary>Where Dictation is.</summary>
+public enum VoiceTypingState
+{
+    Idle,
+    /// <summary>The key is held (or hands-free listening is on): the microphone is open.</summary>
+    Listening,
+    /// <summary>The words are being worked out.</summary>
+    Working,
+    /// <summary>The text has gone in (for a moment).</summary>
+    Done,
+    /// <summary>Something went wrong, said for a moment.</summary>
+    Problem
+}
+
+/// <summary>
+/// Dictation: hold a key in any app, say what you want typed, let go, and the words go in where the cursor is. Double
+/// tap the key to talk hands free until it's pressed again; Esc calls it off. The audio is kept while listening and
+/// handed to the speech engine in use when it ends (Parakeet or Whisper), or the computer's own recognizer follows
+/// along as you speak; the text is tidied (<see cref="VoiceTypingText"/>) and pasted or typed in.
+/// </summary>
+/// <remarks>
+/// Without an <see cref="IGlobalKey"/> and an <see cref="ITextInserter"/> for the platform (Linux) there's no
+/// Dictation, and Settings doesn't offer it. The microphone is open only while listening.
+/// </remarks>
+[Singleton]
+public sealed class VoiceTypingService
+{
+    /// <summary>The longest one dictation listens for.</summary>
+    static readonly TimeSpan Longest = TimeSpan.FromMinutes(5);
+    /// <summary>How long the tick, or a problem, stays in the notch.</summary>
+    static readonly TimeSpan DoneFor = TimeSpan.FromSeconds(1.6);
+    static readonly TimeSpan ProblemFor = TimeSpan.FromSeconds(4);
+    /// <summary>The computer's own recognizer is given this long after the key comes up for its last words.</summary>
+    static readonly TimeSpan PlatformSettle = TimeSpan.FromMilliseconds(600);
+    /// <summary>How many dictations are kept in the recent list.</summary>
+    public const int RecentCount = 20;
+    /// <summary>How often the words so far are worked out again while listening, for the overlay (Parakeet's).</summary>
+    static readonly TimeSpan PreviewEvery = TimeSpan.FromSeconds(1);
+    /// <summary>Past this much audio, the words so far stop being worked out again: it would take too long each time.</summary>
+    const int PreviewLongest = 16000 * 2 * 90;
+    /// <summary>A quarter of a second of 16 kHz, 16-bit audio: less isn't worth sending.</summary>
+    const int ShortestAudio = 16000 * 2 / 4;
+
+    readonly IGlobalKey? key;
+    readonly ITextInserter? inserter;
+    readonly IAudioSource audio;
+    readonly SpeechToText speech;
+    readonly DictationSettings settings;
+    readonly IDispatcher dispatcher;
+    readonly TimeProvider time;
+    readonly ILogger logger;
+    readonly VoiceTypingServiceLocalized l;
+    readonly PushToTalkGesture gesture = new();
+    readonly List<string> heard = [];
+    /// <summary>One transcription at a time: the words so far, then the final one, never both at once.</summary>
+    readonly SemaphoreSlim transcribing = new(1, 1);
+    /// <summary>The computer's own recognizer's words not yet final.</summary>
+    string partial = "";
+    MemoryStream? pcm;
+    Task? capturing;
+    CancellationTokenSource? session;
+    DateTimeOffset startedAt;
+    int token;
+    bool started;
+    bool live;
+
+    public VoiceTypingService(
+        IEnumerable<IGlobalKey> keys,
+        IEnumerable<ITextInserter> inserters,
+        IAudioSource audio,
+        SpeechToText speech,
+        DictationSettings settings,
+        IDispatcher dispatcher,
+        TimeProvider time,
+        ILogger<VoiceTypingService> logger,
+        Notcho.Services.VoiceTypingServiceLocalized l)
+    {
+        this.key = keys.FirstOrDefault();
+        this.inserter = inserters.FirstOrDefault();
+        this.audio = audio;
+        this.speech = speech;
+        this.settings = settings;
+        this.dispatcher = dispatcher;
+        this.time = time;
+        this.logger = logger;
+        this.l = l;
+    }
+
+    /// <summary>The platform can dictate into other apps.</summary>
+    public bool IsSupported => this.key != null && this.inserter != null;
+
+    /// <summary>The system lets Notcho see the key and type into other apps (Accessibility, on a Mac).</summary>
+    public bool IsTrusted => this.key?.IsTrusted == true && this.inserter?.IsTrusted == true;
+
+    /// <summary>Asks for what <see cref="IsTrusted"/> needs.</summary>
+    public void RequestTrust() => this.key?.RequestTrust();
+
+    /// <summary>Watching for the key now (on, and allowed).</summary>
+    public bool IsWatching => this.key?.IsWatching == true;
+
+    /// <summary>The keys the platform offers.</summary>
+    public IReadOnlyList<KeyBinding> Bindings => (this.key?.Bindings ?? []).Select(KeyBinding.Find).OfType<KeyBinding>().ToList();
+
+    /// <summary>The key in use.</summary>
+    public KeyBinding Binding => KeyBinding.Resolve(this.settings.VoiceTypingKey, this.key?.Bindings ?? []);
+
+    public VoiceTypingState State { get; private set; }
+
+    /// <summary>Listening hands free (double tap), until the key is pressed again.</summary>
+    public bool IsHandsFree => this.gesture.IsHandsFree;
+
+    /// <summary>How long it has been listening.</summary>
+    public TimeSpan Elapsed => this.State == VoiceTypingState.Listening ? this.time.GetUtcNow() - this.startedAt : TimeSpan.Zero;
+
+    /// <summary>What went wrong, or where the text went, for the notch.</summary>
+    public string? Message { get; private set; }
+
+    /// <summary>The microphone's level, 0 to 1, while listening.</summary>
+    public double Level { get; private set; }
+
+    /// <summary>The words so far while listening and working, then what went in: for the overlay.</summary>
+    public string Heard { get; private set; } = "";
+
+    /// <summary>The state changed: the notch and the plate show it.</summary>
+    public event EventHandler? Changed;
+
+    /// <summary><see cref="Heard"/> changed, on the main thread.</summary>
+    public event EventHandler? HeardChanged;
+
+    /// <summary>The microphone's level moved (about 20 times a second while listening).</summary>
+    public event EventHandler? LevelChanged;
+
+    /// <summary>The last dictations, newest first.</summary>
+    public IReadOnlyList<string> Recent => this.settings.VoiceTypingRecent;
+
+    public void ClearRecent() => this.settings.VoiceTypingRecent = [];
+
+    /// <summary>Copies a dictation (from the recent list) to the clipboard.</summary>
+    public void Copy(string text) => this.inserter?.Copy(text);
+
+    /// <summary>Types the last dictation again where the cursor is now (the Deck's key).</summary>
+    public async Task PasteLastAsync()
+    {
+        if (this.inserter == null || this.Recent.FirstOrDefault() is not { } last)
+            return;
+        await this.inserter.InsertAsync(last, this.Method, this.settings.VoiceTypingRestoreClipboard).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Starts hands-free listening, or types what was said if it's listening: the Deck's key, which can't be held.
+    /// </summary>
+    public Task ToggleHandsFreeAsync()
+    {
+        if (this.State == VoiceTypingState.Listening)
+        {
+            this.gesture.Reset();
+            return this.FinishAsync();
+        }
+        this.gesture.StartHandsFree();
+        return this.BeginAsync();
+    }
+
+    InsertMethod Method => Enum.TryParse<InsertMethod>(this.settings.VoiceTypingInsert, out var method) ? method : InsertMethod.Paste;
+
+    /// <summary>Watches for the key while Dictation is on, and follows Settings from then on.</summary>
+    public void Start()
+    {
+        if (this.started || !this.IsSupported)
+            return;
+        this.started = true;
+        this.key!.Changed += (_, e) => this.OnKey(e);
+        this.settings.Changed += (_, name) =>
+        {
+            if (name is nameof(DictationSettings.VoiceTypingOn) or nameof(DictationSettings.VoiceTypingKey))
+                this.Follow();
+            else if (name is nameof(DictationSettings.VoiceTypingDoubleTap))
+                this.gesture.DoubleTap = this.settings.VoiceTypingDoubleTap;
+        };
+        this.gesture.DoubleTap = this.settings.VoiceTypingDoubleTap;
+        this.Follow();
+    }
+
+    /// <summary>
+    /// Watching while on, on the key Settings has. Not allowed yet: asked again whenever Settings is opened on it
+    /// (<see cref="Follow"/> is public for that), as the system says nothing when Accessibility is turned on.
+    /// </summary>
+    public void Follow()
+    {
+        if (this.key == null)
+            return;
+        if (!this.settings.VoiceTypingOn)
+        {
+            this.Cancel();
+            this.key.Stop();
+            this.Changed?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+        var watching = this.key.Watch(this.Binding.Name);
+        this.logger.LogInformation("Dictation on {Key}: {Watching}", this.Binding.Name, watching ? "watching" : "not allowed yet");
+        if (watching)
+            _ = this.audio.RequestAccess();
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    void OnKey(GlobalKeyEvent e)
+    {
+        this.logger.LogDebug("Dictation key {Event} while {State}", e, this.State);
+        var now = this.time.GetUtcNow();
+        switch (e)
+        {
+            case GlobalKeyEvent.Down:
+                this.Act(this.gesture.Down(now));
+                break;
+            case GlobalKeyEvent.Up:
+                this.Act(this.gesture.Up(now));
+                break;
+            case GlobalKeyEvent.Escape when this.State == VoiceTypingState.Listening:
+                this.gesture.Reset();
+                this.Cancel();
+                break;
+            // ⌥ held for ⌥E, Ctrl for Ctrl+C: a shortcut, not dictation.
+            case GlobalKeyEvent.OtherKey when this.State == VoiceTypingState.Listening && !this.gesture.IsHandsFree:
+                this.gesture.Reset();
+                this.Cancel();
+                break;
+        }
+    }
+
+    void Act(PushToTalkAction action)
+    {
+        switch (action)
+        {
+            case PushToTalkAction.Start:
+                _ = this.BeginAsync();
+                break;
+            case PushToTalkAction.Finish:
+                _ = this.FinishAsync();
+                break;
+            case PushToTalkAction.Cancel:
+                this.Cancel();
+                break;
+            case PushToTalkAction.HandsFree:
+                // The second tap: listen until the next press, from now.
+                _ = this.BeginAsync();
+                break;
+        }
+    }
+
+    async Task BeginAsync()
+    {
+        if (this.State == VoiceTypingState.Listening)
+            return;
+        // Still working out the last one: starting again would throw its words away.
+        if (this.State == VoiceTypingState.Working)
+        {
+            this.gesture.Reset();
+            return;
+        }
+        if (this.speech.NeedsModel)
+        {
+            this.gesture.Reset();
+            this.Show(VoiceTypingState.Problem, this.l.NeedsModel);
+            return;
+        }
+        if (this.speech.IsListening)
+        {
+            this.gesture.Reset();
+            this.Show(VoiceTypingState.Problem, this.l.Busy);
+            return;
+        }
+
+        var mine = ++this.token;
+        this.session = new CancellationTokenSource();
+        this.heard.Clear();
+        this.partial = "";
+        this.SetHeard("");
+        this.startedAt = this.time.GetUtcNow();
+        this.Level = 0;
+        this.live = this.speech.IsPlatform;
+        this.Show(VoiceTypingState.Listening, null);
+        this.Cue(start: true);
+        // The model loads (about a second for Parakeet) while you speak, not after.
+        if (this.speech.IsParakeet)
+            _ = this.speech.ParakeetModels.PrepareAsync();
+
+        try
+        {
+            if (this.live)
+            {
+                this.speech.ResultReceived += this.OnHeard;
+                await this.speech.Start(new SpeechRecognitionOptions { SilenceTimeout = Longest }).ConfigureAwait(true);
+            }
+            else
+            {
+                this.pcm = new MemoryStream();
+                this.audio.InputLevelChanged += this.OnLevel;
+                var stream = await this.audio.StartCaptureAsync(AudioCaptureOptions.None, this.session.Token).ConfigureAwait(true);
+                var into = this.pcm;
+                var cancel = this.session.Token;
+                this.capturing = Task.Run(async () =>
+                {
+                    var buffer = new byte[4096];
+                    int read;
+                    try
+                    {
+                        while ((read = await stream.ReadAsync(buffer, cancel).ConfigureAwait(false)) > 0)
+                        {
+                            lock (into)
+                                into.Write(buffer, 0, read);
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // Called off: what was read is dropped.
+                    }
+                });
+                // Only Parakeet is quick enough to work the words out again every second; Whisper shows the meter alone.
+                if (this.speech.IsParakeet)
+                    _ = this.PreviewAsync(mine, into, cancel);
+            }
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Dictation couldn't start listening");
+            await this.StopListeningAsync().ConfigureAwait(true);
+            this.gesture.Reset();
+            this.Show(VoiceTypingState.Problem, this.l.CouldntListen);
+            return;
+        }
+
+        // Listening too long: it stops and types what it has.
+        this.dispatcher.DispatchDelayed(Longest, () =>
+        {
+            if (mine == this.token && this.State == VoiceTypingState.Listening)
+            {
+                this.gesture.Reset();
+                _ = this.FinishAsync();
+            }
+        });
+    }
+
+    void OnHeard(object? sender, SpeechRecognitionResult result) => this.dispatcher.Dispatch(() =>
+    {
+        var text = result.Text?.Trim() ?? "";
+        if (result.IsFinal)
+        {
+            if (text.Length > 0)
+                this.heard.Add(text);
+            this.partial = "";
+        }
+        else
+        {
+            this.partial = text;
+        }
+        this.SetHeard(String.Join(' ', this.heard.Append(this.partial).Where(t => t.Length > 0)));
+    });
+
+    /// <summary>
+    /// While listening with Parakeet: the audio so far worked out every second, for the overlay. Stops when listening
+    /// does (the token moves on), and the final transcription waits for one under way.
+    /// </summary>
+    async Task PreviewAsync(int mine, MemoryStream into, CancellationToken cancel)
+    {
+        try
+        {
+            while (mine == this.token && this.State == VoiceTypingState.Listening)
+            {
+                await Task.Delay(PreviewEvery, cancel).ConfigureAwait(true);
+                byte[] audio;
+                lock (into)
+                    audio = into.Length is >= ShortestAudio and <= PreviewLongest ? into.ToArray() : [];
+                if (audio.Length > 0)
+                {
+                    var text = await this.TranscribeOneAtATimeAsync(audio, cancel).ConfigureAwait(true);
+                    if (mine == this.token && this.State == VoiceTypingState.Listening)
+                        this.SetHeard(text.Trim());
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Called off, or finished: the final transcription has the last word.
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogDebug(ex, "Dictation's words so far");
+        }
+    }
+
+    void SetHeard(string text)
+    {
+        if (text == this.Heard)
+            return;
+        this.Heard = text;
+        this.HeardChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    void OnLevel(object? sender, double level) => this.dispatcher.Dispatch(() =>
+    {
+        this.Level = level;
+        this.LevelChanged?.Invoke(this, EventArgs.Empty);
+    });
+
+    /// <summary>Stops the microphone (or the recognizer), returning the audio kept.</summary>
+    async Task<byte[]> StopListeningAsync()
+    {
+        // This session's, taken before the first await: a dictation started meanwhile keeps its own.
+        var live = this.live;
+        var kept = this.pcm;
+        var reading = this.capturing;
+        this.pcm = null;
+        this.capturing = null;
+
+        if (live)
+        {
+            try
+            {
+                await this.speech.Stop().ConfigureAwait(true);
+                await Task.Delay(PlatformSettle).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                this.logger.LogDebug(ex, "Stopping the recognizer");
+            }
+            this.speech.ResultReceived -= this.OnHeard;
+            return [];
+        }
+
+        this.audio.InputLevelChanged -= this.OnLevel;
+        try
+        {
+            await this.audio.StopCaptureAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogDebug(ex, "Stopping the microphone");
+        }
+        if (reading != null)
+            await Task.WhenAny(reading, Task.Delay(1000)).ConfigureAwait(true);
+        if (kept == null)
+            return [];
+        lock (kept)
+            return kept.ToArray();
+    }
+
+    async Task FinishAsync()
+    {
+        if (this.State != VoiceTypingState.Listening)
+            return;
+        var mine = ++this.token;
+        this.Show(VoiceTypingState.Working, null);
+        var audio = await this.StopListeningAsync().ConfigureAwait(true);
+
+        string text;
+        try
+        {
+            text = await this.TranscribeAsync(audio).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Dictation couldn't transcribe");
+            this.Show(VoiceTypingState.Problem, this.l.CouldntTranscribe);
+            return;
+        }
+        if (mine != this.token)
+            return;
+
+        var tidy = VoiceTypingText.Tidy(text, this.settings.VoiceTypingFillers, VoiceTypingText.ParseReplacements(this.settings.VoiceTypingReplacements), this.settings.VoiceTypingSpaceAfter);
+        if (tidy.Trim().Length == 0)
+        {
+            this.Show(VoiceTypingState.Problem, this.l.NothingHeard);
+            return;
+        }
+
+        // Kept first, so words that couldn't go in can still be copied from the recent list.
+        this.Remember(tidy.Trim());
+        this.SetHeard(tidy.Trim());
+        InsertResult result;
+        try
+        {
+            result = await this.inserter!.InsertAsync(tidy, this.Method, this.settings.VoiceTypingRestoreClipboard).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Dictation couldn't type the text in");
+            this.Show(VoiceTypingState.Problem, this.l.CouldntType);
+            return;
+        }
+        this.Cue(start: false);
+        if (result == InsertResult.LeftOnClipboard)
+            this.Show(VoiceTypingState.Problem, this.l.OnClipboard);
+        else
+            this.Show(VoiceTypingState.Done, null);
+    }
+
+    async Task<string> TranscribeAsync(byte[] audio)
+    {
+        if (this.live)
+            return String.Join(' ', this.heard.Append(this.partial).Where(t => t.Length > 0));
+        // Under a quarter of a second of sound: nothing worth sending.
+        if (audio.Length < ShortestAudio)
+            return "";
+        return await this.TranscribeOneAtATimeAsync(audio, CancellationToken.None).ConfigureAwait(true);
+    }
+
+    async Task<string> TranscribeOneAtATimeAsync(byte[] audio, CancellationToken cancel)
+    {
+        await this.transcribing.WaitAsync(cancel).ConfigureAwait(true);
+        try
+        {
+            if (this.speech.IsParakeet)
+                return (await this.speech.Parakeet.TranscribePcm16Async(audio, 16000, cancellationToken: cancel).ConfigureAwait(true)).Text;
+            var samples = WhisperAudio.FromPcm16(audio, 16000);
+            return (await this.speech.Whisper.TranscribeSamplesAsync(samples, cancellationToken: cancel).ConfigureAwait(true)).Text;
+        }
+        finally
+        {
+            this.transcribing.Release();
+        }
+    }
+
+    void Remember(string text)
+    {
+        var recent = this.settings.VoiceTypingRecent.Prepend(text).Take(RecentCount).ToList();
+        this.settings.VoiceTypingRecent = recent;
+    }
+
+    /// <summary>Calls off listening: nothing is typed.</summary>
+    public void Cancel()
+    {
+        if (this.State != VoiceTypingState.Listening)
+            return;
+        ++this.token;
+        this.session?.Cancel();
+        _ = this.StopListeningAsync();
+        this.Show(VoiceTypingState.Idle, null);
+    }
+
+    void Show(VoiceTypingState state, string? message)
+    {
+        this.State = state;
+        this.Message = message;
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        if (state is not (VoiceTypingState.Done or VoiceTypingState.Problem))
+            return;
+        var mine = ++this.token;
+        this.dispatcher.DispatchDelayed(state == VoiceTypingState.Done ? DoneFor : ProblemFor, () =>
+        {
+            if (mine == this.token)
+                this.Show(VoiceTypingState.Idle, null);
+        });
+    }
+
+    void Cue(bool start)
+    {
+        if (this.settings.VoiceTypingSounds)
+            this.inserter?.PlayCue(start);
+    }
+}

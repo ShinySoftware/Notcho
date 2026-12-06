@@ -1,0 +1,50 @@
+using Notcho.Chips;
+
+namespace Notcho;
+
+public static class DefaultChips
+{
+    /// <summary>
+    /// Every chip Notcho has, after Notcho.Core's own: the libraries others build on first, then the features, in the order
+    /// their tabs come in. A head adds Mirror and AirPlay itself, where it can show them.
+    /// </summary>
+    public static MauiAppBuilder AddNotchoDefaultChips(this MauiAppBuilder builder)
+    {
+        builder.AddNotchoChip<TrayLibrary>();
+        builder.AddNotchoChip<ClipboardLibrary>();
+        builder.AddNotchoChip<SpeechChip>();
+        builder.AddNotchoChip<ConvertLibrary>();
+        builder.AddNotchoChip<CaptureLibrary>();
+        builder.AddNotchoChip<PresentationChip>();
+        builder.AddNotchoChip<MediaChip>();
+        builder.AddNotchoChip<DeckChip>();
+        builder.AddNotchoChip<WeatherChip>();
+        builder.AddNotchoChip<CalendarChip>();
+        builder.AddNotchoChip<SportsChip>();
+        builder.AddNotchoChip<TimerChip>();
+        builder.AddNotchoChip<AwakeChip>();
+        builder.AddNotchoChip<StocksChip>();
+        builder.AddNotchoChip<NewsChip>();
+        builder.AddNotchoChip<SocialChip>();
+        builder.AddNotchoChip<CodeChip>();
+        builder.AddNotchoChip<ContactsChip>();
+        builder.AddNotchoChip<CalculatorChip>();
+        builder.AddNotchoChip<UnitsChip>();
+        builder.AddNotchoChip<ConverterChip>();
+        builder.AddNotchoChip<PasswordsChip>();
+        builder.AddNotchoChip<PrompterChip>();
+        builder.AddNotchoChip<TranslationChip>();
+        builder.AddNotchoChip<PostChip>();
+        builder.AddNotchoChip<TrayChip>();
+        builder.AddNotchoChip<ShareChip>();
+        builder.AddNotchoChip<ClipboardChip>();
+        builder.AddNotchoChip<NotesChip>();
+        builder.AddNotchoChip<TasksChip>();
+        builder.AddNotchoChip<StatsChip>();
+        builder.AddNotchoChip<ProcessesChip>();
+        builder.AddNotchoChip<CaptureChip>();
+        builder.AddNotchoChip<DisplayChip>();
+        builder.AddNotchoChip<DictationChip>();
+        return builder;
+    }
+}

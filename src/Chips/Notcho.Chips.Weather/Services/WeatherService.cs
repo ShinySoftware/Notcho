@@ -1,0 +1,457 @@
+using System.Globalization;
+using System.Text.Json;
+using Shiny;
+using Shiny.Locations;
+using Notcho.Platform;
+
+namespace Notcho.Services;
+
+public sealed record WeatherPlace(string Name, double Latitude, double Longitude, bool IsCurrent = false)
+{
+    /// <summary>Kept in settings, so the same in every language: French would write "48,857".</summary>
+    public string Key => this.IsCurrent ? "current" : String.Create(CultureInfo.InvariantCulture, $"{this.Latitude:F3},{this.Longitude:F3}");
+}
+
+public sealed record HourForecast(DateTime Time, double Temperature, int Code, bool IsDay, int? PrecipitationChance);
+
+public sealed record DayForecast(DateTime Date, double Low, double High, int Code, int? PrecipitationChance);
+
+public sealed record WeatherReport(
+    WeatherPlace Place,
+    double Temperature,
+    int Code,
+    bool IsDay,
+    double High,
+    double Low,
+    IReadOnlyList<HourForecast> Hours,
+    IReadOnlyList<DayForecast> Days,
+    DateTime FetchedUtc
+);
+
+/// <summary>
+/// Forecasts for where you are and any places you add, from Open-Meteo (free, no API key).
+/// </summary>
+/// <remarks>
+/// "Where you are" comes from Shiny.Gps: a fix once per refresh, named with its reverse geocoder.
+/// Temperatures follow the region's units: Fahrenheit where the region isn't metric.
+/// </remarks>
+/// <remarks>Registered as itself: Shiny's generator would otherwise register it only by its interfaces.</remarks>
+[Singleton(AsSelf = true)]
+public sealed class WeatherService : IRefreshable, IChipLifecycle
+{
+    static readonly WeatherServiceLocalized L = new(Strings.For<WeatherService>());
+    static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(20);
+    static readonly TimeSpan FixTimeout = TimeSpan.FromSeconds(10);
+
+    readonly WeatherSettings settings;
+    readonly TimeProvider time;
+    readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    readonly Dictionary<string, WeatherReport> reports = new();
+    readonly IGeocoder geocoder;
+    readonly IGpsManager? gps;
+    WeatherPlace? current;
+    bool refreshing;
+    bool refreshQueued;
+    bool queuedForce;
+    int unitVersion;
+
+    /// <param name="gps">Null where Shiny.Gps has no GPS for the platform: only places added by hand then.</param>
+    public WeatherService(WeatherSettings settings, TimeProvider time, IGeocoder geocoder, IGpsManager? gps = null)
+    {
+        this.settings = settings;
+        this.time = time;
+        this.geocoder = geocoder;
+        this.gps = gps;
+    }
+
+    /// <summary>Read fresh each time, so a change made in system settings shows on the next look.</summary>
+    AccessState LocationStatus => this.gps?.GetCurrentStatus(GpsRequest.Foreground) ?? AccessState.NotSupported;
+
+    /// <summary>Fahrenheit when chosen in Settings, or on Automatic where the region isn't metric.</summary>
+    public bool UsesFahrenheit => this.settings.TemperatureUnit switch
+    {
+        "f" => true,
+        "c" => false,
+        _ => !RegionInfo.CurrentRegion.IsMetric
+    };
+
+    /// <summary>
+    /// Switches units and refetches. Open-Meteo converts server-side, so the cached reports (in the old
+    /// unit) are dropped rather than converted.
+    /// </summary>
+    public void SetUnit(string unit)
+    {
+        this.settings.TemperatureUnit = unit;
+        this.unitVersion++;
+        this.reports.Clear();
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        _ = this.RefreshAsync(force: true);
+    }
+
+    /// <summary>Flips between °C and °F (from whichever is showing now).</summary>
+    public void ToggleUnit() => this.SetUnit(this.UsesFahrenheit ? "c" : "f");
+
+    /// <summary>Restricted is reduced accuracy: still good to the city, which is all the weather needs.</summary>
+    public bool IsLocationAuthorized => this.LocationStatus is AccessState.Available or AccessState.Restricted;
+
+    public bool IsLocationDenied => this.LocationStatus is AccessState.Denied or AccessState.Disabled;
+
+    /// <summary>The platform can't locate at all: no "where I am", only places added by hand.</summary>
+    public bool IsLocationUnavailable => this.LocationStatus == AccessState.NotSupported;
+
+    /// <summary>Where you are (when allowed and turned on), then the places you added.</summary>
+    public IReadOnlyList<WeatherPlace> Places
+    {
+        get
+        {
+            var places = new List<WeatherPlace>();
+            if (this.settings.WeatherUseCurrentLocation && this.current != null)
+                places.Add(this.current);
+            places.AddRange(this.settings.WeatherPlaces);
+            return places;
+        }
+    }
+
+    public WeatherPlace? SelectedPlace
+    {
+        get
+        {
+            var places = this.Places;
+            if (places.Count == 0)
+                return null;
+            return places.FirstOrDefault(p => p.Key == this.settings.WeatherSelected) ?? places[0];
+        }
+    }
+
+    public WeatherReport? Selected => this.SelectedPlace is { } p && this.reports.TryGetValue(p.Key, out var r) ? r : null;
+
+    /// <summary>A report arrived or the selection moved.</summary>
+    public event EventHandler? Changed;
+
+    public void Select(int delta)
+    {
+        var places = this.Places;
+        if (places.Count < 2 || this.SelectedPlace is not { } selected)
+            return;
+
+        var i = places.ToList().FindIndex(p => p.Key == selected.Key);
+        var next = places[((i + delta) % places.Count + places.Count) % places.Count];
+        this.settings.WeatherSelected = next.Key;
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        if (!this.reports.ContainsKey(next.Key))
+            _ = this.RefreshAsync(force: true);
+    }
+
+    public void RequestLocationAccess() => _ = this.RequestLocationAccessAsync();
+
+    /// <summary>Asks, then shows the answer: a refresh with where you are when it's yes.</summary>
+    async Task RequestLocationAccessAsync()
+    {
+        if (this.gps == null)
+            return;
+
+        try
+        {
+            await this.gps.RequestAccess(GpsRequest.Foreground).ConfigureAwait(true);
+        }
+        catch
+        {
+            // No location platform at all (a locked-down machine): the status says so from now on.
+        }
+
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        if (this.IsLocationAuthorized && this.settings.WeatherUseCurrentLocation)
+            await this.RefreshAsync(force: true).ConfigureAwait(true);
+    }
+
+    public void Add(WeatherPlace place)
+    {
+        var places = this.settings.WeatherPlaces.ToList();
+        if (places.Any(p => p.Key == place.Key))
+            return;
+
+        places.Add(place with { IsCurrent = false });
+        this.settings.WeatherPlaces = places;
+        this.settings.WeatherSelected = place.Key;
+        _ = this.RefreshAsync(force: true);
+    }
+
+    public void Remove(WeatherPlace place)
+    {
+        this.settings.WeatherPlaces = this.settings.WeatherPlaces.Where(p => p.Key != place.Key).ToList();
+        this.reports.Remove(place.Key);
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Cities matching <paramref name="query"/>, from Open-Meteo's geocoder.</summary>
+    public async Task<IReadOnlyList<WeatherPlace>> SearchAsync(string query)
+    {
+        if (String.IsNullOrWhiteSpace(query))
+            return [];
+
+        var url = $"https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name={Uri.EscapeDataString(query.Trim())}";
+        try
+        {
+            using var doc = JsonDocument.Parse(await this.http.GetStringAsync(url).ConfigureAwait(true));
+            if (!doc.RootElement.TryGetProperty("results", out var results))
+                return [];
+
+            return results.EnumerateArray()
+                .Select(r =>
+                {
+                    var name = r.GetProperty("name").GetString() ?? "?";
+                    var admin = r.TryGetProperty("admin1", out var a) ? a.GetString() : null;
+                    var country = r.TryGetProperty("country", out var c) ? c.GetString() : null;
+                    var label = String.Join(", ", new[] { name, admin, country }.Where(s => !String.IsNullOrWhiteSpace(s)).Distinct());
+                    return new WeatherPlace(label, r.GetProperty("latitude").GetDouble(), r.GetProperty("longitude").GetDouble());
+                })
+                .ToList();
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    /// <summary>Refreshes the selected place (and finds where you are) when its report is stale.</summary>
+    /// <remarks>
+    /// One refresh at a time. Asking while one is running queues another for when it finishes (forced, if
+    /// any of the asks was), so a new place, a new selection or a new unit is never just dropped.
+    /// </remarks>
+    public async Task RefreshAsync(bool force = false)
+    {
+        if (this.refreshing)
+        {
+            this.refreshQueued = true;
+            this.queuedForce |= force;
+            return;
+        }
+
+        this.refreshing = true;
+        try
+        {
+            while (true)
+            {
+                await this.RefreshOnceAsync(force).ConfigureAwait(true);
+                if (!this.refreshQueued)
+                    break;
+
+                force = this.queuedForce;
+                this.refreshQueued = false;
+                this.queuedForce = false;
+            }
+        }
+        finally
+        {
+            this.refreshing = false;
+        }
+    }
+
+    async Task RefreshOnceAsync(bool force)
+    {
+        if (this.settings.WeatherUseCurrentLocation)
+        {
+            // First run: ask. Once answered, a yes refreshes again.
+            if (this.LocationStatus == AccessState.Unknown)
+                this.RequestLocationAccess();
+            else if (this.IsLocationAuthorized)
+                await this.UpdateCurrentPlaceAsync().ConfigureAwait(true);
+        }
+
+        if (this.SelectedPlace is not { } place)
+            return;
+
+        if (!force && this.reports.TryGetValue(place.Key, out var existing) && this.time.GetUtcNow().UtcDateTime - existing.FetchedUtc < StaleAfter)
+            return;
+
+        var unitVersion = this.unitVersion;
+        if (await this.FetchAsync(place).ConfigureAwait(true) is not { } report)
+            return;
+
+        // While it was fetching, the unit may have switched (the report is in the old one) or the place been removed.
+        if (unitVersion != this.unitVersion || this.Places.All(p => p.Key != place.Key))
+            return;
+
+        this.reports[place.Key] = report;
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    async Task UpdateCurrentPlaceAsync()
+    {
+        if (await this.GetFixAsync().ConfigureAwait(true) is not { } fix)
+            return;
+
+        // A fix that couldn't be named keeps the last name.
+        var name = await this.NameAsync(fix).ConfigureAwait(true) ?? this.current?.Name ?? L.MyLocation;
+        this.current = new WeatherPlace(name, fix.Latitude, fix.Longitude, IsCurrent: true);
+    }
+
+    /// <summary>One reading, or null on a timeout or failure.</summary>
+    async Task<Position?> GetFixAsync()
+    {
+        if (this.gps == null)
+            return null;
+
+        using var timeout = new CancellationTokenSource(FixTimeout);
+        try
+        {
+            var reading = await this.gps.GetCurrentPosition(timeout.Token).ConfigureAwait(true);
+            return reading?.Position;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The city (or the nearest thing to one) at <paramref name="fix"/>, or null if it can't be named.</summary>
+    async Task<string?> NameAsync(Position fix)
+    {
+        if (!this.geocoder.IsSupported)
+            return null;
+
+        try
+        {
+            var marks = await this.geocoder.ReverseGeocode(fix).ConfigureAwait(true);
+            return marks.Select(m => m.Locality ?? m.SubAdministrativeArea ?? m.AdministrativeArea).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+        }
+        catch
+        {
+            // Offline, or the geocoder had nothing.
+            return null;
+        }
+    }
+
+    async Task<WeatherReport?> FetchAsync(WeatherPlace place)
+    {
+        var ci = CultureInfo.InvariantCulture;
+        var url = "https://api.open-meteo.com/v1/forecast" +
+                  $"?latitude={place.Latitude.ToString(ci)}&longitude={place.Longitude.ToString(ci)}" +
+                  "&current=temperature_2m,weather_code,is_day" +
+                  "&hourly=temperature_2m,weather_code,is_day,precipitation_probability" +
+                  "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+                  "&timezone=auto&forecast_days=7" +
+                  (this.UsesFahrenheit ? "&temperature_unit=fahrenheit" : "");
+        try
+        {
+            using var doc = JsonDocument.Parse(await this.http.GetStringAsync(url).ConfigureAwait(true));
+            var root = doc.RootElement;
+            var offset = TimeSpan.FromSeconds(root.GetProperty("utc_offset_seconds").GetInt32());
+            var localNow = this.time.GetUtcNow().UtcDateTime + offset;
+
+            var cur = root.GetProperty("current");
+            var hourly = root.GetProperty("hourly");
+            var daily = root.GetProperty("daily");
+
+            var times = hourly.GetProperty("time").EnumerateArray().Select(t => DateTime.Parse(t.GetString()!, ci)).ToList();
+            var hours = new List<HourForecast>();
+            for (var i = 0; i < times.Count && hours.Count < 24; i++)
+            {
+                if (times[i] < localNow.AddMinutes(-59))
+                    continue;
+                hours.Add(new HourForecast(
+                    times[i],
+                    Number(hourly, "temperature_2m", i),
+                    (int)Number(hourly, "weather_code", i),
+                    Number(hourly, "is_day", i) > 0,
+                    NullableInt(hourly, "precipitation_probability", i)
+                ));
+            }
+
+            var dates = daily.GetProperty("time").EnumerateArray().Select(t => DateTime.Parse(t.GetString()!, ci)).ToList();
+            var days = dates.Select((d, i) => new DayForecast(
+                d,
+                Number(daily, "temperature_2m_min", i),
+                Number(daily, "temperature_2m_max", i),
+                (int)Number(daily, "weather_code", i),
+                NullableInt(daily, "precipitation_probability_max", i)
+            )).ToList();
+
+            return new WeatherReport(
+                place,
+                cur.GetProperty("temperature_2m").GetDouble(),
+                cur.GetProperty("weather_code").GetInt32(),
+                cur.GetProperty("is_day").GetInt32() > 0,
+                days.Count > 0 ? days[0].High : 0,
+                days.Count > 0 ? days[0].Low : 0,
+                hours,
+                days,
+                this.time.GetUtcNow().UtcDateTime
+            );
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    static double Number(JsonElement series, string name, int i)
+        => series.GetProperty(name)[i] is { ValueKind: JsonValueKind.Number } n ? n.GetDouble() : 0;
+
+    static int? NullableInt(JsonElement series, string name, int i)
+        => series.TryGetProperty(name, out var s) && s[i] is { ValueKind: JsonValueKind.Number } n ? (int)Math.Round(n.GetDouble()) : null;
+
+    // ---------------------------------------------------------------------------------------------
+    // WMO weather codes
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>The SF Symbol for a WMO code, drawn multicolour - the same set the iOS weather widget uses.</summary>
+    public static string Symbol(int code, bool isDay = true) => code switch
+    {
+        0 => isDay ? "sun.max.fill" : "moon.stars.fill",
+        1 => isDay ? "sun.max.fill" : "moon.fill",
+        2 => isDay ? "cloud.sun.fill" : "cloud.moon.fill",
+        3 => "cloud.fill",
+        45 or 48 => "cloud.fog.fill",
+        51 or 53 or 55 => "cloud.drizzle.fill",
+        56 or 57 or 66 or 67 => "cloud.sleet.fill",
+        61 or 63 or 80 or 81 => isDay ? "cloud.sun.rain.fill" : "cloud.moon.rain.fill",
+        65 or 82 => "cloud.heavyrain.fill",
+        71 or 73 or 75 or 77 or 85 or 86 => "cloud.snow.fill",
+        95 => "cloud.bolt.rain.fill",
+        96 or 99 => "cloud.hail.fill",
+        _ => "thermometer.medium"
+    };
+
+    public static string Describe(int code) => code switch
+    {
+        0 => L.Clear,
+        1 => L.MostlyClear,
+        2 => L.PartlyCloudy,
+        3 => L.Cloudy,
+        45 or 48 => L.Fog,
+        51 or 53 or 55 => L.Drizzle,
+        56 or 57 => L.FreezingDrizzle,
+        61 or 63 => L.Rain,
+        65 => L.HeavyRain,
+        66 or 67 => L.FreezingRain,
+        71 or 73 => L.Snow,
+        75 => L.HeavySnow,
+        77 => L.SnowGrains,
+        80 or 81 => L.Showers,
+        82 => L.HeavyShowers,
+        85 or 86 => L.SnowShowers,
+        95 => L.Thunderstorms,
+        96 or 99 => L.ThunderstormsHail,
+        _ => "—"
+    };
+
+    public static string Degrees(double t) => $"{Math.Round(t):0}°";
+
+    Task IRefreshable.RefreshAsync(CancellationToken ct) => this.RefreshAsync();
+
+    /// <summary>The first forecast at launch, as the notches used to ask for.</summary>
+    Task IChipLifecycle.StartAsync(CancellationToken ct)
+    {
+        _ = this.RefreshAsync();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Restored or edited elsewhere: what was fetched may be for places or a unit no longer chosen.</summary>
+    Task IChipLifecycle.OnSettingsChangedAsync(SettingsChange change)
+    {
+        this.reports.Clear();
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        return this.RefreshAsync(force: true);
+    }
+}

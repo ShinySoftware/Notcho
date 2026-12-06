@@ -18,6 +18,9 @@
         <ProjectReference Include="../../src/Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
         <!-- Plain logic on Core's services: the converter's sizes and qualities, the clipboard's history and image files. -->
         <ProjectReference Include="../../src/Notcho.Core/Notcho.Core.csproj" />
+        <!-- The clipboard's history and the converter, which are libraries of their own now. -->
+        <ProjectReference Include="../../src/Libraries/Notcho.Clipboard/Notcho.Clipboard.csproj" />
+        <ProjectReference Include="../../src/Libraries/Notcho.Convert/Notcho.Convert.csproj" />
     </ItemGroup>
 
     <ItemGroup>

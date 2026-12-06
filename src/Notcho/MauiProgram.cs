@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Platforms.MacOS.Essentials;
 using Microsoft.Maui.Platforms.MacOS.Hosting;
 using Shiny;
+using Notcho.Chips;
 using Notcho.MacOS;
 #if DEBUG
 using Microsoft.Maui.DevFlow.Agent;
@@ -21,6 +22,7 @@ public static class MauiProgram
             .UseMauiAppMacOS<App>()
             .AddMacOSEssentials()
             .UseNotcho()
+            .AddNotchoDefaultChips()
             .UseNotchMirror()
             .UseNotchAirPlay();
         // Gradient and frosted glass backgrounds for the notch's surfaces.
@@ -32,7 +34,7 @@ public static class MauiProgram
         builder.Services.AddContactStore();
         builder.Services.AddAudioServices();
         // Apple's speech to text, for voice notes, Translation's Speak and the teleprompter following your voice;
-        // Whisper (from UseNotcho) is the other choice in Settings, and works with Dictation off.
+        // Whisper (from the Speech chip) is the other choice in Settings, and works with Dictation off.
         builder.Services.AddSpeechToText();
         // Whisper's model downloads: resumable, and carried on after a restart. Shiny.Net.Http has no macOS build of
         // its own, so this is its managed HttpClient loop.
@@ -66,7 +68,7 @@ public static class MauiProgram
         // This runs before anything else of Core's has been touched, so its JSON types aren't in yet.
         Services.SettingsJson.Register();
         var defaults = NSUserDefaults.StandardUserDefaults;
-        foreach (var key in new[] { nameof(Services.AppSettings.TrayFiles), nameof(Services.AppSettings.WeatherPlaces) })
+        foreach (var key in new[] { "TrayFiles", "WeatherPlaces" })
         {
             if (defaults[key] is NSArray array)
                 Stores.Default.Set(key, Enumerable.Range(0, (int)array.Count).Select(i => array.GetItem<NSObject>((nuint)i)?.ToString() ?? "").ToArray());

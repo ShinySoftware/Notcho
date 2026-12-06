@@ -1,0 +1,38 @@
+<Project>
+    <!-- Every chip project: the repo's settings, then what all chips share, so a chip's own csproj is a line or two. -->
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <!-- A feature's code keeps the namespaces it always had (Notcho.Services, Notcho.Views), and so do its strings.
+             Each chip's generated classes are internal, and no chip sees another's internals, so they never meet. The DI
+             method follows the project name: Notcho.Chips.Timer has AddTimerChipServices. -->
+        <ChipName>$(MSBuildProjectName.Replace('Notcho.Chips.', ''))</ChipName>
+        <RootNamespace>Notcho</RootNamespace>
+        <ShinyDIExtensionMethodName>Add$(ChipName)ChipServices</ShinyDIExtensionMethodName>
+        <ShinyDIExtensionNamespace>Notcho</ShinyDIExtensionNamespace>
+        <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
+        <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" />
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
+        <PackageReference Include="Shiny.Core" />
+        <PackageReference Include="Shiny.Maui.Controls" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)../Notcho.Sdk/Notcho.Sdk.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Notcho.Core.Tests" />
+        <InternalsVisibleTo Include="Notcho.Deck.Tests" />
+        <InternalsVisibleTo Include="Notcho.Metadata.Tests" />
+        <!-- The chip contract, everywhere a chip's code is. -->
+        <Using Include="Notcho.Chips" />
+    </ItemGroup>
+</Project>

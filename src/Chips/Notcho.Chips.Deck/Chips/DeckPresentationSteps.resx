@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="TurnsOnRemote" xml:space="preserve">
+    <value>turns on Remote</value>
+    <comment>A clause in a list describing presentation mode; starts lowercase. Remote is a feature name.</comment>
+  </data>
+  <data name="OpensSlideKeys" xml:space="preserve">
+    <value>opens the slide keys</value>
+    <comment>A clause in a list; starts lowercase.</comment>
+  </data>
+  <data name="LetsPhonesInput" xml:space="preserve">
+    <value>lets phones use the mouse and keyboard</value>
+    <comment>A clause in a list; starts lowercase.</comment>
+  </data>
+  <data name="RemoteOn" xml:space="preserve">
+    <value>Remote on</value>
+    <comment>Remote is the name of the deck's phone remote feature.</comment>
+  </data>
+  <data name="RemoteFailedFormat" xml:space="preserve">
+    <value>Remote couldn't start: {0}</value>
+    <comment>{0} is the reason.</comment>
+  </data>
+  <data name="SomethingWentWrong" xml:space="preserve">
+    <value>something went wrong</value>
+  </data>
+  <data name="SlideKeysOpen" xml:space="preserve">
+    <value>Slide keys open on the Deck tab</value>
+  </data>
+  <data name="NoRoomForSlideKeys" xml:space="preserve">
+    <value>No room on the deck's first page for the slide keys: free a key and start again</value>
+  </data>
+  <data name="PhonesHaveInput" xml:space="preserve">
+    <value>Phones can use the mouse and keyboard</value>
+  </data>
+  <data name="NeedsAccessibility" xml:space="preserve">
+    <value>Phones can't use the mouse and keyboard until Notcho is allowed in Accessibility</value>
+  </data>
+  <data name="NoPhoneHasInput" xml:space="preserve">
+    <value>No paired phone has Mouse &amp; keyboard: turn it on in Settings ▸ Deck ▸ Paired phones</value>
+  </data>
+  <data name="PresentTurnOnRemote" xml:space="preserve">
+    <value>Turn on Remote</value>
+  </data>
+  <data name="PresentSlideKeys" xml:space="preserve">
+    <value>Open the slide keys</value>
+  </data>
+  <data name="PresentSlideKeysReady" xml:space="preserve">
+    <value>The deck's Presentation folder opens in the notch: Next, Back, Black, End and the rest.</value>
+  </data>
+  <data name="PresentSlideKeysAdded" xml:space="preserve">
+    <value>The deck's Presentation folder is added when it starts, and opens in the notch.</value>
+  </data>
+  <data name="PresentSlideKeysNoRoom" xml:space="preserve">
+    <value>There's no room on the deck's first page for the Presentation folder. Free a key there.</value>
+  </data>
+  <data name="PresentPhoneInput" xml:space="preserve">
+    <value>Phones use mouse &amp; keyboard</value>
+  </data>
+  <data name="PresentAllowFirst" xml:space="preserve">
+    <value>The system has to allow Notcho first: {0}.</value>
+    <comment>{0} is where in system settings, e.g. System Settings ▸ Privacy &amp; Security ▸ Accessibility</comment>
+  </data>
+  <data name="PresentNoPhoneAllowed" xml:space="preserve">
+    <value>No paired phone has Mouse &amp; keyboard yet: turn it on for one in Settings ▸ Deck ▸ Paired phones.</value>
+  </data>
+  <data name="PresentPhonesAllowed" xml:space="preserve">
+    <value>Paired phones you've allowed can use the touchpad and keyboard on their Remote page.</value>
+  </data>
+  <data name="PresentAllowNotcho" xml:space="preserve">
+    <value>Allow Notcho…</value>
+  </data>
+</root>

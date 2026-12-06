@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="SpeechAppleAbout" xml:space="preserve">
+    <value>Apple's recognizer: words appear as you say them. It only runs while Dictation is on in System Settings ▸ Keyboard.</value>
+  </data>
+  <data name="SpeechCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SpeechDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="SpeechDismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="SpeechDownload" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="SpeechEngine" xml:space="preserve">
+    <value>Engine</value>
+  </data>
+  <data name="SpeechEnglishOnly" xml:space="preserve">
+    <value>English only</value>
+  </data>
+  <data name="SpeechFooter" xml:space="preserve">
+    <value>Voice notes, Translation's Speak and the Teleprompter following your voice all use this. Switching takes effect straight away; anything listening stops, to start again with the new one.</value>
+  </data>
+  <data name="SpeechInUse" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="SpeechModels" xml:space="preserve">
+    <value>Models</value>
+  </data>
+  <data name="SpeechModelsFooter" xml:space="preserve">
+    <value>Bigger models are more accurate but slower, and take more space. The English ones are more accurate if you only speak English; the others understand about 100 languages. Compact ones are smaller downloads for a little less accuracy. A download carries on where it left off after a dropped connection or a restart, and is checked before it's used.</value>
+  </data>
+  <data name="SpeechMultilingual" xml:space="preserve">
+    <value>Multilingual</value>
+  </data>
+  <data name="SpeechParakeetAbout" xml:space="preserve">
+    <value>NVIDIA's Parakeet, on this computer and offline: much faster than Whisper at the same accuracy, so Dictation's text appears as you let go. 25 European languages, or English only. Its model is downloaded below.</value>
+  </data>
+  <data name="SpeechParakeetDownloaded" xml:space="preserve">
+    <value>On this computer</value>
+  </data>
+  <data name="SpeechParakeetFooter" xml:space="preserve">
+    <value>Models are kept in {0}. Parakeet's weights are NVIDIA's, under CC-BY-4.0; it runs through sherpa-onnx.</value>
+    <comment>{0} = a folder</comment>
+  </data>
+  <data name="SpeechParakeetLanguages" xml:space="preserve">
+    <value>25 European languages</value>
+  </data>
+  <data name="SpeechPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="SpeechRecommended" xml:space="preserve">
+    <value>{0} · Recommended</value>
+    <comment>{0} is a model name</comment>
+  </data>
+  <data name="SpeechResume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="SpeechRetry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="SpeechTitle" xml:space="preserve">
+    <value>Speech to Text</value>
+  </data>
+  <data name="SpeechUse" xml:space="preserve">
+    <value>Use</value>
+  </data>
+  <data name="SpeechUseThisModel" xml:space="preserve">
+    <value>Use this model</value>
+  </data>
+  <data name="SpeechWhisperAbout" xml:space="preserve">
+    <value>Runs on this computer, and doesn't need the system's speech recognition or Dictation. It hears a phrase at a time, once you pause.</value>
+  </data>
+  <data name="SpeechWhisperFooter" xml:space="preserve">
+    <value>Whisper is OpenAI's speech recognition, run on this computer by whisper.cpp. It's free and MIT licensed, works offline once a model is downloaded, and your audio never leaves the computer. Models are downloaded from Hugging Face and kept in {0}; remove one here to free the space.</value>
+    <comment>{0} is a folder path</comment>
+  </data>
+  <data name="SpeechWifiOnly" xml:space="preserve">
+    <value>Download models only on Wi-Fi</value>
+  </data>
+  <data name="SpeechWifiOnlyNote" xml:space="preserve">
+    <value>Waits for Wi-Fi on any other connection, wired included. For downloads started after changing it.</value>
+  </data>
+  <data name="SpeechWindowsAbout" xml:space="preserve">
+    <value>Windows' own recognizer: words appear as you say them. It can't transcribe a recorded voice note; Whisper can.</value>
+  </data>
+  <data name="CategorySpeech" xml:space="preserve">
+    <value>Speech to Text</value>
+    <comment>Settings category chip</comment>
+  </data>
+</root>

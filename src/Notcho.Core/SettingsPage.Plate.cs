@@ -3,6 +3,9 @@ using Notcho.Views;
 using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 
+using Notcho.Chips;
+using static Notcho.Chips.SettingsKit;
+
 namespace Notcho;
 
 /// <summary>
@@ -12,15 +15,15 @@ namespace Notcho;
 public sealed partial class SettingsPage
 {
     /// <summary>Opens on Plate: from the plate's gear.</summary>
-    internal static void StartOnPlate() => category = SettingsCategory.Plate;
+    internal static void StartOnPlate() => category = CorePages.Plate;
 
-    void AddPlateSections(IList<TableSection> sections, AppSettings settings, NotchoPlate plate, Notches notches)
+    void AddPlateSections(IList<TableSection> sections, AppSettings settings, NotchoPlate plate, Notches notches, IReadOnlyList<NotchItem> items)
     {
         sections.Add(this.PlateSection(settings));
         sections.Add(this.PlatePositionSection(settings, plate));
         sections.Add(this.PlateLookSection(settings, notches));
         sections.Add(this.FillSection(this.l.PlateColourTitle, this.l.PlateColourFooter, () => settings.PlateFill, fill => settings.PlateFill = fill));
-        sections.Add(this.PlateTilesSection(settings));
+        sections.Add(this.PlateTilesSection(settings, items));
     }
 
     TableSection PlateSection(AppSettings settings)
@@ -108,36 +111,41 @@ public sealed partial class SettingsPage
     /// Every tile in one list, those on the plate first in their order, then the rest. Like the Tabs list, each row is
     /// a slot, shown with whichever tile is in it now, so turning a tile on or moving it never adds or takes away a row.
     /// </summary>
-    TableSection PlateTilesSection(AppSettings settings)
+    TableSection PlateTilesSection(AppSettings settings, IReadOnlyList<NotchItem> items)
     {
         var section = Section(this.l.PlateTilesTitle, this.l.PlateTilesFooter);
-        var tiles = PlateItemInfo.All.Where(i => i.Item != PlateItem.ScreenRecording || this.captureAvailable).ToList();
+        var tiles = items.Where(i => i.PlateSettingsOrder != null && i.IsAvailable).OrderBy(i => i.PlateSettingsOrder).ToList();
         var rows = new List<PlateRow>();
 
         void Show()
         {
-            var on = PlateItemInfo.Shown(settings.PlateItems).Where(i => tiles.Any(t => t.Item == i)).ToList();
-            var placed = on.Select((item, index) => (Info: PlateItemInfo.For(item), On: true, Index: index))
-                .Concat(tiles.Where(t => !on.Contains(t.Item)).Select(t => (Info: t, On: false, Index: 0)))
+            var on = settings.PlateItems.Distinct().Select(id => tiles.FirstOrDefault(t => t.Id == id)).OfType<NotchItem>().ToList();
+            var placed = on.Select((item, index) => (Info: item, On: true, Index: index))
+                .Concat(tiles.Where(t => !on.Contains(t)).Select(t => (Info: t, On: false, Index: 0)))
                 .ToList();
             foreach (var (row, at) in rows.Zip(placed))
                 row.Show(at.Info, at.On, at.Index, on.Count);
         }
 
-        void Turn(PlateItemInfo info, bool on)
+        // A switch's own click is still being handled when this runs: the rows are shown again after it, so the clicked
+        // switch isn't given another tile under AppKit's feet, and a toggle that changes nothing writes nothing.
+        void Turn(NotchItem info, bool on)
         {
-            var name = info.Item.ToString();
-            var items = settings.PlateItems.Where(i => i != name).ToList();
-            if (on)
-                items.Add(name);
-            settings.PlateItems = items;
-            Show();
+            var name = info.Id;
+            if (settings.PlateItems.Contains(name) != on)
+            {
+                var items = settings.PlateItems.Where(i => i != name).ToList();
+                if (on)
+                    items.Add(name);
+                settings.PlateItems = items;
+                this.Dispatcher.Dispatch(Show);
+            }
         }
 
-        void Move(PlateItemInfo info, int by)
+        void Move(NotchItem info, int by)
         {
-            var order = PlateItemInfo.Shown(settings.PlateItems).Select(i => i.ToString()).ToList();
-            var at = order.IndexOf(info.Item.ToString());
+            var order = settings.PlateItems.Distinct().Where(id => tiles.Any(t => t.Id == id)).ToList();
+            var at = order.IndexOf(info.Id);
             var to = at + by;
             if (at < 0 || to < 0 || to >= order.Count)
                 return;
@@ -163,12 +171,12 @@ public sealed partial class SettingsPage
         readonly View down;
         readonly Switch on;
         readonly SettingsPageLocalized l;
-        PlateItemInfo? info;
+        NotchItem? info;
         bool showing;
 
         public CustomCell Cell { get; }
 
-        public PlateRow(SettingsPageLocalized l, int slot, Action<PlateItemInfo, bool> turn, Action<PlateItemInfo, int> move)
+        public PlateRow(SettingsPageLocalized l, int slot, Action<NotchItem, bool> turn, Action<NotchItem, int> move)
         {
             this.l = l;
             var tools = new HorizontalStackLayout { Spacing = 4, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
@@ -192,25 +200,19 @@ public sealed partial class SettingsPage
             this.Cell.GestureRecognizers.Clear();
         }
 
-        void Act(Action<PlateItemInfo> action)
+        void Act(Action<NotchItem> action)
         {
             if (this.info is { } t)
                 action(t);
         }
 
-        public void Show(PlateItemInfo info, bool on, int index, int count)
+        public void Show(NotchItem info, bool on, int index, int count)
         {
             this.showing = true;
             this.info = info;
             this.Cell.Title = info.Name;
             this.Cell.IconSource = Ui.SymbolSource(info.Symbol, 16, info.Color);
-            this.Cell.Description = info.Item switch
-            {
-                PlateItem.Launchers => this.l.PlateLaunchersNote,
-                PlateItem.Sports => this.l.PeekSportsNote,
-                PlateItem.Stock => this.l.PeekStockNote,
-                _ => ""
-            };
+            this.Cell.Description = info.PlateSettingsNote ?? "";
             this.up.IsVisible = on && index > 0;
             this.down.IsVisible = on && index < count - 1;
             SemanticProperties.SetDescription(this.up, this.l.PlateMoveUpFormat(info.Name));

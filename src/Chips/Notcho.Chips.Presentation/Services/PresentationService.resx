@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Taskbar" xml:space="preserve">
+    <value>Taskbar</value>
+  </data>
+  <data name="Panel" xml:space="preserve">
+    <value>Panel</value>
+    <comment>The Linux desktop's top/bottom panel.</comment>
+  </data>
+  <data name="HideFormat" xml:space="preserve">
+    <value>Hide {0}</value>
+    <comment>{0} is "the Dock", "the taskbar" or "the panel", already translated with its article.</comment>
+  </data>
+  <data name="DockHiddenFormat" xml:space="preserve">
+    <value>{0} hidden</value>
+    <comment>{0} is "Dock".</comment>
+  </data>
+  <data name="TaskbarHidden" xml:space="preserve">
+    <value>Taskbar hidden</value>
+  </data>
+  <data name="PanelHidden" xml:space="preserve">
+    <value>Panel hidden</value>
+  </data>
+  <data name="CouldntHideDockFormat" xml:space="preserve">
+    <value>Couldn't hide {0}. {1}</value>
+    <comment>{0} is "the Dock"/"the taskbar"/"the panel"; {1} is the system's error message.</comment>
+  </data>
+  <data name="IconsHidden" xml:space="preserve">
+    <value>Desktop icons hidden</value>
+  </data>
+  <data name="CouldntHideIconsFormat" xml:space="preserve">
+    <value>Couldn't hide the desktop's icons. {0}</value>
+    <comment>{0} is the system's error message.</comment>
+  </data>
+  <data name="AppearanceUnread" xml:space="preserve">
+    <value>The appearance couldn't be read, so it was left alone</value>
+  </data>
+  <data name="DarkModeOn" xml:space="preserve">
+    <value>Dark mode on</value>
+  </data>
+  <data name="LightModeOn" xml:space="preserve">
+    <value>Light mode on</value>
+  </data>
+  <data name="AutoAppearanceOn" xml:space="preserve">
+    <value>The automatic appearance on</value>
+  </data>
+  <data name="CouldntDarkModeFormat" xml:space="preserve">
+    <value>Couldn't turn on dark mode. {0}</value>
+    <comment>{0} is the system's error message.</comment>
+  </data>
+  <data name="CouldntLightModeFormat" xml:space="preserve">
+    <value>Couldn't turn on light mode. {0}</value>
+    <comment>{0} is the system's error message.</comment>
+  </data>
+  <data name="CouldntAutoAppearanceFormat" xml:space="preserve">
+    <value>Couldn't turn on the automatic appearance. {0}</value>
+    <comment>{0} is the system's error message.</comment>
+  </data>
+  <data name="FocusOn" xml:space="preserve">
+    <value>Focus on</value>
+  </data>
+  <data name="DoNotDisturbOn" xml:space="preserve">
+    <value>Do Not Disturb on</value>
+  </data>
+  <data name="CouldntTurnOnFocusFormat" xml:space="preserve">
+    <value>Couldn't turn on Focus. {0}</value>
+  </data>
+  <data name="CouldntTurnOnDoNotDisturbFormat" xml:space="preserve">
+    <value>Couldn't turn on Do Not Disturb. {0}</value>
+  </data>
+</root>

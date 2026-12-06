@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="SetsOneResolution" xml:space="preserve">
+    <value>ajusta la resolución de un monitor</value>
+  </data>
+  <data name="SetsResolutionsFormat" xml:space="preserve">
+    <value>ajusta la resolución de {0} monitores</value>
+  </data>
+  <data name="DisplayProblemFormat" xml:space="preserve">
+    <value>Pantalla: {0}</value>
+  </data>
+  <data name="SkippedFormat" xml:space="preserve">
+    <value>{0}: omitido</value>
+  </data>
+  <data name="MonitorAtFormat" xml:space="preserve">
+    <value>{0} a {1}</value>
+  </data>
+  <data name="MonitorNotSetFormat" xml:space="preserve">
+    <value>Pantalla: no se pudo poner {0} a {1}</value>
+  </data>
+  <data name="PresentResolutions" xml:space="preserve">
+    <value>Resoluciones</value>
+  </data>
+  <data name="PresentResolutionsFooter" xml:space="preserve">
+    <value>Elige el tamaño de cada monitor para la presentación, o Dejar como está. Se aplica al iniciar el modo presentación, sin la comprobación de 15 segundos, y se restablece al detenerse. Un monitor desconectado se omite hasta que se conecte.</value>
+  </data>
+  <data name="PresentSetResolutions" xml:space="preserve">
+    <value>Cambiar las resoluciones</value>
+  </data>
+  <data name="PresentReadingMonitors" xml:space="preserve">
+    <value>Leyendo los monitores…</value>
+  </data>
+  <data name="PresentNoMonitor" xml:space="preserve">
+    <value>Aquí no se puede cambiar la resolución de ningún monitor.</value>
+  </data>
+  <data name="PresentLeave" xml:space="preserve">
+    <value>Dejar</value>
+  </data>
+  <data name="PresentModeNow" xml:space="preserve">
+    <value>{0} · actual</value>
+  </data>
+  <data name="PresentModeDefault" xml:space="preserve">
+    <value>{0} · predeterminada</value>
+  </data>
+  <data name="PresentNowSize" xml:space="preserve">
+    <value>Ahora {0}</value>
+  </data>
+</root>

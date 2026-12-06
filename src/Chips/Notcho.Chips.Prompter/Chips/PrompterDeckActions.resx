@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="GroupPrompter" xml:space="preserve">
+    <value>Teleprompter</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="PrompterToggle" xml:space="preserve">
+    <value>Play / pause the teleprompter</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Prompter" xml:space="preserve">
+    <value>Prompter</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PrompterRestart" xml:space="preserve">
+    <value>Teleprompter from the top</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="FromTop" xml:space="preserve">
+    <value>From top</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PrompterFaster" xml:space="preserve">
+    <value>Teleprompter faster</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Faster" xml:space="preserve">
+    <value>Faster</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PrompterSlower" xml:space="preserve">
+    <value>Teleprompter slower</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Slower" xml:space="preserve">
+    <value>Slower</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PrompterListen" xml:space="preserve">
+    <value>Teleprompter follows my voice</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="FollowMe" xml:space="preserve">
+    <value>Follow me</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="PrompterSpeed" xml:space="preserve">
+    <value>Teleprompter speed</value>
+    <comment>Dial name.</comment>
+  </data>
+  <data name="PrompterTextSize" xml:space="preserve">
+    <value>Teleprompter text size</value>
+    <comment>Dial name.</comment>
+  </data>
+</root>

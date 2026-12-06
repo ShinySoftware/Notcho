@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="Stocks" xml:space="preserve">
+    <value>Stocks</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="ItemStock" xml:space="preserve">
+    <value>Stock ticker</value>
+    <comment>Closed-notch item in Settings</comment>
+  </data>
+  <data name="PeekStockNote" xml:space="preserve">
+    <value>The first symbol on the Stocks tab, and how it's moved today.</value>
+  </data>
+</root>

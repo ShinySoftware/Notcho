@@ -6,27 +6,44 @@ using Microsoft.Extensions.Localization;
 namespace Notcho.Core.Tests;
 
 /// <summary>
-/// Every string table in Core, in English, French and Spanish: each one reaches IStringLocalizer through the
-/// class it belongs to (as its generated FooLocalized does), and has every key in all three languages.
+/// Every string table in Core, the SDK and every chip, in English, French and Spanish: each one reaches IStringLocalizer
+/// through the class it belongs to (as its generated FooLocalized does), and has every key in all three languages.
 /// </summary>
 public class LocalizationTests
 {
-    static readonly System.Reflection.Assembly Core = typeof(Notcho.App).Assembly;
     static readonly string[] Translations = ["fr", "es"];
 
-    /// <summary>The class each Foo.resources belongs to: Notcho.Views.KeepAwakeTab for Notcho.Views.KeepAwakeTab.resources.</summary>
+    /// <summary>Core, and every assembly the default chips and the heads' own chips (Mirror, AirPlay) bring.</summary>
+    static readonly System.Reflection.Assembly[] Assemblies = new[] { typeof(Notcho.DefaultChips).Assembly, typeof(Notcho.Chips.MirrorChip).Assembly, typeof(Notcho.Chips.AirPlayChip).Assembly }
+        .SelectMany(a => a.GetReferencedAssemblies().Append(a.GetName()))
+        .Where(n => n.Name!.StartsWith("Notcho.", StringComparison.Ordinal))
+        .Select(System.Reflection.Assembly.Load)
+        .Append(typeof(Notcho.App).Assembly)
+        .DistinctBy(a => a.FullName)
+        .ToArray();
+
+    static System.Reflection.Assembly Named(string name) => Assemblies.Single(a => a.GetName().Name == name);
+
+    /// <summary>
+    /// The class each Foo.resources belongs to, with its assembly: "Notcho.Chips.Awake|Notcho.Views.KeepAwakeTab" for
+    /// Notcho.Views.KeepAwakeTab.resources in the Awake chip.
+    /// </summary>
     public static TheoryData<string> Tables()
     {
         var data = new TheoryData<string>();
-        foreach (var name in Core.GetManifestResourceNames().Where(n => n.EndsWith(".resources")))
-            data.Add(name[..^".resources".Length]);
+        var tables = Assemblies.SelectMany(a => a.GetManifestResourceNames().Where(n => n.EndsWith(".resources")).Select(n => $"{a.GetName().Name}|{n[..^".resources".Length]}"));
+        foreach (var table in tables)
+            data.Add(table);
         return data;
     }
 
     [Theory]
     [MemberData(nameof(Tables))]
-    public void EveryKeyIsInEveryLanguage(string table)
+    public void EveryKeyIsInEveryLanguage(string assemblyAndTable)
     {
+        var parts = assemblyAndTable.Split('|');
+        var Core = Named(parts[0]);
+        var table = parts[1];
         var owner = Core.GetType(table);
         Assert.True(owner != null, $"{table}.resx has no class {table} beside it");
 
@@ -71,7 +88,7 @@ public class LocalizationTests
     public void FrenchIsFrench()
     {
         var factory = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider().GetRequiredService<IStringLocalizerFactory>();
-        var localizer = factory.Create(Core.GetType("Notcho.Views.KeepAwakeTab")!);
+        var localizer = factory.Create(typeof(Notcho.Chips.AwakeChip).Assembly.GetType("Notcho.Views.KeepAwakeTab")!);
         var before = CultureInfo.CurrentUICulture;
         try
         {

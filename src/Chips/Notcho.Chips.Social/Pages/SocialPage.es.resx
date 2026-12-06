@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="FeedBearerToken" xml:space="preserve">
+    <value>Token bearer</value>
+  </data>
+  <data name="FeedCategory" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="FeedCategoryExample" xml:space="preserve">
+    <value>p. ej. {0}</value>
+  </data>
+  <data name="FeedCategoryPlaceholder" xml:space="preserve">
+    <value>p. ej. Tecnología</value>
+  </data>
+  <data name="FeedFindBluesky" xml:space="preserve">
+    <value>Buscar personas en Bluesky</value>
+  </data>
+  <data name="FeedFindBlueskyNote" xml:space="preserve">
+    <value>Busca usuarios para seguir en Bluesky, o crea una cuenta</value>
+  </data>
+  <data name="FeedHandle" xml:space="preserve">
+    <value>Usuario</value>
+  </data>
+  <data name="FeedHandlePlaceholder" xml:space="preserve">
+    <value>p. ej. bsky.app o @alguien</value>
+  </data>
+  <data name="FeedLookingUpAccount" xml:space="preserve">
+    <value>Buscando la cuenta…</value>
+  </data>
+  <data name="FeedNetwork" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="FeedRemove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="FeedSocialAccounts" xml:space="preserve">
+    <value>Cuentas sociales</value>
+  </data>
+  <data name="FeedSocialEmpty" xml:space="preserve">
+    <value>Aún no hay cuentas. Elige la red, escribe un usuario y una categoría propia (Tecnología, Amigos, Noticias…) y presiona Retorno. Cada categoría es un chip en la pestaña Social.</value>
+  </data>
+  <data name="FeedSocialFooter" xml:space="preserve">
+    <value>Cada categoría es un chip en la pestaña Social, después de Todo. Para mover una cuenta a otra categoría, quítala y agrégala de nuevo. LinkedIn no está: no permite que las apps lean los feeds.</value>
+  </data>
+  <data name="FeedTokenPlaceholder" xml:space="preserve">
+    <value>{0} y luego Retorno</value>
+  </data>
+  <data name="FeedTokenSaved" xml:space="preserve">
+    <value>{0}: token guardado</value>
+  </data>
+  <data name="FeedXApi" xml:space="preserve">
+    <value>API de X</value>
+  </data>
+  <data name="FeedXApiFooter" xml:space="preserve">
+    <value>X no tiene una forma gratuita de leer publicaciones, así que las cuentas de X necesitan un token bearer de una cuenta de desarrollador de X con un plan de pago que permita leerlas. Cada cuenta de X se consulta como máximo cada 15 minutos para limitar las lecturas. Se guarda en tu llavero, nunca en una copia de seguridad. Bluesky no necesita nada.</value>
+  </data>
+  <data name="FeedXPortal" xml:space="preserve">
+    <value>Abrir el portal de desarrolladores de X</value>
+  </data>
+  <data name="FeedXPortalNote" xml:space="preserve">
+    <value>Crea ahí una app y copia su token bearer desde Keys and tokens</value>
+  </data>
+  <data name="Social" xml:space="preserve">
+    <value>Social</value>
+  </data>
+</root>

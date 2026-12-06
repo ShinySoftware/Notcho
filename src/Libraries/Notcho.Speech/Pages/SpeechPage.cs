@@ -1,0 +1,308 @@
+using Shiny.Speech.Whisper;
+using Notcho.Services;
+using Notcho.Views;
+using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
+using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
+using TableSection = Shiny.Maui.Controls.Sections.TableSection;
+
+using Notcho.Chips;
+using static Notcho.Chips.SettingsKit;
+
+namespace Notcho.Pages;
+
+/// <summary>
+/// Settings ▸ Speech to Text: which engine turns speech into text, and with Whisper, its models: what each is
+/// good for, which is in use, and downloading, pausing, resuming, cancelling and deleting them. Nothing is ever
+/// downloaded but from here, by a click.
+/// </summary>
+sealed partial class SpeechPage : ChipSettingsPage
+{
+    /// <summary>The page's id: what the notes elsewhere that say Whisper needs a model open Settings on.</summary>
+    public const string PageId = "Speech";
+
+    readonly SpeechToText speech;
+    readonly SpeechSettings settings;
+    readonly SpeechPageLocalized l;
+    SettingsPageHost page = null!;
+
+    public SpeechPage(SpeechToText speech, SpeechSettings settings, Notcho.Pages.SpeechPageLocalized l)
+    {
+        this.speech = speech;
+        this.settings = settings;
+        this.l = l;
+    }
+
+    public override string Id => PageId;
+
+    public override string Title => this.l.CategorySpeech;
+
+    public override int Order => 130;
+
+    public override void Build(IList<TableSection> sections, SettingsPageHost page)
+    {
+        this.page = page;
+        this.AddSpeechSections(sections, this.speech, this.settings);
+    }
+
+    public override void Appearing(SettingsPageHost page)
+    {
+        this.page = page;
+        this.speech.Changed += this.OnSpeechChanged;
+    }
+
+    public override void Disappearing() => this.speech.Changed -= this.OnSpeechChanged;
+
+    /// <summary>
+    /// A model picked, a download started, paused, finished or failed, or the engine changed: the rows get the buttons
+    /// for where each model is now. The numbers in between are drawn in place.
+    /// </summary>
+    void OnSpeechChanged(object? sender, EventArgs e) => this.page.Dispatcher.Dispatch(this.page.RebuildPage);
+
+    void AddSpeechSections(IList<TableSection> sections, SpeechToText speech, SpeechSettings settings)
+    {
+        sections.Add(this.SpeechEngineSection(speech));
+        if (speech.IsParakeet)
+            sections.Add(this.ParakeetModelsSection(speech.ParakeetModels));
+        if (speech.IsWhisper)
+        {
+            sections.Add(this.WhisperSection(speech.Models, settings));
+            sections.Add(this.WhisperModelsSection(speech));
+        }
+    }
+
+    TableSection SpeechEngineSection(SpeechToText speech)
+    {
+        var section = Section(this.l.SpeechTitle, this.l.SpeechFooter);
+        var platform = SpeechToText.PlatformName;
+        // Linux has no recognizer of its own: Parakeet and Whisper are the choice there.
+        (SpeechEngine, string)[] engines = speech.HasPlatform
+            ? [(SpeechEngine.Platform, platform), (SpeechEngine.Parakeet, "Parakeet"), (SpeechEngine.Whisper, "Whisper")]
+            : [(SpeechEngine.Parakeet, "Parakeet"), (SpeechEngine.Whisper, "Whisper")];
+        section.Cells.Add(ChoiceCell(this.l.SpeechEngine, "waveform", Ui.Teal, engines, speech.Engine, engine =>
+        {
+            // Picking one downloads nothing: its models, below, download only when you ask.
+            // The page is built again for it by OnSpeechChanged.
+            speech.Use(engine);
+        }));
+        section.Cells.Add(new LabelCell
+        {
+            Title = speech.Engine switch { SpeechEngine.Whisper => "Whisper", SpeechEngine.Parakeet => "Parakeet", _ => platform },
+            Description = speech.Engine switch
+            {
+                SpeechEngine.Whisper => this.l.SpeechWhisperAbout,
+                SpeechEngine.Parakeet => this.l.SpeechParakeetAbout,
+                _ => OperatingSystem.IsMacOS() ? this.l.SpeechAppleAbout : this.l.SpeechWindowsAbout
+            },
+            IconSource = Ui.SymbolSource(speech.IsPlatform ? "info.circle" : "cpu", 16, Ui.Secondary),
+            IsSelectable = false
+        });
+        return section;
+    }
+
+    /// <summary>Parakeet's two models: picked or not, size and languages, and downloading, cancelling and deleting them.</summary>
+    TableSection ParakeetModelsSection(ParakeetDownloads models)
+    {
+        var section = Section(this.l.SpeechModels, this.l.SpeechParakeetFooterFormat(models.ModelDirectory));
+        foreach (var model in models.Choices)
+            section.Cells.Add(this.ParakeetCell(models, model));
+        return section;
+    }
+
+    CustomCell ParakeetCell(ParakeetDownloads models, Shiny.Speech.Parakeet.ParakeetModelInfo model)
+    {
+        var selected = models.Selected == model;
+        var mark = Ui.SymbolButton(selected ? "checkmark.circle.fill" : "circle", () => models.Select(model), 16, selected ? Ui.Teal : Ui.Secondary, selected ? this.l.SpeechInUse : this.l.SpeechUseThisModel);
+        var name = Ui.Label(model == models.Recommended ? this.l.SpeechRecommendedFormat(model.DisplayName) : model.DisplayName, 13, bold: true);
+        var about = Ui.Label($"{SpeechModelText.Bytes(model.SizeBytes)} · {(model.IsEnglishOnly ? this.l.SpeechEnglishOnly : this.l.SpeechParakeetLanguages)}", 11, color: Ui.Secondary);
+        about.LineBreakMode = LineBreakMode.WordWrap;
+        about.MaxLines = 2;
+        var status = Ui.Label("", 11);
+        var bar = new ProgressTrack();
+        var text = new VerticalStackLayout { Spacing = 3, VerticalOptions = LayoutOptions.Center, Children = { name, about, status, bar } };
+
+        void Show()
+        {
+            var now = models.Status(model);
+            status.Text = now.State switch
+            {
+                _ when now.IsInFlight => $"{now.Fraction * 100:0}% · {SpeechModelText.Bytes((long)(now.Fraction * model.SizeBytes))} / {SpeechModelText.Bytes(model.SizeBytes)}",
+                ModelDownloadState.Downloaded => this.l.SpeechParakeetDownloaded,
+                ModelDownloadState.Failed => now.Problem ?? "",
+                _ => ""
+            };
+            status.TextColor = now.State switch { ModelDownloadState.Failed => Ui.Red, ModelDownloadState.Downloaded => Ui.Green, _ => Ui.Text };
+            status.IsVisible = now.State != ModelDownloadState.NotDownloaded;
+            bar.IsVisible = now.IsInFlight;
+            bar.Progress = now.Fraction;
+        }
+
+        var buttons = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
+        foreach (var button in this.ParakeetButtons(models, model, selected))
+            buttons.Children.Add(button);
+
+        var row = new Grid
+        {
+            ColumnSpacing = 10,
+            Padding = new Thickness(0, 8),
+            WidthRequest = CellContentWidth,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { mark.CenteredVertically().At(column: 0), text.At(column: 1), buttons.At(column: 2) }
+        };
+        Show();
+        EventHandler moved = (_, _) => Show();
+        models.ProgressChanged += moved;
+        row.Unloaded += (_, _) => models.ProgressChanged -= moved;
+
+        var cell = new CustomCell { CustomContent = row, IsSelectable = false, AutomationId = $"ParakeetModel{model.Model}" };
+        cell.GestureRecognizers.Clear();
+        return cell;
+    }
+
+    IEnumerable<View> ParakeetButtons(ParakeetDownloads models, Shiny.Speech.Parakeet.ParakeetModelInfo model, bool selected)
+    {
+        var status = models.Status(model);
+        switch (status.State)
+        {
+            case var _ when status.IsInFlight:
+                yield return Ui.Chip(this.l.SpeechCancel, () => _ = models.CancelAsync(model), tint: Ui.Red, symbol: "xmark");
+                break;
+            case ModelDownloadState.Downloaded:
+                if (!selected)
+                    yield return Ui.Chip(this.l.SpeechUse, () => models.Select(model), tint: Ui.Teal, symbol: "checkmark");
+                yield return Ui.Chip(this.l.SpeechDelete, () => models.Delete(model), tint: Ui.Red, symbol: "trash");
+                break;
+            case ModelDownloadState.Failed:
+                yield return Ui.Chip(this.l.SpeechRetry, () =>
+                {
+                    models.Dismiss(model);
+                    _ = models.DownloadAsync(model);
+                }, tint: Ui.Blue, symbol: "arrow.clockwise");
+                yield return Ui.Chip(this.l.SpeechDismiss, () => models.Dismiss(model), symbol: "xmark");
+                break;
+            default:
+                if (!selected)
+                    yield return Ui.Chip(this.l.SpeechUse, () => models.Select(model), symbol: "checkmark");
+                yield return Ui.Chip(this.l.SpeechDownload, () => _ = models.DownloadAsync(model), tint: Ui.Blue, symbol: "arrow.down.circle");
+                break;
+        }
+    }
+
+    TableSection WhisperSection(SpeechModels models, SpeechSettings settings)
+    {
+        var section = Section("Whisper", this.l.SpeechWhisperFooterFormat(models.ModelDirectory));
+        var wifi = Switch(this.l.SpeechWifiOnly, "wifi", Ui.Blue, settings.WhisperWifiOnly, v => settings.WhisperWifiOnly = v);
+        wifi.Description = this.l.SpeechWifiOnlyNote;
+        section.Cells.Add(wifi);
+        return section;
+    }
+
+    /// <summary>
+    /// A row per model: picked or not, its size and languages and what it's good for, and its download, drawn in
+    /// place as it moves. A download starting, pausing or ending builds the page again for its buttons.
+    /// </summary>
+    TableSection WhisperModelsSection(SpeechToText speech)
+    {
+        var models = speech.Models;
+        var section = Section(this.l.SpeechModels, this.l.SpeechModelsFooter);
+        foreach (var model in models.Choices)
+            section.Cells.Add(this.ModelCell(speech, model));
+        return section;
+    }
+
+    CustomCell ModelCell(SpeechToText speech, WhisperModelInfo model)
+    {
+        var models = speech.Models;
+        var selected = models.Selected == model;
+        var download = models.Status(model);
+
+        var mark = Ui.SymbolButton(selected ? "checkmark.circle.fill" : "circle", () => models.Select(model), 16, selected ? Ui.Teal : Ui.Secondary, selected ? this.l.SpeechInUse : this.l.SpeechUseThisModel);
+
+        var name = Ui.Label(model == models.Recommended ? this.l.SpeechRecommendedFormat(model.DisplayName) : model.DisplayName, 13, bold: true);
+        var about = Ui.Label($"{model.SizeDisplay} · {(model.IsEnglishOnly ? this.l.SpeechEnglishOnly : this.l.SpeechMultilingual)} · {model.GoodFor}", 11, color: Ui.Secondary);
+        about.LineBreakMode = LineBreakMode.WordWrap;
+        about.MaxLines = 2;
+        var status = Ui.Label("", 11);
+        var bar = new ProgressTrack();
+        var text = new VerticalStackLayout { Spacing = 3, VerticalOptions = LayoutOptions.Center, Children = { name, about, status, bar } };
+
+        void Show()
+        {
+            var now = models.Status(model);
+            status.Text = SpeechModelText.Status(now);
+            status.TextColor = now.State switch
+            {
+                ModelDownloadState.Failed => Ui.Red,
+                ModelDownloadState.Downloaded => Ui.Green,
+                ModelDownloadState.Downloading or ModelDownloadState.Verifying => Ui.Text,
+                _ => Ui.Secondary
+            };
+            status.IsVisible = now.State != ModelDownloadState.NotDownloaded;
+            bar.IsVisible = now.IsInFlight;
+            bar.Progress = now.State == ModelDownloadState.Verifying ? 1 : now.Fraction;
+            bar.Tint = now.State switch
+            {
+                ModelDownloadState.Downloading => Ui.Purple,
+                ModelDownloadState.Verifying => Ui.Teal,
+                _ => Ui.Secondary
+            };
+        }
+
+        var buttons = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
+        foreach (var button in this.ModelButtons(speech, model, download, selected))
+            buttons.Children.Add(button);
+
+        var row = new Grid
+        {
+            ColumnSpacing = 10,
+            Padding = new Thickness(0, 8),
+            WidthRequest = CellContentWidth,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { mark.CenteredVertically().At(column: 0), text.At(column: 1), buttons.At(column: 2) }
+        };
+        Show();
+        // Drawn in place a few times a second while it downloads; only while it's on screen.
+        EventHandler moved = (_, _) => Show();
+        models.ProgressChanged += moved;
+        row.Unloaded += (_, _) => models.ProgressChanged -= moved;
+
+        var cell = new CustomCell { CustomContent = row, IsSelectable = false, AutomationId = $"WhisperModel{model.FileName}" };
+        // As for switches (see NewSwitchCell): the row's own tap recognizer would take the buttons' clicks.
+        cell.GestureRecognizers.Clear();
+        return cell;
+    }
+
+    /// <summary>What can be done with a model's download where it is now.</summary>
+    IEnumerable<View> ModelButtons(SpeechToText speech, WhisperModelInfo model, ModelDownload download, bool selected)
+    {
+        var models = speech.Models;
+        switch (download.State)
+        {
+            case ModelDownloadState.NotDownloaded:
+                if (!selected)
+                    yield return Ui.Chip(this.l.SpeechUse, () => models.Select(model), symbol: "checkmark");
+                yield return Ui.Chip(this.l.SpeechDownload, () => _ = models.DownloadAsync(model), tint: Ui.Blue, symbol: "arrow.down.circle");
+                break;
+            case ModelDownloadState.Queued or ModelDownloadState.Downloading or ModelDownloadState.WaitingForNetwork or ModelDownloadState.WaitingForWifi:
+                yield return Ui.Chip(this.l.SpeechPause, () => _ = models.PauseAsync(model), symbol: "pause.fill");
+                yield return Ui.Chip(this.l.SpeechCancel, () => _ = models.CancelAsync(model), tint: Ui.Red, symbol: "xmark");
+                break;
+            case ModelDownloadState.Paused:
+                yield return Ui.Chip(this.l.SpeechResume, () => _ = models.ResumeAsync(model), tint: Ui.Blue, symbol: "play.fill");
+                yield return Ui.Chip(this.l.SpeechCancel, () => _ = models.CancelAsync(model), tint: Ui.Red, symbol: "xmark");
+                break;
+            case ModelDownloadState.Downloaded:
+                if (!selected)
+                    yield return Ui.Chip(this.l.SpeechUse, () => models.Select(model), tint: Ui.Teal, symbol: "checkmark");
+                yield return Ui.Chip(this.l.SpeechDelete, () => models.Delete(model, inUse: selected && speech.IsListening), tint: Ui.Red, symbol: "trash");
+                break;
+            case ModelDownloadState.Failed:
+                yield return Ui.Chip(this.l.SpeechRetry, () =>
+                {
+                    models.Dismiss(model);
+                    _ = models.DownloadAsync(model);
+                }, tint: Ui.Blue, symbol: "arrow.clockwise");
+                yield return Ui.Chip(this.l.SpeechDismiss, () => models.Dismiss(model), symbol: "xmark");
+                break;
+        }
+    }
+}

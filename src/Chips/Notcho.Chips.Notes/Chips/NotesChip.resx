@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="Notes" xml:space="preserve">
+    <value>Voice Notes</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="ItemVoiceRecording" xml:space="preserve">
+    <value>Voice note recording</value>
+    <comment>Closed-notch item in Settings</comment>
+  </data>
+  <data name="VoiceRecording" xml:space="preserve">
+    <value>Voice note</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="RecordNote" xml:space="preserve">
+    <value>Record a voice note</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="GroupNotes" xml:space="preserve">
+    <value>Voice notes</value>
+    <comment>A group of deck actions.</comment>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Record</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+</root>

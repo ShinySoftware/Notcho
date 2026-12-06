@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Where captures go and the latest of them, shared by the chips that save screenshots and recordings (Capture,
+         AirPlay). A library, not a chip: chips reference it, and never each other. -->
+    <PropertyGroup>
+        <ShinyDIExtensionMethodName>AddCaptureFilesServices</ShinyDIExtensionMethodName>
+    </PropertyGroup>
+</Project>

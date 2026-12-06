@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TurnsOnDark" xml:space="preserve">
+    <value>active le mode sombre</value>
+  </data>
+  <data name="TurnsOnLight" xml:space="preserve">
+    <value>active le mode clair</value>
+  </data>
+  <data name="TheDesktopIcons" xml:space="preserve">
+    <value>les icônes du bureau</value>
+  </data>
+  <data name="HidesFormat" xml:space="preserve">
+    <value>masque {0}</value>
+  </data>
+  <data name="NothingInProfile" xml:space="preserve">
+    <value>Mode présentation : rien n'est encore activé dans son profil (carte Présenter de l'onglet Deck).</value>
+  </data>
+  <data name="AndFormat" xml:space="preserve">
+    <value>{0} et {1}</value>
+  </data>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="SummaryFormat" xml:space="preserve">
+    <value>{0}, et remet tout en place ensuite.</value>
+  </data>
+  <data name="TheDockFormat" xml:space="preserve">
+    <value>le {0}</value>
+  </data>
+  <data name="TheTaskbar" xml:space="preserve">
+    <value>la barre des tâches</value>
+  </data>
+  <data name="ThePanel" xml:space="preserve">
+    <value>le panneau</value>
+  </data>
+  <data name="TurnsOnFocus" xml:space="preserve">
+    <value>active le mode Concentration</value>
+  </data>
+  <data name="TurnsOnDoNotDisturb" xml:space="preserve">
+    <value>active Ne pas déranger</value>
+  </data>
+</root>

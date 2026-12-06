@@ -3623,11 +3623,11 @@
     $('#lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox' || e.target.closest('#lbClose')) lbClose(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lightbox').hidden) lbClose(); });
   }
-  // The hero's neon: 4.2 for a beat, then the last digit flips over to 3. Stays 4.3 with reduced motion.
+  // The hero's neon: 4.0 for a beat, then the first digit flips over to 5. Stays 5.0 with reduced motion.
   function neonFlip() {
     const el = $('#neonVer');
     if (!el || reduced) return;
-    el.innerHTML = '4.<span class="flip"><span class="d old">2</span><span class="d new">3</span></span>';
+    el.innerHTML = '<span class="flip"><span class="d old">4</span><span class="d new">5</span></span>.0';
     setTimeout(() => el.classList.add('flipped'), 1700);
   }
 
@@ -3645,6 +3645,21 @@
     + '<circle cx="20" cy="20" r="9" fill="#c5e1a5"/><g fill="#fff6c8"><circle cx="20" cy="14" r="1.8"/><circle cx="25" cy="18" r="1.8"/><circle cx="24" cy="24" r="1.8"/>'
     + '<circle cx="16" cy="24" r="1.8"/><circle cx="15" cy="18" r="1.8"/></g></svg>';
   const SALSA_SVG = '<svg viewBox="0 0 40 40"><rect x="9" y="9" width="22" height="22" rx="6" fill="#e53935"/><rect x="13" y="12" width="7" height="5" rx="2" fill="#ff8a80"/></svg>';
+
+  // More fixins: each a little drawing in the chips' style, outlined in the chip's brown.
+  const FIXINS = {
+    tomato: '<svg viewBox="0 0 40 40"><rect x="9" y="10" width="22" height="20" rx="5" fill="#e53935" stroke="#7a1a12" stroke-width="2.2"/><path d="M14 16 q4 -3 9 -1" stroke="#ff8a80" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="23" r="2" fill="#ffd0c4" opacity=".8"/></svg>',
+    onion: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#7a3f86" stroke-width="5"/><circle cx="20" cy="20" r="13" fill="none" stroke="#f3e6f6" stroke-width="2.6"/><circle cx="20" cy="20" r="7.5" fill="none" stroke="#e9d3ef" stroke-width="2.4"/></svg>',
+    cilantro: '<svg viewBox="0 0 40 40"><path d="M20 36 Q19 26 20 18" stroke="#2e7d32" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M20 19 c-9 2 -14 -6 -9 -11 c3 -3 6 0 7 2 c0 -5 5 -6 7 -3 c3 -3 8 0 6 4 c4 1 3 7 -1 7 c-2 2 -6 2 -10 1 Z" fill="#43a047" stroke="#1b5e20" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 19 l-4 -7 M20 19 l5 -6" stroke="#1b5e20" stroke-width="1.2" stroke-linecap="round"/></svg>',
+    lime: '<svg viewBox="0 0 40 40"><path d="M5 26 A16 16 0 0 1 35 26 Z" fill="#cddc39" stroke="#33691e" stroke-width="2.4" stroke-linejoin="round"/><path d="M9 26 A11.5 11.5 0 0 1 31 26 Z" fill="#e6ee9c"/><path d="M20 26 L20 15 M20 26 L12.5 18.5 M20 26 L27.5 18.5" stroke="#cddc39" stroke-width="1.6"/></svg>',
+    avocado: '<svg viewBox="0 0 40 40"><path d="M20 4 C12 4 9 14 8 20 C6 30 12 37 20 37 C28 37 34 30 32 20 C31 14 28 4 20 4 Z" fill="#558b2f" stroke="#1f3d10" stroke-width="2.2"/><path d="M20 8 C14 8 12 16 11.5 21 C10.5 28 14 33 20 33 C26 33 29.5 28 28.5 21 C28 16 26 8 20 8 Z" fill="#d4e157"/><circle cx="20" cy="23" r="6.5" fill="#8d5524" stroke="#4e2a10" stroke-width="1.6"/><circle cx="18" cy="21" r="1.8" fill="#b9774a"/></svg>',
+    crema: '<svg viewBox="0 0 40 40"><path d="M7 30 q-2 -6 5 -8 q-1 -7 7 -8 q2 -7 6 -7 q-1 5 3 8 q7 1 5 8 q6 3 2 7 Z" fill="#fff8ec" stroke="#b49a7a" stroke-width="2" stroke-linejoin="round"/><path d="M13 24 q5 -2 9 -1 M17 17 q4 -2 7 0" stroke="#e4d6c2" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
+    olive: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="#2b2b2b" stroke="#000" stroke-width="2"/><circle cx="20" cy="20" r="4.5" fill="#22110a"/><path d="M13 15 q3 -4 8 -4" stroke="#6e6e6e" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+    cheese: '<svg viewBox="0 0 40 40"><g fill="none" stroke-linecap="round" stroke-width="4.5" stroke="#ffb300"><path d="M6 14 q8 -6 16 0 t14 2"/><path d="M5 24 q9 -5 17 1 t13 -1"/><path d="M10 33 q7 -4 14 0 t10 -2"/></g><g fill="none" stroke-linecap="round" stroke-width="2.2" stroke="#ffe45c"><path d="M6 14 q8 -6 16 0 t14 2"/><path d="M5 24 q9 -5 17 1 t13 -1"/><path d="M10 33 q7 -4 14 0 t10 -2"/></g></svg>'
+  };
+  // What scatters about: mostly chips, then every fixin.
+  const SCATTER = [CHIP_SVG, FIXINS.tomato, CHIP_SVG, FIXINS.cilantro, PEPPER_SVG, FIXINS.onion, CHIP_SVG, FIXINS.lime,
+    FIXINS.avocado, CHIP_SVG, FIXINS.cheese, FIXINS.crema, CHIP_SVG, FIXINS.olive, SALSA_SVG, PEPPER_SVG];
 
   // Papel picado strung either side of the notch, hanging along a sagging cord
   function bunting() {
@@ -3667,12 +3682,32 @@
   }
 
   function floaters() {
-    const spots = [[6, 30], [14, 72], [86, 26], [92, 64], [24, 50], [76, 82], [52, 90], [68, 40]];
-    $('#floaters').innerHTML = spots.map(([x, y], i) => {
-      const size = 34 + (i * 13) % 30;
-      const svg = i % 4 === 3 ? PEPPER_SVG : CHIP_SVG;
-      return `<span class="nacho" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;--d:${16 + i * 3}s;--dl:-${i * 2}s;--dx:${(i % 2 ? -1 : 1) * (20 + i * 6)}px;--dy:${-(30 + i * 5)}px;--r0:${i * 40}deg;--r1:${i * 40 + 140}deg">${svg}</span>`;
-    }).join('');
+    // The hero's: the old eight spots and twelve more, every kind in turn.
+    const spots = [[6, 30], [14, 72], [86, 26], [92, 64], [24, 50], [76, 82], [52, 90], [68, 40],
+      [3, 8], [31, 14], [44, 6], [62, 12], [97, 10], [9, 52], [36, 84], [58, 70], [82, 48], [96, 88], [20, 92], [72, 60]];
+    const one = ([x, y], i, faint) => {
+      const size = (faint ? 26 : 30) + (i * 13) % 30;
+      return `<span class="nacho${faint ? ' faint' : ''}" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;--d:${16 + (i % 9) * 3}s;--dl:-${i * 2}s;--dx:${(i % 2 ? -1 : 1) * (20 + (i % 7) * 6)}px;--dy:${-(30 + (i % 5) * 5)}px;--r0:${i * 40}deg;--r1:${i * 40 + 140}deg">${SCATTER[i % SCATTER.length]}</span>`;
+    };
+    $('#floaters').innerHTML = spots.map((s, i) => one(s, i, false)).join('');
+
+    // And a sprinkling behind the sections further down, out to the sides where the text isn't.
+    const sections = $$('#headliners, #plate, #features, #power, #platforms, #shiny, #releases, .closer');
+    sections.forEach((sec, si) => {
+      const layer = document.createElement('div');
+      layer.className = 'floaters';
+      layer.setAttribute('aria-hidden', 'true');
+      const sideSpots = Array.from({ length: 7 }, (_, k) => {
+        const n = si * 7 + k;
+        const left = k % 2 === 0;
+        const x = left ? 1 + (n * 37) % 11 : 88 + (n * 29) % 10;
+        const y = 6 + ((n * 53) % 88);
+        return [x, y];
+      });
+      layer.innerHTML = sideSpots.map((s, k) => one(s, si * 7 + k + 3, true)).join('');
+      sec.classList.add('fx-sec');
+      sec.prepend(layer);
+    });
   }
 
   let raining = false;
@@ -3695,7 +3730,7 @@
       const roll = Math.random();
       const size = 26 + Math.random() * 38;
       el.className = 'nacho';
-      el.innerHTML = roll < .72 ? CHIP_SVG : roll < .88 ? PEPPER_SVG : SALSA_SVG;
+      el.innerHTML = roll < .55 ? CHIP_SVG : roll < .65 ? PEPPER_SVG : SCATTER[Math.floor(Math.random() * SCATTER.length)];
       el.style.width = el.style.height = size + 'px';
       el.style.left = (Math.random() * (W + 80) - 40) + 'px';
       rain.appendChild(el);
@@ -3708,9 +3743,49 @@
     });
   }
 
+  // Pico the parakeet: wanders about the window on a loose figure of eight, says what Notcho does with speech every
+  // few seconds, and a click lands on Dictation. Sits still in the corner with reduced motion; rests while the tab is hidden.
+  function parakeet() {
+    const bird = $('#parakeet'), say = $('#pkSay');
+    if (!bird) return;
+    const LINES = ['Speech to text!', 'Say it, it\'s typed!', 'Hold right ⌥ and talk', 'Offline, with Parakeet', 'Words as you speak', 'Any app, any text box'];
+    let line = 0;
+    const talk = () => {
+      say.textContent = LINES[line++ % LINES.length];
+      bird.classList.add('talking');
+      setTimeout(() => bird.classList.remove('talking'), 2800);
+    };
+    setTimeout(talk, 2500);
+    setInterval(talk, 7000);
+    if (reduced) return;
+
+    const seed = Math.random() * 100;
+    let last = 0, x = -100, y = 200, t = seed, px = x;
+    function frame(now) {
+      const dt = Math.min(64, now - (last || now));
+      last = now;
+      if (!document.hidden) {
+        t += dt / 1000;
+        const W = innerWidth, H = innerHeight, size = bird.offsetWidth;
+        const tx = (W - size) * (0.5 + 0.46 * Math.sin(t * 0.17)) ;
+        const ty = (H - size) * (0.42 + 0.3 * Math.sin(t * 0.31 + 1.3)) + Math.sin(t * 5) * 4;
+        x += (tx - x) * Math.min(1, dt / 420);
+        y += (ty - y) * Math.min(1, dt / 420);
+        const vx = x - px;
+        px = x;
+        if (Math.abs(vx) > 0.15) bird.classList.toggle('left', vx < 0);
+        bird.classList.toggle('gliding', ty > y);
+        bird.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${Math.max(-12, Math.min(12, vx * 3)).toFixed(1)}deg)`;
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
   function fiesta() {
     bunting();
     floaters();
+    parakeet();
     $('#hat').addEventListener('click', nachoRain);
     $('#rainBtn').addEventListener('click', nachoRain);
   }
@@ -3736,6 +3811,67 @@
     nachoRain();
   });
 
+  // What's new: the Dictation card's pill writes the words out as they're "said", then they go into the document.
+  function whatsNew() {
+    const pill = $('#wdPill'), words = $('#wdWords'), typed = $('#wdTyped');
+    if (!pill) return;
+    const PHRASES = ['Running late, go ahead', 'Pass the guac, please', 'Ship it on Friday'];
+    if (reduced) { typed.textContent = PHRASES[0]; words.textContent = PHRASES[0]; return; }
+    let p = 0;
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    (async function loop() {
+      for (;;) {
+        const phrase = PHRASES[p++ % PHRASES.length];
+        pill.classList.remove('done');
+        $('.wnd-mic', pill).innerHTML = ic('mic');
+        pill.style.opacity = 1;
+        words.textContent = 'Listening…';
+        typed.textContent = '';
+        await wait(900);
+        const ws = phrase.split(' ');
+        for (let i = 1; i <= ws.length; i++) { words.textContent = ws.slice(0, i).join(' '); await wait(260); }
+        await wait(500);
+        pill.classList.add('done');
+        $('.wnd-mic', pill).innerHTML = ic('circle-check');
+        typed.textContent = phrase;
+        await wait(1600);
+        pill.style.opacity = 0;
+        await wait(1400);
+      }
+    })();
+  }
+
+  // What's new: the Notcho Drop card. Send to… on the Mac, the PC asks, Accept, the files come across, into its tray.
+  function whatsNewDrop() {
+    const send = $('#wnrSend'), fly = $('#wnrFly'), state = $('#wnrState');
+    if (!send) return;
+    const ask = `<b>Allan's MacBook wants to send 3 files (24 MB)</b><div class="wnr-btns"><span>Decline</span><span class="yes">Accept</span></div>`;
+    const done = `<div class="wnr-ok"><span>${ic('circle-check')}</span>Received, and in the tray</div>`;
+    if (reduced) { state.innerHTML = done; return; }
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    (async function loop() {
+      for (;;) {
+        state.innerHTML = `<span>Receiving from everyone</span>`;
+        await wait(1100);
+        send.classList.add('on');
+        await wait(700);
+        send.classList.remove('on');
+        state.innerHTML = ask;
+        await wait(1500);
+        $('.wnr-btns .yes', state).classList.add('press');
+        await wait(250);
+        state.innerHTML = `<b>From Allan's MacBook</b><div class="wnr-prog"><i></i></div><span>3 files · 14 MB/s</span>`;
+        fly.classList.add('go');
+        await wait(60);
+        $('.wnr-prog i', state).style.width = '100%';
+        await wait(1750);
+        fly.classList.remove('go');
+        state.innerHTML = done;
+        await wait(2200);
+      }
+    })();
+  }
+
   function boot() {
     fillIcons();
     renderDesk();
@@ -3757,6 +3893,8 @@
     gallery();
     works();
     neonFlip();
+    whatsNew();
+    whatsNewDrop();
     fiesta();
   }
   if (window.lucide) boot();

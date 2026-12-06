@@ -40,7 +40,7 @@ public sealed class App : Application
         Services.NotchFill.GlassOpacity = ui.CanFrost ? 0.3f : 0.8f;
         this.notch.OpenSettings = this.ShowSettings;
         this.widgets.OpenSettings = this.ShowSettings;
-        Views.SpeechNote.OpenSettings = this.ShowSpeechSettings;
+        this.notch.OpenSettingsPage = this.ShowSettingsPage;
         this.UserAppTheme = AppTheme.Dark;
     }
 
@@ -69,12 +69,8 @@ public sealed class App : Application
             {
                 this.logger.LogError(ex, "The notch couldn't start");
             }
-            this.Start("AirPlay", () => this.services.GetRequiredService<Services.AirPlayService>().Start());
-            this.Start("virtual displays", () => this.services.GetRequiredService<Services.VirtualDisplayService>().Start());
             this.Start("desktop widgets", () => this.widgets.Start(this.notch.AvailableTabs));
             this.Start("the plate", () => this.plate.Start(this.notch.AvailableTabs));
-            this.Start("dictation", () => this.services.GetRequiredService<Services.VoiceTypingService>().Start());
-            this.Start("Notcho Drop", () => this.services.GetRequiredService<Services.DropService>().Start());
             _ = this.SetUpLoginItemOnceAsync();
 #if DEBUG
             // No update check on startup: a debug build is always out of date, so it would offer to replace
@@ -82,7 +78,9 @@ public sealed class App : Application
             // --open <Tab>: start with the panel pinned open on a tab, for driving the UI without a mouse.
             var args = Environment.GetCommandLineArgs();
             var i = Array.IndexOf(args, "--open");
-            if (i >= 0 && i + 1 < args.Length && Enum.TryParse<Views.NotchTab>(args[i + 1], true, out var tab))
+            var asked = i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+            var known = this.notch.AvailableTabs.Select(t => t.Id).Append(Chips.NotchTabInfo.AllTabsId);
+            if (known.FirstOrDefault(t => String.Equals(t, asked, StringComparison.OrdinalIgnoreCase)) is { } tab)
                 this.notch.OpenPinned(tab);
 #else
             this.updates.Start();
@@ -136,25 +134,19 @@ public sealed class App : Application
     }
 
     /// <summary>
-    /// Settings at Speech to Text: from the notes that say Whisper needs a model, and the closed notch's download.
-    /// A window already open on another category shows this one instead.
+    /// Settings on a page: a chip's (Speech to Text, from the notes that say Whisper needs a model), or the plate's from
+    /// its gear. A window already open on another page shows this one instead.
     /// </summary>
-    public void ShowSpeechSettings()
+    public void ShowSettingsPage(string page)
     {
-        SettingsPage.StartOnSpeech();
+        SettingsPage.StartOn(page);
         if (this.settingsWindow != null)
             this.settingsWindow.Page = this.services.GetRequiredService<SettingsPage>();
         this.ShowSettings();
     }
 
-    /// <summary>Settings at Plate: from the plate's gear. A window already open on another category shows this one instead.</summary>
-    public void ShowPlateSettings()
-    {
-        SettingsPage.StartOnPlate();
-        if (this.settingsWindow != null)
-            this.settingsWindow.Page = this.services.GetRequiredService<SettingsPage>();
-        this.ShowSettings();
-    }
+    /// <summary>Settings at Plate: from the plate's gear.</summary>
+    public void ShowPlateSettings() => this.ShowSettingsPage(CorePages.Plate);
 
     /// <summary>
     /// The release notes and Install, in a window of their own: found by a check, or asked for from
