@@ -90,8 +90,8 @@ sealed class MacDictationOverlay : IDictationOverlay
             IsOpaque = false,
             BackgroundColor = NSColor.Clear,
             HasShadow = true,
+            // No FloatingPanel: setting it puts the level back to floating, under full screen apps.
             Level = NSWindowLevel.ScreenSaver,
-            FloatingPanel = true,
             HidesOnDeactivate = false,
             BecomesKeyOnlyIfNeeded = true,
             IgnoresMouseEvents = true,
@@ -135,7 +135,8 @@ sealed class MacDictationOverlay : IDictationOverlay
     {
         var listening = this.mode == DictationOverlayMode.Listening;
         var lead = Padding + SymbolSize + Spacing + (listening ? MeterWidth + Spacing : 0);
-        var textWidth = Math.Ceiling((double)this.words!.IntrinsicContentSize.Width);
+        // The words' own width, not the label's: a label that truncates reports the width it was last given.
+        var textWidth = Math.Ceiling((double)this.words!.AttributedStringValue.Size.Width) + 4;
         var width = Math.Clamp(lead + textWidth + Padding, MinWidth, MaxWidth);
 
         this.meter!.SetFrameOrigin(new CGPoint(Padding + SymbolSize + Spacing, (Height - 20) / 2));
