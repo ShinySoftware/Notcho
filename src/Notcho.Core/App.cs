@@ -22,6 +22,11 @@ public sealed class App : Application
     Window? settingsWindow;
     Window? updateWindow;
     bool started;
+    /// <summary>
+    /// The launch window's page was made before the chips started, so it has none of their categories (or their items
+    /// in Peek and Plate): the first time it's shown it gets a fresh one.
+    /// </summary>
+    bool pageBeforeChips;
 
     public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates, Services.DesktopWidgets widgets, Services.NotchoPlate plate, Notcho.AppLocalized l, ILogger<App> logger)
     {
@@ -47,6 +52,7 @@ public sealed class App : Application
     protected override Window CreateWindow(IActivationState? activationState)
     {
         var window = this.CreateSettingsWindow();
+        this.pageBeforeChips = true;
 
         // Hidden as soon as it exists: the app starts in the notch, not in a window.
         window.HandlerChanged += (_, _) =>
@@ -128,6 +134,9 @@ public sealed class App : Application
         // Closing Settings destroys its window; the next open makes a fresh one.
         if (this.settingsWindow == null)
             this.OpenWindow(this.CreateSettingsWindow());
+        else if (this.pageBeforeChips)
+            this.settingsWindow.Page = this.services.GetRequiredService<SettingsPage>();
+        this.pageBeforeChips = false;
 
         if (this.settingsWindow != null)
             this.shell.Present(this.settingsWindow);
@@ -141,7 +150,10 @@ public sealed class App : Application
     {
         SettingsPage.StartOn(page);
         if (this.settingsWindow != null)
+        {
             this.settingsWindow.Page = this.services.GetRequiredService<SettingsPage>();
+            this.pageBeforeChips = false;
+        }
         this.ShowSettings();
     }
 
