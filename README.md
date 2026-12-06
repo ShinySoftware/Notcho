@@ -421,7 +421,7 @@ On a display without a camera notch you can move the notch along the top edge. T
 
 What came in each version, newest first. Downloads for every one are on the [releases page](https://github.com/ShinySoftware/Notcho/releases).
 
-### 5.0: Say it, plate it, drop it (in the works)
+### 5.0: Say it, plate it, drop it
 - **Dictation**: hold right ⌥ (right Ctrl on Windows) in any app, speak, let go, and the words are pasted or typed where the cursor is; double tap for hands free, Esc to call it off, fillers taken out, your replacements made, the last twenty kept, a live level meter in the notch and on the plate, and Deck keys; macOS and Windows
 - **Words as you speak**: on a Mac, a pill over everything near the bottom of the screen shows Dictation listening, its level and the words so far, then what went in; it never takes the focus
 - **Notcho Drop**: send files and folders from the tray to another Notcho on the network (Mac, Windows or Linux), accepted in its notch, with progress on both sides, trusted computers that skip the question, and Settings ▸ Drop for who to receive from and where files go
