@@ -127,4 +127,10 @@
   <data name="PlateAllowAccess" xml:space="preserve">
     <value>Allow Accessibility</value>
   </data>
+  <data name="DictationOverlay" xml:space="preserve">
+    <value>Show words as you speak</value>
+  </data>
+  <data name="DictationOverlayNote" xml:space="preserve">
+    <value>A small pill over everything while dictating, with what you say written out as you say it. Clicks go through it.</value>
+  </data>
 </root>

@@ -13,4 +13,7 @@
   <data name="Typed" xml:space="preserve">
     <value>Escrito</value>
   </data>
+  <data name="Listening" xml:space="preserve">
+    <value>Escuchando…</value>
+  </data>
 </root>

@@ -43,6 +43,12 @@ public sealed class VoiceTypingService
     static readonly TimeSpan PlatformSettle = TimeSpan.FromMilliseconds(600);
     /// <summary>How many dictations are kept in the recent list.</summary>
     public const int RecentCount = 20;
+    /// <summary>How often the words so far are worked out again while listening, for the overlay (Parakeet's).</summary>
+    static readonly TimeSpan PreviewEvery = TimeSpan.FromSeconds(1);
+    /// <summary>Past this much audio, the words so far stop being worked out again: it would take too long each time.</summary>
+    const int PreviewLongest = 16000 * 2 * 90;
+    /// <summary>A quarter of a second of 16 kHz, 16-bit audio: less isn't worth sending.</summary>
+    const int ShortestAudio = 16000 * 2 / 4;
 
     readonly IGlobalKey? key;
     readonly ITextInserter? inserter;
@@ -55,6 +61,10 @@ public sealed class VoiceTypingService
     readonly VoiceTypingServiceLocalized l;
     readonly PushToTalkGesture gesture = new();
     readonly List<string> heard = [];
+    /// <summary>One transcription at a time: the words so far, then the final one, never both at once.</summary>
+    readonly SemaphoreSlim transcribing = new(1, 1);
+    /// <summary>The computer's own recognizer's words not yet final.</summary>
+    string partial = "";
     MemoryStream? pcm;
     Task? capturing;
     CancellationTokenSource? session;
@@ -117,8 +127,14 @@ public sealed class VoiceTypingService
     /// <summary>The microphone's level, 0 to 1, while listening.</summary>
     public double Level { get; private set; }
 
+    /// <summary>The words so far while listening and working, then what went in: for the overlay.</summary>
+    public string Heard { get; private set; } = "";
+
     /// <summary>The state changed: the notch and the plate show it.</summary>
     public event EventHandler? Changed;
+
+    /// <summary><see cref="Heard"/> changed, on the main thread.</summary>
+    public event EventHandler? HeardChanged;
 
     /// <summary>The microphone's level moved (about 20 times a second while listening).</summary>
     public event EventHandler? LevelChanged;
@@ -197,6 +213,7 @@ public sealed class VoiceTypingService
 
     void OnKey(GlobalKeyEvent e)
     {
+        this.logger.LogDebug("Dictation key {Event} while {State}", e, this.State);
         var now = this.time.GetUtcNow();
         switch (e)
         {
@@ -264,6 +281,8 @@ public sealed class VoiceTypingService
         var mine = ++this.token;
         this.session = new CancellationTokenSource();
         this.heard.Clear();
+        this.partial = "";
+        this.SetHeard("");
         this.startedAt = this.time.GetUtcNow();
         this.Level = 0;
         this.live = this.speech.IsPlatform;
@@ -304,6 +323,9 @@ public sealed class VoiceTypingService
                         // Called off: what was read is dropped.
                     }
                 });
+                // Only Parakeet is quick enough to work the words out again every second; Whisper shows the meter alone.
+                if (this.speech.IsParakeet)
+                    _ = this.PreviewAsync(mine, into, cancel);
             }
         }
         catch (Exception ex)
@@ -326,10 +348,60 @@ public sealed class VoiceTypingService
         });
     }
 
-    void OnHeard(object? sender, SpeechRecognitionResult result)
+    void OnHeard(object? sender, SpeechRecognitionResult result) => this.dispatcher.Dispatch(() =>
     {
-        if (result.IsFinal && !String.IsNullOrWhiteSpace(result.Text))
-            this.dispatcher.Dispatch(() => this.heard.Add(result.Text.Trim()));
+        var text = result.Text?.Trim() ?? "";
+        if (result.IsFinal)
+        {
+            if (text.Length > 0)
+                this.heard.Add(text);
+            this.partial = "";
+        }
+        else
+        {
+            this.partial = text;
+        }
+        this.SetHeard(String.Join(' ', this.heard.Append(this.partial).Where(t => t.Length > 0)));
+    });
+
+    /// <summary>
+    /// While listening with Parakeet: the audio so far worked out every second, for the overlay. Stops when listening
+    /// does (the token moves on), and the final transcription waits for one under way.
+    /// </summary>
+    async Task PreviewAsync(int mine, MemoryStream into, CancellationToken cancel)
+    {
+        try
+        {
+            while (mine == this.token && this.State == VoiceTypingState.Listening)
+            {
+                await Task.Delay(PreviewEvery, cancel).ConfigureAwait(true);
+                byte[] audio;
+                lock (into)
+                    audio = into.Length is >= ShortestAudio and <= PreviewLongest ? into.ToArray() : [];
+                if (audio.Length > 0)
+                {
+                    var text = await this.TranscribeOneAtATimeAsync(audio, cancel).ConfigureAwait(true);
+                    if (mine == this.token && this.State == VoiceTypingState.Listening)
+                        this.SetHeard(text.Trim());
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Called off, or finished: the final transcription has the last word.
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogDebug(ex, "Dictation's words so far");
+        }
+    }
+
+    void SetHeard(string text)
+    {
+        if (text == this.Heard)
+            return;
+        this.Heard = text;
+        this.HeardChanged?.Invoke(this, EventArgs.Empty);
     }
 
     void OnLevel(object? sender, double level) => this.dispatcher.Dispatch(() =>
@@ -411,6 +483,7 @@ public sealed class VoiceTypingService
 
         // Kept first, so words that couldn't go in can still be copied from the recent list.
         this.Remember(tidy.Trim());
+        this.SetHeard(tidy.Trim());
         InsertResult result;
         try
         {
@@ -432,14 +505,27 @@ public sealed class VoiceTypingService
     async Task<string> TranscribeAsync(byte[] audio)
     {
         if (this.live)
-            return String.Join(' ', this.heard);
+            return String.Join(' ', this.heard.Append(this.partial).Where(t => t.Length > 0));
         // Under a quarter of a second of sound: nothing worth sending.
-        if (audio.Length < 16000 * 2 / 4)
+        if (audio.Length < ShortestAudio)
             return "";
-        if (this.speech.IsParakeet)
-            return (await this.speech.Parakeet.TranscribePcm16Async(audio, 16000).ConfigureAwait(true)).Text;
-        var samples = WhisperAudio.FromPcm16(audio, 16000);
-        return (await this.speech.Whisper.TranscribeSamplesAsync(samples).ConfigureAwait(true)).Text;
+        return await this.TranscribeOneAtATimeAsync(audio, CancellationToken.None).ConfigureAwait(true);
+    }
+
+    async Task<string> TranscribeOneAtATimeAsync(byte[] audio, CancellationToken cancel)
+    {
+        await this.transcribing.WaitAsync(cancel).ConfigureAwait(true);
+        try
+        {
+            if (this.speech.IsParakeet)
+                return (await this.speech.Parakeet.TranscribePcm16Async(audio, 16000, cancellationToken: cancel).ConfigureAwait(true)).Text;
+            var samples = WhisperAudio.FromPcm16(audio, 16000);
+            return (await this.speech.Whisper.TranscribeSamplesAsync(samples, cancellationToken: cancel).ConfigureAwait(true)).Text;
+        }
+        finally
+        {
+            this.transcribing.Release();
+        }
     }
 
     void Remember(string text)

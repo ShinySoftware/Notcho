@@ -21,14 +21,16 @@ sealed class DictationPage : ChipSettingsPage
     readonly DictationSettings settings;
     readonly VoiceTypingService dictation;
     readonly SpeechToText speech;
+    readonly IEnumerable<IDictationOverlay> overlays;
     readonly DictationPageLocalized l;
     SettingsPageHost page = null!;
 
-    public DictationPage(DictationSettings settings, VoiceTypingService dictation, SpeechToText speech, Notcho.Pages.DictationPageLocalized l)
+    public DictationPage(DictationSettings settings, VoiceTypingService dictation, SpeechToText speech, IEnumerable<IDictationOverlay> overlays, Notcho.Pages.DictationPageLocalized l)
     {
         this.settings = settings;
         this.dictation = dictation;
         this.speech = speech;
+        this.overlays = overlays;
         this.l = l;
     }
 
@@ -133,6 +135,12 @@ sealed class DictationPage : ChipSettingsPage
         section.Cells.Add(Switch(this.l.DictationFillers, "text.badge.minus", Ui.Orange, settings.VoiceTypingFillers, on => settings.VoiceTypingFillers = on));
         section.Cells.Add(Switch(this.l.DictationSpaceAfter, "space", Ui.Purple, settings.VoiceTypingSpaceAfter, on => settings.VoiceTypingSpaceAfter = on));
         section.Cells.Add(Switch(this.l.DictationSounds, "speaker.wave.2.fill", Ui.Pink, settings.VoiceTypingSounds, on => settings.VoiceTypingSounds = on));
+        if (this.overlays.Any())
+        {
+            var overlay = Switch(this.l.DictationOverlay, "captions.bubble.fill", Ui.Blue, settings.VoiceTypingOverlay, on => settings.VoiceTypingOverlay = on);
+            overlay.Description = this.l.DictationOverlayNote;
+            section.Cells.Add(overlay);
+        }
         return section;
     }
 

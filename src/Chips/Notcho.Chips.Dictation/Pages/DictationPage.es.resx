@@ -124,4 +124,10 @@
   <data name="PlateAllowAccess" xml:space="preserve">
     <value>Permitir Accesibilidad</value>
   </data>
+  <data name="DictationOverlay" xml:space="preserve">
+    <value>Mostrar las palabras mientras hablas</value>
+  </data>
+  <data name="DictationOverlayNote" xml:space="preserve">
+    <value>Una pequeña píldora sobre todo mientras dictas, con lo que dices escrito a medida que lo dices. Los clics la atraviesan.</value>
+  </data>
 </root>

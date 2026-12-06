@@ -71,6 +71,13 @@ public sealed class DictationSettings : ChipSettings
         set => this.Set(nameof(this.VoiceTypingSounds), value);
     }
 
+    /// <summary>A pill over everything while dictating, with the words written out as you say them. On unless turned off.</summary>
+    public bool VoiceTypingOverlay
+    {
+        get => this.Bool(nameof(this.VoiceTypingOverlay), true);
+        set => this.Set(nameof(this.VoiceTypingOverlay), value);
+    }
+
     /// <summary>Words and phrases replaced in dictated text, "from|to" each (see <c>VoiceTypingText</c>).</summary>
     public IReadOnlyList<string> VoiceTypingReplacements
     {

@@ -1,3 +1,4 @@
+using Notcho.Platform;
 using Notcho.Pages;
 using Notcho.Services;
 using Notcho.Services.Deck;
@@ -24,6 +25,57 @@ public sealed class DictationChip : NotchoChip
         chip.DeckActions<DictationDeckActions>();
         chip.Services.AddSingleton<DictationStart>();
         chip.Lifecycle<DictationStart>();
+        chip.Services.AddSingleton<DictationOverlay>();
+        chip.Lifecycle<DictationOverlay>();
+    }
+}
+
+/// <summary>
+/// Dictation over everything, where the head has an <see cref="IDictationOverlay"/>: listening with the words so far,
+/// working them out, then what went in or what went wrong; gone again when Dictation is idle, or turned off in Settings.
+/// </summary>
+sealed class DictationOverlay(VoiceTypingService dictation, IEnumerable<IDictationOverlay> overlays, DictationSettings settings, DictationChipLocalized l) : IChipLifecycle
+{
+    readonly IDictationOverlay? overlay = overlays.FirstOrDefault();
+
+    public Task StartAsync(CancellationToken ct)
+    {
+        if (this.overlay != null)
+        {
+            dictation.Changed += (_, _) => this.Update();
+            dictation.HeardChanged += (_, _) => this.Update();
+            dictation.LevelChanged += (_, _) => this.overlay.Level(dictation.Level);
+            settings.Changed += (_, name) =>
+            {
+                if (name == nameof(DictationSettings.VoiceTypingOverlay))
+                    this.Update();
+            };
+        }
+        return Task.CompletedTask;
+    }
+
+    void Update()
+    {
+        var shown = settings.VoiceTypingOverlay ? dictation.State : VoiceTypingState.Idle;
+        var heard = dictation.Heard;
+        switch (shown)
+        {
+            case VoiceTypingState.Listening:
+                this.overlay!.Show(DictationOverlayMode.Listening, heard.Length > 0 ? heard : l.Listening, dictation.IsHandsFree);
+                break;
+            case VoiceTypingState.Working:
+                this.overlay!.Show(DictationOverlayMode.Working, heard.Length > 0 ? heard : l.Working, false);
+                break;
+            case VoiceTypingState.Done:
+                this.overlay!.Show(DictationOverlayMode.Done, heard.Length > 0 ? heard : l.Typed, false);
+                break;
+            case VoiceTypingState.Problem:
+                this.overlay!.Show(DictationOverlayMode.Problem, dictation.Message ?? "", false);
+                break;
+            default:
+                this.overlay!.Hide();
+                break;
+        }
     }
 }
 

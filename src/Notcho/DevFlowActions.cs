@@ -119,7 +119,29 @@ public static class DevFlowActions
         return await DictationState();
     }
 
-    [DevFlowAction("dictation-transcribe-file", Description = "Transcribes a WAV file with the speech engine in use and tidies it as Dictation would, without typing it")]
+    [DevFlowAction("dictation-cancel", Description = "Calls off listening without typing anything, as Esc does")]
+    public static async Task<string> DictationCancel()
+    {
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.VoiceTypingService>().Cancel());
+        return await DictationState();
+    }
+
+    [DevFlowAction("dictation-overlay", Description = "Shows Dictation's overlay as it looks in a mode (Listening, Working, Done, Problem) with some words, without the microphone; Hide takes it away")]
+    public static Task<string> DictationOverlay(string mode = "Listening", string text = "This is what you said, written out as you say it")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var overlay = Services.GetRequiredService<Platform.IDictationOverlay>();
+            if (Enum.TryParse<Platform.DictationOverlayMode>(mode, true, out var shown))
+            {
+                overlay.Show(shown, text, false);
+                overlay.Level(0.4);
+                return $"showing {shown}";
+            }
+            overlay.Hide();
+            return "hidden";
+        });
+
+    [DevFlowAction("dictation-transcribe-file",Description = "Transcribes a WAV file with the speech engine in use and tidies it as Dictation would, without typing it")]
     public static async Task<string> DictationTranscribeFile(string path)
     {
         var speech = Services.GetRequiredService<Services.SpeechToText>();
