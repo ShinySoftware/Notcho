@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
         <PackageReference Include="Shiny.Maui.Controls.Barcodes" />
+        <!-- The Play sound key: the head registers the player (AddAudioServices / AddLinuxAudio). -->
+        <PackageReference Include="Shiny.Audio" Condition="'$(UseLocalShinySpeech)' != 'true'" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(UseLocalShinySpeech)' == 'true'">
+        <ProjectReference Include="$(ShinyAudioProject)" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="../../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />

@@ -406,4 +406,8 @@
     <value>Put the keys back as they were</value>
     <comment>Button.</comment>
   </data>
+  <data name="DeckChooseSound" xml:space="preserve">
+    <value>Choose a sound</value>
+    <comment>File dialog title.</comment>
+  </data>
 </root>

@@ -466,4 +466,18 @@
     <value>Paste last</value>
     <comment>Key label</comment>
   </data>
+  <data name="PlaySound" xml:space="preserve">
+    <value>Play sound</value>
+    <comment>Deck action</comment>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Sound</value>
+    <comment>Setting title and fallback key label.</comment>
+  </data>
+  <data name="NoSound" xml:space="preserve">
+    <value>This key has no sound. Pick one in Settings ▸ Deck.</value>
+  </data>
+  <data name="SoundGone" xml:space="preserve">
+    <value>The sound file isn't there any more.</value>
+  </data>
 </root>

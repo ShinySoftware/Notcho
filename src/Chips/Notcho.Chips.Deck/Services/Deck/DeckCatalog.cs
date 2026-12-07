@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Shiny;
+using Shiny.Audio;
 using Shiny.Controls.MotionIcons;
 using Notcho.Chips;
 using Notcho.Deck;
@@ -42,6 +43,8 @@ public sealed class DeckCatalog
     readonly IReadOnlyList<DeckDialAction> ownDials;
     /// <summary>The scripts running now, by key, so their keys show Active.</summary>
     readonly HashSet<string> runningScripts = [];
+    /// <summary>The sounds playing now, by key, so their keys show Active and a second press stops them.</summary>
+    readonly Dictionary<string, IAudioPlayback> sounds = [];
 
     public DeckCatalog(IServiceProvider services, SystemControlsService controls, IChipHost chips, DeckSettings settings, IDeckLauncher launcher, DeckInput input, Notcho.Services.Deck.DeckCatalogLocalized l)
     {
@@ -139,7 +142,60 @@ public sealed class DeckCatalog
             Run = (k, _) => Done(() => c.controls.SetBrightness((float)Math.Clamp((c.controls.DisplayBrightness ?? 0) - c.Action("display.down")!.Number(k, "step") / 100, 0, 1))),
             Describe = _ => c.l.Dimmer
         };
+        yield return new DeckAction
+        {
+            Id = "sound.play", Name = c.l.PlaySound, Group = c.l.GroupSound, Look = Look("music", "square", Green, stateful: true),
+            Parameters = [new DeckParameter("path", c.l.Sound, DeckParameterKind.Sound)],
+            Available = () => c.Player != null,
+            Run = (k, _) => c.ToggleSoundAsync(k),
+            State = k => new DeckActionState(c.sounds.ContainsKey(k.Id)),
+            Describe = k => k.Parameter("path") is { } p ? Path.GetFileNameWithoutExtension(p) : c.l.Sound
+        };
+    }
 
+    /// <summary>Shiny.Audio's player, from the head; null on one that registers none.</summary>
+    IAudioPlayer? Player => this.services.GetService<IAudioPlayer>();
+
+    /// <summary>
+    /// Starts a key's sound, or stops it if it's playing. The press returns as soon as it plays, so the key can be
+    /// pressed again to stop it; it stays Active until the sound ends.
+    /// </summary>
+    async Task ToggleSoundAsync(DeckKey key)
+    {
+        if (this.sounds.Remove(key.Id, out var playing))
+        {
+            await playing.StopAsync().ConfigureAwait(true);
+            this.OnChanged();
+            return;
+        }
+
+        var path = key.Parameter("path") ?? throw new InvalidOperationException(this.l.NoSound);
+        if (!File.Exists(path))
+            throw new FileNotFoundException(this.l.SoundGone, path);
+
+        var playback = await this.Player!.StartAsync(path).ConfigureAwait(true);
+        this.sounds[key.Id] = playback;
+        this.OnChanged();
+        _ = this.ClearWhenDoneAsync(key.Id, playback);
+    }
+
+    async Task ClearWhenDoneAsync(string id, IAudioPlayback playback)
+    {
+        try
+        {
+            await playback.Completion.ConfigureAwait(true);
+        }
+        catch
+        {
+            // A file the platform can't play just stops: the key goes back to Inactive.
+        }
+
+        // Only this playback: a stop and a new press may have replaced it already.
+        if (this.sounds.TryGetValue(id, out var current) && current == playback)
+        {
+            this.sounds.Remove(id);
+            this.OnChanged();
+        }
     }
 
     /// <summary>Opening a tab: after AirPlay, before Presentation's switch.</summary>

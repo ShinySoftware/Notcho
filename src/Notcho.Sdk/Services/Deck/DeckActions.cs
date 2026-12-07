@@ -14,7 +14,9 @@ public enum DeckParameterKind
     /// <summary>Arguments for a script, separated by spaces (quotes keep spaces in one).</summary>
     Arguments,
     /// <summary>One of the notch's tabs, by name.</summary>
-    Tab
+    Tab,
+    /// <summary>An audio file to play, picked with the file dialog.</summary>
+    Sound
 }
 
 /// <summary>A setting an action takes, stored by <see cref="Name"/> in the key's parameters.</summary>

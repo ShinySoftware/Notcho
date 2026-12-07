@@ -379,4 +379,7 @@
   <data name="GamepadResetKeys" xml:space="preserve">
     <value>Restablecer las teclas</value>
   </data>
+  <data name="DeckChooseSound" xml:space="preserve">
+    <value>Elegir un sonido</value>
+  </data>
 </root>

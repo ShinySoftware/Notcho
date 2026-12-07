@@ -402,7 +402,7 @@ public sealed partial class DeckPage : ChipSettingsPage
         var current = value ?? "";
         switch (parameter.Kind)
         {
-            case DeckParameterKind.File or DeckParameterKind.Script:
+            case DeckParameterKind.File or DeckParameterKind.Script or DeckParameterKind.Sound:
                 return new CustomCell
                 {
                     Title = parameter.Title,
@@ -410,7 +410,13 @@ public sealed partial class DeckPage : ChipSettingsPage
                     IsSelectable = false,
                     CustomContent = Chip(this.l.DeckChoose, async () =>
                     {
-                        var path = await dialogs.PickAnyAsync(parameter.Kind == DeckParameterKind.Script ? this.l.DeckChooseScript : this.l.DeckChooseAppOrFile);
+                        var title = parameter.Kind switch
+                        {
+                            DeckParameterKind.Script => this.l.DeckChooseScript,
+                            DeckParameterKind.Sound => this.l.DeckChooseSound,
+                            _ => this.l.DeckChooseAppOrFile
+                        };
+                        var path = await dialogs.PickAnyAsync(title);
                         if (path == null)
                             return;
                         set(path);

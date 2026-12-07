@@ -358,4 +358,16 @@
   <data name="PasteLast" xml:space="preserve">
     <value>Coller dernière</value>
   </data>
+  <data name="PlaySound" xml:space="preserve">
+    <value>Jouer un son</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Son</value>
+  </data>
+  <data name="NoSound" xml:space="preserve">
+    <value>Cette touche n'a pas de son. Choisissez-en un dans Paramètres ▸ Deck.</value>
+  </data>
+  <data name="SoundGone" xml:space="preserve">
+    <value>Le fichier son n'est plus là.</value>
+  </data>
 </root>
