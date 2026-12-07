@@ -4,31 +4,28 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-    <data name="PresentModeTitle" xml:space="preserve">
-    <value>Modo presentación</value>
-  </data>
-  <data name="PresentModeFooter" xml:space="preserve">
-    <value>Un solo interruptor para todo lo de abajo, y todo lo que cambió se restablece cuando se detiene o cuando Notcho se cierra. Inícialo con el botón Presentar de la pestaña Deck, el del Teleprompter o el de Mantener despierto, o con la tecla Modo presentación del deck.</value>
-  </data>
   <data name="PresentPresenting" xml:space="preserve">
-    <value>Presentando</value>
+    <value>Presenting</value>
   </data>
   <data name="PresentModeSwitch" xml:space="preserve">
-    <value>Modo presentación</value>
+    <value>Presentation mode</value>
   </data>
   <data name="PresentDone" xml:space="preserve">
-    <value>Hecho</value>
+    <value>Done</value>
+    <comment>Label before the list of things presentation mode has done</comment>
   </data>
   <data name="PresentCouldnt" xml:space="preserve">
-    <value>No se pudo</value>
+    <value>Couldn't</value>
+    <comment>Label before something presentation mode couldn't do</comment>
   </data>
   <data name="PresentWhenItStarts" xml:space="preserve">
-    <value>Al iniciar</value>
+    <value>When It Starts</value>
   </data>
   <data name="PresentNextTime" xml:space="preserve">
-    <value>Los cambios se aplican la próxima vez que se inicie.</value>
+    <value>Changes apply the next time it starts.</value>
   </data>
   <data name="CategoryPresentation" xml:space="preserve">
-    <value>Presentación</value>
+    <value>Presentation</value>
+    <comment>Settings category chip</comment>
   </data>
 </root>

@@ -19,4 +19,19 @@
   <data name="Icons" xml:space="preserve">
     <value>Icônes</value>
   </data>
+  <data name="EdgeLightBrighter" xml:space="preserve">
+    <value>Éclairage plus fort</value>
+  </data>
+  <data name="Brighter" xml:space="preserve">
+    <value>Plus fort</value>
+  </data>
+  <data name="EdgeLightDimmer" xml:space="preserve">
+    <value>Éclairage plus doux</value>
+  </data>
+  <data name="Dimmer" xml:space="preserve">
+    <value>Plus doux</value>
+  </data>
+  <data name="EdgeLightBrightness" xml:space="preserve">
+    <value>Luminosité de l'éclairage</value>
+  </data>
 </root>

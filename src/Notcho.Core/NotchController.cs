@@ -620,6 +620,8 @@ public sealed class NotchController : INotch, IDisposable
             this.settings.LastTab = tab;
         // The tab fetches what it shows, or goes back to its start (the calendar to today).
         this.chips.Tab(tab)?.Options.OnOpen?.Invoke(this.services);
+        // A chip's tour shown the first time its tab opens.
+        this.services.GetService<TourService>()?.TabOpened(tab);
         this.Show(Mode.Panel);
     }
 

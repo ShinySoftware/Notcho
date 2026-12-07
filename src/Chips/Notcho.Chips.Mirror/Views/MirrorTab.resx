@@ -78,4 +78,10 @@
   <data name="LookWarm" xml:space="preserve">
     <value>Warm</value>
   </data>
+  <data name="EdgeLight" xml:space="preserve">
+    <value>Edge Light</value>
+  </data>
+  <data name="EdgeLightHint" xml:space="preserve">
+    <value>Opens Video Effects, where macOS lets you switch the Mac's Edge Light on and off.</value>
+  </data>
 </root>

@@ -32,7 +32,7 @@
     <value>Dejar de presentar: todo lo que cambió se restaura</value>
   </data>
   <data name="StartPresenting" xml:space="preserve">
-    <value>Iniciar el modo presentación, según Ajustes ▸ Presentación</value>
+    <value>Iniciar el modo presentación, según la pestaña Presentación</value>
   </data>
   <data name="SetUpPresentation" xml:space="preserve">
     <value>Configurar el modo presentación</value>

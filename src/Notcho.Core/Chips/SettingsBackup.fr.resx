@@ -22,4 +22,10 @@
   <data name="BadSetting" xml:space="preserve">
     <value>Cette sauvegarde est abîmée : le paramètre « {0} » ne contient pas le type de valeur attendu.</value>
   </data>
+  <data name="WrongPassword" xml:space="preserve">
+    <value>Ce n'est pas le mot de passe avec lequel les secrets de cette sauvegarde ont été enregistrés.</value>
+  </data>
+  <data name="BadSecrets" xml:space="preserve">
+    <value>Les secrets de cette sauvegarde sont abîmés ou dans un format que cette version ne sait pas lire.</value>
+  </data>
 </root>

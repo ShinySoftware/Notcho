@@ -48,6 +48,7 @@ sealed class ClipboardTab : Grid
     {
         this.clipboard = clipboard;
         this.l = l;
+        Tours.SetName(this, "clipboard.tab");
         this.time = time;
         this.RowSpacing = 8;
         this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];

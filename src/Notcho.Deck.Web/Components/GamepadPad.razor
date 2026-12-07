@@ -1,0 +1,114 @@
+@using Shiny.Blazor.Controls.Gaming
+@using Shiny.Controls.Gaming
+@using Shiny.Gamepad
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject GamepadPadLocalized L
+
+@* The Gamepad page: Shiny's on-screen controller, which the computer turns into a controller of its own (an Xbox pad on
+   Windows and Linux, key presses on a Mac), player 1 to 4. gamepad.js owns the socket and plays the rumble; this draws
+   the controller and passes each state it reports on. *@
+<div class="gamepad-page">
+    <div class="remote-status @this.StatusClass">@this.StatusText</div>
+    @if (this.state != "ready")
+    {
+        <div class="gamepad-blocked">@this.Blocked</div>
+    }
+    <div class="gamepad-host">
+        <GamepadView Preset="GamepadPreset.Standard"
+                     Sizing="GamepadSizing.Anchored"
+                     ButtonHapticFeedback="true"
+                     StickClickEnabled="true"
+                     IdleOpacity="1"
+                     GamepadName="Notcho"
+                     Style="position:absolute;inset:0;width:100%;height:100%"
+                     PlayerIndex="@(this.player > 0 ? this.player - 1 : null)"
+                     OnButtonChanged="this.OnButton"
+                     OnAxisChanged="this.OnAxis" />
+    </div>
+</div>
+
+@code {
+    /// <summary>Shiny's buttons as the W3C standard gamepad numbers them: the bits on the wire.</summary>
+    static readonly (GamepadButton Button, int Bit)[] Bits =
+    [
+        (GamepadButton.A, GamepadButtons.A), (GamepadButton.B, GamepadButtons.B), (GamepadButton.X, GamepadButtons.X), (GamepadButton.Y, GamepadButtons.Y),
+        (GamepadButton.LeftShoulder, GamepadButtons.LeftShoulder), (GamepadButton.RightShoulder, GamepadButtons.RightShoulder),
+        (GamepadButton.LeftTrigger, GamepadButtons.LeftTrigger), (GamepadButton.RightTrigger, GamepadButtons.RightTrigger),
+        (GamepadButton.Select, GamepadButtons.Back), (GamepadButton.Start, GamepadButtons.Start),
+        (GamepadButton.LeftStick, GamepadButtons.LeftStick), (GamepadButton.RightStick, GamepadButtons.RightStick),
+        (GamepadButton.DPadUp, GamepadButtons.Up), (GamepadButton.DPadDown, GamepadButtons.Down),
+        (GamepadButton.DPadLeft, GamepadButtons.Left), (GamepadButton.DPadRight, GamepadButtons.Right),
+        (GamepadButton.Home, GamepadButtons.Guide)
+    ];
+
+    DotNetObjectReference<GamepadPad>? self;
+    string state = "connecting";
+    string? message;
+    string? kind;
+    int player;
+    bool rumble;
+
+    string StatusText => this.state switch
+    {
+        "ready" => this.kind == "keys" ? L.PlayerKeysFormat(this.player) : L.PlayerFormat(this.player),
+        "denied" or "full" => L.NotPlaying,
+        "offline" or "unpaired" => L.Offline,
+        _ => L.Connecting
+    };
+
+    string Blocked => this.message ?? this.state switch
+    {
+        "unpaired" => L.NotPaired,
+        "offline" => L.Unreachable,
+        _ => L.Connecting
+    };
+
+    string StatusClass => this.state == "ready" ? "on" : this.state == "connecting" ? "wait" : "off";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        this.self = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("notchoGamepad.start", this.self);
+    }
+
+    [JSInvokable]
+    public void OnStatus(string state, int player, string? message, string? kind, bool rumble)
+    {
+        this.state = state;
+        this.player = player;
+        this.message = message;
+        this.kind = kind ?? this.kind;
+        this.rumble = rumble;
+        StateHasChanged();
+    }
+
+    // A press goes at once; a stick's or trigger's movement once a frame.
+    Task OnButton(GamepadButtonChangedEventArgs e) => this.SendAsync(e.State, now: true);
+
+    Task OnAxis(GamepadAxisChangedEventArgs e) => this.SendAsync(e.State, now: false);
+
+    async Task SendAsync(Shiny.Gamepad.GamepadState pad, bool now)
+    {
+        uint bits = 0;
+        foreach (var (button, bit) in Bits.Where(b => pad.IsPressed(b.Button)))
+            bits |= 1u << bit;
+        // Shiny's sticks are up positive; the wire's, like the W3C gamepad's, are down positive.
+        await JS.InvokeVoidAsync("notchoGamepad.state", bits, pad.LeftStick.X, -pad.LeftStick.Y, pad.RightStick.X, -pad.RightStick.Y, pad.LeftTrigger, pad.RightTrigger, now);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("notchoGamepad.stop");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
+        this.self?.Dispose();
+    }
+}

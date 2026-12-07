@@ -1,0 +1,110 @@
+using Notcho.Chips;
+using Notcho.Services;
+using static Notcho.Chips.SettingsKit;
+using TableSection = Shiny.Maui.Controls.Sections.TableSection;
+using TableView = Shiny.Maui.Controls.TableView;
+
+namespace Notcho.Views;
+
+/// <summary>
+/// The Presentation tab: presentation mode's switch and what this run did, over what it does when it starts and puts
+/// back when it stops: a row (or a section) from every chip with a step. It's also started and stopped from the Deck
+/// tab's Present button, the Teleprompter's and Keep Awake's, and the deck's Presentation mode key.
+/// </summary>
+/// <remarks>Built again whole whenever presentation mode or a step's rows change, as a Settings page is.</remarks>
+sealed class PresentationTab : Grid
+{
+    /// <summary>
+    /// How tall the rows are, scrolling past it. Set rather than measured: a table built again in place of one on screen
+    /// measures as nothing on the AppKit head (its scroller has no size yet), and the rows vanished. There are always
+    /// more rows than fit.
+    /// </summary>
+    const double RowsHeight = 420;
+
+    public PresentationTab(PresentationService presentation, IDispatcher dispatcher, Action rebuild, PresentationTabLocalized l)
+    {
+        this.RowSpacing = 10;
+        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
+
+        var on = presentation.IsOn;
+        var title = Ui.Label(on ? l.PresentPresenting : l.PresentModeSwitch, 15, bold: true);
+        var summary = Ui.Caption(presentation.Summary);
+        summary.LineBreakMode = LineBreakMode.WordWrap;
+        summary.MaxLines = 2;
+        var toggle = Ui.Chip(on ? l.PresentPresenting : l.PresentModeSwitch, presentation.Toggle, selected: on, tint: Ui.Orange,
+            symbol: on ? "stop.fill" : "play.rectangle.fill", id: "PresentationToggle");
+        toggle.VerticalOptions = LayoutOptions.Center;
+        this.Children.Add(new Grid
+        {
+            ColumnSpacing = 12,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { title, summary } }.At(column: 0),
+                toggle.At(column: 1)
+            }
+        }.At(row: 0));
+
+        // What this run did and couldn't do, while it's on.
+        var report = new VerticalStackLayout { Spacing = 4 };
+        if (on && presentation.Done.Count > 0)
+            report.Children.Add(Line($"{l.PresentDone}: {String.Join(" · ", presentation.Done)}", Ui.Secondary));
+        foreach (var problem in on ? presentation.Problems : [])
+            report.Children.Add(Line($"{l.PresentCouldnt}: {problem}", Ui.Orange));
+        if (report.Children.Count > 0)
+            this.Children.Add(report.At(row: 1));
+
+        var table = new TableView
+        {
+            BackgroundColor = Colors.Transparent,
+            CellBackgroundColor = Ui.Raised,
+            CellSelectedColor = Ui.Separator,
+            CellTitleColor = Ui.Text,
+            CellDescriptionColor = Ui.Secondary,
+            CellValueTextColor = Ui.Secondary,
+            CellHintTextColor = Ui.Secondary,
+            CellAccentColor = Ui.Blue,
+            CellIconSize = 18,
+            HeaderBackgroundColor = Colors.Transparent,
+            FooterBackgroundColor = Colors.Transparent,
+            HeaderTextColor = Ui.Secondary,
+            HeaderFontSize = 12,
+            FooterTextColor = Ui.Tertiary,
+            FooterFontSize = 11,
+            SeparatorColor = Ui.Separator,
+            SectionSeparatorHeight = 14,
+            SectionSeparatorColor = Colors.Transparent,
+            HeightRequest = RowsHeight
+        };
+        var sections = table.Root.Sections;
+        var whenItStarts = Section(l.PresentWhenItStarts, on ? l.PresentNextTime : null);
+        sections.Add(whenItStarts);
+        var settings = new PresentationSettings(PresentationService.Profile, on, whenItStarts, sections, rebuild, dispatcher);
+        foreach (var step in presentation.Steps.OrderBy(s => s.SettingsOrder))
+            step.BuildSettings(settings);
+
+        // The AppKit head measures the rows before they're realised, as nothing, and the scroller's content kept the
+        // table's own height: everything past the first screen couldn't be scrolled to. Measured again once the rows
+        // are in, as Settings does.
+        table.ModelChanged += (_, _) => dispatcher.Dispatch(() =>
+        {
+            if (table.Content is ScrollView scroller)
+            {
+                ((IView)scroller).InvalidateMeasure();
+                if (scroller.Content is IView content)
+                    content.InvalidateMeasure();
+            }
+            ((IView)table).InvalidateMeasure();
+            ((IView)this).InvalidateMeasure();
+        });
+        this.Children.Add(table.At(row: 2));
+    }
+
+    static Label Line(string text, Color color)
+    {
+        var label = Ui.Label(text, 12, color: color);
+        label.MaxLines = 3;
+        label.LineBreakMode = LineBreakMode.WordWrap;
+        return label;
+    }
+}

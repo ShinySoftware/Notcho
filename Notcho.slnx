@@ -18,6 +18,7 @@
     <Project Path="src/Chips/Notcho.Chips.Tasks/Notcho.Chips.Tasks.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Calendar/Notcho.Chips.Calendar.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Contacts/Notcho.Chips.Contacts.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Dav/Notcho.Chips.Dav.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Stats/Notcho.Chips.Stats.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Processes/Notcho.Chips.Processes.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Awake/Notcho.Chips.Awake.csproj" />

@@ -11,7 +11,7 @@ namespace Notcho.Views;
 /// The deck in the notch: the grid of keys (and dials) fills the tab, and they run right here. A slim bar
 /// above it has the folder (with Back), Edit, and the Remote switch with how many phones are connected.
 /// With Remote on, a card over the grid holds the QR code and pairing code for a phone. Present turns presentation
-/// mode on and off, as set up in Settings ▸ Presentation (the button beside it goes there); while it runs, anything
+/// mode on and off, as set up on the Presentation tab (the button beside it goes there); while it runs, anything
 /// it couldn't do shows under the bar.
 /// </summary>
 sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
@@ -31,10 +31,11 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
     readonly Label? countdown;
     readonly Label? pairedNote;
 
-    public DeckTab(DeckService deck, DeckRemote remote, IPresentationMode presentation, DeckSettings settings, Action openSettings, Action openPresentationSettings, Action rebuild, DeckTabLocalized l)
+    public DeckTab(DeckService deck, DeckRemote remote, IPresentationMode presentation, DeckSettings settings, Action openSettings, Action openPresentation, Action rebuild, DeckTabLocalized l)
     {
         this.deck = deck;
         this.l = l;
+        Tours.SetName(this, "deck.tab");
         this.remote = remote;
         this.presentation = presentation;
         this.settings = settings;
@@ -50,7 +51,7 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         // A first phone: the card comes up by itself.
         var cardShows = remote.IsOn && (showPairing || remote.Devices.Count == 0 || remote.PendingPairing != null || remote.Status == DeckServerStatus.Failed);
 
-        this.Children.Add(this.Bar(folder, openSettings, openPresentationSettings));
+        this.Children.Add(this.Bar(folder, openSettings, openPresentation));
         if (presentation.IsOn && presentation.Problems.Count > 0)
             this.Children.Add(Wrapped(String.Join(" · ", presentation.Problems), Ui.Orange));
 
@@ -70,7 +71,7 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         this.Tick();
     }
 
-    View Bar(DeckFolder folder, Action openSettings, Action openPresentationSettings)
+    View Bar(DeckFolder folder, Action openSettings, Action openPresentation)
     {
         var left = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         if (!folder.IsRoot)
@@ -86,14 +87,14 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
         else
         {
             right.Children.Add(Ui.Chip(this.l.Edit, () => this.deck.SetNotchEditing(true), symbol: "square.and.pencil"));
-            // Presentation mode on and off from the deck; what it does is set up in Settings ▸ Presentation.
+            // Presentation mode on and off from the deck; what it does is set up on the Presentation tab.
             var present = Ui.Chip(this.presentation.IsOn ? this.l.Presenting : this.l.Present, () => { this.presentation.Toggle(); this.rebuild(); },
                 selected: this.presentation.IsOn, tint: Ui.Orange, symbol: this.presentation.IsOn ? "stop.fill" : "play.rectangle.fill");
             ToolTipProperties.SetText(present, this.presentation.IsOn ? this.l.StopPresenting : this.l.StartPresenting);
             right.Children.Add(present);
             right.Children.Add(Ui.SymbolButton("slider.horizontal.3", () =>
             {
-                openPresentationSettings();
+                openPresentation();
             }, 12, Ui.Secondary, this.l.SetUpPresentation, Ui.Raised, new Thickness(7, 5)));
             // A phone moving the pointer and typing: whoever is here sees which, and can stop it.
             if (this.remote.IsOn && this.remote.Driving is { Count: > 0 } driving)
@@ -104,7 +105,7 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
             if (this.remote.IsOn)
             {
                 var connected = this.remote.ConnectedCount;
-                right.Children.Add(Ui.Chip(connected > 0 ? connected.ToString() : this.l.Pair, this.TogglePairing, selected: showPairing, tint: connected > 0 ? Ui.Green : Ui.Text, symbol: "qrcode"));
+                right.Children.Add(Ui.Chip(connected > 0 ? connected.ToString() : this.l.Pair, this.TogglePairing, selected: showPairing, tint: connected > 0 ? Ui.Green : Ui.Text, symbol: "qrcode").Tour("deck.pair"));
             }
             right.Children.Add(Ui.Chip(this.l.Remote, () => _ = this.remote.ToggleAsync(), selected: this.remote.IsOn, tint: Ui.Green, symbol: "dot.radiowaves.up.forward"));
         }

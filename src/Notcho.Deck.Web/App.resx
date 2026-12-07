@@ -52,4 +52,8 @@
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="GamepadTab" xml:space="preserve">
+    <value>Gamepad</value>
+    <comment>Tab in the phone app: an on-screen game controller.</comment>
+  </data>
 </root>

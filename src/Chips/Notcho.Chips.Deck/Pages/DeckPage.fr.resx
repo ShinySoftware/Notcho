@@ -343,4 +343,40 @@
   <data name="Deck" xml:space="preserve">
     <value>Deck</value>
   </data>
+  <data name="GamepadTitle" xml:space="preserve">
+    <value>Manettes</value>
+  </data>
+  <data name="GamepadFooter" xml:space="preserve">
+    <value>La page Manette d'un téléphone jumelé devient une manette Xbox que tous les jeux de cet ordinateur voient, joueur 1 à 4, et les vibrations des jeux reviennent sur le téléphone (sur Android ; un iPhone ne peut pas vibrer depuis une page web).</value>
+  </data>
+  <data name="GamepadKeysFooter" xml:space="preserve">
+    <value>macOS ne permet pas aux apps de créer une manette ; la page Manette d'un téléphone jumelé appuie donc sur des touches, joueur 1 à 4 : les boutons de chaque joueur appuient sur les touches ci-dessous. La plupart des émulateurs et des jeux au clavier les acceptent.</value>
+  </data>
+  <data name="GamepadLetPhones" xml:space="preserve">
+    <value>Autoriser les téléphones comme manettes</value>
+  </data>
+  <data name="GamepadTrustNote" xml:space="preserve">
+    <value>Appuyer sur des touches nécessite d'autoriser Notcho dans Réglages Système ▸ Confidentialité et sécurité ▸ Accessibilité.</value>
+  </data>
+  <data name="GamepadGetDriver" xml:space="preserve">
+    <value>Obtenir ViGEmBus</value>
+  </data>
+  <data name="GamepadCheckAgain" xml:space="preserve">
+    <value>Vérifier à nouveau</value>
+  </data>
+  <data name="GamepadPlaying" xml:space="preserve">
+    <value>En jeu</value>
+  </data>
+  <data name="GamepadNobody" xml:space="preserve">
+    <value>Personne</value>
+  </data>
+  <data name="GamepadPlayerFormat" xml:space="preserve">
+    <value>Joueur {0} : {1}</value>
+  </data>
+  <data name="GamepadKeysFormat" xml:space="preserve">
+    <value>Touches du joueur {0}</value>
+  </data>
+  <data name="GamepadResetKeys" xml:space="preserve">
+    <value>Rétablir les touches par défaut</value>
+  </data>
 </root>

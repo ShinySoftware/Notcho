@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notcho</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Notcho 5.0: hold a key in any app, say it, and the words are typed where the cursor is, written out on your computer as you speak. Send files to another Notcho nearby with Notcho Drop. A Notcho Plate of tiles above the Dock or taskbar. Parakeet speech to text, offline and fast. Plus 4.2's virtual displays you can share in a call. Write a social media post once for X, Bluesky, LinkedIn, Facebook and Discord. Plus 4.0's works: Mirror an iPhone, iPad or Mac screen to your Mac and record it, present from your phone with a touchpad, a keyboard and slide keys, translate and dictate, set every monitor's brightness and resolution, capture the screen, test your speed, and turn speech into text offline with Whisper. Plus NotchoDeck, Share, music, weather, scores, stocks, news and more, in your MacBook's camera notch.">
+<meta name="description" content="Notcho 5.1: a ring light round the edges of your screen for calls, up to four phones as game controllers with rumble, your contacts and calendars synced to your phone, your clipboard shared between computers, and tours that show you round. Plus 5.0: hold a key in any app, say it, and the words are typed where the cursor is, written out on your computer as you speak. Send files to another Notcho nearby with Notcho Drop. A Notcho Plate of tiles above the Dock or taskbar. Parakeet speech to text, offline and fast. Plus 4.2's virtual displays you can share in a call. Write a social media post once for X, Bluesky, LinkedIn, Facebook and Discord. Plus 4.0's works: Mirror an iPhone, iPad or Mac screen to your Mac and record it, present from your phone with a touchpad, a keyboard and slide keys, translate and dictate, set every monitor's brightness and resolution, capture the screen, test your speed, and turn speech into text offline with Whisper. Plus NotchoDeck, Share, music, weather, scores, stocks, news and more, in your MacBook's camera notch.">
 <meta name="theme-color" content="#140a05">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Notcho 5.0: say it, plate it, drop it. On top of the works.">
-<meta property="og:description" content="Dictation in any app with the words written out as you speak, Notcho Drop between computers, a Notcho Plate of tiles along the bottom of the screen, Parakeet speech to text, virtual displays you can share in a call, a Post tab that writes one post for X, Bluesky, LinkedIn, Facebook and Discord, then AirPlay for iPhone, iPad and Mac screens, presentation mode and a phone remote, Translation, Display, our own Capture, a speed test and Whisper speech to text, on top of NotchoDeck, Share, music, weather, scores and the rest, one hover away.">
+<meta property="og:title" content="Notcho 5.1: light it, play it, sync it. On top of the works.">
+<meta property="og:description" content="An edge light for calls, phones as game controllers, contacts and calendars on your phone, clipboard sharing and tours, then Dictation in any app with the words written out as you speak, Notcho Drop between computers, a Notcho Plate of tiles along the bottom of the screen, Parakeet speech to text, virtual displays you can share in a call, a Post tab that writes one post for X, Bluesky, LinkedIn, Facebook and Discord, then AirPlay for iPhone, iPad and Mac screens, presentation mode and a phone remote, Translation, Display, our own Capture, a speed test and Whisper speech to text, on top of NotchoDeck, Share, music, weather, scores and the rest, one hover away.">
 <meta property="og:url" content="https://shinysoftware.github.io/Notcho/">
 <meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
 <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Lilita+One&family=Monoton&family=Pacifico&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=5.0.1">
+<link rel="stylesheet" href="styles.css?v=5.1">
 <link rel="stylesheet" href="deck.css?v=4.0.0">
 </head>
 <body>
@@ -38,7 +38,7 @@
       <b>Notcho</b>
     </a>
     <nav class="mb-nav" aria-label="Sections">
-      <a href="#works">New in 4.0</a>
+      <a href="#edge-light">New in 5.1</a>
       <a href="#deck">NotchoDeck</a>
       <a href="#features">The fixins</a>
       <a href="#gallery">Screenshots</a>
@@ -78,6 +78,10 @@
       <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
     </div>
     <div class="grain" aria-hidden="true"></div>
+    <div class="hat-dancers" aria-hidden="true">
+      <span class="hd hd-l"><img src="assets/hat.svg" alt="" width="180" height="146"></span>
+      <span class="hd hd-r"><img src="assets/hat.svg" alt="" width="180" height="146"></span>
+    </div>
     <div class="spot" aria-hidden="true"></div>
 
     <div class="vegas" id="hint" aria-hidden="true">
@@ -131,14 +135,52 @@
         <img src="assets/icon.svg" alt="Notcho logo: a nacho hat piled with cheese and jalapeños" width="168" height="168">
         <span class="hat-tip">click me</span>
       </button>
-      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 5.0 · Dictation · Notcho Drop · Notcho Plate · Parakeet · Chips · macOS 14+</p>
+      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 5.1 · Edge light · Game controllers · Phone Sync · Clipboard sharing · Tours · macOS 14+</p>
       <h1 class="hero-title" id="heroTitle">Notcho Notcho <em>Man!</em></h1>
-      <div class="reveal neon-stage"><span class="v4-rays" aria-hidden="true"></span><span class="v4-ring" aria-hidden="true"></span><i class="neon-two" id="neonVer" aria-hidden="true">5.0</i>
-        <a class="v2-sticker" href="#dictation" aria-label="New in 5.0: Dictation"><span>New!<b>Say it,<br>it's typed</b>in 5.0</span></a></div>
+      <div class="reveal neon-stage"><span class="v4-rays" aria-hidden="true"></span><span class="v4-ring" aria-hidden="true"></span><i class="neon-two" id="neonVer" aria-hidden="true">5.1</i>
+        <a class="v2-sticker" href="#game-controllers" aria-label="New in 5.1: game controllers"><span>New!<b>Phone's a<br>gamepad</b>in 5.1</span></a></div>
       <p class="slogan reveal">We got all the <span class="fixins">“fixins”</span>.</p>
       <p class="hero-what reveal">Notcho turns the black notch at the top of your MacBook's screen into something useful. Hover over it and it opens into a panel: your music, the weather, your next meeting, a timer, a spot to drop files, and plenty more. Move away and it tucks back behind the camera.</p>
       <section class="wn reveal" aria-labelledby="wnTitle">
-        <p class="wn-title" id="wnTitle"><b>New in 5.0</b> Say it, plate it, drop it.</p>
+        <p class="wn-title" id="wnTitle"><b>New in 5.1</b> Light it, play it, sync it.</p>
+        <div class="wn-cards">
+          <a class="wn-card" href="#edge-light">
+            <div class="wn-shot wn-edge" aria-hidden="true">
+              <div class="wne-screen"><i class="wne-glow"></i><span class="wne-face"><i></i></span><span class="wne-call"><i></i><i></i><i></i></span></div>
+            </div>
+            <h3>Edge light</h3>
+            <p>A soft glow round the edges of the screen lights your face on a call, like a ring light, with presentation mode. Brightness, warmth, width.</p>
+          </a>
+          <a class="wn-card" href="#game-controllers">
+            <div class="wn-shot wn-pad" aria-hidden="true">
+              <div class="wng-phone">
+                <span class="wng-dpad"><i></i><i></i></span>
+                <span class="wng-p1">Player 1</span>
+                <span class="wng-face"><i style="--c:#30d158">A</i><i style="--c:#ff453a">B</i><i style="--c:#0a84ff">X</i><i style="--c:#ffd60a">Y</i></span>
+              </div>
+            </div>
+            <h3>Game controllers</h3>
+            <p>Up to four paired phones become controllers every game sees, with the game's rumble on Android.</p>
+          </a>
+          <a class="wn-card" href="#phone-sync">
+            <div class="wn-shot wn-sync" aria-hidden="true">
+              <div class="wns-mac"><span class="wns-who"><span data-ic="laptop"></span>MacBook</span><i></i><i></i><i></i></div>
+              <span class="wns-arrows" data-ic="refresh-cw"></span>
+              <div class="wns-phone"><b>Contacts</b><i></i><i></i><i></i><b>Today</b><em></em></div>
+            </div>
+            <h3>Phone Sync</h3>
+            <p>Your contacts and calendars in your phone's own apps, over CardDAV and CalDAV, changes going both ways.</p>
+          </a>
+        </div>
+        <ul class="wn-list">
+          <li><a href="#clipboard-sharing"><span data-ic="clipboard-copy"></span><b>Clipboard sharing</b> copy here, paste there</a></li>
+          <li><a href="#tours"><span data-ic="route"></span><b>Tours</b> a spotlight at a time</a></li>
+          <li><a href="#presentation"><span data-ic="presentation"></span><b>Presentation</b> a tab of its own</a></li>
+          <li><a href="#backup"><span data-ic="lock"></span><b>Backups</b> your tokens, encrypted</a></li>
+        </ul>
+      </section>
+      <section class="wn reveal" aria-labelledby="wnTitle50">
+        <p class="wn-title" id="wnTitle50"><b>New in 5.0</b> Say it, plate it, drop it.</p>
         <div class="wn-cards">
           <a class="wn-card" href="#dictation">
             <div class="wn-shot wn-dict" aria-hidden="true">
@@ -191,7 +233,7 @@
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Download for macOS
         </a>
-        <a class="btn btn-ghost" href="#dictation">See what's new in 5.0</a>
+        <a class="btn btn-ghost" href="#edge-light">See what's new in 5.1</a>
         <button class="btn btn-ghost" type="button" data-open-tab="deck">Open the notch</button>
         <button class="btn btn-ghost" type="button" id="rainBtn"><span class="btn-ic" data-ic="flame"></span>Make it rain nachos</button>
       </div>
@@ -249,7 +291,7 @@
       <div class="section-head reveal">
         <p class="eyebrow">Tonight's headliners</p>
         <h2>The two fixins<br><em>everyone orders.</em></h2>
-        <p class="lede">Notcho has thirty-one tabs, but these two still steal the show. Both work right here, in the notch at the top of this page.</p>
+        <p class="lede">Notcho has thirty-two tabs, but these two still steal the show. Both work right here, in the notch at the top of this page.</p>
       </div>
 
       <article class="headliner hl-share reveal" id="share-show">
@@ -299,6 +341,7 @@
           <ul class="hl-list">
             <li><b>Dials too.</b> Volume, brightness, a track's position, the timer and the teleprompter's speed.</li>
             <li><b>Remote.</b> Scan the QR code and the same deck is on your phone, live both ways, with optional HTTPS.</li>
+            <li><b><span class="new-pill" style="font-size:10px;padding:2px 7px">NEW IN 5.1</span>Game controllers.</b> Up to four phones play as controllers, with the game's rumble.</li>
             <li><b><span class="new-pill" style="font-size:10px;padding:2px 7px">NEW IN 4.0</span>Presentation.</b> One key readies the computer to present, slide keys move the show along, and the phone becomes a touchpad and keyboard.</li>
             <li><b>Edit it anywhere.</b> Rearrange keys right in the notch, or build the whole deck in Settings.</li>
           </ul>
@@ -435,6 +478,31 @@
       </div>
 
       <div class="bento" id="bento">
+        <article class="card small tilt reveal" id="edge-light">
+          <span class="badge" style="--c:#FFD60A" data-ic="lightbulb"></span>
+          <h3>Edge light <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.1</span></h3>
+          <p>A soft white glow round the edges of the screen that lights your face on a video call or a talk on camera, the way a ring light does, on with presentation mode and off with it. Set its brightness, its warmth from a cool to a warm white, its width, and one display or all of them. Clicks go straight through it. On a Mac with an Edge Light of its own, Notcho's steps aside while the Mac's is showing. macOS, Windows and Linux.</p>
+        </article>
+        <article class="card small tilt reveal" id="game-controllers">
+          <span class="badge" style="--c:#30D158" data-ic="gamepad-2"></span>
+          <h3>Game controllers <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.1</span></h3>
+          <p>The Deck's phone app gets a Gamepad page: two sticks, a D-pad, A, B, X, Y, bumpers and triggers. Up to four paired phones play at once, player 1 to 4. Windows and Linux see an Xbox 360 controller (ViGEmBus, uinput); a Mac presses the keys you map for each player, for emulators. A game's rumble buzzes the phone on Android, and a phone that drops lets go of every button.</p>
+        </article>
+        <article class="card small tilt reveal" id="phone-sync">
+          <span class="badge" style="--c:#0A84FF" data-ic="contact"></span>
+          <h3>Phone Sync <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.1</span></h3>
+          <p>This computer's contacts and calendars in the Contacts and Calendar apps on your phone, or in Thunderbird or DAVx5, over CardDAV and CalDAV on your own network. Add a device and it gets a password of its own, shown once with the steps for iPhone and Android. Changes go both ways, unless you say otherwise. HTTPS only. Contacts on macOS, calendars on macOS and Windows.</p>
+        </article>
+        <article class="card small tilt reveal" data-tab="clipboard" id="clipboard-sharing">
+          <span class="badge" style="--c:#BF5AF2" data-ic="clipboard-copy"></span>
+          <h3>Clipboard sharing <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.1</span></h3>
+          <p>Copy text or a picture on one Notcho and paste it on another. Pair two computers once with a code shown on one and typed on the other, and copies go both ways while they're on the same network, landing in the Clipboard tab with the name of the Notcho they came from. Files aren't shared, and removing a pairing stops it on both.</p>
+        </article>
+        <article class="card small tilt reveal" id="tours">
+          <span class="badge" style="--c:#FF9F1C" data-ic="route"></span>
+          <h3>Tours <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.1</span></h3>
+          <p>The screen dims and a spotlight picks out one thing at a time, with a card that says what it does. Getting started on a new install, what's new after an update, and some tabs the first time they open. Show any of them again from Settings, or stop them starting on their own.</p>
+        </article>
         <article class="card small tilt reveal" id="dictation">
           <span class="badge" style="--c:#FF453A" data-ic="mic"></span>
           <h3>Dictation <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.0</span></h3>
@@ -475,7 +543,7 @@
         <article class="card small tilt reveal" data-tab="deck" id="presentation">
           <span class="badge" style="--c:#FF9F0A" data-ic="presentation"></span>
           <h3>Presentation <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 4.0</span></h3>
-          <p>One switch hides the desktop icons and the Dock, turns on Focus (new in 4.2) and keeps the screen on, then puts it all back. Slide keys for Next, Back, Black, Start and End, a Press keys action for any shortcut, and a Remote page on your phone with a touchpad and keyboard for the computer.</p>
+          <p>One switch hides the desktop icons and the Dock, turns on Focus (new in 4.2), keeps the screen on and turns on the edge light (new in 5.1), then puts it all back, set up on a Presentation tab of its own since 5.1. Slide keys for Next, Back, Black, Start and End, a Press keys action for any shortcut, and a Remote page on your phone with a touchpad and keyboard for the computer.</p>
           <button class="try" type="button" data-pm>Try presentation mode <span>↑</span></button>
         </article>
         <article class="card small tilt reveal" data-tab="translation" id="translation">
@@ -647,10 +715,10 @@
           <p>Your favourites and everyone else, a letter at a time. Open someone to call, message, email or copy, right from the notch. On the Mac.</p>
           <button class="try" type="button" data-open-tab="contacts">Find a friend <span>↑</span></button>
         </article>
-        <article class="card small tilt reveal">
+        <article class="card small tilt reveal" id="backup">
           <span class="badge" style="--c:#64D2FF" data-ic="hard-drive-download"></span>
-          <h3>Backup &amp; restore</h3>
-          <p>Save your settings to a file wherever you like, and restore them on any Mac. Every backup is checked before anything changes. Settings is tidied into categories, with the logo pinned on top, and links straight to the pages where each account and token is made.</p>
+          <h3>Backup &amp; restore <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.1</span></h3>
+          <p>Save your settings to a file wherever you like, and restore them on any Mac. Every backup is checked before anything changes. Give it a password and your account tokens and keys go too, encrypted with it, and come back only with it. A restore never undoes a pairing: paired phones and computers stay as they are.</p>
         </article>
         <article class="card small tilt reveal" data-tab="tasks">
           <span class="badge" style="--c:#30D158" data-ic="list-checks"></span>
@@ -862,9 +930,16 @@
       </div>
       <ol class="rel-list">
         <li class="rel reveal rel-current">
+          <div class="rel-ver">5.1</div>
+          <div class="rel-body">
+            <h3>Light it, play it, sync it<span class="rel-latest">Latest</span></h3>
+            <ul><li><b>Edge light</b>: a soft glow round the edges of the screen, a ring light for calls and talks on camera, lit by presentation mode and by nothing else, with its brightness, warmth, width and displays on the Presentation tab and as Deck keys and a dial; it steps aside while a Mac's own Edge Light is showing; macOS, Windows and Linux (X11)</li><li><b>Game controllers</b>: a <b>Gamepad</b> page in the Deck's phone app makes up to four paired phones into controllers, an Xbox 360 controller on Windows (ViGEmBus) and Linux (uinput) and mapped keys on a Mac, with the game's rumble on Android phones; off until turned on in Settings ▸ Deck</li><li><b>Phone Sync</b>: contacts and calendars served over CardDAV and CalDAV to the Contacts and Calendar apps on phones and computers on your network, changes going both ways, with a password per device, over HTTPS; contacts on macOS, calendars on macOS and Windows</li><li><b>Clipboard sharing</b>: text and pictures copied on one Notcho are ready to paste on the others it's paired with, paired with a one-time code</li><li><b>Tours</b>: a spotlight and a card at a time, for getting started, what's new after an update, and some tabs the first time they open; shown again from Settings ▸ General ▸ Tours</li><li><b>Presentation</b> is a tab of its own, with the switch, what it did and every piece to pick, instead of a page in Settings</li><li><b>Backups with your secrets</b>: your account tokens, keys and device identities move from the Keychain into Notcho's database, and a backup carries them, encrypted with a password you choose</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
           <div class="rel-ver">5.0</div>
           <div class="rel-body">
-            <h3>Say it, plate it, drop it<span class="rel-latest">Latest</span></h3>
+            <h3>Say it, plate it, drop it</h3>
             <ul><li><b>Dictation</b>: hold right ⌥ (right Ctrl on Windows) in any app, speak, let go, and the words are pasted or typed where the cursor is; double tap for hands free, Esc to call it off, fillers taken out, your replacements made, the last twenty kept, a live level meter in the notch and on the plate, and Deck keys; macOS and Windows</li><li><b>Words as you speak</b>: on a Mac, a pill over everything near the bottom of the screen shows Dictation listening, its level and the words so far, then what went in; it never takes the focus</li><li><b>Notcho Drop</b>: send files and folders from the tray to another Notcho on the network (Mac, Windows or Linux), accepted in its notch, with progress on both sides, trusted computers that skip the question, and Settings ▸ Drop for who to receive from and where files go</li><li><b>Notcho Plate</b>: a bar of tiles along the bottom of the screen, above the Dock or taskbar, for what the closed notch shows with more room, plus Keep Awake, a timer or meeting, a clock and tab shortcuts; click a tile for its tab's widget above it; macOS and Windows</li><li><b>Parakeet</b>: NVIDIA's Parakeet TDT as a third speech to text engine, on every platform, offline and much faster than Whisper</li><li><b>Capture</b> on Windows picks an area, on any monitor</li><li><b>Chips</b>: every tab and feature is a project of its own, with its settings in its own document; the notch looks the same, your settings carry over, and a chip that fails to start is left out with an alert rather than taking the notch down</li><li><b>Notcho Plate</b> follows events alone: a tile changes when what it shows changes (the battery from macOS's own power notifications), with no checking every second</li><li>Fixed: symbols draw again on Windows, the Mirror tab says why a camera won't start, and <b>Add accounts</b> and the like open Settings on that tab's own page</li><li>5.0.1: Settings Tab Fixes</li></ul>
           </div>
         </li>
@@ -1117,7 +1192,7 @@
 <div class="rain" id="rain" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-<script src="app.js?v=5.0.1"></script>
+<script src="app.js?v=5.1"></script>
 <script src="deck.js?v=4.0.0"></script>
 </body>
 </html>

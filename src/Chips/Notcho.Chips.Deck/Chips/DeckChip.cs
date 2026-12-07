@@ -24,11 +24,14 @@ public sealed class DeckChip : NotchoChip
         chip.Settings<DeckSettings>();
         // One certificate for everything Notcho serves: Share asks for it too.
         chip.Services.AddSingleton<IComputerCertificate, DeckComputerCertificate>();
+        // The paired phones belong to this computer: never in a backup or a restore, as their list (DeckDevices) isn't.
+        chip.Services.AddSingleton(new LocalSecret(DeckSecrets.TokenHashesKey));
+        // The certificate phones trust: restored only where there's none, so phones paired here keep trusting it.
+        chip.Services.AddSingleton(new PairingIdentity("DeckCertificate"));
         chip.Tab((sp, host) =>
         {
-            var notches = sp.GetRequiredService<INotches>();
             return new DeckTab(sp.GetRequiredService<DeckService>(), sp.GetRequiredService<DeckRemote>(), sp.GetRequiredService<IPresentationMode>(), sp.GetRequiredService<DeckSettings>(),
-                host.OpenSettings, () => notches.OpenSettings("Presentation"), host.Rebuild, sp.GetRequiredService<DeckTabLocalized>());
+                host.OpenSettings, () => host.OpenTab("Presentation"), host.Rebuild, sp.GetRequiredService<DeckTabLocalized>());
         }, t =>
         {
             t.Id = "Deck";
@@ -42,6 +45,13 @@ public sealed class DeckChip : NotchoChip
             t.RebuildOn<IPresentationMode>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
         chip.SettingsPage<DeckPage>();
+        chip.Tour("deck", 1, t =>
+        {
+            t.Trigger = TourTrigger.FirstTabOpen("Deck");
+            t.Named<DeckChipLocalized>(l => l.TourName);
+            t.Step("deck.tab", s => s.Title<DeckChipLocalized>(l => l.Deck).Text<DeckChipLocalized>(l => l.TourDeck).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
+            t.Step("deck.pair", s => s.Title<DeckChipLocalized>(l => l.TourPairTitle).Text<DeckChipLocalized>(l => l.TourPair).Highlight(Shiny.Maui.Controls.WalkthroughHighlight.RoundedRectangle));
+        });
         chip.Notch<DeckNotch>();
         chip.Item<DeckRemoteItem>();
         chip.PresentationStep<RemotePresentationStep>();

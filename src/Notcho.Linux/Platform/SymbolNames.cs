@@ -96,6 +96,9 @@ static class SymbolNames
         ["cup.and.saucer.fill"] = ["caffeine-cup-full-symbolic", "view-reveal-symbolic"],
         ["infinity"] = ["media-playlist-repeat-symbolic"],
         ["display"] = ["video-display-symbolic", "display-brightness-symbolic"],
+        ["lightbulb.fill"] = ["display-brightness-symbolic", "weather-clear-symbolic"],
+        ["gamecontroller.fill"] = ["input-gaming-symbolic", "applications-games-symbolic"],
+        ["person.2.badge.key.fill"] = ["dialog-password-symbolic", "system-users-symbolic"],
         // Presentation mode: a slide show, hidden icons, the dock, and Accessibility's unlock.
         ["play.rectangle.fill"] = ["x-office-presentation-symbolic", "media-playback-start-symbolic"],
         ["eye.slash"] = ["view-conceal-symbolic"],

@@ -76,4 +76,10 @@
   <data name="LookWarm" xml:space="preserve">
     <value>Cálido</value>
   </data>
+  <data name="EdgeLight" xml:space="preserve">
+    <value>Luz de borde</value>
+  </data>
+  <data name="EdgeLightHint" xml:space="preserve">
+    <value>Abre los efectos de vídeo, donde macOS te deja encender y apagar la luz de borde del Mac.</value>
+  </data>
 </root>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TurnsOn" xml:space="preserve">
+    <value>turns on the edge light</value>
+    <comment>Phrase in the summary line: 'Turns on Remote, ... and turns on the edge light.'</comment>
+  </data>
+  <data name="PresentEdgeLight" xml:space="preserve">
+    <value>Turn on the edge light</value>
+    <comment>Switch on the Presentation tab.</comment>
+  </data>
+  <data name="EdgeLight" xml:space="preserve">
+    <value>Edge light</value>
+    <comment>Section title: a soft white glow round the screen's edges that lights your face on camera.</comment>
+  </data>
+  <data name="EdgeLightFooter" xml:space="preserve">
+    <value>A soft white glow round the edges of the screen that lights your face on a video call, like a ring light. Presentation mode turns it on and off again; this is how it looks. Clicks go through it, and it's kept out of screen shares and recordings where the system allows.</value>
+    <comment>Section footer.</comment>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Brightness</value>
+  </data>
+  <data name="Warmth" xml:space="preserve">
+    <value>Warmth</value>
+    <comment>Slider from a cool white to a warm white.</comment>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Width</value>
+    <comment>How far the glow reaches in from the edges.</comment>
+  </data>
+  <data name="AllDisplays" xml:space="preserve">
+    <value>On every display</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Edge light on</value>
+    <comment>What presentation mode did, in its Done line.</comment>
+  </data>
+  <data name="MacEdgeLightNote" xml:space="preserve">
+    <value>Steps aside while the Mac's own Edge Light is showing, and comes back when it stops. The Mac's is switched on in Control Center's Video Effects, while an app uses the camera.</value>
+  </data>
+  <data name="MacOpenControls" xml:space="preserve">
+    <value>Open the Edge Light menu</value>
+  </data>
+</root>

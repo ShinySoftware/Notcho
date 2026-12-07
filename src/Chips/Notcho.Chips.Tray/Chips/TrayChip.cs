@@ -18,6 +18,8 @@ public sealed class TrayChip : NotchoChip
     {
         chip.Requires(TrayLibrary.ChipId);
         chip.Services.AddTrayChipServices();
+        // Trusted computers know this one by it (Drop's and clipboard sharing's): restored only where there's none.
+        chip.Services.AddSingleton(new PairingIdentity("DropIdentity"));
         // mDNS: Bonjour on macOS; a managed responder on UDP 5353 on Windows and Linux. One for Notcho Drop and AirPlay both.
         if (chip.Services.All(d => d.ServiceType != typeof(IMdnsManager)))
             chip.Services.AddMdns();
@@ -27,7 +29,7 @@ public sealed class TrayChip : NotchoChip
         {
             var tray = sp.GetRequiredService<FileTrayService>();
             tray.Prune();
-            return new TrayTab(tray, sp.GetRequiredService<DropService>(), sp.GetRequiredService<TrayTabLocalized>(), host.DropTargets);
+            return new TrayTab(tray, sp.GetRequiredService<DropService>(), sp.GetRequiredService<TrayTabLocalized>(), host.DropTargets).Tour("tray.tab");
         }, t =>
         {
             t.Id = "Tray";
@@ -44,6 +46,13 @@ public sealed class TrayChip : NotchoChip
         chip.DropTarget<TrayDropTarget>();
         chip.DropTarget<TrustDropTarget>();
         chip.SettingsPage<DropPage>();
+        chip.Tour("tray", 1, t =>
+        {
+            t.Trigger = TourTrigger.FirstTabOpen("Tray");
+            t.Named<TrayChipLocalized>(l => l.TourName);
+            t.Step("tray.tab", s => s.Title<TrayChipLocalized>(l => l.Tray).Text<TrayChipLocalized>(l => l.TourTray).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
+            t.Step("tray.send-to", s => s.Title<TrayChipLocalized>(l => l.TourDropTitle).Text<TrayChipLocalized>(l => l.TourDrop));
+        });
         chip.Notch<DropNotch>();
         chip.Item<TrayItem>();
         chip.Services.AddSingleton<DropStart>();

@@ -28,4 +28,16 @@
   <data name="RemoveQuarantineDetail" xml:space="preserve">
     <value>trust it, so macOS lets it open</value>
   </data>
+  <data name="TourName" xml:space="preserve">
+    <value>The tray and Notcho Drop</value>
+  </data>
+  <data name="TourTray" xml:space="preserve">
+    <value>Drop files on the notch and they wait here, ready to copy, share, reveal or drag out again.</value>
+  </data>
+  <data name="TourDropTitle" xml:space="preserve">
+    <value>Notcho Drop</value>
+  </data>
+  <data name="TourDrop" xml:space="preserve">
+    <value>Send to… sends the tray's files to another Notcho on your network. Settings, Drop chooses who can send to you.</value>
+  </data>
 </root>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoCertificate" xml:space="preserve">
+    <value>Couldn't make this computer's certificate, and devices sign in with a password, so it's never served without one.</value>
+    <comment>Shown in Settings when the server can't start.</comment>
+  </data>
+  <data name="CouldntStartFormat" xml:space="preserve">
+    <value>Couldn't start on port {0}: {1}</value>
+    <comment>{0} the port, {1} why.</comment>
+  </data>
+  <data name="ContactsOnFormat" xml:space="preserve">
+    <value>Contacts on {0}</value>
+    <comment>Address book name a phone shows. {0} the computer's name.</comment>
+  </data>
+  <data name="ADevice" xml:space="preserve">
+    <value>A device</value>
+    <comment>Name for a device added without one.</comment>
+  </data>
+</root>

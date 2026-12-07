@@ -516,11 +516,11 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             : Tab(HostTabs.AllTabs.Symbol, () => this.select(NotchTabInfo.AllTabsId), false, HostTabs.AllTabs.Name));
 
         var right = new HorizontalStackLayout { Spacing = 0, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
-        right.Children.Add(Tab(pinned ? "pin.fill" : "pin", this.togglePin, pinned, pinned ? L.Unpin : L.KeepOpen, Ui.Orange));
-        right.Children.Add(Tab("gearshape.fill", this.openSettings, false, L.Settings));
+        right.Children.Add(Tab(pinned ? "pin.fill" : "pin", this.togglePin, pinned, pinned ? L.Unpin : L.KeepOpen, Ui.Orange).Tour("panel.pin"));
+        right.Children.Add(Tab("gearshape.fill", this.openSettings, false, L.Settings).Tour("panel.settings"));
 
         var strip = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
-        strip.Children.Add(left.At(column: 0));
+        strip.Children.Add(left.Tour("panel.tabs").At(column: 0));
         strip.Children.Add(right.At(column: 1));
         return strip;
     }

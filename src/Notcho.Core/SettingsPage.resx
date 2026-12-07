@@ -207,7 +207,7 @@
     <value>Backup &amp; Restore</value>
   </data>
   <data name="BackupFooter" xml:space="preserve">
-    <value>Save your settings to a file, or put them back from one: on another computer too. A file is checked before anything changes, and one that's damaged or edited is turned away. Your tasks, clipboard history and tray files aren't included.</value>
+    <value>Save your settings to a file, or put them back from one: on another computer too. A file is checked before anything changes, and one that's damaged or edited is turned away. Your tokens and keys go in only with a password, encrypted. Your tasks, clipboard history and tray files aren't included.</value>
   </data>
   <data name="BackUpToFile" xml:space="preserve">
     <value>Back Up to File…</value>
@@ -459,5 +459,38 @@
   </data>
   <data name="PlateTileOnFormat" xml:space="preserve">
     <value>{0} on the plate</value>
+  </data>
+  <data name="ToursTitle" xml:space="preserve">
+    <value>Tours</value>
+  </data>
+  <data name="ToursFooter" xml:space="preserve">
+    <value>Tours show what's new after an update, and what a chip does the first time you open its tab. Off, they only run from Show below.</value>
+  </data>
+  <data name="ShowTour" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="ToursAutomatic" xml:space="preserve">
+    <value>Show tours by themselves</value>
+  </data>
+  <data name="BackupPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="BackupPasswordPlaceholder" xml:space="preserve">
+    <value>For your tokens and keys</value>
+  </data>
+  <data name="BackupPasswordNote" xml:space="preserve">
+    <value>Your account tokens, keys and device identities go in a backup only encrypted with this password, and come back only with it. Leave it empty to back up or restore without them.</value>
+  </data>
+  <data name="BackupSecretsLeftOut" xml:space="preserve">
+    <value>Your {0} tokens and keys were left out: give a password to include them.</value>
+  </data>
+  <data name="BackupSecretsSealed" xml:space="preserve">
+    <value>Your {0} tokens and keys are in it, encrypted with your password.</value>
+  </data>
+  <data name="RestoredSecrets" xml:space="preserve">
+    <value>Put back {0} tokens and keys.</value>
+  </data>
+  <data name="RestoreSecretsLeftOut" xml:space="preserve">
+    <value>Its tokens and keys were left out: enter the password it was saved with to restore them too.</value>
   </data>
 </root>

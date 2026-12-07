@@ -122,7 +122,7 @@ public interface IPresentationStep
     /// <summary>Where its phrase sits in the summary line, and when it runs: Remote 10, Display 20 ... phone input 80.</summary>
     int Order { get; }
 
-    /// <summary>Where its rows sit in Settings ▸ Presentation, when that isn't <see cref="Order"/> (Focus, last, below its long note).</summary>
+    /// <summary>Where its rows sit on the Presentation tab, when that isn't <see cref="Order"/> (Focus, last, below its long note).</summary>
     int SettingsOrder => this.Order;
 
     /// <summary>This computer can do it at all (a monitor that changes resolution, a Dock to hide).</summary>
@@ -134,7 +134,7 @@ public interface IPresentationStep
     /// <summary>Its phrase in the summary line ("hides the Dock"), or null when not included.</summary>
     string? Describe(string profileId);
 
-    /// <summary>Its rows in Settings ▸ Presentation, or a section of its own.</summary>
+    /// <summary>Its rows on the Presentation tab, or a section of its own.</summary>
     void BuildSettings(PresentationSettings settings);
 
     /// <summary>
@@ -153,7 +153,7 @@ public interface IPresentationStep
     Task PutBackLeftoversAsync(CancellationToken ct);
 }
 
-/// <summary>Where a step says how it went: Settings ▸ Presentation's "Done" and "Couldn't" lines.</summary>
+/// <summary>Where a step says how it went: the Presentation tab's "Done" and "Couldn't" lines.</summary>
 public sealed class PresentationReport
 {
     readonly List<string> done = [];
@@ -186,18 +186,20 @@ public sealed class PresentationReport
     }
 }
 
-/// <summary>Settings ▸ Presentation as a step sees it.</summary>
+/// <summary>The Presentation tab's options as a step sees it.</summary>
 public sealed class PresentationSettings
 {
     readonly IList<TableSection> sections;
+    readonly Action rebuild;
 
-    public PresentationSettings(string profileId, bool isOn, TableSection whenItStarts, IList<TableSection> sections, SettingsPageHost page)
+    public PresentationSettings(string profileId, bool isOn, TableSection whenItStarts, IList<TableSection> sections, Action rebuild, IDispatcher dispatcher)
     {
         this.ProfileId = profileId;
         this.IsOn = isOn;
         this.WhenItStarts = whenItStarts;
         this.sections = sections;
-        this.Page = page;
+        this.rebuild = rebuild;
+        this.Dispatcher = dispatcher;
     }
 
     public string ProfileId { get; }
@@ -208,9 +210,11 @@ public sealed class PresentationSettings
     /// <summary>The shared section: most steps add a row here.</summary>
     public TableSection WhenItStarts { get; }
 
-    public SettingsPageHost Page { get; }
+    /// <summary>The tab's dispatcher, for a rebuild after something settles.</summary>
+    public IDispatcher Dispatcher { get; }
 
-    public void Rebuild() => this.Page.RebuildPage();
+    /// <summary>Builds the options again, after a change that shows or hides rows.</summary>
+    public void Rebuild() => this.rebuild();
 
     /// <summary>A section of its own, after the shared one.</summary>
     public TableSection AddSection(string title, string? footer)

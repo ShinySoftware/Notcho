@@ -32,7 +32,7 @@
     <value>Arrêter la présentation : tout ce qu'elle a modifié est rétabli</value>
   </data>
   <data name="StartPresenting" xml:space="preserve">
-    <value>Lancer le mode présentation, tel que réglé dans Paramètres ▸ Présentation</value>
+    <value>Lancer le mode présentation, tel que réglé dans l’onglet Présentation</value>
   </data>
   <data name="SetUpPresentation" xml:space="preserve">
     <value>Régler le mode présentation</value>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DoneText" xml:space="preserve">
+    <value>Réglages, Général, Visites propose cette visite et les autres quand vous voulez.</value>
+  </data>
+  <data name="DoneTitle" xml:space="preserve">
+    <value>C'est tout</value>
+  </data>
+  <data name="FirstRunName" xml:space="preserve">
+    <value>Premiers pas</value>
+  </data>
+  <data name="NotchText" xml:space="preserve">
+    <value>Placez le pointeur dessus, ou cliquez, pour l'ouvrir.</value>
+  </data>
+  <data name="NotchTitle" xml:space="preserve">
+    <value>L'encoche</value>
+  </data>
+  <data name="PinText" xml:space="preserve">
+    <value>Épinglez le panneau pour le garder ouvert pendant que vous travaillez.</value>
+  </data>
+  <data name="SettingsText" xml:space="preserve">
+    <value>Activez et désactivez des chips, organisez vos onglets et refaites cette visite.</value>
+  </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>Réglages</value>
+  </data>
+  <data name="TabsText" xml:space="preserve">
+    <value>Cliquez sur un onglet pour changer. Tous les onglets contient les autres, et Réglages choisit ceux qui vont ici.</value>
+  </data>
+  <data name="TabsTitle" xml:space="preserve">
+    <value>Vos onglets</value>
+  </data>
+  <data name="WelcomeText" xml:space="preserve">
+    <value>Votre musique, votre agenda, votre presse-papiers, vos fichiers et plus encore, à un geste du pointeur en haut de l'écran. Petit tour d'horizon.</value>
+  </data>
+  <data name="WelcomeTitle" xml:space="preserve">
+    <value>Bienvenue dans Notcho</value>
+  </data>
+</root>

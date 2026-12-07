@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DoneText" xml:space="preserve">
+    <value>Ajustes, General, Recorridos tiene este recorrido y los demás cuando quieras.</value>
+  </data>
+  <data name="DoneTitle" xml:space="preserve">
+    <value>Eso es todo</value>
+  </data>
+  <data name="FirstRunName" xml:space="preserve">
+    <value>Primeros pasos</value>
+  </data>
+  <data name="NotchText" xml:space="preserve">
+    <value>Mueve el puntero sobre ella, o haz clic, para abrirla.</value>
+  </data>
+  <data name="NotchTitle" xml:space="preserve">
+    <value>La muesca</value>
+  </data>
+  <data name="PinText" xml:space="preserve">
+    <value>Fija el panel para mantenerlo abierto mientras trabajas.</value>
+  </data>
+  <data name="SettingsText" xml:space="preserve">
+    <value>Activa y desactiva chips, organiza tus pestañas y vuelve a hacer este recorrido.</value>
+  </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>Ajustes</value>
+  </data>
+  <data name="TabsText" xml:space="preserve">
+    <value>Haz clic en una para cambiar. Todas las pestañas tiene el resto, y Ajustes elige cuáles van aquí.</value>
+  </data>
+  <data name="TabsTitle" xml:space="preserve">
+    <value>Tus pestañas</value>
+  </data>
+  <data name="WelcomeText" xml:space="preserve">
+    <value>Tu música, calendario, portapapeles, archivos y más, a un movimiento del puntero en la parte superior de la pantalla. Echemos un vistazo rápido.</value>
+  </data>
+  <data name="WelcomeTitle" xml:space="preserve">
+    <value>Bienvenido a Notcho</value>
+  </data>
+</root>

@@ -47,9 +47,7 @@ sealed partial class LinuxDisplayControls : IDisplayControls
     /// <summary>A monitor ddcutil found: its bus, its DRM connector where ddcutil says, and its model.</summary>
     sealed record DdcDisplay(int Bus, string? Connector, string? Model);
 
-    static bool IsWayland
-        => !String.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")) ||
-           String.Equals(Environment.GetEnvironmentVariable("XDG_SESSION_TYPE"), "wayland", StringComparison.OrdinalIgnoreCase);
+    static bool IsWayland => X11.IsWaylandSession;
 
     public IReadOnlyList<MonitorInfo> GetMonitors()
     {

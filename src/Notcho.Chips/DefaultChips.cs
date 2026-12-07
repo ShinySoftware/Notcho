@@ -28,6 +28,7 @@ public static class DefaultChips
         builder.AddNotchoChip<SocialChip>();
         builder.AddNotchoChip<CodeChip>();
         builder.AddNotchoChip<ContactsChip>();
+        builder.AddNotchoChip<DavChip>();
         builder.AddNotchoChip<CalculatorChip>();
         builder.AddNotchoChip<UnitsChip>();
         builder.AddNotchoChip<ConverterChip>();

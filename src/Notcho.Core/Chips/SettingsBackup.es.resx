@@ -22,4 +22,10 @@
   <data name="BadSetting" xml:space="preserve">
     <value>Esta copia está dañada: el ajuste "{0}" no tiene el tipo de valor que debería.</value>
   </data>
+  <data name="WrongPassword" xml:space="preserve">
+    <value>Esa no es la contraseña con la que se guardaron los secretos de esta copia.</value>
+  </data>
+  <data name="BadSecrets" xml:space="preserve">
+    <value>Los secretos de esta copia están dañados o en un formato que esta versión no puede leer.</value>
+  </data>
 </root>

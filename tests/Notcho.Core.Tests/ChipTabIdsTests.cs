@@ -13,7 +13,9 @@ public sealed class ChipTabIdsTests
     [
         "Media", "Deck", "Weather", "Sports", "Stocks", "News", "Rss", "Social", "Code", "Tray", "Stats", "Processes",
         "Capture", "Mirror", "Notes", "Tasks", "Clipboard", "Calendar", "Contacts", "Timer", "Awake", "Calculator", "Units",
-        "Converter", "Passwords", "Share", "Prompter", "Translation", "Post", "Display", "AirPlay"
+        "Converter", "Passwords", "Share", "Prompter", "Translation", "Post", "Display", "AirPlay",
+        // Since chips.
+        "Presentation"
     ];
 
     [Fact]
@@ -28,5 +30,24 @@ public sealed class ChipTabIdsTests
         var ids = provider.GetServices<ChipDescriptor>().SelectMany(d => d.Tabs).Select(t => t.Id).Order().ToArray();
 
         Assert.Equal(BeforeChips.Order().ToArray(), ids);
+    }
+
+    /// <summary>A lifecycle the container can't make fails its chip, and every chip that requires it, at start.</summary>
+    [Fact]
+    public void EveryChipsLifecyclesAreRegistered()
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.AddNotchoDefaultChips();
+        builder.AddNotchoChip<MirrorChip>();
+        builder.AddNotchoChip<AirPlayChip>();
+        using var provider = builder.Services.BuildServiceProvider();
+
+        var missing = provider.GetServices<ChipDescriptor>()
+            .SelectMany(d => d.Lifecycles.Select(l => (Chip: d.Id, l.Service)))
+            .Where(l => builder.Services.All(s => s.ServiceType != l.Service))
+            .Select(l => $"{l.Chip}: {l.Service.Name}")
+            .ToList();
+
+        Assert.Empty(missing);
     }
 }

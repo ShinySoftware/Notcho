@@ -1,3 +1,4 @@
+using Shiny.Maui.Controls;
 using Notcho.Services;
 
 namespace Notcho.Chips;
@@ -19,5 +20,44 @@ public sealed class CoreChip : NotchoChip
         chip.Item<BatteryItem>();
         chip.Item<ClockItem>();
         chip.Item<LaunchersItem>();
+
+        // Tours: the walkthrough, the panel held open while one runs, and Notcho's own first-run tour.
+        chip.Notch<TourNotch>();
+        chip.Services.AddSingleton<TourStart>();
+        chip.Lifecycle<TourStart>(StartPhase.Late);
+        chip.Tour("first-run", 1, t =>
+        {
+            t.Trigger = TourTrigger.FirstRun;
+            t.Named<CoreToursLocalized>(l => l.FirstRunName);
+            t.Step(null, s => s.Title<CoreToursLocalized>(l => l.WelcomeTitle).Text<CoreToursLocalized>(l => l.WelcomeText));
+            t.Step("notch.closed", s => s
+                .Title<CoreToursLocalized>(l => l.NotchTitle)
+                .Text<CoreToursLocalized>(l => l.NotchText)
+                .Placement(TooltipPlacement.Bottom)
+                .Interactive()
+                .Prepare((tour, ct) => tour.ClosePanelAsync(ct))
+                .AdvanceWhen((tour, ct) => tour.WaitForAsync(() => tour.IsPanelOpen, ct)));
+            t.Step("panel.tabs", s => s
+                .Title<CoreToursLocalized>(l => l.TabsTitle)
+                .Text<CoreToursLocalized>(l => l.TabsText)
+                .Prepare(OpenPanel));
+            t.Step("panel.pin", s => s
+                .Text<CoreToursLocalized>(l => l.PinText)
+                .Highlight(WalkthroughHighlight.Circle)
+                .Prepare(OpenPanel));
+            t.Step("panel.settings", s => s
+                .Title<CoreToursLocalized>(l => l.SettingsTitle)
+                .Text<CoreToursLocalized>(l => l.SettingsText)
+                .Highlight(WalkthroughHighlight.Circle)
+                .Prepare(OpenPanel));
+            t.Step(null, s => s.Title<CoreToursLocalized>(l => l.DoneTitle).Text<CoreToursLocalized>(l => l.DoneText));
+        });
     }
+
+    /// <summary>The panel open (on the tab it was last on) for a step that points into it.</summary>
+    static Task OpenPanel(ITourContext tour, CancellationToken ct)
+        => tour.IsPanelOpen ? Task.CompletedTask : tour.OpenPanelAsync(tour.Services.GetRequiredService<AppSettings>().LastTab, ct);
 }
+
+/// <summary>The strings of Notcho's own tours (CoreTours.resx).</summary>
+sealed class CoreTours;

@@ -62,9 +62,16 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     bool fillingPicker;
     /// <summary>Set once ConnectAsync has found the cameras and picked one; camera errors before that are ignored.</summary>
     bool cameraChosen;
+    /// <summary>The Mac's own Edge Light, on a Mac that has one; null elsewhere.</summary>
+    readonly ISystemEdgeLight? edgeLight;
+    /// <summary>The Edge Light chip lit and unlit, both built now and one shown: the AppKit head never realises a view added later.</summary>
+    View? edgeLightOn, edgeLightOff;
+    /// <summary>Reads the Edge Light's switch while the tab is open: it's flipped in Control Center, which says nothing.</summary>
+    IDispatcherTimer? edgeLightWatch;
 
-    public MirrorTab(MirrorSettings settings, FileTrayService tray, ICameraControls? controls, MirrorTabLocalized l)
+    public MirrorTab(MirrorSettings settings, FileTrayService tray, ICameraControls? controls, ISystemEdgeLight? edgeLight, MirrorTabLocalized l)
     {
+        this.edgeLight = edgeLight?.IsSupported == true ? edgeLight : null;
         this.settings = settings;
         this.l = l;
         this.tray = tray;
@@ -171,17 +178,20 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
         this.brightness.ValueChangedEvent += (_, v) => this.OnBrightness(v);
         this.brightnessScope = Ui.Label("", 11, color: Ui.Tertiary);
         this.brightnessScope.VerticalOptions = LayoutOptions.Center;
-        this.Children.Add(new Grid
+        var brightnessRow = new Grid
         {
             ColumnSpacing = 10,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
             Children =
             {
                 Ui.Symbol("sun.max.fill", 13, Ui.Secondary).At(column: 0),
                 this.brightness.At(column: 1),
                 this.brightnessScope.At(column: 2)
             }
-        });
+        };
+        if (this.EdgeLightChip() is { } edgeLightChip)
+            brightnessRow.Children.Add(edgeLightChip.At(column: 3));
+        this.Children.Add(brightnessRow);
 
         this.Children.Add(new Grid
         {
@@ -193,6 +203,40 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
                 this.cameraPicker.At(column: 2)
             }
         });
+    }
+
+    /// <summary>
+    /// The Mac's Edge Light, lit while it's switched on. macOS lets only Control Center switch it, so a click opens its
+    /// Video Effects menu: this tab has the camera running, which is when that menu is there. Null without one.
+    /// </summary>
+    View? EdgeLightChip()
+    {
+        if (this.edgeLight is not { } light)
+            return null;
+
+        this.edgeLightOn = Ui.Chip(this.l.EdgeLight, light.ShowControls, selected: true, tint: Ui.Yellow, symbol: "lightbulb.fill", id: "EdgeLightOn");
+        this.edgeLightOff = Ui.Chip(this.l.EdgeLight, light.ShowControls, tint: Ui.Yellow, symbol: "lightbulb", id: "EdgeLightOff");
+        SemanticProperties.SetHint(this.edgeLightOn, this.l.EdgeLightHint);
+        SemanticProperties.SetHint(this.edgeLightOff, this.l.EdgeLightHint);
+        this.ShowEdgeLight();
+
+        this.edgeLightWatch = Application.Current?.Dispatcher.CreateTimer();
+        if (this.edgeLightWatch != null)
+        {
+            this.edgeLightWatch.Interval = TimeSpan.FromSeconds(1);
+            this.edgeLightWatch.Tick += (_, _) => this.ShowEdgeLight();
+            this.edgeLightWatch.Start();
+        }
+        return new Grid { VerticalOptions = LayoutOptions.Center, Children = { this.edgeLightOn, this.edgeLightOff } };
+    }
+
+    void ShowEdgeLight()
+    {
+        var on = this.edgeLight?.IsEnabled == true;
+        if (this.edgeLightOn != null && this.edgeLightOn.IsVisible != on)
+            this.edgeLightOn.IsVisible = on;
+        if (this.edgeLightOff != null && this.edgeLightOff.IsVisible == on)
+            this.edgeLightOff.IsVisible = !on;
     }
 
     /// <summary>
@@ -448,6 +492,7 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     /// </summary>
     public void Dispose()
     {
+        this.edgeLightWatch?.Stop();
         this.camera.IsActive = false;
         this.camera.Handler?.DisconnectHandler();
     }

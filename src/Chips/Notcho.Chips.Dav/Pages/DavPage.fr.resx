@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Synchro téléphone</value>
+  </data>
+  <data name="ShareTitle" xml:space="preserve">
+    <value>Contacts et calendriers sur vos appareils</value>
+  </data>
+  <data name="ShareFooter" xml:space="preserve">
+    <value>Les apps Contacts et Calendrier de votre téléphone (et macOS, Thunderbird ou DAVx5 sur Android) se synchronisent avec les contacts et calendriers de cet ordinateur via CardDAV et CalDAV, sur votre réseau local, en HTTPS. Chaque appareil se connecte avec son propre mot de passe, créé ci-dessous.</value>
+  </data>
+  <data name="ShareContacts" xml:space="preserve">
+    <value>Partager les contacts (CardDAV)</value>
+  </data>
+  <data name="ShareContactsNote" xml:space="preserve">
+    <value>Tous les contacts, dans un seul carnet d'adresses.</value>
+  </data>
+  <data name="ContactsNotAllowed" xml:space="preserve">
+    <value>Notcho n'a pas accès à vos contacts : autorisez-le dans Réglages ▸ Général ▸ Autorisations.</value>
+  </data>
+  <data name="ShareCalendars" xml:space="preserve">
+    <value>Partager les calendriers (CalDAV)</value>
+  </data>
+  <data name="ShareCalendarsNote" xml:space="preserve">
+    <value>Tous les calendriers, de trois mois en arrière à un an à l'avance. Un événement récurrent apparaît jour par jour.</value>
+  </data>
+  <data name="CalendarsNotAllowed" xml:space="preserve">
+    <value>Notcho n'a pas accès à vos calendriers : autorisez-le dans Réglages ▸ Général ▸ Autorisations.</value>
+  </data>
+  <data name="AllowChanges" xml:space="preserve">
+    <value>Autoriser les modifications</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>État</value>
+  </data>
+  <data name="ServingFormat" xml:space="preserve">
+    <value>En service sur {0} (ou {1})</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="AddedFormat" xml:space="preserve">
+    <value>{0} est prêt</value>
+  </data>
+  <data name="AddedFooter" xml:space="preserve">
+    <value>Le mot de passe n'est affiché que maintenant : après avoir quitté cette page, il ne pourra plus être revu. Votre appareil signalera que le certificat n'est pas approuvé : c'est celui de cet ordinateur, acceptez-le.</value>
+  </data>
+  <data name="Server" xml:space="preserve">
+    <value>Serveur</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>Nom d'utilisateur</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Mot de passe</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="OnIPhone" xml:space="preserve">
+    <value>Sur un iPhone ou un iPad</value>
+  </data>
+  <data name="OnIPhoneSteps" xml:space="preserve">
+    <value>Réglages ▸ Apps ▸ Contacts (ou Calendrier) ▸ Comptes ▸ Ajouter un compte ▸ Autre ▸ Ajouter un compte CardDAV (ou CalDAV), puis le serveur, le nom d'utilisateur et le mot de passe ci-dessus.</value>
+  </data>
+  <data name="OnAndroid" xml:space="preserve">
+    <value>Sur Android</value>
+  </data>
+  <data name="OnAndroidSteps" xml:space="preserve">
+    <value>Dans DAVx5, ajoutez un compte avec URL et nom d'utilisateur : https:// suivi du serveur ci-dessus, puis le nom d'utilisateur et le mot de passe.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="Devices" xml:space="preserve">
+    <value>Appareils</value>
+  </data>
+  <data name="DevicesFooter" xml:space="preserve">
+    <value>Chaque appareil a son nom d'utilisateur et son mot de passe. Retirez-en un et il ne pourra plus se synchroniser.</value>
+  </data>
+  <data name="LastSyncedFormat" xml:space="preserve">
+    <value>dernière synchro {0}</value>
+  </data>
+  <data name="NotYetSynced" xml:space="preserve">
+    <value>pas encore synchronisé</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="NewDevice" xml:space="preserve">
+    <value>Nouvel appareil</value>
+  </data>
+  <data name="NewDevicePlaceholder" xml:space="preserve">
+    <value>iPhone de Marie</value>
+  </data>
+  <data name="AddDevice" xml:space="preserve">
+    <value>Ajouter l'appareil</value>
+  </data>
+</root>

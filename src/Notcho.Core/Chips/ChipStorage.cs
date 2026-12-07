@@ -17,7 +17,15 @@ public sealed class ChipDocument
     public string Body { get; set; } = "{}";
 }
 
+/// <summary>A token, key or identity <see cref="Notcho.Services.Secrets"/> keeps: its name, and the value as text (empty for none).</summary>
+public sealed class SecretDocument
+{
+    public string Id { get; set; } = "";
+    public string Value { get; set; } = "";
+}
+
 [JsonSerializable(typeof(ChipDocument))]
+[JsonSerializable(typeof(SecretDocument))]
 sealed partial class ChipStorageJson : JsonSerializerContext;
 
 /// <summary>Settings from before chips: Notcho's key/value store, or the settings of a backup made then.</summary>
@@ -30,9 +38,11 @@ public interface ILegacySettings
 /// <summary>
 /// Every chip's settings, in a DocumentDb SQLite file beside Notcho's other data. Each chip's are loaded once at launch
 /// (<see cref="LoadAsync"/>): read from today's settings the first time, migrated when older, refused when newer.
-/// After that reads come from memory and every change is written to the file straight away.
+/// After that reads come from memory and every change is written to the file straight away. The same file keeps
+/// <see cref="Notcho.Services.Secrets"/>' tokens, in a table of their own.
 /// </summary>
-public sealed class ChipStorage : IChipSettingsHost, IDisposable
+/// <remarks>The folder is the user's alone (0700) where the system has Unix permissions, as it holds the tokens.</remarks>
+public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBackend, IDisposable
 {
     readonly DocumentStore store;
     readonly ILegacySettings legacy;
@@ -52,6 +62,7 @@ public sealed class ChipStorage : IChipSettingsHost, IDisposable
             UseReflectionFallback = false
         };
         options.ConfigureDocument<ChipDocument>(cfg => cfg.Table = "chips");
+        options.ConfigureDocument<SecretDocument>(cfg => cfg.Table = "secrets");
         this.store = new DocumentStore(options);
     }
 
@@ -59,6 +70,8 @@ public sealed class ChipStorage : IChipSettingsHost, IDisposable
     {
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho");
         Directory.CreateDirectory(folder);
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         return Path.Combine(folder, "chips.db");
     }
 
@@ -202,6 +215,29 @@ public sealed class ChipStorage : IChipSettingsHost, IDisposable
             changed.Add(chipId);
         }
         return changed;
+    }
+
+    public IReadOnlyDictionary<string, string> LoadSecrets()
+    {
+        // Off the calling thread, so nothing waits on a dispatcher this thread is holding.
+        var documents = Task.Run(() => this.store.Query(ChipStorageJson.Default.SecretDocument).ToList()).GetAwaiter().GetResult();
+        return documents.ToDictionary(d => d.Id, d => d.Value);
+    }
+
+    public void SaveSecret(string key, string value) => _ = this.SaveSecretAsync(key, value);
+
+    async Task SaveSecretAsync(string key, string value)
+    {
+        await this.writing.WaitAsync();
+        try
+        {
+            // An empty one stays, as the note that the name has nothing: the old secure store isn't asked about it again.
+            await this.store.Upsert(new SecretDocument { Id = key, Value = value }, false, ChipStorageJson.Default.SecretDocument);
+        }
+        finally
+        {
+            this.writing.Release();
+        }
     }
 
     public void Dispose()

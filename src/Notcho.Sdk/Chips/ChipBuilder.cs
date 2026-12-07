@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notcho.Services.Deck;
 
 namespace Notcho.Chips;
@@ -19,6 +20,7 @@ public sealed class ChipBuilder
     readonly List<Type> dropTargets = [];
     readonly List<Type> presentationSteps = [];
     readonly List<Type> permissions = [];
+    readonly List<TourDefinition> tours = [];
 
     internal ChipBuilder(string chipId, IServiceCollection services)
     {
@@ -145,10 +147,26 @@ public sealed class ChipBuilder
         return this;
     }
 
-    /// <summary>Started at launch (in <paramref name="phase"/>) and stopped at quit.</summary>
-    public ChipBuilder Lifecycle<T>(StartPhase phase = StartPhase.Normal) where T : class, IChipLifecycle
+    /// <summary>
+    /// Started at launch (in <paramref name="phase"/>) and stopped at quit. Registered as a singleton here, unless the
+    /// chip registered it already: one left unregistered failed its whole chip at start.
+    /// </summary>
+    public ChipBuilder Lifecycle<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>(StartPhase phase = StartPhase.Normal) where T : class, IChipLifecycle
     {
+        this.Services.TryAddSingleton<T>();
         this.lifecycles.Add((typeof(T), phase));
+        return this;
+    }
+
+    /// <summary>
+    /// A guided tour of what the chip adds (see <see cref="TourBuilder"/>): shown when its trigger says, and from
+    /// Settings. Bump <paramref name="version"/> to show a changed tour again to everyone who has seen it.
+    /// </summary>
+    public ChipBuilder Tour(string id, int version, Action<TourBuilder> configure)
+    {
+        var tour = new TourBuilder();
+        configure(tour);
+        this.tours.Add(new TourDefinition(id, this.ChipId, version, tour.Trigger, tour.Title, tour.Steps));
         return this;
     }
 
@@ -164,7 +182,7 @@ public sealed class ChipBuilder
 
     internal ChipDescriptor Build(int order) => new(this.ChipId, order, this.tabs, this.settings, this.deckSources, this.refreshes, this.lifecycles, this.requires)
     {
-        Notches = this.notches, Items = this.items, SettingsPages = this.settingsPages, DropTargets = this.dropTargets, PresentationSteps = this.presentationSteps, Permissions = this.permissions
+        Notches = this.notches, Items = this.items, SettingsPages = this.settingsPages, DropTargets = this.dropTargets, PresentationSteps = this.presentationSteps, Permissions = this.permissions, Tours = this.tours
     };
 }
 
@@ -187,6 +205,7 @@ public sealed record ChipDescriptor(
     public IReadOnlyList<Type> DropTargets { get; init; } = [];
     public IReadOnlyList<Type> PresentationSteps { get; init; } = [];
     public IReadOnlyList<Type> Permissions { get; init; } = [];
+    public IReadOnlyList<TourDefinition> Tours { get; init; } = [];
 }
 
 public sealed record TabRegistration(string Id, string ChipId, TabOptions Options, Func<IServiceProvider, ChipTabHost, View> Build);

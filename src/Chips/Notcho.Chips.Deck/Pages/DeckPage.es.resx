@@ -343,4 +343,40 @@
   <data name="Deck" xml:space="preserve">
     <value>Deck</value>
   </data>
+  <data name="GamepadTitle" xml:space="preserve">
+    <value>Mandos</value>
+  </data>
+  <data name="GamepadFooter" xml:space="preserve">
+    <value>La página Mando de un teléfono vinculado se convierte en un mando de Xbox que todos los juegos de este ordenador ven, jugador 1 a 4, y la vibración de los juegos vuelve al teléfono (en Android; un iPhone no puede vibrar desde una página web).</value>
+  </data>
+  <data name="GamepadKeysFooter" xml:space="preserve">
+    <value>macOS no permite a las apps crear un mando, así que la página Mando de un teléfono vinculado pulsa teclas, jugador 1 a 4: los botones de cada jugador pulsan las teclas de abajo. La mayoría de emuladores y juegos de teclado las aceptan.</value>
+  </data>
+  <data name="GamepadLetPhones" xml:space="preserve">
+    <value>Permitir teléfonos como mandos</value>
+  </data>
+  <data name="GamepadTrustNote" xml:space="preserve">
+    <value>Pulsar teclas requiere permitir Notcho en Ajustes del Sistema ▸ Privacidad y seguridad ▸ Accesibilidad.</value>
+  </data>
+  <data name="GamepadGetDriver" xml:space="preserve">
+    <value>Obtener ViGEmBus</value>
+  </data>
+  <data name="GamepadCheckAgain" xml:space="preserve">
+    <value>Comprobar de nuevo</value>
+  </data>
+  <data name="GamepadPlaying" xml:space="preserve">
+    <value>Jugando</value>
+  </data>
+  <data name="GamepadNobody" xml:space="preserve">
+    <value>Nadie</value>
+  </data>
+  <data name="GamepadPlayerFormat" xml:space="preserve">
+    <value>Jugador {0}: {1}</value>
+  </data>
+  <data name="GamepadKeysFormat" xml:space="preserve">
+    <value>Teclas del jugador {0}</value>
+  </data>
+  <data name="GamepadResetKeys" xml:space="preserve">
+    <value>Restablecer las teclas</value>
+  </data>
 </root>

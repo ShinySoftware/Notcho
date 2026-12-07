@@ -10,4 +10,16 @@
   <data name="Remote" xml:space="preserve">
     <value>Remote</value>
   </data>
+  <data name="TourName" xml:space="preserve">
+    <value>El deck</value>
+  </data>
+  <data name="TourDeck" xml:space="preserve">
+    <value>Botones y diales para tus apps, en la muesca o en tu teléfono. Pulsa uno para ejecutarlo; Ajustes, Deck cambia lo que hacen.</value>
+  </data>
+  <data name="TourPairTitle" xml:space="preserve">
+    <value>Tu teléfono como deck</value>
+  </data>
+  <data name="TourPair" xml:space="preserve">
+    <value>Emparejar muestra un código para escanear con la cámara del teléfono. Abre el deck en el navegador del teléfono, sin app.</value>
+  </data>
 </root>

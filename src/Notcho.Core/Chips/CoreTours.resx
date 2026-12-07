@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DoneText" xml:space="preserve">
+    <value>Settings, General, Tours has this tour and the others whenever you want them.</value>
+  </data>
+  <data name="DoneTitle" xml:space="preserve">
+    <value>That's it</value>
+  </data>
+  <data name="FirstRunName" xml:space="preserve">
+    <value>Getting started</value>
+  </data>
+  <data name="NotchText" xml:space="preserve">
+    <value>Move the pointer onto it, or click it, to open it.</value>
+  </data>
+  <data name="NotchTitle" xml:space="preserve">
+    <value>The notch</value>
+  </data>
+  <data name="PinText" xml:space="preserve">
+    <value>Pin the panel to keep it open while you work.</value>
+  </data>
+  <data name="SettingsText" xml:space="preserve">
+    <value>Turn chips on and off, arrange your tabs, and take this tour again.</value>
+  </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="TabsText" xml:space="preserve">
+    <value>Click one to switch. All tabs has the rest, and Settings chooses which go here.</value>
+  </data>
+  <data name="TabsTitle" xml:space="preserve">
+    <value>Your tabs</value>
+  </data>
+  <data name="WelcomeText" xml:space="preserve">
+    <value>Your media, calendar, clipboard, files and more, a move of the pointer away at the top of the screen. Here's a quick look around.</value>
+  </data>
+  <data name="WelcomeTitle" xml:space="preserve">
+    <value>Welcome to Notcho</value>
+  </data>
+</root>

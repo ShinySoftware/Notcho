@@ -24,4 +24,24 @@
     <value>Icons</value>
     <comment>Short label on a deck key.</comment>
   </data>
+  <data name="EdgeLightBrighter" xml:space="preserve">
+    <value>Edge light brighter</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Brighter" xml:space="preserve">
+    <value>Brighter</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="EdgeLightDimmer" xml:space="preserve">
+    <value>Edge light dimmer</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Dimmer" xml:space="preserve">
+    <value>Dimmer</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="EdgeLightBrightness" xml:space="preserve">
+    <value>Edge light brightness</value>
+    <comment>Deck dial name.</comment>
+  </data>
 </root>

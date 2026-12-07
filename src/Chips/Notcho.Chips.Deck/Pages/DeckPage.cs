@@ -22,7 +22,7 @@ namespace Notcho.Pages;
 /// Settings ▸ Deck: the deck editor (the grid, with a key or dial picked and its faces edited under it),
 /// Remote, and the paired phones.
 /// </summary>
-public sealed class DeckPage : ChipSettingsPage
+public sealed partial class DeckPage : ChipSettingsPage
 {
     public const string PageId = "Deck";
 
@@ -91,6 +91,8 @@ public sealed class DeckPage : ChipSettingsPage
             sections.Add(this.DeckDialSection(deck, dialSlot));
         sections.Add(this.DeckRemoteSection(remote, settings));
         sections.Add(this.DeckInputSection(remote.Input, settings));
+        if (remote.Gamepads.IsAvailable)
+            sections.Add(this.DeckGamepadSection(remote, settings, launcher));
         if (remote.Devices.Count > 0)
             sections.Add(this.DeckDevicesSection(remote));
     }

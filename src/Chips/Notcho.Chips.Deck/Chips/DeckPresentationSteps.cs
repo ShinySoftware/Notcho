@@ -166,7 +166,7 @@ sealed class PhoneInputPresentationStep(DeckRemote remote, DeckSettings settings
             page.WhenItStarts.Cells.Add(Button(l.PresentAllowNotcho, () =>
             {
                 input.RequestTrust();
-                page.Page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), page.Rebuild);
+                page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), page.Rebuild);
             }));
     }
 

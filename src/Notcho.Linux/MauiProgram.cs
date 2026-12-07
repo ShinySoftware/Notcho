@@ -3,6 +3,7 @@ using Microsoft.Maui.Platforms.Linux.Gtk4.Essentials.Hosting;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Hosting;
 using Shiny;
 using Notcho.Linux;
+using Notcho.Platform;
 #if DEBUG
 using Microsoft.Maui.DevFlow.Agent.Gtk;
 #endif
@@ -38,6 +39,10 @@ public static class MauiProgram
         // Everything marked [Singleton] in this head: the Platform implementations, and a calendar store
         // that says there's no calendar (Shiny.Calendar has none for plain net11.0).
         builder.Services.AddPlatformServices();
+        // The edge light only on X11: Wayland lets no app keep a click-through window over the others, and with none
+        // registered the Presentation chip hides the light.
+        if (!X11.IsWaylandSession)
+            builder.Services.AddSingleton<IEdgeLight, LinuxEdgeLight>();
         // This head's own strings (Linux/*.resx), for the classes above. Core's generator made a class of the same
         // name in the same namespace, which InternalsVisibleTo shows here, so the extension method call would be
         // ambiguous: this head's class is named instead, and wins over Core's (that's what CS0436 reports).

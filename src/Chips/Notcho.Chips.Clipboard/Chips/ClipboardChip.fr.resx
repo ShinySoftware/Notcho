@@ -7,4 +7,16 @@
     <data name="Clipboard" xml:space="preserve">
     <value>Presse-papiers</value>
   </data>
+  <data name="TourName" xml:space="preserve">
+    <value>Le presse-papiers</value>
+  </data>
+  <data name="TourClipboard" xml:space="preserve">
+    <value>Tout ce que vous copiez, texte et images. Cliquez sur une carte pour la recopier ; épinglez celles que vous réutilisez.</value>
+  </data>
+  <data name="TourSharingTitle" xml:space="preserve">
+    <value>Partagez votre presse-papiers</value>
+  </data>
+  <data name="TourSharing" xml:space="preserve">
+    <value>Activez-le et jumelez un autre Notcho : ce que vous copiez sur l'un est prêt à coller sur l'autre.</value>
+  </data>
 </root>

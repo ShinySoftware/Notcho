@@ -232,7 +232,7 @@ sealed class FocusPresentationStep(PresentationDesktop desktop, DesktopSettings 
             page.WhenItStarts.Cells.Add(Button(s.PresentMakeShortcutFormat(name), () =>
             {
                 desktop.MakeFocusShortcut(name);
-                page.Page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), page.Rebuild);
+                page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), page.Rebuild);
             }));
         }
     }

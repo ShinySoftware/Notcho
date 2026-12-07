@@ -18,6 +18,8 @@ public sealed class AirPlayChip : NotchoChip
     {
         chip.Requires(CaptureLibrary.ChipId);
         chip.Services.AddAirPlayChipServices();
+        // Devices that paired with this receiver know it by this: restored only where there's none.
+        chip.Services.AddSingleton(new PairingIdentity("AirPlayIdentity"));
         // mDNS: Bonjour on macOS; a managed responder on UDP 5353 on Windows and Linux. One for Notcho Drop and AirPlay both.
         if (chip.Services.All(d => d.ServiceType != typeof(IMdnsManager)))
             chip.Services.AddMdns();

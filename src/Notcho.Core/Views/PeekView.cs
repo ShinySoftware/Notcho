@@ -53,6 +53,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
     {
         this.ticks = kit.Ticks;
         this.follows = kit.Follows;
+        // What the first-run tour points at as "the notch".
+        Tours.SetName(this, "notch.closed");
 
         this.HeightRequest = height;
         this.Wings = Lay(this, cutoutWidth, leftWidth, rightWidth, minWidth, out this.black);

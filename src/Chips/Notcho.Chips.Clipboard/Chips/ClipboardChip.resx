@@ -8,4 +8,16 @@
     <value>Clipboard</value>
     <comment>Tab name</comment>
   </data>
+  <data name="TourName" xml:space="preserve">
+    <value>The clipboard</value>
+  </data>
+  <data name="TourClipboard" xml:space="preserve">
+    <value>Everything you copy, text and images. Click a card to copy it again; pin the ones you keep using.</value>
+  </data>
+  <data name="TourSharingTitle" xml:space="preserve">
+    <value>Share your clipboard</value>
+  </data>
+  <data name="TourSharing" xml:space="preserve">
+    <value>Turn this on and pair with another Notcho, and what you copy on one is ready to paste on the other.</value>
+  </data>
 </root>

@@ -65,6 +65,7 @@ public static class NotchoHosting
         builder.Services.AddSingleton<Chips.LegacySettings>();
         builder.Services.AddSingleton(sp => new Chips.ChipStorage(sp.GetRequiredService<Chips.LegacySettings>()));
         builder.Services.AddSingleton<Notcho.Chips.IChipSettingsHost>(sp => sp.GetRequiredService<Chips.ChipStorage>());
+        builder.Services.AddSingleton<Notcho.Services.ISecretsBackend>(sp => sp.GetRequiredService<Chips.ChipStorage>());
         builder.Services.AddSingleton<Notcho.Chips.INotchSettings>(sp => sp.GetRequiredService<Services.AppSettings>());
         builder.Services.AddSingleton<Notcho.Chips.INotches>(sp => sp.GetRequiredService<Notches>());
         builder.Services.AddSingleton<Notcho.Chips.IChipHost>(sp => sp.GetRequiredService<Chips.ChipRegistry>());

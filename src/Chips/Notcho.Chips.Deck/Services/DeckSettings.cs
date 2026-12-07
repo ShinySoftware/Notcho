@@ -7,7 +7,7 @@ namespace Notcho.Services;
 public sealed class DeckSettings : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices), nameof(PresentRestoreInput), nameof(PresentPhoneInput)];
+    static readonly HashSet<string> NotBackedUp = [nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices), nameof(PresentRestoreInput), nameof(PresentPhoneInput), nameof(DeckGamepadsEnabled)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
@@ -87,6 +87,69 @@ public sealed class DeckSettings : ChipSettings
     {
         get => this.Bool(nameof(this.DeckInputEnabled), false);
         set => this.Set(nameof(this.DeckInputEnabled), value);
+    }
+
+    /// <summary>
+    /// Paired phones may be game controllers (the phone app's Gamepad page): off until it's turned on, and never restored
+    /// from a backup, like mouse and keyboard.
+    /// </summary>
+    public bool DeckGamepadsEnabled
+    {
+        get => this.Bool(nameof(this.DeckGamepadsEnabled), false);
+        set => this.Set(nameof(this.DeckGamepadsEnabled), value);
+    }
+
+    /// <summary>What each button presses for player 1, where a controller becomes key presses (a Mac): "a=X, b=Z, start=Enter".</summary>
+    public string DeckGamepadKeys1
+    {
+        get => this.Text(nameof(this.DeckGamepadKeys1)) ?? Notcho.Deck.GamepadKeyMap.DefaultFor(1);
+        set => this.Set(nameof(this.DeckGamepadKeys1), value);
+    }
+
+    public string DeckGamepadKeys2
+    {
+        get => this.Text(nameof(this.DeckGamepadKeys2)) ?? Notcho.Deck.GamepadKeyMap.DefaultFor(2);
+        set => this.Set(nameof(this.DeckGamepadKeys2), value);
+    }
+
+    public string DeckGamepadKeys3
+    {
+        get => this.Text(nameof(this.DeckGamepadKeys3)) ?? Notcho.Deck.GamepadKeyMap.DefaultFor(3);
+        set => this.Set(nameof(this.DeckGamepadKeys3), value);
+    }
+
+    public string DeckGamepadKeys4
+    {
+        get => this.Text(nameof(this.DeckGamepadKeys4)) ?? Notcho.Deck.GamepadKeyMap.DefaultFor(4);
+        set => this.Set(nameof(this.DeckGamepadKeys4), value);
+    }
+
+    /// <summary>A player's key map, 1 to 4.</summary>
+    public string GamepadKeys(int player) => player switch
+    {
+        1 => this.DeckGamepadKeys1,
+        2 => this.DeckGamepadKeys2,
+        3 => this.DeckGamepadKeys3,
+        _ => this.DeckGamepadKeys4
+    };
+
+    public void SetGamepadKeys(int player, string keys)
+    {
+        switch (player)
+        {
+            case 1:
+                this.DeckGamepadKeys1 = keys;
+                break;
+            case 2:
+                this.DeckGamepadKeys2 = keys;
+                break;
+            case 3:
+                this.DeckGamepadKeys3 = keys;
+                break;
+            default:
+                this.DeckGamepadKeys4 = keys;
+                break;
+        }
     }
 
     /// <summary>The paired phones given mouse and keyboard, by device id.</summary>

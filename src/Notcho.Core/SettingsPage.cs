@@ -36,6 +36,8 @@ public sealed partial class SettingsPage : ContentPage
     static string category = CorePages.General;
     /// <summary>What the last backup or restore did, said under the Backup section's buttons.</summary>
     static string? backupStatus;
+    /// <summary>The password typed for the next backup or restore; forgotten once it's been used.</summary>
+    static string? backupPassword;
     /// <summary>Where the page being replaced was scrolled to, for the fresh one to carry on from; null once used.</summary>
     static double? keptScroll;
 
@@ -55,7 +57,7 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
 
-    public SettingsPage(AppSettings settings, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, IFileDialogs dialogs, DesktopWidgets widgets, TabFactory tabs, TimeProvider time, NotchoPlate plate, ChipRegistry chips, SettingsBackup backup, Notcho.SettingsPageLocalized l)
+    public SettingsPage(AppSettings settings, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, IFileDialogs dialogs, DesktopWidgets widgets, TabFactory tabs, TimeProvider time, NotchoPlate plate, ChipRegistry chips, SettingsBackup backup, TourService tours, Notcho.SettingsPageLocalized l)
     {
         this.l = l;
         this.plateAvailable = plate.IsSupported;
@@ -113,6 +115,8 @@ public sealed partial class SettingsPage : ContentPage
                 if (chips.Permissions().Where(p => p.IsSupported).ToList() is { Count: > 0 } permissions)
                     sections.Add(this.PermissionsSection(permissions));
                 sections.Add(this.BackupSection(backup, dialogs, time));
+                if (tours.IsSupported && tours.All.Count > 0)
+                    sections.Add(this.ToursSection(tours));
                 break;
             case CorePages.Notch:
                 // Only with a choice to make: a second display connected.
@@ -733,6 +737,30 @@ public sealed partial class SettingsPage : ContentPage
     {
         var section = Section(this.l.BackupTitle, this.l.BackupFooter);
 
+        // Seals your tokens, keys and identities into a backup, and opens them on a restore. Empty leaves them out.
+        var password = new Entry
+        {
+            IsPassword = true,
+            Text = backupPassword,
+            BackgroundColor = Colors.Transparent,
+            Placeholder = this.l.BackupPasswordPlaceholder,
+            PlaceholderColor = Ui.Secondary,
+            TextColor = Ui.Text,
+            FontSize = 13,
+            WidthRequest = 240,
+            HorizontalOptions = LayoutOptions.End,
+            VerticalOptions = LayoutOptions.Center
+        };
+        password.TextChanged += (_, e) => backupPassword = e.NewTextValue;
+        section.Cells.Add(new CustomCell
+        {
+            Title = this.l.BackupPassword,
+            Description = this.l.BackupPasswordNote,
+            IconSource = Ui.SymbolSource("key.fill", 16, Ui.Yellow),
+            IsSelectable = false,
+            CustomContent = password
+        });
+
         section.Cells.Add(Button(this.l.BackUpToFile, async () =>
         {
             var now = time.GetLocalNow();
@@ -741,8 +769,14 @@ public sealed partial class SettingsPage : ContentPage
                 return;
             try
             {
-                await File.WriteAllTextAsync(path, await backup.ExportAsync(now));
-                backupStatus = this.l.BackedUpToFormat(Path.GetFileName(path));
+                var secret = backupPassword;
+                var tokens = backup.SecretCount;
+                await File.WriteAllTextAsync(path, await backup.ExportAsync(now, secret));
+                var saved = this.l.BackedUpToFormat(Path.GetFileName(path));
+                backupStatus = tokens == 0 ? saved
+                    : String.IsNullOrEmpty(secret) ? $"{saved} {this.l.BackupSecretsLeftOutFormat(tokens)}"
+                    : $"{saved} {this.l.BackupSecretsSealedFormat(tokens)}";
+                backupPassword = null;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -773,11 +807,16 @@ public sealed partial class SettingsPage : ContentPage
         {
             if (new FileInfo(path).Length > Chips.SettingsBackup.MaxBackupBytes)
                 return this.l.RestoreTooBigFormat(name);
-            var contents = backup.Verify(await File.ReadAllTextAsync(path));
+            var contents = backup.Verify(await File.ReadAllTextAsync(path), backupPassword);
             var count = await backup.RestoreAsync(contents);
+            backupPassword = null;
             var restored = contents.Created is { } created
                 ? this.l.RestoredDatedFormat(count, name, created.LocalDateTime.ToString("g"))
                 : this.l.RestoredFormat(count, name);
+            if (contents.Secrets.Count > 0)
+                restored = $"{restored} {this.l.RestoredSecretsFormat(contents.Secrets.Count)}";
+            if (contents.SecretsLeftOut)
+                restored = $"{restored} {this.l.RestoreSecretsLeftOut}";
             return contents.Unknown > 0 ? $"{restored} {this.l.RestoreSkippedFormat(contents.Unknown)}" : restored;
         }
         catch (FormatException ex)
@@ -813,6 +852,26 @@ public sealed partial class SettingsPage : ContentPage
                     this.Rebuild();
                 }));
             }
+        }
+        return section;
+    }
+
+    /// <summary>Every tour, Notcho's and the chips', each with Show to run it again.</summary>
+    TableSection ToursSection(TourService tours)
+    {
+        var section = Section(this.l.ToursTitle, this.l.ToursFooter);
+        section.Cells.Add(Switch(this.l.ToursAutomatic, "sparkles", Ui.Purple, tours.Automatic, on => tours.Automatic = on));
+        foreach (var tour in tours.All)
+        {
+            var show = new Button { Text = this.l.ShowTour, FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
+            show.Clicked += (_, _) => _ = tours.RunAsync(tour);
+            section.Cells.Add(new CustomCell
+            {
+                Title = tours.TitleOf(tour),
+                IconSource = Ui.SymbolSource("sparkles", 16, Ui.Purple),
+                IsSelectable = false,
+                CustomContent = show
+            });
         }
         return section;
     }

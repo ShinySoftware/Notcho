@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TurnsOn" xml:space="preserve">
+    <value>allume l'éclairage d'écran</value>
+  </data>
+  <data name="PresentEdgeLight" xml:space="preserve">
+    <value>Allumer l'éclairage d'écran</value>
+  </data>
+  <data name="EdgeLight" xml:space="preserve">
+    <value>Éclairage d'écran</value>
+  </data>
+  <data name="EdgeLightFooter" xml:space="preserve">
+    <value>Une douce lueur blanche sur les bords de l’écran qui éclaire votre visage en visioconférence, comme une lampe annulaire. Le mode présentation l’allume puis l’éteint ; réglez ici son rendu. Les clics la traversent, et elle est exclue des partages et enregistrements d’écran quand le système le permet.</value>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Luminosité</value>
+  </data>
+  <data name="Warmth" xml:space="preserve">
+    <value>Chaleur</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Largeur</value>
+  </data>
+  <data name="AllDisplays" xml:space="preserve">
+    <value>Sur tous les écrans</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Éclairage d'écran allumé</value>
+  </data>
+  <data name="MacEdgeLightNote" xml:space="preserve">
+    <value>S’efface tant que l’éclairage d’écran du Mac lui-même est affiché, et revient quand il s’arrête. Celui du Mac s’allume dans les effets vidéo du centre de contrôle, quand une app utilise la caméra.</value>
+  </data>
+  <data name="MacOpenControls" xml:space="preserve">
+    <value>Ouvrir le menu de l’éclairage d’écran</value>
+  </data>
+</root>

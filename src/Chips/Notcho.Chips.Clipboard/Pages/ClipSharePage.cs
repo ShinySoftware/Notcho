@@ -80,7 +80,7 @@ sealed class ClipSharePage : ChipSettingsPage
     TableSection ShareSection()
     {
         var section = Section(this.l.CategoryClipShare, this.l.ClipShareFooter);
-        section.Cells.Add(Switch(this.l.ClipShareOn, "doc.on.clipboard", Ui.Blue, this.settings.ClipShareEnabled, on => this.settings.ClipShareEnabled = on));
+        section.Cells.Add(Switch(this.l.ClipShareOn, "doc.on.clipboard", Ui.Blue, this.settings.ClipShareEnabled, on => this.settings.ClipShareEnabled = on).Tour("clipshare.switch"));
         section.Cells.Add(DebouncedEntry(this.l.ClipShareName, this.settings.ClipShareName, ClipShareService.ComputerName, name => this.settings.ClipShareName = name.Trim()));
         section.Cells.Add(new LabelCell
         {

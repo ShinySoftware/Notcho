@@ -9,6 +9,8 @@
     <ItemGroup>
         <PackageReference Include="xunit.v3" />
         <PackageReference Include="Microsoft.Extensions.Localization" />
+        <!-- CardDAV and CalDAV driven end to end through memory, as a phone would. -->
+        <PackageReference Include="Shiny.Net.HttpServer.Testing" />
     </ItemGroup>
 
     <ItemGroup>

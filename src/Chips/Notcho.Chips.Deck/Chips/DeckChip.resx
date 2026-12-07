@@ -12,4 +12,16 @@
     <value>Remote</value>
     <comment>NotchoDeck's Remote, for phones (a feature name)</comment>
   </data>
+  <data name="TourName" xml:space="preserve">
+    <value>The deck</value>
+  </data>
+  <data name="TourDeck" xml:space="preserve">
+    <value>Buttons and dials for your apps, on the notch or on your phone. Press one to run it; Settings, Deck changes what they do.</value>
+  </data>
+  <data name="TourPairTitle" xml:space="preserve">
+    <value>Your phone as a deck</value>
+  </data>
+  <data name="TourPair" xml:space="preserve">
+    <value>Pair shows a code to scan with your phone's camera. It opens the deck in the phone's browser, no app needed.</value>
+  </data>
 </root>

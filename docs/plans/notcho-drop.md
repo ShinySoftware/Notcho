@@ -48,7 +48,7 @@ Out of scope: sending outside the local network (tunnels, relays), phones (no No
 DropIdentity { Id: Guid, Certificate: X509 (ECDSA P-256, self-signed, 20 years), Fingerprint: SHA-256 hex }
 ```
 
-- Made on first use of Drop, kept in `Secrets` (the secure store; never in a backup, so a restored settings file on another machine doesn't clone the identity).
+- Made on first use of Drop, kept in `Secrets` (Notcho's database since 5.1; in a backup only when it's given a password, encrypted with it, and restored only where there's none yet, so a restore never replaces an identity that computers have already paired with).
 - The name shown to others is `AppSettings.DropName`, defaulting to the computer's name (`Environment.MachineName`, `.local` removed).
 
 ## Discovery

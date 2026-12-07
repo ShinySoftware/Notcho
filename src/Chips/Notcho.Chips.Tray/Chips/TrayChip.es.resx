@@ -25,4 +25,16 @@
   <data name="RemoveQuarantineDetail" xml:space="preserve">
     <value>confiar en ella para que macOS la abra</value>
   </data>
+  <data name="TourName" xml:space="preserve">
+    <value>La bandeja y Notcho Drop</value>
+  </data>
+  <data name="TourTray" xml:space="preserve">
+    <value>Suelta archivos en la muesca y esperan aquí, listos para copiar, compartir, mostrar o arrastrar de nuevo.</value>
+  </data>
+  <data name="TourDropTitle" xml:space="preserve">
+    <value>Notcho Drop</value>
+  </data>
+  <data name="TourDrop" xml:space="preserve">
+    <value>Enviar a… envía los archivos de la bandeja a otro Notcho de tu red. Ajustes, Drop elige quién puede enviarte.</value>
+  </data>
 </root>

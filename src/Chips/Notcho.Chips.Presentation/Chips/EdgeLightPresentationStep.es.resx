@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TurnsOn" xml:space="preserve">
+    <value>enciende la luz de borde</value>
+  </data>
+  <data name="PresentEdgeLight" xml:space="preserve">
+    <value>Encender la luz de borde</value>
+  </data>
+  <data name="EdgeLight" xml:space="preserve">
+    <value>Luz de borde</value>
+  </data>
+  <data name="EdgeLightFooter" xml:space="preserve">
+    <value>Un suave brillo blanco en los bordes de la pantalla que ilumina tu cara en una videollamada, como un aro de luz. El modo presentación la enciende y la vuelve a apagar; aquí ajustas cómo se ve. Los clics la atraviesan y queda fuera de las pantallas compartidas y grabaciones cuando el sistema lo permite.</value>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Brillo</value>
+  </data>
+  <data name="Warmth" xml:space="preserve">
+    <value>Calidez</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Anchura</value>
+  </data>
+  <data name="AllDisplays" xml:space="preserve">
+    <value>En todas las pantallas</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Luz de borde encendida</value>
+  </data>
+  <data name="MacEdgeLightNote" xml:space="preserve">
+    <value>Se aparta mientras se muestra la luz de borde del propio Mac, y vuelve cuando se apaga. La del Mac se enciende en los efectos de vídeo del centro de control, mientras una app usa la cámara.</value>
+  </data>
+  <data name="MacOpenControls" xml:space="preserve">
+    <value>Abrir el menú de la luz de borde</value>
+  </data>
+</root>

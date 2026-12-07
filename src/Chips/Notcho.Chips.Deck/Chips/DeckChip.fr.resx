@@ -10,4 +10,16 @@
   <data name="Remote" xml:space="preserve">
     <value>Remote</value>
   </data>
+  <data name="TourName" xml:space="preserve">
+    <value>Le deck</value>
+  </data>
+  <data name="TourDeck" xml:space="preserve">
+    <value>Des boutons et des molettes pour vos apps, sur l'encoche ou sur votre téléphone. Appuyez pour lancer ; Réglages, Deck change ce qu'ils font.</value>
+  </data>
+  <data name="TourPairTitle" xml:space="preserve">
+    <value>Votre téléphone comme deck</value>
+  </data>
+  <data name="TourPair" xml:space="preserve">
+    <value>Jumeler affiche un code à scanner avec l'appareil photo du téléphone. Le deck s'ouvre dans son navigateur, sans app.</value>
+  </data>
 </root>

@@ -41,7 +41,9 @@
         <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
         <!-- MPRIS, logind and GeoClue are all D-Bus. -->
         <PackageReference Include="Tmds.DBus.Protocol" />
-        <!-- SkiaSharp (the image converter) ships no Linux native library of its own. -->
+        <!-- The edge light's band is drawn with SkiaSharp, as on Windows. -->
+        <PackageReference Include="SkiaSharp" />
+        <!-- SkiaSharp (the image converter and the edge light) ships no Linux native library of its own. -->
         <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
     </ItemGroup>
 

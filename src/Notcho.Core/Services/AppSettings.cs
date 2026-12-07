@@ -491,13 +491,40 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.LastTab), value, notify: false);
     }
 
+    /// <summary>Has a tab ever been opened here: someone who has used Notcho before, not a first run.</summary>
+    public bool HasOpenedATab() => this.Contains(nameof(this.LastTab));
+
+    /// <summary>The tours that have been shown (or skipped), by run key. Not backed up: what this computer has seen.</summary>
+    public IReadOnlyList<string> ToursSeen
+    {
+        get => this.List(nameof(this.ToursSeen)) ?? [];
+        set => this.Set(nameof(this.ToursSeen), value.ToArray(), notify: false);
+    }
+
+    /// <summary>
+    /// Tours start by themselves: what's new after an update, and a chip's tour the first time its tab opens. Off,
+    /// they only run from Settings ▸ General ▸ Tours.
+    /// </summary>
+    public bool ToursAutomatic
+    {
+        get => this.Bool(nameof(this.ToursAutomatic), true);
+        set => this.Set(nameof(this.ToursAutomatic), value);
+    }
+
+    /// <summary>The version whose what's-new was last shown; empty before tours existed.</summary>
+    public string ToursVersion
+    {
+        get => this.Text(nameof(this.ToursVersion)) ?? "";
+        set => this.Set(nameof(this.ToursVersion), value, notify: false);
+    }
+
     /// <summary>
     /// Left out of a backup: what you've made rather than chosen (tasks, the clipboard, the tape, the
     /// tray's files - which name files on this computer only), and the app's own bookkeeping.
     /// </summary>
     static readonly HashSet<string> NotBackedUp =
     [
-        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay)
+        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(ToursSeen), nameof(ToursVersion), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay)
     ];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;

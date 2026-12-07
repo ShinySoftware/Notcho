@@ -55,6 +55,12 @@ public sealed class DeckServerOptions
     /// decided there, per device, every time.
     /// </summary>
     public IDeckInput? Input { get; set; }
+
+    /// <summary>
+    /// Game controllers from paired phones, through the gamepad socket; none when null. Whether phones may be controllers
+    /// is decided there, every time.
+    /// </summary>
+    public IDeckGamepads? Gamepads { get; set; }
 }
 
 public enum DeckServerStatus
@@ -79,7 +85,7 @@ public enum DeckServerStatus
 /// Every <c>/api</c> request but pairing carries a device token. Only a SHA-256 of each token is kept.
 /// </para>
 /// </remarks>
-public sealed class DeckServer : IAsyncDisposable
+public sealed partial class DeckServer : IAsyncDisposable
 {
     /// <summary>Self only: the phone app loads nothing from anywhere else. WebAssembly needs wasm-unsafe-eval.</summary>
     const string ContentSecurityPolicy =
@@ -106,6 +112,7 @@ public sealed class DeckServer : IAsyncDisposable
     readonly ConcurrentDictionary<Guid, Connection> connections = new();
     readonly ConcurrentDictionary<string, DialSlot> dials = new();
     readonly ConcurrentDictionary<Guid, InputConnection> inputs = new();
+    readonly ConcurrentDictionary<Guid, GamepadConnection> gamepads = new();
     readonly Dictionary<IPAddress, Queue<DateTimeOffset>> pairAttempts = new();
     /// <summary>
     /// The paired devices, read from the store the first time they're needed, not when Notcho starts: the
@@ -217,6 +224,8 @@ public sealed class DeckServer : IAsyncDisposable
             this.host.Changed += this.OnHostChanged;
             if (this.options.Input is { } input)
                 input.AccessChanged += this.OnInputAccessChanged;
+            if (this.options.Gamepads is { } pads)
+                pads.AccessChanged += this.OnGamepadAccessChanged;
             this.Pairing.Start();
             this.SetStatus(DeckServerStatus.Running, null);
         }
@@ -245,11 +254,15 @@ public sealed class DeckServer : IAsyncDisposable
         this.host.Changed -= this.OnHostChanged;
         if (this.options.Input is { } input)
             input.AccessChanged -= this.OnInputAccessChanged;
+        if (this.options.Gamepads is { } pads)
+            pads.AccessChanged -= this.OnGamepadAccessChanged;
         this.Pairing.Stop();
         foreach (var connection in this.connections.Values)
             connection.Channel.Writer.TryComplete();
         foreach (var socket in this.inputs.Values)
             socket.Close();
+        foreach (var pad in this.gamepads.Values)
+            pad.Close();
 
         var running = this.server;
         this.server = null;
@@ -284,6 +297,8 @@ public sealed class DeckServer : IAsyncDisposable
         }
         foreach (var input in this.inputs.Values.Where(i => i.DeviceId == deviceId))
             input.Close();
+        foreach (var pad in this.gamepads.Values.Where(p => p.DeviceId == deviceId))
+            pad.Close();
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -414,6 +429,11 @@ public sealed class DeckServer : IAsyncDisposable
         if (path == InputRoutes.Socket)
         {
             await this.InputAsync(ctx);
+            return;
+        }
+        if (path == GamepadRoutes.Socket)
+        {
+            await this.GamepadAsync(ctx);
             return;
         }
 

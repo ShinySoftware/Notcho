@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Phone Sync</value>
+    <comment>Settings page title: contacts and calendars served to phones (CardDAV/CalDAV).</comment>
+  </data>
+  <data name="ShareTitle" xml:space="preserve">
+    <value>Contacts and calendars on your devices</value>
+    <comment>Section title.</comment>
+  </data>
+  <data name="ShareFooter" xml:space="preserve">
+    <value>Your phone's own Contacts and Calendar apps (and macOS, Thunderbird or DAVx5 on Android) sync with this computer's contacts and calendars over CardDAV and CalDAV, on your local network, over HTTPS. Each device signs in with a password of its own, made below.</value>
+    <comment>Section footer.</comment>
+  </data>
+  <data name="ShareContacts" xml:space="preserve">
+    <value>Share contacts (CardDAV)</value>
+    <comment>Switch.</comment>
+  </data>
+  <data name="ShareContactsNote" xml:space="preserve">
+    <value>Every contact, in one address book.</value>
+  </data>
+  <data name="ContactsNotAllowed" xml:space="preserve">
+    <value>Notcho isn't allowed to read your contacts: allow it in Settings ▸ General ▸ Permissions.</value>
+  </data>
+  <data name="ShareCalendars" xml:space="preserve">
+    <value>Share calendars (CalDAV)</value>
+    <comment>Switch.</comment>
+  </data>
+  <data name="ShareCalendarsNote" xml:space="preserve">
+    <value>Every calendar, from three months back to a year ahead. A repeating event shows as its separate days.</value>
+  </data>
+  <data name="CalendarsNotAllowed" xml:space="preserve">
+    <value>Notcho isn't allowed to read your calendars: allow it in Settings ▸ General ▸ Permissions.</value>
+  </data>
+  <data name="AllowChanges" xml:space="preserve">
+    <value>Let devices make changes</value>
+    <comment>Switch: phones may add, edit and delete, not only read.</comment>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ServingFormat" xml:space="preserve">
+    <value>Serving at {0} (or {1})</value>
+    <comment>{0} IP and port, {1} the computer's .local name and port.</comment>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="AddedFormat" xml:space="preserve">
+    <value>{0} is ready</value>
+    <comment>Section title after adding a device. {0} its name.</comment>
+  </data>
+  <data name="AddedFooter" xml:space="preserve">
+    <value>The password is shown only now: once you leave this page it can't be seen again. Your device will warn that the certificate isn't trusted: that's this computer's own, so accept it.</value>
+  </data>
+  <data name="Server" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="OnIPhone" xml:space="preserve">
+    <value>On an iPhone or iPad</value>
+  </data>
+  <data name="OnIPhoneSteps" xml:space="preserve">
+    <value>Settings ▸ Apps ▸ Contacts (or Calendar) ▸ Accounts ▸ Add Account ▸ Other ▸ Add CardDAV Account (or CalDAV), then the server, user name and password above.</value>
+  </data>
+  <data name="OnAndroid" xml:space="preserve">
+    <value>On Android</value>
+  </data>
+  <data name="OnAndroidSteps" xml:space="preserve">
+    <value>In DAVx5, add an account with a URL and user name: https:// then the server above, and the user name and password.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Devices" xml:space="preserve">
+    <value>Devices</value>
+    <comment>Section title.</comment>
+  </data>
+  <data name="DevicesFooter" xml:space="preserve">
+    <value>Each device has its own user name and password. Remove one and it can't sync any more.</value>
+  </data>
+  <data name="LastSyncedFormat" xml:space="preserve">
+    <value>last synced {0}</value>
+    <comment>{0} a date and time.</comment>
+  </data>
+  <data name="NotYetSynced" xml:space="preserve">
+    <value>not synced yet</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="NewDevice" xml:space="preserve">
+    <value>New device</value>
+    <comment>Entry title.</comment>
+  </data>
+  <data name="NewDevicePlaceholder" xml:space="preserve">
+    <value>Allan's iPhone</value>
+    <comment>Example device name.</comment>
+  </data>
+  <data name="AddDevice" xml:space="preserve">
+    <value>Add device</value>
+    <comment>Button.</comment>
+  </data>
+</root>

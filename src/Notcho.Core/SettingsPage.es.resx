@@ -197,7 +197,7 @@
     <value>Copia de seguridad y restauración</value>
   </data>
   <data name="BackupFooter" xml:space="preserve">
-    <value>Guarda tus ajustes en un archivo, o restáuralos desde uno: también en otra computadora. El archivo se revisa antes de cambiar nada, y uno dañado o editado se rechaza. Tus tareas, el historial del portapapeles y los archivos de la bandeja no se incluyen.</value>
+    <value>Guarda tus ajustes en un archivo, o restáuralos desde uno: también en otra computadora. El archivo se revisa antes de cambiar nada, y uno dañado o editado se rechaza. Tus tokens y claves solo entran con una contraseña, cifrados. Tus tareas, el historial del portapapeles y los archivos de la bandeja no se incluyen.</value>
   </data>
   <data name="BackUpToFile" xml:space="preserve">
     <value>Guardar copia en un archivo…</value>
@@ -441,5 +441,38 @@
   </data>
   <data name="PlateTileOnFormat" xml:space="preserve">
     <value>{0} en el plato</value>
+  </data>
+  <data name="ToursTitle" xml:space="preserve">
+    <value>Recorridos</value>
+  </data>
+  <data name="ToursFooter" xml:space="preserve">
+    <value>Los recorridos muestran las novedades tras una actualización y lo que hace un chip la primera vez que abres su pestaña. Desactivado, solo se ejecutan desde Mostrar.</value>
+  </data>
+  <data name="ShowTour" xml:space="preserve">
+    <value>Mostrar</value>
+  </data>
+  <data name="ToursAutomatic" xml:space="preserve">
+    <value>Mostrar recorridos automáticamente</value>
+  </data>
+  <data name="BackupPassword" xml:space="preserve">
+    <value>Contraseña</value>
+  </data>
+  <data name="BackupPasswordPlaceholder" xml:space="preserve">
+    <value>Para tus tokens y claves</value>
+  </data>
+  <data name="BackupPasswordNote" xml:space="preserve">
+    <value>Los tokens de tus cuentas, tus claves y las identidades de tus dispositivos solo entran en una copia cifrados con esta contraseña, y solo vuelven con ella. Déjala vacía para guardar o restaurar sin ellos.</value>
+  </data>
+  <data name="BackupSecretsLeftOut" xml:space="preserve">
+    <value>Tus {0} tokens y claves no se incluyeron: escribe una contraseña para incluirlos.</value>
+  </data>
+  <data name="BackupSecretsSealed" xml:space="preserve">
+    <value>Tus {0} tokens y claves van en ella, cifrados con tu contraseña.</value>
+  </data>
+  <data name="RestoredSecrets" xml:space="preserve">
+    <value>Se restauraron {0} tokens y claves.</value>
+  </data>
+  <data name="RestoreSecretsLeftOut" xml:space="preserve">
+    <value>Sus tokens y claves se dejaron fuera: escribe la contraseña con la que se guardó para restaurarlos también.</value>
   </data>
 </root>

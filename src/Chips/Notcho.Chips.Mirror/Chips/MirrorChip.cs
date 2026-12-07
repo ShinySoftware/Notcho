@@ -18,7 +18,7 @@ public sealed class MirrorChip : NotchoChip
         chip.Requires(TrayLibrary.ChipId);
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<MirrorSettings>();
-        chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetService<ICameraControls>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
+        chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetService<ICameraControls>(), sp.GetService<ISystemEdgeLight>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
         {
             t.Id = "Mirror";
             t.Symbol = "person.crop.square.fill";

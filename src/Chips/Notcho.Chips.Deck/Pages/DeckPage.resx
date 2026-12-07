@@ -360,4 +360,50 @@
     <value>Deck</value>
     <comment>Tab name: the grid of keys, also shown on a phone</comment>
   </data>
+  <data name="GamepadTitle" xml:space="preserve">
+    <value>Game controllers</value>
+    <comment>Section title in Settings &gt; Deck.</comment>
+  </data>
+  <data name="GamepadFooter" xml:space="preserve">
+    <value>A paired phone's Gamepad page becomes an Xbox controller every game on this computer sees, player 1 to 4, and games' rumble comes back to the phone (on Android; iPhones can't vibrate from a web page).</value>
+    <comment>Section footer (Windows, Linux).</comment>
+  </data>
+  <data name="GamepadKeysFooter" xml:space="preserve">
+    <value>macOS doesn't let apps make a game controller, so a paired phone's Gamepad page presses keys instead, player 1 to 4: each player's buttons press the keys below. Most emulators and keyboard games take these.</value>
+    <comment>Section footer (Mac).</comment>
+  </data>
+  <data name="GamepadLetPhones" xml:space="preserve">
+    <value>Let phones be game controllers</value>
+    <comment>Switch.</comment>
+  </data>
+  <data name="GamepadTrustNote" xml:space="preserve">
+    <value>Pressing keys needs Notcho allowed in System Settings ▸ Privacy &amp; Security ▸ Accessibility.</value>
+  </data>
+  <data name="GamepadGetDriver" xml:space="preserve">
+    <value>Get ViGEmBus</value>
+    <comment>Button that opens the driver's download page.</comment>
+  </data>
+  <data name="GamepadCheckAgain" xml:space="preserve">
+    <value>Check again</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="GamepadPlaying" xml:space="preserve">
+    <value>Playing</value>
+    <comment>Row title: which phones are which player.</comment>
+  </data>
+  <data name="GamepadNobody" xml:space="preserve">
+    <value>Nobody</value>
+  </data>
+  <data name="GamepadPlayerFormat" xml:space="preserve">
+    <value>Player {0}: {1}</value>
+    <comment>{0} player number, {1} phone name.</comment>
+  </data>
+  <data name="GamepadKeysFormat" xml:space="preserve">
+    <value>Player {0} keys</value>
+    <comment>Entry title. {0} player number.</comment>
+  </data>
+  <data name="GamepadResetKeys" xml:space="preserve">
+    <value>Put the keys back as they were</value>
+    <comment>Button.</comment>
+  </data>
 </root>

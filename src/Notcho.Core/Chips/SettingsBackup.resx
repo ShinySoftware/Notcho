@@ -23,4 +23,10 @@
     <value>This backup is damaged: the setting "{0}" doesn't hold the kind of value it should.</value>
     <comment>{0} is the setting's internal key</comment>
   </data>
+  <data name="WrongPassword" xml:space="preserve">
+    <value>That's not the password this backup's secrets were saved with.</value>
+  </data>
+  <data name="BadSecrets" xml:space="preserve">
+    <value>This backup's secrets are damaged or in a form this version can't read.</value>
+  </data>
 </root>

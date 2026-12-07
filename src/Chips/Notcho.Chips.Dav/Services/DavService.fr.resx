@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoCertificate" xml:space="preserve">
+    <value>Impossible de créer le certificat de cet ordinateur ; les appareils se connectent avec un mot de passe, donc rien n'est servi sans lui.</value>
+  </data>
+  <data name="CouldntStartFormat" xml:space="preserve">
+    <value>Impossible de démarrer sur le port {0} : {1}</value>
+  </data>
+  <data name="ContactsOnFormat" xml:space="preserve">
+    <value>Contacts sur {0}</value>
+  </data>
+  <data name="ADevice" xml:space="preserve">
+    <value>Un appareil</value>
+  </data>
+</root>

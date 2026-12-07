@@ -70,4 +70,43 @@ public sealed class DesktopSettings : ChipSettings
         get => this.Text(nameof(this.PresentRestoreAppearance)) ?? "";
         set => this.Set(nameof(this.PresentRestoreAppearance), value, notify: false);
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Edge light
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>Presentation mode turns on the edge light.</summary>
+    public bool PresentEdgeLight
+    {
+        get => this.Bool(nameof(this.PresentEdgeLight), false);
+        set => this.Set(nameof(this.PresentEdgeLight), value);
+    }
+
+    /// <summary>How strong the edge light is: 0.1 to 1.</summary>
+    public double EdgeLightBrightness
+    {
+        get => Math.Clamp(this.Double(nameof(this.EdgeLightBrightness), Platform.EdgeLightLook.Default.Brightness), Platform.EdgeLightLook.MinBrightness, 1);
+        set => this.Set(nameof(this.EdgeLightBrightness), Math.Clamp(value, Platform.EdgeLightLook.MinBrightness, 1));
+    }
+
+    /// <summary>The edge light's colour: 0 a cool daylight white, 1 a warm candle white.</summary>
+    public double EdgeLightWarmth
+    {
+        get => Math.Clamp(this.Double(nameof(this.EdgeLightWarmth), Platform.EdgeLightLook.Default.Warmth), 0, 1);
+        set => this.Set(nameof(this.EdgeLightWarmth), Math.Clamp(value, 0, 1));
+    }
+
+    /// <summary>How far the edge light reaches in from the edges, in points.</summary>
+    public double EdgeLightWidth
+    {
+        get => Math.Clamp(this.Double(nameof(this.EdgeLightWidth), Platform.EdgeLightLook.Default.Width), Platform.EdgeLightLook.MinWidth, Platform.EdgeLightLook.MaxWidth);
+        set => this.Set(nameof(this.EdgeLightWidth), Math.Clamp(value, Platform.EdgeLightLook.MinWidth, Platform.EdgeLightLook.MaxWidth));
+    }
+
+    /// <summary>The edge light goes round every display, not only the main one.</summary>
+    public bool EdgeLightAllDisplays
+    {
+        get => this.Bool(nameof(this.EdgeLightAllDisplays), false);
+        set => this.Set(nameof(this.EdgeLightAllDisplays), value);
+    }
 }

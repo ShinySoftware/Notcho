@@ -32,7 +32,7 @@
     <value>Stop presenting: everything it changed is put back</value>
   </data>
   <data name="StartPresenting" xml:space="preserve">
-    <value>Start presentation mode, as set up in Settings ▸ Presentation</value>
+    <value>Start presentation mode, as set up on the Presentation tab</value>
   </data>
   <data name="SetUpPresentation" xml:space="preserve">
     <value>Set up presentation mode</value>

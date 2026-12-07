@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- ContactDAV and CalendarDAV: this computer's contacts (CardDAV) and calendars (CalDAV) served over HTTPS to the
+         phones' own Contacts and Calendar apps, Thunderbird and DAVx5, each signing in with a password of its own. -->
+    <ItemGroup>
+        <PackageReference Include="Shiny.Net.HttpServer" />
+        <PackageReference Include="Shiny.Net.HttpServer.CalDav" />
+        <PackageReference Include="Shiny.Contacts" />
+        <PackageReference Include="Shiny.Calendar" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The computer's network addresses (DeckNetwork), shared with the deck's Remote and the Share tab. -->
+        <ProjectReference Include="../../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
+    </ItemGroup>
+</Project>

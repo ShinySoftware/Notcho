@@ -36,16 +36,21 @@ else if (this.screen == Screen.Deck && this.deck != null && this.Folder is { } f
             {
                 <button class="bar-back" @onclick="() => this.Open(folder.ParentId)" aria-label="@L.Back">‹</button>
             }
-            <span class="bar-title">@(folder.ParentId == null || this.page == Page.Remote ? this.deck.ComputerName : folder.Name)</span>
+            <span class="bar-title">@(folder.ParentId == null || this.page != Page.Deck ? this.deck.ComputerName : folder.Name)</span>
             <span class="bar-tabs" role="tablist">
                 <button role="tab" class="@(this.page == Page.Deck ? "on" : "")" @onclick="() => this.ShowAsync(Page.Deck)">@L.DeckTab</button>
                 <button role="tab" class="@(this.page == Page.Remote ? "on" : "")" @onclick="() => this.ShowAsync(Page.Remote)">@L.RemoteTab</button>
+                <button role="tab" class="@(this.page == Page.Gamepad ? "on" : "")" @onclick="() => this.ShowAsync(Page.Gamepad)">@L.GamepadTab</button>
             </span>
             <span class="bar-status @this.StatusClass" title="@this.StatusText"><span class="bar-status-text">@this.StatusText</span></span>
         </header>
         @if (this.page == Page.Remote)
         {
             <RemotePad />
+        }
+        else if (this.page == Page.Gamepad)
+        {
+            <GamepadPad />
         }
         else
         {
@@ -100,8 +105,8 @@ else if (this.screen == Screen.Deck)
 @code {
     enum Screen { Boot, Pair, Deck }
 
-    /// <summary>The deck's keys, or the touchpad and keyboard.</summary>
-    enum Page { Deck, Remote }
+    /// <summary>The deck's keys, the touchpad and keyboard, or a game controller.</summary>
+    enum Page { Deck, Remote, Gamepad }
 
     const string PageKey = "notcho.deck.page";
 
@@ -150,8 +155,8 @@ else if (this.screen == Screen.Deck)
         await JS.InvokeVoidAsync("notchoDeck.watchVisibility", this.self);
         await Client.LoadAsync();
         // Back where it was: a presenter who reloads mid-talk wants the remote, not the keys.
-        if (await JS.InvokeAsync<string?>("notchoDeck.getItem", PageKey) == nameof(Page.Remote))
-            this.page = Page.Remote;
+        if (Enum.TryParse<Page>(await JS.InvokeAsync<string?>("notchoDeck.getItem", PageKey), out var saved))
+            this.page = saved;
 
         // Scanned from the notch: the code is in the address, so pair straight away.
         var scanned = await JS.InvokeAsync<string?>("notchoDeck.takePairCode");

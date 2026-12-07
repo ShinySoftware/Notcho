@@ -25,4 +25,16 @@
   <data name="RemoveQuarantineDetail" xml:space="preserve">
     <value>lui faire confiance pour que macOS l'ouvre</value>
   </data>
+  <data name="TourName" xml:space="preserve">
+    <value>Le plateau et Notcho Drop</value>
+  </data>
+  <data name="TourTray" xml:space="preserve">
+    <value>Déposez des fichiers sur l'encoche : ils attendent ici, prêts à être copiés, partagés, affichés ou glissés ailleurs.</value>
+  </data>
+  <data name="TourDropTitle" xml:space="preserve">
+    <value>Notcho Drop</value>
+  </data>
+  <data name="TourDrop" xml:space="preserve">
+    <value>Envoyer à… envoie les fichiers du plateau à un autre Notcho de votre réseau. Réglages, Drop choisit qui peut vous en envoyer.</value>
+  </data>
 </root>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Only64Bit" xml:space="preserve">
+    <value>Game controllers need a 64-bit system.</value>
+    <comment>Shown in Settings &gt; Deck &gt; Game controllers.</comment>
+  </data>
+  <data name="NoUinput" xml:space="preserve">
+    <value>This system has no uinput, which game controllers are made with: load it with 'sudo modprobe uinput'.</value>
+  </data>
+  <data name="NoAccessFormat" xml:space="preserve">
+    <value>Notcho isn't allowed to use {0}. Steam's controller support adds the rule that allows it; or add a udev rule: KERNEL=="uinput", MODE="0660", TAG+="uaccess", then log out and back in.</value>
+    <comment>{0} the device path.</comment>
+  </data>
+</root>

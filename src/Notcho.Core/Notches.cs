@@ -126,6 +126,9 @@ public sealed class Notches : INotches
     }
 
     /// <summary>Folds every open panel back to its peek, pinned or not (see <see cref="NotchController.FoldAway"/>).</summary>
+    /// <summary>A panel is open on any notch.</summary>
+    public bool IsPanelOpen => this.notches.Any(n => ((INotch)n).IsOpen);
+
     public void FoldAway()
     {
         foreach (var notch in this.notches)

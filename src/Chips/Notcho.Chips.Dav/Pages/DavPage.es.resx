@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Sincronizar teléfono</value>
+  </data>
+  <data name="ShareTitle" xml:space="preserve">
+    <value>Contactos y calendarios en tus dispositivos</value>
+  </data>
+  <data name="ShareFooter" xml:space="preserve">
+    <value>Las apps Contactos y Calendario de tu teléfono (y macOS, Thunderbird o DAVx5 en Android) se sincronizan con los contactos y calendarios de este ordenador mediante CardDAV y CalDAV, en tu red local, por HTTPS. Cada dispositivo inicia sesión con su propia contraseña, creada abajo.</value>
+  </data>
+  <data name="ShareContacts" xml:space="preserve">
+    <value>Compartir contactos (CardDAV)</value>
+  </data>
+  <data name="ShareContactsNote" xml:space="preserve">
+    <value>Todos los contactos, en una sola libreta.</value>
+  </data>
+  <data name="ContactsNotAllowed" xml:space="preserve">
+    <value>Notcho no tiene acceso a tus contactos: permítelo en Ajustes ▸ General ▸ Permisos.</value>
+  </data>
+  <data name="ShareCalendars" xml:space="preserve">
+    <value>Compartir calendarios (CalDAV)</value>
+  </data>
+  <data name="ShareCalendarsNote" xml:space="preserve">
+    <value>Todos los calendarios, de tres meses atrás a un año adelante. Un evento repetido aparece día por día.</value>
+  </data>
+  <data name="CalendarsNotAllowed" xml:space="preserve">
+    <value>Notcho no tiene acceso a tus calendarios: permítelo en Ajustes ▸ General ▸ Permisos.</value>
+  </data>
+  <data name="AllowChanges" xml:space="preserve">
+    <value>Permitir cambios</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="ServingFormat" xml:space="preserve">
+    <value>Sirviendo en {0} (o {1})</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Desactivado</value>
+  </data>
+  <data name="Port" xml:space="preserve">
+    <value>Puerto</value>
+  </data>
+  <data name="AddedFormat" xml:space="preserve">
+    <value>{0} está listo</value>
+  </data>
+  <data name="AddedFooter" xml:space="preserve">
+    <value>La contraseña solo se muestra ahora: al salir de esta página no se podrá volver a ver. Tu dispositivo avisará de que el certificado no es de confianza: es el de este ordenador, acéptalo.</value>
+  </data>
+  <data name="Server" xml:space="preserve">
+    <value>Servidor</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>Usuario</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Contraseña</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="OnIPhone" xml:space="preserve">
+    <value>En un iPhone o iPad</value>
+  </data>
+  <data name="OnIPhoneSteps" xml:space="preserve">
+    <value>Ajustes ▸ Apps ▸ Contactos (o Calendario) ▸ Cuentas ▸ Añadir cuenta ▸ Otra ▸ Añadir cuenta CardDAV (o CalDAV), y luego el servidor, el usuario y la contraseña de arriba.</value>
+  </data>
+  <data name="OnAndroid" xml:space="preserve">
+    <value>En Android</value>
+  </data>
+  <data name="OnAndroidSteps" xml:space="preserve">
+    <value>En DAVx5, añade una cuenta con URL y usuario: https:// seguido del servidor de arriba, y el usuario y la contraseña.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Hecho</value>
+  </data>
+  <data name="Devices" xml:space="preserve">
+    <value>Dispositivos</value>
+  </data>
+  <data name="DevicesFooter" xml:space="preserve">
+    <value>Cada dispositivo tiene su propio usuario y contraseña. Quita uno y ya no podrá sincronizar.</value>
+  </data>
+  <data name="LastSyncedFormat" xml:space="preserve">
+    <value>última sincronización {0}</value>
+  </data>
+  <data name="NotYetSynced" xml:space="preserve">
+    <value>aún sin sincronizar</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="NewDevice" xml:space="preserve">
+    <value>Nuevo dispositivo</value>
+  </data>
+  <data name="NewDevicePlaceholder" xml:space="preserve">
+    <value>iPhone de Ana</value>
+  </data>
+  <data name="AddDevice" xml:space="preserve">
+    <value>Añadir dispositivo</value>
+  </data>
+</root>

@@ -197,7 +197,7 @@
     <value>Sauvegarde et restauration</value>
   </data>
   <data name="BackupFooter" xml:space="preserve">
-    <value>Enregistrez vos paramètres dans un fichier, ou restaurez-les depuis un fichier : sur un autre ordinateur aussi. Le fichier est vérifié avant tout changement, et un fichier abîmé ou modifié est refusé. Vos tâches, l'historique du presse-papiers et les fichiers du plateau ne sont pas inclus.</value>
+    <value>Enregistrez vos paramètres dans un fichier, ou restaurez-les depuis un fichier : sur un autre ordinateur aussi. Le fichier est vérifié avant tout changement, et un fichier abîmé ou modifié est refusé. Vos jetons et clés n'y entrent qu'avec un mot de passe, chiffrés. Vos tâches, l'historique du presse-papiers et les fichiers du plateau ne sont pas inclus.</value>
   </data>
   <data name="BackUpToFile" xml:space="preserve">
     <value>Sauvegarder dans un fichier…</value>
@@ -441,5 +441,38 @@
   </data>
   <data name="PlateTileOnFormat" xml:space="preserve">
     <value>{0} dans l'assiette</value>
+  </data>
+  <data name="ToursTitle" xml:space="preserve">
+    <value>Visites</value>
+  </data>
+  <data name="ToursFooter" xml:space="preserve">
+    <value>Les visites présentent les nouveautés après une mise à jour, et ce que fait un chip la première fois que vous ouvrez son onglet. Désactivé, elles ne s'ouvrent que depuis Afficher.</value>
+  </data>
+  <data name="ShowTour" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="ToursAutomatic" xml:space="preserve">
+    <value>Afficher les visites d'elles-mêmes</value>
+  </data>
+  <data name="BackupPassword" xml:space="preserve">
+    <value>Mot de passe</value>
+  </data>
+  <data name="BackupPasswordPlaceholder" xml:space="preserve">
+    <value>Pour vos jetons et clés</value>
+  </data>
+  <data name="BackupPasswordNote" xml:space="preserve">
+    <value>Les jetons de vos comptes, vos clés et les identités de vos appareils n'entrent dans une sauvegarde que chiffrés avec ce mot de passe, et n'en reviennent qu'avec lui. Laissez-le vide pour sauvegarder ou restaurer sans eux.</value>
+  </data>
+  <data name="BackupSecretsLeftOut" xml:space="preserve">
+    <value>Vos {0} jetons et clés n'ont pas été inclus : donnez un mot de passe pour les inclure.</value>
+  </data>
+  <data name="BackupSecretsSealed" xml:space="preserve">
+    <value>Vos {0} jetons et clés y sont, chiffrés avec votre mot de passe.</value>
+  </data>
+  <data name="RestoredSecrets" xml:space="preserve">
+    <value>{0} jetons et clés restaurés.</value>
+  </data>
+  <data name="RestoreSecretsLeftOut" xml:space="preserve">
+    <value>Ses jetons et clés ont été laissés de côté : saisissez le mot de passe de la sauvegarde pour les restaurer aussi.</value>
   </data>
 </root>

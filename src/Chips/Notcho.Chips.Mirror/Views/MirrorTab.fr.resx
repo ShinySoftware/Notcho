@@ -76,4 +76,10 @@
   <data name="LookWarm" xml:space="preserve">
     <value>Chaud</value>
   </data>
+  <data name="EdgeLight" xml:space="preserve">
+    <value>Éclairage d'écran</value>
+  </data>
+  <data name="EdgeLightHint" xml:space="preserve">
+    <value>Ouvre les effets vidéo, où macOS vous laisse allumer et éteindre l'éclairage d'écran du Mac.</value>
+  </data>
 </root>

@@ -115,7 +115,7 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
         buttons.Children.Add(Ui.Chip(l.Copy, () => tray.Actions.Copy(tray.Files), selected: true, symbol: "doc.on.doc.fill"));
         if (drop.IsSupported)
         {
-            var send = Ui.Chip(l.SendTo, () => drop.Pick(tray.Files), symbol: "paperplane.fill");
+            var send = Ui.Chip(l.SendTo, () => drop.Pick(tray.Files), symbol: "paperplane.fill").Tour("tray.send-to");
             ToolTipProperties.SetText(send, l.SendToHint);
             buttons.Children.Add(send);
         }

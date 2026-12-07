@@ -46,4 +46,7 @@
   <data name="Cancel" xml:space="preserve">
     <value>Annuler</value>
   </data>
+  <data name="GamepadTab" xml:space="preserve">
+    <value>Manette</value>
+  </data>
 </root>

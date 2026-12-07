@@ -24,7 +24,7 @@ public sealed class ChipTests : IDisposable
 
     string Db(string name = "chips") => Path.Combine(this.folder, name + ".db");
 
-    sealed record Host(ServiceProvider Services, ChipRegistry Registry, ChipStorage Storage, SettingsBackup Backup) : IDisposable
+    sealed record Host(ServiceProvider Services, ChipRegistry Registry, ChipStorage Storage, SettingsBackup Backup, Secrets Secrets) : IDisposable
     {
         public void Dispose() => this.Storage.Dispose();
     }
@@ -40,8 +40,9 @@ public sealed class ChipTests : IDisposable
         // The weather's start fetches a forecast: tests keep off the network, so only its settings are exercised here.
         var descriptors = provider.GetServices<ChipDescriptor>().Select(d => d.Id == "weather" ? d with { Lifecycles = [] } : d);
         var registry = new ChipRegistry(provider, descriptors, storage, this.shell, NullLogger<ChipRegistry>.Instance, new ChipRegistryLocalized(Strings.For<ChipRegistry>()));
-        var backup = new SettingsBackup(storage, registry, new SettingsBackupLocalized(Strings.For<SettingsBackup>()));
-        return new Host(provider, registry, storage, backup);
+        var secrets = new Secrets(storage, new FakeSecureStore());
+        var backup = new SettingsBackup(storage, registry, secrets, new SettingsBackupLocalized(Strings.For<SettingsBackup>()));
+        return new Host(provider, registry, storage, backup, secrets);
     }
 
     async Task<Host> StartedAsync(string db, params NotchoChip[] chips)
@@ -239,6 +240,147 @@ public sealed class ChipTests : IDisposable
         var wrong = new JsonObject { ["weather"] = new JsonObject { ["version"] = 1, ["settings"] = new JsonObject { ["TemperatureUnit"] = 5 } } };
         Assert.Throws<FormatException>(() => here.Backup.Verify(Envelope(wrong)));
         Assert.Equal("auto", here.Services.GetRequiredService<WeatherSettings>().TemperatureUnit);
+    }
+
+    [Fact]
+    public async Task SecretsTravelOnlySealedWithAPasswordAndComeBackOnlyWithIt()
+    {
+        string withPassword, without;
+        using (var made = await this.StartedAsync(this.Db("made"), new WeatherChip()))
+        {
+            made.Secrets.Set("XBearerToken", "abc123");
+            made.Secrets.Set("DropIdentity", "{\"key\":\"k\"}");
+            withPassword = await made.Backup.ExportAsync(DateTimeOffset.UtcNow, "correct horse");
+            without = await made.Backup.ExportAsync(DateTimeOffset.UtcNow);
+        }
+        // The token is nowhere in the file as text, and a backup without a password has no secrets at all.
+        Assert.DoesNotContain("abc123", withPassword);
+        Assert.NotNull(JsonNode.Parse(withPassword)!["secrets"]);
+        Assert.Null(JsonNode.Parse(without)!["secrets"]);
+
+        using var here = await this.StartedAsync(this.Db("here"), new WeatherChip());
+        // A wrong password turns the whole restore away.
+        Assert.Throws<FormatException>(() => here.Backup.Verify(withPassword, "wrong"));
+        // No password: the settings come back, the secrets are passed over, and it says so.
+        var left = here.Backup.Verify(withPassword);
+        Assert.True(left.SecretsLeftOut);
+        Assert.Empty(left.Secrets);
+        // The right one puts them back.
+        var contents = here.Backup.Verify(withPassword, "correct horse");
+        await here.Backup.RestoreAsync(contents);
+        Assert.Equal("abc123", here.Secrets.Get("XBearerToken"));
+        Assert.Equal("{\"key\":\"k\"}", here.Secrets.Get("DropIdentity"));
+    }
+
+    [Fact]
+    public async Task ThePairedPhonesAreNeverBackedUpOrRestored()
+    {
+        var phones = new LocalSecret("DeckTokenHashes");
+        string file;
+        using (var made = await this.StartedAsync(this.Db("made"), new WeatherChip()))
+        {
+            var secrets = new Secrets(made.Storage, new FakeSecureStore(), [phones]);
+            secrets.Set("DeckTokenHashes", "{\"phone\":\"hash\"}");
+            secrets.Set("XBearerToken", "abc123");
+            Assert.Equal(["XBearerToken"], secrets.ForBackup().Keys);
+
+            // A backup that has them anyway (made before they were kept out, or by hand) is sealed with both.
+            var all = new Dictionary<string, string> { ["DeckTokenHashes"] = "{\"phone\":\"hash\"}", ["XBearerToken"] = "abc123" };
+            var json = JsonNode.Parse(await made.Backup.ExportAsync(DateTimeOffset.UtcNow))!.AsObject();
+            json["secrets"] = BackupSecrets.Seal(all, "pw");
+            file = json.ToJsonString();
+        }
+
+        using var here = await this.StartedAsync(this.Db("here"), new WeatherChip());
+        var hereSecrets = new Secrets(here.Storage, new FakeSecureStore(), [phones]);
+        var backup = new SettingsBackup(here.Storage, here.Registry, hereSecrets, new SettingsBackupLocalized(Strings.For<SettingsBackup>()));
+        var contents = backup.Verify(file, "pw");
+        await backup.RestoreAsync(contents);
+        Assert.Equal("abc123", hereSecrets.Get("XBearerToken"));
+        Assert.Null(hereSecrets.Get("DeckTokenHashes"));
+    }
+
+    [Fact]
+    public async Task ARestoreNeverUndoesAPairingMadeHere()
+    {
+        LocalSecret[] local = [new("DeckTokenHashes"), new("dav.device.", IsPrefix: true)];
+        PairingIdentity[] identities = [new("DropIdentity"), new("AirPlayIdentity")];
+        var all = new Dictionary<string, string>
+        {
+            ["DropIdentity"] = "old-drop", ["AirPlayIdentity"] = "old-airplay",
+            ["dav.device.abc"] = "old-hash", ["DeckTokenHashes"] = "old-phones", ["XBearerToken"] = "old-token"
+        };
+        string file;
+        using (var made = await this.StartedAsync(this.Db("made"), new WeatherChip()))
+        {
+            var mine = new Secrets(made.Storage, new FakeSecureStore(), local, identities);
+            foreach (var (key, value) in all)
+                mine.Set(key, value);
+            // Phone Sync's device hashes and the phones' tokens stay behind; identities and tokens go.
+            Assert.Equal(["AirPlayIdentity", "DropIdentity", "XBearerToken"], mine.ForBackup().Keys.Order());
+            var json = JsonNode.Parse(await made.Backup.ExportAsync(DateTimeOffset.UtcNow))!.AsObject();
+            json["secrets"] = BackupSecrets.Seal(all, "pw");
+            file = json.ToJsonString();
+        }
+
+        // Here: Drop has an identity, paired phones and a Phone Sync device; AirPlay has never run.
+        using var here = await this.StartedAsync(this.Db("here"), new WeatherChip());
+        var secrets = new Secrets(here.Storage, new FakeSecureStore(), local, identities);
+        secrets.Set("DropIdentity", "this-drop");
+        secrets.Set("DeckTokenHashes", "these-phones");
+        secrets.Set("dav.device.abc", "this-hash");
+        secrets.Set("XBearerToken", "this-token");
+        var backup = new SettingsBackup(here.Storage, here.Registry, secrets, new SettingsBackupLocalized(Strings.For<SettingsBackup>()));
+        await backup.RestoreAsync(backup.Verify(file, "pw"));
+
+        Assert.Equal("this-drop", secrets.Get("DropIdentity"));
+        Assert.Equal("old-airplay", secrets.Get("AirPlayIdentity"));
+        Assert.Equal("these-phones", secrets.Get("DeckTokenHashes"));
+        Assert.Equal("this-hash", secrets.Get("dav.device.abc"));
+        Assert.Equal("old-token", secrets.Get("XBearerToken"));
+    }
+
+    [Fact]
+    public async Task ASealedBlockThatsBeenChangedIsTurnedAway()
+    {
+        using var made = await this.StartedAsync(this.Db(), new WeatherChip());
+        made.Secrets.Set("XBearerToken", "abc123");
+        var json = JsonNode.Parse(await made.Backup.ExportAsync(DateTimeOffset.UtcNow, "pw"))!.AsObject();
+        var data = Convert.FromBase64String((string)json["secrets"]!["data"]!);
+        data[0] ^= 1;
+        json["secrets"]!["data"] = Convert.ToBase64String(data);
+        Assert.Throws<FormatException>(() => made.Backup.Verify(json.ToJsonString(), "pw"));
+    }
+
+    [Fact]
+    public async Task SecretsAreKeptInTheDatabaseAndCopiedFromTheOldSecureStoreOnce()
+    {
+        var old = new FakeSecureStore();
+        old.Values["DeepLKey"] = "from-keychain";
+        var db = this.Db();
+        using (var storage = new ChipStorage(db, this.legacy))
+        {
+            var secrets = new Secrets(storage, old);
+            Assert.Equal("from-keychain", secrets.Get("DeepLKey"));
+            // Left where it was, for an older Notcho.
+            Assert.True(old.Values.ContainsKey("DeepLKey"));
+            Assert.Null(secrets.Get("NeverSet"));
+            secrets.Set("XBearerToken", "x");
+            secrets.Set("Gone", "y");
+            secrets.Set("Gone", null);
+            await Task.Delay(200);
+        }
+        // Read back from the file: names it has are never looked for on the old store again, even ones taken away.
+        old.Values["Gone"] = "stale";
+        old.Values["NeverSet"] = "stale";
+        old.Values["DeepLKey"] = "stale";
+        using var reopened = new ChipStorage(db, this.legacy);
+        var again = new Secrets(reopened, old);
+        Assert.Equal("from-keychain", again.Get("DeepLKey"));
+        Assert.Equal("x", again.Get("XBearerToken"));
+        Assert.Null(again.Get("Gone"));
+        Assert.Null(again.Get("NeverSet"));
+        Assert.Equal(2, again.ForBackup().Count);
     }
 
     static string Envelope(JsonObject chips)

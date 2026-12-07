@@ -27,7 +27,7 @@ public sealed class DeckRemote : IDisposable
     DateTimeOffset lastActivity;
     TaskCompletionSource<bool>? approval;
 
-    public DeckRemote(DeckService deck, DeckInput input, DeckSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
+    public DeckRemote(DeckService deck, DeckInput input, DeckGamepads gamepads, DeckSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
     {
         this.deck = deck;
         this.Input = input;
@@ -42,8 +42,10 @@ public sealed class DeckRemote : IDisposable
             Time = time,
             Logger = logger,
             ApprovePairing = this.ApproveAsync,
-            Input = input
+            Input = input,
+            Gamepads = gamepads
         });
+        this.Gamepads = gamepads;
         input.AccessChanged += (_, _) => this.OnMain(() => this.Changed?.Invoke(this, EventArgs.Empty));
         this.server.Changed += (_, _) => this.OnMain(() =>
         {
@@ -64,6 +66,9 @@ public sealed class DeckRemote : IDisposable
                 _ = this.RestartAsync();
         };
     }
+
+    /// <summary>Paired phones as game controllers.</summary>
+    public DeckGamepads Gamepads { get; }
 
     public bool IsOn => this.server.Status is DeckServerStatus.Running or DeckServerStatus.Starting;
 

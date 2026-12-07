@@ -25,6 +25,44 @@ public static class DevFlowActions
                 notches.OpenPinned(which.Id);
         });
 
+    [DevFlowAction("edge-light", Description = "Turns the edge light on or off as presentation mode does, without the rest of presentation mode, and says whether it's showing or stepped aside for the Mac's own")]
+    public static Task<string> EdgeLight(bool on = true)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var light = Services.GetRequiredService<Services.EdgeLightService>();
+            light.Set(on);
+            var system = Services.GetServices<Platform.ISystemEdgeLight>().FirstOrDefault();
+            return $"on={light.IsOn} steppedAside={light.SteppedAside} macLight={(system == null ? "none" : $"supported={system.IsSupported} enabled={system.IsEnabled} active={system.IsActive}")}";
+        });
+
+    [DevFlowAction("tour-run", Description = "Runs a tour as Settings' Show does, by id (first-run, tray, deck, clipboard), or whats-new for every what's-new step up to the running version")]
+    public static Task<string> TourRun([Description("The tour's id")] string id = "first-run")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var tours = Services.GetRequiredService<Notcho.Services.TourService>();
+            var tour = id == "whats-new"
+                ? tours.WhatsNew("0.0", "99.0")
+                : tours.All.FirstOrDefault(t => String.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (tour == null)
+                return $"No tour '{id}'. Tours: {String.Join(", ", tours.All.Select(t => t.Id))}";
+            if (!tours.IsSupported)
+                return "Tours aren't supported here";
+            _ = tours.RunAsync(tour);
+            return $"Started {tour.RunKey} ({tour.Steps.Count} steps)";
+        });
+
+    [DevFlowAction("tour-state", Description = "Whether a tour is running, every tour with its steps' targets, and every view named for tours that's on screen now")]
+    public static Task<string> TourState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var tours = Services.GetRequiredService<Notcho.Services.TourService>();
+            var settings = Services.GetRequiredService<Notcho.Services.AppSettings>();
+            var named = Notcho.Services.TourService.Named()
+                .Select(v => $"  {Notcho.Chips.Tours.GetName(v)}: {v.GetType().Name} {v.Width:0}x{v.Height:0} in '{v.Window?.Title}'");
+            var defined = tours.All.Select(t => $"  {t.RunKey} ({t.Trigger.GetType().Name}): {String.Join(", ", t.Steps.Select(st => st.Target ?? "(centred)"))}");
+            return $"running={tours.IsRunning} supported={tours.IsSupported} automatic={settings.ToursAutomatic} version={settings.ToursVersion}\nseen: {String.Join(", ", settings.ToursSeen)}\ntours:\n{String.Join("\n", defined)}\non screen:\n{String.Join("\n", named)}";
+        });
+
     [DevFlowAction("update-preview", Description = "Opens the update window for a made-up 4.0.0, with the notes in release-notes/; missed adds the releases before it, as someone a few versions behind sees")]
     public static Task UpdatePreview([Description("Also show 3.0.1 and 3.0.2, as missed releases")] bool missed = true)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

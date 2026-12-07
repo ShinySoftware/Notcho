@@ -40,6 +40,8 @@
         <PackageReference Include="System.Management" />
         <PackageReference Include="System.Diagnostics.PerformanceCounter" />
         <PackageReference Include="Microsoft.Win32.SystemEvents" />
+        <!-- Phones as Xbox controllers, through the ViGEmBus driver (installed separately). -->
+        <PackageReference Include="Nefarius.ViGEm.Client" />
     </ItemGroup>
 
     <ItemGroup>
