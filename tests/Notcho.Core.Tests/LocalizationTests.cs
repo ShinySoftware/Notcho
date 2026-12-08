@@ -6,19 +6,24 @@ using Microsoft.Extensions.Localization;
 namespace Notcho.Core.Tests;
 
 /// <summary>
-/// Every string table in Core, the SDK and every chip, in English, French and Spanish: each one reaches IStringLocalizer
-/// through the class it belongs to (as its generated FooLocalized does), and has every key in all three languages.
+/// Every string table in Core, the SDK, every chip, and the phone app's SDK and pages, in English, French and Spanish: each
+/// one reaches IStringLocalizer through the class it belongs to (as its generated FooLocalized does), and has every key in
+/// all three languages. The phone app's own shell (a WebAssembly app, which a test can't load) is checked from its files.
 /// </summary>
 public class LocalizationTests
 {
     static readonly string[] Translations = ["fr", "es"];
 
-    /// <summary>Core, and every assembly the default chips and the heads' own chips (Mirror, AirPlay) bring.</summary>
+    /// <summary>Core, every assembly the default chips and the heads' own chips (Mirror, AirPlay) bring, and the phone's pages.</summary>
     static readonly System.Reflection.Assembly[] Assemblies = new[] { typeof(Notcho.DefaultChips).Assembly, typeof(Notcho.Chips.MirrorChip).Assembly, typeof(Notcho.Chips.AirPlayChip).Assembly }
         .SelectMany(a => a.GetReferencedAssemblies().Append(a.GetName()))
         .Where(n => n.Name!.StartsWith("Notcho.", StringComparison.Ordinal))
         .Select(System.Reflection.Assembly.Load)
         .Append(typeof(Notcho.App).Assembly)
+        .Append(typeof(Notcho.Deck.Web.DeckBar).Assembly)
+        .Append(typeof(Notcho.Deck.Pages.Keys.KeysPage).Assembly)
+        .Append(typeof(Notcho.Deck.Pages.Remote.RemotePad).Assembly)
+        .Append(typeof(Notcho.Deck.Pages.Gamepad.GamepadPad).Assembly)
         .DistinctBy(a => a.FullName)
         .ToArray();
 
@@ -82,6 +87,51 @@ public class LocalizationTests
                 Assert.True(Placeholders(text).SetEquals(Placeholders(other)), $"{table}.{code}.resx: {key} has different placeholders from English");
             }
         }
+    }
+
+    /// <summary>Notcho.Deck.Web's own tables (the pairing screen), as files: a key and its placeholders in every language.</summary>
+    public static TheoryData<string> DeckWebTables()
+    {
+        var data = new TheoryData<string>();
+        var folder = Path.Combine(RepoRoot(), "src", "Notcho.Deck.Web");
+        var english = Directory.EnumerateFiles(folder, "*.resx", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .Where(f => Path.GetFileNameWithoutExtension(f).IndexOf('.') < 0);
+        foreach (var file in english)
+            data.Add(Path.GetRelativePath(folder, file));
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(DeckWebTables))]
+    public void DeckWebKeysAreInEveryLanguage(string relative)
+    {
+        var path = Path.Combine(RepoRoot(), "src", "Notcho.Deck.Web", relative);
+        var english = ReadResx(path);
+        Assert.NotEmpty(english);
+        foreach (var code in Translations)
+        {
+            var translatedPath = Path.ChangeExtension(path, $".{code}.resx");
+            Assert.True(File.Exists(translatedPath), $"{relative} has no {code} translation");
+            var translated = ReadResx(translatedPath);
+            var missing = english.Keys.Where(k => !translated.ContainsKey(k)).ToList();
+            Assert.True(missing.Count == 0, $"{relative} ({code}) is missing {string.Join(", ", missing)}");
+            var different = english.Where(e => !Placeholders(e.Value).SetEquals(Placeholders(translated[e.Key]))).Select(e => e.Key).ToList();
+            Assert.True(different.Count == 0, $"{relative} ({code}): {string.Join(", ", different)} have different placeholders from English");
+        }
+    }
+
+    static Dictionary<string, string> ReadResx(string path)
+        => System.Xml.Linq.XDocument.Load(path).Root!.Elements("data")
+            .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("value") ?? "");
+
+    /// <summary>The checkout, found from the test's own folder upwards.</summary>
+    static string RepoRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder != null && !File.Exists(Path.Combine(folder.FullName, "Notcho.slnx")))
+            folder = folder.Parent;
+        return folder?.FullName ?? throw new DirectoryNotFoundException("Notcho.slnx not found above the test.");
     }
 
     [Fact]

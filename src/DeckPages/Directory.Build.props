@@ -1,0 +1,37 @@
+<Project>
+    <!-- Every page of the phone app (Notcho.Deck.Pages.*): the repo's settings, then what all pages share, so a page's
+         own csproj is a line or two. A page is a Razor class library on Notcho.Deck.Web.Sdk; Notcho.Deck.Web references
+         it and adds it with one line in Program.cs. Not under src/Chips: those are MAUI projects, and their props would
+         apply here too. -->
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>$(MSBuildProjectName)</RootNamespace>
+        <!-- Trimmed with the phone app; a page is reached through DynamicComponent, which AddDeckPage keeps. -->
+        <IsTrimmable>true</IsTrimmable>
+        <!-- BL0016: every function in the pages' scripts catches its own errors, so the calls into them are left
+             unguarded. BL0012: the StateHasChanged calls after an await in a press are what shows the flash. -->
+        <NoWarn>$(NoWarn);BL0016;BL0012</NoWarn>
+        <!-- Each page its own strings in English, French and Spanish: Foo.resx beside a component becomes an internal
+             FooLocalized, named after the folder and file as the generator expects. -->
+        <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
+        <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <SupportedPlatform Include="browser" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+        <PackageReference Include="Shiny.Blazor.Controls" />
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)../Notcho.Deck.Web.Sdk/Notcho.Deck.Web.Sdk.csproj" />
+    </ItemGroup>
+</Project>

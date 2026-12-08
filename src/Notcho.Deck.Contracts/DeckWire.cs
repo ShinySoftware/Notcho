@@ -76,6 +76,12 @@ public sealed record ErrorResponse(string Error);
 /// <summary>A key image, base64, for the phone to show as a data URL.</summary>
 public sealed record ImageResponse(string ContentType, string Data);
 
+/// <summary>
+/// One of the computer's page modules and whether phones see its page (<see cref="DeckRoutes.Pages"/> and event
+/// <see cref="DeckEvents.Pages"/>). Not served yet: until it is, the phone counts every page as shown.
+/// </summary>
+public sealed record PageState(string Id, bool Shown);
+
 /// <summary>The server-sent event names.</summary>
 public static class DeckEvents
 {
@@ -84,6 +90,7 @@ public static class DeckEvents
     public const string Layout = "layout";
     public const string Revoked = "revoked";
     public const string Hello = "hello";
+    public const string Pages = "pages";
 }
 
 /// <summary>The routes, so the server and the phone share them.</summary>
@@ -95,6 +102,7 @@ public static class DeckRoutes
     public const string PressPrefix = "/api/press/";
     public const string DialPrefix = "/api/dial/";
     public const string ImagePrefix = "/api/images/";
+    public const string Pages = "/api/pages";
 
     public static string Press(string keyId) => PressPrefix + Uri.EscapeDataString(keyId);
 
@@ -113,4 +121,5 @@ public static class DeckRoutes
 [JsonSerializable(typeof(ErrorResponse))]
 [JsonSerializable(typeof(ImageResponse))]
 [JsonSerializable(typeof(DeckLayout))]
+[JsonSerializable(typeof(PageState[]))]
 public sealed partial class DeckJson : JsonSerializerContext;

@@ -1,7 +1,8 @@
-@implements IAsyncDisposable
-@inject DeckClient Client
+@implements IDisposable
+@inject DeckSession Session
+@inject DeckPages Pages
 @inject IJSRuntime JS
-@inject IDialogService Dialogs
+@inject NavigationManager Navigation
 @inject IToastService Toasts
 @inject ISplashScreen Splash
 @inject AppLocalized L
@@ -28,141 +29,67 @@
         }
     </main>
 }
-else if (this.screen == Screen.Deck && this.deck != null && this.Folder is { } folder)
+else if (this.screen == Screen.Deck && Session.Deck != null && this.Current is { } current)
 {
-    <main class="deck" style="--cols:@this.deck.Columns;--rows:@this.deck.Rows;--portrait-cols:@PortraitColumns(this.deck.Columns);--portrait-rows:@PortraitRows(this.deck.Columns, this.deck.Rows);--dial-rows:@(this.deck.DialCount > 0 ? 1 : 0);--dial-count:@Math.Max(1, this.deck.DialCount)">
-        <header class="bar">
-            @if (folder.ParentId != null && this.page == Page.Deck)
-            {
-                <button class="bar-back" @onclick="() => this.Open(folder.ParentId)" aria-label="@L.Back">‹</button>
-            }
-            <span class="bar-title">@(folder.ParentId == null || this.page != Page.Deck ? this.deck.ComputerName : folder.Name)</span>
-            <span class="bar-tabs" role="tablist">
-                <button role="tab" class="@(this.page == Page.Deck ? "on" : "")" @onclick="() => this.ShowAsync(Page.Deck)">@L.DeckTab</button>
-                <button role="tab" class="@(this.page == Page.Remote ? "on" : "")" @onclick="() => this.ShowAsync(Page.Remote)">@L.RemoteTab</button>
-                <button role="tab" class="@(this.page == Page.Gamepad ? "on" : "")" @onclick="() => this.ShowAsync(Page.Gamepad)">@L.GamepadTab</button>
-            </span>
-            <span class="bar-status @this.StatusClass" title="@this.StatusText"><span class="bar-status-text">@this.StatusText</span></span>
-        </header>
-        @if (this.page == Page.Remote)
-        {
-            <RemotePad />
-        }
-        else if (this.page == Page.Gamepad)
-        {
-            <GamepadPad />
-        }
-        else
-        {
-        <div class="bezel">
-            <div class="keys">
-                @for (var i = 0; i < folder.Keys.Count; i++)
-                {
-                    var key = folder.Keys[i];
-                    if (key == null)
-                    {
-                        <div class="key empty"></div>
-                    }
-                    else
-                    {
-                        var live = this.states.GetValueOrDefault(key.Id);
-                        <KeyTile @key="key.Id" Key="key" IsActive="live?.IsActive ?? key.IsActive" Enabled="(live?.Enabled ?? key.Enabled) && this.connected"
-                                 LabelOverride="@(live == null ? key.LabelOverride : live.LabelOverride)" Press="this.PressKeyAsync" />
-                    }
-                }
-            </div>
-            @if (this.deck.DialCount > 0)
-            {
-                <div class="dials">
-                    @foreach (var dial in folder.Dials)
-                    {
-                        if (dial == null)
-                        {
-                            <div class="dial empty"></div>
-                        }
-                        else
-                        {
-                            var live = this.states.GetValueOrDefault(dial.Id);
-                            <DialTile @key="dial.Id" Dial="dial" Live="this.dialValues.GetValueOrDefault(dial.Id)" DeviceId="@this.Client.DeviceId"
-                                      IsActive="live?.IsActive ?? dial.IsActive" Connected="this.connected"
-                                      Turn="this.TurnDialAsync" Press="this.PressDialAsync" />
-                        }
-                    }
-                </div>
-            }
-        </div>
-        }
+    <main class="deck">
+        <DeckBar Pages="this.Shown" Current="current" Select="this.ShowAsync" />
+        <CascadingValue Value="new DeckPageContext(Session, current)">
+            <DynamicComponent Type="current.Component" />
+        </CascadingValue>
     </main>
 }
 else if (this.screen == Screen.Deck)
 {
     <main class="waiting">
         <img class="pair-icon" src="icon-256.png" alt="" />
-        <p>@(this.unreachable ? L.Unreachable : L.Connecting)</p>
+        <p>@(Session.IsUnreachable ? L.Unreachable : L.Connecting)</p>
     </main>
 }
 
 @code {
     enum Screen { Boot, Pair, Deck }
 
-    /// <summary>The deck's keys, the touchpad and keyboard, or a game controller.</summary>
-    enum Page { Deck, Remote, Gamepad }
-
-    const string PageKey = "notcho.deck.page";
-
     Screen screen = Screen.Boot;
-    Page page = Page.Deck;
     SecurityPin? pin;
     string code = "";
     bool pairing;
     string? pairError;
 
-    DeckView? deck;
-    string? folderId;
-    bool connected;
-    bool unreachable;
-    readonly Dictionary<string, StateEvent> states = new();
-    readonly Dictionary<string, DialEvent> dialValues = new();
+    /// <summary>The page picked: from ?page=, the one saved, or a tap. Kept while that page is hidden, so it comes back.</summary>
+    string? chosen;
 
-    readonly CancellationTokenSource life = new();
-    CancellationTokenSource? listening;
-    CancellationTokenSource? waiting;
-    DotNetObjectReference<App>? self;
+    /// <summary>The pages the computer shows, in the bar's order.</summary>
+    IReadOnlyList<DeckPageInfo> Shown => Pages.Shown(Session.ShownModules);
 
-    /// <summary>
-    /// Columns on a phone held upright: the keys flow into fewer, larger columns in the same order, since five
-    /// across a phone's width made them too small to read. Three for the smaller grids, four for 8 across.
-    /// </summary>
-    static int PortraitColumns(int columns) => columns <= 3 ? columns : columns >= 8 ? 4 : 3;
-
-    static int PortraitRows(int columns, int rows) => (int)Math.Ceiling(columns * rows / (double)PortraitColumns(columns));
-
-    FolderView? Folder => this.deck?.Folders.FirstOrDefault(f => f.Id == this.folderId) ?? this.deck?.Folders.FirstOrDefault(f => f.Id == this.deck.RootId);
-
-    string StatusText => this.connected ? L.Connected : L.Reconnecting;
+    /// <summary>The page picked, or the first one shown while that one is hidden.</summary>
+    DeckPageInfo? Current => Pages.Choose(Session.ShownModules, this.chosen);
 
     /// <summary>The pairing help, with the computer's switch named in bold.</summary>
     MarkupString PairHelp => new(L.PairHelpFormat($"<b>{System.Net.WebUtility.HtmlEncode(L.RemoteSwitch)}</b>"));
 
-    string StatusClass => this.connected ? "on" : "off";
+    protected override void OnInitialized()
+    {
+        Session.Changed += this.OnSessionChanged;
+        Session.Revoked += this.OnRevoked;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
             return;
 
-        this.self = DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("notchoDeck.watchVisibility", this.self);
-        await Client.LoadAsync();
-        // Back where it was: a presenter who reloads mid-talk wants the remote, not the keys.
-        if (Enum.TryParse<Page>(await JS.InvokeAsync<string?>("notchoDeck.getItem", PageKey), out var saved))
-            this.page = saved;
+        await Session.InitializeAsync();
+        // Back where it was: a presenter who reloads mid-talk wants the remote, not the keys. A link from the notch
+        // (?page=remote) wins over that; an id no page has is passed over.
+        var asked = this.QueryPage();
+        var saved = await JS.InvokeAsync<string?>("notchoDeck.getItem", DeckPages.SavedKey);
+        this.chosen = Pages.Choose(null, asked, saved)?.Id;
 
         // Scanned from the notch: the code is in the address, so pair straight away. Unless this phone is paired already
         // and still is: then the code is ignored and the pairing it has stays, rather than Notcho gaining a second
         // copy of the same phone.
         var scanned = await JS.InvokeAsync<string?>("notchoDeck.takePairCode");
-        var keepPairing = scanned != null && await Client.IsStillPairedAsync();
+        var keepPairing = scanned != null && await Session.Client.IsStillPairedAsync();
         await Splash.HideAsync(null);
         if (keepPairing)
         {
@@ -176,7 +103,7 @@ else if (this.screen == Screen.Deck)
             StateHasChanged();
             await this.PairAsync(scanned);
         }
-        else if (Client.IsPaired)
+        else if (Session.Client.IsPaired)
         {
             this.StartDeck();
         }
@@ -201,8 +128,7 @@ else if (this.screen == Screen.Deck)
         this.pairError = null;
         StateHasChanged();
 
-        var name = await JS.InvokeAsync<string>("notchoDeck.deviceName");
-        var error = await Client.PairAsync(value, name);
+        var error = await Session.PairAsync(value);
         this.pairing = false;
         if (error == null)
         {
@@ -225,166 +151,39 @@ else if (this.screen == Screen.Deck)
     {
         this.screen = Screen.Deck;
         StateHasChanged();
-        _ = this.RunAsync();
+        Session.Start();
     }
 
-    /// <summary>
-    /// Fetches the deck and listens for changes, for as long as the page is open: after a drop (the phone
-    /// slept, Remote was turned off, the network changed) it waits a moment and does both again.
-    /// </summary>
-    async Task RunAsync()
+    void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>The computer removed this phone: pair again.</summary>
+    void OnRevoked() => _ = InvokeAsync(() =>
     {
-        var backoff = TimeSpan.FromSeconds(1);
-        while (!this.life.IsCancellationRequested)
-        {
-            this.listening = CancellationTokenSource.CreateLinkedTokenSource(this.life.Token);
-            try
-            {
-                var fresh = await Client.GetDeckAsync(this.listening.Token);
-                this.Apply(fresh);
-                this.connected = true;
-                this.unreachable = false;
-                backoff = TimeSpan.FromSeconds(1);
-                StateHasChanged();
-                await Client.ListenAsync(this.OnEventAsync, this.listening.Token);
-            }
-            catch (NotPairedException)
-            {
-                await this.BackToPairingAsync();
-                return;
-            }
-            catch (Exception) when (!this.life.IsCancellationRequested)
-            {
-                this.unreachable = this.deck == null;
-            }
-            catch (Exception)
-            {
-                return;
-            }
-
-            this.connected = false;
-            StateHasChanged();
-            if (this.screen != Screen.Deck)
-                return;
-
-            this.waiting = CancellationTokenSource.CreateLinkedTokenSource(this.life.Token);
-            try
-            {
-                await Task.Delay(backoff, this.waiting.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                // Woken early: the page came back into view.
-            }
-            backoff = TimeSpan.FromTicks(Math.Min(backoff.Ticks * 2, TimeSpan.FromSeconds(10).Ticks));
-        }
-    }
-
-    /// <summary>The phone woke or the tab came back: whatever connection there was may be dead, so start over now.</summary>
-    [JSInvokable]
-    public void OnVisible()
-    {
-        this.listening?.Cancel();
-        this.waiting?.Cancel();
-    }
-
-    void Apply(DeckView fresh)
-    {
-        this.deck = fresh;
-        this.states.Clear();
-        this.dialValues.Clear();
-        if (fresh.Folders.All(f => f.Id != this.folderId))
-            this.folderId = fresh.RootId;
-    }
-
-    async Task OnEventAsync(string name, string data)
-    {
-        switch (name)
-        {
-            case DeckEvents.State when JsonSerializer.Deserialize(data, DeckJson.Default.StateEvent) is { } state:
-                this.states[state.Id] = state;
-                break;
-            case DeckEvents.Dial when JsonSerializer.Deserialize(data, DeckJson.Default.DialEvent) is { } dial:
-                this.dialValues[dial.Id] = dial;
-                break;
-            case DeckEvents.Layout:
-                this.Apply(await Client.GetDeckAsync(this.listening?.Token ?? default));
-                break;
-            case DeckEvents.Revoked:
-                await this.BackToPairingAsync();
-                return;
-            default:
-                return;
-        }
-        await InvokeAsync(StateHasChanged);
-    }
-
-    async Task BackToPairingAsync()
-    {
-        this.listening?.Cancel();
-        await Client.ForgetAsync();
-        this.deck = null;
-        this.connected = false;
         this.screen = Screen.Pair;
         this.pairError = L.Removed;
         StateHasChanged();
+    });
+
+    async Task ShowAsync(DeckPageInfo page)
+    {
+        this.chosen = page.Id;
+        await JS.InvokeVoidAsync("notchoDeck.setItem", DeckPages.SavedKey, page.Id);
+        // Picked by hand now: a reload should come back here, not to the page the link opened.
+        if (this.QueryPage() != null)
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(DeckPages.QueryKey, (string?)null), replace: true);
     }
 
-    async Task ShowAsync(Page shown)
+    string? QueryPage()
     {
-        this.page = shown;
-        await JS.InvokeVoidAsync("notchoDeck.setItem", PageKey, shown.ToString());
+        var query = new Uri(Navigation.Uri).Query;
+        var pairs = query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split('=', 2));
+        var page = pairs.FirstOrDefault(p => p[0] == DeckPages.QueryKey);
+        return page is { Length: 2 } ? Uri.UnescapeDataString(page[1]) : null;
     }
 
-    void Open(string? id)
+    public void Dispose()
     {
-        this.folderId = id ?? this.deck?.RootId;
-        StateHasChanged();
-    }
-
-    /// <returns>Whether it ran; null when nothing was run (a folder opened, or the confirm was cancelled).</returns>
-    async Task<bool?> PressKeyAsync(KeyView key)
-    {
-        if (key.Kind == KeyKind.Folder)
-        {
-            this.Open(key.FolderId);
-            return null;
-        }
-        if (key.Kind == KeyKind.Back)
-        {
-            this.Open(this.Folder?.ParentId);
-            return null;
-        }
-
-        if (key.Confirm && !await Dialogs.Confirm(L.RunConfirmFormat(key.Name), "", L.Run, L.Cancel, null))
-            return null;
-        return await this.ReportAsync(await Client.PressAsync(key.Id));
-    }
-
-    async Task<bool?> PressDialAsync(DialView dial) => await this.ReportAsync(await Client.PressAsync(dial.Id));
-
-    async Task TurnDialAsync(DialView dial, double value)
-    {
-        var error = await Client.SetDialAsync(dial.Id, value);
-        if (error != null)
-            await Toasts.DangerAsync(error, null);
-    }
-
-    async Task<bool> ReportAsync(string? error)
-    {
-        if (error == null)
-        {
-            await JS.InvokeVoidAsync("notchoDeck.vibrate", 12);
-            return true;
-        }
-        await Toasts.DangerAsync(error, null);
-        return false;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        this.life.Cancel();
-        this.self?.Dispose();
-        await Task.CompletedTask;
+        Session.Changed -= this.OnSessionChanged;
+        Session.Revoked -= this.OnRevoked;
     }
 }

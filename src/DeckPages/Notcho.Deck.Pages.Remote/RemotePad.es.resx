@@ -58,4 +58,7 @@
   <data name="Unreachable" xml:space="preserve">
     <value>No se puede conectar con Notcho. ¿Está activado Remoto y este teléfono está en la misma red Wi-Fi?</value>
   </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Control remoto</value>
+  </data>
 </root>

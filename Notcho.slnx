@@ -57,6 +57,13 @@
     <Project Path="src/Notcho.Drop/Notcho.Drop.csproj" />
     <Project Path="src/Notcho.ClipShare/Notcho.ClipShare.csproj" />
     <Project Path="src/Notcho.Deck.Web/Notcho.Deck.Web.csproj" />
+    <Project Path="src/Notcho.Deck.Web.Sdk/Notcho.Deck.Web.Sdk.csproj" />
+    <Folder Name="/DeckPages/">
+        <File Path="src/DeckPages/Directory.Build.props" />
+        <Project Path="src/DeckPages/Notcho.Deck.Pages.Keys/Notcho.Deck.Pages.Keys.csproj" />
+        <Project Path="src/DeckPages/Notcho.Deck.Pages.Remote/Notcho.Deck.Pages.Remote.csproj" />
+        <Project Path="src/DeckPages/Notcho.Deck.Pages.Gamepad/Notcho.Deck.Pages.Gamepad.csproj" />
+    </Folder>
     <Project Path="src/Notcho/Notcho.csproj" />
     <Project Path="src/Notcho.Linux/Notcho.Linux.csproj" />
     <Project Path="src/Notcho.Windows/Notcho.Windows.csproj" />

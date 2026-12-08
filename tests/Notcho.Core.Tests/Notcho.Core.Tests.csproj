@@ -19,6 +19,11 @@
         <ProjectReference Include="../../src/Notcho.Chips/Notcho.Chips.csproj" />
         <ProjectReference Include="../../src/Chips/Notcho.Chips.Mirror/Notcho.Chips.Mirror.csproj" />
         <ProjectReference Include="../../src/Chips/Notcho.Chips.AirPlay/Notcho.Chips.AirPlay.csproj" />
+        <!-- The phone app's SDK and pages, for their strings. -->
+        <ProjectReference Include="../../src/Notcho.Deck.Web.Sdk/Notcho.Deck.Web.Sdk.csproj" />
+        <ProjectReference Include="../../src/DeckPages/Notcho.Deck.Pages.Keys/Notcho.Deck.Pages.Keys.csproj" />
+        <ProjectReference Include="../../src/DeckPages/Notcho.Deck.Pages.Remote/Notcho.Deck.Pages.Remote.csproj" />
+        <ProjectReference Include="../../src/DeckPages/Notcho.Deck.Pages.Gamepad/Notcho.Deck.Pages.Gamepad.csproj" />
     </ItemGroup>
 
     <ItemGroup>

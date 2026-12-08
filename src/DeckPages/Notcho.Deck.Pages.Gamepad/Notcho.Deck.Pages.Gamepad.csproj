@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    <!-- The Gamepad page: Shiny's on-screen controller, which the computer turns into a controller of its own. -->
+    <ItemGroup>
+        <PackageReference Include="Shiny.Blazor.Controls.Gamepad" />
+    </ItemGroup>
+</Project>

@@ -1,5 +1,6 @@
-// The few things Blazor can't do on its own. A classic script (not a module), loaded before Blazor, so the
-// content security policy needs nothing inline.
+// The few things Blazor can't do on its own, for the app and every page. A classic script (not a module), loaded
+// before Blazor, so the content security policy needs nothing inline. Pages' own scripts are modules they load
+// themselves; the socket they share is deck-socket.js.
 
 // The deck is served over plain HTTP on the local network, and browsers only give crypto.subtle to secure
 // pages (HTTPS or localhost). .NET's WebAssembly runtime won't start without it, though all it uses it for

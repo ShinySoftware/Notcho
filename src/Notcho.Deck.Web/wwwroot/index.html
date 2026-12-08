@@ -25,9 +25,9 @@
     <div id="shiny-splash" data-shiny-splash data-title="Notcho Deck" data-spinner="ring" data-min-duration="400" data-background="#000000" data-color="#FFFFFF"></div>
 
     <script src="_content/Shiny.Blazor.Controls/splash.js"></script>
-    <script src="js/deck.js"></script>
-    <script src="js/remote.js"></script>
-    <script src="js/gamepad.js"></script>
+    <!-- Before Blazor: it stands in for crypto.subtle on plain HTTP, which the runtime needs to start. Pages load their
+         own scripts as modules, so none is named here. -->
+    <script src="_content/Notcho.Deck.Web.Sdk/deck.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>
 </html>

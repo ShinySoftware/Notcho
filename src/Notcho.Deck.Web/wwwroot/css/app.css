@@ -77,13 +77,8 @@ html, body {
 /* The deck                                                                                     */
 /* ------------------------------------------------------------------------------------------- */
 
+/* The page under the bar, whichever it is. */
 .deck {
-    --rows-total: calc(var(--rows) + var(--dial-rows));
-    /* Square keys as big as fit: limited by the width, or by the height left under the bar. */
-    --size: min(
-        calc((100vw - 2 * var(--pad) - env(safe-area-inset-left) - env(safe-area-inset-right) - (var(--cols) - 1) * var(--gap)) / var(--cols)),
-        calc((100dvh - var(--bar) - 2 * var(--pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - (var(--rows-total) - 1) * var(--gap)) / var(--rows-total)),
-        140px);
     min-height: 100dvh;
     box-sizing: border-box;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -136,7 +131,16 @@ html, body {
     color: #FF9F0A;
 }
 
+/* The Deck page's keys and dials. Its styles stay here rather than in Notcho.Deck.Pages.Keys: scoped there, every rule
+   would outrank Shiny's own on the icons and sliders inside the tiles (.shiny-motion-icon beats .key-icon today), and
+   the keys would look different. The grid's size comes in on the element (--cols, --rows...). */
 .bezel {
+    --rows-total: calc(var(--rows) + var(--dial-rows));
+    /* Square keys as big as fit: limited by the width, or by the height left under the bar. */
+    --size: min(
+        calc((100vw - 2 * var(--pad) - env(safe-area-inset-left) - env(safe-area-inset-right) - (var(--cols) - 1) * var(--gap)) / var(--cols)),
+        calc((100dvh - var(--bar) - 2 * var(--pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - (var(--rows-total) - 1) * var(--gap)) / var(--rows-total)),
+        140px);
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -359,17 +363,8 @@ html, body {
 }
 
 /* ------------------------------------------------------------------------------------------- */
-/* The remote: touchpad, slide buttons, keyboard                                                */
+/* The status pill on Remote and Gamepad (each page's own look is in its library's .razor.css)    */
 /* ------------------------------------------------------------------------------------------- */
-
-.remote {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 6px var(--pad) calc(var(--pad) + env(safe-area-inset-bottom));
-    min-height: 0;
-}
 
 .remote-status {
     align-self: flex-start;
@@ -394,126 +389,6 @@ html, body {
     color: #FF9F0A;
 }
 
-.pad {
-    flex: 1;
-    min-height: 160px;
-    border-radius: 18px;
-    background: #141416;
-    border: 1px solid #2C2C2E;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    touch-action: none;
-    -webkit-touch-callout: none;
-}
-
-.pad-hint {
-    pointer-events: none;
-    color: rgba(235, 235, 245, 0.3);
-    font-size: 13px;
-    line-height: 1.6;
-    text-align: center;
-    padding: 0 20px;
-}
-
-.pad-hint.pad-blocked {
-    color: var(--secondary);
-    font-size: 15px;
-    max-width: 320px;
-}
-
-.remote[data-state="denied"] .pad,
-.remote[data-state="offline"] .pad {
-    border-color: rgba(255, 159, 10, 0.4);
-}
-
-.remote button {
-    border: 0;
-    color: var(--text);
-    background: var(--key);
-    font-family: inherit;
-    border-radius: 14px;
-}
-
-.remote button:active {
-    background: #3A3A3C;
-}
-
-.slides {
-    display: grid;
-    grid-template-columns: 1fr 2fr;
-    gap: 10px;
-}
-
-.slide {
-    height: 76px;
-    font-size: 20px;
-    font-weight: 600;
-}
-
-.slide-next {
-    background: #0A84FF !important;
-}
-
-.slide-next:active {
-    background: #0060DF !important;
-}
-
-.slide-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-}
-
-.small {
-    height: 44px;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-/* The keys a phone's keyboard lacks: only while typing. */
-.strip {
-    display: none;
-    gap: 6px;
-}
-
-.remote.typing .strip {
-    display: flex;
-}
-
-.strip button {
-    flex: 1;
-    height: 38px;
-    font-size: 14px;
-    border-radius: 10px;
-}
-
-.strip.mods button.on {
-    background: #FF9F0A;
-    color: #000000;
-}
-
-.remote.typing .slides,
-.remote.typing .slide-row .small:not(.kbd-toggle) {
-    display: none;
-}
-
-.remote.typing .slide-row {
-    grid-template-columns: 1fr;
-}
-
-/* Off screen rather than hidden: a hidden box can't raise the keyboard. */
-.kbd-input {
-    position: fixed;
-    left: -1000px;
-    bottom: 0;
-    width: 10px;
-    height: 10px;
-    opacity: 0;
-    font-size: 16px;
-}
-
-
 /* ------------------------------------------------------------------------------------------- */
 /* Phones held upright                                                                          */
 /* ------------------------------------------------------------------------------------------- */
@@ -522,10 +397,13 @@ html, body {
    screen empty under them. Upright, the keys flow into three (or four) wider columns in the same order. */
 @media (orientation: portrait) and (max-width: 600px) {
     .deck {
-        --cols: var(--portrait-cols) !important;
-        --rows: var(--portrait-rows) !important;
         --gap: 8px;
         --pad: 12px;
+    }
+
+    .bezel {
+        --cols: var(--portrait-cols) !important;
+        --rows: var(--portrait-rows) !important;
     }
 
     .key-icon, .key-icon svg {
@@ -564,50 +442,3 @@ html, body {
         padding: 5px 8px;
     }
 }
-
-/* The Gamepad page: the controller fills what the bar leaves, a status pill over its top-left corner. Every touch on it
-   is the controller's: no scrolling, zooming or text selection. */
-.gamepad-page {
-    position: relative;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100dvh - var(--bar) - env(safe-area-inset-top));
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    box-sizing: border-box;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-}
-
-/* Top and centre: the shoulder buttons sit in the corners. */
-.gamepad-page > .remote-status {
-    position: absolute;
-    top: 6px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 2;
-    pointer-events: none;
-}
-
-.gamepad-blocked {
-    position: absolute;
-    top: 36px;
-    left: 0;
-    right: 0;
-    z-index: 2;
-    padding: 0 24px;
-    text-align: center;
-    font-size: 13px;
-    line-height: 1.5;
-    color: rgba(235, 235, 245, 0.6);
-    pointer-events: none;
-}
-
-.gamepad-host {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-}
-

@@ -1,0 +1,28 @@
+/* More's list, under the right of the bar. Only with more than three pages; the tabs themselves are app.css's. */
+.bar-more {
+    position: absolute;
+    top: calc(var(--bar) + env(safe-area-inset-top));
+    right: calc(var(--pad) + env(safe-area-inset-right));
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-width: 140px;
+    padding: 4px;
+    border-radius: 12px;
+    background: #2C2C2E;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.bar-more button {
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 15px;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 8px;
+}
+
+.bar-more button.on {
+    background: #3A3A3C;
+}

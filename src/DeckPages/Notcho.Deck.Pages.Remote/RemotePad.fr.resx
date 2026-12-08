@@ -58,4 +58,7 @@
   <data name="Unreachable" xml:space="preserve">
     <value>Impossible de joindre Notcho. « À distance » est-il activé, et ce téléphone est-il sur le même Wi-Fi ?</value>
   </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Télécommande</value>
+  </data>
 </root>

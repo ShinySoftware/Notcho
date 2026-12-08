@@ -1,0 +1,130 @@
+/* The remote: touchpad, slide buttons, keyboard. Scoped to RemotePad, which draws every element here (remote.js only
+   adds classes and data-state), so the rules read as they did in app.css. */
+
+.remote {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 6px var(--pad) calc(var(--pad) + env(safe-area-inset-bottom));
+    min-height: 0;
+}
+
+.pad {
+    flex: 1;
+    min-height: 160px;
+    border-radius: 18px;
+    background: #141416;
+    border: 1px solid #2C2C2E;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    -webkit-touch-callout: none;
+}
+
+.pad-hint {
+    pointer-events: none;
+    color: rgba(235, 235, 245, 0.3);
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: center;
+    padding: 0 20px;
+}
+
+.pad-hint.pad-blocked {
+    color: var(--secondary);
+    font-size: 15px;
+    max-width: 320px;
+}
+
+.remote[data-state="denied"] .pad,
+.remote[data-state="offline"] .pad {
+    border-color: rgba(255, 159, 10, 0.4);
+}
+
+.remote button {
+    border: 0;
+    color: var(--text);
+    background: var(--key);
+    font-family: inherit;
+    border-radius: 14px;
+}
+
+.remote button:active {
+    background: #3A3A3C;
+}
+
+.slides {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 10px;
+}
+
+.slide {
+    height: 76px;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.slide-next {
+    background: #0A84FF !important;
+}
+
+.slide-next:active {
+    background: #0060DF !important;
+}
+
+.slide-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.small {
+    height: 44px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* The keys a phone's keyboard lacks: only while typing. */
+.strip {
+    display: none;
+    gap: 6px;
+}
+
+.remote.typing .strip {
+    display: flex;
+}
+
+.strip button {
+    flex: 1;
+    height: 38px;
+    font-size: 14px;
+    border-radius: 10px;
+}
+
+.strip.mods button.on {
+    background: #FF9F0A;
+    color: #000000;
+}
+
+.remote.typing .slides,
+.remote.typing .slide-row .small:not(.kbd-toggle) {
+    display: none;
+}
+
+.remote.typing .slide-row {
+    grid-template-columns: 1fr;
+}
+
+/* Off screen rather than hidden: a hidden box can't raise the keyboard. */
+.kbd-input {
+    position: fixed;
+    left: -1000px;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    opacity: 0;
+    font-size: 16px;
+}

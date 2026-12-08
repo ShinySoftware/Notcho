@@ -7,7 +7,8 @@
 
 @* The Gamepad page: Shiny's on-screen controller, which the computer turns into a controller of its own (an Xbox pad on
    Windows and Linux, key presses on a Mac), player 1 to 4. gamepad.js owns the socket and plays the rumble; this draws
-   the controller and passes each state it reports on. *@
+   the controller and passes each state it reports on. Its look is GamepadPad.razor.css, apart from the status pill it
+   shares with Remote (app.css). *@
 <div class="gamepad-page">
     <div class="remote-status @this.StatusClass">@this.StatusText</div>
     @if (this.state != "ready")
@@ -42,7 +43,12 @@
         (GamepadButton.Home, GamepadButtons.Guide)
     ];
 
+    /// <summary>The page's own script, an ES module: imported the first time the page shows, so index.html names no page.</summary>
+    const string Script = "./_content/Notcho.Deck.Pages.Gamepad/gamepad.js";
+
     DotNetObjectReference<GamepadPad>? self;
+    IJSObjectReference? module;
+    bool disposed;
     string state = "connecting";
     string? message;
     string? kind;
@@ -71,7 +77,15 @@
         if (!firstRender)
             return;
         this.self = DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("notchoGamepad.start", this.self);
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", Script);
+        // Left before the script came: nothing to start, and nothing to leave running.
+        if (this.disposed)
+        {
+            await module.DisposeAsync();
+            return;
+        }
+        this.module = module;
+        await module.InvokeVoidAsync("start", this.self);
     }
 
     [JSInvokable]
@@ -92,18 +106,26 @@
 
     async Task SendAsync(Shiny.Gamepad.GamepadState pad, bool now)
     {
+        // No socket before the script is in, so nothing to send to (as before it started).
+        if (this.module == null)
+            return;
         uint bits = 0;
         foreach (var (button, bit) in Bits.Where(b => pad.IsPressed(b.Button)))
             bits |= 1u << bit;
         // Shiny's sticks are up positive; the wire's, like the W3C gamepad's, are down positive.
-        await JS.InvokeVoidAsync("notchoGamepad.state", bits, pad.LeftStick.X, -pad.LeftStick.Y, pad.RightStick.X, -pad.RightStick.Y, pad.LeftTrigger, pad.RightTrigger, now);
+        await this.module.InvokeVoidAsync("state", bits, pad.LeftStick.X, -pad.LeftStick.Y, pad.RightStick.X, -pad.RightStick.Y, pad.LeftTrigger, pad.RightTrigger, now);
     }
 
     public async ValueTask DisposeAsync()
     {
+        this.disposed = true;
         try
         {
-            await JS.InvokeVoidAsync("notchoGamepad.stop");
+            if (this.module != null)
+            {
+                await this.module.InvokeVoidAsync("stop");
+                await this.module.DisposeAsync();
+            }
         }
         catch (JSDisconnectedException)
         {

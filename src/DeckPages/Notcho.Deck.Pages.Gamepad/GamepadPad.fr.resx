@@ -25,4 +25,7 @@
   <data name="Unreachable" xml:space="preserve">
     <value>Impossible de joindre l'ordinateur. Remote est-il toujours activé ?</value>
   </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Manette</value>
+  </data>
 </root>

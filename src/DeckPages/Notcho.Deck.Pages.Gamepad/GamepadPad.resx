@@ -30,4 +30,8 @@
   <data name="Unreachable" xml:space="preserve">
     <value>Can't reach the computer. Is Remote still on?</value>
   </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Gamepad</value>
+    <comment>Tab in the phone app: an on-screen game controller.</comment>
+  </data>
 </root>

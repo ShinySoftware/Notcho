@@ -1,0 +1,114 @@
+@inject KeysState State
+@inject IJSRuntime JS
+@inject IDialogService Dialogs
+@inject IToastService Toasts
+@inject KeysPageLocalized L
+
+@* The Deck page: the keys and dials of the folder it's in. Inside a folder, the bar shows the folder's name and a way
+   back instead of the computer's name. *@
+@if (this.Context.Deck is { } deck && this.Folder is { } folder)
+{
+    @if (folder.ParentId != null)
+    {
+        <SectionContent SectionName="@DeckBar.TitleSection">
+            <button class="bar-back" @onclick="() => this.Open(folder.ParentId)" aria-label="@L.Back">‹</button>
+            <span class="bar-title">@folder.Name</span>
+        </SectionContent>
+    }
+    <div class="bezel" style="--cols:@deck.Columns;--rows:@deck.Rows;--portrait-cols:@PortraitColumns(deck.Columns);--portrait-rows:@PortraitRows(deck.Columns, deck.Rows);--dial-rows:@(deck.DialCount > 0 ? 1 : 0);--dial-count:@Math.Max(1, deck.DialCount)">
+        <div class="keys">
+            @for (var i = 0; i < folder.Keys.Count; i++)
+            {
+                var key = folder.Keys[i];
+                if (key == null)
+                {
+                    <div class="key empty"></div>
+                }
+                else
+                {
+                    var live = State.States.GetValueOrDefault(key.Id);
+                    <KeyTile @key="key.Id" Key="key" IsActive="live?.IsActive ?? key.IsActive" Enabled="(live?.Enabled ?? key.Enabled) && this.Context.IsConnected"
+                             LabelOverride="@(live == null ? key.LabelOverride : live.LabelOverride)" Press="this.PressKeyAsync" />
+                }
+            }
+        </div>
+        @if (deck.DialCount > 0)
+        {
+            <div class="dials">
+                @foreach (var dial in folder.Dials)
+                {
+                    if (dial == null)
+                    {
+                        <div class="dial empty"></div>
+                    }
+                    else
+                    {
+                        var live = State.States.GetValueOrDefault(dial.Id);
+                        <DialTile @key="dial.Id" Dial="dial" Live="State.DialValues.GetValueOrDefault(dial.Id)" DeviceId="@this.Context.DeviceId"
+                                  IsActive="live?.IsActive ?? dial.IsActive" Connected="this.Context.IsConnected"
+                                  Turn="this.TurnDialAsync" Press="this.PressDialAsync" />
+                    }
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter] public DeckPageContext Context { get; set; } = null!;
+
+    /// <summary>
+    /// Columns on a phone held upright: the keys flow into fewer, larger columns in the same order, since five
+    /// across a phone's width made them too small to read. Three for the smaller grids, four for 8 across.
+    /// </summary>
+    static int PortraitColumns(int columns) => columns <= 3 ? columns : columns >= 8 ? 4 : 3;
+
+    static int PortraitRows(int columns, int rows) => (int)Math.Ceiling(columns * rows / (double)PortraitColumns(columns));
+
+    FolderView? Folder => this.Context.Deck?.Folders.FirstOrDefault(f => f.Id == State.FolderId) ?? this.Context.Deck?.Folders.FirstOrDefault(f => f.Id == this.Context.Deck.RootId);
+
+    void Open(string? id)
+    {
+        State.FolderId = id ?? this.Context.Deck?.RootId;
+        StateHasChanged();
+    }
+
+    /// <returns>Whether it ran; null when nothing was run (a folder opened, or the confirm was cancelled).</returns>
+    async Task<bool?> PressKeyAsync(KeyView key)
+    {
+        if (key.Kind == KeyKind.Folder)
+        {
+            this.Open(key.FolderId);
+            return null;
+        }
+        if (key.Kind == KeyKind.Back)
+        {
+            this.Open(this.Folder?.ParentId);
+            return null;
+        }
+
+        if (key.Confirm && !await Dialogs.Confirm(L.RunConfirmFormat(key.Name), "", L.Run, L.Cancel, null))
+            return null;
+        return await this.ReportAsync(await this.Context.Client.PressAsync(key.Id));
+    }
+
+    async Task<bool?> PressDialAsync(DialView dial) => await this.ReportAsync(await this.Context.Client.PressAsync(dial.Id));
+
+    async Task TurnDialAsync(DialView dial, double value)
+    {
+        var error = await this.Context.Client.SetDialAsync(dial.Id, value);
+        if (error != null)
+            await Toasts.DangerAsync(error, null);
+    }
+
+    async Task<bool> ReportAsync(string? error)
+    {
+        if (error == null)
+        {
+            await JS.InvokeVoidAsync("notchoDeck.vibrate", 12);
+            return true;
+        }
+        await Toasts.DangerAsync(error, null);
+        return false;
+    }
+}

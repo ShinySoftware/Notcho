@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    <!-- What every page of the phone app shares: registering a page (AddDeckPage), the session (pairing, the deck and its
+         stream of changes), the bar with the tabs, the device client and the one socket client (deck-socket.js). Pages
+         reference this and never each other; Notcho.Deck.Web picks the pages and hosts them. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho.Deck.Web</RootNamespace>
+        <IsTrimmable>true</IsTrimmable>
+        <!-- BL0016: every function in deck.js catches its own errors, so the calls into it are left unguarded. -->
+        <NoWarn>$(NoWarn);BL0016;BL0012</NoWarn>
+        <!-- Its own strings, as the phone app does: each Foo.resx becomes an internal FooLocalized. -->
+        <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
+        <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <SupportedPlatform Include="browser" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+        <PackageReference Include="Shiny.Blazor.Controls" />
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
+    </ItemGroup>
+</Project>

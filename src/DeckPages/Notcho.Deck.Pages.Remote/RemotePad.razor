@@ -3,7 +3,8 @@
 @inject RemotePadLocalized L
 
 @* The Remote page. remote.js owns the socket and every touch and key; this draws the page and shows where
-   the computer stands. Nothing here is replaced while it shows, so the handlers remote.js puts on it stay. *@
+   the computer stands. Nothing here is replaced while it shows, so the handlers remote.js puts on it stay. Its look is
+   RemotePad.razor.css, apart from the status pill it shares with Gamepad (app.css). *@
 <div class="remote" @ref="this.root">
     <div class="remote-status @this.StatusClass">@this.StatusText</div>
 
@@ -58,8 +59,13 @@
 </div>
 
 @code {
+    /// <summary>The page's own script, an ES module: imported the first time the page shows, so index.html names no page.</summary>
+    const string Script = "./_content/Notcho.Deck.Pages.Remote/remote.js";
+
     ElementReference root;
     DotNetObjectReference<RemotePad>? self;
+    IJSObjectReference? module;
+    bool disposed;
     string state = "connecting";
     string? message;
     string os = "mac";
@@ -87,7 +93,15 @@
         if (!firstRender)
             return;
         this.self = DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("notchoRemote.start", this.root, this.self);
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", Script);
+        // Left before the script came: nothing to start, and nothing to leave running.
+        if (this.disposed)
+        {
+            await module.DisposeAsync();
+            return;
+        }
+        this.module = module;
+        await module.InvokeVoidAsync("start", this.root, this.self);
     }
 
     [JSInvokable]
@@ -103,9 +117,14 @@
 
     public async ValueTask DisposeAsync()
     {
+        this.disposed = true;
         try
         {
-            await JS.InvokeVoidAsync("notchoRemote.stop");
+            if (this.module != null)
+            {
+                await this.module.InvokeVoidAsync("stop");
+                await this.module.DisposeAsync();
+            }
         }
         catch (JSDisconnectedException)
         {

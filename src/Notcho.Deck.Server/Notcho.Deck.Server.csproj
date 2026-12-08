@@ -38,8 +38,13 @@
         <DeckWebZip>$(MSBuildThisFileDirectory)obj/deckweb/Notcho.Deck.zip</DeckWebZip>
     </PropertyGroup>
 
+    <!-- Everything the phone app is built from: the app, its SDK, every page library (the whole folder, so a page added
+         there counts without touching this), and the contracts. A folder missed here would leave phones running old
+         pages against a new server. -->
     <ItemGroup>
         <DeckWebInputs Include="$(MSBuildThisFileDirectory)../Notcho.Deck.Web/**/*" Exclude="$(MSBuildThisFileDirectory)../Notcho.Deck.Web/bin/**;$(MSBuildThisFileDirectory)../Notcho.Deck.Web/obj/**" />
+        <DeckWebInputs Include="$(MSBuildThisFileDirectory)../Notcho.Deck.Web.Sdk/**/*" Exclude="$(MSBuildThisFileDirectory)../Notcho.Deck.Web.Sdk/bin/**;$(MSBuildThisFileDirectory)../Notcho.Deck.Web.Sdk/obj/**" />
+        <DeckWebInputs Include="$(MSBuildThisFileDirectory)../DeckPages/**/*" Exclude="$(MSBuildThisFileDirectory)../DeckPages/**/bin/**;$(MSBuildThisFileDirectory)../DeckPages/**/obj/**" />
         <DeckWebInputs Include="$(MSBuildThisFileDirectory)../Notcho.Deck.Contracts/**/*.cs" Exclude="$(MSBuildThisFileDirectory)../Notcho.Deck.Contracts/obj/**;$(MSBuildThisFileDirectory)../Notcho.Deck.Contracts/bin/**" />
     </ItemGroup>
 
@@ -48,13 +53,14 @@
         <!-- A configuration of its own, so the web app and Notcho.Deck.Contracts build into bin/DeckWeb and
              obj/DeckWeb: in Release they'd be built a second time into the folders the main build is writing
              at that moment, and the two collide (files locked, "used by another process"). Optimized like
-             Release. Restored on its own: Contracts was already restored with the rest. -->
+             Release. Restored with the projects it references (the SDK and the pages, which the server itself doesn't
+             reference); for Contracts, already restored with the rest, that's a no-op. -->
         <PropertyGroup>
             <_DeckWebProperties>Configuration=DeckWeb;Optimize=true;DebugType=none;DebugSymbols=false;DebuggerSupport=false</_DeckWebProperties>
         </PropertyGroup>
         <MSBuild Projects="$(DeckWebProject)"
                  Targets="Restore"
-                 Properties="$(_DeckWebProperties);RestoreRecursive=false;MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+                 Properties="$(_DeckWebProperties);RestoreRecursive=true;MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
                  RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;Platform;PublishDir;OutputPath" />
         <MSBuild Projects="$(DeckWebProject)"
                  Targets="Publish"

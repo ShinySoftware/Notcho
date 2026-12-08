@@ -63,4 +63,8 @@
   <data name="Unreachable" xml:space="preserve">
     <value>Can't reach Notcho. Is Remote on, and is this phone on the same Wi-Fi?</value>
   </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Remote</value>
+    <comment>Tab showing the touchpad, slide controls and keyboard</comment>
+  </data>
 </root>

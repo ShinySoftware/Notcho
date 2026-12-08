@@ -1,8 +1,10 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.JSInterop;
+using Notcho.Deck.Pages.Gamepad;
+using Notcho.Deck.Pages.Keys;
+using Notcho.Deck.Pages.Remote;
 using Notcho.Deck.Web;
-using Notcho.Deck.Web.Services;
 using Shiny.Blazor.Controls.Dialogs;
 using Shiny.Blazor.Controls.Splash;
 using Shiny.Blazor.Controls.Toast;
@@ -12,10 +14,16 @@ builder.RootComponents.Add<App>("#app");
 
 // Served by Notcho itself, so the API is wherever the page came from.
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
-builder.Services.AddScoped<DeckClient>();
-// English, French and Spanish: each Foo.resx beside a component or class becomes a FooLocalized, registered here.
+// English, French and Spanish: each Foo.resx beside a component or class becomes a FooLocalized, registered here
+// (the SDK and each page register their own).
 builder.Services.AddLocalization();
 builder.Services.AddStronglyTypedLocalizations();
+builder.Services.AddDeckSession();
+// The pages, in no particular order (each says where it goes in the bar). A new page is a library under src/DeckPages
+// and a line here.
+builder.Services.AddKeysPage();
+builder.Services.AddRemotePage();
+builder.Services.AddGamepadPage();
 builder.Services.AddShinyDialogs();
 builder.Services.AddShinyToast();
 builder.Services.AddShinySplashScreen();

@@ -13,41 +13,14 @@
   <data name="Pairing" xml:space="preserve">
     <value>Vinculando…</value>
   </data>
-  <data name="Back" xml:space="preserve">
-    <value>Atrás</value>
-  </data>
-  <data name="DeckTab" xml:space="preserve">
-    <value>Deck</value>
-  </data>
-  <data name="RemoteTab" xml:space="preserve">
-    <value>Control remoto</value>
-  </data>
   <data name="Unreachable" xml:space="preserve">
     <value>No se puede conectar con Notcho. ¿Está activado Remoto y este teléfono está en la misma red Wi-Fi?</value>
   </data>
   <data name="Connecting" xml:space="preserve">
     <value>Conectando…</value>
   </data>
-  <data name="Connected" xml:space="preserve">
-    <value>Conectado</value>
-  </data>
-  <data name="Reconnecting" xml:space="preserve">
-    <value>Reconectando…</value>
-  </data>
   <data name="Removed" xml:space="preserve">
     <value>Este teléfono se quitó del Deck. Vincúlalo de nuevo con el código de la muesca.</value>
-  </data>
-  <data name="RunConfirm" xml:space="preserve">
-    <value>¿Ejecutar {0}?</value>
-  </data>
-  <data name="Run" xml:space="preserve">
-    <value>Ejecutar</value>
-  </data>
-  <data name="Cancel" xml:space="preserve">
-    <value>Cancelar</value>
-  </data>
-  <data name="GamepadTab" xml:space="preserve">
-    <value>Mando</value>
   </data>
   <data name="AlreadyPaired" xml:space="preserve">
     <value>Ya está vinculado con este ordenador</value>

@@ -92,6 +92,30 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js, DeckClientLocaliz
         return await response.Content.ReadFromJsonAsync(DeckJson.Default.DeckView, cancellationToken) ?? throw new InvalidOperationException("No deck.");
     }
 
+    /// <summary>
+    /// The modules whose pages the computer shows; null when it doesn't say. A computer without <c>/api/pages</c> (404)
+    /// shows every page, and so does an answer that can't be read: hiding a page by mistake would lose it.
+    /// </summary>
+    public async Task<IReadOnlyCollection<string>?> GetShownModulesAsync(CancellationToken cancellationToken = default)
+    {
+        using var request = this.Request(HttpMethod.Get, DeckRoutes.Pages);
+        using var response = await http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            return null;
+        try
+        {
+            var pages = await response.Content.ReadFromJsonAsync(DeckJson.Default.PageStateArray, cancellationToken);
+            return pages == null ? null : Shown(pages);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    public static IReadOnlyCollection<string> Shown(IEnumerable<PageState> pages)
+        => pages.Where(p => p.Shown).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+
     /// <returns>Null when it ran; otherwise why not.</returns>
     public async Task<string?> PressAsync(string id)
     {

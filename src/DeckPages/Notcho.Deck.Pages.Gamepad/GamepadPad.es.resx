@@ -25,4 +25,7 @@
   <data name="Unreachable" xml:space="preserve">
     <value>No se puede acceder al ordenador. ¿Sigue activado Remote?</value>
   </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Mando</value>
+  </data>
 </root>
