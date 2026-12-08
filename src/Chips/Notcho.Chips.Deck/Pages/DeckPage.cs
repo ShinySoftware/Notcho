@@ -113,6 +113,10 @@ public sealed partial class DeckPage : ChipSettingsPage
         sections.Add(this.DeckInputSection(remote.Input, settings));
         if (remote.Gamepads.IsAvailable)
             sections.Add(this.DeckGamepadSection(remote, settings, launcher));
+        // Only pages this computer can serve at all: a switch for one it can't would do nothing.
+        var phonePages = remote.PhonePages.Where(m => m.IsShown).ToList();
+        if (phonePages.Count > 0)
+            sections.Add(this.DeckPhonePagesSection(remote, phonePages));
         if (remote.Devices.Count > 0)
             sections.Add(this.DeckDevicesSection(remote));
     }

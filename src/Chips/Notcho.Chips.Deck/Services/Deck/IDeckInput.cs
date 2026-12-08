@@ -1,4 +1,9 @@
-namespace Notcho.Deck.Server;
+using Notcho.Deck;
+
+namespace Notcho.Services.Deck;
+
+// The input module's seams: what the computer does with a phone's mouse and keyboard, kept behind an interface so the
+// module can be tested with a fake.
 
 /// <summary>Whether a phone may move the pointer and type right now, and if not, why.</summary>
 public enum InputAccess
@@ -34,8 +39,14 @@ public abstract record InputCommand
 /// The computer's side of mouse and keyboard: who may drive it, and doing what they send. Its calls come on
 /// the sockets' threads, one socket at a time each.
 /// </summary>
-public interface IDeckInput
+interface IDeckInput
 {
+    /// <summary>Whether this computer can be driven this way at all: the Remote page is hidden from phones when it can't.</summary>
+    bool IsAvailable { get; }
+
+    /// <summary>The Remote page's name, for Settings ▸ Deck ▸ Phone pages.</summary>
+    string PageName { get; }
+
     InputAccess Access(string deviceId);
 
     /// <summary>What the computer is, for the phone's keyboard strip: <c>mac</c>, <c>windows</c> or <c>linux</c>.</summary>
@@ -107,25 +118,6 @@ public sealed class ClickCounter
 
     /// <summary>The count the matching up carries: the same as its down.</summary>
     public int Up(int which) => which == this.button ? Math.Max(1, this.count) : 1;
-}
-
-/// <summary>
-/// Whether a WebSocket upgrade came from a page this computer served. A browser applies no CORS to an
-/// upgrade, so without this any page open in the phone's browser could open the socket. A browser always
-/// sends <c>Origin</c> on an upgrade and a page can't forge it, so a missing one is refused too.
-/// </summary>
-public static class InputOrigin
-{
-    public static bool IsSameOrigin(string? origin, string? host)
-    {
-        if (String.IsNullOrWhiteSpace(origin) || String.IsNullOrWhiteSpace(host))
-            return false;
-        if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-            return false;
-
-        // Authority leaves out a scheme's default port, and so does a browser's Host header.
-        return String.Equals(uri.Authority, host.Trim(), StringComparison.OrdinalIgnoreCase);
-    }
 }
 
 /// <summary>Turns a frame from the phone into a command, or nothing for one that isn't valid.</summary>

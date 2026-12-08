@@ -36,7 +36,7 @@ Pad.prototype.status = function (state, player, message, kind, rumble) {
 /** The gamepad socket: refused but kept open (denied, or all four players taken), and tried again after a drop. */
 Pad.prototype.createSocket = function () {
     var self = this;
-    return new DeckSocket('/api/gamepad', {
+    return new DeckSocket('/api/p/gamepad', {
         unpaired: function () { self.status('unpaired'); },
         open: function () { self.socket.resetBackoff(); },
         frame: function (frame) {

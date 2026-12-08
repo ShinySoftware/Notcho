@@ -59,6 +59,8 @@ public sealed class DeckGamepads : IDeckGamepads
 
     public string Full => this.l.Full;
 
+    public string PageName => this.l.PageName;
+
     public event EventHandler? AccessChanged;
 
     /// <summary>Someone joined or left: Settings shows who's which player. On the main thread.</summary>

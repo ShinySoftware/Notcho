@@ -28,4 +28,7 @@
   <data name="NotAKey" xml:space="preserve">
     <value>Esa no es una tecla que se pueda pulsar.</value>
   </data>
+  <data name="PageName" xml:space="preserve">
+    <value>Control remoto</value>
+  </data>
 </root>

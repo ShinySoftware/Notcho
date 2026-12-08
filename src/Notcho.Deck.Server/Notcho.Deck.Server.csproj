@@ -22,6 +22,7 @@
 
     <ItemGroup>
         <ProjectReference Include="../Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
+        <ProjectReference Include="../Notcho.Deck.Modules/Notcho.Deck.Modules.csproj" />
     </ItemGroup>
 
     <ItemGroup>

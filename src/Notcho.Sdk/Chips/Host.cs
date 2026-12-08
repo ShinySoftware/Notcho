@@ -60,6 +60,15 @@ public interface IChipHost
 
     /// <summary>Every running chip's presentation steps, in order (see <see cref="IPresentationStep.Order"/>).</summary>
     IReadOnlyList<IPresentationStep> PresentationSteps { get; }
+
+    /// <summary>Every running chip's phone page modules (<see cref="ChipBuilder.DeckPage{T}"/>), in chip order: for the Deck's server.</summary>
+    IReadOnlyList<Notcho.Deck.Modules.IDeckPageModule> DeckPages { get; }
+
+    /// <summary>
+    /// Every chip has started, or failed to: the running set is final, so what's read from it now (<see cref="DeckPages"/>)
+    /// stays. Raised once, at launch.
+    /// </summary>
+    event EventHandler? Started;
 }
 
 /// <summary>

@@ -26,6 +26,8 @@
 
     <ItemGroup>
         <ProjectReference Include="../Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
+        <!-- A chip's phone page modules (ChipBuilder.DeckPage), without the server itself. -->
+        <ProjectReference Include="../Notcho.Deck.Modules/Notcho.Deck.Modules.csproj" />
     </ItemGroup>
 
 </Project>

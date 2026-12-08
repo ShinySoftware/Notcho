@@ -152,6 +152,16 @@ public sealed class DeckSettings : ChipSettings
         }
     }
 
+    /// <summary>
+    /// The phone pages hidden from phones (Settings ▸ Deck ▸ Phone pages), by module id (<c>remote</c>, <c>gamepad</c>), like
+    /// the notch's hidden tabs. A page that's only switched off isn't here: it stays on the phone and says why.
+    /// </summary>
+    public string[] HiddenPhonePages
+    {
+        get => this.List(nameof(this.HiddenPhonePages)) ?? [];
+        set => this.Set(nameof(this.HiddenPhonePages), value);
+    }
+
     /// <summary>The paired phones given mouse and keyboard, by device id.</summary>
     public string[] DeckInputDevices
     {

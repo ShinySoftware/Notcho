@@ -3,8 +3,10 @@ using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Notcho.Deck.Server;
+using Notcho.Services.Deck;
 
 namespace Notcho.Deck.Tests;
 
@@ -160,6 +162,10 @@ sealed class FakeInput : IDeckInput
 
     public string System => "mac";
 
+    public bool IsAvailable => true;
+
+    public string PageName => "Remote";
+
     public event EventHandler? AccessChanged;
 
     public InputAccess Access(string deviceId) => this.Current;
@@ -189,11 +195,14 @@ public sealed class InputSocketTests : IAsyncLifetime
 {
     readonly FakeHost host = new();
     readonly FakeInput input = new();
+    readonly InputModule module;
     readonly MemoryDeviceStore store = new();
     readonly FakeTimeProvider time = new(DateTimeOffset.Parse("2026-12-03T12:00:00Z"));
     DeckServer server = null!;
     HttpClient http = null!;
     string origin = "";
+
+    public InputSocketTests() => this.module = new InputModule(this.input, NullLogger.Instance);
 
     public async ValueTask InitializeAsync()
     {
@@ -204,7 +213,7 @@ public sealed class InputSocketTests : IAsyncLifetime
             ComputerName = "Test",
             Time = this.time,
             PairAttemptsPerMinute = 50,
-            Input = this.input
+            Pages = [this.module]
         });
         await this.server.StartAsync();
         this.origin = $"http://127.0.0.1:{this.server.Port}";
@@ -295,7 +304,7 @@ public sealed class InputSocketTests : IAsyncLifetime
         Assert.Equal("ArrowRight", Assert.IsType<InputCommand.Key>(commands[1]).Target.Code);
         Assert.Equal(new InputCommand.Text("hello"), commands[2]);
         Assert.All(this.input.Applied, a => Assert.Equal(deviceId, a.Device));
-        Assert.Contains(deviceId, this.server.InputDeviceIds);
+        Assert.Contains(deviceId, this.module.DrivingDeviceIds);
     }
 
     [Fact]
@@ -311,7 +320,7 @@ public sealed class InputSocketTests : IAsyncLifetime
         Assert.Equal("Because NotAllowed.", denied?.Message);
 
         await SendAsync(socket, new InputFrame(InputMessages.Move, Dx: 5));
-        Assert.Empty(this.server.InputDeviceIds);
+        Assert.Empty(this.module.DrivingDeviceIds);
         // The server reads frames on its own loop, which says nothing back for one it drops: give it the moment to read
         // this one before access changes, or it would arrive after and (rightly) be applied.
         await Task.Delay(250, TestContext.Current.CancellationToken);
@@ -363,8 +372,8 @@ public sealed class InputSocketTests : IAsyncLifetime
         await ReceiveAsync(socket);
 
         this.server.Revoke(deviceId);
-        await WaitFor(() => socket.State is WebSocketState.Closed or WebSocketState.Aborted or WebSocketState.CloseReceived || this.server.InputDeviceIds.Count == 0);
-        Assert.Empty(this.server.InputDeviceIds);
+        await WaitFor(() => socket.State is WebSocketState.Closed or WebSocketState.Aborted or WebSocketState.CloseReceived || this.module.DrivingDeviceIds.Count == 0);
+        Assert.Empty(this.module.DrivingDeviceIds);
     }
 
     [Fact]

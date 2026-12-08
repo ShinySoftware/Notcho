@@ -25,4 +25,7 @@
   <data name="AlreadyPaired" xml:space="preserve">
     <value>Ya está vinculado con este ordenador</value>
   </data>
+  <data name="PageGoneFormat" xml:space="preserve">
+    <value>{0} ya no está disponible en este ordenador</value>
+  </data>
 </root>

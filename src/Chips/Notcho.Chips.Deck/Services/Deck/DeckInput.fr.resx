@@ -28,4 +28,7 @@
   <data name="NotAKey" xml:space="preserve">
     <value>Cette touche ne peut pas être pressée.</value>
   </data>
+  <data name="PageName" xml:space="preserve">
+    <value>Télécommande</value>
+  </data>
 </root>

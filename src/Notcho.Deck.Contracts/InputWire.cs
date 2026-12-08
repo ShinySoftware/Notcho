@@ -36,8 +36,8 @@ public sealed record InputFrame(
 /// <summary>The kinds of frame on the input socket.</summary>
 public static class InputMessages
 {
-    /// <summary>Phone to computer, first: the device token.</summary>
-    public const string Auth = "auth";
+    /// <summary>Phone to computer, first: the device token (the server's own <see cref="DeckSockets.Auth"/> frame).</summary>
+    public const string Auth = DeckSockets.Auth;
 
     /// <summary>Computer to phone: what's sent now moves the pointer and types.</summary>
     public const string Ready = "ready";
@@ -70,8 +70,11 @@ public static class InputDenials
 
 public static class InputRoutes
 {
-    /// <summary>The input socket: a WebSocket on the Deck's port.</summary>
-    public const string Socket = "/api/input";
+    /// <summary>The input module's id: the Remote page's.</summary>
+    public const string Module = "remote";
+
+    /// <summary>The input socket: a WebSocket on the Deck's port, the module's route.</summary>
+    public const string Socket = DeckRoutes.ModulePrefix + Module;
 }
 
 /// <summary>Modifier names, as they travel.</summary>

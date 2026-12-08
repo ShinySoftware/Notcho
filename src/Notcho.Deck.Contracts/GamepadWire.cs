@@ -40,7 +40,7 @@ public sealed partial class GamepadJson : JsonSerializerContext;
 public static class GamepadMessages
 {
     /// <summary>Phone to computer, first: the device token.</summary>
-    public const string Auth = "auth";
+    public const string Auth = DeckSockets.Auth;
 
     /// <summary>Phone to computer: the whole controller, every time anything on it changes.</summary>
     public const string Pad = "pad";
@@ -73,8 +73,11 @@ public static class GamepadDenials
 
 public static class GamepadRoutes
 {
-    /// <summary>The gamepad socket: a WebSocket on the Deck's port.</summary>
-    public const string Socket = "/api/gamepad";
+    /// <summary>The gamepad module's id: the Gamepad page's.</summary>
+    public const string Module = "gamepad";
+
+    /// <summary>The gamepad socket: a WebSocket on the Deck's port, the module's route.</summary>
+    public const string Socket = DeckRoutes.ModulePrefix + Module;
 
     /// <summary>At most four players, as an Xbox has.</summary>
     public const int MaxPlayers = 4;

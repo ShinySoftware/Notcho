@@ -414,4 +414,12 @@
     <value>stream deck, keys, layout, grid, remote, phone, pair, gamepad, controller, buttons, actions, macros</value>
     <comment>Search keywords for the Deck page in Settings, comma separated</comment>
   </data>
+  <data name="PhonePagesTitle" xml:space="preserve">
+    <value>Phone pages</value>
+    <comment>Section title in Settings &gt; Deck: one switch per page of the phone app.</comment>
+  </data>
+  <data name="PhonePagesFooter" xml:space="preserve">
+    <value>The pages paired phones can open. A page turned off here leaves the phone's bar at once, and comes back when it's turned on again. One that's only switched off above stays on the phone and says why.</value>
+    <comment>Section footer.</comment>
+  </data>
 </root>

@@ -16,4 +16,7 @@
   <data name="Unavailable" xml:space="preserve">
     <value>Este ordenador no puede crear un mando.</value>
   </data>
+  <data name="PageName" xml:space="preserve">
+    <value>Mando</value>
+  </data>
 </root>

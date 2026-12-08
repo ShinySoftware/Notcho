@@ -58,18 +58,30 @@ public sealed class DeckChip : NotchoChip
         chip.PresentationStep<RemotePresentationStep>();
         chip.PresentationStep<SlideKeysPresentationStep>();
         chip.PresentationStep<PhoneInputPresentationStep>();
+        // The phone app's Remote and Gamepad pages: their settings and permissions are the Deck's, so their modules are too.
+        chip.DeckPage<InputModule>();
+        chip.DeckPage<GamepadModule>();
         chip.Services.AddSingleton<RemoteAtLaunch>();
         chip.Lifecycle<RemoteAtLaunch>();
     }
 }
 
-/// <summary>Remote turned on at launch, when Settings asks.</summary>
-sealed class RemoteAtLaunch(DeckRemote remote) : IChipLifecycle
+/// <summary>
+/// Remote turned on at launch, when Settings asks: once every chip has started, so the server serves the phone page modules
+/// of all the chips that are running (theirs are read as it starts), not just those that started before the Deck.
+/// </summary>
+sealed class RemoteAtLaunch(DeckRemote remote, IChipHost chips) : IChipLifecycle
 {
     public Task StartAsync(CancellationToken ct)
     {
-        remote.StartIfAskedAtLaunch();
+        chips.Started += this.OnStarted;
         return Task.CompletedTask;
+    }
+
+    void OnStarted(object? sender, EventArgs e)
+    {
+        chips.Started -= this.OnStarted;
+        remote.StartIfAskedAtLaunch();
     }
 }
 

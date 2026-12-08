@@ -78,9 +78,28 @@ public sealed record ImageResponse(string ContentType, string Data);
 
 /// <summary>
 /// One of the computer's page modules and whether phones see its page (<see cref="DeckRoutes.Pages"/> and event
-/// <see cref="DeckEvents.Pages"/>). Not served yet: until it is, the phone counts every page as shown.
+/// <see cref="DeckEvents.Pages"/>). A computer from before modules has no such route: the phone counts every page as shown.
 /// </summary>
 public sealed record PageState(string Id, bool Shown);
+
+/// <summary>
+/// The first frame on every module's socket, phone to computer: a browser can't put the token in a WebSocket's headers.
+/// A module's own frames can carry these two fields too (they all start with "t"), so one parse reads either.
+/// </summary>
+public sealed record SocketAuth(string T, string? Token = null);
+
+/// <summary>What every module's socket shares.</summary>
+public static class DeckSockets
+{
+    /// <summary><see cref="SocketAuth.T"/> of the token frame.</summary>
+    public const string Auth = "auth";
+
+    /// <summary>
+    /// The close code for a module that's gone (hidden from phones, or its chip turned off): trying again won't help, so
+    /// the phone's socket doesn't. In the private range (4000-4999).
+    /// </summary>
+    public const int GoneCode = 4404;
+}
 
 /// <summary>The server-sent event names.</summary>
 public static class DeckEvents
@@ -104,6 +123,16 @@ public static class DeckRoutes
     public const string ImagePrefix = "/api/images/";
     public const string Pages = "/api/pages";
 
+    /// <summary>Where a module lives: <c>/api/p/{id}</c> is its socket, and <c>/api/p/{id}/f/{name}</c> its files.</summary>
+    public const string ModulePrefix = "/api/p/";
+
+    /// <summary>The part of a module's route after its id for a file.</summary>
+    public const string FileSegment = "/f/";
+
+    public static string Module(string moduleId) => ModulePrefix + moduleId;
+
+    public static string File(string moduleId, string name) => ModulePrefix + moduleId + FileSegment + Uri.EscapeDataString(name);
+
     public static string Press(string keyId) => PressPrefix + Uri.EscapeDataString(keyId);
 
     public static string Dial(string dialId) => DialPrefix + Uri.EscapeDataString(dialId);
@@ -122,4 +151,5 @@ public static class DeckRoutes
 [JsonSerializable(typeof(ImageResponse))]
 [JsonSerializable(typeof(DeckLayout))]
 [JsonSerializable(typeof(PageState[]))]
+[JsonSerializable(typeof(SocketAuth))]
 public sealed partial class DeckJson : JsonSerializerContext;

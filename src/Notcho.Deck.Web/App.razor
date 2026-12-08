@@ -6,6 +6,7 @@
 @inject IToastService Toasts
 @inject ISplashScreen Splash
 @inject AppLocalized L
+@inject IServiceProvider Services
 
 <ToastHost />
 <DialogHost />
@@ -57,6 +58,9 @@ else if (this.screen == Screen.Deck)
 
     /// <summary>The page picked: from ?page=, the one saved, or a tap. Kept while that page is hidden, so it comes back.</summary>
     string? chosen;
+
+    /// <summary>The page last shown, to notice it being hidden on the computer while it's open.</summary>
+    string? showing;
 
     /// <summary>The pages the computer shows, in the bar's order.</summary>
     IReadOnlyList<DeckPageInfo> Shown => Pages.Shown(Session.ShownModules);
@@ -154,7 +158,18 @@ else if (this.screen == Screen.Deck)
         Session.Start();
     }
 
-    void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+    /// <summary>
+    /// Redraws. When the page showing was hidden on the computer (or its chip turned off), the first page shown takes its
+    /// place and a toast says why; the pick is kept, so it opens again once it's back.
+    /// </summary>
+    void OnSessionChanged() => _ = InvokeAsync(async () =>
+    {
+        var previous = Pages.All.FirstOrDefault(p => p.Id == this.showing);
+        this.showing = this.Current?.Id;
+        StateHasChanged();
+        if (previous != null && previous.Id != this.showing && !previous.IsShown(Session.ShownModules))
+            await Toasts.InfoAsync(L.PageGoneFormat(previous.Title(Services)), null);
+    });
 
     /// <summary>The computer removed this phone: pair again.</summary>
     void OnRevoked() => _ = InvokeAsync(() =>
@@ -167,6 +182,7 @@ else if (this.screen == Screen.Deck)
     async Task ShowAsync(DeckPageInfo page)
     {
         this.chosen = page.Id;
+        this.showing = page.Id;
         await JS.InvokeVoidAsync("notchoDeck.setItem", DeckPages.SavedKey, page.Id);
         // Picked by hand now: a reload should come back here, not to the page the link opened.
         if (this.QueryPage() != null)

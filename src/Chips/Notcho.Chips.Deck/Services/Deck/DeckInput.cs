@@ -46,6 +46,8 @@ public sealed class DeckInput : IDeckInput
 
     public bool IsAvailable => this.platform.IsAvailable;
 
+    public string PageName => this.l.PageName;
+
     public bool IsTrusted => this.platform.IsAvailable && this.platform.IsTrusted;
 
     /// <summary>Where the system lets an app control the computer; null where there's nothing to allow.</summary>

@@ -31,4 +31,7 @@
   <data name="NotAKey" xml:space="preserve">
     <value>That isn't a key that can be pressed.</value>
   </data>
+  <data name="PageName" xml:space="preserve">
+    <value>Remote</value>
+  </data>
 </root>

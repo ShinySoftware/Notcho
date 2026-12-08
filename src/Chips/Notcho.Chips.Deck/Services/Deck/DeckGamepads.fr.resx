@@ -16,4 +16,7 @@
   <data name="Unavailable" xml:space="preserve">
     <value>Cet ordinateur ne peut pas créer de manette.</value>
   </data>
+  <data name="PageName" xml:space="preserve">
+    <value>Manette</value>
+  </data>
 </root>

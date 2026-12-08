@@ -2,14 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace Notcho.Deck;
 
-// The teleprompter socket: the phone app's Teleprompter page reading the notch's script in step with it, and driving it
-// (play, speed, seek...). JSON text frames, one object each, "t" first, like the gamepad socket. Where the script is
+// The teleprompter module's socket: the phone app's Teleprompter page reading the notch's script in step with it, and
+// driving it (play, speed, seek...). JSON text frames, one object each, "t" first, like the gamepad socket; the token
+// frame before them is the server's (DeckSockets.Auth), not the module's. Where the script is
 // travels as progress, 0 to 1 through its height, never in points: the notch and the phone lay the words out at
 // different sizes and widths, and each maps the fraction onto its own.
 
 /// <summary>A frame on the teleprompter socket, either way. Which fields mean anything depends on <see cref="T"/>.</summary>
 /// <param name="T">What it is: one of <see cref="TeleprompterMessages"/>.</param>
-/// <param name="Token">The device token, in <see cref="TeleprompterMessages.Auth"/>.</param>
 /// <param name="Do">The command, in <see cref="TeleprompterMessages.Do"/>: one of <see cref="TeleprompterCommands"/>.</param>
 /// <param name="P">Progress through the script, 0 to 1: where it is (state, pos), or where to go (a seek).</param>
 /// <param name="Rate">Progress a second while it scrolls on its own, for the phone to glide between frames; 0 when it doesn't.</param>
@@ -25,7 +25,6 @@ namespace Notcho.Deck;
 /// <param name="WLength">Its length in characters.</param>
 public sealed record TeleprompterFrame(
     string T,
-    string? Token = null,
     string? Do = null,
     double P = 0,
     double Rate = 0,
@@ -74,9 +73,6 @@ public sealed partial class TeleprompterJson : JsonSerializerContext;
 /// <summary>The kinds of frame on the teleprompter socket.</summary>
 public static class TeleprompterMessages
 {
-    /// <summary>Phone to computer, first: the device token.</summary>
-    public const string Auth = "auth";
-
     /// <summary>Phone to computer: a command (<see cref="TeleprompterFrame.Do"/>).</summary>
     public const string Do = "do";
 
@@ -101,12 +97,6 @@ public static class TeleprompterCommands
     /// <summary>Go to <see cref="TeleprompterFrame.P"/>.</summary>
     public const string Seek = "seek";
     public const string Listen = "listen";
-}
-
-public static class TeleprompterRoutes
-{
-    /// <summary>The teleprompter socket: a WebSocket on the Deck's port.</summary>
-    public const string Socket = "/api/teleprompter";
 }
 
 /// <summary>The commands, as the computer runs them.</summary>

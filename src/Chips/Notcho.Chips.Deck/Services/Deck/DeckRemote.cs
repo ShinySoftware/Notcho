@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using Shiny;
+using Notcho.Deck.Modules;
 using Notcho.Deck.Server;
 
 namespace Notcho.Services.Deck;
@@ -23,14 +24,18 @@ public sealed class DeckRemote : IDisposable
     readonly ILogger<DeckRemote> logger;
     readonly DeckServer server;
     readonly Secrets secrets;
+    readonly IChipHost chips;
+    readonly InputModule inputModule;
     IDispatcherTimer? clock;
     DateTimeOffset lastActivity;
     TaskCompletionSource<bool>? approval;
 
-    public DeckRemote(DeckService deck, DeckInput input, DeckGamepads gamepads, DeckSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
+    public DeckRemote(DeckService deck, DeckInput input, DeckGamepads gamepads, InputModule inputModule, IChipHost chips, DeckSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
     {
         this.deck = deck;
         this.Input = input;
+        this.inputModule = inputModule;
+        this.chips = chips;
         this.settings = settings;
         this.dispatcher = dispatcher;
         this.time = time;
@@ -42,11 +47,12 @@ public sealed class DeckRemote : IDisposable
             Time = time,
             Logger = logger,
             ApprovePairing = this.ApproveAsync,
-            Input = input,
-            Gamepads = gamepads
+            HiddenPages = settings.HiddenPhonePages
         });
         this.Gamepads = gamepads;
         input.AccessChanged += (_, _) => this.OnMain(() => this.Changed?.Invoke(this, EventArgs.Empty));
+        // Who's driving lives in the Remote page's module now: a phone allowed or refused there changes the notch.
+        inputModule.DrivingChanged += (_, _) => this.OnMain(() => this.Changed?.Invoke(this, EventArgs.Empty));
         this.server.Changed += (_, _) => this.OnMain(() =>
         {
             // A phone coming or going is activity too: the last one leaving starts the time alone afresh.
@@ -64,6 +70,12 @@ public sealed class DeckRemote : IDisposable
         {
             if (key == nameof(DeckSettings.DeckUseHttps) && this.IsOn)
                 _ = this.RestartAsync();
+            // A page hidden or shown from Settings leaves or reaches the phones at once, without starting over.
+            if (key == nameof(DeckSettings.HiddenPhonePages))
+            {
+                this.server.Options.HiddenPages = settings.HiddenPhonePages;
+                this.server.RefreshPages();
+            }
         };
     }
 
@@ -113,9 +125,24 @@ public sealed class DeckRemote : IDisposable
     {
         get
         {
-            var ids = this.server.InputDeviceIds;
+            var ids = this.inputModule.DrivingDeviceIds;
             return this.Devices.Where(d => ids.Contains(d.Id)).ToList();
         }
+    }
+
+    /// <summary>The running chips' phone page modules, for Settings ▸ Deck ▸ Phone pages.</summary>
+    public IReadOnlyList<IDeckPageModule> PhonePages => this.chips.DeckPages;
+
+    /// <summary>Whether the user hid a module's page from phones.</summary>
+    public bool IsPageHidden(string moduleId) => this.settings.HiddenPhonePages.Contains(moduleId);
+
+    /// <summary>Hides a module's page from phones, or shows it again.</summary>
+    public void HidePage(string moduleId, bool hide)
+    {
+        var hidden = this.settings.HiddenPhonePages.Where(id => id != moduleId).ToList();
+        if (hide)
+            hidden.Add(moduleId);
+        this.settings.HiddenPhonePages = hidden.ToArray();
     }
 
     /// <summary>Stops every phone driving the mouse and keyboard: turns them off until they're turned on again.</summary>
@@ -152,6 +179,9 @@ public sealed class DeckRemote : IDisposable
             return;
         this.server.Options.Port = (int)this.settings.DeckPort;
         this.server.Options.Certificate = this.settings.DeckUseHttps ? this.LoadCertificate() : null;
+        // The running chips' modules, read as the server starts: Remote at launch waits for every chip to have started.
+        this.server.Options.Pages = this.chips.DeckPages;
+        this.server.Options.HiddenPages = this.settings.HiddenPhonePages;
         this.lastActivity = this.time.GetUtcNow();
         await this.server.StartAsync();
         if (this.server.Status != DeckServerStatus.Running)

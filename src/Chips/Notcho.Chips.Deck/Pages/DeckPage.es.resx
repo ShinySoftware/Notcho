@@ -385,4 +385,10 @@
   <data name="Keywords" xml:space="preserve">
     <value>stream deck, teclas, diseño, cuadrícula, control remoto, teléfono, emparejar, mando, gamepad, botones, acciones, macros</value>
   </data>
+  <data name="PhonePagesTitle" xml:space="preserve">
+    <value>Páginas del teléfono</value>
+  </data>
+  <data name="PhonePagesFooter" xml:space="preserve">
+    <value>Las páginas que pueden abrir los teléfonos vinculados. Una página desactivada aquí desaparece al instante de la barra del teléfono y vuelve cuando se activa de nuevo. Una que solo está desactivada más arriba se queda en el teléfono y explica por qué.</value>
+  </data>
 </root>

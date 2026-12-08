@@ -28,4 +28,8 @@
     <value>Already paired with this computer</value>
     <comment>Toast when a paired phone scans the pairing QR code again: the existing pairing is kept</comment>
   </data>
+  <data name="PageGoneFormat" xml:space="preserve">
+    <value>{0} isn't available from this computer any more</value>
+    <comment>Toast when the page showing is hidden on the computer (or its feature's chip turned off) and the app goes back to the first page. {0} is the page's name.</comment>
+  </data>
 </root>

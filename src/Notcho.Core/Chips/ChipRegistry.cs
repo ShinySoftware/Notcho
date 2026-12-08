@@ -96,6 +96,12 @@ public sealed class ChipRegistry : IChipHost
 
     IReadOnlyList<IPresentationStep> IChipHost.PresentationSteps => this.PresentationSteps();
 
+    /// <summary>Every running chip's phone page modules, in chip order.</summary>
+    public IReadOnlyList<Notcho.Deck.Modules.IDeckPageModule> DeckPages => this.Resolve<Notcho.Deck.Modules.IDeckPageModule>(c => c.DeckPages);
+
+    /// <summary>Every chip has started or failed: the running set is final.</summary>
+    public event EventHandler? Started;
+
     /// <summary>Every running chip's permissions, in order.</summary>
     public IReadOnlyList<IChipPermission> Permissions() => this.Resolve<IChipPermission>(c => c.Permissions).OrderBy(p => p.Order).ToList();
 
@@ -178,6 +184,7 @@ public sealed class ChipRegistry : IChipHost
         this.storage.Started = true;
         if (this.failures.Count > 0)
             this.shell.ShowAlert(this.l.ChipsFailedTitle, String.Join("\n", this.failures.Select(f => $"{f.ChipId}: {f.Error.Message}")));
+        this.Started?.Invoke(this, EventArgs.Empty);
     }
 
     readonly Dictionary<(string Chip, Type Service), DateTimeOffset> nextRefresh = [];

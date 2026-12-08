@@ -385,4 +385,10 @@
   <data name="Keywords" xml:space="preserve">
     <value>stream deck, touches, disposition, grille, télécommande, téléphone, jumeler, manette, gamepad, boutons, actions, macros</value>
   </data>
+  <data name="PhonePagesTitle" xml:space="preserve">
+    <value>Pages du téléphone</value>
+  </data>
+  <data name="PhonePagesFooter" xml:space="preserve">
+    <value>Les pages que les téléphones jumelés peuvent ouvrir. Une page désactivée ici quitte aussitôt la barre du téléphone, et revient quand elle est réactivée. Une page seulement désactivée plus haut reste sur le téléphone et dit pourquoi.</value>
+  </data>
 </root>

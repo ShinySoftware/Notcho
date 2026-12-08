@@ -16,6 +16,9 @@
     <ItemGroup>
         <ProjectReference Include="../../src/Notcho.Deck.Contracts/Notcho.Deck.Contracts.csproj" />
         <ProjectReference Include="../../src/Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
+        <ProjectReference Include="../../src/Notcho.Deck.Modules/Notcho.Deck.Modules.csproj" />
+        <!-- The Remote and Gamepad pages' modules (InputModule, GamepadModule) live in the Deck chip. -->
+        <ProjectReference Include="../../src/Chips/Notcho.Chips.Deck/Notcho.Chips.Deck.csproj" />
         <!-- The phone app's page registry: which page opens, with no browser. -->
         <ProjectReference Include="../../src/Notcho.Deck.Web.Sdk/Notcho.Deck.Web.Sdk.csproj" />
         <!-- Plain logic on Core's services: the converter's sizes and qualities, the clipboard's history and image files. -->

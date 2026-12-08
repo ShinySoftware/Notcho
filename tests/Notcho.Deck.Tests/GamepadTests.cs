@@ -3,8 +3,10 @@ using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Notcho.Deck.Server;
+using Notcho.Services.Deck;
 
 namespace Notcho.Deck.Tests;
 
@@ -103,6 +105,10 @@ sealed class FakeGamepads : IDeckGamepads
 
     public GamepadAccess Access => this.Current;
 
+    public bool IsAvailable => true;
+
+    public string PageName => "Gamepad";
+
     public string Explain(GamepadAccess access) => $"Because {access}.";
 
     public string Full => "Four are playing.";
@@ -176,11 +182,14 @@ public sealed class GamepadSocketTests : IAsyncLifetime
 {
     readonly FakeHost host = new();
     readonly FakeGamepads pads = new();
+    readonly GamepadModule module;
     readonly MemoryDeviceStore store = new();
     readonly FakeTimeProvider time = new(DateTimeOffset.Parse("2026-12-06T12:00:00Z"));
     DeckServer server = null!;
     HttpClient http = null!;
     string origin = "";
+
+    public GamepadSocketTests() => this.module = new GamepadModule(this.pads, NullLogger.Instance);
 
     public async ValueTask InitializeAsync()
     {
@@ -191,7 +200,7 @@ public sealed class GamepadSocketTests : IAsyncLifetime
             ComputerName = "Test",
             Time = this.time,
             PairAttemptsPerMinute = 50,
-            Gamepads = this.pads
+            Pages = [this.module]
         });
         await this.server.StartAsync();
         this.origin = $"http://127.0.0.1:{this.server.Port}";
@@ -272,7 +281,7 @@ public sealed class GamepadSocketTests : IAsyncLifetime
         Assert.True(pad.Last().Held(GamepadButtons.A));
         Assert.Equal(-1, pad.Last().LeftY);
         Assert.Equal(0.5, pad.Last().RightTrigger);
-        Assert.Contains((deviceId, 1), this.server.GamepadPlayers);
+        Assert.Contains((deviceId, 1), this.module.Players);
 
         // A game's rumble comes back to the phone.
         pad.Shake(0.75, 0.25);
@@ -291,7 +300,7 @@ public sealed class GamepadSocketTests : IAsyncLifetime
         socket.Abort();
         socket.Dispose();
         await WaitFor(() => this.pads.Pads.Single().Disposed);
-        await WaitFor(() => this.server.GamepadPlayers.Count == 0);
+        await WaitFor(() => this.module.Players.Count == 0);
     }
 
     [Fact]
@@ -347,6 +356,6 @@ public sealed class GamepadSocketTests : IAsyncLifetime
         this.server.Revoke(deviceId);
         // Torn down, as the input socket is: no close handshake for a phone that isn't paired any more.
         await WaitFor(() => this.pads.Pads.Single().Disposed);
-        await WaitFor(() => this.server.GamepadPlayers.Count == 0);
+        await WaitFor(() => this.module.Players.Count == 0);
     }
 }

@@ -252,7 +252,7 @@ Remote.prototype.status = function (state, message) {
 /** The input socket: refused but kept open (denied) while the computer won't take input, and tried again after a drop. */
 Remote.prototype.createSocket = function () {
     var self = this;
-    return new DeckSocket('/api/input', {
+    return new DeckSocket('/api/p/remote', {
         unpaired: function () { self.status('unpaired'); },
         connecting: function () { self.status('connecting'); },
         frame: function (frame) {

@@ -1,4 +1,8 @@
-namespace Notcho.Deck.Server;
+using Notcho.Deck;
+
+namespace Notcho.Services.Deck;
+
+// The gamepad module's seams: the computer's controllers, kept behind an interface so the module can be tested with a fake.
 
 /// <summary>Whether a phone may be a game controller right now, and if not, why.</summary>
 public enum GamepadAccess
@@ -16,8 +20,14 @@ public enum GamepadAccess
 /// The computer's side of the gamepad socket: whether phones may be controllers, and a controller (a player) for each one
 /// that is. Calls come on the sockets' threads.
 /// </summary>
-public interface IDeckGamepads
+interface IDeckGamepads
 {
+    /// <summary>Whether this computer can make controllers at all: the Gamepad page is hidden from phones when it can't.</summary>
+    bool IsAvailable { get; }
+
+    /// <summary>The Gamepad page's name, for Settings ▸ Deck ▸ Phone pages.</summary>
+    string PageName { get; }
+
     GamepadAccess Access { get; }
 
     /// <summary>A sentence for a refusal, saying what to do on the computer.</summary>

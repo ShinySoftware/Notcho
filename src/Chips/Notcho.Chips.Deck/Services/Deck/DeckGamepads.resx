@@ -20,4 +20,7 @@
     <value>This computer can't make a game controller.</value>
     <comment>Shown on a phone's Gamepad page.</comment>
   </data>
+  <data name="PageName" xml:space="preserve">
+    <value>Gamepad</value>
+  </data>
 </root>

@@ -4,12 +4,12 @@
 
 const TokenKey = 'notcho.deck.token';
 
-/** Closed for good: the page's part of the computer is gone (switched off or hidden), so trying again won't help. */
+/** Closed for good: the page's module is gone (hidden from phones, or its chip turned off), so trying again won't help (DeckSockets.GoneCode). */
 export const GoneCode = 4404;
 
 export class DeckSocket {
     /**
-     * @param {string} path the socket's route, like /api/input
+     * @param {string} path the module's socket route, /api/p/{module id} (like /api/p/remote)
      * @param {object} handlers what the page hears, each optional: unpaired() when there's no token, connecting() as
      *   a socket opens, open() once it has, frame(f) for each frame that parses, and closed(code), which returns
      *   whether to try again

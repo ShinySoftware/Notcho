@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Notcho.Deck.Modules;
 using Notcho.Services.Deck;
 
 namespace Notcho.Chips;
@@ -19,6 +20,7 @@ public sealed class ChipBuilder
     readonly List<Type> settingsPages = [];
     readonly List<Type> dropTargets = [];
     readonly List<Type> presentationSteps = [];
+    readonly List<Type> deckPages = [];
     readonly List<Type> permissions = [];
     readonly List<TourDefinition> tours = [];
 
@@ -96,6 +98,17 @@ public sealed class ChipBuilder
     {
         this.Services.AddSingleton<T>();
         this.presentationSteps.Add(typeof(T));
+        return this;
+    }
+
+    /// <summary>
+    /// A phone page's part of the Deck's server (see <see cref="IDeckPageModule"/>), at <c>/api/p/{id}</c>. The Deck chip
+    /// serves the running chips' modules, so a chip that fails takes its module with it.
+    /// </summary>
+    public ChipBuilder DeckPage<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : class, IDeckPageModule
+    {
+        this.Services.TryAddSingleton<T>();
+        this.deckPages.Add(typeof(T));
         return this;
     }
 
@@ -182,7 +195,7 @@ public sealed class ChipBuilder
 
     internal ChipDescriptor Build(int order) => new(this.ChipId, order, this.tabs, this.settings, this.deckSources, this.refreshes, this.lifecycles, this.requires)
     {
-        Notches = this.notches, Items = this.items, SettingsPages = this.settingsPages, DropTargets = this.dropTargets, PresentationSteps = this.presentationSteps, Permissions = this.permissions, Tours = this.tours
+        Notches = this.notches, Items = this.items, SettingsPages = this.settingsPages, DropTargets = this.dropTargets, PresentationSteps = this.presentationSteps, DeckPages = this.deckPages, Permissions = this.permissions, Tours = this.tours
     };
 }
 
@@ -204,6 +217,7 @@ public sealed record ChipDescriptor(
     public IReadOnlyList<Type> SettingsPages { get; init; } = [];
     public IReadOnlyList<Type> DropTargets { get; init; } = [];
     public IReadOnlyList<Type> PresentationSteps { get; init; } = [];
+    public IReadOnlyList<Type> DeckPages { get; init; } = [];
     public IReadOnlyList<Type> Permissions { get; init; } = [];
     public IReadOnlyList<TourDefinition> Tours { get; init; } = [];
 }
