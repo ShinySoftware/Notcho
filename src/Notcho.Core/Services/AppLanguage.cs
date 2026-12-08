@@ -8,13 +8,8 @@ namespace Notcho.Services;
 /// </summary>
 public static class AppLanguage
 {
-    /// <summary>Each language by its code, named in itself: someone who can't read the current one can still find theirs.</summary>
-    public static readonly IReadOnlyList<(string Code, string Name)> Supported =
-    [
-        ("en", "English"),
-        ("fr", "Français"),
-        ("es", "Español")
-    ];
+    /// <summary>Each language by its code, named in itself: the SDK's list, which chips read too.</summary>
+    public static IReadOnlyList<(string Code, string Name)> Supported => Languages.Supported;
 
     /// <summary>
     /// Makes <paramref name="code"/> the language (and the date and number formats) of every thread. Empty or

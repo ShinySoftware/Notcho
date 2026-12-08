@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
 using Shiny;
@@ -331,6 +332,32 @@ public sealed class ShareService : IChipLifecycle, IDisposable
     /// the person can do.
     /// </summary>
     public string Invitation(string url, bool isPublic)
+    {
+        // The sender's language first, then every other one Notcho speaks, each under its own name: the person
+        // receiving it may read Spanish while the sender reads English.
+        var mine = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        var sections = Languages.Supported
+            .OrderBy(language => language.Code == mine ? 0 : 1)
+            .Select(language => $"--- {language.Name} ---{Environment.NewLine}{this.InvitationIn(CultureInfo.GetCultureInfo(language.Code), url, isPublic)}");
+        return String.Join(Environment.NewLine + Environment.NewLine, sections);
+    }
+
+    /// <summary>The invitation in one language: the strings are read in <paramref name="culture"/> while it's written.</summary>
+    string InvitationIn(CultureInfo culture, string url, bool isPublic)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = culture;
+        try
+        {
+            return this.InvitationLines(url, isPublic);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+    }
+
+    string InvitationLines(string url, bool isPublic)
     {
         var lines = new List<string>
         {

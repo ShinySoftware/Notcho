@@ -33,7 +33,7 @@
     <value>You can download anything in it. If a big download stops part way, your browser can resume it.</value>
   </data>
   <data name="InvitePublic" xml:space="preserve">
-    <value>The link works from anywhere for up to an hour, while I'm sharing. Your browser first shows a warning page from the tunnel service: choose to continue to reach the folder.</value>
+    <value>The link works from anywhere for 60 minutes, while I'm sharing. Your browser first shows a warning page from the tunnel service: choose to continue to reach the folder.</value>
   </data>
   <data name="InviteLocal" xml:space="preserve">
     <value>The link works on the same network as me (the same Wi-Fi).</value>
