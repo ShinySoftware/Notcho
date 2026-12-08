@@ -25,7 +25,7 @@
         <PackageVersion Include="Shiny.Net.Discovery" Version="7.2.2" />
         <!-- The Units tab. -->
         <PackageVersion Include="UnitsNet" Version="5.75.1" />
-        <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.20" />
+        <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.10" />
         <PackageVersion Include="Microsoft.Maui.DevFlow.Agent" Version="0.1.0-preview.16.26607.5" />
         <PackageVersion Include="Microsoft.Maui.DevFlow.Agent.Gtk" Version="0.1.0-preview.16.26607.5" />
         <PackageVersion Include="Microsoft.Maui.Platforms.Linux.Gtk4" Version="0.1.0-preview.16.26607.5" />

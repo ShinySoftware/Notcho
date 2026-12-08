@@ -642,7 +642,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 
 | Package | Version | Used for |
 |---|---|---|
-| [Microsoft.Maui.Controls](https://www.nuget.org/packages/Microsoft.Maui.Controls) | 11.0.20 | The UI framework |
+| [Microsoft.Maui.Controls](https://www.nuget.org/packages/Microsoft.Maui.Controls) | 11.0.10 | The UI framework |
 | [Microsoft.Maui.Platforms.MacOS](https://github.com/dotnet/maui-labs) | 0.1.0-preview.16 | .NET MAUI on native AppKit (`net11.0-macos`), not Mac Catalyst |
 | [Microsoft.Maui.Platforms.MacOS.Essentials](https://github.com/dotnet/maui-labs) | 0.1.0-preview.16 | MAUI Essentials for the AppKit head |
 | [Shiny.Core](https://www.nuget.org/packages/Shiny.Core) | 7.2.2 | `IAppStartupInstaller`: open at login (an `SMAppService` login item), with the approval and turned-off states |
