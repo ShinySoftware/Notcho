@@ -16,4 +16,8 @@
     <value>Programs and scripts</value>
     <comment>File type filter; the patterns are added after it</comment>
   </data>
+  <data name="Presentations" xml:space="preserve">
+    <value>Presentations</value>
+    <comment>File type filter for slide decks; the patterns (*.pptx;*.ppsx) are added after it</comment>
+  </data>
 </root>

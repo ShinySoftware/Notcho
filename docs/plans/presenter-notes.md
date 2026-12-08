@@ -260,7 +260,10 @@ window and the phone's Slides mode; the release's entries in the README history 
 2. **The phone**: `PresenterModule` and Slides mode. Needs deck-pages phases 0 to 2 (Script mode in place).
 2b. **Loading and screen from the phone**: the Decks sheet (recents, upload, close), the deck checks, the uploads switch
    and folder, full screen and display from the phone. Needs phase 2 and deck-pages' `IDeckUploads`.
-3. **Windows**: `IShowWindows` for Windows, the same show and windows.
+3. **Windows** (built, step 9, not yet run on Windows): `WindowsShowWindows`, the same show and windows. Full screen is
+   `AppWindow` moved onto the monitor, then the full-screen presenter, kept topmost above the plate; the audience window
+   stays capturable. Keys come through a `WH_KEYBOARD` hook on the UI thread while a show window is in front; a power
+   request (not Keep Awake's execution state) holds the display. No Carlito: Windows has Calibri.
 4. **Later**: the module on a hub (with deck-pages phase 4), a virtual display as the show's target, a notch card with
    the slide and timer, **Follow the slide notes** on the notch, clips played in the surface.
 

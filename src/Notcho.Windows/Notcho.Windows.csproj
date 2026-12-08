@@ -68,6 +68,11 @@
         <PackageReference Include="Shiny.Net.Http" />
         <!-- The Capture tab's recordings (Windows.Graphics.Capture). -->
         <PackageReference Include="Shiny.ScreenRecorder" />
+        <!-- The slide show (the Presentation chip): UseShinyOffice registers SkiaSharp's WinUI views, at the SkiaSharp
+             version the rest of Notcho has. -->
+        <PackageReference Include="Shiny.Maui.Controls.Office" />
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="SkiaSharp.Views.Maui.Controls" />
     </ItemGroup>
 
     <!-- The local checkout of shinyorg/speech instead of the packages above (see Directory.Build.props). -->
