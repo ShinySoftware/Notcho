@@ -3,42 +3,25 @@
 @inject DeckBarLocalized L
 
 @* The bar over every page: the title (the computer's name, unless the page puts something of its own there), a tab for
-   each page shown (up to three, the rest under More), and the connection. *@
+   each page shown (all of them: the bar scrolls sideways if they ever don't fit), and the connection. *@
 <header class="bar">
     <SectionContent SectionName="@TitleSection"><span class="bar-title">@Session.Deck?.ComputerName</span></SectionContent>
     <SectionOutlet SectionName="@TitleSection" />
     @if (this.Pages.Count > 1)
     {
         <span class="bar-tabs" role="tablist">
-            @foreach (var tab in this.Tabs)
+            @foreach (var tab in this.Pages)
             {
-                <button role="tab" class="@(tab == this.Current ? "on" : "")" @onclick="() => this.SelectAsync(tab)">@tab.Title(Services)</button>
-            }
-            @if (this.Rest.Count > 0)
-            {
-                <button role="tab" class="@(this.Rest.Contains(this.Current) ? "on" : "")" aria-haspopup="menu" aria-expanded="@(this.moreOpen ? "true" : "false")"
-                        @onclick="() => this.moreOpen = !this.moreOpen">@L.More</button>
+                <button role="tab" aria-selected="@(tab == this.Current ? "true" : "false")" class="@(tab == this.Current ? "on" : "")" @onclick="() => this.SelectAsync(tab)">@tab.Title(Services)</button>
             }
         </span>
     }
     <span class="bar-status @this.StatusClass" title="@this.StatusText"><span class="bar-status-text">@this.StatusText</span></span>
 </header>
-@if (this.moreOpen && this.Rest.Count > 0)
-{
-    <div class="bar-more" role="menu">
-        @foreach (var item in this.Rest)
-        {
-            <button role="menuitem" class="@(item == this.Current ? "on" : "")" @onclick="() => this.SelectAsync(item)">@item.Title(Services)</button>
-        }
-    </div>
-}
 
 @code {
     /// <summary>The bar's title, which a page replaces with a <c>SectionContent</c> of this name (Keys: a folder's name and back).</summary>
     public const string TitleSection = "notcho-deck-bar-title";
-
-    /// <summary>As many tabs as fit across a phone held upright, with More as the fourth.</summary>
-    const int MaxTabs = 3;
 
     /// <summary>The pages shown, in order.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<DeckPageInfo> Pages { get; set; } = [];
@@ -47,19 +30,9 @@
 
     [Parameter] public EventCallback<DeckPageInfo> Select { get; set; }
 
-    bool moreOpen;
-
-    IEnumerable<DeckPageInfo> Tabs => this.Pages.Count <= MaxTabs ? this.Pages : this.Pages.Take(MaxTabs);
-
-    IReadOnlyList<DeckPageInfo> Rest => this.Pages.Count <= MaxTabs ? [] : this.Pages.Skip(MaxTabs).ToArray();
-
     string StatusText => Session.IsConnected ? L.Connected : L.Reconnecting;
 
     string StatusClass => Session.IsConnected ? "on" : "off";
 
-    async Task SelectAsync(DeckPageInfo page)
-    {
-        this.moreOpen = false;
-        await this.Select.InvokeAsync(page);
-    }
+    Task SelectAsync(DeckPageInfo page) => this.Select.InvokeAsync(page);
 }

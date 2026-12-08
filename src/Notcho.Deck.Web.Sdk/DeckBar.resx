@@ -10,8 +10,4 @@
   <data name="Reconnecting" xml:space="preserve">
     <value>Reconnecting…</value>
   </data>
-  <data name="More" xml:space="preserve">
-    <value>More</value>
-    <comment>Last tab in the phone app's bar when there are more than three pages: opens a list of the rest</comment>
-  </data>
 </root>

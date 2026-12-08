@@ -351,6 +351,8 @@ button {
 /* The pages, in the bar                                                                        */
 /* ------------------------------------------------------------------------------------------- */
 
+/* Every page has a tab: four fit across a phone, and should there ever be more, the tabs scroll sideways rather than
+   hiding any behind a menu. */
 .bar-tabs {
     flex: none;
     display: flex;
@@ -359,9 +361,19 @@ button {
     border-radius: 14px;
     background: var(--well);
     box-shadow: inset 0 0 0 1px var(--line);
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.bar-tabs::-webkit-scrollbar {
+    display: none;
 }
 
 .bar-tabs button {
+    flex-shrink: 0;
+    white-space: nowrap;
     min-width: 44px;
     height: 38px;
     border: 0;
