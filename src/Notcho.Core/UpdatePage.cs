@@ -24,6 +24,8 @@ public sealed class UpdatePage : ContentPage
     readonly GraphicsView progressBar;
     readonly Label status;
     readonly View buttons;
+    /// <summary>Shown once an install fails: the release's page in the browser, to download and install it by hand.</summary>
+    readonly Border download;
     /// <summary>
     /// The footer's row, a fixed height: a GraphicsView (the progress bar) measures far taller than it draws on the
     /// AppKit head, hidden or not, so an Auto row grows. Taller while installing, for the progress and status.
@@ -50,12 +52,15 @@ public sealed class UpdatePage : ContentPage
         this.progressBar = new GraphicsView { Drawable = this.progress, HeightRequest = 6, IsVisible = false };
         this.status = Ui.Label("", 12, color: Ui.Secondary);
         this.status.IsVisible = false;
+        this.download = this.Button(l.DownloadInBrowser, "arrow.down.circle", Ui.Raised, Ui.Text, () => _ = Launcher.OpenAsync(this.release.Page));
+        this.download.IsVisible = false;
         this.buttons = new HorizontalStackLayout
         {
             Spacing = 8,
             HorizontalOptions = LayoutOptions.End,
             Children =
             {
+                this.download,
                 Button(l.Later, null, Ui.Raised, Ui.Text, this.Close),
                 Button(l.InstallAndRestart, "arrow.down.circle.fill", Ui.Blue, Colors.White, () => _ = this.InstallAsync())
             }
@@ -242,6 +247,8 @@ public sealed class UpdatePage : ContentPage
             this.progressBar.IsVisible = false;
             this.status.TextColor = Ui.Red;
             this.status.Text = this.l.InstallFailedFormat(ex.Message);
+            // Whatever went wrong here, the release's page has the download to install by hand.
+            this.download.IsVisible = true;
             this.SetInstalling(false);
         }
     }

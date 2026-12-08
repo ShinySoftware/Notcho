@@ -5,7 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="MoveToApplications" xml:space="preserve">
-    <value>déplacez d'abord Notcho dans votre dossier Applications et ouvrez-le depuis là.</value>
+    <value>macOS exécute Notcho depuis une copie temporaire et n'indique pas où se trouve la vraie : quittez Notcho, faites-le glisser hors d'Applications puis remettez-le avec le Finder, et rouvrez-le.</value>
   </data>
   <data name="CantWrite" xml:space="preserve">
     <value>Notcho ne peut pas écrire dans {0}.</value>
