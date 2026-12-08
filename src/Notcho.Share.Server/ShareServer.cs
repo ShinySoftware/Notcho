@@ -639,8 +639,10 @@ public sealed class ShareServer : IAsyncDisposable
             return;
         }
 
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        var top = Path.GetFullPath(this.Root);
         var entries = new DirectoryInfo(full).EnumerateFileSystemInfos()
-            .Where(i => SharePaths.IsListable(this.Root, i))
+            .Where(i => SharePaths.IsListable(top, i))
             .Select(i => i is FileInfo f
                 ? new ShareEntry(f.Name, false, f.Length, f.LastWriteTimeUtc)
                 : new ShareEntry(i.Name, true, 0, i.LastWriteTimeUtc))
@@ -652,6 +654,11 @@ public sealed class ShareServer : IAsyncDisposable
         this.Activity.Log(client, ShareRequestKind.Browsed, "/" + shown, 200);
         var listing = new ShareListing(shown, Path.GetFileName(Path.GetFullPath(this.Root).TrimEnd(Path.DirectorySeparatorChar)), this.options.AllowWrite, this.HasCode, entries);
         ctx.Response.Headers.Set("Cache-Control", "no-store");
+        // How long the folder took to read here, for the browser's network tools: a slow listing is either this, or the way there.
+        var took = timer.Elapsed;
+        ctx.Response.Headers.Set("Server-Timing", $"list;dur={took.TotalMilliseconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)};desc=\"{entries.Count} entries\"");
+        if (took > TimeSpan.FromSeconds(2))
+            this.logger.LogWarning("Listing {Folder} ({Count} entries) took {Seconds:0.0}s", "/" + shown, entries.Count, took.TotalSeconds);
         await WriteJsonAsync(ctx, 200, listing, ShareJson.Default.ShareListing);
     }
 

@@ -376,3 +376,46 @@ header.top {
     z-index: 30;
     box-shadow: var(--shadow);
 }
+
+/* ---------------------------------------------------------------- loading: placeholder rows, like Shiny's SkeletonView */
+
+.skeleton { padding: 4px 0; }
+
+.sk-row {
+    display: grid;
+    grid-template-columns: 36px 1fr 110px 150px;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--line);
+}
+
+.sk-row:first-child { border-top: 0; }
+
+.sk-icon, .sk-bar {
+    display: block;
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--raised) 0%, color-mix(in srgb, var(--raised) 55%, var(--card)) 40%, var(--raised) 80%) 0 0 / 300% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.sk-icon { width: 32px; height: 32px; }
+.sk-bar { height: 12px; }
+.sk-name { width: 55%; }
+.sk-name.w2 { width: 38%; }
+.sk-name.w3 { width: 66%; }
+.sk-name.w4 { width: 46%; }
+.sk-size { width: 60%; justify-self: end; }
+.sk-date { width: 80%; }
+
+@keyframes shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+}
+
+@media (max-width: 640px) {
+    .sk-row { grid-template-columns: 36px 1fr; }
+    .sk-size, .sk-date { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .sk-icon, .sk-bar { animation: none; } }

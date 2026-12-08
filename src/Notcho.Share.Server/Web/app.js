@@ -116,9 +116,27 @@
 
     // ------------------------------------------------------------------------------ the folder
 
+    // Placeholder rows while a folder loads, like Shiny's SkeletonView: shown only once it's taken long enough to notice,
+    // so a quick folder never flickers.
+    const SkeletonAfterMs = 150;
+
+    function showSkeleton() {
+        const skeleton = $("skeleton");
+        if (!skeleton) return;
+        els.list.setAttribute("aria-busy", "true");
+        els.list.replaceChildren(skeleton.content.cloneNode(true));
+    }
+
     async function load() {
         const path = currentPath();
-        const response = await api(`/_/api/list?path=${encodeURIComponent(path)}`);
+        const slow = setTimeout(showSkeleton, SkeletonAfterMs);
+        let response;
+        try {
+            response = await api(`/_/api/list?path=${encodeURIComponent(path)}`);
+        } finally {
+            clearTimeout(slow);
+            els.list.removeAttribute("aria-busy");
+        }
         if (!response.ok) {
             if (path) { location.hash = ""; return; }
             els.list.replaceChildren(empty(t("CantShow"), await errorOf(response)));

@@ -52,8 +52,9 @@ public static class SharePaths
         => info.Name.StartsWith('.') || (info.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0;
 
     /// <summary>Whether a listed entry is one to show: not hidden, and not a link leading out of the folder.</summary>
-    public static bool IsListable(string root, FileSystemInfo info)
-        => !IsHidden(info) && StaysInside(Path.GetFullPath(root), info.FullName);
+    /// <param name="top">The share's folder, already made full (once per listing, not per entry).</param>
+    public static bool IsListable(string top, FileSystemInfo info)
+        => !IsHidden(info) && (info.LinkTarget == null || StaysInside(top, info.FullName));
 
     /// <summary>
     /// A name a browser sent, made safe to create: no separators or characters the file system refuses, not

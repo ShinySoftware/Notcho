@@ -27,7 +27,27 @@
             </div>
         </header>
         <nav class="crumbs" id="crumbs" aria-label="{{Folders}}"></nav>
-        <section class="card" id="list" aria-live="polite"></section>
+        <!-- Placeholder rows while the folder loads, like Shiny's SkeletonView: there from the first paint, before the script runs. -->
+        <section class="card" id="list" aria-live="polite" aria-busy="true">
+            <div class="skeleton" aria-hidden="true">
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name w2"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name w3"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name w4"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name w2"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name w3"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+        </div>
+        </section>
+        <template id="skeleton">
+            <div class="skeleton" aria-hidden="true">
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name w2"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name w3"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name w4"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name w2"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+            <div class="sk-row"><i class="sk-icon"></i><i class="sk-bar sk-name w3"></i><i class="sk-bar sk-size"></i><i class="sk-bar sk-date"></i></div>
+        </div>
+        </template>
     <footer class="links">
         <div class="made"><img src="/_/icon.svg" alt="" width="22" height="22"><span>{{MadeWithNotcho}}</span></div>
         <nav aria-label="{{LinksLabel}}">
