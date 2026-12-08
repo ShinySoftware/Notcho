@@ -1,8 +1,9 @@
 # Release notes
 
 One file per release, named for its version without the "v": `4.0.0.md`, `4.0.1.md`, `4.1.0-beta1.md`.
-Write it before tagging. The release workflow checks for it first and stops straight away when it's missing,
-so a release never goes out with empty notes.
+Write and commit it on main before running the release (Actions > Release > Run workflow on main, or
+`gh workflow run release.yml --ref main -f version=4.1.0`), which tags the release itself. The release workflow
+checks for the file first and stops straight away when it's missing, so a release never goes out with empty notes.
 
 ## The file
 

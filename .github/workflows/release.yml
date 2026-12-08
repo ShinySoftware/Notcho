@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag like v1.2.0 to build and publish a GitHub release: the macOS app (signed and notarized), a Windows
+# Run from main with a version (Actions > Release > Run workflow, or `gh workflow run release.yml -f version=1.2.0`)
+# to build and publish a GitHub release, tagged v<version> on main's commit: the macOS app (signed and notarized), a Windows
 # installer and .deb/.rpm packages for Linux, for x64 and arm64 where the platform has both. Each platform builds
 # on its own runner; the last job checksums everything and publishes it as one release.
 #
@@ -9,11 +10,13 @@ name: Release
 # copies from before the rename (1.3.0 and earlier) look for: same bundle id and signing team, so their updater
 # takes it. Windows and Linux have no updater, so theirs are free.
 #
-# The release's name and notes come from release-notes/<version>.md, which has to be committed before the tag
+# The release's name and notes come from release-notes/<version>.md, which has to be committed before the run
 # (see release-notes/README.md). Notcho's update window shows them.
+#
+# Only from main, never a pushed tag: the macOS build runs on our own Mac, whose runner group (notcho-release) lets
+# this repository use it only from release.yml on main. GitHub can't allow tags by pattern, and anything else on a
+# public repository (a fork's pull request) must never get code onto that machine. A pushed tag would wait forever.
 on:
-  push:
-    tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
       version:
