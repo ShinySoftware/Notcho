@@ -49,4 +49,7 @@
   <data name="GamepadTab" xml:space="preserve">
     <value>Mando</value>
   </data>
+  <data name="AlreadyPaired" xml:space="preserve">
+    <value>Ya está vinculado con este ordenador</value>
+  </data>
 </root>

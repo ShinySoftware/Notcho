@@ -61,6 +61,12 @@ public sealed class DeckServerOptions
     /// is decided there, every time.
     /// </summary>
     public IDeckGamepads? Gamepads { get; set; }
+
+    /// <summary>
+    /// The teleprompter, read and driven by paired phones through the teleprompter socket; that socket isn't there when
+    /// null (the Teleprompter chip is off).
+    /// </summary>
+    public IDeckTeleprompter? Teleprompter { get; set; }
 }
 
 public enum DeckServerStatus
@@ -113,6 +119,7 @@ public sealed partial class DeckServer : IAsyncDisposable
     readonly ConcurrentDictionary<string, DialSlot> dials = new();
     readonly ConcurrentDictionary<Guid, InputConnection> inputs = new();
     readonly ConcurrentDictionary<Guid, GamepadConnection> gamepads = new();
+    readonly ConcurrentDictionary<Guid, TeleprompterConnection> teleprompters = new();
     readonly Dictionary<IPAddress, Queue<DateTimeOffset>> pairAttempts = new();
     /// <summary>
     /// The paired devices, read from the store the first time they're needed, not when Notcho starts: the
@@ -226,6 +233,11 @@ public sealed partial class DeckServer : IAsyncDisposable
                 input.AccessChanged += this.OnInputAccessChanged;
             if (this.options.Gamepads is { } pads)
                 pads.AccessChanged += this.OnGamepadAccessChanged;
+            if (this.options.Teleprompter is { } prompter)
+            {
+                prompter.Changed += this.OnTeleprompterChanged;
+                prompter.Moved += this.OnTeleprompterMoved;
+            }
             this.Pairing.Start();
             this.SetStatus(DeckServerStatus.Running, null);
         }
@@ -256,6 +268,12 @@ public sealed partial class DeckServer : IAsyncDisposable
             input.AccessChanged -= this.OnInputAccessChanged;
         if (this.options.Gamepads is { } pads)
             pads.AccessChanged -= this.OnGamepadAccessChanged;
+        if (this.options.Teleprompter is { } prompter)
+        {
+            prompter.Changed -= this.OnTeleprompterChanged;
+            prompter.Moved -= this.OnTeleprompterMoved;
+        }
+        this.StopTeleprompterFlush();
         this.Pairing.Stop();
         foreach (var connection in this.connections.Values)
             connection.Channel.Writer.TryComplete();
@@ -263,6 +281,8 @@ public sealed partial class DeckServer : IAsyncDisposable
             socket.Close();
         foreach (var pad in this.gamepads.Values)
             pad.Close();
+        foreach (var reader in this.teleprompters.Values)
+            reader.Close();
 
         var running = this.server;
         this.server = null;
@@ -299,6 +319,8 @@ public sealed partial class DeckServer : IAsyncDisposable
             input.Close();
         foreach (var pad in this.gamepads.Values.Where(p => p.DeviceId == deviceId))
             pad.Close();
+        foreach (var reader in this.teleprompters.Values.Where(r => r.DeviceId == deviceId))
+            reader.Close();
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -434,6 +456,11 @@ public sealed partial class DeckServer : IAsyncDisposable
         if (path == GamepadRoutes.Socket)
         {
             await this.GamepadAsync(ctx);
+            return;
+        }
+        if (path == TeleprompterRoutes.Socket)
+        {
+            await this.TeleprompterAsync(ctx);
             return;
         }
 

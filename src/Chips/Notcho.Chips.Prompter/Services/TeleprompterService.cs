@@ -43,6 +43,9 @@ public sealed class TeleprompterService
             // handler, so the tab it rebuilds already reads the new words.
             if (key == nameof(PrompterSettings.TeleprompterScript))
                 this.Follower = new ScriptFollower(this.Script);
+            // Laid out afresh at another size: the height the tab measured is the old layout's.
+            if (key is nameof(PrompterSettings.TeleprompterScript) or nameof(PrompterSettings.TeleprompterFontSize) or nameof(PrompterSettings.TeleprompterWidth))
+                this.ScriptHeight = 0;
             // Turned off while listening: stop, and drop the highlight with it.
             else if (key == nameof(PrompterSettings.TeleprompterFollowVoice) && !this.CanFollowVoice)
             {
@@ -82,6 +85,20 @@ public sealed class TeleprompterService
 
     /// <summary>Points scrolled from the top of the script.</summary>
     public double Offset { get; private set; }
+
+    /// <summary>
+    /// How far the script scrolls before it's all gone by, in points, as the tab last laid it out; 0 until the tab has
+    /// (or since the script or its size changed). Offset over this is how far through the script it is, which is what
+    /// phones are told, since they lay the words out at their own size.
+    /// </summary>
+    public double ScriptHeight { get; private set; }
+
+    /// <summary>The tab measured the script.</summary>
+    public void Measured(double height)
+    {
+        if (height > 0)
+            this.ScriptHeight = height;
+    }
 
     public string Script => this.settings.TeleprompterScript;
     public double FontSize => this.settings.TeleprompterFontSize;

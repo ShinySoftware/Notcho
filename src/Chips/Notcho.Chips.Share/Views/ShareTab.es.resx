@@ -220,4 +220,13 @@
   <data name="CopyCaption" xml:space="preserve">
     <value>Copiar para enviar</value>
   </data>
+  <data name="PublicLinkNote" xml:space="preserve">
+    <value>Un enlace público dura 60 minutos, y los visitantes ven la página de aviso del servicio de túnel antes de tu carpeta.</value>
+  </data>
+  <data name="PublicLinkLeft" xml:space="preserve">
+    <value>Enlace público: quedan unos {0} min. Los visitantes ven primero la página de aviso del servicio de túnel y luego tu carpeta.</value>
+  </data>
+  <data name="PublicLinkEnded" xml:space="preserve">
+    <value>Se acabó la hora del enlace público: desactívalo y vuelve a activarlo para tener uno nuevo.</value>
+  </data>
 </root>

@@ -56,4 +56,8 @@
     <value>Gamepad</value>
     <comment>Tab in the phone app: an on-screen game controller.</comment>
   </data>
+  <data name="AlreadyPaired" xml:space="preserve">
+    <value>Already paired with this computer</value>
+    <comment>Toast when a paired phone scans the pairing QR code again: the existing pairing is kept</comment>
+  </data>
 </root>

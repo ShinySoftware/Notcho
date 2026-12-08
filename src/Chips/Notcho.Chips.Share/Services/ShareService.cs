@@ -31,13 +31,16 @@ public sealed class ShareService : IChipLifecycle, IDisposable
     /// <summary>The computer's certificate, from the Deck chip; without it the share is served over HTTP.</summary>
     readonly IComputerCertificate? certificate;
     readonly ILogger logger;
+    readonly TimeProvider time;
+    /// <summary>The public link being timed, and when it opened: a new address (the tunnel came back) starts the hour again.</summary>
+    (string Url, DateTimeOffset Opened)? publicLink;
     readonly ShareServiceLocalized l;
     readonly ShareServerOptions options;
     readonly ShareServer server;
     CancellationTokenSource? tunnelCancel;
     bool busy;
 
-    public ShareService(ShareSettings settings, IFileDialogs dialogs, IClipboardWatcher clipboard, IDispatcher dispatcher, IEnumerable<IComputerCertificate> certificates, ILoggerFactory loggers, Notcho.Services.ShareServiceLocalized l)
+    public ShareService(ShareSettings settings, IFileDialogs dialogs, IClipboardWatcher clipboard, IDispatcher dispatcher, IEnumerable<IComputerCertificate> certificates, ILoggerFactory loggers, TimeProvider time, Notcho.Services.ShareServiceLocalized l)
     {
         this.settings = settings;
         this.l = l;
@@ -46,6 +49,7 @@ public sealed class ShareService : IChipLifecycle, IDisposable
         this.dispatcher = dispatcher;
         this.certificate = certificates.FirstOrDefault();
         this.logger = loggers.CreateLogger<ShareService>();
+        this.time = time;
         if (String.IsNullOrEmpty(settings.ShareCode))
             settings.ShareCode = NewCodeText();
 
@@ -273,6 +277,33 @@ public sealed class ShareService : IChipLifecycle, IDisposable
         this.tunnelCancel?.Cancel();
         await this.server.StopTunnelAsync();
         this.RaiseChanged();
+    }
+
+    /// <summary>
+    /// How long a public link lasts: the free tunnel closes it after an hour, and shows each visitor a warning page of
+    /// its own before the share.
+    /// </summary>
+    public static readonly TimeSpan PublicLinkLifetime = TimeSpan.FromMinutes(60);
+
+    /// <summary>How long the public link has left, counted from when its address appeared; null while it isn't open.</summary>
+    public TimeSpan? PublicLinkLeft
+    {
+        get
+        {
+            if (this.TunnelState != QuickTunnelState.Connected || this.PublicUrl is not { } url)
+            {
+                this.publicLink = null;
+                return null;
+            }
+            var now = this.time.GetUtcNow();
+            if (this.publicLink is not { } link || link.Url != url)
+            {
+                link = (url, now);
+                this.publicLink = link;
+            }
+            var left = PublicLinkLifetime - (now - link.Opened);
+            return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+        }
     }
 
     /// <summary>

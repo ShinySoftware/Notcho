@@ -158,10 +158,18 @@ else if (this.screen == Screen.Deck)
         if (Enum.TryParse<Page>(await JS.InvokeAsync<string?>("notchoDeck.getItem", PageKey), out var saved))
             this.page = saved;
 
-        // Scanned from the notch: the code is in the address, so pair straight away.
+        // Scanned from the notch: the code is in the address, so pair straight away. Unless this phone is paired already
+        // and still is: then the code is ignored and the pairing it has stays, rather than Notcho gaining a second
+        // copy of the same phone.
         var scanned = await JS.InvokeAsync<string?>("notchoDeck.takePairCode");
+        var keepPairing = scanned != null && await Client.IsStillPairedAsync();
         await Splash.HideAsync(null);
-        if (scanned != null)
+        if (keepPairing)
+        {
+            this.StartDeck();
+            await Toasts.InfoAsync(L.AlreadyPaired, null);
+        }
+        else if (scanned != null)
         {
             this.screen = Screen.Pair;
             this.code = scanned;

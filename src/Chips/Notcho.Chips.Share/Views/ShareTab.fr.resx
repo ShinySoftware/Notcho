@@ -220,4 +220,13 @@
   <data name="CopyCaption" xml:space="preserve">
     <value>Copier pour envoyer</value>
   </data>
+  <data name="PublicLinkNote" xml:space="preserve">
+    <value>Un lien public dure 60 minutes, et les visiteurs voient la page d'avertissement du service de tunnel avant votre partage.</value>
+  </data>
+  <data name="PublicLinkLeft" xml:space="preserve">
+    <value>Lien public : encore environ {0} min. Les visiteurs voient d'abord la page d'avertissement du service de tunnel, puis votre partage.</value>
+  </data>
+  <data name="PublicLinkEnded" xml:space="preserve">
+    <value>L'heure du lien public est écoulée : désactivez-le puis réactivez-le pour en obtenir un nouveau.</value>
+  </data>
 </root>

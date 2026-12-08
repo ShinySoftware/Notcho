@@ -29,7 +29,7 @@
     <value>Vous pouvez y télécharger tout ce qu'il contient. Si un gros téléchargement s'arrête en route, votre navigateur peut le reprendre.</value>
   </data>
   <data name="InvitePublic" xml:space="preserve">
-    <value>Le lien fonctionne de partout, tant que je partage.</value>
+    <value>Le lien fonctionne de partout pendant une heure au plus, tant que je partage. Votre navigateur affiche d'abord une page d'avertissement du service de tunnel : choisissez de continuer pour accéder au dossier.</value>
   </data>
   <data name="InviteLocal" xml:space="preserve">
     <value>Le lien fonctionne sur le même réseau que moi (le même Wi-Fi).</value>

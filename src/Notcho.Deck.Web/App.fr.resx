@@ -49,4 +49,7 @@
   <data name="GamepadTab" xml:space="preserve">
     <value>Manette</value>
   </data>
+  <data name="AlreadyPaired" xml:space="preserve">
+    <value>Déjà associé à cet ordinateur</value>
+  </data>
 </root>

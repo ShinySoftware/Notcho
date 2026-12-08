@@ -32,6 +32,8 @@ sealed class ShareTab : Grid, ILiveView
     readonly VerticalStackLayout transfers = new() { Spacing = 6 };
     readonly Label activityTitle;
     readonly RequestLog log;
+    /// <summary>While the public link is open: how long it has left, and that visitors meet the tunnel's warning page first.</summary>
+    readonly Label linkNotice;
     /// <summary>The activity's version last drawn: the log is drawn again only when it changes, or it's scrolled.</summary>
     long versionShown = -1;
     /// <summary>The transfer rows showing, each with what brings its numbers up to date in place.</summary>
@@ -62,11 +64,15 @@ sealed class ShareTab : Grid, ILiveView
             Children = { this.activityTitle.At(column: 0), clear.At(column: 1) }
         };
         this.log = new RequestLog(this);
+        this.linkNotice = Ui.Label("", 11, color: Ui.Yellow);
+        this.linkNotice.LineBreakMode = LineBreakMode.WordWrap;
+        this.linkNotice.MaxLines = 3;
+        this.linkNotice.IsVisible = false;
         var activity = new Grid
         {
             RowSpacing = 6,
-            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
-            Children = { heading.At(row: 0), this.transfers.At(row: 1), this.log.View.At(row: 2) }
+            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
+            Children = { heading.At(row: 0), this.linkNotice.At(row: 1), this.transfers.At(row: 2), this.log.View.At(row: 3) }
         };
         this.Children.Add(Ui.Card(activity, new Thickness(10, 8)).At(column: 1));
 
@@ -151,6 +157,11 @@ sealed class ShareTab : Grid, ILiveView
             linkChip.Opacity = 0.4;
             linkChip.InputTransparent = true;
             ToolTipProperties.SetText(linkChip, this.l.StartForPublicLink);
+        }
+        else
+        {
+            // Said before it's opened: a public link lasts an hour, and visitors see the tunnel's own warning page first.
+            ToolTipProperties.SetText(linkChip, this.l.PublicLinkNote);
         }
         var publicUrl = this.share.PublicUrl;
         // Not sharing yet: the link can't open, and the row says so rather than just "Off", on two lines if it needs them.
@@ -305,6 +316,7 @@ sealed class ShareTab : Grid, ILiveView
 
     public void Tick()
     {
+        this.ShowLinkNotice();
         var activity = this.share.Activity;
         var all = activity.Transfers;
         var shown = all.Where(t => !t.IsFinished).Concat(all.Where(t => t.IsFinished)).Take(MaxTransfersShown).ToList();
@@ -335,6 +347,26 @@ sealed class ShareTab : Grid, ILiveView
             return;
         this.versionShown = version;
         this.log.Show(this.share.IsRunning ? this.l.NobodyYet : this.l.Intro);
+    }
+
+    /// <summary>
+    /// The public link's notice, each tick: opening, how many minutes it has left, or that its hour is up. Hidden while
+    /// the link is off.
+    /// </summary>
+    void ShowLinkNotice()
+    {
+        var state = this.share.TunnelState;
+        var open = state is QuickTunnelState.Connecting or QuickTunnelState.Connected or QuickTunnelState.Reconnecting;
+        this.linkNotice.IsVisible = open;
+        if (!open)
+            return;
+        var left = this.share.PublicLinkLeft;
+        this.linkNotice.Text = left switch
+        {
+            null => this.l.PublicLinkNote,
+            { TotalMinutes: < 1 } => this.l.PublicLinkEnded,
+            { } time => this.l.PublicLinkLeftFormat((int)Math.Ceiling(time.TotalMinutes))
+        };
     }
 
     /// <summary>

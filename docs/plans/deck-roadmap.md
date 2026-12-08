@@ -1,0 +1,71 @@
+# Plan: Deck roadmap
+
+The order for [Deck pages](deck-pages.md), the teleprompter on the phone, and [Presenter notes](presenter-notes.md).
+Sizes: S is a day or two, M about a week, L more. Each step is shippable on its own; the decisions marked "Recommended
+(confirm)" in the two plans are assumed.
+
+## The teleprompter draft
+
+What's in the working tree now: keep the scroll-progress change in the Prompter chip (`ScriptHeight`, `Measured`, the
+reset on script, font size or width) and `TeleprompterWire.cs` without its own auth (`Auth`, `Token`,
+`TeleprompterRoutes`). Don't merge `IDeckTeleprompter`, `DeckServer.Teleprompter.cs`, `DeckServerOptions.Teleprompter`
+or the `DeckServer.cs` edits: step 5 rewrites them as `TeleprompterModule`, keeping the two-slot outbox and the 66 ms
+coalescing.
+
+## Steps
+
+| # | Step | Ships | Depends on | Size | Verified by |
+|---|---|---|---|---|---|
+| 1 | File the UniversalHubs issue | The issue below, in the UniversalHubs repo | Nothing | S | The issue is open; its answer decides step 9's shape |
+| 2 | Presenter spike (presenter-notes phase 0) | Nothing to users: a scratch MAUI app, the go/no-go result, the app size, which `SlideView` members are public, the Shiny Controls issues filed | Nothing; runs beside steps 3 to 5 | M | The user's ten decks and the hard set compared with PowerPoint on macOS and Windows against the bar; size measured on a release build per head |
+| 3 | Deck pages phase 0: phone SDK, three pages moved | The phone app as before, now built from `Notcho.Deck.Web.Sdk` and three page libraries; `?page=` deep links | Nothing | M | Registry tests (order, `?page=`, saved id incl. old enum names); existing Deck tests unchanged; published app by hand on an iPhone (Safari) and an Android phone: pair, keys, Remote, Gamepad, reload keeps the page |
+| 4 | Deck pages phase 1: server modules | `/api/p/{id}`, auth in one place, `IDeckFiles`, `/api/pages`, `InputModule` and `GamepadModule`, Settings ▸ Deck ▸ Phone pages | 3 | L | Fake-module tests (token, Origin, frame limit, revoke, stop, hidden 4404, files auth); Input and Gamepad tests moved to in-memory peers plus one real-server path each; by hand: hide a page from Settings and watch it leave the phone, revoke a phone mid-gamepad |
+| 5 | Prompter page, Script mode (deck-pages phase 2) | The teleprompter on the phone: `TeleprompterModule` in the Prompter chip, `Notcho.Deck.Pages.Prompter`, the tab's QR to `?page=prompter` | 4; the draft as above | M | Module tests on an in-memory peer: state on connect and change, commands mapped, seek clamped, position coalesced to one per 66 ms with `FakeTimeProvider`, a slow peer skips to now; by hand: notch and phone scroll together at different sizes, play/speed/seek from the phone, voice-follow highlight |
+| 6 | The show on macOS (presenter-notes phase 1) | Open a .pptx, audience and presenter windows, one-display full screen and window mode, slide keys driving Notcho's show, the presentation mode setting | 2 is a go; Shiny Controls changes not required (workarounds) | L | `PresenterShowService`, thumbnail, slide key and recent-deck tests; by hand: one and two displays, unplug mid-show, a clicker, a call shared in window mode, Keynote in front still gets B |
+| 7 | Prompter page, Slides mode (presenter-notes phase 2, deck-pages phase 3) | `PresenterModule` in the Presentation chip, thumbnails through `IDeckFiles`, Slides mode and the mode switch | 5, 6 | M | `PresenterModule` tests (notes switch, clamping, idle/show, revoke); by hand on both phones: the page flips to Slides when a show starts and back when it ends, notes off hides notes and pictures, Back/Next/Black/End, the strip |
+| 8 | The show on Windows (presenter-notes phase 3) | `IShowWindows` for Windows, the same show | 6 | M | The step 6 manual checks on Windows with two monitors |
+| 9 | Hubs (deck-pages phase 4) | `IDeckHubModule`; `teleprompter` then `presenter` on UniversalHubs; Remote and Gamepad stay sockets | 5 (and 7 for `presenter`); a UniversalHubs release with the change; a browser-safe client, or a small one written in the SDK | M | The fake-module auth tests rerun against a fake hub module; the step 5 and 7 module tests unchanged in behaviour; by hand: revoke and hide close the hub connection, iPhone Safari reconnects after sleep |
+| 10 | Later | Shiny Controls' show surface and in-place clips when 3.2 is out; **Follow the slide notes** on the notch; a virtual display as the show's target; Keys as a module; Remote and Gamepad on hubs | As each says | S to M each | Per feature |
+
+Steps 1 and 2 start now, in parallel. Step 9 can move up to right after step 5 if the library change arrives early.
+Each user-facing step (3 as a no-op, 5, 6, 7, 8) gets its README and website entries when it ships.
+
+## Appendix: UniversalHubs issue
+
+Title: **HTTP transport: mount hubs on an app's own HttpServer, and a browser-safe client**
+
+> **Context.** An app already runs its own Shiny.Net.HttpServer: it builds the server itself, falls back to another
+> port when its usual one is taken, rebuilds it when TLS is turned on or off, and listens on two endpoints at once
+> (HTTP and HTTPS). It authenticates its own clients (a device token) and checks the Origin on every WebSocket
+> upgrade. It wants to serve hubs at paths of its choosing on that server (`/api/p/{id}`, one hub per path), behind
+> its own checks. The clients are a Blazor WebAssembly app served from the same server.
+>
+> **Today (3.1.0).** `HttpHostTransport.Accept(HttpContext)` is internal, and the HTTP transport only uses an
+> `HttpServer` registered in DI, which it routes itself. So the app can't keep its own server and also host hubs.
+>
+> **Asks, server side.**
+>
+> 1. A public way to hand an accepted request to a hub, e.g.
+>    `Task AcceptAsync(HttpContext context, string hubName, IReadOnlyDictionary<string, string>? properties, CancellationToken ct)`,
+>    so the app routes the upgrade itself after its own checks. The transport doesn't create, register or route an
+>    `HttpServer` in this mode, and doesn't publish over mDNS. It must work when the app's server is torn down and
+>    rebuilt, and when it listens on more than one endpoint. (An alternative that also works: attach to an
+>    app-supplied `HttpServer` instance at a given path prefix, re-attachable after a rebuild. The public accept is
+>    preferred.)
+> 2. The `properties` the app passes appear in `connection.Properties` before `ValidateClient` runs, so the hub knows
+>    which device it is without trusting the client.
+> 3. A documented way to close every connection carrying a given property (a device revoked), and to stop one hub
+>    while others run (already `StopHub`?).
+>
+> **Asks, client side (the browser).**
+>
+> 4. Does `HttpClientTransport` run in Blazor WebAssembly (`browser-wasm`)? It uses `ClientWebSocket`, which works
+>    there, but it references mDNS discovery, Shiny.Core and System.Reactive, none tested in the browser, and they add
+>    to a trimmed download.
+> 5. If not, a client path that takes an explicit URI and has no discovery dependency (a split package, or discovery
+>    made optional), trim-safe and tested in browser-wasm.
+> 6. Auth from a browser: `ClientWebSocket` in a browser can't set request headers, and cookies aren't wanted. Please
+>    support credentials in the handshake's properties (or the first frame), not in headers, and document which.
+>
+> **Done when** a sample Blazor WebAssembly app connects to a hub mounted by `AcceptAsync` on an app-built
+> `HttpServer`, the app rejects an unknown token before the hub runs, and revoking closes that client.

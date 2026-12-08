@@ -29,7 +29,7 @@
     <value>Puedes descargar todo lo que contiene. Si una descarga grande se detiene a medias, tu navegador puede reanudarla.</value>
   </data>
   <data name="InvitePublic" xml:space="preserve">
-    <value>El enlace funciona desde cualquier lugar, mientras yo esté compartiendo.</value>
+    <value>El enlace funciona desde cualquier lugar durante una hora como máximo, mientras yo esté compartiendo. Tu navegador mostrará primero una página de aviso del servicio de túnel: elige continuar para llegar a la carpeta.</value>
   </data>
   <data name="InviteLocal" xml:space="preserve">
     <value>El enlace funciona en la misma red que yo (el mismo Wi-Fi).</value>

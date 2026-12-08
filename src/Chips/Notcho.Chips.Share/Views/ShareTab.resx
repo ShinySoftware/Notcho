@@ -235,4 +235,16 @@
     <value>Copy to send</value>
     <comment>Before the small buttons that copy the message, the link or the code</comment>
   </data>
+  <data name="PublicLinkNote" xml:space="preserve">
+    <value>A public link lasts 60 minutes, and visitors see the tunnel service's warning page before your share.</value>
+    <comment>The Public link chip's tooltip, and the activity notice while the link opens</comment>
+  </data>
+  <data name="PublicLinkLeft" xml:space="preserve">
+    <value>Public link: about {0} min left. Visitors see the tunnel service's warning page first, then your share.</value>
+    <comment>Activity notice while the public link is open; {0} is whole minutes left of its hour</comment>
+  </data>
+  <data name="PublicLinkEnded" xml:space="preserve">
+    <value>The public link's hour is up: turn it off and on again for a new one.</value>
+    <comment>Activity notice once the public link's 60 minutes have passed</comment>
+  </data>
 </root>

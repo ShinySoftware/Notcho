@@ -254,6 +254,7 @@ sealed class PrompterTab : VerticalStackLayout, IShownView
     public void Scroll()
     {
         var max = Math.Max(0, this.scroller.ContentSize.Height - this.viewportHeight);
+        this.prompter.Measured(max);
         if (max > 0 && this.prompter.Offset >= max)
             this.prompter.ReachedEnd();
 

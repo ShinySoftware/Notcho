@@ -63,6 +63,26 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js, DeckClientLocaliz
         }
     }
 
+    /// <summary>
+    /// Whether this phone's pairing still holds: false only when Notcho turns its token away (the phone was removed).
+    /// A computer that can't be reached right now counts as still paired, since nothing says otherwise.
+    /// </summary>
+    public async Task<bool> IsStillPairedAsync()
+    {
+        if (!this.IsPaired)
+            return false;
+        try
+        {
+            using var request = this.Request(HttpMethod.Get, DeckRoutes.Deck);
+            using var response = await http.SendAsync(request);
+            return response.StatusCode != HttpStatusCode.Unauthorized;
+        }
+        catch (HttpRequestException)
+        {
+            return true;
+        }
+    }
+
     public async Task<DeckView> GetDeckAsync(CancellationToken cancellationToken = default)
     {
         using var request = this.Request(HttpMethod.Get, DeckRoutes.Deck);
