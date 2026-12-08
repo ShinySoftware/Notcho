@@ -21,11 +21,65 @@ public static class DeckDefaults
             .Select((spec, slot) => (Slot: slot, Parameters: spec?.Parameters, Action: spec is { } s ? catalog.Action(s.Action) : null))
             .Where(k => k.Action != null);
         foreach (var (slot, parameters, action) in placed)
-            layout = DeckLayoutEditor.SetKey(layout, new DeckSlot(root, slot), NewKey(action!, parameters));
+            layout = DeckLayoutEditor.SetKey(layout, new DeckSlot(root, slot), Dressed(NewKey(action!, parameters)));
 
         layout = AddPresentationFolder(layout, catalog, new DeckSlot(root, 13));
         layout = DeckLayoutEditor.AddFolder(layout, new DeckSlot(root, 14), catalog.Localized.MoreFolder, out _);
+        layout = DressFolderKey(layout, new DeckSlot(root, 14), MoreFolderFace);
         return layout;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The starting deck's colours
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// What the starting deck's keys wear, by action: a deep tinted key with a bright icon of the same family (media
+    /// purple, sound teal, mute salsa, Keep Awake coffee and cheese, timers orange, recording pink, the teleprompter
+    /// blue, brightness yellow, the slide keys by what they do). Only the deck Notcho makes (and a Presentation folder
+    /// it adds) is dressed; a key someone adds later starts plain, as before. Each colour sits on the key's Inactive
+    /// face, so an action's "on" icon and accent still show when it's on.
+    /// </summary>
+    static readonly Dictionary<string, KeyFace> StartingFaces = new()
+    {
+        ["media.previous"] = new(IconColor: "#C9A7FF", BackgroundColor: "#24163D"),
+        ["media.playpause"] = new(IconColor: "#EBDDFF", BackgroundColor: "#3A1F66"),
+        ["media.next"] = new(IconColor: "#C9A7FF", BackgroundColor: "#24163D"),
+        ["sound.down"] = new(IconColor: "#2EC4B6", BackgroundColor: "#0E3633"),
+        ["sound.up"] = new(IconColor: "#5EE6D8", BackgroundColor: "#0E3633"),
+        ["sound.mute"] = new(IconColor: "#FF6B5E", BackgroundColor: "#4A1512"),
+        ["awake.toggle"] = new(IconColor: "#FFC93C", BackgroundColor: "#3B2610"),
+        ["timer.start"] = new(IconColor: "#FF9F1C", BackgroundColor: "#4A2A08"),
+        ["timer.cancel"] = new(IconColor: "#FF8A66", BackgroundColor: "#3A1A12"),
+        ["notes.record"] = new(IconColor: "#FF5C8A", BackgroundColor: "#4A0F22"),
+        ["prompter.toggle"] = new(IconColor: "#5AB8FF", BackgroundColor: "#10304D"),
+        ["display.down"] = new(IconColor: "#E6C200", BackgroundColor: "#3D3405"),
+        ["display.up"] = new(IconColor: "#FFD60A", BackgroundColor: "#3D3405"),
+        ["present.mode"] = new(IconColor: "#FF9F1C", BackgroundColor: "#3D2508"),
+        ["slides.start"] = new(IconColor: "#30D158", BackgroundColor: "#143D24"),
+        ["slides.previous"] = new(IconColor: "#5AB8FF", BackgroundColor: "#10304D"),
+        ["slides.next"] = new(IconColor: "#5AB8FF", BackgroundColor: "#10304D"),
+        ["present.icons"] = new(IconColor: "#C9A7FF", BackgroundColor: "#2A1F3D"),
+        ["present.dock"] = new(IconColor: "#C9A7FF", BackgroundColor: "#2A1F3D"),
+        ["slides.black"] = new(IconColor: "#EDEDED", BackgroundColor: "#141414"),
+        ["slides.end"] = new(IconColor: "#FF6B5E", BackgroundColor: "#4A1512")
+    };
+
+    /// <summary>The Presentation folder's key: guacamole green, with a rocket (it takes off into the talk).</summary>
+    static readonly KeyFace PresentationFolderFace = new(Icon: DeckCatalog.Icon("rocket", "folder"), IconColor: "#8AC926", BackgroundColor: "#143D24");
+
+    /// <summary>The More folder's key: crema on a dark plate, with the "more" dots.</summary>
+    static readonly KeyFace MoreFolderFace = new(Icon: DeckCatalog.Icon("more", "folder"), IconColor: "#FFF5E1", BackgroundColor: "#2B2118");
+
+    /// <summary>A starting key in its colours; one without colours of its own stays as it is.</summary>
+    static DeckKey Dressed(DeckKey key)
+        => StartingFaces.TryGetValue(key.ActionId, out var face) && key.Inactive.IsEmpty ? key with { Inactive = face } : key;
+
+    /// <summary>The folder key in <paramref name="slot"/> in the given face, when there is one there.</summary>
+    static DeckLayout DressFolderKey(DeckLayout layout, DeckSlot slot, KeyFace face)
+    {
+        var key = layout.Folder(slot.FolderId)?.Keys.ElementAtOrDefault(slot.Index);
+        return key is { ActionId: DeckActionIds.Folder } ? DeckLayoutEditor.SetKey(layout, slot, key with { Inactive = face }) : layout;
     }
 
     /// <summary>
@@ -48,6 +102,7 @@ public static class DeckDefaults
     public static DeckLayout AddPresentationFolder(DeckLayout layout, DeckCatalog catalog, DeckSlot slot)
     {
         layout = DeckLayoutEditor.AddFolder(layout, slot, PresentationFolderName, out var folderId);
+        layout = DressFolderKey(layout, slot, PresentationFolderFace);
         var folder = layout.Folder(folderId);
         if (folder == null)
             return layout;
@@ -56,7 +111,7 @@ public static class DeckDefaults
         var first = DeckLayoutEditor.FirstKeySlot(folder);
         var room = Math.Min(actions.Count, folder.Keys.Count - first);
         for (var i = 0; i < room; i++)
-            layout = DeckLayoutEditor.SetKey(layout, new DeckSlot(folderId, first + i), NewKey(actions[i]!));
+            layout = DeckLayoutEditor.SetKey(layout, new DeckSlot(folderId, first + i), Dressed(NewKey(actions[i]!)));
         return layout;
     }
 
