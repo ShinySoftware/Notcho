@@ -88,7 +88,26 @@ public static class ReleaseVersion
             return na.CompareTo(nb);
         if (aNumber != bNumber)
             return aNumber ? -1 : 1; // numbers sort before words
-        return String.CompareOrdinal(a, b);
+
+        // Our tags put a prerelease's number straight after its word (4.1.0-beta2, not beta.2), so the word is compared,
+        // then the number as a number: beta10 is after beta9, where comparing the text alone put it before beta2.
+        var (aWord, aCount) = Split(a);
+        var (bWord, bCount) = Split(b);
+        var words = String.CompareOrdinal(aWord, bWord);
+        if (words != 0 || aCount == bCount)
+            return words;
+        return (aCount ?? -1).CompareTo(bCount ?? -1);
+    }
+
+    /// <summary>A label part as its word and the number it ends with, if any: "beta10" is ("beta", 10), "rc" is ("rc", null).</summary>
+    static (string Word, long? Count) Split(string part)
+    {
+        var digits = part.Length;
+        while (digits > 0 && Char.IsAsciiDigit(part[digits - 1]))
+            digits--;
+        if (digits == part.Length || !Int64.TryParse(part[digits..], out var count))
+            return (part, null);
+        return (part[..digits], count);
     }
 
     static (long[] Numbers, string[] Label)? Parse(string version)

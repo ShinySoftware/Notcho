@@ -94,8 +94,7 @@ public sealed class UpdateService
     {
         try
         {
-            var newest = await this.FetchNewestAsync(updater).ConfigureAwait(true);
-            var available = newest != null && ReleaseVersion.Compare(newest.Version, this.CurrentVersion) > 0 ? newest : null;
+            var available = await this.FetchAvailableAsync(updater).ConfigureAwait(true);
             if (available?.Version != this.Available?.Version)
             {
                 this.Available = available;
@@ -136,12 +135,30 @@ public sealed class UpdateService
         }
     }
 
-    async Task<AppRelease?> FetchNewestAsync(IAppUpdater updater)
+    async Task<AppRelease?> FetchAvailableAsync(IAppUpdater updater)
     {
         using var doc = JsonDocument.Parse(await this.http.GetStringAsync(ReleasesUrl).ConfigureAwait(true));
+        return ToOffer(doc.RootElement, updater, this.CurrentVersion);
+    }
 
-        // Published releases carrying this head's download: a release still being built has none yet.
-        var releases = doc.RootElement.EnumerateArray()
+    /// <summary>
+    /// The release to offer someone on <paramref name="currentVersion"/>, from GitHub's list of releases: the newest one
+    /// carrying this head's download, when it's newer than what's running; otherwise null. Apart from the network so the
+    /// choice can be tested against a real list.
+    /// </summary>
+    internal static AppRelease? ToOffer(JsonElement releases, IAppUpdater updater, string currentVersion)
+    {
+        var newest = Newest(releases, updater, currentVersion);
+        return newest != null && ReleaseVersion.Compare(newest.Version, currentVersion) > 0 ? newest : null;
+    }
+
+    /// <summary>
+    /// The newest published release carrying this head's download (a release still being built has none yet), with the
+    /// notes of every release someone on <paramref name="currentVersion"/> missed on the way to it; null when there's none.
+    /// </summary>
+    internal static AppRelease? Newest(JsonElement list, IAppUpdater updater, string currentVersion)
+    {
+        var releases = list.EnumerateArray()
             .Where(r => !r.GetProperty("draft").GetBoolean() && r.GetProperty("tag_name").GetString() is { Length: > 0 })
             .Select(r => Parse(r, updater))
             .OfType<AppRelease>()
@@ -153,7 +170,7 @@ public sealed class UpdateService
             return null;
 
         var missed = releases
-            .Where(r => r == newest || (!r.IsPrerelease && ReleaseVersion.Compare(r.Version, this.CurrentVersion) > 0 && ReleaseVersion.Compare(r.Version, newest.Version) < 0))
+            .Where(r => r == newest || (!r.IsPrerelease && ReleaseVersion.Compare(r.Version, currentVersion) > 0 && ReleaseVersion.Compare(r.Version, newest.Version) < 0))
             .OrderByDescending(r => r.Version, Comparer<string>.Create((a, b) => ReleaseVersion.Compare(a, b) ?? 0))
             .Select(r => new ReleaseNotes(r.Version, r.Headline, r.Notes, r.PublishedAt))
             .ToList();

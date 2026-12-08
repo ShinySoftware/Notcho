@@ -29,4 +29,8 @@
     <ItemGroup>
         <Using Include="Xunit" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- GitHub's real list of Notcho releases, for the update choice tests. -->
+        <None Include="Fixtures/**/*.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
 </Project>
