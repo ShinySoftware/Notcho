@@ -5,8 +5,8 @@ using Contact = Shiny.Contacts.Contact;
 namespace Notcho.Services;
 
 /// <summary>
-/// The Contacts tab: the device's contacts through Shiny.Contacts, read once and kept until they change,
-/// then narrowed to your favourites, a letter, or what was searched for. A contact opens on a page of its
+/// The Contacts tab: the device's contacts through Shiny.Contacts, read while the tab shows and kept until they
+/// change or the tab has been closed a while (photos and all, they're not small), then narrowed to your favourites, a letter, or what was searched for. A contact opens on a page of its
 /// phone numbers, emails and addresses, each a click from a call, a message, an email or the clipboard.
 /// </summary>
 /// <remarks>
@@ -17,6 +17,8 @@ namespace Notcho.Services;
 public sealed class ContactsService
 {
     public const string Favourites = "fav";
+    /// <summary>How long the list outlives the tab: long enough that opening it again soon doesn't read it again.</summary>
+    static readonly TimeSpan KeepAfterClose = TimeSpan.FromMinutes(2);
 
     readonly ContactsSettings settings;
     readonly IContactStore? store;
@@ -26,6 +28,9 @@ public sealed class ContactsService
     bool listening;
     int changeToken;
     string? filter;
+    /// <summary>Tab bodies showing the list; each rebuild lets go of the old body and holds with the new.</summary>
+    int holders;
+    int releaseToken;
 
     public ContactsService(ContactsSettings settings, IDispatcher dispatcher, IContactStore? store = null)
     {
@@ -99,12 +104,16 @@ public sealed class ContactsService
         {
             this.loading = null;
         }
+        // Read for a tab that has already closed: dropped in a while all the same, not kept for good.
+        if (this.holders == 0)
+            this.ForgetLater();
         this.Raise();
     }
 
     /// <summary>
     /// Read again, a moment after the last change: one edit can raise several, on any thread.
     /// </summary>
+    /// With the tab closed, the list is just dropped, to be read when it opens again.
     void OnStoreChanged(object? sender, EventArgs e) => this.dispatcher.Dispatch(() =>
     {
         var token = ++this.changeToken;
@@ -113,9 +122,49 @@ public sealed class ContactsService
             if (token != this.changeToken)
                 return;
             this.contacts = null;
-            _ = this.LoadAsync();
+            if (this.holders > 0)
+                _ = this.LoadAsync();
+            else
+                this.Forget();
         });
     });
+
+    /// <summary>A tab body shows the list: it's kept (and kept current) until every body has let go.</summary>
+    public void Hold()
+    {
+        this.holders++;
+        this.releaseToken++;
+    }
+
+    /// <summary>A tab body is gone; the last to go lets the list be dropped a while later.</summary>
+    public void Release()
+    {
+        this.holders = Math.Max(0, this.holders - 1);
+        if (this.holders == 0)
+            this.ForgetLater();
+    }
+
+    void ForgetLater()
+    {
+        var token = ++this.releaseToken;
+        this.dispatcher.DispatchDelayed(KeepAfterClose, () =>
+        {
+            if (token == this.releaseToken && this.holders == 0)
+                this.Forget();
+        });
+    }
+
+    /// <summary>Drops the list and stops listening for changes to it; the next open reads it again.</summary>
+    void Forget()
+    {
+        this.contacts = null;
+        this.Selected = null;
+        if (this.listening && this.store != null)
+        {
+            this.listening = false;
+            this.store.Changed -= this.OnStoreChanged;
+        }
+    }
 
     // ---------------------------------------------------------------------------------------------
     // What shows

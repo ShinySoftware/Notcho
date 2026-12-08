@@ -23,4 +23,8 @@
     <value>Timer or meeting</value>
     <comment>A plate tile: a running timer, else a meeting in the next hour</comment>
   </data>
+  <data name="CalendarKeywords" xml:space="preserve">
+    <value>events, meetings, schedule, agenda, appointments, day, week, upcoming, date, caldav</value>
+    <comment>Search keywords for the Calendar tab, comma separated</comment>
+  </data>
 </root>

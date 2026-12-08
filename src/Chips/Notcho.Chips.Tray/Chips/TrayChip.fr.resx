@@ -37,4 +37,7 @@
   <data name="TourDrop" xml:space="preserve">
     <value>Envoyer à… envoie les fichiers du plateau à un autre Notcho de votre réseau. Réglages, Drop choisit qui peut vous en envoyer.</value>
   </data>
+  <data name="TrayKeywords" xml:space="preserve">
+    <value>étagère, fichiers, déposer, glisser-déposer, mettre de côté, zone d'attente, airdrop, envoyer, dropover, yoink</value>
+  </data>
 </root>

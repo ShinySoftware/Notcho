@@ -21,6 +21,7 @@ public sealed class MediaChip : NotchoChip
             t.Id = "Media";
             t.Symbol = "music.note";
             t.Name = sp => sp.GetRequiredService<MediaChipLocalized>().Media;
+            t.Keywords = sp => sp.GetRequiredService<MediaChipLocalized>().MediaKeywords;
             t.Group = TabGroup.Now;
             t.GroupOrder = 0;
             t.StripByDefault = 0;

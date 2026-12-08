@@ -8,4 +8,8 @@
     <value>Processes</value>
     <comment>Tab name</comment>
   </data>
+  <data name="ProcessesKeywords" xml:space="preserve">
+    <value>task manager, activity monitor, cpu, memory, apps, running, kill, force quit, usage, slow</value>
+    <comment>Search keywords for the Processes tab, comma separated</comment>
+  </data>
 </root>

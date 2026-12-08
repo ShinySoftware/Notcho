@@ -42,6 +42,8 @@ public sealed class SpeechToText
     readonly ILogger logger;
     /// <summary>The recognizer last started, until it's stopped: the one results and errors are taken from.</summary>
     ISpeechToTextService? started;
+    /// <summary>Whisper is listening live (from Start to its Stop): its model is counted as in use, so it isn't unloaded.</summary>
+    bool listeningWithWhisper;
     SpeechEngine shownEngine;
 
     public SpeechToText(
@@ -65,7 +67,8 @@ public sealed class SpeechToText
         this.whisper = new CloudSpeechToText(whisperProvider, audio, logging.CreateLogger<CloudSpeechToText>());
         this.parakeet = new CloudSpeechToText(parakeetProvider, audio, logging.CreateLogger<CloudSpeechToText>());
         this.platformFiles = platformFiles;
-        this.whisperFiles = whisperFiles;
+        // Counted, so Whisper's model is never let go (idle, or for another model) while a file is being transcribed.
+        this.whisperFiles = new CountedWhisperTranscriber(whisperFiles, models);
         this.parakeetFiles = parakeetFiles;
         this.logger = logging.CreateLogger<SpeechToText>();
         this.shownEngine = this.Engine;
@@ -170,6 +173,11 @@ public sealed class SpeechToText
         if (this.NeedsModel)
             throw new InvalidOperationException(SpeechText.NeedsModel);
         this.started = current;
+        if (ReferenceEquals(current, this.whisper) && !this.listeningWithWhisper)
+        {
+            this.listeningWithWhisper = true;
+            this.Models.BeginUse();
+        }
         try
         {
             await current.Start(options).ConfigureAwait(true);
@@ -177,6 +185,7 @@ public sealed class SpeechToText
         catch
         {
             this.started = null;
+            this.EndWhisperListening(current);
             throw;
         }
     }
@@ -194,6 +203,17 @@ public sealed class SpeechToText
         {
             if (ReferenceEquals(this.started, listening))
                 this.started = null;
+            this.EndWhisperListening(listening);
+        }
+    }
+
+    /// <summary>Live listening with Whisper ended: its model can be let go again (when idle, or now if it was asked for).</summary>
+    void EndWhisperListening(ISpeechToTextService stopped)
+    {
+        if (ReferenceEquals(stopped, this.whisper) && this.listeningWithWhisper)
+        {
+            this.listeningWithWhisper = false;
+            this.Models.EndUse();
         }
     }
 
@@ -230,6 +250,9 @@ public sealed class SpeechToText
             this.started = null;
             _ = this.StopSwitchedAsync(listening);
         }
+        // Whisper's cache keeps its model loaded until told: away from Whisper, let it go (once it's stopped listening).
+        if (engine != SpeechEngine.Whisper)
+            this.Models.Unload(whenFree: true);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -243,7 +266,54 @@ public sealed class SpeechToText
         {
             this.logger.LogDebug(ex, "Stopping the recognizer that was switched away from");
         }
+        this.EndWhisperListening(listening);
         this.Error?.Invoke(this, new SpeechRecognitionError(SpeechText.Switched, null));
+    }
+}
+
+/// <summary>
+/// Whisper's transcriber, counting each transcription as a use of the loaded model (see <see cref="SpeechModels.BeginUse"/>),
+/// so the idle unload, or one for another model, waits for it to finish.
+/// </summary>
+sealed class CountedWhisperTranscriber(IWhisperTranscriber inner, SpeechModels models) : IWhisperTranscriber
+{
+    public async Task<WhisperTranscription> TranscribeFileAsync(string filePath, WhisperTranscriptionOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        models.BeginUse();
+        try
+        {
+            return await inner.TranscribeFileAsync(filePath, options, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            models.EndUse();
+        }
+    }
+
+    public async Task<WhisperTranscription> TranscribeAsync(Stream wavStream, WhisperTranscriptionOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        models.BeginUse();
+        try
+        {
+            return await inner.TranscribeAsync(wavStream, options, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            models.EndUse();
+        }
+    }
+
+    public async Task<WhisperTranscription> TranscribeSamplesAsync(ReadOnlyMemory<float> samples, WhisperTranscriptionOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        models.BeginUse();
+        try
+        {
+            return await inner.TranscribeSamplesAsync(samples, options, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            models.EndUse();
+        }
     }
 }
 

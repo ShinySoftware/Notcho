@@ -12,24 +12,40 @@ namespace Notcho.Windows;
 sealed class WindowsBrightnessControl : IBrightnessControl, IDisposable
 {
     const string Scope = @"root\WMI";
+    /// <summary>
+    /// How long a query that found no panel is believed. The host polls an unobserved brightness every second, and on a
+    /// desktop every one of those would be a WMI query on the main thread for nothing; a laptop whose lid was shut (its
+    /// panel inactive) is found again within this long of opening it.
+    /// </summary>
+    static readonly TimeSpan NoPanelFor = TimeSpan.FromMinutes(1);
     ManagementEventWatcher? watcher;
+    DateTime noPanelUntil = DateTime.MinValue;
 
     public float? Brightness
     {
         get
         {
+            if (DateTime.UtcNow < this.noPanelUntil)
+                return null;
+
+            float? brightness = null;
             try
             {
                 using var searcher = new ManagementObjectSearcher(Scope, "SELECT CurrentBrightness FROM WmiMonitorBrightness WHERE Active=True");
-                foreach (var monitor in searcher.Get())
+                // The collection and every object in it are COM objects: all let go of, not only the one read.
+                using var results = searcher.Get();
+                foreach (var monitor in results)
                 {
                     using (monitor)
-                        return Convert.ToByte(monitor["CurrentBrightness"]) / 100f;
+                        brightness ??= Convert.ToByte(monitor["CurrentBrightness"]) / 100f;
                 }
             }
             catch (ManagementException) { }
             catch (UnauthorizedAccessException) { }
-            return null;
+
+            if (brightness == null)
+                this.noPanelUntil = DateTime.UtcNow + NoPanelFor;
+            return brightness;
         }
     }
 
@@ -39,7 +55,8 @@ sealed class WindowsBrightnessControl : IBrightnessControl, IDisposable
         try
         {
             using var searcher = new ManagementObjectSearcher(Scope, "SELECT * FROM WmiMonitorBrightnessMethods WHERE Active=True");
-            foreach (ManagementObject monitor in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementObject monitor in results)
             {
                 using (monitor)
                     monitor.InvokeMethod("WmiSetBrightness", [(uint)1, percent]);

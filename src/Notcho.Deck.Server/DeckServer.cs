@@ -531,6 +531,10 @@ public sealed partial class DeckServer : IAsyncDisposable
             if (attempts.Count >= this.options.PairAttemptsPerMinute)
                 return false;
             attempts.Enqueue(now);
+            // Addresses with no attempt in the last minute are forgotten: otherwise one entry each, forever.
+            var quiet = this.pairAttempts.Where(p => p.Value.Count == 0 || now - p.Value.Last() > TimeSpan.FromMinutes(1)).Select(p => p.Key).ToList();
+            foreach (var old in quiet)
+                this.pairAttempts.Remove(old);
             return true;
         }
     }

@@ -21,13 +21,15 @@ public sealed class EdgeLightService : IDisposable
     readonly IEdgeLight? drawn;
     readonly ISystemEdgeLight? system;
     readonly DesktopSettings settings;
+    readonly IDispatcher dispatcher;
     readonly Lock gate = new();
     Timer? watch;
     /// <summary>Ours is on screen now.</summary>
     bool shown;
 
-    public EdgeLightService(IEnumerable<IEdgeLight> drawn, IEnumerable<ISystemEdgeLight> system, DesktopSettings settings)
+    public EdgeLightService(IEnumerable<IEdgeLight> drawn, IEnumerable<ISystemEdgeLight> system, DesktopSettings settings, IDispatcher dispatcher)
     {
+        this.dispatcher = dispatcher;
         this.drawn = drawn.FirstOrDefault();
         this.system = system.FirstOrDefault();
         this.settings = settings;
@@ -53,7 +55,7 @@ public sealed class EdgeLightService : IDisposable
     /// <summary>How it looks now, from the settings.</summary>
     public EdgeLightLook Look => new EdgeLightLook(this.settings.EdgeLightBrightness, this.settings.EdgeLightWarmth, this.settings.EdgeLightWidth, this.settings.EdgeLightAllDisplays).Clamped();
 
-    /// <summary>Turned on or off, or stepped aside or back. On whichever thread did it.</summary>
+    /// <summary>Turned on or off, or stepped aside or back. On the main thread.</summary>
     public event EventHandler? Changed;
 
     /// <summary>On or off: presentation mode's alone to call.</summary>
@@ -68,7 +70,7 @@ public sealed class EdgeLightService : IDisposable
             this.watch = on && this.system != null ? new Timer(_ => this.Apply(restyle: false), null, WatchInterval, WatchInterval) : null;
         }
         this.Apply(restyle: false);
-        this.Changed?.Invoke(this, EventArgs.Empty);
+        this.RaiseChanged();
     }
 
     /// <summary>Opens the Mac's own Edge Light menu (Control Center's Video Effects), on a Mac with one.</summary>
@@ -99,6 +101,18 @@ public sealed class EdgeLightService : IDisposable
         }
         // Stepping aside or back while it's wanted: the deck key's state and the tab follow.
         if (changed && this.IsOn)
+            this.RaiseChanged();
+    }
+
+    /// <summary>
+    /// On the main thread, whoever asked: the watch's timer runs on the thread pool, and what listens (the deck, the
+    /// tab) touches the UI.
+    /// </summary>
+    void RaiseChanged()
+    {
+        if (this.dispatcher.IsDispatchRequired)
+            this.dispatcher.Dispatch(() => this.Changed?.Invoke(this, EventArgs.Empty));
+        else
             this.Changed?.Invoke(this, EventArgs.Empty);
     }
 

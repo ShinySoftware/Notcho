@@ -9,7 +9,7 @@ namespace Notcho.Views;
 /// popup, then the contacts. A contact opens on its numbers, emails and addresses, each with a button to
 /// call, message, email, map or copy it.
 /// </summary>
-sealed class ContactsTab : VerticalStackLayout
+sealed class ContactsTab : VerticalStackLayout, IDisposable
 {
     const double ListHeight = 320;
     const double AvatarSize = 30;
@@ -22,6 +22,8 @@ sealed class ContactsTab : VerticalStackLayout
         this.contacts = contacts;
         this.l = l;
         this.Spacing = 10;
+        // Keeps the list while this body shows; let go in Dispose (the panel disposes each body it replaces).
+        contacts.Hold();
 
         if (!contacts.IsAuthorized)
         {
@@ -253,5 +255,15 @@ sealed class ContactsTab : VerticalStackLayout
         if (contact.Thumbnail is { Length: > 0 } bytes)
             image = new Image { WidthRequest = size, HeightRequest = size, Aspect = Aspect.AspectFill, Source = TabParts.FromBytes(bytes) };
         return TabParts.Circle(size, Ui.Secondary, ContactsService.Initials(contact), image);
+    }
+
+    bool disposed;
+
+    public void Dispose()
+    {
+        if (this.disposed)
+            return;
+        this.disposed = true;
+        this.contacts.Release();
     }
 }

@@ -14,4 +14,8 @@
   <data name="ConvertDetail" xml:space="preserve">
     <value>to another image, document or movie format</value>
   </data>
+  <data name="ConverterKeywords" xml:space="preserve">
+    <value>convert, image, photo, pdf, document, video, movie, gif, resize, metadata, format, jpg, png, heic, webp</value>
+    <comment>Search keywords for the Converter tab, comma separated</comment>
+  </data>
 </root>

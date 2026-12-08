@@ -38,6 +38,8 @@ public sealed class ClipShareService
     string? lastShared;
     bool started;
     int restartToken;
+    // One restart at a time: a stop has to finish before the next start, or an overlapping one leaks an advertisement.
+    readonly SemaphoreSlim restarting = new(1, 1);
 
     public ClipShareService(ClipShareSettings settings, Secrets secrets, ClipboardService clipboard, IEnumerable<IMdnsManager> mdns, IDispatcher dispatcher, TimeProvider time, ILogger<ClipShareService> logger)
     {
@@ -126,6 +128,7 @@ public sealed class ClipShareService
 
     async Task RestartAsync(int token)
     {
+        await this.restarting.WaitAsync();
         try
         {
             await this.StopAsync();
@@ -144,7 +147,12 @@ public sealed class ClipShareService
                 IsPaired = fingerprint => this.pairedFingerprints.Contains(fingerprint),
                 Paired = peer => this.dispatcher.Dispatch(() => this.AddPaired(peer)),
                 Unpaired = fingerprint => this.dispatcher.Dispatch(() => this.Forget(fingerprint)),
-                Received = received => this.dispatcher.Dispatch(() => this.OnReceived(received)),
+                // Hashed here, on the server's thread: an image can be megabytes, too slow for the main thread.
+                Received = received =>
+                {
+                    var hash = Hash(received.Content);
+                    this.dispatcher.Dispatch(() => this.OnReceived(received, hash));
+                },
                 Time = this.time,
                 Logger = this.logger
             });
@@ -174,8 +182,15 @@ public sealed class ClipShareService
                     [ClipProtocol.OsKey] = OsName
                 }
             };
-            this.publication = await this.mdns!.Publish(registration);
-            this.AdvertisedName = this.publication.InstanceName;
+            var publication = await this.mdns!.Publish(registration);
+            // Turned off or renamed while publishing: the next restart owns the server, this advertisement goes.
+            if (token != this.restartToken)
+            {
+                await publication.DisposeAsync();
+                return;
+            }
+            this.publication = publication;
+            this.AdvertisedName = publication.InstanceName;
             this.StartBrowsing();
             this.Raise();
         }
@@ -184,6 +199,10 @@ public sealed class ClipShareService
             this.logger.LogError(ex, "Clipboard sharing couldn't start");
             this.Error = ex.Message;
             this.Raise();
+        }
+        finally
+        {
+            this.restarting.Release();
         }
     }
 
@@ -207,34 +226,45 @@ public sealed class ClipShareService
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>Something copied here: sent to every paired Notcho that's on the network now.</summary>
-    void OnCopied(ClipboardCopy copy)
-    {
-        if (!this.IsOn)
-            return;
-        var content = copy.Png is { } png ? ClipContent.OfImage(png) : ClipContent.OfText(copy.Text ?? "");
-        var hash = Hash(content);
-        // What just arrived from another Notcho (which some heads report as a copy) or was just sent isn't sent again,
-        // so two Notchos never pass the same copy back and forth.
-        if (hash == this.lastShared)
-            return;
-        this.lastShared = hash;
-        if (!Fits(content))
-            return;
+    void OnCopied(ClipboardCopy copy) => _ = this.ShareAsync(copy);
 
-        var targets = this.Paired.Select(p => this.PeerFor(p.Fingerprint)).OfType<ClipPeer>().ToList();
-        if (targets.Count == 0)
-            return;
-        var client = new ClipShareClient(this.Identity(), this.AdvertisedName ?? this.Name, this.logger);
-        foreach (var peer in targets)
-            _ = Task.Run(() => client.SendAsync(peer, content));
+    async Task ShareAsync(ClipboardCopy copy)
+    {
+        try
+        {
+            if (!this.IsOn)
+                return;
+            var content = copy.Png is { } png ? ClipContent.OfImage(png) : ClipContent.OfText(copy.Text ?? "");
+            if (!Fits(content))
+                return;
+            // Off the main thread: an image can be megabytes. Back on it after, where everything here changes.
+            var hash = await Task.Run(() => Hash(content));
+            // What just arrived from another Notcho (which some heads report as a copy) or was just sent isn't sent again,
+            // so two Notchos never pass the same copy back and forth.
+            if (hash == this.lastShared || !this.IsOn)
+                return;
+
+            var targets = this.Paired.Select(p => this.PeerFor(p.Fingerprint)).OfType<ClipPeer>().ToList();
+            if (targets.Count == 0)
+                return;
+            // Only once it's really sent: copied with nobody online, it still goes when copied again later.
+            this.lastShared = hash;
+            var client = new ClipShareClient(this.Identity(), this.AdvertisedName ?? this.Name, this.logger);
+            foreach (var peer in targets)
+                _ = Task.Run(() => client.SendAsync(peer, content));
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Clipboard sharing: sending a copy failed");
+        }
     }
 
-    void OnReceived(ClipReceived received)
+    void OnReceived(ClipReceived received, string hash)
     {
         // Unpaired while it was on its way.
         if (!this.IsPaired(received.Fingerprint))
             return;
-        this.lastShared = Hash(received.Content);
+        this.lastShared = hash;
         this.Touch(received.Fingerprint, received.SenderName);
         var from = this.Paired.FirstOrDefault(p => Same(p.Fingerprint, received.Fingerprint))?.Name ?? received.SenderName;
         if (received.Content.Png is { } png)
@@ -298,7 +328,12 @@ public sealed class ClipShareService
         this.code.Stop();
     }
 
-    void Forget(string fingerprint) => this.Save(this.Paired.Where(t => !Same(t.Fingerprint, fingerprint)));
+    void Forget(string fingerprint)
+    {
+        this.Save(this.Paired.Where(t => !Same(t.Fingerprint, fingerprint)));
+        // Its kept connection goes too: unpaired while it was away, or by the other side, nothing else drops it.
+        ClipShareClient.Forget(fingerprint);
+    }
 
     /// <summary>A paired Notcho sent something: its name kept up to date, as it may have been renamed.</summary>
     void Touch(string fingerprint, string name)

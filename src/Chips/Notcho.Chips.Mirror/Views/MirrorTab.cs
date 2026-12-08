@@ -68,6 +68,8 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     View? edgeLightOn, edgeLightOff;
     /// <summary>Reads the Edge Light's switch while the tab is open: it's flipped in Control Center, which says nothing.</summary>
     IDispatcherTimer? edgeLightWatch;
+    /// <summary>The panel replaced this body: ConnectAsync, still awaiting, stops rather than starting a camera nobody sees.</summary>
+    bool disposed;
 
     public MirrorTab(MirrorSettings settings, FileTrayService tray, ICameraControls? controls, ISystemEdgeLight? edgeLight, MirrorTabLocalized l)
     {
@@ -92,7 +94,7 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
         };
         this.camera.HandlerChanged += async (_, _) =>
         {
-            if (this.camera.Handler != null)
+            if (this.camera.Handler != null && !this.disposed)
                 await this.ConnectAsync();
         };
         // Shiny's handler starts the camera itself as soon as it connects (and again when the camera id is set),
@@ -283,13 +285,18 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     {
         try
         {
-            if (!await this.camera.RequestPermissionAsync())
+            var allowed = await this.camera.RequestPermissionAsync();
+            if (this.disposed)
+                return;
+            if (!allowed)
             {
                 this.Show(this.l.CameraDenied);
                 return;
             }
 
             this.cameras = await this.camera.GetAvailableCamerasAsync();
+            if (this.disposed)
+                return;
             if (this.cameras.Count == 0)
             {
                 this.Show(this.l.NoCamera);
@@ -309,6 +316,12 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
             this.fillingPicker = false;
             this.cameraPicker.IsVisible = this.cameras.Count > 1;
             await this.camera.StartAsync();
+            // Closed while it started: stopped again, as Dispose did before the camera was on.
+            if (this.disposed)
+            {
+                this.StopCamera();
+                return;
+            }
             this.camera.Scan();
         }
         catch (Exception ex)
@@ -492,7 +505,13 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     /// </summary>
     public void Dispose()
     {
+        this.disposed = true;
         this.edgeLightWatch?.Stop();
+        this.StopCamera();
+    }
+
+    void StopCamera()
+    {
         this.camera.IsActive = false;
         this.camera.Handler?.DisconnectHandler();
     }

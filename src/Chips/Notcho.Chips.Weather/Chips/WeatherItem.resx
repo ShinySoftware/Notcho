@@ -16,4 +16,8 @@
     <value>H {0}  L {1}</value>
     <comment>Today's high and low temperature</comment>
   </data>
+  <data name="WeatherKeywords" xml:space="preserve">
+    <value>forecast, temperature, rain, sun, snow, wind, clouds, storm, humidity, today, tomorrow</value>
+    <comment>Search keywords for the Weather tab, comma separated</comment>
+  </data>
 </root>

@@ -51,6 +51,9 @@ public sealed class DavService : IDisposable
     readonly DavNameMap names;
     readonly SemaphoreSlim lifecycle = new(1, 1);
     HttpServer? server;
+    // The stores the running server was given: each listens to the device's contacts or calendars, so they're let go with it.
+    DavContactsStore? contactsStore;
+    DavCalendarStore? calendarStore;
 
     public DavService(DavSettings settings, Secrets secrets, DeviceCalendars calendars, IEnumerable<IComputerCertificate> certificates, IDispatcher dispatcher, ILogger<DavService> logger, Notcho.Services.DavServiceLocalized l, IContactStore? contacts = null)
     {
@@ -152,21 +155,25 @@ public sealed class DavService : IDisposable
         http.UseAuthentication();
         http.UseAuthorization();
         var computer = Dns.GetHostName().Split('.')[0];
+        var contactsStore = this.settings.DavContacts && this.contacts is { } store && this.CanShareContacts
+            ? new DavContactsStore(store, this.settings, this.names, this.l.ContactsOnFormat(computer), this.logger)
+            : null;
+        var calendarStore = this.settings.DavCalendars && this.CanShareCalendars
+            ? new DavCalendarStore(this.calendars, this.settings, this.names, this.logger)
+            : null;
         http.MapCalDav("/dav", o =>
         {
             o.PrincipalResolver = _ => Principal;
-            o.AddressBookStore = this.settings.DavContacts && this.contacts is { } store && this.CanShareContacts
-                ? new DavContactsStore(store, this.settings, this.names, this.l.ContactsOnFormat(computer), this.logger)
-                : null;
-            o.CalendarStore = this.settings.DavCalendars && this.CanShareCalendars
-                ? new DavCalendarStore(this.calendars, this.settings, this.names, this.logger)
-                : null;
+            o.AddressBookStore = contactsStore;
+            o.CalendarStore = calendarStore;
         }).RequireAuthorization();
 
         try
         {
             await http.StartAsync().ConfigureAwait(false);
             this.server = http;
+            this.contactsStore = contactsStore;
+            this.calendarStore = calendarStore;
             this.logger.LogInformation("CardDAV/CalDAV serving on port {Port}", this.Port);
         }
         catch (Exception ex)
@@ -174,6 +181,8 @@ public sealed class DavService : IDisposable
             this.logger.LogError(ex, "CardDAV/CalDAV couldn't start on port {Port}", this.Port);
             this.Error = this.l.CouldntStartFormat(this.Port, ex.Message);
             await http.DisposeAsync().ConfigureAwait(false);
+            contactsStore?.Dispose();
+            calendarStore?.Dispose();
         }
     }
 
@@ -182,6 +191,10 @@ public sealed class DavService : IDisposable
         if (this.server is not { } server)
             return;
         this.server = null;
+        var contactsStore = this.contactsStore;
+        var calendarStore = this.calendarStore;
+        this.contactsStore = null;
+        this.calendarStore = null;
         try
         {
             await server.StopAsync().ConfigureAwait(false);
@@ -189,6 +202,8 @@ public sealed class DavService : IDisposable
         finally
         {
             await server.DisposeAsync().ConfigureAwait(false);
+            contactsStore?.Dispose();
+            calendarStore?.Dispose();
         }
     }
 
@@ -242,8 +257,17 @@ public sealed class DavService : IDisposable
         var now = DateTimeOffset.UtcNow;
         if (now - device.LastSeen < SeenEvery)
             return;
-        this.settings.DavDevices = this.Devices.Select(d => d.Id == device.Id ? d with { LastSeen = now } : d).Select(d => d.Encode()).ToList();
-        this.dispatcher.Dispatch(() => this.Changed?.Invoke(this, EventArgs.Empty));
+        // Written on the main thread, like Settings' own adds and removes: this runs on the server's, where two requests at
+        // once would write over each other and settings would say they changed off the main thread. Checked again there, so
+        // a burst of requests writes once.
+        this.dispatcher.Dispatch(() =>
+        {
+            var current = this.Devices.FirstOrDefault(d => d.Id == device.Id);
+            if (current == null || now - current.LastSeen < SeenEvery)
+                return;
+            this.settings.DavDevices = this.Devices.Select(d => d.Id == device.Id ? d with { LastSeen = now } : d).Select(d => d.Encode()).ToList();
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        });
     }
 
     /// <summary>"allans-iphone": the name in lower case, letters and digits only, made unique.</summary>

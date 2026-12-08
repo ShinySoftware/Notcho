@@ -32,11 +32,60 @@ public partial class ImageConverter : IImageConverter
     };
 
 
+    /// <summary>Enough of the start of a file to tell an image's format by its magic bytes (an ISO-BMFF ftyp box included).</summary>
+    const int SniffBytes = 4096;
+
+
     public async Task<ImageInfo> GetInfoAsync(Stream input, CancellationToken cancellationToken = default)
     {
-        var data = await ReadAllAsync(input, cancellationToken).ConfigureAwait(false);
-        var format = ImageSniffer.Detect(data) ?? throw new NotSupportedException("Unrecognised image format");
+        ArgumentNullException.ThrowIfNull(input);
 
+        // Only the header first: anything that isn't an image (a movie, a document) is turned away without being
+        // read, rather than copied whole into memory to find out.
+        var start = input.CanSeek ? input.Position : 0;
+        var header = new byte[SniffBytes];
+        var read = await input.ReadAtLeastAsync(header, SniffBytes, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+        var format = ImageSniffer.Detect(header.AsSpan(0, read)) ?? throw new NotSupportedException("Unrecognised image format");
+
+        // Can't go back to the start: it's read into memory after all, the header already taken first.
+        using var buffered = input.CanSeek ? null : new MemoryStream();
+        if (buffered != null)
+        {
+            buffered.Write(header, 0, read);
+            await input.CopyToAsync(buffered, cancellationToken).ConfigureAwait(false);
+            input = buffered;
+            start = 0;
+        }
+
+        input.Position = start;
+        var info = await Task.Run(() =>
+        {
+            // Skia reads what it needs from the stream itself (the header; every frame's for a GIF's count), never
+            // a copy of the whole file. The codec owns the wrapper; the wrapper leaves the caller's stream open.
+            using var codec = SKCodec.Create(new SKManagedStream(input, false));
+            if (codec == null)
+                return (ImageInfo?)null;
+
+            var (w, h) = Swaps(codec.EncodedOrigin)
+                ? (codec.Info.Height, codec.Info.Width)
+                : (codec.Info.Width, codec.Info.Height);
+            return new ImageInfo(format, w, h, codec.Info.AlphaType != SKAlphaType.Opaque, Math.Max(1, codec.FrameCount));
+        }, cancellationToken).ConfigureAwait(false);
+        if (info != null)
+            return info;
+
+        // Skia can't parse it (HEIC/AVIF): the platform reads its size from its header where it can, else decodes it.
+        input.Position = start;
+        if (this.platform?.Measure(input, format) is { } measured)
+            return new ImageInfo(format, measured.Width, measured.Height, measured.HasAlpha, 1);
+
+        input.Position = start;
+        return this.GetInfo(await ReadAllAsync(input, cancellationToken).ConfigureAwait(false), format);
+    }
+
+
+    ImageInfo GetInfo(byte[] data, ImageFormat format)
+    {
         using var codec = SKCodec.Create(new SKMemoryStream(data));
         if (codec != null)
         {
@@ -107,6 +156,11 @@ public partial class ImageConverter : IImageConverter
 
     public async Task<ImageMetadata> GetMetadataAsync(Stream input, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(input);
+        // MetadataExtractor seeks to the segments it reads: a file needn't be copied into memory for them.
+        if (input.CanSeek)
+            return await Task.Run(() => MetadataMapper.Read(input), cancellationToken).ConfigureAwait(false);
+
         var data = await ReadAllAsync(input, cancellationToken).ConfigureAwait(false);
         return MetadataMapper.Read(data);
     }
@@ -422,6 +476,18 @@ public partial class ImageConverter : IImageConverter
     {
         if (input is MemoryStream ms && ms.TryGetBuffer(out var segment) && ms.Position == 0)
             return segment.Count == segment.Array!.Length ? segment.Array : segment.ToArray();
+
+        if (input.CanSeek)
+        {
+            // Its length is known: one array of exactly that, rather than a growing MemoryStream and a ToArray copy
+            // (two to three times the file on the large object heap).
+            var length = input.Length - input.Position;
+            if (length > Array.MaxLength)
+                throw new NotSupportedException($"The image is too large to read ({length:N0} bytes)");
+            var data = new byte[length];
+            await input.ReadExactlyAsync(data, cancellationToken).ConfigureAwait(false);
+            return data;
+        }
 
         using var copy = new MemoryStream();
         await input.CopyToAsync(copy, cancellationToken).ConfigureAwait(false);

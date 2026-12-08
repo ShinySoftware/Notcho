@@ -117,7 +117,9 @@ public abstract class CodeSource(HttpClient http)
             if (token != null)
                 this.Authorize(request, token);
 
-            var response = await http.SendAsync(request).ConfigureAwait(true);
+            // Disposed once read: callers only look at its status and headers, which outlive it; the body and the
+            // connection it holds are let go.
+            using var response = await http.SendAsync(request).ConfigureAwait(true);
             if (!response.IsSuccessStatusCode)
                 return (null, this.Explain(response, token != null), response);
             var text = await response.Content.ReadAsStringAsync().ConfigureAwait(true);

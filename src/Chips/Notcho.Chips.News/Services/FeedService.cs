@@ -21,15 +21,25 @@ public sealed partial class FeedService
     static readonly TimeSpan Stale = TimeSpan.FromMinutes(10);
     static readonly TimeSpan FailedRetry = TimeSpan.FromMinutes(1);
     const int MaxSummary = 220;
+    /// <summary>Stories kept per feed, newest first: some feeds carry hundreds, and the tabs show 60 at most.</summary>
+    const int MaxItemsPerFeed = 100;
 
     readonly TimeProvider time;
+    readonly FeedsSettings settings;
     readonly HttpClient http;
     readonly Dictionary<string, Feed> feeds = new();
     readonly Dictionary<string, Task<bool>> loads = new();
 
-    public FeedService(TimeProvider time)
+    public FeedService(TimeProvider time, FeedsSettings settings)
     {
         this.time = time;
+        this.settings = settings;
+        // A network, category or feed taken away: its cached stories go with it.
+        settings.Changed += (_, key) =>
+        {
+            if (key is nameof(FeedsSettings.NewsNetworks) or nameof(FeedsSettings.NewsCategories) or nameof(FeedsSettings.RssFeeds))
+                this.Prune();
+        };
         this.http = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(15) };
         // Some publishers turn away requests that don't look like a browser, and CBC drops the
         // "compatible; …; +url" form crawlers use, so it reads as a Mac browser that names Notcho.
@@ -37,6 +47,23 @@ public sealed partial class FeedService
     }
 
     DateTime UtcNow => this.time.GetUtcNow().UtcDateTime;
+
+    /// <summary>Keeps a feed just found by <see cref="ProbeAsync"/> once it's added, so it shows without fetching it again.</summary>
+    public void Remember(Feed feed) => this.feeds[feed.Url] = feed;
+
+    /// <summary>Only the feeds some tab still reads are kept: the chosen networks' chosen categories, and the added feeds.</summary>
+    void Prune()
+    {
+        var categories = this.settings.NewsCategories;
+        var used = this.settings.NewsNetworks
+            .Select(NewsNetwork.Find)
+            .OfType<NewsNetwork>()
+            .SelectMany(n => n.Feeds.Where(f => categories.Contains(f.Key)).Select(f => f.Value))
+            .Concat(this.settings.RssFeeds.Select(f => f.Url))
+            .ToHashSet();
+        foreach (var url in this.feeds.Keys.Where(u => !used.Contains(u)).ToList())
+            this.feeds.Remove(url);
+    }
 
     /// <summary>The feed as last fetched; null before its first answer.</summary>
     public Feed? Get(string url) => this.feeds.GetValueOrDefault(url);
@@ -96,6 +123,7 @@ public sealed partial class FeedService
     /// <summary>
     /// Finds the feed for what someone typed: a feed's own address, or a site's page that names its feed
     /// (the &lt;link rel="alternate"&gt; every blog and news site carries). Null when there's no feed there.
+    /// Not cached: a feed only looked at isn't kept (<see cref="Remember"/> keeps one that's added).
     /// </summary>
     public async Task<Feed?> ProbeAsync(string typed)
     {
@@ -118,10 +146,7 @@ public sealed partial class FeedService
         }
 
         if (this.Parse(uri.ToString(), text) is { } feed)
-        {
-            this.feeds[feed.Url] = feed;
             return feed;
-        }
 
         // A web page: follow the first feed it advertises.
         var link = AlternateLink().Matches(text)
@@ -134,10 +159,7 @@ public sealed partial class FeedService
         if (link == null || !Uri.TryCreate(uri, link, out var feedUri))
             return null;
 
-        var found = await this.FetchAsync(feedUri.ToString()).ConfigureAwait(true);
-        if (found != null)
-            this.feeds[found.Url] = found;
-        return found;
+        return await this.FetchAsync(feedUri.ToString()).ConfigureAwait(true);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -167,6 +189,9 @@ public sealed partial class FeedService
             .Where(e => e.Name.LocalName is "item" or "entry")
             .Select(e => ParseItem(e, title, url))
             .OfType<FeedItem>()
+            // A stable sort: a feed without dates keeps its own order.
+            .OrderByDescending(i => i.Published ?? DateTimeOffset.MinValue)
+            .Take(MaxItemsPerFeed)
             .ToList();
         return new Feed(url, title, items, this.UtcNow);
     }

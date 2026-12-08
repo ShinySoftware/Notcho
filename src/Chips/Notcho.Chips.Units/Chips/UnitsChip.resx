@@ -8,4 +8,8 @@
     <value>Units</value>
     <comment>Tab name</comment>
   </data>
+  <data name="UnitsKeywords" xml:space="preserve">
+    <value>convert, conversion, measurements, metric, imperial, length, weight, temperature, distance, volume, area, speed, data</value>
+    <comment>Search keywords for the Units tab, comma separated</comment>
+  </data>
 </root>

@@ -19,4 +19,7 @@
   <data name="ItemMusic" xml:space="preserve">
     <value>Lo que suena</value>
   </data>
+  <data name="MediaKeywords" xml:space="preserve">
+    <value>música, canción, reproductor, spotify, apple music, reproducción, pausa, siguiente, pista, álbum, carátula, audio, multimedia</value>
+  </data>
 </root>

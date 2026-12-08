@@ -13,4 +13,7 @@
   <data name="PeekStockNote" xml:space="preserve">
     <value>Le premier symbole de l'onglet Bourse, et son évolution du jour.</value>
   </data>
+  <data name="StocksKeywords" xml:space="preserve">
+    <value>marché, actions, bourse, cours, symboles, prix, portefeuille, indice, finance, investir, crypto, bitcoin</value>
+  </data>
 </root>

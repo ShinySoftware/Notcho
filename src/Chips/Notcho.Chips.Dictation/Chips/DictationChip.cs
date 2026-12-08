@@ -187,13 +187,38 @@ sealed class DictationItem : NotchItem
     {
         var meter = new CapsuleDrawable { Fill = Ui.Red, Track = Ui.Raised };
         var graph = Drawing.View(meter, width, height);
-        EventHandler moved = (_, _) =>
+        var dictation = this.dictation;
+        EventHandler? moved = null;
+        EventHandler? changed = null;
+        void Detach()
         {
-            meter.Value = this.dictation.Level;
+            dictation.LevelChanged -= moved;
+            dictation.Changed -= changed;
+        }
+        moved = (_, _) =>
+        {
+            // Taken off screen without an Unloaded (a head that doesn't send one): it lets go itself.
+            if (graph.Window == null)
+            {
+                Detach();
+                return;
+            }
+            meter.Value = dictation.Level;
             graph.Invalidate();
         };
-        graph.Loaded += (_, _) => this.dictation.LevelChanged += moved;
-        graph.Unloaded += (_, _) => this.dictation.LevelChanged -= moved;
+        // Only ever shown while listening: once that's over, whatever happened to the view, it lets go.
+        changed = (_, _) =>
+        {
+            if (dictation.State != VoiceTypingState.Listening)
+                Detach();
+        };
+        graph.Loaded += (_, _) =>
+        {
+            Detach();
+            dictation.LevelChanged += moved;
+            dictation.Changed += changed;
+        };
+        graph.Unloaded += (_, _) => Detach();
         return graph;
     }
 }

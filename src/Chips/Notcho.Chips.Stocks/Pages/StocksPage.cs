@@ -30,6 +30,7 @@ sealed class StocksPage : ChipSettingsPage
 
     public override string Id => "Stocks";
     public override string Title => this.l.Stocks;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 100;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
@@ -40,6 +41,8 @@ sealed class StocksPage : ChipSettingsPage
     // Kept across rebuilds, like the RSS box: what the box last typed, and why it couldn't be added.
     static string stockText = "";
     static string? stockError;
+    // A symbol being looked up: Return pressed again meanwhile doesn't look it up (and add it) twice.
+    static bool adding;
 
     TableSection StocksSection(StocksService stocks)
     {
@@ -69,11 +72,21 @@ sealed class StocksPage : ChipSettingsPage
         var add = new EntryCell { Title = this.l.FeedAddSymbol, Placeholder = this.l.FeedSymbolPlaceholder, ValueText = stockText, IconSource = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green) };
         async void Add()
         {
+            if (adding)
+                return;
             stockText = add.ValueText ?? "";
             if (stockText.Trim().Length == 0)
                 return;
+            adding = true;
             add.Description = this.l.FeedLookingUp;
-            stockError = await stocks.AddAsync(stockText);
+            try
+            {
+                stockError = await stocks.AddAsync(stockText);
+            }
+            finally
+            {
+                adding = false;
+            }
             if (stockError == null)
                 stockText = "";
             this.page.RebuildPage();

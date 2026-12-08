@@ -58,4 +58,7 @@
   <data name="FeedRemove" xml:space="preserve">
     <value>Supprimer</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>notcho drop, airdrop, envoyer des fichiers, à proximité, de confiance, recevoir, enregistrer dans, téléchargements, transférer, autre ordinateur</value>
+  </data>
 </root>

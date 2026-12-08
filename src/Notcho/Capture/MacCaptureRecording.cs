@@ -31,6 +31,8 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
     readonly Stopwatch clock = new();
     readonly object gate = new();
     readonly Watcher watcher;
+    /// <summary>The outputs added to the stream, removed again when it's let go (the stream holds this object through them).</summary>
+    readonly List<SCStreamOutputType> outputs = [];
     SCStream? stream;
     bool started;
     bool finished;
@@ -102,32 +104,35 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
             config.CaptureMicrophone = true;
 
         var recording = new MacCaptureRecording(writer, video, audio, microphone);
-        var stream = new SCStream(filter, config, recording.watcher);
-        recording.stream = stream;
-        AddOutput(stream, recording, SCStreamOutputType.Screen);
-        if (audio != null)
-            AddOutput(stream, recording, SCStreamOutputType.Audio);
-        if (microphone != null)
-            AddOutput(stream, recording, SCStreamOutputType.Microphone);
-
-        if (!writer.StartWriting())
-            throw new IOException(L.NotStartedFormat(writer.Error?.LocalizedDescription ?? ""));
-
-        var capturing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        stream.StartCapture(e =>
-        {
-            if (e == null)
-                capturing.TrySetResult();
-            else
-                capturing.TrySetException(new InvalidOperationException(e.LocalizedDescription));
-        });
         try
         {
+            var stream = new SCStream(filter, config, recording.watcher);
+            recording.stream = stream;
+            AddOutput(stream, recording, SCStreamOutputType.Screen);
+            if (audio != null)
+                AddOutput(stream, recording, SCStreamOutputType.Audio);
+            if (microphone != null)
+                AddOutput(stream, recording, SCStreamOutputType.Microphone);
+
+            if (!writer.StartWriting())
+                throw new IOException(L.NotStartedFormat(writer.Error?.LocalizedDescription ?? ""));
+
+            var capturing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            stream.StartCapture(e =>
+            {
+                if (e == null)
+                    capturing.TrySetResult();
+                else
+                    capturing.TrySetException(new InvalidOperationException(e.LocalizedDescription));
+            });
             await capturing.Task;
         }
         catch
         {
-            writer.CancelWriting();
+            if (writer.Status == AVAssetWriterStatus.Writing)
+                writer.CancelWriting();
+            // Never handed out, so nothing else lets the stream and the writer go.
+            recording.Dispose();
             throw;
         }
         return recording;
@@ -158,6 +163,7 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
     {
         if (!stream.AddStreamOutput(this, type, this.queue, out var error))
             throw new InvalidOperationException(L.RefusedFormat(error?.LocalizedDescription ?? ""));
+        this.outputs.Add(type);
     }
 
     static void AddOutput(SCStream stream, MacCaptureRecording recording, SCStreamOutputType type) => recording.AddOutputTo(stream, type);
@@ -225,6 +231,19 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
 
     async Task FinishAsync()
     {
+        try
+        {
+            await this.WriteOutAsync();
+        }
+        finally
+        {
+            // Finished, failed or empty, it's over: the stream and the writer (and the native buffers they hold) go now.
+            this.Release();
+        }
+    }
+
+    async Task WriteOutAsync()
+    {
         if (this.stream is { } stream)
         {
             var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -273,12 +292,38 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
         });
     }
 
+    /// <summary>
+    /// The stream holds this object through its outputs and this object holds the stream, so neither goes until the
+    /// outputs are removed; the writer and its inputs go with them.
+    /// </summary>
+    void Release()
+    {
+        SCStream? stream;
+        lock (this.gate)
+        {
+            this.finished = true;
+            stream = this.stream;
+            this.stream = null;
+        }
+        if (stream != null)
+        {
+            foreach (var type in this.outputs)
+                stream.RemoveStreamOutput(this, type, out _);
+            this.outputs.Clear();
+            stream.Dispose();
+        }
+        this.video.Dispose();
+        this.audio?.Dispose();
+        this.microphone?.Dispose();
+        this.writer.Dispose();
+        this.watcher.Dispose();
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
-            this.stream?.Dispose();
-            this.writer.Dispose();
+            this.Release();
             this.queue.Dispose();
         }
         base.Dispose(disposing);

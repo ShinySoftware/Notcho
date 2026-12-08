@@ -37,4 +37,7 @@
   <data name="News" xml:space="preserve">
     <value>Noticias</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>rss, fuentes, medios, redes, categorías, añadir fuente, suscripciones, titulares, atom</value>
+  </data>
 </root>

@@ -53,13 +53,13 @@
     <value>Comparte para obtener una dirección</value>
   </data>
   <data name="CopyLocalInvite" xml:space="preserve">
-    <value>Copiar una invitación con la dirección de esta red</value>
+    <value>Copiar la dirección de esta red</value>
   </data>
   <data name="PublicLink" xml:space="preserve">
     <value>Enlace público</value>
   </data>
   <data name="CopyPublicInvite" xml:space="preserve">
-    <value>Copiar una invitación con el enlace público</value>
+    <value>Copiar el enlace público</value>
   </data>
   <data name="Stopping" xml:space="preserve">
     <value>Deteniendo…</value>
@@ -84,9 +84,6 @@
   </data>
   <data name="LinkFailed" xml:space="preserve">
     <value>No se pudo abrir el enlace público</value>
-  </data>
-  <data name="Off" xml:space="preserve">
-    <value>Desactivado</value>
   </data>
   <data name="OffAnyoneWithCode" xml:space="preserve">
     <value>Desactivado · cualquiera en internet, con el código</value>
@@ -195,5 +192,32 @@
   </data>
   <data name="HoursLeft" xml:space="preserve">
     <value>quedan {0} h {1} min</value>
+  </data>
+  <data name="StartForPublicLink" xml:space="preserve">
+    <value>Empieza a compartir para abrirlo</value>
+  </data>
+  <data name="CopyMessagePublicCodeHint" xml:space="preserve">
+    <value>Copiar un mensaje con el enlace público y el código</value>
+  </data>
+  <data name="CopyMessagePublicHint" xml:space="preserve">
+    <value>Copiar un mensaje con el enlace público</value>
+  </data>
+  <data name="CopyMessageLocalCodeHint" xml:space="preserve">
+    <value>Copiar un mensaje con la dirección de esta red y el código</value>
+  </data>
+  <data name="CopyMessageLocalHint" xml:space="preserve">
+    <value>Copiar un mensaje con la dirección de esta red</value>
+  </data>
+  <data name="CopyCodeHint" xml:space="preserve">
+    <value>Copiar solo el código de acceso</value>
+  </data>
+  <data name="ClearLogHint" xml:space="preserve">
+    <value>Borrar el registro: todas las solicitudes y las transferencias terminadas</value>
+  </data>
+  <data name="ViaPublicLink" xml:space="preserve">
+    <value>{0} · enlace público</value>
+  </data>
+  <data name="CopyCaption" xml:space="preserve">
+    <value>Copiar para enviar</value>
   </data>
 </root>

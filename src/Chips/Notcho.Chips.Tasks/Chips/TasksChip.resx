@@ -15,4 +15,8 @@
   <data name="TasksLeft" xml:space="preserve">
     <value>Tasks left</value>
   </data>
+  <data name="TasksKeywords" xml:space="preserve">
+    <value>to do, todo, checklist, list, reminders, things to do, done, errands</value>
+    <comment>Search keywords for the Tasks tab, comma separated</comment>
+  </data>
 </root>

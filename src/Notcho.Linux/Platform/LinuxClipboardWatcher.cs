@@ -62,8 +62,10 @@ sealed class LinuxClipboardWatcher : IClipboardWatcher
             }
             else if (!own)
             {
-                var texture = await ReadTextureAsync(board);
-                var png = texture?.SaveToPngBytes();
+                // Let go of as soon as the PNG's copied out: a screenshot's texture and its PNG are megabytes of native
+                // memory the GC doesn't see, so it wouldn't hurry to finalize them.
+                using var texture = await ReadTextureAsync(board);
+                using var png = texture?.SaveToPngBytes();
                 if (png != null && png.GetSize() > 0)
                     this.ImageCopied?.Invoke(this, png.GetRegionSpan<byte>(0, png.GetSize()).ToArray());
             }

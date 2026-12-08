@@ -8,4 +8,8 @@
     <value>Post</value>
     <comment>Tab name</comment>
   </data>
+  <data name="PostKeywords" xml:space="preserve">
+    <value>social, compose, publish, bluesky, linkedin, mastodon, discord, twitter, tweet, crosspost, share</value>
+    <comment>Search keywords for the Post tab, comma separated</comment>
+  </data>
 </root>

@@ -15,4 +15,8 @@
   <data name="PeekSportsNote" xml:space="preserve">
     <value>Pick it with Show on notch on the game's page in the Sports tab. It shows while the game is on, every 20 seconds, and comes off when it's over.</value>
   </data>
+  <data name="SportsKeywords" xml:space="preserve">
+    <value>scores, games, matches, live, teams, leagues, football, soccer, basketball, hockey, baseball, results</value>
+    <comment>Search keywords for the Sports tab, comma separated</comment>
+  </data>
 </root>

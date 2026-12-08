@@ -368,9 +368,12 @@ public sealed partial class ConverterService
         {
             var size = new FileInfo(item.Path).Length;
             item.SourceBytes = size;
-            var identified = await this.TryImageAsync(item, size)
-                || await this.TryMovieAsync(item, size)
-                || await this.TryDocumentAsync(item, size);
+            // Named like a movie (a GIF aside, which may be a still picture): taken as one before the image reader
+            // looks at it. The reader only sniffs a file's header, but there's no need to open a movie for it.
+            var movieByName = VideoContainerExtensions.TryParseFromPath(item.Path, out var named) && named != VideoContainer.Gif;
+            var identified = movieByName
+                ? await this.TryMovieAsync(item, size) || await this.TryImageAsync(item, size) || await this.TryDocumentAsync(item, size)
+                : await this.TryImageAsync(item, size) || await this.TryMovieAsync(item, size) || await this.TryDocumentAsync(item, size);
             await this.ReadMetadataAsync(item);
             if (!identified)
             {

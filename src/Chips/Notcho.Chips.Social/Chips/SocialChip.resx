@@ -8,4 +8,8 @@
     <value>Social</value>
     <comment>Tab name</comment>
   </data>
+  <data name="SocialKeywords" xml:space="preserve">
+    <value>bluesky, timeline, feed, posts, following, accounts, twitter, social media</value>
+    <comment>Search keywords for the Social tab, comma separated</comment>
+  </data>
 </root>

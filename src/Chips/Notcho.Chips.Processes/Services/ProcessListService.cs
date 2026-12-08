@@ -36,6 +36,13 @@ public sealed class ProcessListService
     IReadOnlyDictionary<int, (ulong In, ulong Out)> lastNet = new Dictionary<int, (ulong, ulong)>();
     DateTimeOffset lastSample;
     bool sampling;
+    /// <summary>
+    /// Guards <see cref="Current"/> and <see cref="killed"/>: a reading lands on the thread pool while a force quit
+    /// comes from the UI thread, and the reading must not put back a process just killed.
+    /// </summary>
+    readonly Lock gate = new();
+    /// <summary>Processes force quit, kept out of readings until one no longer has them (a killed one can linger a moment).</summary>
+    readonly HashSet<int> killed = [];
 
     public ProcessListService(TimeProvider time, IProcessCounters counters)
     {
@@ -87,33 +94,34 @@ public sealed class ProcessListService
         var seconds = Math.Max(0.2, (now - this.lastSample).TotalSeconds);
 
         var next = new Dictionary<(int, ulong), ProcessReading>(processes.Count);
-        var usage = new List<ProcessUsage>(processes.Count);
         foreach (var p in processes)
-        {
             next[(p.Pid, p.Started)] = p;
-            if (!resumed)
-                continue;
-
-            // A process that started since the last sample has no rates yet, only its memory.
-            if (!this.last.TryGetValue((p.Pid, p.Started), out var before))
-            {
-                usage.Add(new ProcessUsage(p.Pid, p.Name, 0, p.Memory, 0, 0));
-                continue;
-            }
-
-            var cpu = p.CpuTime > before.CpuTime ? 100 * (p.CpuTime - before.CpuTime).TotalSeconds / seconds : 0;
-            var disk = Rate(p.DiskRead, before.DiskRead, seconds) + Rate(p.DiskWritten, before.DiskWritten, seconds);
-            double network = 0;
-            if (net.TryGetValue(p.Pid, out var bytes) && this.lastNet.TryGetValue(p.Pid, out var bytesBefore))
-                network = Rate(bytes.In, bytesBefore.In, seconds) + Rate(bytes.Out, bytesBefore.Out, seconds);
-
-            usage.Add(new ProcessUsage(p.Pid, p.Name, cpu, p.Memory, disk, network));
-        }
+        var usage = resumed ? processes.Select(p => this.Usage(p, net, seconds)).ToList() : null;
 
         this.last = next;
         this.lastNet = net;
         this.lastSample = now;
-        this.Current = resumed ? usage : null;
+        lock (this.gate)
+        {
+            // Read before a force quit landed: the killed process stays out, until a reading no longer has it.
+            this.killed.IntersectWith(processes.Select(p => p.Pid));
+            this.Current = usage?.Where(u => !this.killed.Contains(u.Pid)).ToList();
+        }
+    }
+
+    ProcessUsage Usage(ProcessReading p, IReadOnlyDictionary<int, (ulong In, ulong Out)> net, double seconds)
+    {
+        // A process that started since the last sample has no rates yet, only its memory.
+        if (!this.last.TryGetValue((p.Pid, p.Started), out var before))
+            return new ProcessUsage(p.Pid, p.Name, 0, p.Memory, 0, 0);
+
+        var cpu = p.CpuTime > before.CpuTime ? 100 * (p.CpuTime - before.CpuTime).TotalSeconds / seconds : 0;
+        var disk = Rate(p.DiskRead, before.DiskRead, seconds) + Rate(p.DiskWritten, before.DiskWritten, seconds);
+        double network = 0;
+        if (net.TryGetValue(p.Pid, out var bytes) && this.lastNet.TryGetValue(p.Pid, out var bytesBefore))
+            network = Rate(bytes.In, bytesBefore.In, seconds) + Rate(bytes.Out, bytesBefore.Out, seconds);
+
+        return new ProcessUsage(p.Pid, p.Name, cpu, p.Memory, disk, network);
     }
 
     // A socket closing takes its bytes out of the process's total; that sample is dropped, not negative.
@@ -163,9 +171,13 @@ public sealed class ProcessListService
             return false;
         }
 
-        // Gone from the list now, rather than on the next sample.
-        if (this.Current is { } current)
-            this.Current = current.Where(p => p.Pid != pid).ToList();
+        // Gone from the list now, rather than on the next sample - nor put back by a sample already reading.
+        lock (this.gate)
+        {
+            this.killed.Add(pid);
+            if (this.Current is { } current)
+                this.Current = current.Where(p => p.Pid != pid).ToList();
+        }
         return true;
     }
 }

@@ -18,4 +18,8 @@
   <data name="Stop" xml:space="preserve">
     <value>Stop</value>
   </data>
+  <data name="CaptureKeywords" xml:space="preserve">
+    <value>screenshot, screen recording, record, gif, snip, grab, movie, video, screen capture, clip, print screen</value>
+    <comment>Search keywords for the Capture tab, comma separated</comment>
+  </data>
 </root>

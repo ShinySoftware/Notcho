@@ -26,6 +26,8 @@ sealed class WindowsEdgeLight : IEdgeLight
     Thread? thread;
     IntPtr waker;
     EdgeLightLook? look;
+    // Only touched on the light's thread: a display change is heard by every glow, and laid out again once.
+    bool relayoutQueued;
     static readonly WindowProc Procedure = Dispatch;
     static readonly ConcurrentDictionary<IntPtr, WindowsEdgeLight> Owners = new();
     static readonly Lazy<string> ClassName = new(Register);
@@ -33,13 +35,13 @@ sealed class WindowsEdgeLight : IEdgeLight
     public void Show(EdgeLightLook look) => this.Post(() =>
     {
         this.look = look.Clamped();
-        this.Layout();
+        this.Layout(false);
     });
 
     public void Hide() => this.Post(() =>
     {
         this.look = null;
-        this.Layout();
+        this.Layout(false);
     });
 
     /// <summary>Runs on the light's thread, starting it the first time.</summary>
@@ -89,26 +91,50 @@ sealed class WindowsEdgeLight : IEdgeLight
         }
     }
 
-    /// <summary>A window for each monitor the light is on, drawn to the look; none while it's off.</summary>
-    void Layout()
+    /// <summary>
+    /// A window for each monitor the light is on, drawn to the look; hidden while it's off. The windows (and their
+    /// monitor-sized bitmaps) are kept while the monitors stay the same, so turning the light off and on, or changing
+    /// its look, makes nothing new: they're only shown, hidden, or drawn again.
+    /// </summary>
+    void Layout(bool monitorsChanged)
+    {
+        if (this.look is not { } look)
+        {
+            // A display change while off lets them go, as their monitors may have moved or gone.
+            if (monitorsChanged)
+                this.Clear();
+            else
+                this.glows.ForEach(g => g.Hide());
+            return;
+        }
+
+        var monitors = Monitors();
+        var on = look.AllDisplays ? monitors : monitors.Where(m => m.Primary).Take(1).ToList();
+        var same = !monitorsChanged
+            && on.Count == this.glows.Count
+            && on.Zip(this.glows).All(p => p.First.Monitor == p.Second.Monitor && Same(p.First.Bounds, p.Second.Bounds));
+        if (!same)
+        {
+            this.Clear();
+            foreach (var (monitor, bounds, _) in on)
+            {
+                var glow = new Glow(monitor, bounds);
+                Owners[glow.Window] = this;
+                this.glows.Add(glow);
+            }
+        }
+        foreach (var glow in this.glows)
+            glow.Show(look);
+    }
+
+    void Clear()
     {
         foreach (var glow in this.glows)
             glow.Dispose();
         this.glows.Clear();
-        if (this.look is not { } look)
-            return;
-
-        var monitors = Monitors();
-        var on = look.AllDisplays ? monitors : monitors.Where(m => m.Primary).Take(1).ToList();
-        foreach (var (monitor, bounds, _) in on)
-        {
-            var glow = new Glow(monitor, bounds);
-            Owners[glow.Window] = this;
-            glow.Render(look);
-            glow.Show();
-            this.glows.Add(glow);
-        }
     }
+
+    static bool Same(Rect a, Rect b) => a.Left == b.Left && a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom;
 
     static IntPtr Dispatch(IntPtr window, uint message, IntPtr wParam, IntPtr lParam)
     {
@@ -120,9 +146,17 @@ sealed class WindowsEdgeLight : IEdgeLight
                     owner.RunQueued();
                     return IntPtr.Zero;
                 case WmDisplayChange:
-                    // Every glow hears it: laid out again once, on the next turn of the loop.
-                    owner.work.Enqueue(owner.Layout);
-                    PostMessage(owner.waker, WmApp, IntPtr.Zero, IntPtr.Zero);
+                    // Every glow hears it: laid out again once, on the next turn of the loop, however many heard it.
+                    if (!owner.relayoutQueued)
+                    {
+                        owner.relayoutQueued = true;
+                        owner.work.Enqueue(() =>
+                        {
+                            owner.relayoutQueued = false;
+                            owner.Layout(true);
+                        });
+                        PostMessage(owner.waker, WmApp, IntPtr.Zero, IntPtr.Zero);
+                    }
                     return IntPtr.Zero;
                 case WmMouseActivate:
                     return new IntPtr(MaNoActivate);
@@ -172,9 +206,12 @@ sealed class WindowsEdgeLight : IEdgeLight
         readonly IntPtr bitmap;
         readonly IntPtr old;
         readonly SKSurface surface;
+        EdgeLightLook? drawn;
+        bool shown;
 
         public Glow(IntPtr monitor, Rect bounds)
         {
+            this.Monitor = monitor;
             this.bounds = bounds;
             this.width = Math.Max(1, bounds.Right - bounds.Left);
             this.height = Math.Max(1, bounds.Bottom - bounds.Top);
@@ -194,8 +231,19 @@ sealed class WindowsEdgeLight : IEdgeLight
             this.bitmap = CreateDIBSection(screen, ref header, 0, out var bits, IntPtr.Zero, 0);
             ReleaseDC(IntPtr.Zero, screen);
             this.old = SelectObject(this.memory, this.bitmap);
-            this.surface = SKSurface.Create(new SKImageInfo(this.width, this.height, SKColorType.Bgra8888, SKAlphaType.Premul), bits, this.width * 4)
-                ?? throw new InvalidOperationException("No surface for the edge light");
+            try
+            {
+                this.surface = SKSurface.Create(new SKImageInfo(this.width, this.height, SKColorType.Bgra8888, SKAlphaType.Premul), bits, this.width * 4)
+                    ?? throw new InvalidOperationException("No surface for the edge light");
+            }
+            catch
+            {
+                // No surface, no glow: the DC and its monitor-sized bitmap are let go of rather than leaked.
+                SelectObject(this.memory, this.old);
+                DeleteObject(this.bitmap);
+                DeleteDC(this.memory);
+                throw;
+            }
 
             this.Window = CreateWindowEx(ExLayered | ExTransparent | ExTopmost | ExToolWindow | ExNoActivate, ClassName.Value, "Notcho edge light", Popup,
                 bounds.Left, bounds.Top, this.width, this.height, IntPtr.Zero, IntPtr.Zero, GetModuleHandle(null), IntPtr.Zero);
@@ -204,13 +252,34 @@ sealed class WindowsEdgeLight : IEdgeLight
 
         public IntPtr Window { get; }
 
-        public void Show() => ShowWindow(this.Window, ShowNoActivate);
+        /// <summary>The monitor it covers, and where it was when the glow was made, to tell whether a layout still fits it.</summary>
+        public IntPtr Monitor { get; }
+
+        public Rect Bounds => this.bounds;
+
+        /// <summary>Drawn to the look when it's changed since last time, and shown.</summary>
+        public void Show(EdgeLightLook look)
+        {
+            if (look != this.drawn)
+                this.Render(look);
+            this.drawn = look;
+            if (!this.shown)
+                ShowWindow(this.Window, ShowNoActivate);
+            this.shown = true;
+        }
+
+        public void Hide()
+        {
+            if (this.shown)
+                ShowWindow(this.Window, HideWindow);
+            this.shown = false;
+        }
 
         /// <summary>
         /// The band round the edges, blurred: a solid band a little under half the width, its outer edge past the monitor's
         /// so only the inner edge goes soft, and its inner corners rounded as a ring light's are.
         /// </summary>
-        public void Render(EdgeLightLook look)
+        void Render(EdgeLightLook look)
         {
             var canvas = this.surface.Canvas;
             canvas.Clear(SKColors.Transparent);
@@ -270,6 +339,7 @@ sealed class WindowsEdgeLight : IEdgeLight
     const uint ExToolWindow = 0x00000080;
     const uint ExNoActivate = 0x08000000;
     const int ShowNoActivate = 4;
+    const int HideWindow = 0;
     const uint ExcludeFromCapture = 0x11;
     const uint MonitorInfoPrimary = 1;
     const byte AcSrcOver = 0;

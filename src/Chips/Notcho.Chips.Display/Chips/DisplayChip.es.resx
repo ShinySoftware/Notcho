@@ -7,4 +7,7 @@
     <data name="Display" xml:space="preserve">
     <value>Pantalla</value>
   </data>
+  <data name="DisplayKeywords" xml:space="preserve">
+    <value>monitor, pantalla, brillo, contraste, resolución, pantalla virtual, hidpi, retina, ddc, externo, escala</value>
+  </data>
 </root>

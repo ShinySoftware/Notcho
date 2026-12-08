@@ -28,4 +28,8 @@
     <value>Presentation</value>
     <comment>Settings category chip</comment>
   </data>
+  <data name="PresentationKeywords" xml:space="preserve">
+    <value>focus, do not disturb, dnd, edge light, slides, keynote, powerpoint, talk, meeting, desktop icons, dock, screen sharing</value>
+    <comment>Search keywords for the Presentation tab, comma separated</comment>
+  </data>
 </root>

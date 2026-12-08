@@ -97,7 +97,10 @@ static class VCard
 
         contact.Websites = card.GetProperties("URL").Select(p => new ContactWebsite(p.GetText(), null!)).Where(w => w.Url.Length > 0).ToList();
         contact.Note = Text(card, "NOTE");
-        contact.Photo = Photo(card.GetProperty("PHOTO"))!;
+        // A photo given only by link isn't fetched, so it leaves the one the contact has alone rather than wiping it.
+        var photo = card.GetProperty("PHOTO");
+        if (photo == null || !IsLink(photo))
+            contact.Photo = Photo(photo)!;
         return contact;
     }
 
@@ -150,7 +153,10 @@ static class VCard
     static AddressType ToAddressType(HashSet<string> types)
         => types.Contains("HOME") ? Shiny.Contacts.AddressType.Home : types.Contains("WORK") ? Shiny.Contacts.AddressType.Work : Shiny.Contacts.AddressType.Other;
 
-    /// <summary>"1980-05-01", "19800501", "--0501", or Apple's 1604 for a date with no year (kept as year 1 here).</summary>
+    /// <summary>
+    /// "1980-05-01", "19800501", "--0501", or Apple's 1604 for a date with no year: kept as year 1, or year 4 for 29 February
+    /// (year 1 has none), which is how Shiny.Contacts marks a date with no year.
+    /// </summary>
     static DateOnly? Date(ContentProperty? property)
     {
         var value = property?.Value?.Trim();
@@ -166,7 +172,8 @@ static class VCard
         if (noYear && digits.Length >= 4)
         {
             var md = digits[^4..];
-            return DateOnly.TryParseExact("0001" + md, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+            var year = md == "0229" ? "0004" : "0001";
+            return DateOnly.TryParseExact(year + md, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
         }
         return DateOnly.TryParseExact(digits, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
     }
@@ -187,6 +194,15 @@ static class VCard
         {
             return null;
         }
+    }
+
+    /// <summary>A PHOTO by URL: vCard 3.0's VALUE=uri, or a vCard 4.0 value that's a link rather than a data URI.</summary>
+    static bool IsLink(ContentProperty property)
+    {
+        var value = property.Value?.Trim() ?? "";
+        var uri = String.Equals(property.GetParameter("VALUE"), "uri", StringComparison.OrdinalIgnoreCase);
+        var link = value.StartsWith("http:", StringComparison.OrdinalIgnoreCase) || value.StartsWith("https:", StringComparison.OrdinalIgnoreCase);
+        return link || (uri && !value.StartsWith("data:", StringComparison.OrdinalIgnoreCase));
     }
 
     static bool IsPng(byte[] bytes) => bytes.Length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;

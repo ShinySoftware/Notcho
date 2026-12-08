@@ -72,6 +72,7 @@ sealed class LinuxVirtualGamepads(ILogger<LinuxVirtualGamepads> logger, Notcho.L
         readonly Dictionary<short, (ushort Strong, ushort Weak)> effects = [];
         readonly Thread feedback;
         volatile bool disposed;
+        bool released;
 
         public Pad(int player, ILogger logger)
         {
@@ -128,26 +129,48 @@ sealed class LinuxVirtualGamepads(ILogger<LinuxVirtualGamepads> logger, Notcho.L
         /// </summary>
         void Feedback()
         {
-            var buffer = new byte[Uinput.EventSize];
-            while (!this.disposed)
+            try
             {
-                // Woken now and then without anything to read, to notice the controller being unplugged.
-                var readable = Uinput.WaitReadable(this.fd, 200);
-                while (readable && !this.disposed && Uinput.Read(this.fd, buffer) == Uinput.EventSize)
+                var buffer = new byte[Uinput.EventSize];
+                while (!this.disposed)
                 {
-                    var type = BinaryPrimitives.ReadUInt16LittleEndian(buffer.AsSpan(16));
-                    var code = BinaryPrimitives.ReadUInt16LittleEndian(buffer.AsSpan(18));
-                    var value = BinaryPrimitives.ReadInt32LittleEndian(buffer.AsSpan(20));
-                    try
+                    // Woken now and then without anything to read, to notice the controller being unplugged.
+                    var readable = Uinput.WaitReadable(this.fd, 200);
+                    while (readable && !this.disposed && Uinput.Read(this.fd, buffer) == Uinput.EventSize)
                     {
-                        this.Handle(type, code, value);
-                    }
-                    catch (Exception ex)
-                    {
-                        this.logger.LogWarning(ex, "A controller's force feedback failed");
+                        var type = BinaryPrimitives.ReadUInt16LittleEndian(buffer.AsSpan(16));
+                        var code = BinaryPrimitives.ReadUInt16LittleEndian(buffer.AsSpan(18));
+                        var value = BinaryPrimitives.ReadInt32LittleEndian(buffer.AsSpan(20));
+                        try
+                        {
+                            this.Handle(type, code, value);
+                        }
+                        catch (Exception ex)
+                        {
+                            this.logger.LogWarning(ex, "A controller's force feedback failed");
+                        }
                     }
                 }
             }
+            finally
+            {
+                // The device and its fd go only once this thread is done with them: closed while it still polled or read,
+                // the number could already be some other file's.
+                this.Release();
+            }
+        }
+
+        void Release()
+        {
+            lock (this.gate)
+            {
+                this.disposed = true;
+                if (this.released)
+                    return;
+                this.released = true;
+            }
+            Uinput.Destroy(this.fd);
+            Uinput.Close(this.fd);
         }
 
         void Handle(ushort type, ushort code, int value)
@@ -186,9 +209,10 @@ sealed class LinuxVirtualGamepads(ILogger<LinuxVirtualGamepads> logger, Notcho.L
                     return;
                 this.disposed = true;
             }
-            this.feedback.Join(TimeSpan.FromSeconds(1));
-            Uinput.Destroy(this.fd);
-            Uinput.Close(this.fd);
+            // The rumble thread closes the device as it ends (within a poll's 200ms, unless a game's rumble handler holds
+            // it up); waited on so it's normally gone by the time this returns, but never from the thread itself.
+            if (Thread.CurrentThread != this.feedback)
+                this.feedback.Join(TimeSpan.FromSeconds(1));
         }
     }
 
@@ -239,11 +263,13 @@ sealed class LinuxVirtualGamepads(ILogger<LinuxVirtualGamepads> logger, Notcho.L
         const uint UiSetKeyBit = 0x40045565;
         const uint UiSetAbsBit = 0x40045567;
         const uint UiSetFfBit = 0x4004556B;
-        const uint UiBeginFfUpload = 0xC07855C8;
-        const uint UiEndFfUpload = 0x407855C9;
+        // struct uinput_ff_upload { u32 request_id; s32 retval; struct ff_effect effect, old; }: ff_effect is 48 bytes and
+        // 8-aligned (its union holds a pointer), so 4 + 4 + 48 + 48 = 104 (0x68), which the ioctl numbers encode.
+        const uint UiBeginFfUpload = 0xC06855C8;
+        const uint UiEndFfUpload = 0x406855C9;
         const uint UiBeginFfErase = 0xC00C55CA;
         const uint UiEndFfErase = 0x400C55CB;
-        const int UploadSize = 120;
+        const int UploadSize = 104;
         const int EraseSize = 12;
 
         public static int Open(string path, int flags) => open(path, flags);

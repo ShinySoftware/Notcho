@@ -91,4 +91,7 @@
   <data name="CategorySpeech" xml:space="preserve">
     <value>Dictée</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>dictée, voix, reconnaissance, transcription, whisper, parakeet, modèle, micro, hors ligne, langue</value>
+  </data>
 </root>

@@ -7,4 +7,7 @@
     <data name="Processes" xml:space="preserve">
     <value>Procesos</value>
   </data>
+  <data name="ProcessesKeywords" xml:space="preserve">
+    <value>administrador de tareas, monitor de actividad, cpu, memoria, apps, aplicaciones, en ejecución, matar, forzar salida, uso, lento</value>
+  </data>
 </root>

@@ -22,8 +22,14 @@ public sealed class RtspRequest
 
     public override string ToString() => $"{this.Method} {this.Uri} ({this.Body.Length} bytes)";
 
-    /// <summary>The next request on the stream; null when the other end closed it.</summary>
-    public static async Task<RtspRequest?> ReadAsync(Stream stream, CancellationToken ct)
+    /// <summary>The most a body may be: the biggest a device sends is artwork, well under this.</summary>
+    public const int MaxBody = 16 * 1024 * 1024;
+
+    /// <summary>
+    /// The next request on the stream; null when the other end closed it. Bodies over <paramref name="maxBody"/>
+    /// are refused: a device that hasn't set up a session yet only sends small handshakes, so it's held to far less.
+    /// </summary>
+    public static async Task<RtspRequest?> ReadAsync(Stream stream, CancellationToken ct, int maxBody = MaxBody)
     {
         var head = await ReadHeadAsync(stream, ct);
         if (head == null)
@@ -44,13 +50,33 @@ public sealed class RtspRequest
         var body = Array.Empty<byte>();
         if (headers.TryGetValue("Content-Length", out var lengthText) && int.TryParse(lengthText, out var length) && length > 0)
         {
-            if (length > 16 * 1024 * 1024)
+            if (length > maxBody)
                 throw new InvalidDataException($"A {length} byte body is too big.");
-            body = new byte[length];
-            await stream.ReadExactlyAsync(body, ct);
+            body = await ReadBodyAsync(stream, length, ct);
         }
 
         return new RtspRequest { Method = start[0], Uri = start[1], Protocol = start[2], Headers = headers, Body = body };
+    }
+
+    /// <summary>
+    /// A body of the length claimed, its buffer grown as the bytes come in: a claimed length alone (16 MB, then
+    /// nothing) doesn't get that much memory set aside.
+    /// </summary>
+    static async Task<byte[]> ReadBodyAsync(Stream stream, int length, CancellationToken ct)
+    {
+        const int First = 64 * 1024;
+        var body = new byte[Math.Min(length, First)];
+        var filled = 0;
+        while (filled < length)
+        {
+            if (filled == body.Length)
+                Array.Resize(ref body, (int)Math.Min(length, body.Length * 2L));
+            var read = await stream.ReadAsync(body.AsMemory(filled), ct);
+            if (read == 0)
+                throw new EndOfStreamException("The connection closed in the middle of a body.");
+            filled += read;
+        }
+        return body;
     }
 
     /// <summary>Everything up to the blank line, a byte at a time so nothing of the body is read past.</summary>

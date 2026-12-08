@@ -41,17 +41,20 @@ sealed class LinuxFileActions : IFileActions
         try
         {
             var connection = DBusConnection.Session;
-            var writer = connection.GetMessageWriter();
-            writer.WriteMethodCallHeader(
-                destination: "org.freedesktop.FileManager1",
-                path: "/org/freedesktop/FileManager1",
-                @interface: "org.freedesktop.FileManager1",
-                member: "ShowItems",
-                signature: "ass"
+            var message = DBus.Call(
+                connection,
+                "org.freedesktop.FileManager1",
+                "/org/freedesktop/FileManager1",
+                "org.freedesktop.FileManager1",
+                "ShowItems",
+                "ass",
+                w =>
+                {
+                    w.WriteArray(paths.Select(p => new Uri(p).AbsoluteUri).ToArray());
+                    w.WriteString("");
+                }
             );
-            writer.WriteArray(paths.Select(p => new Uri(p).AbsoluteUri).ToArray());
-            writer.WriteString("");
-            await connection.CallMethodAsync(writer.CreateMessage()).ConfigureAwait(false);
+            await connection.CallMethodAsync(message).ConfigureAwait(false);
         }
         catch
         {

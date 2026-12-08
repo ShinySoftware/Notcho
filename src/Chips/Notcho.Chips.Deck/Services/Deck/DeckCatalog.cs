@@ -16,7 +16,7 @@ namespace Notcho.Services.Deck;
 /// always had them.
 /// </summary>
 [Singleton]
-public sealed class DeckCatalog
+public sealed class DeckCatalog : IDisposable
 {
     /// <summary>The keys the slide show is started with, unless the key says otherwise: PowerPoint's on a Mac, everyone's F5 elsewhere.</summary>
     public static readonly string StartShowKeys = OperatingSystem.IsMacOS() ? "Cmd+Shift+Enter" : "F5";
@@ -43,7 +43,8 @@ public sealed class DeckCatalog
     readonly IReadOnlyList<DeckDialAction> ownDials;
     /// <summary>The scripts running now, by key, so their keys show Active.</summary>
     readonly HashSet<string> runningScripts = [];
-    /// <summary>The sounds playing now, by key, so their keys show Active and a second press stops them.</summary>
+    /// <summary>The sounds playing now, by key, so their keys show Active and a second press stops them. Locked: a layout
+    /// saved from a phone stops sounds from the server's thread.</summary>
     readonly Dictionary<string, IAudioPlayback> sounds = [];
 
     public DeckCatalog(IServiceProvider services, SystemControlsService controls, IChipHost chips, DeckSettings settings, IDeckLauncher launcher, DeckInput input, Notcho.Services.Deck.DeckCatalogLocalized l)
@@ -148,7 +149,7 @@ public sealed class DeckCatalog
             Parameters = [new DeckParameter("path", c.l.Sound, DeckParameterKind.Sound)],
             Available = () => c.Player != null,
             Run = (k, _) => c.ToggleSoundAsync(k),
-            State = k => new DeckActionState(c.sounds.ContainsKey(k.Id)),
+            State = k => new DeckActionState(c.IsPlaying(k.Id)),
             Describe = k => k.Parameter("path") is { } p ? Path.GetFileNameWithoutExtension(p) : c.l.Sound
         };
     }
@@ -162,9 +163,12 @@ public sealed class DeckCatalog
     /// </summary>
     async Task ToggleSoundAsync(DeckKey key)
     {
-        if (this.sounds.Remove(key.Id, out var playing))
+        IAudioPlayback? playing;
+        lock (this.sounds)
+            this.sounds.Remove(key.Id, out playing);
+        if (playing != null)
         {
-            await playing.StopAsync().ConfigureAwait(true);
+            await StopSoundAsync(playing).ConfigureAwait(true);
             this.OnChanged();
             return;
         }
@@ -174,9 +178,62 @@ public sealed class DeckCatalog
             throw new FileNotFoundException(this.l.SoundGone, path);
 
         var playback = await this.Player!.StartAsync(path).ConfigureAwait(true);
-        this.sounds[key.Id] = playback;
+        lock (this.sounds)
+            this.sounds[key.Id] = playback;
         this.OnChanged();
         _ = this.ClearWhenDoneAsync(key.Id, playback);
+    }
+
+    bool IsPlaying(string keyId)
+    {
+        lock (this.sounds)
+            return this.sounds.ContainsKey(keyId);
+    }
+
+    /// <summary>
+    /// The layout changed: sounds for keys it no longer has (deleted, or a whole layout replaced) stop, as nothing could stop
+    /// them any more.
+    /// </summary>
+    internal void StopSoundsExcept(IReadOnlySet<string> keyIds)
+    {
+        List<IAudioPlayback> gone;
+        lock (this.sounds)
+        {
+            var ids = this.sounds.Keys.Where(id => !keyIds.Contains(id)).ToList();
+            gone = ids.Select(id => this.sounds[id]).ToList();
+            foreach (var id in ids)
+                this.sounds.Remove(id);
+        }
+        foreach (var playback in gone)
+            _ = StopSoundAsync(playback);
+        if (gone.Count > 0)
+            this.OnChanged();
+    }
+
+    /// <summary>Every sound stops when the deck goes (quit, or the chip switched off).</summary>
+    public void Dispose()
+    {
+        List<IAudioPlayback> all;
+        lock (this.sounds)
+        {
+            all = this.sounds.Values.ToList();
+            this.sounds.Clear();
+        }
+        foreach (var playback in all)
+            _ = StopSoundAsync(playback);
+    }
+
+    /// <summary>Stops a playback and lets its native player go.</summary>
+    static async Task StopSoundAsync(IAudioPlayback playback)
+    {
+        try
+        {
+            await playback.StopAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            await playback.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     async Task ClearWhenDoneAsync(string id, IAudioPlayback playback)
@@ -191,9 +248,13 @@ public sealed class DeckCatalog
         }
 
         // Only this playback: a stop and a new press may have replaced it already.
-        if (this.sounds.TryGetValue(id, out var current) && current == playback)
+        bool ours;
+        lock (this.sounds)
+            ours = this.sounds.TryGetValue(id, out var current) && current == playback && this.sounds.Remove(id);
+        if (ours)
         {
-            this.sounds.Remove(id);
+            // Finished on its own: its native player isn't needed any more.
+            await playback.DisposeAsync().ConfigureAwait(true);
             this.OnChanged();
         }
     }

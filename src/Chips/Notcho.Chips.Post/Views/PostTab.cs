@@ -81,7 +81,16 @@ sealed class PostTab : Grid, IDisposable
             this.ShowPreview();
     }
 
-    public void Dispose() => this.post.Changed -= this.OnChanged;
+    public void Dispose()
+    {
+        this.post.Changed -= this.OnChanged;
+        // As on Unloaded, which a head may not send when the panel swaps the tab out: the panel lets go of the keyboard.
+        if (this.editor is { } editor)
+        {
+            Ui.Platform.AllowTyping(editor, false);
+            this.post.SetTyping(false);
+        }
+    }
 
     /// <summary>The chips' colours, light enough for the black text on a chosen one.</summary>
     public static Color Tint(PostPlatform platform) => platform switch

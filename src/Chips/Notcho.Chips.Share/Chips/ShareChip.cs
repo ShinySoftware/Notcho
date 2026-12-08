@@ -19,6 +19,7 @@ public sealed class ShareChip : NotchoChip
             t.Id = "Share";
             t.Symbol = "folder.badge.person.crop";
             t.Name = sp => sp.GetRequiredService<ShareChipLocalized>().Share;
+            t.Keywords = sp => sp.GetRequiredService<ShareChipLocalized>().ShareKeywords;
             t.Group = TabGroup.Files;
             t.GroupOrder = 1;
             t.StripByDefault = 8;
@@ -26,6 +27,8 @@ public sealed class ShareChip : NotchoChip
         });
         chip.Notch<ShareNotch>();
         chip.Item<ShareItem>();
+        // Told when a backup is restored, so a running share follows the restored options.
+        chip.Lifecycle<ShareService>();
     }
 }
 

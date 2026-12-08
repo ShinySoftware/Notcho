@@ -8,4 +8,8 @@
     <value>Display</value>
     <comment>Tab name</comment>
   </data>
+  <data name="DisplayKeywords" xml:space="preserve">
+    <value>monitor, screen, brightness, contrast, resolution, virtual display, hidpi, retina, ddc, external, scaling</value>
+    <comment>Search keywords for the Display tab, comma separated</comment>
+  </data>
 </root>

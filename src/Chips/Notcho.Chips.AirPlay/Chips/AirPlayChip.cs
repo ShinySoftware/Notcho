@@ -30,6 +30,7 @@ public sealed class AirPlayChip : NotchoChip
             t.Id = "AirPlay";
             t.Symbol = "airplayvideo";
             t.Name = sp => sp.GetRequiredService<AirPlayChipLocalized>().AirPlay;
+            t.Keywords = sp => sp.GetRequiredService<AirPlayChipLocalized>().AirPlayKeywords;
             t.Group = TabGroup.System;
             t.GroupOrder = 5;
             t.CanBeWidget = false;

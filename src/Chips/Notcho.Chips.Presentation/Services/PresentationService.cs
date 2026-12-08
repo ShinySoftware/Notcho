@@ -33,6 +33,11 @@ public sealed class PresentationService : IPresentationMode
     readonly IDispatcher dispatcher;
     readonly ILogger<PresentationService> logger;
     PresentationReport? report;
+    /// <summary>
+    /// Each step's last start or stop: the next waits for it, so a quick off-and-on never has a step starting while it's
+    /// still putting back (or the other way round). Steps still run side by side.
+    /// </summary>
+    readonly Dictionary<string, Task> running = [];
 
     public PresentationService(IChipHost chips, IDispatcher dispatcher, ILogger<PresentationService> logger)
     {
@@ -76,7 +81,7 @@ public sealed class PresentationService : IPresentationMode
         this.report = report;
         var included = this.Steps.Where(s => s.IsIncluded(Profile)).ToList();
         foreach (var step in included)
-            _ = this.RunAsync(step, s => s.StartAsync(Profile, report, CancellationToken.None), "start");
+            this.Queue(step, s => s.StartAsync(Profile, report, CancellationToken.None), "start");
         this.RaiseChanged();
     }
 
@@ -89,7 +94,7 @@ public sealed class PresentationService : IPresentationMode
         this.report = null;
         var steps = this.Steps;
         foreach (var step in steps)
-            _ = this.RunAsync(step, s => s.StopAsync(CancellationToken.None), "stop");
+            this.Queue(step, s => s.StopAsync(CancellationToken.None), "stop");
         this.RaiseChanged();
     }
 
@@ -110,10 +115,18 @@ public sealed class PresentationService : IPresentationMode
         }
     }
 
-    async Task RunAsync(IPresentationStep step, Func<IPresentationStep, Task> run, string what)
+    void Queue(IPresentationStep step, Func<IPresentationStep, Task> run, string what)
+    {
+        var before = this.running.GetValueOrDefault(step.Id) ?? Task.CompletedTask;
+        this.running[step.Id] = this.RunAsync(before, step, run, what);
+    }
+
+    async Task RunAsync(Task before, IPresentationStep step, Func<IPresentationStep, Task> run, string what)
     {
         try
         {
+            // Never faults: each run catches its own.
+            await before;
             await run(step);
         }
         catch (Exception ex)

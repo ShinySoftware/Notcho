@@ -112,10 +112,22 @@ sealed class MacAirPlayWindow : NSObject, IAirPlayWindow, INSWindowDelegate
 
     public void VideoFrameReceived(VideoFrame frame)
     {
-        using var sample = this.decoder.Wrap(frame);
+        // The frame's bytes are lent from a pool: copied into the sample, then handed back.
+        bool key;
+        CMSampleBuffer? wrapped;
+        try
+        {
+            wrapped = this.decoder.Wrap(frame);
+            key = frame.IsKeyFrame(this.codec);
+        }
+        finally
+        {
+            frame.Release();
+        }
+
+        using var sample = wrapped;
         if (sample == null)
             return;
-        var key = frame.IsKeyFrame(this.codec);
         // Marked, so a recording knows where it can be cut and seeked to.
         if (!key && sample.GetSampleAttachments(true) is { Length: > 0 } attachments)
             attachments[0].NotSync = true;

@@ -56,4 +56,12 @@ public class BinaryPlistTests
 
     [Fact]
     public void RejectsWhatIsNotAPlist() => Assert.Throws<FormatException>(() => BinaryPlist.Read("not a plist at all, not a plist at all"u8));
+
+    [Fact]
+    public void RejectsACountTheDataCannotHold()
+    {
+        // A dictionary claiming two billion entries in a few bytes: refused before anything is made that size.
+        byte[] plist = [.. "bplist00"u8, 0xDF, 0x12, 0x7F, 0xFF, 0xFF, 0xFF, 0x08, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14];
+        Assert.Throws<FormatException>(() => BinaryPlist.Read(plist));
+    }
 }

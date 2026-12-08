@@ -36,6 +36,7 @@ sealed class DictationPage : ChipSettingsPage
 
     public override string Id => "Dictation";
     public override string Title => this.l.CategoryDictation;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 140;
     public override bool IsShown => this.dictation.IsSupported;
 

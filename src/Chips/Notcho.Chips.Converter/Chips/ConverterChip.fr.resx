@@ -13,4 +13,7 @@
   <data name="ConvertDetail" xml:space="preserve">
     <value>vers un autre format d'image, de document ou de vidéo</value>
   </data>
+  <data name="ConverterKeywords" xml:space="preserve">
+    <value>convertir, image, photo, pdf, document, vidéo, film, gif, redimensionner, métadonnées, format, jpg, png, heic, webp</value>
+  </data>
 </root>

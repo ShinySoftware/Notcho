@@ -24,4 +24,8 @@
     <value>What's playing</value>
     <comment>Closed-notch item in Settings</comment>
   </data>
+  <data name="MediaKeywords" xml:space="preserve">
+    <value>music, song, player, spotify, apple music, playback, pause, skip, track, album, artwork, audio, media</value>
+    <comment>Search keywords for the Now Playing tab, comma separated</comment>
+  </data>
 </root>

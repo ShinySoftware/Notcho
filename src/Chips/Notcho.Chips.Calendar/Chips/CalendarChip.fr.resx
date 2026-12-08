@@ -19,4 +19,7 @@
   <data name="ItemTimer" xml:space="preserve">
     <value>Minuteur ou réunion</value>
   </data>
+  <data name="CalendarKeywords" xml:space="preserve">
+    <value>événements, réunions, agenda, rendez-vous, planning, jour, semaine, à venir, date, caldav</value>
+  </data>
 </root>

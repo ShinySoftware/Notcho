@@ -63,7 +63,7 @@ public static class NotchoHosting
         builder.Services.AddNotchoSdk();
         // Chips: their documents (DocumentDb SQLite, read from today's settings the first time) and the stores made from them.
         builder.Services.AddSingleton<Chips.LegacySettings>();
-        builder.Services.AddSingleton(sp => new Chips.ChipStorage(sp.GetRequiredService<Chips.LegacySettings>()));
+        builder.Services.AddSingleton(sp => new Chips.ChipStorage(sp.GetRequiredService<Chips.LegacySettings>(), sp.GetService<Microsoft.Extensions.Logging.ILogger<Chips.ChipStorage>>()));
         builder.Services.AddSingleton<Notcho.Chips.IChipSettingsHost>(sp => sp.GetRequiredService<Chips.ChipStorage>());
         builder.Services.AddSingleton<Notcho.Services.ISecretsBackend>(sp => sp.GetRequiredService<Chips.ChipStorage>());
         builder.Services.AddSingleton<Notcho.Chips.INotchSettings>(sp => sp.GetRequiredService<Services.AppSettings>());

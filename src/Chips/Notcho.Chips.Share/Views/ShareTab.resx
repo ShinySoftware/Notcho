@@ -53,13 +53,13 @@
     <value>Start sharing to get an address</value>
   </data>
   <data name="CopyLocalInvite" xml:space="preserve">
-    <value>Copy an invitation with this network's address</value>
+    <value>Copy this network's address</value>
   </data>
   <data name="PublicLink" xml:space="preserve">
     <value>Public link</value>
   </data>
   <data name="CopyPublicInvite" xml:space="preserve">
-    <value>Copy an invitation with the public link</value>
+    <value>Copy the public link</value>
   </data>
   <data name="Stopping" xml:space="preserve">
     <value>Stopping…</value>
@@ -86,9 +86,6 @@
   </data>
   <data name="LinkFailed" xml:space="preserve">
     <value>The public link couldn't open</value>
-  </data>
-  <data name="Off" xml:space="preserve">
-    <value>Off</value>
   </data>
   <data name="OffAnyoneWithCode" xml:space="preserve">
     <value>Off · anyone on the internet, with the code</value>
@@ -201,5 +198,41 @@
   </data>
   <data name="HoursLeft" xml:space="preserve">
     <value>{0} h {1} min left</value>
+  </data>
+  <data name="StartForPublicLink" xml:space="preserve">
+    <value>Start sharing to open it</value>
+    <comment>Beside the dimmed Public link chip while not sharing: the link can't open until sharing starts</comment>
+  </data>
+  <data name="CopyMessagePublicCodeHint" xml:space="preserve">
+    <value>Copy a message with the public link and the code</value>
+    <comment>Tooltip</comment>
+  </data>
+  <data name="CopyMessagePublicHint" xml:space="preserve">
+    <value>Copy a message with the public link</value>
+    <comment>Tooltip</comment>
+  </data>
+  <data name="CopyMessageLocalCodeHint" xml:space="preserve">
+    <value>Copy a message with this network's address and the code</value>
+    <comment>Tooltip</comment>
+  </data>
+  <data name="CopyMessageLocalHint" xml:space="preserve">
+    <value>Copy a message with this network's address</value>
+    <comment>Tooltip</comment>
+  </data>
+  <data name="CopyCodeHint" xml:space="preserve">
+    <value>Copy the access code alone</value>
+    <comment>Tooltip</comment>
+  </data>
+  <data name="ClearLogHint" xml:space="preserve">
+    <value>Clear the log: every request, and the transfers that have finished</value>
+    <comment>Tooltip on the Clear button</comment>
+  </data>
+  <data name="ViaPublicLink" xml:space="preserve">
+    <value>{0} · public link</value>
+    <comment>Who made a request through the public link: {0} is the address the tunnel saw</comment>
+  </data>
+  <data name="CopyCaption" xml:space="preserve">
+    <value>Copy to send</value>
+    <comment>Before the small buttons that copy the message, the link or the code</comment>
   </data>
 </root>

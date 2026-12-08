@@ -19,11 +19,15 @@ namespace Notcho.Linux;
 /// queue up a process for every step.
 /// </remarks>
 [Singleton]
-sealed partial class LinuxAudioControl : IAudioControl
+sealed partial class LinuxAudioControl : IAudioControl, IDisposable
 {
     const string Sink = "@DEFAULT_SINK@";
 
     readonly object gate = new();
+    /// <summary>The running <c>pactl subscribe</c>, killed when the app goes so it doesn't outlive it.</summary>
+    Process? subscriber;
+    bool subscribed;
+    volatile bool disposed;
     bool observing;
     float? volume;
     bool muted;
@@ -155,15 +159,32 @@ sealed partial class LinuxAudioControl : IAudioControl
     /// </summary>
     public void Observe(Action onChange)
     {
+        lock (this.gate)
+        {
+            // Once is enough: a second would be a second pactl, and every change told twice.
+            if (this.subscribed || this.disposed)
+                return;
+            this.subscribed = true;
+        }
+        // Disposal isn't certain at exit, so the process is also killed when the runtime shuts down.
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => this.Dispose();
+
         var thread = new Thread(() =>
         {
-            while (true)
+            while (!this.disposed)
             {
                 try
                 {
                     using var process = Process.Start(Command.Info("pactl", true, "subscribe"));
                     if (process == null)
                         return;
+                    lock (this.gate)
+                    {
+                        this.subscriber = process;
+                        // Disposed while it started: killed here, as Dispose had nothing to kill yet.
+                        if (this.disposed)
+                            Kill(process);
+                    }
 
                     // Read once the subscriber is listening, so a change made in between isn't missed.
                     if (this.Remember())
@@ -183,8 +204,12 @@ sealed partial class LinuxAudioControl : IAudioControl
                 }
                 // The sound server went away: read straight from pactl until the subscriber is back.
                 lock (this.gate)
+                {
                     this.observing = false;
-                Thread.Sleep(5000);
+                    this.subscriber = null;
+                }
+                if (!this.disposed)
+                    Thread.Sleep(5000);
             }
         })
         {
@@ -192,6 +217,32 @@ sealed partial class LinuxAudioControl : IAudioControl
             Name = "pactl subscribe"
         };
         thread.Start();
+    }
+
+    public void Dispose()
+    {
+        Process? process;
+        lock (this.gate)
+        {
+            if (this.disposed)
+                return;
+            this.disposed = true;
+            process = this.subscriber;
+        }
+        if (process != null)
+            Kill(process);
+    }
+
+    static void Kill(Process process)
+    {
+        try
+        {
+            process.Kill();
+        }
+        catch
+        {
+            // Already gone.
+        }
     }
 
     [GeneratedRegex(@"(\d+)%")]
@@ -232,7 +283,8 @@ sealed class LinuxBrightnessControl : IBrightnessControl
         try
         {
             var connection = DBusConnection.System;
-            var writer = connection.GetMessageWriter();
+            // Disposed to hand its pooled buffer back; the message made from it has its own.
+            using var writer = connection.GetMessageWriter();
             writer.WriteMethodCallHeader(
                 destination: "org.freedesktop.login1",
                 path: "/org/freedesktop/login1/session/auto",

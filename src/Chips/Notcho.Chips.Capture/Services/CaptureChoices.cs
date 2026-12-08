@@ -59,4 +59,20 @@ public sealed class CaptureChoices : ChipSettings
         get => this.Double(nameof(this.CaptureDelay), 0);
         set => this.Set(nameof(this.CaptureDelay), Math.Clamp(value, 0, 10), notify: false);
     }
+
+    // Capture's key, from its page in Settings: these notify, so the key is watched again at once.
+
+    /// <summary>The key that takes a screenshot from any app, by <c>KeyBinding</c> name; empty for none (the default).</summary>
+    public string ScreenshotKey
+    {
+        get => this.Text(nameof(this.ScreenshotKey)) ?? "";
+        set => this.Set(nameof(this.ScreenshotKey), value);
+    }
+
+    /// <summary>What the key takes: a <see cref="CaptureKeyAction"/> name. An area screenshot unless changed.</summary>
+    public string ScreenshotKeyAction
+    {
+        get => this.Text(nameof(this.ScreenshotKeyAction)) ?? nameof(CaptureKeyAction.Area);
+        set => this.Set(nameof(this.ScreenshotKeyAction), value);
+    }
 }

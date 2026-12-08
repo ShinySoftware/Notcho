@@ -6,8 +6,8 @@ using Notcho.Platform;
 namespace Notcho.MacOS;
 
 /// <summary>
-/// Dictation's key, anywhere: an event tap on the session's key and modifier events, on a thread and run loop of its
-/// own, so every key pressed anywhere never waits on Notcho's main thread. A
+/// The watched keys (Dictation's, Capture's), anywhere: one event tap on the session's key and modifier events, on a
+/// thread and run loop of its own, so every key pressed anywhere never waits on Notcho's main thread. A
 /// modifier held alone (right ⌥) is read from its flags-changed events and passed through untouched; an F13 to F19 key
 /// is kept from the app in front, so it never types. Needs Accessibility. The tap does nothing itself but hand the
 /// press on, and turns itself back on when macOS turns it off for being slow.
@@ -88,22 +88,30 @@ sealed class MacGlobalKey : IGlobalKey
         ["F19"] = new(80, 0)
     };
 
+    /// <summary>One owner's key, and whether it's down now.</summary>
+    sealed class Watcher(string binding, Key key)
+    {
+        public string Binding { get; } = binding;
+        public Key Key { get; } = key;
+        public bool Held { get; set; }
+    }
+
     /// <summary>The watcher running now, for the unmanaged callback.</summary>
     static MacGlobalKey? current;
 
     readonly IRemoteInput input;
-    /// <summary>Guards <see cref="watched"/> and <see cref="held"/>, read on the tap's thread and set on the main one.</summary>
+    /// <summary>Guards <see cref="watchers"/> and their held state, read on the tap's thread and set on the main one.</summary>
     readonly object gate = new();
+    /// <summary>Each owner's key, by owner.</summary>
+    readonly Dictionary<string, Watcher> watchers = new();
     IntPtr tap;
     IntPtr loop;
     Thread? thread;
     volatile bool stopping;
-    Key watched;
-    bool held;
 
     public MacGlobalKey(IRemoteInput input) => this.input = input;
 
-    public event EventHandler<GlobalKeyEvent>? Changed;
+    public event EventHandler<GlobalKeyEventArgs>? Changed;
 
     public IReadOnlyList<string> Bindings { get; } = ["RightOption", "RightCommand", "RightControl", "RightShift", "Fn", "F13", "F14", "F15", "F16", "F17", "F18", "F19"];
 
@@ -111,26 +119,30 @@ sealed class MacGlobalKey : IGlobalKey
 
     public void RequestTrust() => this.input.RequestTrust();
 
-    public bool IsWatching => this.tap != IntPtr.Zero;
-
-    public bool Watch(string binding)
+    public IReadOnlyDictionary<string, string> Watched
     {
-        if (!Keys.TryGetValue(binding, out var key))
-            key = Keys["RightOption"];
-        lock (this.gate)
+        get
         {
-            this.watched = key;
-            this.held = false;
+            lock (this.gate)
+                return this.watchers.ToDictionary(w => w.Key, w => w.Value.Binding);
         }
+    }
+
+    public bool Watch(string owner, string binding)
+    {
+        var name = Keys.ContainsKey(binding) ? binding : "RightOption";
         if (this.tap != IntPtr.Zero)
+        {
+            this.Keep(owner, name);
             return true;
+        }
         if (!this.IsTrusted)
             return false;
 
         current = this;
         this.stopping = false;
         using var ready = new ManualResetEventSlim();
-        var worker = new Thread(() => this.Run(ready)) { IsBackground = true, Name = "Notcho dictation key" };
+        var worker = new Thread(() => this.Run(ready)) { IsBackground = true, Name = "Notcho global keys" };
         worker.Start();
         ready.Wait();
         if (this.tap == IntPtr.Zero)
@@ -139,7 +151,15 @@ sealed class MacGlobalKey : IGlobalKey
             return false;
         }
         this.thread = worker;
+        this.Keep(owner, name);
         return true;
+    }
+
+    /// <summary>The owner's key from now, not held: only once the tap is there, so <see cref="Watched"/> is what's seen.</summary>
+    void Keep(string owner, string name)
+    {
+        lock (this.gate)
+            this.watchers[owner] = new Watcher(name, Keys[name]);
     }
 
     /// <summary>The tap's thread: makes the tap, runs its run loop until stopped, then takes the tap down.</summary>
@@ -175,8 +195,15 @@ sealed class MacGlobalKey : IGlobalKey
         CFRelease(port);
     }
 
-    public void Stop()
+    public void Stop(string owner)
     {
+        lock (this.gate)
+        {
+            this.watchers.Remove(owner);
+            // Another owner still watching keeps the tap.
+            if (this.watchers.Count > 0)
+                return;
+        }
         if (this.tap == IntPtr.Zero)
             return;
         this.stopping = true;
@@ -185,8 +212,6 @@ sealed class MacGlobalKey : IGlobalKey
         this.thread = null;
         this.tap = IntPtr.Zero;
         this.loop = IntPtr.Zero;
-        lock (this.gate)
-            this.held = false;
         if (current == this)
             current = null;
     }
@@ -218,37 +243,43 @@ sealed class MacGlobalKey : IGlobalKey
         var code = CGEventGetIntegerValueField(evt, KeycodeField);
         lock (this.gate)
         {
-            var key = this.watched;
-            if (key.IsModifier && type == FlagsChanged && code == key.Code)
+            // The owners whose key this is: theirs went down or up, and nobody else hears of it as another key.
+            var mine = this.watchers.Where(w => w.Value.Key.Code == code).ToList();
+            foreach (var (owner, watcher) in mine.Where(w => w.Value.Key.IsModifier && type == FlagsChanged))
             {
-                var down = (CGEventGetFlags(evt) & key.Flag) != 0;
-                if (down != this.held)
+                var down = (CGEventGetFlags(evt) & watcher.Key.Flag) != 0;
+                if (down != watcher.Held)
                 {
-                    this.held = down;
-                    this.Raise(down ? GlobalKeyEvent.Down : GlobalKeyEvent.Up);
+                    watcher.Held = down;
+                    this.Raise(owner, down ? GlobalKeyEvent.Down : GlobalKeyEvent.Up);
                 }
-                return evt;
             }
 
-            if (!key.IsModifier && code == key.Code && type is KeyDown or KeyUp)
+            var plain = mine.Where(w => !w.Value.Key.IsModifier && type is KeyDown or KeyUp).ToList();
+            var repeat = plain.Count > 0 && CGEventGetIntegerValueField(evt, AutorepeatField) != 0;
+            foreach (var (owner, watcher) in plain.Where(_ => !repeat))
             {
-                var repeat = CGEventGetIntegerValueField(evt, AutorepeatField) != 0;
-                if (!repeat)
-                {
-                    this.held = type == KeyDown;
-                    this.Raise(this.held ? GlobalKeyEvent.Down : GlobalKeyEvent.Up);
-                }
-                return IntPtr.Zero;
+                watcher.Held = type == KeyDown;
+                this.Raise(owner, watcher.Held ? GlobalKeyEvent.Down : GlobalKeyEvent.Up);
             }
 
             if (type == KeyDown && code == EscapeKey)
-                this.Raise(GlobalKeyEvent.Escape);
-            else if (type == KeyDown && this.held)
-                this.Raise(GlobalKeyEvent.OtherKey);
-            return evt;
+            {
+                foreach (var owner in this.watchers.Keys)
+                    this.Raise(owner, GlobalKeyEvent.Escape);
+            }
+            else if (type == KeyDown)
+            {
+                // Pressed while another owner's key is held (an F key of another owner's too): theirs was a shortcut.
+                foreach (var (owner, _) in this.watchers.Where(w => w.Value.Held && w.Value.Key.Code != code))
+                    this.Raise(owner, GlobalKeyEvent.OtherKey);
+            }
+
+            // An F13 to F19 key is kept from the app in front, so it never types; a modifier goes through.
+            return plain.Count > 0 ? IntPtr.Zero : evt;
         }
     }
 
     /// <summary>Handed to the main thread, so the tap itself stays quick and every listener runs where it expects.</summary>
-    void Raise(GlobalKeyEvent e) => NSApplication.SharedApplication.BeginInvokeOnMainThread(() => this.Changed?.Invoke(this, e));
+    void Raise(string owner, GlobalKeyEvent e) => NSApplication.SharedApplication.BeginInvokeOnMainThread(() => this.Changed?.Invoke(this, new GlobalKeyEventArgs(owner, e)));
 }

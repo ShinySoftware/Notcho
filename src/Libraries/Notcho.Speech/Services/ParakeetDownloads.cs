@@ -228,13 +228,15 @@ public sealed class ParakeetDownloads : IDisposable
         }
     }
 
-    /// <summary>Removes a model from this computer, letting it go first if it's the one loaded.</summary>
+    /// <summary>Removes a model from this computer, letting go of the loaded one first.</summary>
     public void Delete(ParakeetModelInfo model)
     {
         try
         {
-            if (model == this.Selected)
-                this.cache.Unload();
+            // Always, not only for the selected model: the one picked before stays loaded (and its files mapped, so
+            // Windows can't delete them) until it's been idle a while, and the cache can't say which model it holds.
+            // Unload waits for a decode under way, and the next use loads the selected model again.
+            this.cache.Unload();
             this.store.Delete(model);
         }
         catch (Exception ex)

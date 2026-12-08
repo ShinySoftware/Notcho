@@ -99,6 +99,7 @@ public sealed class CaptureService
         // Every capture saved, here or by another chip (a mirrored device's), is listed and announced.
         shelf.Added += (_, file) =>
         {
+            this.PruneThumbnails();
             this.OnChanged();
             this.Captured?.Invoke(this, file);
         };
@@ -307,7 +308,8 @@ public sealed class CaptureService
     /// </summary>
     /// <param name="foldAway">Folds the panel back to the peek, so it isn't in the way or in the shot.</param>
     /// <param name="window">A window picked from the tab's list, on a head that doesn't pick them on screen.</param>
-    public async Task StartAsync(CaptureScope scope, Action foldAway, CaptureWindow? window = null)
+    /// <param name="mode">Screenshot or record whatever the tab's choice is (Capture's key); the tab's choice when null.</param>
+    public async Task StartAsync(CaptureScope scope, Action foldAway, CaptureWindow? window = null, CaptureMode? mode = null)
     {
         if (this.capture is not { } platform || this.IsBusy)
             return;
@@ -329,7 +331,7 @@ public sealed class CaptureService
         if (!granted)
             return;
 
-        var mode = this.Mode;
+        var taking = mode ?? this.Mode;
         var cancel = this.cancel = new CancellationTokenSource();
         foldAway();
         try
@@ -339,7 +341,7 @@ public sealed class CaptureService
                 ? new CaptureTarget(CaptureScope.Window, WindowId: window.Id, Name: window.Title)
                 : await platform.ChooseAsync(scope, this.Display?.Id, cancel.Token);
             // A screenshot's pick stays lit until it's clicked to take it; clicked elsewhere, it's picked again.
-            while (target != null && mode == CaptureMode.Screenshot && window == null)
+            while (target != null && taking == CaptureMode.Screenshot && window == null)
             {
                 var confirm = await platform.ConfirmAsync(target, cancel.Token);
                 if (confirm == CaptureConfirm.Take)
@@ -352,7 +354,7 @@ public sealed class CaptureService
                 return;
             }
 
-            if (mode == CaptureMode.Screenshot)
+            if (taking == CaptureMode.Screenshot)
             {
                 await this.CountDownAsync(cancel.Token);
                 await this.ScreenshotAsync(platform, target, cancel.Token);
@@ -546,9 +548,9 @@ public sealed class CaptureService
         var progress = new Progress<double>(p =>
         {
             this.Progress = p;
-            // A redraw a few times a second is plenty.
+            // A redraw a second is plenty: each one builds the tab again, thumbnails and all.
             var now = this.time.GetUtcNow();
-            if (now - this.lastProgress < TimeSpan.FromMilliseconds(400))
+            if (now - this.lastProgress < TimeSpan.FromSeconds(1))
                 return;
             this.lastProgress = now;
             this.OnChanged();
@@ -648,8 +650,17 @@ public sealed class CaptureService
         {
             this.thumbnails[file.Path] = png;
             this.thumbnailing.Remove(file.Path);
+            this.PruneThumbnails();
             this.OnChanged();
         });
+    }
+
+    /// <summary>Only the listed captures' thumbnails are kept: one forgotten, or rolled off the end, lets its go.</summary>
+    void PruneThumbnails()
+    {
+        var listed = this.Recent.Select(f => f.Path).ToHashSet();
+        foreach (var path in this.thumbnails.Keys.Where(p => !listed.Contains(p)).ToList())
+            this.thumbnails.Remove(path);
     }
 
     /// <summary>A screenshot onto the clipboard as a picture, to paste anywhere; a movie or GIF as its file.</summary>
@@ -685,6 +696,7 @@ public sealed class CaptureService
     public void Forget(CaptureFile file)
     {
         this.shelf.Forget(file.Path);
+        this.thumbnails.Remove(file.Path);
         this.OnChanged();
     }
 }

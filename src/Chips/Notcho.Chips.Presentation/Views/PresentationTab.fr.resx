@@ -25,4 +25,7 @@
   <data name="CategoryPresentation" xml:space="preserve">
     <value>Présentation</value>
   </data>
+  <data name="PresentationKeywords" xml:space="preserve">
+    <value>concentration, ne pas déranger, éclairage de bord, diapositives, keynote, powerpoint, conférence, réunion, icônes du bureau, dock, partage d'écran</value>
+  </data>
 </root>

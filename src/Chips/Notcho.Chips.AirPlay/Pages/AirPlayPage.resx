@@ -83,4 +83,8 @@
     <value>AirPlay</value>
     <comment>Settings category: receiving screens mirrored from other devices</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>receiver, screen mirroring, iphone, ipad, canvas, resolution, recording, code, name</value>
+    <comment>Search keywords for the AirPlay page in Settings, comma separated</comment>
+  </data>
 </root>

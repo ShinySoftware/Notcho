@@ -13,4 +13,7 @@
   <data name="TasksLeft" xml:space="preserve">
     <value>Tareas pendientes</value>
   </data>
+  <data name="TasksKeywords" xml:space="preserve">
+    <value>pendientes, por hacer, lista, lista de tareas, recordatorios, hecho, checklist, recados</value>
+  </data>
 </root>

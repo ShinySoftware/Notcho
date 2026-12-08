@@ -32,6 +32,7 @@ sealed class WeatherPage : ChipSettingsPage
 
     public override string Id => "Weather";
     public override string Title => this.l.Weather;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 50;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
@@ -99,7 +100,7 @@ sealed class WeatherPage : ChipSettingsPage
 
         foreach (var place in places)
         {
-            var remove = new Button { Text = "Remove", FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
+            var remove = new Button { Text = this.l.Remove, FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
             remove.Clicked += (_, _) =>
             {
                 weather.Remove(place);

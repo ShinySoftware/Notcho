@@ -57,8 +57,17 @@ sealed class WindowsVirtualGamepads(ILogger<WindowsVirtualGamepads> logger, Notc
             if (this.client is not { } bus)
                 throw new InvalidOperationException(this.problem);
             var controller = bus.CreateXbox360Controller();
-            controller.AutoSubmitReport = false;
-            controller.Connect();
+            try
+            {
+                controller.AutoSubmitReport = false;
+                controller.Connect();
+            }
+            catch
+            {
+                // Not plugged in: the target the bus allocated for it is freed all the same.
+                (controller as IDisposable)?.Dispose();
+                throw;
+            }
             return new Pad(controller);
         }
     }
@@ -170,7 +179,18 @@ sealed class WindowsVirtualGamepads(ILogger<WindowsVirtualGamepads> logger, Notc
                 }
                 catch (Exception)
                 {
-                    // Unplugged already, or the bus went away: nothing is held either way.
+                    // Unplugged already, or the bus went away.
+                }
+                try
+                {
+                    // Unplugging only takes it off the bus: the target (its driver-side allocation and the notification
+                    // thread that brings rumble) is freed by disposing it. The interface doesn't say it's IDisposable;
+                    // the target behind it is.
+                    (this.controller as IDisposable)?.Dispose();
+                }
+                catch (Exception)
+                {
+                    // The bus went away first: nothing more can be let go of.
                 }
             }
         }

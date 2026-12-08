@@ -79,6 +79,7 @@ public sealed class SocialService
         {
             if (key != nameof(SocialSettings.SocialAccounts))
                 return;
+            this.Prune();
             this.Raise();
             _ = this.RefreshAsync();
         };
@@ -228,6 +229,9 @@ public sealed class SocialService
             // A failure keeps the posts already there, and says why.
             if (fresh.Error != null && old != null)
                 fresh = fresh with { Posts = old.Posts };
+            // Removed while it was fetching: not kept, or it would stay for good.
+            if (this.Accounts.All(a => a.Key != account.Key))
+                return false;
             this.feeds[account.Key] = fresh;
             return old == null || old.Error != fresh.Error || !old.Posts.Select(p => p.Link).SequenceEqual(fresh.Posts.Select(p => p.Link));
         }
@@ -469,6 +473,14 @@ public sealed class SocialService
     Fetched Failed(string why) => new([], this.UtcNow, why);
 
     void Raise() => this.Changed?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Forgets the posts of accounts no longer followed, so they don't pile up.</summary>
+    void Prune()
+    {
+        var followed = this.Accounts.Select(a => a.Key).ToHashSet();
+        foreach (var gone in this.feeds.Keys.Where(k => !followed.Contains(k)).ToList())
+            this.feeds.Remove(gone);
+    }
 
     static string? Str(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var s) ? s : null;
 

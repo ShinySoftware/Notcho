@@ -19,4 +19,7 @@
   <data name="PlayPause" xml:space="preserve">
     <value>Reproducir o pausar</value>
   </data>
+  <data name="PrompterKeywords" xml:space="preserve">
+    <value>autocue, apuntador, guion, discurso, leer, cámara, video, grabar, desplazar, presentación, charla</value>
+  </data>
 </root>

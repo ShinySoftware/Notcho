@@ -9,7 +9,7 @@ namespace Notcho.Views;
 /// converter too). Built again whenever anything changes, except a movie's progress, which moves in place
 /// (see <see cref="ShowProgress"/>).
 /// </summary>
-sealed class ConverterTab : VerticalStackLayout
+sealed class ConverterTab : VerticalStackLayout, IDisposable
 {
     const int MaxShown = 4;
     const double DropHeight = 112;
@@ -19,6 +19,9 @@ sealed class ConverterTab : VerticalStackLayout
     readonly ConverterService converter;
     /// <summary>The rows converting: their status line and, for a movie, its filled bar, moved on in place.</summary>
     readonly List<(ConvertItem Item, Label Status, Grid? Fill)> converting = [];
+    /// <summary>The sliding bars of rows still reading or waiting: stopped on Dispose, as Unloaded can't be counted on.</summary>
+    readonly List<View> sliders = [];
+    bool disposed;
 
     public ConverterTab(ConverterService converter, FileTrayService tray, MetadataEntry editor, ConverterTabLocalized l)
     {
@@ -156,7 +159,7 @@ sealed class ConverterTab : VerticalStackLayout
             info.Children.Add(saving);
         if (item.State == ConvertState.Converting)
         {
-            info.Children.Add(ProgressBar(item, out var fill));
+            info.Children.Add(this.ProgressBar(item, out var fill));
             this.converting.Add((item, status, fill));
         }
         var choices = this.Choices(converter, item);
@@ -221,7 +224,7 @@ sealed class ConverterTab : VerticalStackLayout
     /// while a picture or document converts (they don't say how far along they are).
     /// </summary>
     /// <param name="fill">A movie's filled part, to move on in place; null for the sliding segment.</param>
-    static View ProgressBar(ConvertItem item, out Grid? fill)
+    View ProgressBar(ConvertItem item, out Grid? fill)
     {
         const double height = 4;
         var track = new Grid { HeightRequest = height, Margin = new Thickness(0, 2, 0, 0) };
@@ -246,21 +249,22 @@ sealed class ConverterTab : VerticalStackLayout
             HorizontalOptions = LayoutOptions.Start
         };
         track.Children.Add(segment);
+        this.sliders.Add(segment);
         // Slides while on screen, from the first moment the track has a width (it can have none yet when it's
         // loaded), and again when it comes back on screen. One loop at a time.
         var shown = false;
         var sliding = false;
         async Task SlideAsync()
         {
-            if (sliding || !shown || track.Width <= segment.WidthRequest)
+            if (sliding || !shown || this.disposed || track.Width <= segment.WidthRequest)
                 return;
             sliding = true;
             try
             {
-                while (shown && track.Width > segment.WidthRequest)
+                while (shown && !this.disposed && track.Width > segment.WidthRequest)
                 {
                     await segment.TranslateToAsync(track.Width - segment.WidthRequest, 0, 700, Easing.CubicInOut);
-                    if (shown)
+                    if (shown && !this.disposed)
                         await segment.TranslateToAsync(0, 0, 700, Easing.CubicInOut);
                 }
             }
@@ -433,5 +437,15 @@ sealed class ConverterTab : VerticalStackLayout
             stack.Children.Add(Ui.SymbolButton("xmark", () => converter.Remove(item.Id), 11, Ui.Tertiary, this.l.Remove));
 
         return stack;
+    }
+
+    /// <summary>The panel replaced this body: the bars stop sliding, whether or not Unloaded comes.</summary>
+    public void Dispose()
+    {
+        if (this.disposed)
+            return;
+        this.disposed = true;
+        foreach (var slider in this.sliders)
+            slider.CancelAnimations();
     }
 }

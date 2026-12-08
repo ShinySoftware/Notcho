@@ -42,4 +42,8 @@
     <value>Keep Awake</value>
     <comment>A plate tile: keeping the computer awake</comment>
   </data>
+  <data name="AwakeKeywords" xml:space="preserve">
+    <value>caffeine, amphetamine, sleep, prevent sleep, no sleep, screen on, stay awake, insomnia, idle, coffee</value>
+    <comment>Search keywords for the Keep Awake tab, comma separated</comment>
+  </data>
 </root>

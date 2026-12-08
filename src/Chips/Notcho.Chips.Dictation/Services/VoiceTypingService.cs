@@ -47,8 +47,12 @@ public sealed class VoiceTypingService
     static readonly TimeSpan PreviewEvery = TimeSpan.FromSeconds(1);
     /// <summary>Past this much audio, the words so far stop being worked out again: it would take too long each time.</summary>
     const int PreviewLongest = 16000 * 2 * 90;
+    /// <summary>Dictation's name for its key with <see cref="IGlobalKey"/>, which watches other chips' keys too.</summary>
+    public const string KeyOwner = "Dictation";
     /// <summary>A quarter of a second of 16 kHz, 16-bit audio: less isn't worth sending.</summary>
     const int ShortestAudio = 16000 * 2 / 4;
+    /// <summary>Room for the first fifteen seconds of audio up front, so a short dictation never regrows its buffer.</summary>
+    const int AudioStartsAt = 16000 * 2 * 15;
 
     readonly IGlobalKey? key;
     readonly ITextInserter? inserter;
@@ -68,6 +72,8 @@ public sealed class VoiceTypingService
     MemoryStream? pcm;
     Task? capturing;
     CancellationTokenSource? session;
+    /// <summary>The words-so-far loop's, inside the session's: finishing stops it so the final transcription isn't kept waiting.</summary>
+    CancellationTokenSource? preview;
     DateTimeOffset startedAt;
     int token;
     bool started;
@@ -105,7 +111,7 @@ public sealed class VoiceTypingService
     public void RequestTrust() => this.key?.RequestTrust();
 
     /// <summary>Watching for the key now (on, and allowed).</summary>
-    public bool IsWatching => this.key?.IsWatching == true;
+    public bool IsWatching => this.key?.Watched.ContainsKey(KeyOwner) == true;
 
     /// <summary>The keys the platform offers.</summary>
     public IReadOnlyList<KeyBinding> Bindings => (this.key?.Bindings ?? []).Select(KeyBinding.Find).OfType<KeyBinding>().ToList();
@@ -177,7 +183,12 @@ public sealed class VoiceTypingService
         if (this.started || !this.IsSupported)
             return;
         this.started = true;
-        this.key!.Changed += (_, e) => this.OnKey(e);
+        // Esc comes to every owner; the rest only for Dictation's own key.
+        this.key!.Changed += (_, e) =>
+        {
+            if (e.Owner == KeyOwner)
+                this.OnKey(e.Event);
+        };
         this.settings.Changed += (_, name) =>
         {
             if (name is nameof(DictationSettings.VoiceTypingOn) or nameof(DictationSettings.VoiceTypingKey))
@@ -200,11 +211,11 @@ public sealed class VoiceTypingService
         if (!this.settings.VoiceTypingOn)
         {
             this.Cancel();
-            this.key.Stop();
+            this.key.Stop(KeyOwner);
             this.Changed?.Invoke(this, EventArgs.Empty);
             return;
         }
-        var watching = this.key.Watch(this.Binding.Name);
+        var watching = this.key.Watch(KeyOwner, this.Binding.Name);
         this.logger.LogInformation("Dictation on {Key}: {Watching}", this.Binding.Name, watching ? "watching" : "not allowed yet");
         if (watching)
             _ = this.audio.RequestAccess();
@@ -279,7 +290,11 @@ public sealed class VoiceTypingService
         }
 
         var mine = ++this.token;
+        // The last dictation's are done with (it isn't listening or working): they go before new ones are made.
+        this.preview?.Dispose();
+        this.session?.Dispose();
         this.session = new CancellationTokenSource();
+        this.preview = CancellationTokenSource.CreateLinkedTokenSource(this.session.Token);
         this.heard.Clear();
         this.partial = "";
         this.SetHeard("");
@@ -301,7 +316,7 @@ public sealed class VoiceTypingService
             }
             else
             {
-                this.pcm = new MemoryStream();
+                this.pcm = new MemoryStream(AudioStartsAt);
                 this.audio.InputLevelChanged += this.OnLevel;
                 var stream = await this.audio.StartCaptureAsync(AudioCaptureOptions.None, this.session.Token).ConfigureAwait(true);
                 var into = this.pcm;
@@ -325,7 +340,7 @@ public sealed class VoiceTypingService
                 });
                 // Only Parakeet is quick enough to work the words out again every second; Whisper shows the meter alone.
                 if (this.speech.IsParakeet)
-                    _ = this.PreviewAsync(mine, into, cancel);
+                    _ = this.PreviewAsync(mine, into, this.preview.Token);
             }
         }
         catch (Exception ex)
@@ -375,9 +390,11 @@ public sealed class VoiceTypingService
             while (mine == this.token && this.State == VoiceTypingState.Listening)
             {
                 await Task.Delay(PreviewEvery, cancel).ConfigureAwait(true);
-                byte[] audio;
+                // The stream's own buffer, not a copy: it's only ever appended to, so what's there up to its length
+                // now stays as it is (a regrown buffer leaves this one alone), without copying megabytes a second.
+                ReadOnlyMemory<byte> audio;
                 lock (into)
-                    audio = into.Length is >= ShortestAudio and <= PreviewLongest ? into.ToArray() : [];
+                    audio = into.Length is >= ShortestAudio and <= PreviewLongest ? Written(into) : ReadOnlyMemory<byte>.Empty;
                 if (audio.Length > 0)
                 {
                     var text = await this.TranscribeOneAtATimeAsync(audio, cancel).ConfigureAwait(true);
@@ -396,6 +413,8 @@ public sealed class VoiceTypingService
         }
     }
 
+    static ReadOnlyMemory<byte> Written(MemoryStream stream) => new(stream.GetBuffer(), 0, (int)stream.Length);
+
     void SetHeard(string text)
     {
         if (text == this.Heard)
@@ -411,7 +430,7 @@ public sealed class VoiceTypingService
     });
 
     /// <summary>Stops the microphone (or the recognizer), returning the audio kept.</summary>
-    async Task<byte[]> StopListeningAsync()
+    async Task<ReadOnlyMemory<byte>> StopListeningAsync()
     {
         // This session's, taken before the first await: a dictation started meanwhile keeps its own.
         var live = this.live;
@@ -432,7 +451,7 @@ public sealed class VoiceTypingService
                 this.logger.LogDebug(ex, "Stopping the recognizer");
             }
             this.speech.ResultReceived -= this.OnHeard;
-            return [];
+            return ReadOnlyMemory<byte>.Empty;
         }
 
         this.audio.InputLevelChanged -= this.OnLevel;
@@ -447,9 +466,10 @@ public sealed class VoiceTypingService
         if (reading != null)
             await Task.WhenAny(reading, Task.Delay(1000)).ConfigureAwait(true);
         if (kept == null)
-            return [];
+            return ReadOnlyMemory<byte>.Empty;
+        // Nothing writes to it any more: its buffer is handed on as it is.
         lock (kept)
-            return kept.ToArray();
+            return Written(kept);
     }
 
     async Task FinishAsync()
@@ -457,6 +477,8 @@ public sealed class VoiceTypingService
         if (this.State != VoiceTypingState.Listening)
             return;
         var mine = ++this.token;
+        // A words-so-far transcription under way would hold the final one up: it's called off.
+        this.preview?.Cancel();
         this.Show(VoiceTypingState.Working, null);
         var audio = await this.StopListeningAsync().ConfigureAwait(true);
 
@@ -502,7 +524,7 @@ public sealed class VoiceTypingService
             this.Show(VoiceTypingState.Done, null);
     }
 
-    async Task<string> TranscribeAsync(byte[] audio)
+    async Task<string> TranscribeAsync(ReadOnlyMemory<byte> audio)
     {
         if (this.live)
             return String.Join(' ', this.heard.Append(this.partial).Where(t => t.Length > 0));
@@ -512,14 +534,14 @@ public sealed class VoiceTypingService
         return await this.TranscribeOneAtATimeAsync(audio, CancellationToken.None).ConfigureAwait(true);
     }
 
-    async Task<string> TranscribeOneAtATimeAsync(byte[] audio, CancellationToken cancel)
+    async Task<string> TranscribeOneAtATimeAsync(ReadOnlyMemory<byte> audio, CancellationToken cancel)
     {
         await this.transcribing.WaitAsync(cancel).ConfigureAwait(true);
         try
         {
             if (this.speech.IsParakeet)
                 return (await this.speech.Parakeet.TranscribePcm16Async(audio, 16000, cancellationToken: cancel).ConfigureAwait(true)).Text;
-            var samples = WhisperAudio.FromPcm16(audio, 16000);
+            var samples = WhisperAudio.FromPcm16(audio.Span, 16000);
             return (await this.speech.Whisper.TranscribeSamplesAsync(samples, cancellationToken: cancel).ConfigureAwait(true)).Text;
         }
         finally

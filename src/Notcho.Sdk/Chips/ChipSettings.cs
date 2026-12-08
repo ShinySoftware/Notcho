@@ -84,7 +84,11 @@ public abstract class ChipSettings
     /// </param>
     protected void Set<T>(string key, T value, bool notify = true)
     {
-        this.Backend.Set(key, ToNode(value));
+        var node = ToNode(value);
+        // The value it already has: nothing to write, and nothing changed for anyone to react to.
+        if (JsonNode.DeepEquals(this.Backend.Get(key), node))
+            return;
+        this.Backend.Set(key, node);
         if (notify)
             this.Changed?.Invoke(this, key);
     }

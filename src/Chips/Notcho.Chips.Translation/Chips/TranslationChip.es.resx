@@ -7,4 +7,7 @@
     <data name="Translation" xml:space="preserve">
     <value>Traducción</value>
   </data>
+  <data name="TranslationKeywords" xml:space="preserve">
+    <value>traducir, deepl, idioma, intérprete, hablar, leer en voz alta, extranjero, diccionario</value>
+  </data>
 </root>

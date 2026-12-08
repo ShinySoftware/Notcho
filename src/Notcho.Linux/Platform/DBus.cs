@@ -12,7 +12,8 @@ static class DBus
 
     public static MessageBuffer Call(DBusConnection connection, string destination, string path, string @interface, string member, string? signature = null, Action<MessageWriter>? write = null)
     {
-        var writer = connection.GetMessageWriter();
+        // Disposed to hand its pooled buffer back; the message made from it has its own.
+        using var writer = connection.GetMessageWriter();
         writer.WriteMethodCallHeader(destination: destination, path: path, @interface: @interface, member: member, signature: signature);
         write?.Invoke(writer);
         return writer.CreateMessage();

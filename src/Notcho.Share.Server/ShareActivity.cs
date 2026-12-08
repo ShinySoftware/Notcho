@@ -39,7 +39,7 @@ public readonly record struct ShareGlance(int People, double DownloadBytesPerSec
 }
 
 /// <summary>One request, as the notch lists it.</summary>
-/// <param name="Client">Who asked: their address, or "Public link" for one that came through the tunnel.</param>
+/// <param name="Client">Who asked: their address, or for one that came through the tunnel, "Public link " and the address it saw (see <see cref="ShareActivity.AddressOf"/>).</param>
 /// <param name="Detail">The file or folder concerned, relative to the shared folder; why, for a refusal.</param>
 public sealed record ShareRequest(DateTimeOffset Time, string Client, ShareRequestKind Kind, string Detail, int Status);
 
@@ -71,6 +71,8 @@ public sealed class ShareTransfer
 {
     const double Smoothing = 0.35;
     static readonly TimeSpan StallAfter = TimeSpan.FromSeconds(15);
+    /// <summary>Stalled this long, it's given up on: a tus upload the page never came back to would stay "stalled" for ever.</summary>
+    static readonly TimeSpan AbandonAfter = TimeSpan.FromMinutes(10);
 
     long transferred;
     long lastSampleBytes;
@@ -154,6 +156,9 @@ public sealed class ShareTransfer
         this.BytesPerSecond = 0;
     }
 
+    /// <summary>Stalled for so long that whoever was at the other end isn't coming back.</summary>
+    internal bool IsAbandoned(DateTimeOffset now) => this.State == ShareTransferState.Stalled && now - this.lastMoved > AbandonAfter;
+
     /// <summary>Works out the speed from what moved since the last sample, and notices a transfer that's gone quiet.</summary>
     internal void Sample(DateTimeOffset now)
     {
@@ -181,11 +186,18 @@ public sealed class ShareTransfer
 /// </summary>
 public sealed class ShareActivity
 {
-    const int MaxRequests = 500;
+    /// <summary>The most requests kept: the tab shows them in a list that only draws the rows in view.</summary>
+    const int MaxRequests = 10_000;
+    /// <summary>Trimmed in a batch once this many past the most, rather than one at a time on every request.</summary>
+    const int TrimSlack = 500;
     const int MaxFinishedTransfers = 30;
 
+    /// <summary>How a visitor through the public link is named: this, then the address the tunnel saw.</summary>
+    const string PublicLinkPrefix = "Public link ";
+
     readonly Lock gate = new();
-    readonly LinkedList<ShareRequest> requests = new();
+    /// <summary>Oldest first, so a new one is added at the end; read newest first.</summary>
+    readonly List<ShareRequest> requests = [];
     readonly List<ShareTransfer> transfers = [];
     readonly TimeProvider time;
 
@@ -194,14 +206,57 @@ public sealed class ShareActivity
     /// <summary>Something new happened. Raised on whichever thread the request is on.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>Every request kept, newest first: a copy, so prefer <see cref="RequestsAt"/> for a part of a long list.</summary>
     public IReadOnlyList<ShareRequest> Requests
     {
         get
         {
             lock (this.gate)
-                return this.requests.ToList();
+                return this.requests.AsEnumerable().Reverse().ToList();
         }
     }
+
+    public int RequestCount
+    {
+        get
+        {
+            lock (this.gate)
+                return this.requests.Count;
+        }
+    }
+
+    /// <summary>Goes up whenever the requests or transfers change, so a reader can tell it has nothing new to draw.</summary>
+    public long Version
+    {
+        get
+        {
+            lock (this.gate)
+                return this.version;
+        }
+    }
+
+    long version;
+
+    /// <summary>Up to <paramref name="count"/> requests from the <paramref name="first"/>th newest on, newest first.</summary>
+    public IReadOnlyList<ShareRequest> RequestsAt(int first, int count)
+    {
+        lock (this.gate)
+        {
+            var total = this.requests.Count;
+            var from = Math.Max(0, first);
+            var take = Math.Clamp(count, 0, Math.Max(0, total - from));
+            var slice = new List<ShareRequest>(take);
+            for (var i = 0; i < take; i++)
+                slice.Add(this.requests[total - 1 - from - i]);
+            return slice;
+        }
+    }
+
+    /// <summary>Whether a request's <see cref="ShareRequest.Client"/> came through the public link.</summary>
+    public static bool IsPublicLink(string client) => client.StartsWith(PublicLinkPrefix, StringComparison.Ordinal);
+
+    /// <summary>The address in a request's <see cref="ShareRequest.Client"/>: through the public link, the one the tunnel saw.</summary>
+    public static string AddressOf(string client) => IsPublicLink(client) ? client[PublicLinkPrefix.Length..] : client;
 
     /// <summary>Those still going first, then the finished ones, newest first.</summary>
     public IReadOnlyList<ShareTransfer> Transfers
@@ -233,7 +288,8 @@ public sealed class ShareActivity
         lock (this.gate)
         {
             var going = this.transfers.Where(t => !t.IsFinished).ToList();
-            var people = this.requests
+            var people = Enumerable.Range(0, this.requests.Count)
+                .Select(i => this.requests[this.requests.Count - 1 - i])
                 .TakeWhile(r => r.Time >= since)
                 .Where(r => r.Kind is not (ShareRequestKind.Refused or ShareRequestKind.WrongCode))
                 .Select(r => r.Client)
@@ -253,6 +309,19 @@ public sealed class ShareActivity
         {
             this.requests.Clear();
             this.transfers.Clear();
+            this.version++;
+        }
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Clears the log: every request, and the transfers that have finished. Those still going stay.</summary>
+    public void ClearLog()
+    {
+        lock (this.gate)
+        {
+            this.requests.Clear();
+            this.transfers.RemoveAll(t => t.IsFinished);
+            this.version++;
         }
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -261,9 +330,10 @@ public sealed class ShareActivity
     {
         lock (this.gate)
         {
-            this.requests.AddFirst(new ShareRequest(this.time.GetUtcNow(), client, kind, detail, status));
-            while (this.requests.Count > MaxRequests)
-                this.requests.RemoveLast();
+            this.requests.Add(new ShareRequest(this.time.GetUtcNow(), client, kind, detail, status));
+            if (this.requests.Count > MaxRequests + TrimSlack)
+                this.requests.RemoveRange(0, this.requests.Count - MaxRequests);
+            this.version++;
         }
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -275,6 +345,7 @@ public sealed class ShareActivity
         {
             this.transfers.Add(transfer);
             this.Trim();
+            this.version++;
         }
         this.Changed?.Invoke(this, EventArgs.Empty);
         return transfer;
@@ -291,21 +362,35 @@ public sealed class ShareActivity
     {
         transfer.Finish(state, this.time.GetUtcNow());
         lock (this.gate)
+        {
             this.Trim();
+            this.version++;
+        }
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
     internal DateTimeOffset Now => this.time.GetUtcNow();
 
-    /// <summary>Speeds brought up to date, once a second while anything's moving.</summary>
+    /// <summary>
+    /// Speeds brought up to date, once a second while anything's moving. Transfers stalled for long enough are
+    /// marked interrupted (a tus upload can still carry on later, as a new transfer), so they stop counting as going.
+    /// </summary>
     internal void Sample()
     {
         var now = this.time.GetUtcNow();
+        List<ShareTransfer> abandoned;
         lock (this.gate)
         {
             foreach (var transfer in this.transfers.Where(t => !t.IsFinished))
                 transfer.Sample(now);
+            abandoned = this.transfers.Where(t => !t.IsFinished && t.IsAbandoned(now)).ToList();
+            foreach (var transfer in abandoned)
+                transfer.Finish(ShareTransferState.Interrupted, now);
+            if (abandoned.Count > 0)
+                this.Trim();
         }
+        if (abandoned.Count > 0)
+            this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
     void Trim()
@@ -316,6 +401,8 @@ public sealed class ShareActivity
     }
 
     /// <summary>How a client is named in the activity: the tunnel hides who's at the other end.</summary>
-    internal static string ClientName(IPAddress? address, bool tunneled)
-        => tunneled ? "Public link" : address == null ? "Unknown" : address.IsIPv4MappedToIPv6 ? address.MapToIPv4().ToString() : address.ToString();
+    /// <summary>Who's asking: their address, or through the tunnel, the address it says it saw (its forwarded header).</summary>
+    internal static string ClientName(IPAddress? address, bool tunneled, string? forwarded)
+        => tunneled ? PublicLinkPrefix + (String.IsNullOrWhiteSpace(forwarded) ? "?" : forwarded.Trim())
+            : address == null ? "Unknown" : address.IsIPv4MappedToIPv6 ? address.MapToIPv4().ToString() : address.ToString();
 }

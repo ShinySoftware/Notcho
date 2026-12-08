@@ -36,8 +36,17 @@ public class DocumentConverter : IDocumentConverter
 
     public async Task<DocumentType?> DetectFormatAsync(Stream input, CancellationToken cancellationToken = default)
     {
-        var data = await ReadAllAsync(input, cancellationToken).ConfigureAwait(false);
-        return FormatDetector.Detect(data);
+        ArgumentNullException.ThrowIfNull(input);
+        if (!input.CanSeek)
+            return FormatDetector.Detect(await ReadAllAsync(input, cancellationToken).ConfigureAwait(false));
+
+        // Only the start: a PDF's magic, or the text formats' first few KB. An Office file's zip is opened over the
+        // stream, which reads its central directory (at the end) rather than the whole file.
+        var start = input.Position;
+        var header = new byte[FormatDetector.HeaderBytes];
+        var read = await input.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+        input.Position = start;
+        return FormatDetector.Detect(header.AsSpan(0, read).ToArray(), input);
     }
 
 
@@ -116,6 +125,17 @@ public class DocumentConverter : IDocumentConverter
     static async Task<byte[]> ReadAllAsync(Stream input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
+        if (input.CanSeek)
+        {
+            // Its length is known: one array of exactly that, not a growing MemoryStream and a ToArray copy.
+            var length = input.Length - input.Position;
+            if (length > Array.MaxLength)
+                throw new NotSupportedException($"The document is too large to read ({length:N0} bytes)");
+            var data = new byte[length];
+            await input.ReadExactlyAsync(data, cancellationToken).ConfigureAwait(false);
+            return data;
+        }
+
         using var ms = new MemoryStream();
         await input.CopyToAsync(ms, cancellationToken).ConfigureAwait(false);
         return ms.ToArray();

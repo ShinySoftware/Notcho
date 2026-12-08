@@ -36,4 +36,8 @@
     <value>Timer</value>
     <comment>Tab name</comment>
   </data>
+  <data name="TimerKeywords" xml:space="preserve">
+    <value>countdown, stopwatch, alarm, minutes, clock, pomodoro, kitchen, reminder, time</value>
+    <comment>Search keywords for the Timer tab, comma separated</comment>
+  </data>
 </root>

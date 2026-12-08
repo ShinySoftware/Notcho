@@ -22,6 +22,12 @@ public abstract class ChipSettingsPage
     /// <summary>Its chip under Settings' header: named as its tab is, where there's a tab of the same name.</summary>
     public abstract string Title { get; }
 
+    /// <summary>
+    /// Other words Settings' search finds the page by, in the language Notcho shows: comma separated, each a word or a
+    /// phrase (what the page sets, as people would say it). Its title is always searched too.
+    /// </summary>
+    public virtual string Keywords => "";
+
     /// <summary>Its place among the chips' pages, after Settings' own (General, Notch, Tabs, Plate) and before About.</summary>
     public virtual int Order => 100;
 

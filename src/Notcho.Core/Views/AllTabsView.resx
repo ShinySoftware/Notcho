@@ -27,4 +27,16 @@
     <value>Put {0} on the strip</value>
     <comment>{0} = tab name</comment>
   </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Search tabs, e.g. camera</value>
+    <comment>The search field at the top of All tabs</comment>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>No tab goes by that.</value>
+    <comment>In All tabs when the search matches nothing</comment>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
+    <comment>All tabs' search button where the panel can't take the keyboard (it opens the entry popup)</comment>
+  </data>
 </root>

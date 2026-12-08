@@ -13,4 +13,7 @@
   <data name="HighLowFormat" xml:space="preserve">
     <value>Máx {0}  Mín {1}</value>
   </data>
+  <data name="WeatherKeywords" xml:space="preserve">
+    <value>pronóstico, temperatura, lluvia, sol, nieve, viento, nubes, tormenta, humedad, hoy, mañana</value>
+  </data>
 </root>

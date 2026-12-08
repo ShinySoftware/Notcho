@@ -23,6 +23,13 @@ sealed partial class SpeechPage : ChipSettingsPage
     readonly SpeechToText speech;
     readonly SpeechSettings settings;
     readonly SpeechPageLocalized l;
+    /// <summary>
+    /// The rows' redraws for a download's numbers, run from the page's own subscription while it shows: the rows don't
+    /// subscribe to the (singleton) models themselves, so rows built but never shown, or never unloaded, hold nothing.
+    /// </summary>
+    readonly List<Action> shows = [];
+    /// <summary>Appearings not yet matched by a Disappearing: a rebuild swaps pages, and the two may come in either order.</summary>
+    int appeared;
     SettingsPageHost page = null!;
 
     public SpeechPage(SpeechToText speech, SpeechSettings settings, Notcho.Pages.SpeechPageLocalized l)
@@ -35,22 +42,45 @@ sealed partial class SpeechPage : ChipSettingsPage
     public override string Id => PageId;
 
     public override string Title => this.l.CategorySpeech;
+    public override string Keywords => this.l.Keywords;
 
     public override int Order => 130;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         this.page = page;
+        // Built again: the rows that were are gone.
+        this.shows.Clear();
         this.AddSpeechSections(sections, this.speech, this.settings);
     }
 
     public override void Appearing(SettingsPageHost page)
     {
         this.page = page;
+        if (this.appeared++ > 0)
+            return;
         this.speech.Changed += this.OnSpeechChanged;
+        this.speech.Models.ProgressChanged += this.OnProgress;
+        this.speech.ParakeetModels.ProgressChanged += this.OnProgress;
+        // Moved on while the page was away.
+        this.OnProgress(this, EventArgs.Empty);
     }
 
-    public override void Disappearing() => this.speech.Changed -= this.OnSpeechChanged;
+    public override void Disappearing()
+    {
+        if (this.appeared == 0 || --this.appeared > 0)
+            return;
+        this.speech.Changed -= this.OnSpeechChanged;
+        this.speech.Models.ProgressChanged -= this.OnProgress;
+        this.speech.ParakeetModels.ProgressChanged -= this.OnProgress;
+    }
+
+    /// <summary>A download's numbers moved: each row on the page draws them in place.</summary>
+    void OnProgress(object? sender, EventArgs e)
+    {
+        foreach (var show in this.shows.ToArray())
+            show();
+    }
 
     /// <summary>
     /// A model picked, a download started, paused, finished or failed, or the engine changed: the rows get the buttons
@@ -149,9 +179,7 @@ sealed partial class SpeechPage : ChipSettingsPage
             Children = { mark.CenteredVertically().At(column: 0), text.At(column: 1), buttons.At(column: 2) }
         };
         Show();
-        EventHandler moved = (_, _) => Show();
-        models.ProgressChanged += moved;
-        row.Unloaded += (_, _) => models.ProgressChanged -= moved;
+        this.shows.Add(Show);
 
         var cell = new CustomCell { CustomContent = row, IsSelectable = false, AutomationId = $"ParakeetModel{model.Model}" };
         cell.GestureRecognizers.Clear();
@@ -260,10 +288,8 @@ sealed partial class SpeechPage : ChipSettingsPage
             Children = { mark.CenteredVertically().At(column: 0), text.At(column: 1), buttons.At(column: 2) }
         };
         Show();
-        // Drawn in place a few times a second while it downloads; only while it's on screen.
-        EventHandler moved = (_, _) => Show();
-        models.ProgressChanged += moved;
-        row.Unloaded += (_, _) => models.ProgressChanged -= moved;
+        // Drawn in place a few times a second while it downloads, by the page while it's showing (see OnProgress).
+        this.shows.Add(Show);
 
         var cell = new CustomCell { CustomContent = row, IsSelectable = false, AutomationId = $"WhisperModel{model.FileName}" };
         // As for switches (see NewSwitchCell): the row's own tap recognizer would take the buttons' clicks.

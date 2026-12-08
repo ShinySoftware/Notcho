@@ -475,4 +475,25 @@
   <data name="RestoreSecretsLeftOut" xml:space="preserve">
     <value>Ses jetons et clés ont été laissés de côté : saisissez le mot de passe de la sauvegarde pour les restaurer aussi.</value>
   </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Rechercher dans les paramètres, p. ex. caméra, sauvegarde, dock</value>
+  </data>
+  <data name="SearchNothingFound" xml:space="preserve">
+    <value>Rien dans les paramètres ne porte ce nom.</value>
+  </data>
+  <data name="GeneralKeywords" xml:space="preserve">
+    <value>ouvrir à la connexion, démarrage, langue, autorisations, accessibilité, sauvegarde, restaurer, exporter, importer, mot de passe, visites, guide, mise à jour</value>
+  </data>
+  <data name="NotchKeywords" xml:space="preserve">
+    <value>écran, moniteur, position, taille, remplissage, couleur, fond, transparent, remplaçant, aperçu, survol, encoche fermée</value>
+  </data>
+  <data name="TabsKeywords" xml:space="preserve">
+    <value>barre, ordre, réordonner, masquer, afficher, tous les onglets, widget de bureau, widgets, fonctions, activer, désactiver</value>
+  </data>
+  <data name="PlateKeywords" xml:space="preserve">
+    <value>dock, bureau, tuiles, barre, batterie, horloge, plein écran, derrière les fenêtres</value>
+  </data>
+  <data name="AboutKeywords" xml:space="preserve">
+    <value>version, notes de version, licence, crédits, site web, aide, commentaires, mises à jour</value>
+  </data>
 </root>

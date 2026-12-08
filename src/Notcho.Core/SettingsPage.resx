@@ -493,4 +493,32 @@
   <data name="RestoreSecretsLeftOut" xml:space="preserve">
     <value>Its tokens and keys were left out: enter the password it was saved with to restore them too.</value>
   </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Search Settings, e.g. camera, backup, dock</value>
+    <comment>The search field above the category chips</comment>
+  </data>
+  <data name="SearchNothingFound" xml:space="preserve">
+    <value>Nothing in Settings goes by that.</value>
+    <comment>Under the search field when nothing matches</comment>
+  </data>
+  <data name="GeneralKeywords" xml:space="preserve">
+    <value>launch at login, startup, language, permissions, accessibility, backup, restore, export, import, password, tours, walkthrough, update</value>
+    <comment>Search keywords for the General page, comma separated</comment>
+  </data>
+  <data name="NotchKeywords" xml:space="preserve">
+    <value>display, monitor, screen, position, size, fill, color, colour, background, transparent, stand in, peek, hover, closed notch</value>
+    <comment>Search keywords for the Notch page, comma separated</comment>
+  </data>
+  <data name="TabsKeywords" xml:space="preserve">
+    <value>strip, order, reorder, hide, show, all tabs, desktop widget, widgets, features, turn on, turn off</value>
+    <comment>Search keywords for the Tabs page, comma separated</comment>
+  </data>
+  <data name="PlateKeywords" xml:space="preserve">
+    <value>dock, desktop, tiles, bar, battery, clock, full screen, behind windows</value>
+    <comment>Search keywords for the Plate page, comma separated</comment>
+  </data>
+  <data name="AboutKeywords" xml:space="preserve">
+    <value>version, release notes, license, credits, website, help, feedback, updates</value>
+    <comment>Search keywords for the About page, comma separated</comment>
+  </data>
 </root>

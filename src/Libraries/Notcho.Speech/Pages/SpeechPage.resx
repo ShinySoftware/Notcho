@@ -95,4 +95,8 @@
     <value>Speech to Text</value>
     <comment>Settings category chip</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>dictation, voice, recognition, transcription, whisper, parakeet, model, microphone, offline, language</value>
+    <comment>Search keywords for the Speech to Text page in Settings, comma separated</comment>
+  </data>
 </root>

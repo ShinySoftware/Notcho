@@ -94,4 +94,7 @@
   <data name="ClipShareWrongCode" xml:space="preserve">
     <value>Ce code n'a pas fonctionné. Vérifiez-le et réessayez.</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>presse-papier, copier, coller, synchroniser, à proximité, jumeler, presse-papier universel, autre ordinateur, appareils, code</value>
+  </data>
 </root>

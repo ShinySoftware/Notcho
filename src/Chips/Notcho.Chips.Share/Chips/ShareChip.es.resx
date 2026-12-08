@@ -16,4 +16,7 @@
   <data name="PeekShareNote" xml:space="preserve">
     <value>Mientras compartes una carpeta y alguien está en ella: cuántas personas y, mientras se mueven archivos, a qué velocidad y en qué dirección. Alguien cuenta como presente hasta dos minutos después de su última acción.</value>
   </data>
+  <data name="ShareKeywords" xml:space="preserve">
+    <value>compartir archivos, carpeta, red, web, enlace, túnel, subir, descargar, código qr, servidor, enviar archivos</value>
+  </data>
 </root>

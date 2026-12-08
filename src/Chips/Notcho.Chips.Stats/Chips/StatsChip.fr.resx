@@ -28,4 +28,7 @@
   <data name="ItemDiskWrite" xml:space="preserve">
     <value>Écritures disque</value>
   </data>
+  <data name="StatsKeywords" xml:space="preserve">
+    <value>statistiques, cpu, gpu, mémoire, ram, disque, stockage, réseau, test de débit, vitesse internet, performances, utilisation, moniteur</value>
+  </data>
 </root>

@@ -73,4 +73,7 @@
   <data name="Code" xml:space="preserve">
     <value>Código</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>github, gitlab, gitea, azure devops, cuentas, token, servidor, iniciar sesión, repositorios</value>
+  </data>
 </root>

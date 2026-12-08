@@ -11,12 +11,12 @@
     <script src="/_/app.js" defer></script>
 </head>
 <body>
+    <div class="picado" aria-hidden="true"></div>
     <div class="page">
         <header class="top">
-            <div class="brand">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.4H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-            </div>
+            <div class="brand"><img src="/_/icon.svg" alt="Notcho" width="52" height="52"></div>
             <div class="title">
+                <div class="eyebrow">{{SharedFromNotcho}}</div>
                 <h1 id="share">{{SharedFolder}}</h1>
                 <div class="mode" id="mode"></div>
             </div>
@@ -28,6 +28,19 @@
         </header>
         <nav class="crumbs" id="crumbs" aria-label="{{Folders}}"></nav>
         <section class="card" id="list" aria-live="polite"></section>
+    <footer class="links">
+        <div class="made"><img src="/_/icon.svg" alt="" width="22" height="22"><span>{{MadeWithNotcho}}</span></div>
+        <nav aria-label="{{LinksLabel}}">
+            <a href="https://shinysoftware.github.io/Notcho/" target="_blank" rel="noopener noreferrer">{{LinkWebsite}}</a>
+            <a href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener noreferrer">{{LinkDownload}}</a>
+            <a href="https://github.com/ShinySoftware/Notcho" target="_blank" rel="noopener noreferrer">{{LinkSource}}</a>
+            <a href="https://github.com/shinyorg" target="_blank" rel="noopener noreferrer">{{LinkShiny}}</a>
+            <a href="https://shinysoft.biz" target="_blank" rel="noopener noreferrer">ShinySoft</a>
+            <a href="https://bsky.app/profile/shinylib.net" target="_blank" rel="noopener noreferrer">Bluesky</a>
+            <a href="https://www.youtube.com/@GoneDotnet" target="_blank" rel="noopener noreferrer">YouTube</a>
+            <a href="https://www.linkedin.com/company/shiny-soft" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        </nav>
+    </footer>
     </div>
     <input type="file" id="picker" multiple class="hidden">
     <div class="drop hidden" id="drop"><div>{{DropToUpload}}</div></div>

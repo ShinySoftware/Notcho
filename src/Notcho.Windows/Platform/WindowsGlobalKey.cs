@@ -5,8 +5,8 @@ using Notcho.Platform;
 namespace Notcho.Windows;
 
 /// <summary>
-/// Dictation's key, anywhere: a low-level keyboard hook (no administrator rights), on a thread of its own with a
-/// message loop, so a slow UI thread never holds up the keyboard. A modifier held alone passes through; an F13 to F19
+/// The watched keys (Dictation's, Capture's), anywhere: one low-level keyboard hook (no administrator rights), on a
+/// thread of its own with a message loop, so a slow UI thread never holds up the keyboard. A modifier held alone passes through; an F13 to F19
 /// key is kept from the app in front. Windows needs nothing allowed for it, but can't see keys meant for apps run as
 /// administrator.
 /// </summary>
@@ -82,13 +82,23 @@ sealed partial class WindowsGlobalKey : IGlobalKey
         ["F19"] = (0x82, false)
     };
 
+    /// <summary>One owner's key, and whether it's down now.</summary>
+    sealed class Watcher(string binding, uint vk, bool modifier)
+    {
+        public string Binding { get; } = binding;
+        public uint Vk { get; } = vk;
+        public bool Modifier { get; } = modifier;
+        public bool Held { get; set; }
+    }
+
     readonly IDispatcher dispatcher;
     readonly HookProc proc;
+    /// <summary>Guards <see cref="watchers"/> and their held state, read on the hook's thread and set on the UI one.</summary>
+    readonly object gate = new();
+    /// <summary>Each owner's key, by owner.</summary>
+    readonly Dictionary<string, Watcher> watchers = new();
     Thread? thread;
     uint threadId;
-    volatile uint watchedVk;
-    volatile bool watchedModifier;
-    volatile bool held;
 
     public WindowsGlobalKey(IDispatcher dispatcher)
     {
@@ -96,7 +106,7 @@ sealed partial class WindowsGlobalKey : IGlobalKey
         this.proc = this.OnKey;
     }
 
-    public event EventHandler<GlobalKeyEvent>? Changed;
+    public event EventHandler<GlobalKeyEventArgs>? Changed;
 
     public IReadOnlyList<string> Bindings { get; } = ["RightControl", "RightOption", "RightShift", "RightCommand", "F13", "F14", "F15", "F16", "F17", "F18", "F19"];
 
@@ -106,16 +116,23 @@ sealed partial class WindowsGlobalKey : IGlobalKey
     {
     }
 
-    public bool IsWatching => this.thread != null;
-
-    public bool Watch(string binding)
+    public IReadOnlyDictionary<string, string> Watched
     {
-        var key = Keys.TryGetValue(binding, out var found) ? found : Keys["RightControl"];
-        this.watchedVk = key.Vk;
-        this.watchedModifier = key.Modifier;
-        this.held = false;
+        get
+        {
+            lock (this.gate)
+                return this.watchers.ToDictionary(w => w.Key, w => w.Value.Binding);
+        }
+    }
+
+    public bool Watch(string owner, string binding)
+    {
+        var name = Keys.ContainsKey(binding) ? binding : "RightControl";
         if (this.thread != null)
+        {
+            this.Keep(owner, name);
             return true;
+        }
 
         using var ready = new ManualResetEventSlim();
         var hooked = false;
@@ -133,22 +150,38 @@ sealed partial class WindowsGlobalKey : IGlobalKey
             }
             UnhookWindowsHookEx(hook);
         })
-        { IsBackground = true, Name = "Notcho dictation key" };
+        { IsBackground = true, Name = "Notcho global keys" };
         this.thread.Start();
         // Waited for however long it takes: given up on early, the hook would go in anyway with nothing to stop it.
         ready.Wait();
         if (!hooked)
             this.thread = null;
+        else
+            this.Keep(owner, name);
         return hooked;
     }
 
-    public void Stop()
+    /// <summary>The owner's key from now, not held: only once the hook is in, so <see cref="Watched"/> is what's seen.</summary>
+    void Keep(string owner, string name)
     {
+        var key = Keys[name];
+        lock (this.gate)
+            this.watchers[owner] = new Watcher(name, key.Vk, key.Modifier);
+    }
+
+    public void Stop(string owner)
+    {
+        lock (this.gate)
+        {
+            this.watchers.Remove(owner);
+            // Another owner still watching keeps the hook.
+            if (this.watchers.Count > 0)
+                return;
+        }
         if (this.thread == null)
             return;
         PostThreadMessage(this.threadId, WM_QUIT, IntPtr.Zero, IntPtr.Zero);
         this.thread = null;
-        this.held = false;
     }
 
     IntPtr OnKey(int code, IntPtr wParam, IntPtr lParam)
@@ -163,28 +196,43 @@ sealed partial class WindowsGlobalKey : IGlobalKey
         var message = wParam.ToInt32();
         var down = message is WM_KEYDOWN or WM_SYSKEYDOWN;
         var up = message is WM_KEYUP or WM_SYSKEYUP;
-        if (info.VkCode == this.watchedVk)
+        lock (this.gate)
         {
-            // Held down, Windows repeats the key-down: only the first counts.
-            if (down && !this.held)
+            // The owners whose key this is: theirs went down or up, and nobody else hears of it as another key.
+            var mine = this.watchers.Where(w => w.Value.Vk == info.VkCode).ToList();
+            foreach (var (owner, watcher) in mine)
             {
-                this.held = true;
-                this.Raise(GlobalKeyEvent.Down);
+                // Held down, Windows repeats the key-down: only the first counts.
+                if (down && !watcher.Held)
+                {
+                    watcher.Held = true;
+                    this.Raise(owner, GlobalKeyEvent.Down);
+                }
+                else if (up && watcher.Held)
+                {
+                    watcher.Held = false;
+                    this.Raise(owner, GlobalKeyEvent.Up);
+                }
             }
-            else if (up && this.held)
-            {
-                this.held = false;
-                this.Raise(GlobalKeyEvent.Up);
-            }
-            return this.watchedModifier ? CallNextHookEx(IntPtr.Zero, code, wParam, lParam) : new IntPtr(1);
-        }
 
-        if (down && info.VkCode == VK_ESCAPE)
-            this.Raise(GlobalKeyEvent.Escape);
-        else if (down && this.held)
-            this.Raise(GlobalKeyEvent.OtherKey);
+            if (down && info.VkCode == VK_ESCAPE)
+            {
+                foreach (var owner in this.watchers.Keys)
+                    this.Raise(owner, GlobalKeyEvent.Escape);
+            }
+            else if (down)
+            {
+                // Pressed while another owner's key is held (another owner's key too): theirs was a shortcut.
+                foreach (var (owner, _) in this.watchers.Where(w => w.Value.Held && w.Value.Vk != info.VkCode))
+                    this.Raise(owner, GlobalKeyEvent.OtherKey);
+            }
+
+            // An F13 to F19 key is kept from the app in front, so it never types; a modifier goes through.
+            if (mine.Any(w => !w.Value.Modifier))
+                return new IntPtr(1);
+        }
         return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
     }
 
-    void Raise(GlobalKeyEvent e) => this.dispatcher.Dispatch(() => this.Changed?.Invoke(this, e));
+    void Raise(string owner, GlobalKeyEvent e) => this.dispatcher.Dispatch(() => this.Changed?.Invoke(this, new GlobalKeyEventArgs(owner, e)));
 }

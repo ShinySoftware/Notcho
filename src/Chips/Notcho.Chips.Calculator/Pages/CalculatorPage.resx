@@ -23,4 +23,12 @@
     <value>Calculator</value>
     <comment>Tab name</comment>
   </data>
+  <data name="CalculatorKeywords" xml:space="preserve">
+    <value>math, arithmetic, add, sum, numbers, tape, history, percent, keypad, equals</value>
+    <comment>Search keywords for the Calculator tab, comma separated</comment>
+  </data>
+  <data name="SettingsKeywords" xml:space="preserve">
+    <value>thousands separator, grouping, digits, history, copy answer, tape, clear, numbers, math</value>
+    <comment>Search keywords for the Calculator page in Settings, comma separated</comment>
+  </data>
 </root>

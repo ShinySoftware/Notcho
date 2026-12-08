@@ -10,6 +10,12 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const uid = () => Math.random().toString(36).slice(2, 9);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The site's language (i18n.js): a phrase app.js builds itself, in French or Spanish when it's showing.
+  const tx = s => (window.NotchoI18n ? window.NotchoI18n.t(s) : s);
+  // Dates in the site's language; in English, the browser's own locale as before.
+  // A block of HTML from the table by its text, as i18n.js finds the page's own blocks (a <br> counts as a space).
+  const txHtml = html => { const key = html.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); const said = tx(key); return said === key ? html : said; };
+  const siteLang = () => { const l = document.documentElement.lang || 'en'; return l === 'en' ? [] : l; };
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem('notcho.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -30,24 +36,24 @@
   // ---------- time helpers ----------
   const pad = n => String(n).padStart(2, '0');
   const mss = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
-  const clock = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const clock = d => d.toLocaleTimeString(siteLang(), { hour: 'numeric', minute: '2-digit' });
   const stamp = d => `${d.getHours()}.${pad(d.getMinutes())}.${pad(d.getSeconds())}`;
   const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   function ago(t) {
     const s = (Date.now() - t) / 1000;
-    if (s < 60) return 'now';
+    if (s < 60) return tx('now');
     if (s < 3600) return `${Math.floor(s / 60)}m`;
     if (s < 86400) return `${Math.floor(s / 3600)}h`;
     return `${Math.floor(s / 86400)}d`;
   }
   function dayLabel(d) {
     const today = dayStart(new Date());
-    if (sameDay(d, today)) return 'Today';
-    if (sameDay(d, addDays(today, 1))) return 'Tomorrow';
-    if (sameDay(d, addDays(today, -1))) return 'Yesterday';
-    return d.toLocaleDateString([], { weekday: 'long' });
+    if (sameDay(d, today)) return tx('Today');
+    if (sameDay(d, addDays(today, 1))) return tx('Tomorrow');
+    if (sameDay(d, addDays(today, -1))) return tx('Yesterday');
+    return d.toLocaleDateString(siteLang(), { weekday: 'long' });
   }
 
   // ---------- toasts ----------
@@ -257,11 +263,11 @@
       const d = new Date(now.getTime() + k * 3600e3);
       const h = d.getHours();
       const t = p.base + 5 * Math.sin((h - 9) / 24 * Math.PI * 2) + r() * 1.5;
-      return { h: k === 0 ? 'Now' : d.toLocaleTimeString([], { hour: 'numeric' }).replace(' ', ''), t, code: codes[Math.floor(r() * codes.length)], day: h >= 7 && h < 18 };
+      return { h: k === 0 ? 'Now' : d.toLocaleTimeString(siteLang(), { hour: 'numeric' }).replace(' ', ''), t, code: codes[Math.floor(r() * codes.length)], day: h >= 7 && h < 18 };
     });
     const days = Array.from({ length: 7 }, (_, k) => {
       const lo = p.base - 4 + r() * 5, hi = lo + 5 + r() * 6;
-      return { d: k === 0 ? 'Today' : addDays(now, k).toLocaleDateString([], { weekday: 'short' }), lo, hi, code: codes[Math.floor(r() * codes.length)] };
+      return { d: k === 0 ? 'Today' : addDays(now, k).toLocaleDateString(siteLang(), { weekday: 'short' }), lo, hi, code: codes[Math.floor(r() * codes.length)] };
     });
     days[0].lo = Math.min(days[0].lo, hours[0].t - 1); days[0].hi = Math.max(days[0].hi, hours[0].t + 1);
     return { now: { t: hours[0].t, code: hours[0].code, day: hours[0].day }, hours, days, live: false };
@@ -280,11 +286,11 @@
       const hours = Array.from({ length: 12 }, (_, k) => {
         const idx = start + k;
         const hr = Number(j.hourly.time[idx].slice(11, 13));
-        const label = k === 0 ? 'Now' : `${hr % 12 || 12}${hr < 12 ? 'AM' : 'PM'}`;
+        const label = k === 0 ? 'Now' : siteLang().length ? new Date(2000, 0, 1, hr).toLocaleTimeString(siteLang(), { hour: 'numeric' }).replace(' ', '') : `${hr % 12 || 12}${hr < 12 ? 'AM' : 'PM'}`;
         return { h: label, t: k === 0 ? j.current.temperature_2m : j.hourly.temperature_2m[idx], code: k === 0 ? j.current.weather_code : j.hourly.weather_code[idx], day: !!(k === 0 ? j.current.is_day : j.hourly.is_day[idx]) };
       });
       const days = j.daily.time.map((t, k) => ({
-        d: k === 0 ? 'Today' : new Date(t + 'T12:00').toLocaleDateString([], { weekday: 'short' }),
+        d: k === 0 ? 'Today' : new Date(t + 'T12:00').toLocaleDateString(siteLang(), { weekday: 'short' }),
         lo: j.daily.temperature_2m_min[k], hi: j.daily.temperature_2m_max[k], code: j.daily.weather_code[k]
       }));
       W.data[p.n] = { now: { t: j.current.temperature_2m, code: j.current.weather_code, day: !!j.current.is_day }, hours, days, live: true };
@@ -401,7 +407,7 @@
     html() {
       if (SP.page === 'game') {
         const g = SP_GAMES.find(x => x.id === SP.game);
-        return `<div class="stack"><div class="row"><button class="n-icon" type="button" data-act="spBack" aria-label="Back">${ic('chevron-left')}</button><b>${TEAMS[g.a].s} at ${TEAMS[g.h].s}</b></div>${spGamePage(g)}</div>`;
+        return `<div class="stack"><div class="row"><button class="n-icon" type="button" data-act="spBack" aria-label="Back">${ic('chevron-left')}</button><b>${tx('{0} at {1}').replace('{0}', TEAMS[g.a].s).replace('{1}', TEAMS[g.h].s)}</b></div>${spGamePage(g)}</div>`;
       }
       const chip = (id, label, icon) => `<button class="sp-chip${SP.filter === id ? ' on' : ''}" type="button" data-act="spFilter" data-id="${id}">${icon ? ic(icon) : ''}${label}</button>`;
       const head = `<div class="sp-top"><div class="row" style="gap:6px">${chip('mine', 'My Teams', 'star')}${SP_LEAGUES.map(([id, l]) => chip(id, l)).join('')}</div>
@@ -413,7 +419,7 @@
         return `<div class="stack">${head}<div class="n-card"><div class="sp-row n-cap" style="--n:${t.cols.length}"><span></span><span></span><span>${SP_LEAGUES.find(l => l[0] === lg)[1]}</span>${t.cols.map(c => `<span>${c}</span>`).join('')}</div>${rows}</div></div>`;
       }
       const games = SP_GAMES.filter(g => SP.filter === 'mine' ? SP.mine.includes(g.a) || SP.mine.includes(g.h) : g.lg === SP.filter);
-      const today = new Date().toLocaleDateString([], { month: 'short', day: 'numeric' });
+      const today = new Date().toLocaleDateString(siteLang(), { month: 'short', day: 'numeric' });
       return `<div class="stack">${head}<div class="sp-day"><button class="n-icon" type="button" data-act="spDay" aria-label="Previous day">${ic('chevron-left')}</button><b>Today <span class="n-ter">${today}</span></b><button class="n-icon" type="button" data-act="spDay" aria-label="Next day">${ic('chevron-right')}</button></div>
         <div class="sp-grid">${games.map(spCard).join('')}</div></div>`;
     }
@@ -453,7 +459,7 @@
   ];
   const RS = { filter: 'all' };
   function feedRow(source, color, t, summary, minsAgo) {
-    return `<div class="list-row nw-row"><div class="grow"><div class="nw-meta"><b style="color:${color}">${esc(source)}</b><span>${ago(min(minsAgo))} ago</span></div>
+    return `<div class="list-row nw-row"><div class="grow"><div class="nw-meta"><b style="color:${color}">${esc(source)}</b><span>${tx('{0} ago').replace('{0}', ago(min(minsAgo)))}</span></div>
       <div class="nw-title">${esc(t)}</div><div class="nw-sum ell">${esc(summary)}</div></div></div>`;
   }
   const feedChip = (act, cur, id, label) => `<button class="sp-chip${cur === id ? ' on' : ''}" type="button" data-act="${act}" data-id="${id}">${label}</button>`;
@@ -491,7 +497,7 @@
       const chips = [['all', 'All'], ['Tech', 'Tech'], ['Friends', 'Friends']].map(([id, l]) => feedChip('soFilter', SO.filter, id, l)).join('');
       const rows = SO_POSTS.filter(p => SO.filter === 'all' || p[0] === SO.filter).map(([, net, who, handle, text, m, [re, rp, lk], c, by]) =>
         `<div class="list-row so-row"><span class="so-av" style="--c:${c}">${esc(who[0])}</span><div class="grow">
-          ${by ? `<div class="so-by">${ic('repeat-2')}Reposted by ${esc(by)}</div>` : ''}
+          ${by ? `<div class="so-by">${ic('repeat-2')}${tx('Reposted by {0}').replace('{0}', esc(by))}</div>` : ''}
           <div class="so-meta"><b>${esc(who)}</b><span>@${esc(handle)} · ${ago(min(m))}${net === 'x' ? ' · X' : ''}</span></div>
           <div class="so-text">${esc(text)}</div>
           <div class="so-stats"><span>${ic('message-circle')}${re}</span><span>${ic('repeat-2')}${rp}</span><span>${ic('heart')}${lk}</span></div></div></div>`).join('');
@@ -536,7 +542,7 @@
             return `<div class="list-row cd-row"><span class="cd-ic" style="color:${c}">${ic(icon)}</span><div class="grow">
               <div class="nw-meta"><b style="color:var(--n-purple,#BF5AF2)">${prov}</b><b>${esc(repo)}</b><span style="color:#64D2FF">${esc(branch)}</span><span>${ago(min(m))}</span></div>
               <div class="nw-title">${esc(name)} · ${esc(title)}</div>
-              <div class="nw-sum" style="color:${st === 'fail' ? c : ''}">${[word, took, who].filter(Boolean).join(' · ')}</div></div></div>`;
+              <div class="nw-sum" style="color:${st === 'fail' ? c : ''}">${[tx(word), took, who].filter(Boolean).join(' · ')}</div></div></div>`;
           }).join('')
         : CD_ITEMS[CD.view].filter(mine).map(([, prov, repo, num, title, who, m, comments, labels, draft]) => `<div class="list-row cd-row">
             <span class="cd-ic" style="color:${draft ? '#8B949E' : '#3FB950'}">${ic(CD.view === 'prs' ? 'git-pull-request' : 'circle-dot')}</span><div class="grow">
@@ -636,7 +642,7 @@
   function middleEllipsis(s, n = 14) { return s.length <= n ? s : s.slice(0, 6) + '…' + s.slice(-6); }
   function addToTray(f, quiet) {
     T.files.push({ id: uid(), ...f });
-    if (!quiet) toast(`Added “${f.name}” to the tray`, { icon: 'inbox' });
+    if (!quiet) toast(tx('Added “{0}” to the tray').replace('{0}', f.name), { icon: 'inbox' });
     if (S.mode === 'panel' && S.tab === 'tray') refresh();
   }
   function restoreDesk(f) {
@@ -653,7 +659,7 @@
         </div>`).join('');
       const body = T.files.length ? `<div class="tray-grid">${tiles}</div>` :
         `<div class="drop-zone"><div>${ic('arrow-down-to-line')}<div>Drop files here to shelve them</div><div class="n-ter" style="font-size:11px;margin-top:4px">Try one from the desktop below, or from your own computer</div></div></div>`;
-      return `${body}<div class="tray-foot"><span class="n-sec grow">${T.files.length} file${T.files.length === 1 ? '' : 's'}</span>
+      return `${body}<div class="tray-foot"><span class="n-sec grow">${tx(T.files.length === 1 ? '{0} file' : '{0} files').replace('{0}', T.files.length)}</span>
         <button class="n-btn white" type="button" data-act="tCopyAll" ${T.files.length ? '' : 'disabled'}>${ic('copy')}Copy</button>
         <button class="n-btn" type="button" data-act="tAirDrop" ${T.files.length ? '' : 'disabled'}>${ic('radio')}AirDrop</button>
         <button class="n-btn" type="button" data-act="tRevealAll" ${T.files.length ? '' : 'disabled'}>${ic('folder')}Reveal</button>
@@ -710,7 +716,7 @@
     });
     const sm = $('#s_mem');
     if (!sm) return;
-    sm.textContent = `${(SY.mem / 100 * memTotal).toFixed(1)} GB of ${memTotal}.0 GB`;
+    sm.textContent = tx('{0} GB of {1} GB').replace('{0}', (SY.mem / 100 * memTotal).toFixed(1)).replace('{1}', memTotal + '.0');
     $('#stCpu').textContent = Math.round(SY.cpu) + '%';
     $('#ioDown').textContent = rate(SY.down); $('#ioUp').textContent = rate(SY.up);
     $('#ioR').textContent = rate(SY.dr); $('#ioW').textContent = rate(SY.dw);
@@ -756,11 +762,11 @@
     const k = P.sort, dir = P.desc ? -1 : 1;
     const rows = PROCS.slice().sort((a, b) => (k === 'n' ? a.n.localeCompare(b.n) : a[k] - b[k]) * dir).slice(0, 10);
     return rows.map(p => `<tr data-pid="${p.id}"><td><span class="pdot" style="background:${p.c}"></span>${esc(p.n)}</td><td>${p.cpu.toFixed(1)}%</td><td>${mem(p.mem)}</td><td>${rate(p.disk)}</td><td>${rate(p.net)}</td>
-      <td style="width:28px"><button class="n-icon kill${P.ask === p.id ? ' ask' : ''}" type="button" data-act="pKill" data-id="${p.id}" aria-label="Force quit ${esc(p.n)}">${P.ask === p.id ? 'Quit?' : ic('x')}</button></td></tr>`).join('');
+      <td style="width:28px"><button class="n-icon kill${P.ask === p.id ? ' ask' : ''}" type="button" data-act="pKill" data-id="${p.id}" aria-label="${esc(tx('Force quit {0}').replace('{0}', p.n))}">${P.ask === p.id ? 'Quit?' : ic('x')}</button></td></tr>`).join('');
   }
   const procView = {
     html() {
-      const th = (k, l) => `<th class="${P.sort === k ? 'on' : ''}" data-act="pSort" data-k="${k}">${l}${P.sort === k ? (P.desc ? ' ↓' : ' ↑') : ''}</th>`;
+      const th = (k, l) => `<th class="${P.sort === k ? 'on' : ''}" data-act="pSort" data-k="${k}">${tx(l)}${P.sort === k ? (P.desc ? ' ↓' : ' ↑') : ''}</th>`;
       return `<div class="n-card"><table class="procs"><thead><tr>${th('n', 'Name')}${th('cpu', 'CPU')}${th('mem', 'Memory')}${th('disk', 'Disk')}${th('net', 'Network')}<th></th></tr></thead><tbody id="pBody">${procRows()}</tbody></table></div>
         <p class="n-ter" style="margin:8px 2px 0;font-size:11px">Your own processes only. Click a heading to sort, again to reverse. The cross asks first, then force quits.</p>`;
     },
@@ -798,7 +804,7 @@
       Object.assign(r.style, { display: 'block', left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
       r.dataset.size = `${Math.round(rect.w)} × ${Math.round(rect.h)}`;
     };
-    const hold = () => { held = true; r.classList.add('held'); tip.textContent = `Click it to take it${C.mode === 'rec' ? ' and record' : ''} · click outside to pick again · Esc to cancel`; };
+    const hold = () => { held = true; r.classList.add('held'); tip.textContent = tx(C.mode === 'rec' ? 'Click it to take it and record · click outside to pick again · Esc to cancel' : 'Click it to take it · click outside to pick again · Esc to cancel'); };
     const finish = (ok) => {
       snap.hidden = true; r.classList.remove('held');
       snap.onpointerdown = snap.onpointermove = snap.onpointerup = null;
@@ -856,14 +862,14 @@
     bar.classList.toggle('live', C.recording);
     bar.innerHTML = C.recording
       ? `<span class="rec"></span><b class="tnum" id="recBarT">${mss((Date.now() - C.recStart) / 1000)}</b><span class="rb-what">${C.gif ? 'GIF' : 'Movie'}</span><button type="button" class="rb-stop" data-rb="stop">${ic('square')}Stop</button>`
-      : `<button type="button" class="rb-go" data-rb="go">${ic('circle')}Record</button><button type="button" data-rb="cancel">Cancel</button><span class="rb-what">${C.gif ? 'GIF' : 'Movie'} · keeps the page usable</span>`;
+      : `<button type="button" class="rb-go" data-rb="go">${ic('circle')}Record</button><button type="button" data-rb="cancel">Cancel</button><span class="rb-what">${tx('{0} · keeps the page usable').replace('{0}', tx(C.gif ? 'GIF' : 'Movie'))}</span>`;
   }
   function recClose() { ['#recOutline', '#recBar'].forEach(q => { const el = $(q); if (el) el.remove(); }); }
   function flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   function saveCapture(name, rect, ext = 'png') {
     C.recent.unshift({ name: `${name}.${ext}`, ext, thumb: captureThumb(name, rect) });
     C.recent = C.recent.slice(0, 6);
-    toast(`${name}.${ext} saved to the Desktop`, { icon: ext === 'png' ? 'camera' : 'video' });
+    toast(tx('{0} saved to the Desktop').replace('{0}', `${name}.${ext}`), { icon: ext === 'png' ? 'camera' : 'video' });
     if (S.mode !== 'panel') openTab('capture');
     else refresh();
   }
@@ -873,7 +879,7 @@
     recClose();
     const t = new Date(), secs = (Date.now() - C.recStart) / 1000;
     saveCapture(`Screen Recording ${stamp(t)}`, C.rect, C.gif ? 'gif' : 'mov');
-    toast(`Recorded ${mss(secs)}${C.gif ? ', made into a GIF' : ''}`, { icon: 'video' });
+    toast(tx(C.gif ? 'Recorded {0}, made into a GIF' : 'Recorded {0}').replace('{0}', mss(secs)), { icon: 'video' });
     renderPeek();
   }
   function capture(kind) {
@@ -897,7 +903,7 @@
       const head = `<div class="row" style="gap:8px;margin-bottom:10px">${seg('capMode', [['shot', 'Screenshot'], ['rec', 'Record']], C.mode)}${C.mode === 'rec' ? seg('capOut', [['movie', 'Movie'], ['gif', 'GIF']], C.gif ? 'gif' : 'movie') : ''}</div>`;
       const b = (k, i, l, d) => `<button class="cap" type="button" data-act="cap" data-k="${k}">${ic(i)}${l}<span class="n-ter" style="font-weight:400;font-size:10px">${d}</span></button>`;
       const tiles = C.recording
-        ? `<div class="n-card row" style="justify-content:space-between"><b style="color:var(--n-red)">Recording ${mss((Date.now() - C.recStart) / 1000)}</b><button class="n-btn red" type="button" data-act="cap" data-k="stop">${ic('square')}Stop</button></div>`
+        ? `<div class="n-card row" style="justify-content:space-between"><b style="color:var(--n-red)">${tx('Recording {0}').replace('{0}', mss((Date.now() - C.recStart) / 1000))}</b><button class="n-btn red" type="button" data-act="cap" data-k="stop">${ic('square')}Stop</button></div>`
         : `<div class="cap-grid">${b('area', 'square-dashed', 'Area', 'Drag out a rectangle')}${b('window', 'app-window', 'Window', 'Click a window')}${b('screen', 'monitor', 'Screen', 'The whole screen')}</div>`;
       const latest = C.recent[0];
       const recent = C.recent.length
@@ -1075,7 +1081,7 @@
       } catch { /* fall back to the sample */ }
     }
     let i = 0;
-    N.sim = setInterval(() => { if (i < SAMPLE_TX.length) { N.live = (N.live + ' ' + SAMPLE_TX[i++]).trim(); livePaint(); } }, 1700);
+    N.sim = setInterval(() => { if (i < SAMPLE_TX.length) { N.live = (N.live + ' ' + tx(SAMPLE_TX[i++])).trim(); livePaint(); } }, 1700);
   }
   function liveStop() { if (N.sr) { try { N.sr.stop(); } catch { /* already stopped */ } N.sr = null; } clearInterval(N.sim); }
   function stopPlayback() {
@@ -1137,7 +1143,7 @@
       const open = TK.list.filter(x => !x.done).length;
       const rows = TK.list.map(x => `<div class="list-row"><button class="check${x.done ? ' on' : ''}" type="button" data-act="tkCheck" data-id="${x.id}" aria-label="${x.done ? 'Uncheck' : 'Check off'}">${ic('check')}</button>
         <span class="task-t grow${x.done ? ' done' : ''}">${esc(x.t)}</span><button class="n-icon" type="button" data-act="tkDel" data-id="${x.id}" aria-label="Delete">${ic('x')}</button></div>`).join('');
-      return `<div class="row" style="margin-bottom:10px"><span class="n-cap grow">${open} to do</span><button class="n-btn blue" type="button" data-act="tkAdd">${ic('plus')}Add</button></div>
+      return `<div class="row" style="margin-bottom:10px"><span class="n-cap grow">${tx('{0} to do').replace('{0}', open)}</span><button class="n-btn blue" type="button" data-act="tkAdd">${ic('plus')}Add</button></div>
         <div class="n-card" style="padding:6px 12px">${rows || '<div class="empty">Nothing to do. Add a task and it waits here.</div>'}</div>
         <p class="n-ter" style="margin:8px 2px 0;font-size:12px">Checked-off tasks clear away after a day.</p>`;
     }
@@ -1200,7 +1206,7 @@
           <button class="n-icon" type="button" data-act="cbPin" data-id="${c.id}" aria-label="${c.pinned ? 'Unpin' : 'Pin'}" style="${c.pinned ? 'color:var(--n-orange)' : ''}">${ic('pin')}</button>
           <button class="n-icon" type="button" data-act="cbDel" data-id="${c.id}" aria-label="Remove">${ic('x')}</button></div></div>`;
       };
-      return `<div class="row" style="margin-bottom:10px;gap:6px">${chip('all', 'All')}${chip('images', 'Images')}${chip('files', 'Files')}${chip('text', 'Text')}<span class="grow"></span><span class="n-ter" style="font-size:12px">${all.length} copied</span><button class="n-btn" type="button" data-act="cbClear">${ic('trash-2')}Clear</button></div>
+      return `<div class="row" style="margin-bottom:10px;gap:6px">${chip('all', 'All')}${chip('images', 'Images')}${chip('files', 'Files')}${chip('text', 'Text')}<span class="grow"></span><span class="n-ter" style="font-size:12px">${tx('{0} copied').replace('{0}', all.length)}</span><button class="n-btn" type="button" data-act="cbClear">${ic('trash-2')}Clear</button></div>
         <div class="cb-rail" id="cbRail">${shown.map(card).join('') || `<div class="empty" style="grid-row:span 2">${CB.filter === 'images' ? 'No images copied yet.' : 'Copy something and it shows up here.'}</div>`}</div>
         <p class="n-ter" style="margin:8px 2px 0;font-size:12px">Pick a card to put it back on the clipboard. Copy text on this page, or a screenshot from Capture, to add it.</p>`;
     }
@@ -1232,7 +1238,7 @@
     const now = Date.now();
     const start = new Date(e.at), end = new Date(e.at + e.mins * 60e3);
     const mins = Math.round((e.at - now) / 60e3);
-    const soon = e.at > now && mins <= 60 ? `<span class="soon"> · in ${mins} min</span>` : e.at <= now && end > now ? '<span class="soon"> · now</span>' : '';
+    const soon = e.at > now && mins <= 60 ? `<span class="soon"> ${tx('· in {0} min').replace('{0}', mins)}</span>` : e.at <= now && end > now ? `<span class="soon"> ${tx('· now')}</span>` : '';
     return `<div class="ev" style="--c:${e.c}"><i></i><div class="grow"><div style="font-size:14px;font-weight:600">${esc(e.t)}</div><div class="when">${clock(start)} – ${clock(end)}${soon}</div></div></div>`;
   }
   const calView = {
@@ -1243,7 +1249,7 @@
       const days = Array.from({ length: 7 }, (_, k) => {
         const d = addDays(base, k);
         const cls = [sameDay(d, today) ? 'today' : '', d < today ? 'past' : '', sameDay(d, sel) ? 'sel' : '', eventsOn(d).length ? 'has' : ''].join(' ');
-        return `<button class="cal-day ${cls}" type="button" data-act="calSel" data-t="${d.getTime()}">${'SMTWTFS'[k]}<b>${d.getDate()}</b></button>`;
+        return `<button class="cal-day ${cls}" type="button" data-act="calSel" data-t="${d.getTime()}">${siteLang().length ? d.toLocaleDateString(siteLang(), { weekday: 'narrow' }) : 'SMTWTFS'[k]}<b>${d.getDate()}</b></button>`;
       }).join('');
       let list;
       if (sameDay(sel, today)) {
@@ -1254,9 +1260,9 @@
           : `${rest.length ? `<div class="n-cap" style="margin-bottom:4px">Today</div>${rest.map(evRow).join('')}` : ''}${tom.length ? `<div class="n-cap" style="margin:10px 0 4px">Tomorrow</div>${tom.map(evRow).join('')}` : ''}`;
       } else {
         const evs = eventsOn(sel);
-        list = `<div class="n-cap" style="margin-bottom:4px">${sel.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</div>${evs.length ? evs.map(evRow).join('') : '<div class="n-sec" style="padding:6px 0">No events</div>'}`;
+        list = `<div class="n-cap" style="margin-bottom:4px">${sel.toLocaleDateString(siteLang(), { weekday: 'long', month: 'short', day: 'numeric' })}</div>${evs.length ? evs.map(evRow).join('') : '<div class="n-sec" style="padding:6px 0">No events</div>'}`;
       }
-      return `<div class="n-card"><div class="cal-head"><span class="cal-month">${base.toLocaleDateString([], { month: 'long', year: 'numeric' })}</span>
+      return `<div class="n-card"><div class="cal-head"><span class="cal-month">${base.toLocaleDateString(siteLang(), { month: 'long', year: 'numeric' })}</span>
           <span class="row" style="gap:2px"><button class="n-icon" type="button" data-act="calAdd" aria-label="New event">${ic('plus')}</button><button class="n-icon" type="button" data-act="calWeek" data-d="-1" aria-label="Previous week">${ic('chevron-left')}</button><button class="n-icon" type="button" data-act="calWeek" data-d="1" aria-label="Next week">${ic('chevron-right')}</button></span></div>
           <div class="cal-week">${days}</div></div>
         <div class="n-card" style="margin-top:10px">${list}</div>`;
@@ -1335,7 +1341,7 @@
   // the Screen Wake Lock, where there is one.
   const AW = { on: false, end: 0, total: 0, display: store.get('awDisplay', true), to: 0, lock: null };
   const AW_PRESETS = [15, 30, 60, 120, 240];
-  const awName = m => m >= 60 ? `${m / 60} hour${m === 60 ? '' : 's'}` : `${m} min`;
+  const awName = m => m >= 60 ? tx(m === 60 ? '{0} hour' : '{0} hours').replace('{0}', m / 60) : `${m} min`;
   const hms = s => { s = Math.max(0, Math.ceil(s)); return s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}` : mss(s); };
   const awLeft = () => AW.on && AW.end ? Math.max(0, (AW.end - Date.now()) / 1000) : 0;
   async function awLock() {
@@ -1368,7 +1374,7 @@
     html() {
       const C2 = 2 * Math.PI * 56;
       const offset = AW.end ? C2 * (1 - awLeft() / AW.total) : AW.on ? 0 : C2;
-      const cap = !AW.on ? 'Click to start' : AW.end ? `Until ${clock(new Date(AW.end))}` : 'Until you stop';
+      const cap = !AW.on ? 'Click to start' : AW.end ? tx('Until {0}').replace('{0}', clock(new Date(AW.end))) : 'Until you stop';
       const pick = (on, act, data, body) => `<button class="n-btn${on ? ' yellow' : ''}" type="button" data-act="${act}"${data}>${body}</button>`;
       const presets = [pick(AW.on && !AW.end, 'awGo', ' data-m="0"', `${ic('infinity')}Until I stop`)]
         .concat(AW_PRESETS.map(m => pick(AW.on && AW.total === m * 60, 'awGo', ` data-m="${m}"`, awName(m)))).join('');
@@ -1464,7 +1470,7 @@
   }
   const prompterView = {
     html() {
-      return `<div class="prompter"><div class="script" id="prScript" style="--fs:${PR.fs}px;transform:translateY(${-PR.y}px)">${esc(PR.script)}</div></div>
+      return `<div class="prompter"><div class="script" id="prScript" style="--fs:${PR.fs}px;transform:translateY(${-PR.y}px)">${esc(PR.script === DEFAULT_SCRIPT ? DEFAULT_SCRIPT.split('\n\n').map(tx).join('\n\n') : PR.script)}</div></div>
         <div class="p-ctl">
           <span class="grp"><button class="n-icon" type="button" data-act="prTop" aria-label="Back to the start">${ic('skip-back')}</button><button class="n-icon" type="button" data-act="prNudge" data-d="-40" aria-label="Nudge back">${ic('chevron-up')}</button><button class="n-icon" type="button" data-act="prNudge" data-d="40" aria-label="Nudge forward">${ic('chevron-down')}</button></span>
           <button class="p-play" type="button" data-act="prPlay" aria-label="${PR.running ? 'Pause' : 'Play'}">${ic(PR.running ? 'pause' : 'play')}</button>
@@ -1537,7 +1543,7 @@
     html() {
       const q = UQ[UN.q];
       const quantities = UQ.map((x, i) => `<button class="un-q${i === UN.q ? ' on' : ''}" type="button" data-act="unQ" data-i="${i}">${ic(x.i)}${x.n}</button>`).join('');
-      const rows = q.u.map((u, i) => i === UN.from ? '' : `<div class="un-row" role="button" tabindex="0" data-act="unFrom" data-i="${i}"><span class="grow">${u[0]}</span><b data-un-to="${i}">${unFormat(unConvert(i))}</b><span class="n-ter un-ab">${u[1]}</span><button class="n-icon" type="button" data-act="unCopy" data-i="${i}" aria-label="Copy in ${u[0]}">${ic('copy')}</button></div>`).join('');
+      const rows = q.u.map((u, i) => i === UN.from ? '' : `<div class="un-row" role="button" tabindex="0" data-act="unFrom" data-i="${i}"><span class="grow">${u[0]}</span><b data-un-to="${i}">${unFormat(unConvert(i))}</b><span class="n-ter un-ab">${u[1]}</span><button class="n-icon" type="button" data-act="unCopy" data-i="${i}" aria-label="${tx('Copy in {0}').replace('{0}', tx(u[0]))}">${ic('copy')}</button></div>`).join('');
       const key = (k, cls = '') => `<button class="ck ${cls}" type="button" data-act="unKey" data-k="${k}">${k}</button>`;
       return `<div class="units">
         <div class="n-card un-qs">${quantities}</div>
@@ -1617,13 +1623,13 @@
   const confettiPop = () => { if (CV.items.every(i => i.state !== 'converting')) toast('Converted. Extra cheese, no extra waiting.', { icon: 'sparkles' }); };
   function cvStatus(it) {
     if (it.state === 'converting') {
-      if (it.kind !== 'movie') return `Converting to ${it.target}…`;
+      if (it.kind !== 'movie') return tx('Converting to {0}…').replace('{0}', it.target);
       const el = (performance.now() - it.t0) / 1000, left = it.p > .03 ? Math.max(1, Math.ceil(el * (1 - it.p) / it.p)) : 0;
-      return `Converting to ${it.target} · ${Math.round(it.p * 100)}%${left && el > 1 ? ` · about ${left}s left` : ''}`;
+      return tx('Converting to {0} · {1}%').replace('{0}', it.target).replace('{1}', Math.round(it.p * 100)) + (left && el > 1 ? ' ' + tx('· about {0}s left').replace('{0}', left) : '');
     }
-    if (it.state === 'done') return `Saved as ${it.out}`;
-    if (it.state === 'failed') return 'Couldn’t convert it. Try another format.';
-    if (it.state === 'unsupported') return `${it.details} · nothing here converts this kind of file`;
+    if (it.state === 'done') return tx('Saved as {0}').replace('{0}', it.out);
+    if (it.state === 'failed') return tx('Couldn’t convert it. Try another format.');
+    if (it.state === 'unsupported') return tx('{0} · nothing here converts this kind of file').replace('{0}', it.details);
     return `${it.from} · ${it.details}`;
   }
   const converterView = {
@@ -1634,7 +1640,7 @@
         const chips = it.state === 'converting' || it.state === 'unsupported' ? '' : `<div class="cv-chips"><span class="n-ter">to</span>${it.targets.map(t => `<button class="cv-chip${t === it.target ? ' on' : ''}" type="button" data-act="cvTo" data-id="${it.id}" data-t="${t}">${t}</button>`).join('')}${it.kind === 'image' || it.kind === 'movie' ? `<span class="n-ter">·</span><button class="cv-chip${it.size ? ' size' : ''}" type="button" data-act="cvSize" data-id="${it.id}">${ic('maximize-2')}${(it.kind === 'movie' ? MSIZES : SIZES)[it.size]}</button>` : ''}</div>`;
         const bar = it.state === 'converting' ? `<div class="cv-bar${it.kind === 'movie' ? '' : ' busy'}"><i id="cvb_${it.id}" style="width:${it.kind === 'movie' ? it.p * 100 : 30}%"></i></div>` : '';
         const acts = it.state === 'ready' || it.state === 'failed' ? `<button class="n-btn cv-go" type="button" data-act="cvGo" data-id="${it.id}">${it.state === 'failed' ? 'Try again' : 'Convert'}</button>`
-          : it.state === 'done' ? (it.url ? `<a class="n-icon" href="${it.url}" download="${esc(it.out)}" aria-label="Save ${esc(it.out)}" title="Save it">${ic('download')}</a>` : `<button class="n-icon" type="button" data-act="cvOpen" data-id="${it.id}" aria-label="Open">${ic('external-link')}</button>`) + `<button class="n-icon" type="button" data-act="cvReveal" data-id="${it.id}" aria-label="Reveal">${ic('folder')}</button><button class="n-icon" type="button" data-act="cvTray" data-id="${it.id}" aria-label="Add to the tray" style="color:#64d2ff">${ic('inbox')}</button>`
+          : it.state === 'done' ? (it.url ? `<a class="n-icon" href="${it.url}" download="${esc(it.out)}" aria-label="${esc(tx('Save {0}').replace('{0}', it.out))}" title="Save it">${ic('download')}</a>` : `<button class="n-icon" type="button" data-act="cvOpen" data-id="${it.id}" aria-label="Open">${ic('external-link')}</button>`) + `<button class="n-icon" type="button" data-act="cvReveal" data-id="${it.id}" aria-label="Reveal">${ic('folder')}</button><button class="n-icon" type="button" data-act="cvTray" data-id="${it.id}" aria-label="Add to the tray" style="color:#64d2ff">${ic('inbox')}</button>`
           : it.state === 'converting' ? `<span class="cv-spin">${ic('loader')}</span>` : '';
         const tone = { converting: 'cv-busy', done: 'cv-ok', failed: 'cv-bad', unsupported: 'cv-warn' }[it.state] || 'n-sec';
         return `<div class="n-card cv-row"><span class="ftype" style="--c:${it.kind ? CK[it.kind].c : '#8e8e93'}"><span>${esc((it.name.split('.').pop() || '').slice(0, 4).toUpperCase())}</span></span>
@@ -1642,8 +1648,8 @@
           <div class="cv-acts">${acts}${it.state !== 'converting' ? `<button class="n-icon" type="button" data-act="cvRemove" data-id="${it.id}" aria-label="Remove">${ic('x')}</button>` : ''}</div></div>`;
       }).join('');
       const ready = CV.items.filter(i => i.state === 'ready').length;
-      return `<div class="cv-list">${rows}</div><div class="tray-foot"><span class="n-sec grow">${CV.items.length} file${CV.items.length === 1 ? '' : 's'} · drop more on the notch</span>
-        ${ready > 1 ? `<button class="n-btn cv-go" type="button" data-act="cvAll">${ic('refresh-cw')}Convert all ${ready}</button>` : ''}
+      return `<div class="cv-list">${rows}</div><div class="tray-foot"><span class="n-sec grow">${tx(CV.items.length === 1 ? '{0} file · drop more on the notch' : '{0} files · drop more on the notch').replace('{0}', CV.items.length)}</span>
+        ${ready > 1 ? `<button class="n-btn cv-go" type="button" data-act="cvAll">${ic('refresh-cw')}${tx('Convert all {0}').replace('{0}', ready)}</button>` : ''}
         <button class="n-btn red" type="button" data-act="cvClear">${ic('trash-2')}Clear</button></div>`;
     }
   };
@@ -1700,7 +1706,7 @@
     v.innerHTML = pwColour(PW.value);
     const b = pwBits(), [name, lvl, col] = pwStrength(b);
     $('#pwMeter').style.cssText = `width:${lvl * 100}%;background:${col}`;
-    $('#pwStr').textContent = `${name} · ${Math.round(b)} bits`;
+    $('#pwStr').textContent = tx('{0} · {1} bits').replace('{0}', tx(name)).replace('{1}', Math.round(b));
     $('#pwLen').textContent = pwLength();
     const sl = $('#pwSlider');
     if (sl) { sl.value = Math.min(64, pwLength()); sl.style.setProperty('--v', (Math.min(64, pwLength()) - 4) / 60 * 100 + '%'); }
@@ -1713,9 +1719,9 @@
         const on = new Set(PWK.filter(x => PW.kinds[x.k].on).map(x => x.k));
         const tiles = PWK.map(x => [...x.chars].map(c => {
           const out = PW.excl.includes(c), dim = !on.has(x.k) || (PW.look && PW_LOOK.includes(c));
-          return `<button class="pw-tile${out ? ' out' : dim ? ' dim' : ''}" type="button" data-act="pwEx" data-c="${esc(c)}" aria-label="${esc(c)} ${out ? 'excluded' : 'used'}">${esc(c)}</button>`;
+          return `<button class="pw-tile${out ? ' out' : dim ? ' dim' : ''}" type="button" data-act="pwEx" data-c="${esc(c)}" aria-label="${esc(tx(out ? '{0} excluded' : '{0} used').replace('{0}', c))}">${esc(c)}</button>`;
         }).join('')).join('');
-        return `<div class="pw-pick"><div class="row"><b class="grow" style="font-size:13px">${PW.excl ? `Leaving out ${PW.excl.length}: click one to put it back` : 'Click characters to leave them out'}</b>
+        return `<div class="pw-pick"><div class="row"><b class="grow" style="font-size:13px">${PW.excl ? tx('Leaving out {0}: click one to put it back').replace('{0}', PW.excl.length) : 'Click characters to leave them out'}</b>
           ${PW.excl ? `<button class="n-btn" type="button" data-act="pwExAll">${ic('rotate-ccw')}Put all back</button>` : ''}<button class="n-btn pw-done" type="button" data-act="pwPick">${ic('check')}Done</button></div>
           <div class="pw-grid">${tiles}</div><div class="n-card pw-prev" id="pwVal">${pwColour(PW.value)}</div></div>`;
       }
@@ -1724,19 +1730,19 @@
         const k = PW.kinds[x.k], gone = k.on && !pwChars(x.k).length, usable = k.on && !gone;
         return `<div class="pw-row"><button class="pw-chip${k.on ? ' on' : ''}" type="button" data-act="pwKind" data-k="${x.k}">${k.on ? ic('check') : ''}${x.label}</button>
           ${gone ? '<span class="pw-gone">all excluded</span>' : `<button class="pw-mode${k.ex ? ' ex' : ''}${usable ? '' : ' off'}" type="button" data-act="pwMode" data-k="${x.k}">${k.ex ? 'exactly' : 'at least'}</button>`}
-          <span class="pw-step${usable ? '' : ' off'}"><button class="ck" type="button" data-act="pwN" data-k="${x.k}" data-d="-1" aria-label="Fewer ${x.name}">${ic('minus')}</button><b id="pwN_${x.k}">${k.n}</b><button class="ck" type="button" data-act="pwN" data-k="${x.k}" data-d="1" aria-label="More ${x.name}">${ic('plus')}</button></span></div>`;
+          <span class="pw-step${usable ? '' : ' off'}"><button class="ck" type="button" data-act="pwN" data-k="${x.k}" data-d="-1" aria-label="${tx('Fewer {0}').replace('{0}', tx(x.name))}">${ic('minus')}</button><b id="pwN_${x.k}">${k.n}</b><button class="ck" type="button" data-act="pwN" data-k="${x.k}" data-d="1" aria-label="${tx('More {0}').replace('{0}', tx(x.name))}">${ic('plus')}</button></span></div>`;
       }).join('');
       const b = pwBits(), [name, lvl, col] = pwStrength(b), len = pwLength();
       return `<div class="pw">
         <div class="pw-left"><div class="n-card pw-screen"><div class="pw-val" id="pwVal">${pwColour(PW.value)}</div></div>
-          <div class="row pw-gauge"><span class="pw-bar grow"><i id="pwMeter" style="width:${lvl * 100}%;background:${col}"></i></span><span class="n-sec" id="pwStr" style="font-size:11px">${name} · ${Math.round(b)} bits</span></div>
+          <div class="row pw-gauge"><span class="pw-bar grow"><i id="pwMeter" style="width:${lvl * 100}%;background:${col}"></i></span><span class="n-sec" id="pwStr" style="font-size:11px">${tx('{0} · {1} bits').replace('{0}', tx(name)).replace('{1}', Math.round(b))}</span></div>
           <div class="pw-btns"><button class="n-btn" type="button" data-act="pwNew">${ic('refresh-cw')}New</button><button class="n-btn pw-copy" type="button" data-act="pwCopy">${ic('copy')}Copy</button></div></div>
         <div class="pw-opts">
           <div class="pw-row"><b class="pw-lab">Length</b><input class="slider grow${fixed ? ' off' : ''}" id="pwSlider" type="range" min="4" max="64" value="${Math.min(64, len)}" style="--c:#64d2ff;--v:${(Math.min(64, len) - 4) / 60 * 100}%" aria-label="Length">
             <span class="pw-step${fixed ? ' off' : ''}"><button class="ck" type="button" data-act="pwLen" data-d="-1" aria-label="Shorter">${ic('minus')}</button><b id="pwLen">${len}</b><button class="ck" type="button" data-act="pwLen" data-d="1" aria-label="Longer">${ic('plus')}</button></span></div>
           ${kinds}
           <div class="pw-row"><button class="pw-chip${PW.look ? ' on' : ''}" type="button" data-act="pwLook">${PW.look ? ic('check') : ''}No I l 1 O 0</button>
-            <button class="pw-chip ex${PW.excl ? ' on' : ''}" type="button" data-act="pwPick">${ic('circle-minus')}${PW.excl ? `Excluding ${PW.excl.length}` : 'Exclude…'}</button></div>
+            <button class="pw-chip ex${PW.excl ? ' on' : ''}" type="button" data-act="pwPick">${ic('circle-minus')}${PW.excl ? tx('Excluding {0}').replace('{0}', PW.excl.length) : 'Exclude…'}</button></div>
         </div></div>`;
     },
     mount(wrap) {
@@ -1756,7 +1762,7 @@
   store.set('shCodeText', SH.code);
   const shLocal = () => 'https://192.168.1.24:47901/';
   const shSize = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
-  const shLeft = s => s < 60 ? `${Math.max(1, Math.round(s))}s left` : `${Math.round(s / 60)} min left`;
+  const shLeft = s => s < 60 ? tx('{0}s left').replace('{0}', Math.max(1, Math.round(s))) : tx('{0} min left').replace('{0}', Math.round(s / 60));
   function shInvite(url, pub) {
     return [`I'm sharing a folder with you: "${SH.folder}".`, '', `Open it here: ${url}`,
       SH.useCode ? `Access code: ${SH.code}` : 'No code needed: the link is all you need.', '',
@@ -1812,15 +1818,16 @@
   }
   function shXfer(x) {
     const col = x.state === 'done' ? '#30d158' : x.state === 'cut' ? '#ff9f0a' : x.up ? '#ff9f0a' : '#64d2ff', p = x.done / x.total;
-    const st = x.state === 'done' ? 'done' : x.state === 'cut' ? 'stopped part way, can resume' : `${shSize(x.speed || 0)}/s · ${shLeft((x.total - x.done) / Math.max(1, x.speed || x.rate))}`;
+    const st = x.state === 'done' ? tx('done') : x.state === 'cut' ? tx('stopped part way, can resume') : `${shSize(x.speed || 0)}/s · ${shLeft((x.total - x.done) / Math.max(1, x.speed || x.rate))}`;
     return `<div class="sh-x"><div class="row"><span style="color:${col}">${ic(x.up ? 'circle-arrow-up' : 'circle-arrow-down')}</span><b class="grow ell">${esc(x.name)}</b><b style="color:${col}">${Math.round(p * 100)}%</b></div>
-      <span class="sh-bar"><i style="width:${p * 100}%;background:${col}"></i></span><div class="n-sec sh-st">${shSize(x.done)} of ${shSize(x.total)} · ${st} · ${esc(x.who)}</div></div>`;
+      <span class="sh-bar"><i style="width:${p * 100}%;background:${col}"></i></span><div class="n-sec sh-st">${tx('{0} of {1}').replace('{0}', shSize(x.done)).replace('{1}', shSize(x.total))} · ${st} · ${esc(x.who)}</div></div>`;
   }
   function shDrawActivity(all) {
     const el = $('#shAct');
     if (!el) return;
     const going = SH.xfers.filter(x => x.state === 'go').length;
-    $('#shActT').textContent = going ? `Activity · ${going} transfer${going === 1 ? '' : 's'} going` : SH.reqs.length ? `Activity · ${SH.reqs.length} request${SH.reqs.length === 1 ? '' : 's'}` : 'Activity';
+    $('#shActT').textContent = going ? tx(going === 1 ? 'Activity · {0} transfer going' : 'Activity · {0} transfers going').replace('{0}', going)
+      : SH.reqs.length ? tx(SH.reqs.length === 1 ? 'Activity · {0} request' : 'Activity · {0} requests').replace('{0}', SH.reqs.length) : tx('Activity');
     $('#shX').innerHTML = SH.xfers.slice(0, 2).map(shXfer).join('');
     if (!all) return;
     el.innerHTML = SH.reqs.length ? SH.reqs.map(r => `<div class="sh-r"><span class="n-ter">${clock(r.t)}</span><span class="grow ell sh-${r.tone || 'plain'}">${esc(r.what)}</span><span class="n-ter">${esc(r.who)}</span></div>`).join('')
@@ -1832,7 +1839,7 @@
       return `<div class="share">
         <div class="sh-ctl">
           <div class="sh-line"><button class="sh-go${SH.on ? ' stop' : ''}" type="button" data-act="shGo" ${SH.starting ? 'disabled' : ''}>${ic(SH.on ? 'square' : 'play')}${SH.on ? 'Stop sharing' : 'Start sharing'}</button>
-            <span class="grow sh-status${SH.on ? ' on' : ''}">${SH.starting ? 'Starting…' : SH.on ? `Sharing · ${SH.write ? 'read & write' : 'read only'} · HTTPS` : 'Not sharing'}</span></div>
+            <span class="grow sh-status${SH.on ? ' on' : ''}">${SH.starting ? 'Starting…' : SH.on ? (SH.write ? 'Sharing · read & write · HTTPS' : 'Sharing · read only · HTTPS') : 'Not sharing'}</span></div>
           <div class="sh-line"><span style="color:#0a84ff">${ic('folder')}</span><b class="grow ell">${esc(SH.folder)}</b><button class="n-btn sh-sm" type="button" data-act="shFolder">Choose…</button></div>
           <div class="sh-line"><button class="sh-chip ro${SH.write ? '' : ' on'}" type="button" data-act="shWrite" data-w="0">${ic('circle-arrow-down')}Read only</button><button class="sh-chip rw${SH.write ? ' on' : ''}" type="button" data-act="shWrite" data-w="1">${ic('circle-arrow-up')}Read &amp; write</button></div>
           <div class="sh-line"><button class="sh-chip code${SH.useCode ? ' on' : ''}" type="button" data-act="shCodeT">${ic('lock')}${SH.useCode ? 'Code' : 'No code'}</button>
@@ -1978,7 +1985,7 @@
     o.classList.toggle('ph', !TR.out);
     if (!TR.out) o.textContent = 'The translation shows here as you pause.';
     const f = $('#trFromName');
-    if (f) f.textContent = TR.from === 'auto' ? (TR.text.trim() ? `${langName(TR.detected)} (detected)` : 'Detect language') : langName(TR.from);
+    if (f) f.textContent = TR.from === 'auto' ? (TR.text.trim() ? tx('{0} (detected)').replace('{0}', tx(langName(TR.detected))) : 'Detect language') : langName(TR.from);
     const l = $('#trLeftCap');
     if (l) l.textContent = langName(trFrom());
     const r = $('#trRightCap');
@@ -2016,7 +2023,7 @@
         return `<div class="tr-head"><span class="n-cap grow">${TR.pick === 'from' ? 'Translate from' : 'Translate into'}</span><button class="n-btn" type="button" data-act="trPick" data-w="">Done</button></div>
           <div class="tr-grid">${cells}</div><p class="n-ter" style="margin:8px 2px 0;font-size:11px">The app has 32 languages; this copy's phrasebook has seven.</p>`;
       }
-      const fromLbl = TR.from === 'auto' ? (TR.text.trim() ? `${langName(TR.detected)} (detected)` : 'Detect language') : langName(TR.from);
+      const fromLbl = TR.from === 'auto' ? (TR.text.trim() ? tx('{0} (detected)').replace('{0}', tx(langName(TR.detected))) : 'Detect language') : langName(TR.from);
       return `<div class="tr-head">
           <button class="n-btn" type="button" data-act="trPick" data-w="from">${ic(TR.from === 'auto' ? 'sparkles' : 'chevron-down')}<span id="trFromName">${fromLbl}</span></button>
           <button class="n-icon tr-swap" type="button" data-act="trSwap" aria-label="Swap the languages">${ic('arrow-left-right')}</button>
@@ -2076,14 +2083,14 @@
   const poMentioned = () => { const a = new Set([...PO.text.matchAll(/@([\p{L}\p{N}_]+)/gu)].map(m => m[1].toLowerCase())); return PO_PEOPLE.filter(p => a.has(p.alias.toLowerCase())); };
   function poLeft(net) {
     const n = poCount(poRender(PO.text, net.id), net.id), left = net.limit - n;
-    return left < 0 ? `<b style="color:var(--n-red)">${(-left).toLocaleString()} over</b>` : `${n.toLocaleString()} / ${net.limit.toLocaleString()}`;
+    return left < 0 ? `<b style="color:var(--n-red)">${tx('{0} over').replace('{0}', (-left).toLocaleString())}</b>` : `${n.toLocaleString()} / ${net.limit.toLocaleString()}`;
   }
   function poPaint() {
     store.set('postDraft', PO.text);
     const net = poNet(), out = poRender(PO.text, net.id);
     const o = $('#poOut');
     if (!o) return;
-    o.textContent = out.trim() ? out : `The post, as ${net.name} needs it, shows here.`;
+    o.textContent = out.trim() ? out : tx('The post, as {0} needs it, shows here.').replace('{0}', net.name);
     o.classList.toggle('ph', !out.trim());
     PO_NETS.forEach(n => { const c = $(`#poCnt-${n.id}`); if (c) c.innerHTML = poLeft(n); });
     const tip = $('#poTip');
@@ -2092,7 +2099,7 @@
   function poTip(net) {
     if (net.id === 'x' || net.id === 'bluesky' || net.id === 'discord') return '';
     const names = poMentioned().map(p => poMention(p, net.id));
-    return names.length ? `${ic('at-sign')}<span>Type @ before each name on ${net.name}: ${names.map(esc).join(', ')}</span>` : '';
+    return names.length ? `${ic('at-sign')}<span>${tx('Type @ before each name on {0}: {1}').replace('{0}', net.name).replace('{1}', names.map(esc).join(', '))}</span>` : '';
   }
   const postView = {
     html() {
@@ -2108,9 +2115,9 @@
             <textarea id="poIn" class="tr-in" placeholder="Write the post once. Type @ and an alias to mention someone." spellcheck="false">${esc(PO.text)}</textarea>
             <div class="row"><button class="n-btn" type="button" data-act="poPick">${ic('at-sign')}Mention</button><button class="n-btn" type="button" data-act="poPaste">${ic('clipboard-paste')}Paste</button><button class="n-icon" type="button" data-act="poClear" aria-label="Clear">${ic('x')}</button></div></div>
           <div class="n-card tr-card"><div class="row"><span class="n-cap grow" style="color:${net.c}">${net.name}</span></div>
-            <div id="poOut" class="tr-out${out.trim() ? '' : ' ph'}">${out.trim() ? esc(out) : `The post, as ${net.name} needs it, shows here.`}</div>
+            <div id="poOut" class="tr-out${out.trim() ? '' : ' ph'}">${out.trim() ? esc(out) : tx('The post, as {0} needs it, shows here.').replace('{0}', net.name)}</div>
             <div class="po-tip" id="poTip">${poTip(net)}</div>
-            <div class="row"><button class="n-btn tr-copy" type="button" data-act="poCopy">${ic('copy')}Copy for ${net.name}</button></div></div>
+            <div class="row"><button class="n-btn tr-copy" type="button" data-act="poCopy">${ic('copy')}${tx('Copy for {0}').replace('{0}', net.name)}</button></div></div>
         </div>`;
     }
   };
@@ -2144,7 +2151,7 @@
       const [w, h] = DS.sizes[v.size];
       return `<div class="n-card ds-card"><div class="row"><span style="color:#bf5af2">${ic('monitor')}</span><b class="ell">Notcho ${w} × ${h}</b><span class="ds-virtual grow">VIRTUAL</span><span class="n-ter tnum" style="font-size:12px">${dsVName(DS.sizes[v.size])}</span></div>
         <div class="row" style="gap:6px"><button class="n-btn ds-vbtn${v.win ? ' on' : ''}" type="button" data-act="dsVWin" data-v="${v.id}">${ic('app-window')}${v.win ? 'Hide Window' : 'Show in Window'}</button><button class="n-btn ds-vrm" type="button" data-act="dsVRemove" data-v="${v.id}">${ic('x')}Remove</button></div>
-        <div class="ds-grid">${dsVirtSizes(v)}</div>${v.win ? `<div class="ds-vwin"><span class="ds-vbar"><i></i><i></i><i></i>Notcho ${w} × ${h}</span><span class="ds-vdesk"><b>A clean ${w} × ${h} desktop</b>Share this one window in a call</span></div>` : ''}</div>`;
+        <div class="ds-grid">${dsVirtSizes(v)}</div>${v.win ? `<div class="ds-vwin"><span class="ds-vbar"><i></i><i></i><i></i>Notcho ${w} × ${h}</span><span class="ds-vdesk"><b>${tx('A clean {0} desktop').replace('{0}', `${w} × ${h}`)}</b>Share this one window in a call</span></div>` : ''}</div>`;
     }).join('');
     const add = `<div class="n-card ds-card"><div class="row"><span style="color:#bf5af2">${ic('monitor-up')}</span><b class="grow">Add a Virtual Display</b></div>
       <div class="n-sec" style="font-size:12px">A display that isn't there, at the size you pick. Share its window in a call for a clean desktop, or use it as extra space.</div>
@@ -2171,14 +2178,14 @@
     const left = Math.ceil((DS.pending.at - Date.now()) / 1000);
     if (left <= 0) { dsRevert(); toast('Went back to the resolution you had', { icon: 'undo-2' }); return; }
     const c = $('#dsCount');
-    if (c) c.textContent = left === 1 ? 'Going back in 1 second' : `Going back in ${left} seconds`;
+    if (c) c.textContent = left === 1 ? tx('Going back in 1 second') : tx('Going back in {0} seconds').replace('{0}', left);
   }
   const dsSlider = (id, icon, v, c) => `<label class="ds-sl">${ic(icon)}<input class="slider" type="range" min="0" max="100" value="${v}" data-ds="${id}" style="--c:${c};--v:${v}%"></label>`;
   const displayView = {
     html() {
       const banner = DS.pending ? (() => {
         const m = DS.mons.find(x => x.id === DS.pending.mon);
-        return `<div class="n-card ds-banner"><div class="grow"><b>Keep ${m.res[m.cur][0]} on ${m.name}?</b><div class="n-sec" id="dsCount" style="font-size:12px">Going back in ${Math.ceil((DS.pending.at - Date.now()) / 1000)} seconds</div></div>
+        return `<div class="n-card ds-banner"><div class="grow"><b>${tx('Keep {0} on {1}?').replace('{0}', m.res[m.cur][0]).replace('{1}', m.name)}</b><div class="n-sec" id="dsCount" style="font-size:12px">${tx('Going back in {0} seconds').replace('{0}', Math.ceil((DS.pending.at - Date.now()) / 1000))}</div></div>
           <button class="n-btn" type="button" data-act="dsRevert">${ic('undo-2')}Revert</button><button class="n-btn ds-keep" type="button" data-act="dsKeep">${ic('check')}Keep</button></div>`;
       })() : '';
       const cards = DS.mons.map(m => {
@@ -2220,7 +2227,7 @@
       f.style.strokeDashoffset = len * (1 - Math.min(1, v / G_MAX));
       f.classList.toggle('up', ST.phase === 'up' && ST.running);
       g.querySelector('.sg-val').textContent = Math.round(v);
-      g.querySelector('.sg-what').textContent = what;
+      g.querySelector('.sg-what').textContent = tx(what);
     });
     const r = ST.running ? ST : ST.last;
     $$('[data-st]').forEach(el => {
@@ -2228,8 +2235,8 @@
       if (k === 'down') el.textContent = r.down ? `${Math.round(r.down)} Mbps` : '–';
       if (k === 'up') el.textContent = r.up ? `${Math.round(r.up)} Mbps` : '–';
       if (k === 'ping') el.textContent = r.ping ? `${Math.round(r.ping)} ms` : '–';
-      if (k === 'jitter') el.textContent = r.jitter ? `jitter ${r.jitter.toFixed(1)} ms` : '';
-      if (k === 'when') el.textContent = ST.running ? { ping: 'Measuring latency…', down: 'Testing download…', up: 'Testing upload…' }[ST.phase] : `Tested ${ago(ST.last.at) === 'now' ? 'just now' : ago(ST.last.at) + ' ago'} · speed.cloudflare.com`;
+      if (k === 'jitter') el.textContent = r.jitter ? tx('jitter {0} ms').replace('{0}', r.jitter.toFixed(1)) : '';
+      if (k === 'when') el.textContent = ST.running ? { ping: 'Measuring latency…', down: 'Testing download…', up: 'Testing upload…' }[ST.phase] : Date.now() - ST.last.at < 60e3 ? tx('Tested just now · speed.cloudflare.com') : tx('Tested {0} ago · speed.cloudflare.com').replace('{0}', ago(ST.last.at));
       if (k === 'btn') { el.innerHTML = `${ic(ST.running ? 'square' : 'gauge')}${ST.running ? 'Stop' : 'Test speed'}`; }
     });
   }
@@ -2260,14 +2267,14 @@
         ST.running = false;
         ST.last = { down: top.down, up: top.up, ping: ST.ping, jitter: ST.jitter, at: Date.now() };
         ST.target = top.down;
-        toast(`${Math.round(top.down)} Mbps down, ${Math.round(top.up)} up, ${Math.round(ST.ping)} ms`, { icon: 'gauge' });
+        toast(tx('{0} Mbps down, {1} up, {2} ms').replace('{0}', Math.round(top.down)).replace('{1}', Math.round(top.up)).replace('{2}', Math.round(ST.ping)), { icon: 'gauge' });
       }
       gaugeLoop();
     }, 160);
   }
   const DRIVES = [['Macintosh HD', 'hard-drive', 1.2, 2.0, '#64d2ff'], ['Backups', 'archive', 1.6, 4.0, '#30d158'], ['Untitled SD', 'save', 0.02, 0.064, '#ff9f0a']];
   const tb = v => v >= 1 ? `${v.toFixed(1)} TB` : `${Math.round(v * 1000)} GB`;
-  const drivesHtml = () => DRIVES.map(([n, i, free, all, c]) => `<div class="dr"><div class="row"><span style="color:${c}">${ic(i)}</span><b class="grow ell">${n}</b><span class="n-sec tnum" style="font-size:12px">${tb(free)} free of ${tb(all)}</span></div><span class="dr-bar"><i style="width:${(1 - free / all) * 100}%;background:${c}"></i></span></div>`).join('');
+  const drivesHtml = () => DRIVES.map(([n, i, free, all, c]) => `<div class="dr"><div class="row"><span style="color:${c}">${ic(i)}</span><b class="grow ell">${n}</b><span class="n-sec tnum" style="font-size:12px">${tx('{0} free of {1}').replace('{0}', tb(free)).replace('{1}', tb(all))}</span></div><span class="dr-bar"><i style="width:${(1 - free / all) * 100}%;background:${c}"></i></span></div>`).join('');
   const speedHtml = () => `<div class="sp-wrap">${gaugeSvg()}<div class="sp-vals"><span class="sp-k" style="color:#0a84ff">${ic('circle-arrow-down')}Download</span><b data-st="down"></b><span class="sp-k" style="color:#ff375f">${ic('circle-arrow-up')}Upload</span><b data-st="up"></b><span class="sp-k" style="color:#30d158">${ic('gauge')}Latency</span><b><span data-st="ping"></span> <small class="n-ter" data-st="jitter"></small></b></div></div>`;
 
   // ======================================================================
@@ -2288,11 +2295,11 @@
   const mbText = mb => mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${Math.round(mb)} MB`;
   function whLine(m) {
     const d = whState(m.id);
-    if (d.st === 'go') return `${mbText(d.got)} of ${mbText(m.mb)} · ${d.speed.toFixed(1)} MB/s · ${Math.max(1, Math.ceil((m.mb - d.got) / d.speed))} sec left`;
-    if (d.st === 'paused') return `Paused at ${mbText(d.got)} of ${mbText(m.mb)}`;
+    if (d.st === 'go') return tx('{0} of {1} · {2} MB/s · {3} sec left').replace('{0}', mbText(d.got)).replace('{1}', mbText(m.mb)).replace('{2}', d.speed.toFixed(1)).replace('{3}', Math.max(1, Math.ceil((m.mb - d.got) / d.speed)));
+    if (d.st === 'paused') return tx('Paused at {0} of {1}').replace('{0}', mbText(d.got)).replace('{1}', mbText(m.mb));
     if (d.st === 'verify') return 'Verifying…';
     if (d.st === 'done') return 'Downloaded · checked against its SHA-256';
-    return `${mbText(m.mb)} · ${m.kind}`;
+    return `${mbText(m.mb)} · ${tx(m.kind)}`;
   }
   const whActive = () => WH.models.find(m => ['go', 'paused', 'verify'].includes(whState(m.id).st));
   function whTick() {
@@ -2304,7 +2311,7 @@
         any = true;
         d.speed = clamp(d.speed + rnd(-2, 2), 9, 28);
         d.got = Math.min(m.mb, d.got + d.speed * .25);
-        if (d.got >= m.mb) { d.st = 'verify'; setTimeout(() => { d.st = 'done'; whPaint(); toast(`Whisper ${m.n} is ready. Speech to text works offline now.`, { icon: 'badge-check' }); }, 1200); }
+        if (d.got >= m.mb) { d.st = 'verify'; setTimeout(() => { d.st = 'done'; whPaint(); toast(tx('Whisper {0} is ready. Speech to text works offline now.').replace('{0}', m.n), { icon: 'badge-check' }); }, 1200); }
       }
     });
     whPaint();
@@ -2312,11 +2319,11 @@
   }
   function whDo(id, what) {
     const m = WH.models.find(x => x.id === id), d = WH.dl[id] || (WH.dl[id] = { st: 'none', got: 0, speed: 14 });
-    if (what === 'get') { const busy = whActive(); if (busy && busy !== m) { toast(`One at a time: Whisper ${busy.n} is still coming down`, { icon: 'info' }); return; } d.st = 'go'; }
+    if (what === 'get') { const busy = whActive(); if (busy && busy !== m) { toast(tx('One at a time: Whisper {0} is still coming down').replace('{0}', busy.n), { icon: 'info' }); return; } d.st = 'go'; }
     if (what === 'pause') d.st = 'paused';
     if (what === 'resume') d.st = 'go';
     if (what === 'cancel' || what === 'delete') { d.st = 'none'; d.got = 0; }
-    if (what === 'use') { WH.use = id; toast(`Using Whisper ${m.n}`, { icon: 'audio-lines' }); }
+    if (what === 'use') { WH.use = id; toast(tx('Using Whisper {0}').replace('{0}', m.n), { icon: 'audio-lines' }); }
     if (d.st === 'go' && !WH.iv) WH.iv = setInterval(whTick, 250);
     whPaint();
   }
@@ -2393,7 +2400,7 @@
     if (N.rec) return { left, rk: 'rec', right: `<span class="rec"></span><span id="pkR">${mss((Date.now() - N.start) / 1000)}</span>` };
     if (TM.running) return { left, rk: 'timer', right: `<span class="ico" style="color:var(--n-orange)">${ic('timer')}</span><span id="pkR" style="color:var(--n-orange)">${mss(Math.ceil(timeLeft()))}</span>` };
     const mt = nextMeeting();
-    if (mt) return { left, rk: 'meet', right: `<span class="ico meet">${ic('calendar-days')}</span><span id="pkR">in ${Math.max(1, Math.round((mt.at - Date.now()) / 60e3))} min</span>` };
+    if (mt) return { left, rk: 'meet', right: `<span class="ico meet">${ic('calendar-days')}</span><span id="pkR">${tx('in {0} min').replace('{0}', Math.max(1, Math.round((mt.at - Date.now()) / 60e3)))}</span>` };
     const w = W.data[PLACES[0].n];
     if (w) {
       const c = wCode(w.now.code, w.now.day);
@@ -2443,7 +2450,7 @@
     };
     const current = tabById(S.tab);
     const visiting = !S.launcher && current && !S.favs.includes(S.tab)
-      ? `<span class="tab visit on">${ic(current.icon)}<span>${current.name}</span><button class="visit-star" type="button" data-act="favTab" data-id="${current.id}" title="Put ${current.name} on the strip" aria-label="Put ${current.name} on the strip">${ic('star')}</button></span>`
+      ? `<span class="tab visit on">${ic(current.icon)}<span>${current.name}</span><button class="visit-star" type="button" data-act="favTab" data-id="${current.id}" title="${tx('Put {0} on the strip').replace('{0}', tx(current.name))}" aria-label="${tx('Put {0} on the strip').replace('{0}', tx(current.name))}">${ic('star')}</button></span>`
       : '';
     const all = `<button class="tab all${S.launcher ? ' on' : ''}" type="button" data-act="allTabs" title="All tabs" aria-label="All tabs" aria-pressed="${S.launcher}">${ic('grid-2x2')}<span>All tabs</span></button>`;
     const strip = `<div class="tabs"><div class="grp"><div class="favs">${favs.map(btn).join('')}</div><span class="strip-sep"></span>${visiting}${all}</div>
@@ -2485,14 +2492,14 @@
       const n = S.favs.length, full = n >= MAX_FAVS;
       const tile = id => {
         const t = tabById(id), fav = S.favs.includes(id);
-        return `<div class="ltile${fav ? ' fav' : ''}"><button class="tile-open" type="button" data-act="openFrom" data-id="${id}" style="--c:${t.c}">${ic(t.icon)}<span>${t.name}</span></button><button class="tile-star${fav ? ' on' : ''}" type="button" data-act="star" data-id="${id}" title="${fav ? 'Take it off the strip' : 'Put it on the strip'}" aria-label="${fav ? `Take ${t.name} off the strip` : `Put ${t.name} on the strip`}" aria-pressed="${fav}">${ic('star')}</button></div>`;
+        return `<div class="ltile${fav ? ' fav' : ''}"><button class="tile-open" type="button" data-act="openFrom" data-id="${id}" style="--c:${t.c}">${ic(t.icon)}<span>${t.name}</span></button><button class="tile-star${fav ? ' on' : ''}" type="button" data-act="star" data-id="${id}" title="${fav ? 'Take it off the strip' : 'Put it on the strip'}" aria-label="${tx(fav ? 'Take {0} off the strip' : 'Put {0} on the strip').replace('{0}', tx(t.name))}" aria-pressed="${fav}">${ic('star')}</button></div>`;
       };
       const groups = TAB_GROUPS.map(([name, ids]) => {
         const shown = ids.filter(id => !S.off.includes(id) && tabById(id));
         return shown.length ? `<div class="lg"><h4>${name}</h4><div class="lt">${shown.map(tile).join('')}</div></div>` : '';
       }).join('');
-      const off = S.off.length ? `<p class="launch-off">${S.off.length} tab${S.off.length === 1 ? '' : 's'} turned off in Settings.</p>` : '';
-      return `<div class="launch"><div class="launch-head"><span>Click a tab to open it. The star puts it on the strip.</span><b class="${full ? 'full' : ''}">${full ? `Strip full: ${n} of ${MAX_FAVS}` : `${n} of ${MAX_FAVS} on the strip`}</b></div>${groups}${off}</div>`;
+      const off = S.off.length ? `<p class="launch-off">${tx(S.off.length === 1 ? '{0} tab turned off in Settings.' : '{0} tabs turned off in Settings.').replace('{0}', S.off.length)}</p>` : '';
+      return `<div class="launch"><div class="launch-head"><span>Click a tab to open it. The star puts it on the strip.</span><b class="${full ? 'full' : ''}">${tx(full ? 'Strip full: {0} of {1}' : '{0} of {1} on the strip').replace('{0}', n).replace('{1}', MAX_FAVS)}</b></div>${groups}${off}</div>`;
     }
   };
   function toggleFav(id) {
@@ -2500,9 +2507,9 @@
       if (S.favs.length === 1) { toast('Keep at least one tab on the strip', { icon: 'info' }); return; }
       S.favs = S.favs.filter(f => f !== id);
     } else {
-      if (S.favs.length >= MAX_FAVS) { toast(`The strip holds ${MAX_FAVS}. Take one off first.`, { icon: 'info' }); return; }
+      if (S.favs.length >= MAX_FAVS) { toast(tx('The strip holds {0}. Take one off first.').replace('{0}', MAX_FAVS), { icon: 'info' }); return; }
       S.favs = [...S.favs, id];
-      toast(`${tabById(id).name} is on the strip`, { icon: 'star' });
+      toast(tx('{0} is on the strip').replace('{0}', tx(tabById(id).name)), { icon: 'star' });
     }
     saveTabPrefs();
   }
@@ -2653,8 +2660,8 @@
     ctDo: b => {
       const [what, ...rest] = b.dataset.what.split(' ');
       const value = rest.join(' ');
-      if (what === 'copy') { copyText(value); toast(`Copied ${value}`, { icon: 'copy' }); return; }
-      toast({ call: `On your Mac this calls ${value} with FaceTime`, message: `On your Mac this opens Messages to ${value}`, email: `On your Mac this starts an email to ${value}` }[what], { icon: { call: 'phone', message: 'message-circle', email: 'mail' }[what] });
+      if (what === 'copy') { copyText(value); toast(tx('Copied {0}').replace('{0}', value), { icon: 'copy' }); return; }
+      toast(tx({ call: 'On your Mac this calls {0} with FaceTime', message: 'On your Mac this opens Messages to {0}', email: 'On your Mac this starts an email to {0}' }[what]).replace('{0}', value), { icon: { call: 'phone', message: 'message-circle', email: 'mail' }[what] });
     },
     spPage: b => { SP.page = b.dataset.id; refresh(); },
     spGame: b => { SP.game = Number(b.dataset.id); SP.page = 'game'; refresh(); },
@@ -2663,10 +2670,10 @@
     wPrev: () => { W.i = (W.i - 1 + PLACES.length) % PLACES.length; refresh(); },
     wNext: () => { W.i = (W.i + 1) % PLACES.length; refresh(); },
     wUnit: () => { S.unit = useF() ? 'c' : 'f'; store.set('unit', S.unit); refresh(); renderPeek(); },
-    tCopy: b => { const f = T.files.find(x => x.id === b.dataset.id); copyText(f.name); toast(`Copied “${f.name}”. ⌘V in Finder pastes it.`, { icon: 'copy' }); },
-    tReveal: b => { const f = T.files.find(x => x.id === b.dataset.id); toast(`Revealed “${f.name}” in Finder`, { icon: 'folder' }); },
+    tCopy: b => { const f = T.files.find(x => x.id === b.dataset.id); copyText(f.name); toast(tx('Copied “{0}”. ⌘V in Finder pastes it.').replace('{0}', f.name), { icon: 'copy' }); },
+    tReveal: b => { const f = T.files.find(x => x.id === b.dataset.id); toast(tx('Revealed “{0}” in Finder').replace('{0}', f.name), { icon: 'folder' }); },
     tRemove: b => { const f = T.files.find(x => x.id === b.dataset.id); T.files = T.files.filter(x => x !== f); restoreDesk(f); refresh(); },
-    tCopyAll: () => { copyText(T.files.map(f => f.name).join('\n')); toast(`Copied ${T.files.length} file${T.files.length === 1 ? '' : 's'}. ⌘V in Finder pastes them.`, { icon: 'copy' }); },
+    tCopyAll: () => { copyText(T.files.map(f => f.name).join('\n')); toast(tx(T.files.length === 1 ? 'Copied {0} file. ⌘V in Finder pastes them.' : 'Copied {0} files. ⌘V in Finder pastes them.').replace('{0}', T.files.length), { icon: 'copy' }); },
     tAirDrop: () => { toast('Looking for AirDrop devices…', { radar: true, ms: 2000 }); setTimeout(() => toast('On your Mac this opens the AirDrop sheet', { icon: 'radio' }), 2100); },
     tRevealAll: () => toast('Revealed in Finder', { icon: 'folder' }),
     tClear: () => { T.files.forEach(restoreDesk); T.files = []; refresh(); },
@@ -2680,10 +2687,10 @@
       const row = $(`tr[data-pid="${id}"]`);
       if (row) row.classList.add('gone');
       setTimeout(() => { PROCS.splice(PROCS.indexOf(p), 1); const pb = $('#pBody'); if (pb) pb.innerHTML = procRows(); }, 300);
-      toast(`Force quit ${p.n}`, { icon: 'x' });
+      toast(tx('Force quit {0}').replace('{0}', p.n), { icon: 'x' });
     },
     cap: b => capture(b.dataset.k),
-    capCopy: () => { const f = C.recent[0]; if (f.ext !== 'png') { toast('Copied the file. ⌘V in Finder pastes it.', { icon: 'copy' }); return; } addImageClip(f.thumb, f.name); toast(`${f.name} copied as a picture, and it's in the Clipboard tab`, { icon: 'copy' }); },
+    capCopy: () => { const f = C.recent[0]; if (f.ext !== 'png') { toast('Copied the file. ⌘V in Finder pastes it.', { icon: 'copy' }); return; } addImageClip(f.thumb, f.name); toast(tx('{0} copied as a picture, and it\'s in the Clipboard tab').replace('{0}', f.name), { icon: 'copy' }); },
     stSpeed: () => speedTest(),
     trPick: b => { TR.pick = b.dataset.w || null; refresh(); },
     trSet: b => { if (TR.pick === 'from') TR.from = b.dataset.c; else TR.to = b.dataset.c; if (TR.from === TR.to) TR.to = TR.from === 'en' ? 'es' : 'en'; TR.pick = null; trRun(true); refresh(); },
@@ -2698,14 +2705,14 @@
     poAdd: b => { const gap = !PO.text || /\s$/.test(PO.text) ? '' : ' '; PO.text += gap + '@' + b.dataset.a + ' '; PO.picking = false; poPaint(); refresh(); },
     poPaste: () => { const c = CB.list[0]; if (!c) { toast('Nothing on the clipboard to paste', { icon: 'clipboard' }); return; } PO.text = c.t; poPaint(); refresh(); },
     poClear: () => { PO.text = ''; poPaint(); refresh(); },
-    poCopy: () => { const out = poRender(PO.text, PO.net); if (!out.trim()) return; copyText(out); toast(`Copied, ready to paste into ${poNet().name}`, { icon: 'copy' }); },
+    poCopy: () => { const out = poRender(PO.text, PO.net); if (!out.trim()) return; copyText(out); toast(tx('Copied, ready to paste into {0}').replace('{0}', poNet().name), { icon: 'copy' }); },
     trSample: b => { TR.text = PHRASES[+b.dataset.i].en; TR.from = 'auto'; trRun(true); refresh(); },
     dsRes: b => { const m = DS.mons.find(x => x.id === b.dataset.m), i = +b.dataset.i; if (i === m.cur && !DS.pending) return; dsTry(m, i); },
     dsKeep: () => dsKeep(),
     dsVAdd: b => {
       const id = (DS.virt.reduce((n, v) => Math.max(n, v.id), 0)) + 1;
       DS.virt.push({ id, size: +b.dataset.i, win: false });
-      refresh(); toast(`Added a ${dsVName(DS.sizes[+b.dataset.i])} virtual display`, { icon: 'monitor-up' });
+      refresh(); toast(tx('Added a {0} virtual display').replace('{0}', dsVName(DS.sizes[+b.dataset.i])), { icon: 'monitor-up' });
     },
     dsVResize: b => { const v = DS.virt.find(x => x.id === +b.dataset.v); if (v) { v.size = +b.dataset.i; refresh(); } },
     dsVWin: b => { const v = DS.virt.find(x => x.id === +b.dataset.v); if (v) { v.win = !v.win; refresh(); } },
@@ -2714,7 +2721,7 @@
     awPresent: () => presentToggle(),
     capMode: b => { C.mode = b.dataset.k; refresh(); },
     capOut: b => { C.gif = b.dataset.k === 'gif'; refresh(); },
-    capTray: () => { const f = C.recent[0]; addToTray({ name: f.name, ext: f.ext.toUpperCase(), c: '#0a84ff', thumb: f.ext === 'png' ? f.thumb : undefined }, true); toast(`${f.name} put in the tray`, { icon: 'inbox' }); },
+    capTray: () => { const f = C.recent[0]; addToTray({ name: f.name, ext: f.ext.toUpperCase(), c: '#0a84ff', thumb: f.ext === 'png' ? f.thumb : undefined }, true); toast(tx('{0} put in the tray').replace('{0}', f.name), { icon: 'inbox' }); },
     capConvert: () => { addToConverter({ name: C.recent[0].name }); openTab('converter'); },
     nd: b => {
       b.classList.add('pressed');
@@ -2778,7 +2785,7 @@
           store.set('events', CAL.mine);
           CAL.sel = dayStart(new Date(at)).getTime();
           refresh(); renderPeek();
-          toast(`Added “${v}”, ${dayLabel(new Date(at))} at ${clock(new Date(at))}`, { icon: 'calendar-plus' });
+          toast(tx('Added “{0}”, {1} at {2}').replace('{0}', v).replace('{1}', dayLabel(new Date(at))).replace('{2}', clock(new Date(at))), { icon: 'calendar-plus' });
           return false;
         }
       });
@@ -2797,7 +2804,7 @@
     awMore: () => { AW.end += 15 * 60e3; AW.total += 15 * 60; clearTimeout(AW.to); AW.to = setTimeout(awStop, AW.end - Date.now()); refresh(); },
     awDisplay: () => { AW.display = !AW.display; store.set('awDisplay', AW.display); awLock(); refresh(); },
     ck: b => calcKey(b.dataset.k),
-    cCopy: () => { const raw = CA.cur; copyText(raw); addClip(raw); toast(`Copied ${raw}`, { icon: 'copy' }); },
+    cCopy: () => { const raw = CA.cur; copyText(raw); addClip(raw); toast(tx('Copied {0}').replace('{0}', raw), { icon: 'copy' }); },
     unQ: b => { UN.q = +b.dataset.i; UN.from = UQ[UN.q].d; UN.input = '1'; UN.fresh = true; refresh(); },
     unFrom: b => { const v = unConvert(+b.dataset.i); UN.from = +b.dataset.i; UN.input = Number.isFinite(v) ? String(Number(v.toPrecision(10))) : '0'; UN.fresh = true; refresh(); },
     unKey: b => unKey(b.dataset.k),
@@ -2812,7 +2819,7 @@
     pwEx: b => { const c = b.dataset.c; PW.excl = PW.excl.includes(c) ? PW.excl.replace(c, '') : PW.excl + c; pwSettle(); refresh(); },
     pwExAll: () => { PW.excl = ''; pwSettle(); refresh(); },
     shGo: () => SH.on ? shStop() : shStart(),
-    shFolder: () => { const names = ['Holiday photos', 'Band practice', 'Client handoff', 'Recipes']; SH.folder = names[(names.indexOf(SH.folder) + 1) % names.length]; refresh(); toast(`Sharing “${SH.folder}”${SH.on ? ' now' : ' when you start'}`, { icon: 'folder' }); },
+    shFolder: () => { const names = ['Holiday photos', 'Band practice', 'Client handoff', 'Recipes']; SH.folder = names[(names.indexOf(SH.folder) + 1) % names.length]; refresh(); toast(tx(SH.on ? 'Sharing “{0}” now' : 'Sharing “{0}” when you start').replace('{0}', tx(SH.folder)), { icon: 'folder' }); },
     shWrite: b => { SH.write = b.dataset.w === '1'; store.set('shWrite', SH.write); refresh(); },
     shCodeT: () => { SH.useCode = !SH.useCode; store.set('shCode', SH.useCode); refresh(); },
     shNewCode: () => { SH.code = shCode(); store.set('shCodeText', SH.code); refresh(); toast('New code. Anyone with the old one has to enter this one.', { icon: 'lock' }); },
@@ -2823,14 +2830,14 @@
       setTimeout(() => { if (SH.tunnel !== 'opening') return; SH.tunnel = 'on'; SH.url = `https://${Array.from({ length: 5 }, () => 'abcdefghjkmnpqrstuvwxyz'[pwRand(23)]).join('')}.run.pinggy-free.link`; refresh(); }, 1400);
     },
     shCopy: b => { const pub = b.dataset.pub === '1'; copyText(shInvite(pub ? SH.url : shLocal(), pub)); toast('Invitation copied: the address, the code and what they can do', { icon: 'copy' }); },
-    unCopy: b => { const u = UQ[UN.q].u[+b.dataset.i], t = `${unFormat(unConvert(+b.dataset.i))} ${u[1]}`; copyText(t); addClip(t); toast(`Copied ${t}`, { icon: 'copy' }); },
+    unCopy: b => { const u = UQ[UN.q].u[+b.dataset.i], t = `${unFormat(unConvert(+b.dataset.i))} ${u[1]}`; copyText(t); addClip(t); toast(tx('Copied {0}').replace('{0}', t), { icon: 'copy' }); },
     cbFilter: b => { CB.filter = b.dataset.k; refresh(); },
     cvTo: b => { const it = CV.items.find(i => i.id === b.dataset.id); it.target = b.dataset.t; if (it.state === 'done' || it.state === 'failed') it.state = 'ready'; refresh(); },
     cvSize: b => { const it = CV.items.find(i => i.id === b.dataset.id); it.size = (it.size + 1) % 4; if (it.state === 'done') it.state = 'ready'; refresh(); },
     cvGo: b => cvRun(CV.items.find(i => i.id === b.dataset.id)),
     cvAll: () => CV.items.filter(i => i.state === 'ready').forEach(cvRun),
-    cvOpen: b => { const it = CV.items.find(i => i.id === b.dataset.id); toast(`Opened “${it.out}”`, { icon: 'external-link' }); },
-    cvReveal: b => { const it = CV.items.find(i => i.id === b.dataset.id); toast(`Revealed “${it.out}” in Finder`, { icon: 'folder' }); },
+    cvOpen: b => { const it = CV.items.find(i => i.id === b.dataset.id); toast(tx('Opened “{0}”').replace('{0}', it.out), { icon: 'external-link' }); },
+    cvReveal: b => { const it = CV.items.find(i => i.id === b.dataset.id); toast(tx('Revealed “{0}” in Finder').replace('{0}', it.out), { icon: 'folder' }); },
     cvTray: b => { const it = CV.items.find(i => i.id === b.dataset.id); const ext = it.out.split('.').pop().toUpperCase(); addToTray({ name: it.out, ext, c: CK[it.kind].c }); },
     cvRemove: b => { const it = CV.items.find(i => i.id === b.dataset.id); CV.items = CV.items.filter(i => i !== it); if (it.origin) restoreDesk(it); refresh(); },
     cvClear: () => { CV.items.filter(i => i.state !== 'converting').forEach(i => i.origin && restoreDesk(i)); CV.items = CV.items.filter(i => i.state === 'converting'); refresh(); },
@@ -2905,7 +2912,7 @@
     $('#entryHint').textContent = cfg.hint || '';
     $('#entryExtra').innerHTML = cfg.extra || '';
     inp.hidden = !!cfg.multiline; area.hidden = !cfg.multiline;
-    inp.placeholder = cfg.placeholder || '';
+    inp.placeholder = tx(cfg.placeholder || '');
     inp.value = ''; area.value = cfg.value || '';
     $('#entryLabel').setAttribute('for', cfg.multiline ? 'entryArea' : 'entryInput');
     box.hidden = false;
@@ -2938,9 +2945,9 @@
       const w = where(t.id), i = S.favs.indexOf(t.id);
       const seg = [['strip', 'Strip'], ['all', 'All tabs'], ['off', 'Off']].map(([k, label]) => `<button type="button" data-set="where" data-id="${t.id}" data-w="${k}" class="${w === k ? 'on' : ''}" aria-pressed="${w === k}">${label}</button>`).join('');
       const move = w === 'strip'
-        ? `<span class="set-move"><button type="button" data-set="move" data-id="${t.id}" data-d="-1" aria-label="Move ${t.name} left" ${i === 0 ? 'disabled' : ''}>${ic('chevron-up')}</button><button type="button" data-set="move" data-id="${t.id}" data-d="1" aria-label="Move ${t.name} right" ${i === S.favs.length - 1 ? 'disabled' : ''}>${ic('chevron-down')}</button></span>`
+        ? `<span class="set-move"><button type="button" data-set="move" data-id="${t.id}" data-d="-1" aria-label="${tx('Move {0} left').replace('{0}', tx(t.name))}" ${i === 0 ? 'disabled' : ''}>${ic('chevron-up')}</button><button type="button" data-set="move" data-id="${t.id}" data-d="1" aria-label="${tx('Move {0} right').replace('{0}', tx(t.name))}" ${i === S.favs.length - 1 ? 'disabled' : ''}>${ic('chevron-down')}</button></span>`
         : '';
-      return `<div class="set-row tab-${w}"><span class="set-tab">${ic(t.icon)}${t.name}</span><span class="row">${move}<span class="seg" role="group" aria-label="Where ${t.name} goes">${seg}</span></span></div>`;
+      return `<div class="set-row tab-${w}"><span class="set-tab">${ic(t.icon)}${t.name}</span><span class="row">${move}<span class="seg" role="group" aria-label="${tx('Where {0} goes').replace('{0}', tx(t.name))}">${seg}</span></span></div>`;
     }).join('');
     const seg = ['auto', 'c', 'f'].map(u => `<button type="button" data-set="unit" data-u="${u}" class="${S.unit === u ? 'on' : ''}">${{ auto: 'Automatic', c: '°C', f: '°F' }[u]}</button>`).join('');
     return `<div class="set-sec"><h5>Notch</h5><div class="set-box">
@@ -2948,7 +2955,7 @@
         <div class="set-row"><label for="setPin">Keep the panel open (pin)</label><input class="switch" type="checkbox" id="setPin" data-set="pin" ${S.pinned ? 'checked' : ''}></div>
         <div class="set-row"><label for="setStrip">Strip along the bottom</label><input class="switch" type="checkbox" id="setStrip" data-set="stripBottom" ${S.stripBottom ? 'checked' : ''}></div>
         <div class="set-row"><span>Panel height<br><span class="n-ter" style="font-size:11px">Drag the panel's bottom edge to change it</span></span><button class="n-btn" type="button" data-set="fitPanel">${S.panelH ? 'Fit each tab' : 'Fits each tab'}</button></div></div></div>
-      <div class="set-sec"><h5>Tabs <span class="set-count">${S.favs.length} of ${MAX_FAVS} on the strip</span></h5><div class="set-box">${tabRows}</div><p class="set-foot">On the strip: full size, in this order. All tabs: one click away, under the grid button. Off: hidden everywhere.</p></div>
+      <div class="set-sec"><h5>Tabs <span class="set-count">${tx('{0} of {1} on the strip').replace('{0}', S.favs.length).replace('{1}', MAX_FAVS)}</span></h5><div class="set-box">${tabRows}</div><p class="set-foot">On the strip: full size, in this order. All tabs: one click away, under the grid button. Off: hidden everywhere.</p></div>
       <div class="set-sec" id="setSpeech"><h5>Speech to Text <span class="set-count">new in 4.0</span></h5><div class="set-box">
         <div class="set-row"><span>Engine</span><span class="seg">${[['platform', 'Apple'], ['whisper', 'Whisper']].map(([k, l]) => `<button type="button" data-set="engine" data-k="${k}" class="${WH.engine === k ? 'on' : ''}">${l}</button>`).join('')}</span></div>
         <div data-whlist>${WH.models.map(whRow).join('')}</div></div>
@@ -2978,7 +2985,7 @@
   function setWhere(id, w) {
     const was = S.favs.includes(id) ? 'strip' : S.off.includes(id) ? 'off' : 'all';
     if (was === w) return;
-    if (w === 'strip' && S.favs.length >= MAX_FAVS) { toast(`The strip holds ${MAX_FAVS}. Take one off first.`, { icon: 'info' }); return; }
+    if (w === 'strip' && S.favs.length >= MAX_FAVS) { toast(tx('The strip holds {0}. Take one off first.').replace('{0}', MAX_FAVS), { icon: 'info' }); return; }
     if (was === 'strip' && S.favs.length === 1) { toast('Keep at least one tab on the strip', { icon: 'info' }); return; }
     S.favs = S.favs.filter(f => f !== id);
     S.off = S.off.filter(f => f !== id);
@@ -3054,33 +3061,33 @@
     const files = Array.from(e.dataTransfer.files || []);
     if (S.mode === 'panel' && S.tab === 'converter') {
       files.forEach(f => addToConverter({ name: f.name, file: f }));
-      if (files.length) toast(`${files.length} file${files.length === 1 ? '' : 's'} to convert`, { icon: 'refresh-cw' });
+      if (files.length) toast(tx(files.length === 1 ? '{0} file to convert' : '{0} files to convert').replace('{0}', files.length), { icon: 'refresh-cw' });
       return;
     }
     files.forEach(f => {
       const ext = (f.name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
       addToTray({ name: f.name, ext, c: '#64d2ff', thumb: f.type.startsWith('image/') ? URL.createObjectURL(f) : null }, true);
     });
-    if (files.length) toast(`Shelved ${files.length} file${files.length === 1 ? '' : 's'} in the tray`, { icon: 'inbox' });
+    if (files.length) toast(tx(files.length === 1 ? 'Shelved {0} file in the tray' : 'Shelved {0} files in the tray').replace('{0}', files.length), { icon: 'inbox' });
   });
   addEventListener('dragover', e => { if (isFileDrag(e)) e.preventDefault(); });
   addEventListener('drop', e => { if (isFileDrag(e)) e.preventDefault(); });
 
   function renderDesk() {
-    $('#deskFiles').innerHTML = DESK.map(f => `<div class="dfile" data-id="${f.id}" role="button" tabindex="0" aria-label="${esc(f.name)}: drag onto the notch, or press Enter to shelve it">
+    $('#deskFiles').innerHTML = DESK.map(f => `<div class="dfile" data-id="${f.id}" role="button" tabindex="0" aria-label="${esc(tx('{0}: drag onto the notch, or press Enter to shelve it').replace('{0}', f.name))}">
       <span class="ftype" style="--c:${f.c};${f.thumb ? `background:${f.thumb}` : ''}"><span>${f.ext}</span></span><small>${esc(f.name)}</small></div>`).join('');
   }
   function shelveDesk(el) {
     const f = DESK.find(d => d.id === el.dataset.id);
     el.classList.add('gone');
     addToTray({ name: f.name, ext: f.ext, c: f.c, thumb: f.thumb, origin: f.id }, true);
-    toast(`Shelved “${f.name}” in the tray`, { icon: 'inbox' });
+    toast(tx('Shelved “{0}” in the tray').replace('{0}', f.name), { icon: 'inbox' });
   }
   function convertDesk(el) {
     const f = DESK.find(d => d.id === el.dataset.id);
     el.classList.add('gone');
     addToConverter({ name: f.name, origin: f.id });
-    toast(`“${f.name}” is ready to convert`, { icon: 'refresh-cw' });
+    toast(tx('“{0}” is ready to convert').replace('{0}', f.name), { icon: 'refresh-cw' });
   }
   function nearNotch(x, y, pad) {
     const r = notch.getBoundingClientRect();
@@ -3167,7 +3174,7 @@
     renderPeek();
     if (S.mode === 'panel' && S.tab === 'calendar' && new Date().getSeconds() === 0) refresh();
     const d = new Date();
-    $('#mbClock').textContent = `${d.toLocaleDateString([], { weekday: 'short' })} ${clock(d)}`;
+    $('#mbClock').textContent = `${d.toLocaleDateString(siteLang(), { weekday: 'short' })} ${clock(d)}`;
   }
 
   // ======================================================================
@@ -3299,13 +3306,13 @@
     ];
     const sec = $('#gallery'), tabs = $('#gTabs'), stage = $('#gStage'), cap = $('#gCap');
     tabs.innerHTML = SHOTS.map(([k, n], i) => `<button class="g-tab" type="button" role="tab" data-i="${i}">${n}</button>`).join('');
-    stage.innerHTML = SHOTS.map(([k, n]) => `<img class="g-shot" src="assets/screens/${k}.png" alt="Notcho ${n} tab, screenshot" loading="lazy" width="640">`).join('');
+    stage.innerHTML = SHOTS.map(([k, n]) => `<img class="g-shot" src="assets/screens/${k}.png" alt="${esc(tx('Notcho {0} tab, screenshot').replace('{0}', tx(n)))}" loading="lazy" width="640">`).join('');
     let cur = 0, timer = 0, visible = false;
     const show = i => {
       cur = (i + SHOTS.length) % SHOTS.length;
       $$('.g-tab', tabs).forEach((t, k) => { t.classList.toggle('on', k === cur); t.setAttribute('aria-selected', k === cur); });
       $$('.g-shot', stage).forEach((im, k) => im.classList.toggle('on', k === cur));
-      cap.textContent = SHOTS[cur][2];
+      cap.textContent = tx(SHOTS[cur][2]);
       clearTimeout(timer);
       if (visible && !sec.classList.contains('paused')) timer = setTimeout(() => show(cur + 1), 4500);
     };
@@ -3326,7 +3333,7 @@
       points: ['Only what Notcho changed is put back, even after a crash', 'Press keys: any shortcut on a key, like Cmd+Shift+4', 'Phones drive only with your switch, their permission and the system\'s'],
       html: () => `<div class="wv-pres">
         <div class="wp-mac"><div class="wp-screen" id="wpScreen"><div class="wp-icons"><i></i><i></i><i></i><i></i></div>
-          <div class="wp-slide" id="wpSlide"><small>Q3 review</small><b id="wpTitle">Slide 1</b><span class="wp-bar"></span><span class="wp-bar s"></span></div>
+          <div class="wp-slide" id="wpSlide"><small>Q3 review</small><b id="wpTitle">${tx('Slide {0}').replace('{0}', 1)}</b><span class="wp-bar"></span><span class="wp-bar s"></span></div>
           <div class="wp-black" id="wpBlack"></div><div class="wp-dock"><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="wp-cur" id="wpCur">${ic('mouse-pointer-2')}</span></div><div class="wp-base"></div></div>
         <div class="wp-phone"><div class="wp-pstat"><span class="dot"></span>Connected</div><div class="wp-pad" id="wpPad"><span>Touchpad</span></div>
           <div class="wp-btns"><button type="button" data-wp="back">${ic('chevron-left')}</button><button type="button" class="next" data-wp="next">Next${ic('chevron-right')}</button><button type="button" data-wp="black">${ic('square')}</button></div>
@@ -3335,7 +3342,7 @@
         let n = 1, cx = 50, cy = 50;
         const cur = $('#wpCur', root), title = $('#wpTitle', root), slide = $('#wpSlide', root), black = $('#wpBlack', root);
         const place = () => { cur.style.left = cx + '%'; cur.style.top = cy + '%'; };
-        const go = d => { n = clamp(n + d, 1, 12); title.textContent = `Slide ${n}`; slide.classList.remove('flip'); void slide.offsetWidth; slide.classList.add('flip'); };
+        const go = d => { n = clamp(n + d, 1, 12); title.textContent = tx('Slide {0}').replace('{0}', n); slide.classList.remove('flip'); void slide.offsetWidth; slide.classList.add('flip'); };
         root.addEventListener('click', e => {
           const b = e.target.closest('[data-wp]');
           if (!b) return;
@@ -3411,9 +3418,9 @@
           if (banner.hidden) was = cur;
           cur = +k; chips(); paint();
           until = Date.now() + 15e3; banner.hidden = false;
-          $('#wdAsk', root).textContent = `Keep ${x.textContent}?`;
+          $('#wdAsk', root).textContent = tx('Keep {0}?').replace('{0}', x.textContent);
           clearInterval(iv);
-          const tick = () => { const s = Math.ceil((until - Date.now()) / 1000); if (s <= 0) { end(false); return; } $('#wdLeft', root).textContent = `Going back in ${s} s`; };
+          const tick = () => { const s = Math.ceil((until - Date.now()) / 1000); if (s <= 0) { end(false); return; } $('#wdLeft', root).textContent = tx('Going back in {0} s').replace('{0}', s); };
           tick(); iv = setInterval(tick, 250);
         });
         paint();
@@ -3447,7 +3454,7 @@
         const shot = kind => {
           n++;
           const f = $('#wcFlash', root); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
-          $('#wcRecent', root).insertAdjacentHTML('afterbegin', `<span class="${kind}"><b>${kind === 'mov' ? ic('video') : ic('image')}</b>${kind === 'mov' ? 'Recording' : 'Screenshot'} ${n}</span>`);
+          $('#wcRecent', root).insertAdjacentHTML('afterbegin', `<span class="${kind}"><b>${kind === 'mov' ? ic('video') : ic('image')}</b>${tx(kind === 'mov' ? 'Recording {0}' : 'Screenshot {0}').replace('{0}', n)}</span>`);
           $$('#wcRecent span', root).slice(4).forEach(x => x.remove());
         };
         const recBar = live => {
@@ -3563,7 +3570,7 @@
               const base = f === '(same)' ? 4.4 : f === 'PNG' ? 7.8 : 4.4 * [.27, .14, .05, .4, .2, .07, .6][si] * [1, .7, .5][qi] * (f === 'WebP' ? .8 : 1);
               const name = f === '(same)' ? 'IMG_4021.HEIC' : `IMG_4021.${{ JPEG: 'jpg', PNG: 'png', WebP: 'webp' }[f]}`;
               out.className = 'done';
-              out.innerHTML = `${ic('check')}${name} · ${base.toFixed(1)} MB, ${f === '(same)' ? 'not re-encoded' : base < 4.4 ? `${Math.round((1 - base / 4.4) * 100)}% smaller` : 'lossless'}`;
+              out.innerHTML = `${ic('check')}${name} · ${base.toFixed(1)} MB, ${f === '(same)' ? tx('not re-encoded') : base < 4.4 ? tx('{0}% smaller').replace('{0}', Math.round((1 - base / 4.4) * 100)) : tx('lossless')}`;
             }, reduced ? 0 : 900);
           }
           paintMeta();
@@ -3575,7 +3582,7 @@
   function works() {
     const sec = $('#works'), list = $('#wkList'), stage = $('#wkStage');
     if (!sec) return;
-    list.innerHTML = WORKS.map((w, i) => `<button class="wk-item" type="button" role="tab" id="wkTab${i}" aria-controls="wkStage" data-i="${i}" style="--c:${w.c}"><span class="wk-ic">${ic(w.icon)}</span><span class="wk-txt"><b>${w.name}</b><small>${w.line}</small></span><i class="wk-prog"></i></button>`).join('');
+    list.innerHTML = WORKS.map((w, i) => `<button class="wk-item" type="button" role="tab" id="wkTab${i}" aria-controls="wkStage" data-i="${i}" style="--c:${w.c}"><span class="wk-ic">${ic(w.icon)}</span><span class="wk-txt"><b>${tx(w.name)}</b><small>${tx(w.line)}</small></span><i class="wk-prog"></i></button>`).join('');
     let cur = -1, cleanup = null, timer = 0, visible = false, touched = false;
     const DUR = 9000;
     const show = (i, user) => {
@@ -3588,10 +3595,10 @@
         $$('.wk-item', list).forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i); });
         stage.style.setProperty('--c', w.c);
         stage.setAttribute('aria-labelledby', `wkTab${i}`);
-        stage.innerHTML = `<div class="wk-copy"><p class="hl-kicker"><span class="new-pill">NEW IN 4.0</span>${w.kicker}</p><h3>${w.title}</h3><p>${w.text}</p>
-            <ul class="hl-list">${w.points.map(p => `<li>${p}</li>`).join('')}</ul>
-            <div class="hl-ctas"><button class="btn btn-primary magnetic" type="button" data-open-tab="${w.tab}">Try it in the notch <span>↑</span></button>${w.shot ? `<button class="btn btn-ghost" type="button" data-shot="${w.shot[0]}" data-cap="${esc(w.shot[1])}">${ic('image')}The real thing</button>` : ''}</div></div>
-          <div class="wk-visual" aria-label="${w.name}, a demo you can try">${w.html()}</div>`;
+        stage.innerHTML = `<div class="wk-copy"><p class="hl-kicker"><span class="new-pill">NEW IN 4.0</span>${tx(w.kicker)}</p><h3>${txHtml(w.title)}</h3><p>${tx(w.text)}</p>
+            <ul class="hl-list">${w.points.map(p => `<li>${tx(p)}</li>`).join('')}</ul>
+            <div class="hl-ctas"><button class="btn btn-primary magnetic" type="button" data-open-tab="${w.tab}">Try it in the notch <span>↑</span></button>${w.shot ? `<button class="btn btn-ghost" type="button" data-shot="${w.shot[0]}" data-cap="${esc(tx(w.shot[1]))}">${ic('image')}The real thing</button>` : ''}</div></div>
+          <div class="wk-visual" aria-label="${tx('{0}, a demo you can try').replace('{0}', tx(w.name))}">${w.html()}</div>`;
         cleanup = w.mount ? w.mount($('.wk-visual', stage)) || null : null;
         gaugePaint();
         const on = $('.wk-item.on', list);
@@ -3614,8 +3621,8 @@
       if (!b) return;
       const lb = $('#lightbox');
       $('#lbImg').src = `assets/screens/${b.dataset.shot}.png`;
-      $('#lbImg').alt = `${b.dataset.cap}, a screenshot of Notcho 4.0`;
-      $('#lbCap').textContent = `${b.dataset.cap}, straight off a MacBook`;
+      $('#lbImg').alt = tx('{0}, a screenshot of Notcho 4.0').replace('{0}', b.dataset.cap);
+      $('#lbCap').textContent = tx('{0}, straight off a MacBook').replace('{0}', b.dataset.cap);
       lb.hidden = false;
       $('#lbClose').focus();
     });
@@ -3623,11 +3630,11 @@
     $('#lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox' || e.target.closest('#lbClose')) lbClose(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lightbox').hidden) lbClose(); });
   }
-  // The hero's neon: 5.0 for a beat, then the last digit flips over to 1. Stays 5.1 with reduced motion.
+  // The hero's neon: 5.1 for a beat, then the last digit flips over to 2. Stays 5.2 with reduced motion.
   function neonFlip() {
     const el = $('#neonVer');
     if (!el || reduced) return;
-    el.innerHTML = '5.<span class="flip"><span class="d old">0</span><span class="d new">1</span></span>';
+    el.innerHTML = '5.<span class="flip"><span class="d old">1</span><span class="d new">2</span></span>';
     setTimeout(() => el.classList.add('flipped'), 1700);
   }
 
@@ -3717,7 +3724,7 @@
       { transform: 'rotate(14deg) scale(1.1)' }, { transform: 'rotate(0) scale(1)' }
     ], { duration: 700, easing: 'ease-out' });
     const lines = ['Notcho Notcho Man!', 'We got all the fixins.', 'Extra cheese, coming up.', 'Hold the jalapeños? Never.'];
-    toast(lines[Math.floor(Math.random() * lines.length)], { icon: 'party-popper' });
+    toast(tx(lines[Math.floor(Math.random() * lines.length)]), { icon: 'party-popper' });
     if (reduced || raining) return;
     raining = true;
     setTimeout(() => { raining = false; }, 1200);
@@ -3751,7 +3758,7 @@
     const LINES = ['Speech to text!', 'Say it, it\'s typed!', 'Hold right ⌥ and talk', 'Offline, with Parakeet', 'Words as you speak', 'Any app, any text box'];
     let line = 0;
     const talk = () => {
-      say.textContent = LINES[line++ % LINES.length];
+      say.textContent = tx(LINES[line++ % LINES.length]);
       bird.classList.add('talking');
       setTimeout(() => bird.classList.remove('talking'), 2800);
     };
@@ -3815,7 +3822,7 @@
   function whatsNew() {
     const pill = $('#wdPill'), words = $('#wdWords'), typed = $('#wdTyped');
     if (!pill) return;
-    const PHRASES = ['Running late, go ahead', 'Pass the guac, please', 'Ship it on Friday'];
+    const PHRASES = ['Running late, go ahead', 'Pass the guac, please', 'Ship it on Friday'].map(tx);
     if (reduced) { typed.textContent = PHRASES[0]; words.textContent = PHRASES[0]; return; }
     let p = 0;
     const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -3825,7 +3832,7 @@
         pill.classList.remove('done');
         $('.wnd-mic', pill).innerHTML = ic('mic');
         pill.style.opacity = 1;
-        words.textContent = 'Listening…';
+        words.textContent = tx('Listening…');
         typed.textContent = '';
         await wait(900);
         const ws = phrase.split(' ');
@@ -3845,13 +3852,13 @@
   function whatsNewDrop() {
     const send = $('#wnrSend'), fly = $('#wnrFly'), state = $('#wnrState');
     if (!send) return;
-    const ask = `<b>Allan's MacBook wants to send 3 files (24 MB)</b><div class="wnr-btns"><span>Decline</span><span class="yes">Accept</span></div>`;
-    const done = `<div class="wnr-ok"><span>${ic('circle-check')}</span>Received, and in the tray</div>`;
+    const ask = `<b>${tx('Allan\'s MacBook wants to send 3 files (24 MB)')}</b><div class="wnr-btns"><span>${tx('Decline')}</span><span class="yes">${tx('Accept')}</span></div>`;
+    const done = `<div class="wnr-ok"><span>${ic('circle-check')}</span>${tx('Received, and in the tray')}</div>`;
     if (reduced) { state.innerHTML = done; return; }
     const wait = ms => new Promise(r => setTimeout(r, ms));
     (async function loop() {
       for (;;) {
-        state.innerHTML = `<span>Receiving from everyone</span>`;
+        state.innerHTML = `<span>${tx('Receiving from everyone')}</span>`;
         await wait(1100);
         send.classList.add('on');
         await wait(700);
@@ -3860,7 +3867,7 @@
         await wait(1500);
         $('.wnr-btns .yes', state).classList.add('press');
         await wait(250);
-        state.innerHTML = `<b>From Allan's MacBook</b><div class="wnr-prog"><i></i></div><span>3 files · 14 MB/s</span>`;
+        state.innerHTML = `<b>${tx('From Allan\'s MacBook')}</b><div class="wnr-prog"><i></i></div><span>${tx('3 files · 14 MB/s')}</span>`;
         fly.classList.add('go');
         await wait(60);
         $('.wnr-prog i', state).style.width = '100%';

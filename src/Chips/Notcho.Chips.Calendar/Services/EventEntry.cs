@@ -58,14 +58,26 @@ public sealed class EventEntry
         problem.IsVisible = false;
 
         // Moving the start carries the end with it, the same length; moving the end changes the length.
+        // The end the start sets isn't the user's: clamped at 23:59 it would shorten the length for good, so a start
+        // moved late and back again keeps the length that was chosen.
+        var carrying = false;
         from.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(TimePicker.Time) && from.Time is { } f)
+            if (e.PropertyName != nameof(TimePicker.Time) || from.Time is not { } f)
+                return;
+            carrying = true;
+            try
+            {
                 to.Time = Min(f + length, LastMinute);
+            }
+            finally
+            {
+                carrying = false;
+            }
         };
         to.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(TimePicker.Time) && from.Time is { } f && to.Time is { } t && t > f)
+            if (!carrying && e.PropertyName == nameof(TimePicker.Time) && from.Time is { } f && to.Time is { } t && t > f)
                 length = t - f;
         };
 

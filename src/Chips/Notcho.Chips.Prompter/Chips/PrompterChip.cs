@@ -25,6 +25,7 @@ public sealed class PrompterChip : NotchoChip
             t.Id = "Prompter";
             t.Symbol = "text.alignleft";
             t.Name = sp => sp.GetRequiredService<PrompterChipLocalized>().Prompter;
+            t.Keywords = sp => sp.GetRequiredService<PrompterChipLocalized>().PrompterKeywords;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 4;
             t.CanBeWidget = false;

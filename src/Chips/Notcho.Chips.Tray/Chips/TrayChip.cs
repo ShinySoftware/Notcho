@@ -35,6 +35,7 @@ public sealed class TrayChip : NotchoChip
             t.Id = "Tray";
             t.Symbol = "tray.and.arrow.down.fill";
             t.Name = sp => sp.GetRequiredService<TrayChipLocalized>().Tray;
+            t.Keywords = sp => sp.GetRequiredService<TrayChipLocalized>().TrayKeywords;
             t.Group = TabGroup.Files;
             t.GroupOrder = 0;
             t.StripByDefault = 5;

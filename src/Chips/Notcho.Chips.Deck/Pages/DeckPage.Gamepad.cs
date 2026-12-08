@@ -44,16 +44,9 @@ public sealed partial class DeckPage
             }));
         }
 
-        var names = remote.Devices.ToDictionary(d => d.Id, d => d.Name);
-        var playing = pads.Players;
-        section.Cells.Add(new LabelCell
-        {
-            Title = this.l.GamepadPlaying,
-            ValueText = playing.Count == 0
-                ? this.l.GamepadNobody
-                : String.Join(" · ", playing.Select(p => this.l.GamepadPlayerFormat(p.Player, names.TryGetValue(p.DeviceId, out var name) ? name : "?"))),
-            IsSelectable = false
-        });
+        // Kept to be filled in again as phones join and leave (see OnPlayersChanged), without rebuilding the page.
+        this.playingCell = new LabelCell { Title = this.l.GamepadPlaying, ValueText = this.PlayingText(), IsSelectable = false };
+        section.Cells.Add(this.playingCell);
 
         if (keys)
         {
@@ -71,5 +64,21 @@ public sealed partial class DeckPage
             }));
         }
         return section;
+    }
+
+    string PlayingText()
+    {
+        var names = this.remote.Devices.ToDictionary(d => d.Id, d => d.Name);
+        var playing = this.remote.Gamepads.Players;
+        return playing.Count == 0
+            ? this.l.GamepadNobody
+            : String.Join(" · ", playing.Select(p => this.l.GamepadPlayerFormat(p.Player, names.TryGetValue(p.DeviceId, out var name) ? name : "?")));
+    }
+
+    /// <summary>Someone joined or left while the page is open (on the main thread).</summary>
+    void OnPlayersChanged(object? sender, EventArgs e)
+    {
+        if (this.playingCell is { } cell)
+            cell.ValueText = this.PlayingText();
     }
 }

@@ -475,4 +475,25 @@
   <data name="RestoreSecretsLeftOut" xml:space="preserve">
     <value>Sus tokens y claves se dejaron fuera: escribe la contraseña con la que se guardó para restaurarlos también.</value>
   </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Buscar en Ajustes, p. ej. cámara, copia, dock</value>
+  </data>
+  <data name="SearchNothingFound" xml:space="preserve">
+    <value>Nada en Ajustes se llama así.</value>
+  </data>
+  <data name="GeneralKeywords" xml:space="preserve">
+    <value>iniciar al arrancar, inicio, idioma, permisos, accesibilidad, copia de seguridad, restaurar, exportar, importar, contraseña, recorridos, guía, actualización</value>
+  </data>
+  <data name="NotchKeywords" xml:space="preserve">
+    <value>pantalla, monitor, posición, tamaño, relleno, color, fondo, transparente, sustituto, vistazo, pasar el ratón, muesca cerrada</value>
+  </data>
+  <data name="TabsKeywords" xml:space="preserve">
+    <value>barra, orden, reordenar, ocultar, mostrar, todas las pestañas, widget de escritorio, widgets, funciones, activar, desactivar</value>
+  </data>
+  <data name="PlateKeywords" xml:space="preserve">
+    <value>dock, escritorio, mosaicos, barra, batería, reloj, pantalla completa, detrás de las ventanas</value>
+  </data>
+  <data name="AboutKeywords" xml:space="preserve">
+    <value>versión, notas de la versión, licencia, créditos, sitio web, ayuda, comentarios, actualizaciones</value>
+  </data>
 </root>

@@ -25,8 +25,10 @@ enum MediaPlayer
 /// <para>
 /// A player that is not running is never sent AppleScript, because addressing it would launch it. That is
 /// also why a "stopped" notification (sent as a player quits) is taken at its word rather than checked.
-/// NSAppleScript belongs on the main thread, so every script carries a short AppleEvent timeout, and a
-/// player that times out is left alone for a while before it is asked again.
+/// Scripts run off the main thread, one at a time (NSAppleScript is not safe to use from two threads at
+/// once), so a slow player never holds up the notch; a refresh asked for while one is under way is folded
+/// into one more after it. Every script still carries a short AppleEvent timeout, and a player that times
+/// out is left alone for a while before it is asked again.
 /// </para>
 /// </remarks>
 [Singleton]
@@ -45,6 +47,10 @@ sealed class MacNowPlayingService : INowPlayingService, IDisposable
     readonly Dictionary<MediaPlayer, DateTimeOffset> quietUntil = new();
     readonly Dictionary<MediaPlayer, NowPlaying?> players = new();
     readonly List<NSObject> observers = [];
+    /// <summary>One script at a time, on the thread pool.</summary>
+    readonly SemaphoreSlim scripting = new(1, 1);
+    bool refreshing;
+    bool refreshAgain;
     DateTimeOffset sampledAt;
     string? artworkKey;
 
@@ -125,18 +131,51 @@ sealed class MacNowPlayingService : INowPlayingService, IDisposable
     {
         if (this.Current is not { } now)
             return;
+        _ = this.CommandAsync(now.Player, verb);
+    }
 
-        if (PlayerNamed(now.Player) is { } player)
-            this.Run(player, $"tell application \"{now.Player}\"\n{verb}\nend tell", 2)?.Dispose();
+    async Task CommandAsync(string app, string verb)
+    {
+        if (PlayerNamed(app) is { } player)
+            await this.ScriptAsync(player, $"tell application \"{app}\"\n{verb}\nend tell", 2, _ => true).ConfigureAwait(true);
         this.Refresh();
     }
 
-    /// <summary>Asks the running players directly: the state, and an exact position.</summary>
+    /// <summary>Asks the running players directly: the state, and an exact position. Answered shortly, off the main thread.</summary>
     public void Refresh()
     {
-        foreach (var player in Enum.GetValues<MediaPlayer>())
-            this.players[player] = this.Query(player);
-        this.Choose();
+        // One under way: another goes after it, however many were asked for meanwhile.
+        if (this.refreshing)
+        {
+            this.refreshAgain = true;
+            return;
+        }
+        _ = this.RefreshAsync();
+    }
+
+    async Task RefreshAsync()
+    {
+        this.refreshing = true;
+        try
+        {
+            do
+            {
+                this.refreshAgain = false;
+                // Which are running is asked here, on the main thread; the scripts go off it.
+                var asked = Enum.GetValues<MediaPlayer>().Where(this.CanAsk).ToArray();
+                var answers = new Dictionary<MediaPlayer, NowPlaying?>();
+                foreach (var player in asked)
+                    answers[player] = await this.QueryAsync(player).ConfigureAwait(true);
+                foreach (var player in Enum.GetValues<MediaPlayer>())
+                    this.players[player] = answers.GetValueOrDefault(player);
+                this.Choose();
+            }
+            while (this.refreshAgain);
+        }
+        finally
+        {
+            this.refreshing = false;
+        }
     }
 
     void OnPlayerInfo(MediaPlayer player, NSNotification notification)
@@ -156,8 +195,8 @@ sealed class MacNowPlayingService : INowPlayingService, IDisposable
         var title = Text("Stream Title") ?? Text("Name");
         if (state == null || title == null)
         {
-            // Not the shape expected: ask the player itself instead.
-            this.Publish(player, this.Query(player));
+            // Not the shape expected: ask the players themselves instead.
+            this.Refresh();
             return;
         }
 
@@ -232,11 +271,17 @@ sealed class MacNowPlayingService : INowPlayingService, IDisposable
     static bool IsRunning(MediaPlayer player)
         => NSRunningApplication.GetRunningApplications(player == MediaPlayer.Music ? MusicBundle : SpotifyBundle).Any(a => !a.Terminated);
 
-    NowPlaying? Query(MediaPlayer player)
+    /// <summary>Running (asking one that isn't would launch it), and not left alone after timing out.</summary>
+    bool CanAsk(MediaPlayer player)
     {
-        if (!IsRunning(player) || (this.quietUntil.TryGetValue(player, out var until) && this.time.GetUtcNow() < until))
-            return null;
+        if (!IsRunning(player))
+            return false;
+        lock (this.quietUntil)
+            return !this.quietUntil.TryGetValue(player, out var until) || this.time.GetUtcNow() >= until;
+    }
 
+    Task<NowPlaying?> QueryAsync(MediaPlayer player)
+    {
         var app = AppName(player);
         // Spotify reports duration in milliseconds, Music in seconds.
         var script = $$"""
@@ -247,8 +292,13 @@ sealed class MacNowPlayingService : INowPlayingService, IDisposable
             end tell
             """;
 
-        using var result = this.Run(player, script, 1);
-        if (result == null || result.NumberOfItems < 6)
+        return this.ScriptAsync(player, script, 1, result => Read(player, result));
+    }
+
+    /// <summary>The track a query answered with; null for none (a stopped player answers an empty list).</summary>
+    static NowPlaying? Read(MediaPlayer player, NSAppleEventDescriptor result)
+    {
+        if (result.NumberOfItems < 6)
             return null;
 
         string Item(int i)
@@ -272,15 +322,15 @@ sealed class MacNowPlayingService : INowPlayingService, IDisposable
         {
             if (now.Player == AppName(MediaPlayer.Music))
             {
-                using var result = this.Run(MediaPlayer.Music, "tell application \"Music\" to get raw data of artwork 1 of current track", 2);
-                using var data = result?.Data;
-                bytes = data?.ToArray();
+                bytes = await this.ScriptAsync(MediaPlayer.Music, "tell application \"Music\" to get raw data of artwork 1 of current track", 2, result =>
+                {
+                    using var data = result.Data;
+                    return data?.ToArray();
+                }).ConfigureAwait(true);
             }
             else
             {
-                string? url;
-                using (var result = this.Run(MediaPlayer.Spotify, "tell application \"Spotify\" to get artwork url of current track", 2))
-                    url = result?.StringValue;
+                var url = await this.ScriptAsync(MediaPlayer.Spotify, "tell application \"Spotify\" to get artwork url of current track", 2, result => result.StringValue).ConfigureAwait(true);
                 if (!String.IsNullOrWhiteSpace(url))
                     bytes = await this.http.GetByteArrayAsync(url).ConfigureAwait(true);
             }
@@ -298,6 +348,31 @@ sealed class MacNowPlayingService : INowPlayingService, IDisposable
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Runs a script against <paramref name="player"/> on the thread pool, after any before it, and reads its answer
+    /// there with <paramref name="read"/>; default when it fails. The caller carries on on its own thread.
+    /// </summary>
+    async Task<T?> ScriptAsync<T>(MediaPlayer player, string source, int timeoutSeconds, Func<NSAppleEventDescriptor, T?> read)
+    {
+        await this.scripting.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return await Task.Run(() =>
+            {
+                using var result = this.Run(player, source, timeoutSeconds);
+                return result == null ? default : read(result);
+            }).ConfigureAwait(false);
+        }
+        catch
+        {
+            return default;
+        }
+        finally
+        {
+            this.scripting.Release();
+        }
+    }
+
     /// <summary>Runs a script against <paramref name="player"/>, waiting at most <paramref name="timeoutSeconds"/> for it to answer.</summary>
     NSAppleEventDescriptor? Run(MediaPlayer player, string source, int timeoutSeconds)
     {
@@ -309,7 +384,10 @@ sealed class MacNowPlayingService : INowPlayingService, IDisposable
         result?.Dispose();
         using var key = new NSString("NSAppleScriptErrorNumber");
         if (error.ObjectForKey(key) is NSNumber { Int32Value: TimeoutError })
-            this.quietUntil[player] = this.time.GetUtcNow() + QuietAfterTimeout;
+        {
+            lock (this.quietUntil)
+                this.quietUntil[player] = this.time.GetUtcNow() + QuietAfterTimeout;
+        }
         return null;
     }
 

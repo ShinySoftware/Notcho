@@ -58,4 +58,8 @@
   <data name="FeedRemove" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>notcho drop, airdrop, send files, nearby, trusted, receive, save to, downloads, transfer, other computer</value>
+    <comment>Search keywords for the Drop page in Settings, comma separated</comment>
+  </data>
 </root>

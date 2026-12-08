@@ -410,4 +410,8 @@
     <value>Choose a sound</value>
     <comment>File dialog title.</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>stream deck, keys, layout, grid, remote, phone, pair, gamepad, controller, buttons, actions, macros</value>
+    <comment>Search keywords for the Deck page in Settings, comma separated</comment>
+  </data>
 </root>

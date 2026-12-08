@@ -19,4 +19,7 @@
   <data name="PlayPause" xml:space="preserve">
     <value>Lecture ou pause</value>
   </data>
+  <data name="PrompterKeywords" xml:space="preserve">
+    <value>prompteur, autocue, script, discours, lecture, caméra, vidéo, enregistrer, défilement, présentation</value>
+  </data>
 </root>

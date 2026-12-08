@@ -130,4 +130,7 @@
   <data name="DictationOverlayNote" xml:space="preserve">
     <value>Una pequeña píldora sobre todo mientras dictas, con lo que dices escrito a medida que lo dices. Los clics la atraviesan.</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>escritura por voz, voz a texto, hablar, micrófono, pulsar para hablar, atajo, transcribir, whisper, escribir con la voz</value>
+  </data>
 </root>

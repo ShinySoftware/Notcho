@@ -31,6 +31,7 @@ sealed class PostPage : ChipSettingsPage
 
     public override string Id => PageId;
     public override string Title => this.l.Post;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 120;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

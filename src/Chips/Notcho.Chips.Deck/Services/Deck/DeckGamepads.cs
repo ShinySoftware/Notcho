@@ -61,7 +61,7 @@ public sealed class DeckGamepads : IDeckGamepads
 
     public event EventHandler? AccessChanged;
 
-    /// <summary>Someone joined or left: the notch and Settings show who's which player. On the main thread.</summary>
+    /// <summary>Someone joined or left: Settings shows who's which player. On the main thread.</summary>
     public event EventHandler? PlayersChanged;
 
     /// <summary>The phones playing now, by device id and player number.</summary>

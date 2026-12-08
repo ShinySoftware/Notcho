@@ -20,6 +20,8 @@ sealed class MacAudioPlayer : IDisposable
     readonly Lock gate = new();
     readonly AVAudioEngine engine = new();
     readonly AVAudioPlayerNode player = new();
+    // What the player node plays, made once: a buffer for every packet (a hundred a second) would make one each time.
+    readonly AVAudioFormat playing = new(SampleRate, Channels);
     AudioConverter? converter;
     AudioFormat? format;
     byte[]? pending;
@@ -31,7 +33,7 @@ sealed class MacAudioPlayer : IDisposable
         this.logger = logger;
         this.engine.AttachNode(this.player);
         // Played as float, the mixer's own format: the player node is given 16-bit buffers converted below.
-        this.engine.Connect(this.player, this.engine.MainMixerNode, new AVAudioFormat(SampleRate, Channels));
+        this.engine.Connect(this.player, this.engine.MainMixerNode, this.playing);
     }
 
     /// <summary>Decoded sound, 16-bit interleaved stereo at 44.1 kHz, as it plays: for a recording.</summary>
@@ -87,7 +89,7 @@ sealed class MacAudioPlayer : IDisposable
         var output = Marshal.AllocHGlobal(outputBytes);
         try
         {
-            var buffers = new AudioBuffers(1);
+            using var buffers = new AudioBuffers(1);
             buffers[0] = new AudioBuffer { NumberChannels = Channels, DataByteSize = outputBytes, Data = output };
             var frames = samplesPerFrame * 2;
             this.pending = data;
@@ -143,7 +145,7 @@ sealed class MacAudioPlayer : IDisposable
 
         // Int16 interleaved to float non-interleaved: what the player node plays.
         var frames = pcm.Length / Channels;
-        var buffer = new AVAudioPcmBuffer(new AVAudioFormat(SampleRate, Channels), (uint)frames) { FrameLength = (uint)frames };
+        var buffer = new AVAudioPcmBuffer(this.playing, (uint)frames) { FrameLength = (uint)frames };
         unsafe
         {
             var channels = (float**)buffer.FloatChannelData;
@@ -226,5 +228,6 @@ sealed class MacAudioPlayer : IDisposable
             this.supplied.Free();
         this.player.Dispose();
         this.engine.Dispose();
+        this.playing.Dispose();
     }
 }

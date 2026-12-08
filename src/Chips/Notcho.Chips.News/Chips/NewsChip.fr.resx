@@ -10,4 +10,10 @@
   <data name="Rss" xml:space="preserve">
     <value>RSS</value>
   </data>
+  <data name="NewsKeywords" xml:space="preserve">
+    <value>titres, articles, monde, actualité, journal, infos, dernière minute, flux, catégories</value>
+  </data>
+  <data name="RssKeywords" xml:space="preserve">
+    <value>flux, atom, blogs, abonnements, lecteur, articles, sites web, actualités</value>
+  </data>
 </root>

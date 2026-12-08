@@ -7,4 +7,7 @@
     <data name="Mirror" xml:space="preserve">
     <value>Espejo</value>
   </data>
+  <data name="MirrorKeywords" xml:space="preserve">
+    <value>cámara, webcam, captura, video, videollamada, llamada, selfie, verme, iluminación, reunión, facetime, zoom</value>
+  </data>
 </root>

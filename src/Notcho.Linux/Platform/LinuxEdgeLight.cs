@@ -55,15 +55,21 @@ sealed class LinuxEdgeLight : IEdgeLight
     });
 
     /// <summary>
-    /// A window for each monitor the light is on, drawn to the look; none while it's off. The same monitors as before
-    /// keep their windows and are only drawn again, so a look change doesn't flicker.
+    /// A window for each monitor the light is on, drawn to the look; hidden while it's off. The same monitors as before
+    /// keep their windows (and their drawn glow) and are only drawn again when the look changes, so a look change doesn't
+    /// flicker and turning the light on again draws nothing new.
     /// </summary>
     void Layout(bool monitorsChanged)
     {
         var display = Gdk.Display.GetDefault();
         if (this.look is not { } look || display == null)
         {
-            this.Clear();
+            // Off: the windows are only hidden, to be shown again as they are; a monitor change while off lets them go,
+            // as they may cover monitors that are no longer there.
+            if (monitorsChanged || display == null)
+                this.Clear();
+            else
+                this.glows.ForEach(g => g.Hide());
             return;
         }
 
@@ -77,7 +83,7 @@ sealed class LinuxEdgeLight : IEdgeLight
             this.glows.AddRange(on.Select(m => new Glow(m, () => Post(() => this.Layout(true)))));
         }
         foreach (var glow in this.glows)
-            glow.Render(look);
+            glow.Show(look);
     }
 
     void Clear()
@@ -132,6 +138,10 @@ sealed class LinuxEdgeLight : IEdgeLight
         readonly int height;
         readonly int scale;
         Gdk.MemoryTexture? texture;
+        // The monitor's pixels, kept for the next look: a full screen at 4K is ~33MB, which would otherwise be a new
+        // large object heap array every time the look changed.
+        byte[]? pixels;
+        EdgeLightLook? drawn;
 
         /// <param name="moved">Called when the monitor changes size or scale: the light is laid out again.</param>
         public Glow(Gdk.Monitor monitor, Action moved)
@@ -178,24 +188,36 @@ sealed class LinuxEdgeLight : IEdgeLight
                 ClickThrough(this.window);
                 X11.KeepAbove(this.window);
             };
-            // Shown rather than presented: presenting asks for the focus.
-            this.window.SetVisible(true);
         }
 
         /// <summary>The GdkMonitor it covers, to tell whether a new layout still has it.</summary>
         public IntPtr Monitor { get; }
+
+        /// <summary>Drawn to the look when it's changed since last time, and shown.</summary>
+        public void Show(EdgeLightLook look)
+        {
+            if (look != this.drawn)
+                this.Render(look);
+            this.drawn = look;
+            // Shown rather than presented: presenting asks for the focus.
+            if (!this.window.GetVisible())
+                this.window.SetVisible(true);
+        }
+
+        public void Hide() => this.window.SetVisible(false);
 
         /// <summary>
         /// The band round the edges, blurred: a solid band a little under half the width, its outer edge past the monitor's
         /// so only the inner edge goes soft, and its inner corners rounded as a ring light's are. Drawn at the monitor's
         /// pixels and handed to the picture, which shows it at the window's size.
         /// </summary>
-        public unsafe void Render(EdgeLightLook look)
+        unsafe void Render(EdgeLightLook look)
         {
             var pixelWidth = this.width * this.scale;
             var pixelHeight = this.height * this.scale;
             var info = new SKImageInfo(pixelWidth, pixelHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
-            var pixels = new byte[info.BytesSize];
+            // The size is the monitor's, fixed for this glow, so one buffer does for every look.
+            var pixels = this.pixels ??= new byte[info.BytesSize];
             fixed (byte* bits = pixels)
             {
                 using var surface = SKSurface.Create(info, (IntPtr)bits, info.RowBytes)
@@ -223,7 +245,7 @@ sealed class LinuxEdgeLight : IEdgeLight
                 canvas.Flush();
             }
 
-            // GLib takes its own copy, so the array can go once the texture's made.
+            // GLib takes its own copy, so the array is free to be drawn in again once the texture's made.
             using var bytes = GLib.Bytes.New(pixels);
             var texture = Gdk.MemoryTexture.New(pixelWidth, pixelHeight, Gdk.MemoryFormat.B8g8r8a8Premultiplied, bytes, (nuint)info.RowBytes);
             this.picture.SetPaintable(texture);
@@ -238,6 +260,7 @@ sealed class LinuxEdgeLight : IEdgeLight
             this.window.Destroy();
             this.texture?.Dispose();
             this.texture = null;
+            this.pixels = null;
         }
 
         /// <summary>

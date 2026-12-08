@@ -13,4 +13,7 @@
   <data name="PeekSportsNote" xml:space="preserve">
     <value>Choisissez-le avec Afficher sur l'encoche sur la page du match dans l'onglet Sports. Il s'affiche pendant le match, toutes les 20 secondes, et disparaît à la fin.</value>
   </data>
+  <data name="SportsKeywords" xml:space="preserve">
+    <value>scores, résultats, matchs, en direct, équipes, ligues, football, soccer, basketball, hockey, baseball</value>
+  </data>
 </root>

@@ -205,8 +205,19 @@ static class WindowsCaptureOverlay
             this.bitmap = CreateDIBSection(screen, ref header, 0, out var bits, IntPtr.Zero, 0);
             ReleaseDC(IntPtr.Zero, screen);
             this.old = SelectObject(this.memory, this.bitmap);
-            this.surface = SKSurface.Create(new SKImageInfo(this.width, this.height, SKColorType.Bgra8888, SKAlphaType.Premul), bits, this.width * 4)
-                ?? throw new InvalidOperationException("No surface for the capture overlay");
+            try
+            {
+                this.surface = SKSurface.Create(new SKImageInfo(this.width, this.height, SKColorType.Bgra8888, SKAlphaType.Premul), bits, this.width * 4)
+                    ?? throw new InvalidOperationException("No surface for the capture overlay");
+            }
+            catch
+            {
+                // No surface, no overlay: the DC and its monitor-sized bitmap are let go of rather than leaked.
+                SelectObject(this.memory, this.old);
+                DeleteObject(this.bitmap);
+                DeleteDC(this.memory);
+                throw;
+            }
 
             this.Window = CreateWindowEx(ExLayered | ExTopmost | ExToolWindow, ClassName.Value, "Notcho", Popup,
                 bounds.Left, bounds.Top, this.width, this.height, IntPtr.Zero, IntPtr.Zero, GetModuleHandle(null), IntPtr.Zero);

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Capture" xml:space="preserve">
+    <value>Captura</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>atajo, tecla rápida, tecla, captura de pantalla, grabación de pantalla, tecla de captura, grabar, imprimir pantalla</value>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Tecla de captura</value>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Pulsa la tecla en cualquier app para hacer una captura. Pulsar otra tecla mientras la mantienes (⌘C) es un atajo y no captura nada. Una tecla modificadora sola no escribe nada si se falla una pulsación.</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Tecla</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Desactivada</value>
+  </data>
+  <data name="Takes" xml:space="preserve">
+    <value>Qué captura</value>
+  </data>
+  <data name="ActionArea" xml:space="preserve">
+    <value>Captura de un área</value>
+  </data>
+  <data name="ActionWindow" xml:space="preserve">
+    <value>Captura de una ventana</value>
+  </data>
+  <data name="ActionScreen" xml:space="preserve">
+    <value>Pantalla completa</value>
+  </data>
+  <data name="ActionRecord" xml:space="preserve">
+    <value>Grabar un área (pulsa otra vez para parar)</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Necesita Accesibilidad</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Para ver la tecla en otras apps, Notcho necesita Accesibilidad (la misma que usan el Dictado y las teclas de diapositivas).</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Permitir Accesibilidad</value>
+  </data>
+  <data name="ReadyFormat" xml:space="preserve">
+    <value>Pulsa {0} en cualquier app para capturar</value>
+  </data>
+  <data name="TakenFormat" xml:space="preserve">
+    <value>{0} es la tecla del Dictado: elige otra</value>
+  </data>
+</root>

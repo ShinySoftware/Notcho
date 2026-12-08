@@ -31,4 +31,8 @@
     <value>{0}, then Return</value>
     <comment>{0} is what to paste, e.g. Bearer token</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>deepl, api key, token, translate, language, service, privacy</value>
+    <comment>Search keywords for the Translation page in Settings, comma separated</comment>
+  </data>
 </root>

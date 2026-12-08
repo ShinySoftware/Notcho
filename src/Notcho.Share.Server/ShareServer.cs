@@ -398,7 +398,7 @@ public sealed class ShareServer : IAsyncDisposable
     {
         var path = ctx.Request.Path ?? "/";
         var method = ctx.Request.Method;
-        var client = ShareActivity.ClientName(ctx.Connection.RemoteIpAddress, ctx.Connection.IsTunneled);
+        var client = ShareActivity.ClientName(ctx.Connection.RemoteIpAddress, ctx.Connection.IsTunneled, ctx.Connection.IsTunneled ? ctx.GetClientIpAddress(true)?.ToString() : null);
 
         // The local network is sent to HTTPS. The tunnel is HTTPS at its far end, and loopback never leaves the computer.
         var local = ctx.Connection.RemoteIpAddress is { } remote && IPAddress.IsLoopback(remote);
@@ -503,10 +503,20 @@ public sealed class ShareServer : IAsyncDisposable
             return false;
         var now = this.options.Time.GetUtcNow();
         if (!this.sessions.TryGetValue(token, out var seen) || now - seen > SessionIdle)
+        {
+            this.ForgetIdleSessions(now);
             return false;
+        }
         this.sessions[token] = now;
         ctx.Items[SessionCookie] = token;
         return true;
+    }
+
+    /// <summary>Sessions idle past <see cref="SessionIdle"/> are dropped: they're never used again, only kept.</summary>
+    void ForgetIdleSessions(DateTimeOffset now)
+    {
+        foreach (var idle in this.sessions.Where(s => now - s.Value > SessionIdle).Select(s => s.Key).ToList())
+            this.sessions.TryRemove(idle, out _);
     }
 
     async Task RefuseAsync(HttpContext ctx, string path, string client)
@@ -532,6 +542,8 @@ public sealed class ShareServer : IAsyncDisposable
             return;
         }
 
+        // A visitor through the tunnel is named by the address the tunnel saw (its forwarded header), so one
+        // visitor's wrong tries don't lock out the others.
         var key = client;
         if (!this.MayTryCode(key))
         {
@@ -554,7 +566,9 @@ public sealed class ShareServer : IAsyncDisposable
         }
 
         var token = Base64Url(RandomNumberGenerator.GetBytes(32));
-        this.sessions[token] = this.options.Time.GetUtcNow();
+        var signedIn = this.options.Time.GetUtcNow();
+        this.ForgetIdleSessions(signedIn);
+        this.sessions[token] = signedIn;
         ctx.Response.Cookies.Append(SessionCookie, token, new CookieOptions
         {
             HttpOnly = true,
@@ -594,6 +608,10 @@ public sealed class ShareServer : IAsyncDisposable
                 return false;
             tries.Enqueue(now);
             this.allCodeTries.Enqueue(now);
+            // Addresses with no tries in the last minute are forgotten: otherwise one entry each, forever.
+            var quiet = this.codeTries.Where(t => t.Value.Count == 0 || t.Value.Last() < minuteAgo).Select(t => t.Key).ToList();
+            foreach (var old in quiet)
+                this.codeTries.Remove(old);
             return true;
         }
     }
@@ -683,6 +701,12 @@ public sealed class ShareServer : IAsyncDisposable
         catch (Exception ex) when (transfer != null && ex is IOException or OperationCanceledException)
         {
             this.Activity.Finish(transfer, ShareTransferState.Interrupted);
+        }
+        catch (Exception) when (transfer != null)
+        {
+            // Anything else: not left "active" on the notch for ever.
+            this.Activity.Finish(transfer, ShareTransferState.Failed);
+            throw;
         }
     }
 

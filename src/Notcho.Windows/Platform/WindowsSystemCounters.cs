@@ -20,14 +20,14 @@ sealed partial class WindowsSystemCounters : ISystemCounters
     const int MaxDisks = 16;
 
     /// <summary>
-    /// How often the GPU engines are listed again. Listing them is slow (hundreds of instances, tens of milliseconds and
-    /// more), and the readings are taken every second on the main thread.
+    /// The 3D engines' last samples, by instance, to work out each one's share of the time since. Only touched by the
+    /// reading in progress, of which there's one at a time.
     /// </summary>
-    static readonly TimeSpan GpuListEvery = TimeSpan.FromSeconds(15);
-
-    readonly Dictionary<string, PerformanceCounter> gpuEngines = new();
-    DateTime gpuListedAt = DateTime.MinValue;
-    bool gpuUnavailable;
+    readonly Dictionary<string, CounterSample> gpuSamples = new(StringComparer.OrdinalIgnoreCase);
+    readonly Lock gpuGate = new();
+    Task? gpuReading;
+    double gpuLast;
+    volatile bool gpuUnavailable;
 
     public (ulong Busy, ulong Total) CpuTicks()
     {
@@ -46,52 +46,57 @@ sealed partial class WindowsSystemCounters : ISystemCounters
     }
 
     /// <summary>
-    /// The busiest kind of engine across every process's 3D engines, as Task Manager shows it. The
-    /// instances come and go with processes, so they're re-listed every <see cref="GpuListEvery"/>; a counter's
-    /// first reading is always 0, which only matters for a process that just started.
+    /// Every process's 3D engines added up (capped at 100), as Task Manager shows it. Read off the main thread, as the
+    /// category is hundreds of instances: what's handed back is the last finished reading, a tick behind, and 0 until
+    /// the first. An engine's first sample has nothing to measure against, so counts as 0, which only matters for a
+    /// process that just started.
     /// </summary>
     public double? GpuUtilisation()
     {
         if (this.gpuUnavailable)
             return null;
 
+        lock (this.gpuGate)
+        {
+            if (this.gpuReading is not { IsCompleted: false })
+                this.gpuReading = Task.Run(this.ReadGpu);
+            return this.gpuLast;
+        }
+    }
+
+    /// <summary>
+    /// The whole "GPU Engine" category read once (rather than a PerformanceCounter per engine, each of which reads it
+    /// all again), and each 3D engine's "Utilization Percentage" worked out from its raw samples.
+    /// </summary>
+    void ReadGpu()
+    {
         try
         {
-            var now = DateTime.UtcNow;
-            if (now - this.gpuListedAt >= GpuListEvery)
-            {
-                this.gpuListedAt = now;
-                var category = new PerformanceCounterCategory("GPU Engine");
-                var names = category.GetInstanceNames().Where(n => n.EndsWith("engtype_3D", StringComparison.Ordinal)).ToHashSet();
-
-                foreach (var gone in this.gpuEngines.Keys.Where(k => !names.Contains(k)).ToList())
-                {
-                    this.gpuEngines[gone].Dispose();
-                    this.gpuEngines.Remove(gone);
-                }
-                foreach (var name in names.Where(n => !this.gpuEngines.ContainsKey(n)))
-                    this.gpuEngines[name] = new PerformanceCounter("GPU Engine", "Utilization Percentage", name, readOnly: true);
-            }
+            var category = new PerformanceCounterCategory("GPU Engine");
+            var engines = category.ReadCategory()["Utilization Percentage"]?.Values.Cast<InstanceData>()
+                .Where(i => i.InstanceName.EndsWith("engtype_3D", StringComparison.OrdinalIgnoreCase))
+                .ToList() ?? [];
 
             double total = 0;
-            foreach (var counter in this.gpuEngines.Values)
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var engine in engines.Where(e => seen.Add(e.InstanceName)))
             {
-                try
-                {
-                    total += counter.NextValue();
-                }
-                catch (InvalidOperationException)
-                {
-                    // The process ended between listing and reading.
-                }
+                var sample = engine.Sample;
+                if (this.gpuSamples.TryGetValue(engine.InstanceName, out var last))
+                    total += CounterSample.Calculate(last, sample);
+                this.gpuSamples[engine.InstanceName] = sample;
             }
-            return Math.Min(100, total);
+            // Engines of processes that have ended.
+            foreach (var gone in this.gpuSamples.Keys.Where(k => !seen.Contains(k)).ToList())
+                this.gpuSamples.Remove(gone);
+
+            lock (this.gpuGate)
+                this.gpuLast = Math.Clamp(total, 0, 100);
         }
         catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or Win32Exception)
         {
             // No GPU counters (an old driver, a VM): stop asking.
             this.gpuUnavailable = true;
-            return null;
         }
     }
 

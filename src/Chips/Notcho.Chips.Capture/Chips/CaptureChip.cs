@@ -1,3 +1,4 @@
+using Notcho.Pages;
 using Notcho.Services;
 using Notcho.Views;
 
@@ -5,7 +6,8 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Capture: screenshots and screen recordings (as movies or GIFs). The countdown and recording show on the closed notch,
-/// where clicking the red dot stops it; a new capture opens the tab for a moment with what can be done with it.
+/// where clicking the red dot stops it; a new capture opens the tab for a moment with what can be done with it. A key
+/// chosen in Settings takes a screenshot from any app.
 /// </summary>
 public sealed class CaptureChip : NotchoChip
 {
@@ -19,11 +21,15 @@ public sealed class CaptureChip : NotchoChip
         chip.Services.AddCaptureChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<CaptureChoices>();
+        // The screenshot key, from any app: its page only where the head can watch a key.
+        chip.SettingsPage<CapturePage>();
+        chip.Lifecycle<CaptureKeyService>();
         chip.Tab((sp, host) => new CaptureTab(sp.GetRequiredService<CaptureService>(), host.FoldAway, host.OpenTab, sp.GetRequiredService<CaptureTabLocalized>()), t =>
         {
             t.Id = "Capture";
             t.Symbol = "camera.viewfinder";
             t.Name = sp => sp.GetRequiredService<CaptureChipLocalized>().Capture;
+            t.Keywords = sp => sp.GetRequiredService<CaptureChipLocalized>().CaptureKeywords;
             t.Group = TabGroup.System;
             t.GroupOrder = 2;
             t.CanBeWidget = false;

@@ -24,6 +24,8 @@ sealed class DropPage : ChipSettingsPage
     readonly IFileDialogs dialogs;
     readonly DropPageLocalized l;
     SettingsPageHost page = null!;
+    // The status row on the page now, updated in place while the page is shown.
+    LabelCell? status;
 
     public DropPage(DropSettings settings, DropService drop, IFileDialogs dialogs, Notcho.Pages.DropPageLocalized l)
     {
@@ -35,6 +37,7 @@ sealed class DropPage : ChipSettingsPage
 
     public override string Id => "Drop";
     public override string Title => this.l.CategoryDrop;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 170;
     public override bool IsShown => this.drop.IsSupported;
 
@@ -43,6 +46,22 @@ sealed class DropPage : ChipSettingsPage
         this.page = page;
         sections.Add(this.DropSection(this.settings, this.drop, this.dialogs));
         sections.Add(this.DropTrustedSection(this.drop));
+    }
+
+    // Listening while the page is shown, not until the row's Unloaded, which the macOS head doesn't promise.
+    public override void Appearing(SettingsPageHost page)
+    {
+        this.drop.Changed += this.OnDropChanged;
+        // Anything that changed while it was away.
+        this.OnDropChanged(this, EventArgs.Empty);
+    }
+
+    public override void Disappearing() => this.drop.Changed -= this.OnDropChanged;
+
+    void OnDropChanged(object? sender, EventArgs e)
+    {
+        if (this.status is { } status)
+            status.Title = this.DropStatus(this.settings, this.drop);
     }
 
     /// <summary>
@@ -57,12 +76,8 @@ sealed class DropPage : ChipSettingsPage
             settings.DropReceiving, v => settings.DropReceiving = v));
         section.Cells.Add(DebouncedEntry(this.l.DropName, settings.DropName, DropService.ComputerName, name => settings.DropName = name.Trim()));
 
-        var status = new LabelCell { Title = "", Description = "", IconSource = Ui.SymbolSource("paperplane.fill", 16, Ui.Secondary), IsSelectable = false };
-        void Show() => status.Title = this.DropStatus(settings, drop);
-        Show();
-        EventHandler changed = (_, _) => Show();
-        drop.Changed += changed;
-        status.Unloaded += (_, _) => drop.Changed -= changed;
+        var status = new LabelCell { Title = this.DropStatus(settings, drop), Description = "", IconSource = Ui.SymbolSource("paperplane.fill", 16, Ui.Secondary), IsSelectable = false };
+        this.status = status;
         section.Cells.Add(status);
 
         section.Cells.Add(new CommandCell

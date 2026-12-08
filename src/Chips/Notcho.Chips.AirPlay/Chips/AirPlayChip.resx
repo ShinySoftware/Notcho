@@ -8,4 +8,8 @@
     <value>AirPlay</value>
     <comment>Tab name: screens mirrored from iPhones, iPads and Macs</comment>
   </data>
+  <data name="AirPlayKeywords" xml:space="preserve">
+    <value>screen mirroring, iphone, ipad, receiver, cast, phone screen, record, screenshot, capture, demo</value>
+    <comment>Search keywords for the AirPlay tab, comma separated</comment>
+  </data>
 </root>

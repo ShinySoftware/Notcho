@@ -49,7 +49,8 @@ public sealed class DropClient
         Uri? baseUri = null;
         try
         {
-            items = await Task.Run(() => Package(paths), cancellationToken);
+            // Filled as it goes, so the zips made before a failure are still deleted below.
+            await Task.Run(() => Package(paths, items), cancellationToken);
             if (items.Count == 0)
             {
                 transfer.Finish(DropTransferState.Failed, DropReasons.BadOffer);
@@ -120,9 +121,8 @@ public sealed class DropClient
     }
 
     /// <summary>Files as they are; each folder zipped to a temporary file, unpacked on arrival.</summary>
-    static List<(string Path, DropFile File, bool Temporary)> Package(IReadOnlyList<string> paths)
+    static void Package(IReadOnlyList<string> paths, List<(string Path, DropFile File, bool Temporary)> items)
     {
-        var items = new List<(string, DropFile, bool)>();
         foreach (var path in paths.Where(p => File.Exists(p) || Directory.Exists(p)))
         {
             var trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -130,7 +130,16 @@ public sealed class DropClient
             if (Directory.Exists(trimmed))
             {
                 var zip = Path.Combine(Path.GetTempPath(), $"notcho-drop-{Guid.NewGuid():N}.zip");
-                ZipFile.CreateFromDirectory(trimmed, zip, CompressionLevel.Fastest, includeBaseDirectory: false);
+                try
+                {
+                    ZipFile.CreateFromDirectory(trimmed, zip, CompressionLevel.Fastest, includeBaseDirectory: false);
+                }
+                catch
+                {
+                    // Half written: not in the list yet, so nothing else would delete it.
+                    TryDelete(zip);
+                    throw;
+                }
                 items.Add((zip, new DropFile(name, new FileInfo(zip).Length, true), true));
             }
             else
@@ -138,7 +147,6 @@ public sealed class DropClient
                 items.Add((trimmed, new DropFile(name, new FileInfo(trimmed).Length, false), false));
             }
         }
-        return items;
     }
 
     /// <summary>The offer, to each of the peer's addresses until one answers. The client that got through, kept for the files.</summary>
@@ -169,6 +177,12 @@ public sealed class DropClient
             {
                 http.Dispose();
                 return (null, null, null);
+            }
+            catch
+            {
+                // The user cancelled, or anything else: the client isn't handed back, so it goes here.
+                http.Dispose();
+                throw;
             }
         }
         return (null, null, null);

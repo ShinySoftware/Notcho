@@ -58,4 +58,7 @@
   <data name="FeedRemove" xml:space="preserve">
     <value>Supprimer</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>personnes, alias, mentions, pseudos, bluesky, linkedin, discord, twitter, réseaux sociaux</value>
+  </data>
 </root>

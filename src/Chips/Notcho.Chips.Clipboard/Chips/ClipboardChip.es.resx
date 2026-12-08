@@ -19,4 +19,7 @@
   <data name="TourSharing" xml:space="preserve">
     <value>Actívalo y empareja con otro Notcho, y lo que copies en uno estará listo para pegar en el otro.</value>
   </data>
+  <data name="ClipboardKeywords" xml:space="preserve">
+    <value>copiar, pegar, historial, recortes, fijados, texto copiado, imágenes, portapapeles, fragmentos</value>
+  </data>
 </root>

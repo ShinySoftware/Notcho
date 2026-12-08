@@ -32,6 +32,7 @@ sealed class SocialPage : ChipSettingsPage
 
     public override string Id => "Social";
     public override string Title => this.l.Social;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 80;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
@@ -45,6 +46,8 @@ sealed class SocialPage : ChipSettingsPage
     static string socialHandle = "";
     static string socialCategory = "";
     static string? socialError;
+    // An account being looked up: Return pressed again meanwhile doesn't look it up (and add it) twice.
+    static bool adding;
 
     /// <summary>The Social tab's accounts, each removable, then the network, handle and category boxes to add another.</summary>
     TableSection SocialAccountsSection(SocialService social)
@@ -81,12 +84,22 @@ sealed class SocialPage : ChipSettingsPage
 
         async void Add()
         {
+            if (adding)
+                return;
             socialHandle = handle.ValueText ?? "";
             socialCategory = category.ValueText ?? "";
             if (socialHandle.Trim().Length == 0)
                 return;
+            adding = true;
             handle.Description = this.l.FeedLookingUpAccount;
-            socialError = await social.AddAsync(socialNetwork, socialHandle, socialCategory);
+            try
+            {
+                socialError = await social.AddAsync(socialNetwork, socialHandle, socialCategory);
+            }
+            finally
+            {
+                adding = false;
+            }
             // The category stays for the next account; the handle is done with.
             if (socialError == null)
                 socialHandle = "";

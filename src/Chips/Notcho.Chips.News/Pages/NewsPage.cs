@@ -34,6 +34,7 @@ sealed class NewsPage : ChipSettingsPage
 
     public override string Id => "News";
     public override string Title => this.l.News;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 70;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

@@ -30,6 +30,7 @@ sealed partial class WindowsPlateWindows : IPlateWindows
     const long WS_EX_NOACTIVATE = 0x08000000;
     const uint WM_WINDOWPOSCHANGING = 0x0046;
     const uint WM_MOUSEACTIVATE = 0x0021;
+    const uint WM_NCDESTROY = 0x0082;
     const int MA_NOACTIVATE = 3;
     const uint WM_APP = 0x8000;
     /// <summary>The message the app bar's notifications come in.</summary>
@@ -159,6 +160,8 @@ sealed partial class WindowsPlateWindows : IPlateWindows
     static readonly SubclassProc Messages = OnMessage;
     /// <summary>The plate's mode by window, which its messages follow (held at the bottom, or not).</summary>
     static readonly Dictionary<IntPtr, PlateWindowMode> modes = new();
+    /// <summary>The grip each window's caption follows, and the handler it follows it with, to take off when it's attached again.</summary>
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MauiWindow, Drag> drags = new();
     /// <summary>The app bar the plate holds: its window, display and height in pixels, while it holds one.</summary>
     static (IntPtr Hwnd, IntPtr Monitor, int Height)? appBar;
     /// <summary>Windows says a full-screen app is on (an app bar is told so).</summary>
@@ -223,6 +226,10 @@ sealed partial class WindowsPlateWindows : IPlateWindows
         // A click never takes the keyboard from the app in front.
         if (message == WM_MOUSEACTIVATE)
             return new IntPtr(MA_NOACTIVATE);
+
+        // The window's gone: its mode goes with it, or a closed plate's handle stays in the map for good.
+        if (message == WM_NCDESTROY)
+            modes.Remove(hwnd);
 
         // Behind apps: whatever moves the window in the stack (a click on it, Show Desktop), it goes back to the bottom.
         if (message == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero && modes.TryGetValue(hwnd, out var mode) && mode == PlateWindowMode.Behind)
@@ -337,15 +344,27 @@ sealed partial class WindowsPlateWindows : IPlateWindows
             ShowWindow(Hwnd(native), visible ? SW_SHOWNOACTIVATE : SW_HIDE);
     }
 
+    /// <remarks>
+    /// Attached again every time the plate is rebuilt, with a new grip: the last one's handlers come off first, or the
+    /// window's SizeChanged would keep every old plate view alive (and keep setting the caption to where they were).
+    /// </remarks>
     public void AttachDrag(MauiWindow window, MauiView handle)
     {
         if (window.Handler?.PlatformView is not WinUIWindow native)
             return;
-        void Update() => SetCaption(native, handle);
-        handle.SizeChanged += (_, _) => Update();
-        window.SizeChanged += (_, _) => Update();
-        Update();
+        if (drags.TryGetValue(window, out var last))
+        {
+            last.Handle.SizeChanged -= last.Update;
+            window.SizeChanged -= last.Update;
+        }
+        EventHandler update = (_, _) => SetCaption(native, handle);
+        handle.SizeChanged += update;
+        window.SizeChanged += update;
+        drags.AddOrUpdate(window, new Drag(handle, update));
+        SetCaption(native, handle);
     }
+
+    sealed record Drag(MauiView Handle, EventHandler Update);
 
     /// <summary>Makes the grip a caption region, in the window's physical pixels, so it drags the window.</summary>
     static void SetCaption(WinUIWindow native, MauiView handle)

@@ -119,4 +119,8 @@
     <value>Add device</value>
     <comment>Button.</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>contacts, calendar, carddav, caldav, iphone, android, sync, server, devices, address book, events</value>
+    <comment>Search keywords for the Phone Sync page in Settings, comma separated</comment>
+  </data>
 </root>

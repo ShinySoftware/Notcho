@@ -13,4 +13,7 @@
   <data name="PeekStockNote" xml:space="preserve">
     <value>El primer símbolo de la pestaña Bolsa, y cómo se ha movido hoy.</value>
   </data>
+  <data name="StocksKeywords" xml:space="preserve">
+    <value>mercado, acciones, bolsa, cotizaciones, símbolos, precios, cartera, índice, finanzas, invertir, cripto, bitcoin</value>
+  </data>
 </root>

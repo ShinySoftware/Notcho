@@ -1,32 +1,37 @@
+/* Notcho's colours: crema and toasted chip in the light, a dark plate at night, cheese for what you press, salsa for
+   links, and guacamole when something's done. Everything here is this file: the page loads nothing from anywhere else. */
 :root {
-    --bg: #f5f5f7;
-    --card: #ffffff;
-    --raised: #f0f0f3;
-    --line: #e3e3e8;
-    --text: #1d1d1f;
-    --muted: #6e6e73;
-    --faint: #a1a1a6;
-    --accent: #0a84ff;
-    --accent-ink: #ffffff;
-    --teal: #30b0c7;
-    --danger: #ff3b30;
-    --good: #34c759;
-    --warn: #ff9f0a;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .06);
-    --radius: 14px;
+    --bg: #fff5e1;
+    --card: #fffbf2;
+    --raised: #fbe8c4;
+    --line: #f0d7a6;
+    --text: #3a1a06;
+    --muted: #7a5230;
+    --faint: #b08a5e;
+    --accent: #ffc93c;
+    --accent-ink: #2a1206;
+    --link: #c2410c;
+    --teal: #2ec4b6;
+    --danger: #e0352b;
+    --good: #5f9e14;
+    --warn: #ff9f1c;
+    --shadow: 0 1px 2px rgba(80, 36, 4, .06), 0 10px 28px rgba(80, 36, 4, .12);
+    --radius: 16px;
     color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --bg: #000000;
-        --card: #1c1c1e;
-        --raised: #2c2c2e;
-        --line: #38383a;
-        --text: #f5f5f7;
-        --muted: #a1a1a6;
-        --faint: #636366;
-        --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .35);
+        --bg: #140a05;
+        --card: #24120a;
+        --raised: #36190c;
+        --line: #4a2614;
+        --text: #fff5e1;
+        --muted: #d9b48a;
+        --faint: #8a6542;
+        --link: #ffc93c;
+        --good: #8ac926;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 10px 28px rgba(0, 0, 0, .45);
     }
 }
 
@@ -34,7 +39,11 @@
 
 html, body {
     margin: 0;
-    background: var(--bg);
+    background:
+        radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--accent) 10%, transparent) 0 120px, transparent 121px),
+        radial-gradient(circle at 88% 70%, color-mix(in srgb, var(--teal) 8%, transparent) 0 160px, transparent 161px),
+        var(--bg);
+    background-attachment: fixed;
     color: var(--text);
     font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -50,31 +59,51 @@ button, input { font: inherit; color: inherit; }
     min-height: 100vh;
     display: grid;
     place-items: center;
-    padding: 24px;
+    align-content: center;
+    gap: 28px;
+    padding: 40px 24px 24px;
 }
 
 .entry-card {
+    position: relative;
     width: 100%;
     max-width: 380px;
     background: var(--card);
     border-radius: 22px;
     box-shadow: var(--shadow);
-    padding: 36px 32px 30px;
+    padding: 40px 32px 30px;
     text-align: center;
+    overflow: hidden;
+}
+
+/* Cheese running over the top of the card */
+.entry-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 26px;
+    background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%2030%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%200H300V8Q292%208%20290%2013Q288%2026%20282%2026Q276%2026%20275%2013Q273%207%20262%208Q252%209%20250%2016Q249%2021%20244%2021Q239%2021%20238%2015Q236%208%20222%208Q208%208%20206%2019Q205%2028%20198%2028Q191%2028%20190%2018Q189%208%20172%208Q158%208%20156%2013Q155%2017%20150%2017Q145%2017%20144%2012Q142%207%20126%208Q112%208%20110%2016Q109%2023%20103%2023Q97%2023%2096%2015Q95%208%2080%208Q66%208%2064%2021Q63%2027%2057%2027Q51%2027%2050%2018Q49%208%2034%208Q22%208%2020%2013Q19%2018%2014%2018Q9%2018%208%2012Q6%208%200%208Z%22%20fill%3D%22%23ffc93c%22/%3E%3C/svg%3E") top / 100% 100% no-repeat;
 }
 
 .entry-icon {
-    width: 64px;
-    height: 64px;
-    margin: 0 auto 18px;
-    border-radius: 18px;
-    background: linear-gradient(145deg, var(--accent), var(--teal));
-    display: grid;
-    place-items: center;
-    color: #fff;
+    width: 84px;
+    height: 84px;
+    margin: 0 auto 16px;
+    filter: drop-shadow(0 8px 14px rgba(80, 36, 4, .3));
+    animation: hop 3.2s ease-in-out infinite;
 }
 
-.entry h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -.01em; }
+.entry-icon img { width: 100%; height: 100%; border-radius: 20px; }
+
+@keyframes hop {
+    0%, 70%, 100% { transform: translateY(0) rotate(0); }
+    78% { transform: translateY(-8px) rotate(-4deg); }
+    86% { transform: translateY(0) rotate(3deg); }
+}
+
+.entry h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -.01em; }
 .entry p { margin: 0 0 24px; color: var(--muted); }
 
 .code-input {
@@ -105,7 +134,8 @@ button, input { font: inherit; color: inherit; }
 .primary {
     width: 100%;
     border: 0;
-    border-radius: 12px;
+    border-radius: 999px;
+    box-shadow: 0 3px 0 #c98a14;
     padding: 13px 16px;
     background: var(--accent);
     color: var(--accent-ink);
@@ -119,6 +149,35 @@ button, input { font: inherit; color: inherit; }
 
 .footnote { margin-top: 22px; font-size: 12px; color: var(--faint); }
 
+/* ---------------------------------------------------------------- the fiesta: bunting, and links to the rest of Notcho */
+
+.picado {
+    height: 34px;
+    background:
+        url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20240%2034%22%3E%3Cpath%20d%3D%22M0%203Q120%2010%20240%203%22%20stroke%3D%22%237a5230%22%20stroke-width%3D%221.4%22%20fill%3D%22none%22/%3E%3Cg%3E%3Cpath%20d%3D%22M8%204L32%205L31%2026L20%2031L9%2026Z%22%20fill%3D%22%23ff5a4e%22/%3E%3Cpath%20d%3D%22M48%206L72%207L71%2028L60%2033L49%2028Z%22%20fill%3D%22%23ffc93c%22/%3E%3Cpath%20d%3D%22M88%207L112%207.5L111%2028L100%2033L89%2028Z%22%20fill%3D%22%238ac926%22/%3E%3Cpath%20d%3D%22M128%207.5L152%207L151%2028L140%2033L129%2028Z%22%20fill%3D%22%232ec4b6%22/%3E%3Cpath%20d%3D%22M168%207L192%206L191%2027L180%2032L169%2027Z%22%20fill%3D%22%23ff7eb6%22/%3E%3Cpath%20d%3D%22M208%205L232%204L231%2025L220%2030L209%2025Z%22%20fill%3D%22%23ff9f1c%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23fff5e1%22%20opacity%3D%22.55%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2215%22%20r%3D%222.4%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2217%22%20r%3D%222.4%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%2218%22%20r%3D%222.4%22/%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%2218%22%20r%3D%222.4%22/%3E%3Ccircle%20cx%3D%22180%22%20cy%3D%2217%22%20r%3D%222.4%22/%3E%3Ccircle%20cx%3D%22220%22%20cy%3D%2215%22%20r%3D%222.4%22/%3E%3C/g%3E%3C/svg%3E") left top / 240px 34px repeat-x;
+}
+
+.links {
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.entry .links { margin-top: 0; width: 100%; max-width: 560px; justify-content: center; text-align: center; }
+
+.links .made { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.links .made img { border-radius: 6px; }
+.links nav { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+.links a { color: var(--link); text-decoration: none; font-weight: 600; }
+.links a:hover { text-decoration: underline; }
+
 /* ---------------------------------------------------------------- the folder page */
 
 .page { max-width: 980px; margin: 0 auto; padding: 28px 20px 120px; }
@@ -131,15 +190,18 @@ header.top {
 }
 
 .brand {
-    width: 44px;
-    height: 44px;
+    width: 52px;
+    height: 52px;
     flex: none;
-    border-radius: 12px;
-    background: linear-gradient(145deg, var(--accent), var(--teal));
-    display: grid;
-    place-items: center;
-    color: #fff;
+    filter: drop-shadow(0 6px 10px rgba(80, 36, 4, .28));
+    transform: rotate(-6deg);
+    transition: transform .3s;
 }
+
+.brand:hover { transform: rotate(4deg) scale(1.06); }
+.brand img { width: 100%; height: 100%; border-radius: 14px; }
+
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--link); }
 
 .title { flex: 1; min-width: 0; }
 .title h1 { margin: 0; font-size: 21px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -163,7 +225,7 @@ header.top {
 }
 
 .button:hover { filter: brightness(.96); }
-.button.accent { background: var(--accent); color: var(--accent-ink); }
+.button.accent { background: var(--accent); color: var(--accent-ink); box-shadow: 0 2px 0 #c98a14; }
 .button.ghost { background: transparent; color: var(--muted); }
 .button svg { width: 16px; height: 16px; }
 
@@ -176,7 +238,7 @@ header.top {
     font-size: 14px;
 }
 
-.crumbs a { color: var(--accent); text-decoration: none; padding: 3px 6px; border-radius: 6px; }
+.crumbs a { color: var(--link); text-decoration: none; padding: 3px 6px; border-radius: 6px; }
 .crumbs a:hover { background: var(--raised); }
 .crumbs .sep { color: var(--faint); }
 .crumbs .here { padding: 3px 6px; font-weight: 600; }
@@ -203,12 +265,12 @@ header.top {
 
 .icon { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
 .icon svg { width: 18px; height: 18px; }
-.icon.folder { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.icon.folder { background: color-mix(in srgb, var(--accent) 30%, transparent); color: #b8740a; }
 .icon.file { background: var(--raised); color: var(--muted); }
 
 .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .name a { color: inherit; text-decoration: none; }
-.name a:hover { color: var(--accent); }
+.name a:hover { color: var(--link); }
 .size, .date { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .size { text-align: right; }
 
@@ -233,6 +295,8 @@ header.top {
 .empty { padding: 56px 20px; text-align: center; color: var(--muted); }
 .empty strong { display: block; color: var(--text); font-size: 16px; margin-bottom: 4px; }
 
+@media (prefers-reduced-motion: reduce) { .entry-icon { animation: none; } }
+
 @media (max-width: 640px) {
     .row { grid-template-columns: 36px 1fr auto; }
     .row .size, .row .date { display: none; }
@@ -253,13 +317,13 @@ header.top {
 }
 
 .drop div {
-    border: 2.5px dashed var(--accent);
+    border: 2.5px dashed var(--link);
     border-radius: 22px;
     padding: 40px 56px;
     background: var(--card);
     font-weight: 600;
     font-size: 18px;
-    color: var(--accent);
+    color: var(--link);
 }
 
 /* ---------------------------------------------------------------- uploads */

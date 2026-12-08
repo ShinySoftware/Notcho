@@ -20,6 +20,7 @@ public sealed class SocialChip : NotchoChip
             t.Id = "Social";
             t.Symbol = "bubble.left.and.bubble.right.fill";
             t.Name = sp => sp.GetRequiredService<SocialChipLocalized>().Social;
+            t.Keywords = sp => sp.GetRequiredService<SocialChipLocalized>().SocialKeywords;
             t.Group = TabGroup.Info;
             t.GroupOrder = 3;
             t.RebuildOn<SocialService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

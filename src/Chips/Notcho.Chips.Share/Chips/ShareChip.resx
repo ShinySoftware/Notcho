@@ -19,4 +19,8 @@
   <data name="PeekShareNote" xml:space="preserve">
     <value>While you're sharing a folder and someone's on it: how many people, and while files are moving, how fast and which way. Someone counts as on it for two minutes after they last did anything.</value>
   </data>
+  <data name="ShareKeywords" xml:space="preserve">
+    <value>file sharing, folder, network, web, link, tunnel, upload, download, qr code, server, send files</value>
+    <comment>Search keywords for the Share tab, comma separated</comment>
+  </data>
 </root>

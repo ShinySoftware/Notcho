@@ -59,4 +59,8 @@
   <data name="FeedRemove" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>people, aliases, mentions, handles, bluesky, linkedin, discord, twitter, social</value>
+    <comment>Search keywords for the Post page in Settings, comma separated</comment>
+  </data>
 </root>

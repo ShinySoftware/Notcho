@@ -19,4 +19,7 @@
   <data name="ItemMusic" xml:space="preserve">
     <value>En cours de lecture</value>
   </data>
+  <data name="MediaKeywords" xml:space="preserve">
+    <value>musique, chanson, lecteur, spotify, apple music, lecture, pause, suivant, piste, album, pochette, audio, média</value>
+  </data>
 </root>

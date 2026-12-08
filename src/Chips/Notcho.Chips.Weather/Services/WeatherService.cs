@@ -54,6 +54,8 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
     bool refreshQueued;
     bool queuedForce;
     int unitVersion;
+    /// <summary>Asked for location access this session: a refresh doesn't ask again while the answer is pending.</summary>
+    bool askedForLocation;
 
     /// <param name="gps">Null where Shiny.Gps has no GPS for the platform: only places added by hand then.</param>
     public WeatherService(WeatherSettings settings, TimeProvider time, IGeocoder geocoder, IGpsManager? gps = null)
@@ -251,17 +253,22 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
     {
         if (this.settings.WeatherUseCurrentLocation)
         {
-            // First run: ask. Once answered, a yes refreshes again.
-            if (this.LocationStatus == AccessState.Unknown)
+            // First run: ask, once a session. Once answered, a yes refreshes again.
+            if (this.LocationStatus == AccessState.Unknown && !this.askedForLocation)
+            {
+                this.askedForLocation = true;
                 this.RequestLocationAccess();
-            else if (this.IsLocationAuthorized)
+            }
+            // A fix (and its name) only when where you are has no place yet, or is the one showing and due a refresh:
+            // a GPS fix and a reverse geocode every look, for a forecast that's fresh, is wasted.
+            else if (this.IsLocationAuthorized && (this.current == null || this.SelectedPlace is { IsCurrent: true } here && (force || !this.IsFresh(here.Key))))
                 await this.UpdateCurrentPlaceAsync().ConfigureAwait(true);
         }
 
         if (this.SelectedPlace is not { } place)
             return;
 
-        if (!force && this.reports.TryGetValue(place.Key, out var existing) && this.time.GetUtcNow().UtcDateTime - existing.FetchedUtc < StaleAfter)
+        if (!force && this.IsFresh(place.Key))
             return;
 
         var unitVersion = this.unitVersion;
@@ -275,6 +282,8 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
         this.reports[place.Key] = report;
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    bool IsFresh(string key) => this.reports.TryGetValue(key, out var report) && this.time.GetUtcNow().UtcDateTime - report.FetchedUtc < StaleAfter;
 
     async Task UpdateCurrentPlaceAsync()
     {

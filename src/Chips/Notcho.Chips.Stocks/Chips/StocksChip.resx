@@ -15,4 +15,8 @@
   <data name="PeekStockNote" xml:space="preserve">
     <value>The first symbol on the Stocks tab, and how it's moved today.</value>
   </data>
+  <data name="StocksKeywords" xml:space="preserve">
+    <value>market, shares, ticker, symbols, prices, portfolio, index, finance, invest, crypto, bitcoin</value>
+    <comment>Search keywords for the Stocks tab, comma separated</comment>
+  </data>
 </root>

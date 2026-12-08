@@ -20,4 +20,8 @@
     <value>Keep Awake</value>
     <comment>Tab name</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>sleep, screen on, display, start at launch, cup, caffeine, stay awake, idle</value>
+    <comment>Search keywords for the Keep Awake page in Settings, comma separated</comment>
+  </data>
 </root>

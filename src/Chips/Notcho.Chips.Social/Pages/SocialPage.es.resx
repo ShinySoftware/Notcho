@@ -67,4 +67,7 @@
   <data name="Social" xml:space="preserve">
     <value>Social</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>bluesky, cuentas, seguir, usuario, cronología, categorías, iniciar sesión, redes sociales</value>
+  </data>
 </root>

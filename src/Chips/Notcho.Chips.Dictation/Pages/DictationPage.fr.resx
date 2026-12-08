@@ -130,4 +130,7 @@
   <data name="DictationOverlayNote" xml:space="preserve">
     <value>Une petite pastille par-dessus tout pendant la saisie vocale, avec ce que vous dites écrit au fur et à mesure. Les clics passent au travers.</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>saisie vocale, parole en texte, parler, micro, appuyer pour parler, raccourci, transcrire, whisper, écrire avec la voix</value>
+  </data>
 </root>

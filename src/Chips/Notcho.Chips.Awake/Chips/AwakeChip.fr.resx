@@ -34,4 +34,7 @@
   <data name="ItemKeepAwake" xml:space="preserve">
     <value>Rester éveillé</value>
   </data>
+  <data name="AwakeKeywords" xml:space="preserve">
+    <value>caféine, veille, sommeil, empêcher la veille, pas de veille, écran allumé, rester éveillé, inactivité, café</value>
+  </data>
 </root>

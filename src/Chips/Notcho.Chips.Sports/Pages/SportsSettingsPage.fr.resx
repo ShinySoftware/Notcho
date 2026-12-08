@@ -28,4 +28,7 @@
   <data name="Sports" xml:space="preserve">
     <value>Sports</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>équipes, ligues, favoris, suivre, nfl, nba, wnba, nhl, mlb, mls, premier league, ligue des champions, scores</value>
+  </data>
 </root>

@@ -26,4 +26,8 @@
     <value>Teleprompter</value>
     <comment>Tab name</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>script, scrolling speed, text size, font, width, height, follow voice, speech recognition, autocue</value>
+    <comment>Search keywords for the Teleprompter page in Settings, comma separated</comment>
+  </data>
 </root>

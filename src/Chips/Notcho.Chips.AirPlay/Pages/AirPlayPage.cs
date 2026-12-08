@@ -22,6 +22,8 @@ sealed class AirPlayPage : ChipSettingsPage
     readonly AirPlayService receiver;
     readonly AirPlayPageLocalized l;
     SettingsPageHost page = null!;
+    /// <summary>The status line of the page as last built, kept current while the page shows.</summary>
+    LabelCell? status;
 
     public AirPlayPage(AirPlaySettings settings, AirPlayService receiver, Notcho.Pages.AirPlayPageLocalized l)
     {
@@ -32,8 +34,29 @@ sealed class AirPlayPage : ChipSettingsPage
 
     public override string Id => "AirPlay";
     public override string Title => this.l.CategoryAirPlay;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 160;
     public override bool IsShown => this.receiver.IsAvailable;
+
+    // One subscription while the page shows, however often it's built: a cell's Unloaded isn't sent on every head.
+    public override void Appearing(SettingsPageHost page)
+    {
+        this.page = page;
+        this.receiver.Changed += this.OnChanged;
+        // What changed while it was hidden.
+        this.OnChanged(this, EventArgs.Empty);
+    }
+
+    public override void Disappearing()
+    {
+        this.receiver.Changed -= this.OnChanged;
+    }
+
+    void OnChanged(object? sender, EventArgs e)
+    {
+        if (this.status is { } status)
+            status.Title = this.AirPlayStatus(this.settings, this.receiver);
+    }
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
@@ -52,12 +75,7 @@ sealed class AirPlayPage : ChipSettingsPage
         section.Cells.Add(Switch(this.l.AirPlayOn, "airplayvideo", Ui.Blue, settings.AirPlayEnabled, on => settings.AirPlayEnabled = on));
         section.Cells.Add(DebouncedEntry(this.l.AirPlayName, settings.AirPlayName, "Notcho", name => settings.AirPlayName = name));
 
-        var status = new LabelCell { Title = "", Description = "", IconSource = Ui.SymbolSource("dot.radiowaves.left.and.right", 16, Ui.Secondary), IsSelectable = false };
-        void Show() => status.Title = this.AirPlayStatus(settings, receiver);
-        Show();
-        EventHandler changed = (_, _) => Show();
-        receiver.Changed += changed;
-        status.Unloaded += (_, _) => receiver.Changed -= changed;
+        var status = this.status = new LabelCell { Title = this.AirPlayStatus(settings, receiver), Description = "", IconSource = Ui.SymbolSource("dot.radiowaves.left.and.right", 16, Ui.Secondary), IsSelectable = false };
         section.Cells.Add(status);
 
         section.Cells.Add(ChoiceCell(this.l.AirPlayResolution, "rectangle.on.rectangle", Ui.Teal, [("720", "720p"), ("1080", "1080p"), ("1440", "1440p"), ("2160", "4K")], settings.AirPlayResolution, v => settings.AirPlayResolution = v));

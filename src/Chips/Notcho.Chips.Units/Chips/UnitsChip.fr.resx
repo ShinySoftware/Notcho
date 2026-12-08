@@ -7,4 +7,7 @@
     <data name="Units" xml:space="preserve">
     <value>Unités</value>
   </data>
+  <data name="UnitsKeywords" xml:space="preserve">
+    <value>convertir, conversion, mesures, métrique, impérial, longueur, poids, température, distance, volume, surface, vitesse, données</value>
+  </data>
 </root>

@@ -19,4 +19,7 @@
   <data name="Awake" xml:space="preserve">
     <value>Rester éveillé</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>veille, sommeil, écran allumé, au démarrage, tasse, caféine, rester éveillé, inactivité</value>
+  </data>
 </root>

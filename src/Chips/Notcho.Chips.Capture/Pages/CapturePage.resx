@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Capture" xml:space="preserve">
+    <value>Capture</value>
+    <comment>Settings page name: the Capture tab's name (screenshots and screen recordings)</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>hotkey, shortcut, key, screenshot, screen shot, screen recording, capture key, record, print screen</value>
+    <comment>Search keywords for the Capture page in Settings, comma separated</comment>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Screenshot key</value>
+    <comment>Section title: a key that takes a screenshot from any app</comment>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Tap the key in any app to take a screenshot. Pressing another key while holding it (⌘C) is a shortcut and takes nothing. A modifier held on its own types nothing if a press is missed.</value>
+    <comment>Section footer under the screenshot key</comment>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Key</value>
+    <comment>Heading over the keys to choose from</comment>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>Choice: no screenshot key</comment>
+  </data>
+  <data name="Takes" xml:space="preserve">
+    <value>What it takes</value>
+    <comment>Heading over what a tap of the key captures</comment>
+  </data>
+  <data name="ActionArea" xml:space="preserve">
+    <value>Area screenshot</value>
+    <comment>Choice: a screenshot of an area dragged out</comment>
+  </data>
+  <data name="ActionWindow" xml:space="preserve">
+    <value>Window screenshot</value>
+    <comment>Choice: a screenshot of a window clicked on</comment>
+  </data>
+  <data name="ActionScreen" xml:space="preserve">
+    <value>Whole screen</value>
+    <comment>Choice: a screenshot of the whole display</comment>
+  </data>
+  <data name="ActionRecord" xml:space="preserve">
+    <value>Record an area (tap again to stop)</value>
+    <comment>Choice: a screen recording of an area; tapping the key again stops it</comment>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Needs Accessibility</value>
+    <comment>Row title: the macOS Accessibility permission is needed</comment>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>To see the key in other apps, Notcho needs Accessibility (the same one Dictation and the slide keys use).</value>
+    <comment>Row description under Needs Accessibility</comment>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow Accessibility</value>
+    <comment>Button: asks macOS for Accessibility</comment>
+  </data>
+  <data name="ReadyFormat" xml:space="preserve">
+    <value>Tap {0} in any app to capture</value>
+    <comment>{0} is the key's name (Right ⌘, F13)</comment>
+  </data>
+  <data name="TakenFormat" xml:space="preserve">
+    <value>{0} is Dictation's key: pick another one</value>
+    <comment>{0} is the key's name (Right ⌥). Dictation is the push-to-talk feature, which keeps the key.</comment>
+  </data>
+</root>

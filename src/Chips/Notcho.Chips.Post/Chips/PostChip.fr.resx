@@ -7,4 +7,7 @@
     <data name="Post" xml:space="preserve">
     <value>Publication</value>
   </data>
+  <data name="PostKeywords" xml:space="preserve">
+    <value>réseaux sociaux, rédiger, publier, bluesky, linkedin, mastodon, discord, twitter, tweet, partager</value>
+  </data>
 </root>

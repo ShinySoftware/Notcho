@@ -16,4 +16,7 @@
   <data name="Stop" xml:space="preserve">
     <value>Detener</value>
   </data>
+  <data name="CaptureKeywords" xml:space="preserve">
+    <value>captura de pantalla, grabación de pantalla, grabar, gif, recorte, video, película, pantallazo, clip, imprimir pantalla</value>
+  </data>
 </root>

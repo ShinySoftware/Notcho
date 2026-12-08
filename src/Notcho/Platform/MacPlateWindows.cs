@@ -236,6 +236,11 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
     /// A window covers the whole display: a game or a video made full screen without a Space of its own. (One with a
     /// Space of its own never shows the plate: it isn't a full-screen auxiliary window.)
     /// </summary>
+    // Asked every second: the keys made once, rather than an NSString for each of them on every window each time.
+    static readonly NSString LayerKey = new("kCGWindowLayer");
+    static readonly NSString OwnerKey = new("kCGWindowOwnerPID");
+    static readonly NSString BoundsKey = new("kCGWindowBounds");
+
     public bool IsFullScreen(PlateScreen screen)
     {
         // kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements
@@ -247,15 +252,29 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
             return false;
         var frame = screen.Frame;
         var me = Environment.ProcessId;
-        return Enumerable.Range(0, (int)windows.Count)
-            .Select(i => windows.GetItem<NSDictionary>((nuint)i))
-            .Any(info =>
-                info["kCGWindowLayer"] is NSNumber { Int32Value: 0 }
-                && info["kCGWindowOwnerPID"] is NSNumber pid && pid.Int32Value != me
-                && info["kCGWindowBounds"] is NSDictionary bounds
-                && CGRect.TryParse(bounds, out var rect)
-                && Math.Abs(rect.X - frame.X) < 1 && Math.Abs(rect.Y - frame.Y) < 1
-                && Math.Abs(rect.Width - frame.Width) < 1 && Math.Abs(rect.Height - frame.Height) < 1);
+        for (nuint i = 0; i < windows.Count; i++)
+        {
+            // Each wrapper let go as soon as it's read, so a second's worth of them never piles up for the collector.
+            using var info = windows.GetItem<NSDictionary>(i);
+            if (Covers(info, frame, me))
+                return true;
+        }
+        return false;
+    }
+
+    static bool Covers(NSDictionary? info, Rect frame, int me)
+    {
+        if (info == null)
+            return false;
+        using var layer = info[LayerKey] as NSNumber;
+        using var pid = info[OwnerKey] as NSNumber;
+        using var bounds = info[BoundsKey] as NSDictionary;
+        return layer is { Int32Value: 0 }
+            && pid != null && pid.Int32Value != me
+            && bounds != null
+            && CGRect.TryParse(bounds, out var rect)
+            && Math.Abs(rect.X - frame.X) < 1 && Math.Abs(rect.Y - frame.Y) < 1
+            && Math.Abs(rect.Width - frame.Width) < 1 && Math.Abs(rect.Height - frame.Height) < 1;
     }
 
     [DllImport(CoreGraphicsLib)]

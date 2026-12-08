@@ -30,6 +30,7 @@ sealed class CodePage : ChipSettingsPage
 
     public override string Id => "Code";
     public override string Title => this.l.Code;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 90;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

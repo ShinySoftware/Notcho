@@ -30,7 +30,7 @@ public sealed record StockQuote(
 /// </summary>
 /// <remarks>
 /// Each symbol is fetched again after a minute while its market is open, and after fifteen while it's
-/// closed, only while the tab shows.
+/// closed, only while the tab shows; otherwise only the first, which the closed notch and the plate show.
 /// </remarks>
 [Singleton]
 public sealed class StocksService
@@ -53,6 +53,8 @@ public sealed class StocksService
     readonly Dictionary<string, DateTime> failures = new(StringComparer.OrdinalIgnoreCase);
     bool refreshing;
     bool refreshQueued;
+    /// <summary>What was asked for while a refresh ran included every symbol, not just the first.</summary>
+    bool queuedAll;
 
     public StocksService(StocksSettings settings, TimeProvider time, Notcho.Services.StocksServiceLocalized l)
     {
@@ -67,8 +69,10 @@ public sealed class StocksService
         {
             if (key != nameof(StocksSettings.StockSymbols))
                 return;
+            this.Prune();
             this.Raise();
-            _ = this.RefreshAsync();
+            // Changed in Settings, with the tab closed: only the first, in case it's a new one, for the notch and plate.
+            _ = this.RefreshFirstAsync();
         };
     }
 
@@ -85,12 +89,18 @@ public sealed class StocksService
     /// <summary>The symbol couldn't be read, last time it was asked for.</summary>
     public bool Failed(string symbol) => this.failures.ContainsKey(symbol);
 
-    /// <summary>Fetches every stale symbol at once; raises <see cref="Changed"/> once at the end when any changed.</summary>
-    public async Task RefreshAsync()
+    /// <summary>Fetches every stale symbol at once, for the tab; raises <see cref="Changed"/> once at the end when any changed.</summary>
+    public Task RefreshAsync() => this.RefreshAsync(all: true);
+
+    /// <summary>Fetches the first symbol if it's stale: all the closed notch and the plate show.</summary>
+    public Task RefreshFirstAsync() => this.RefreshAsync(all: false);
+
+    async Task RefreshAsync(bool all)
     {
         if (this.refreshing)
         {
             this.refreshQueued = true;
+            this.queuedAll |= all;
             return;
         }
 
@@ -101,9 +111,11 @@ public sealed class StocksService
             do
             {
                 this.refreshQueued = false;
-                var stale = this.Symbols.Where(this.IsStale).ToList();
+                var stale = (all ? this.Symbols : this.Symbols.Take(1)).Where(this.IsStale).ToList();
                 var results = await Task.WhenAll(stale.Select(this.RefreshAsync)).ConfigureAwait(true);
                 changed |= results.Any(r => r);
+                all = this.queuedAll;
+                this.queuedAll = false;
             }
             while (this.refreshQueued);
         }
@@ -232,6 +244,16 @@ public sealed class StocksService
     }
 
     void Raise() => this.Changed?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Forgets quotes and failures for symbols no longer followed, so they don't pile up.</summary>
+    void Prune()
+    {
+        var followed = new HashSet<string>(this.Symbols, StringComparer.OrdinalIgnoreCase);
+        foreach (var gone in this.quotes.Keys.Where(k => !followed.Contains(k)).ToList())
+            this.quotes.Remove(gone);
+        foreach (var gone in this.failures.Keys.Where(k => !followed.Contains(k)).ToList())
+            this.failures.Remove(gone);
+    }
 
     static string? Str(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var s) ? s : null;
 

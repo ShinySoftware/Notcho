@@ -19,6 +19,7 @@ namespace Notcho.Windows;
 sealed partial class WindowsDesktopWidgetWindows : IDesktopWidgetWindows
 {
     const uint WM_WINDOWPOSCHANGING = 0x0046;
+    const uint WM_NCDESTROY = 0x0082;
     const uint SWP_NOSIZE = 0x0001;
     const uint SWP_NOMOVE = 0x0002;
     const uint SWP_NOZORDER = 0x0004;
@@ -65,6 +66,8 @@ sealed partial class WindowsDesktopWidgetWindows : IDesktopWidgetWindows
     static readonly SubclassProc KeepAtBottom = OnMessage;
     /// <summary>Widgets opened from the plate, which sit above app windows until they're put away or dragged off.</summary>
     static readonly HashSet<IntPtr> raised = new();
+    /// <summary>The header each widget's caption follows, and the handler it follows it with, to take off if it's configured again.</summary>
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MauiWindow, Drag> drags = new();
     static readonly IntPtr HWND_TOP = IntPtr.Zero;
 
     public void Configure(MauiWindow window, MauiView dragHandle)
@@ -89,15 +92,27 @@ sealed partial class WindowsDesktopWidgetWindows : IDesktopWidgetWindows
         SetWindowSubclass(hwnd, KeepAtBottom, UIntPtr.Zero, UIntPtr.Zero);
         SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 
-        void UpdateCaption() => SetCaption(native, dragHandle);
-        dragHandle.SizeChanged += (_, _) => UpdateCaption();
-        window.SizeChanged += (_, _) => UpdateCaption();
-        UpdateCaption();
+        // Configured on every handler change: the last handlers come off first, so they're never doubled up.
+        if (drags.TryGetValue(window, out var last))
+        {
+            last.Handle.SizeChanged -= last.Update;
+            window.SizeChanged -= last.Update;
+        }
+        EventHandler update = (_, _) => SetCaption(native, dragHandle);
+        dragHandle.SizeChanged += update;
+        window.SizeChanged += update;
+        drags.AddOrUpdate(window, new Drag(dragHandle, update));
+        SetCaption(native, dragHandle);
     }
+
+    sealed record Drag(MauiView Handle, EventHandler Update);
 
     /// <summary>Whatever else moves the window in the stack (a click on it, Show Desktop), it goes back to the bottom.</summary>
     static IntPtr OnMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
     {
+        // The window's gone: it's no longer raised, whatever it was.
+        if (message == WM_NCDESTROY)
+            raised.Remove(hwnd);
         if (message == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero && !raised.Contains(hwnd))
         {
             var pos = Marshal.PtrToStructure<WindowPos>(lParam);

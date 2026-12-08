@@ -456,7 +456,10 @@ public sealed class TranslationService
 
     void Schedule(TimeSpan delay)
     {
-        this.pending?.Cancel();
+        // One per keystroke: the last is cancelled and let go (its token, already handed out, still reads as cancelled).
+        var old = this.pending;
+        old?.Cancel();
+        old?.Dispose();
         var cancel = this.pending = new CancellationTokenSource();
         _ = this.TranslateAsync(delay, cancel.Token);
     }

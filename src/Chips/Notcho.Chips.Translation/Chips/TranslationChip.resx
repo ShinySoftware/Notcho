@@ -8,4 +8,8 @@
     <value>Translation</value>
     <comment>Tab name</comment>
   </data>
+  <data name="TranslationKeywords" xml:space="preserve">
+    <value>translate, deepl, language, interpreter, speak, read aloud, foreign, dictionary</value>
+    <comment>Search keywords for the Translation tab, comma separated</comment>
+  </data>
 </root>

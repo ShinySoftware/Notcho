@@ -7,4 +7,7 @@
     <data name="Display" xml:space="preserve">
     <value>Écran</value>
   </data>
+  <data name="DisplayKeywords" xml:space="preserve">
+    <value>moniteur, écran, luminosité, contraste, résolution, écran virtuel, hidpi, retina, ddc, externe, mise à l'échelle</value>
+  </data>
 </root>

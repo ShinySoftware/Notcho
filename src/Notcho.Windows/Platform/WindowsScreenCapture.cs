@@ -185,16 +185,21 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
         var memory = CreateCompatibleDC(screen);
         var bitmap = CreateCompatibleBitmap(screen, width, height);
         var old = SelectObject(memory, bitmap);
+        var selected = true;
         try
         {
             BitBlt(memory, 0, 0, width, height, screen, bounds.Left, bounds.Top, SourceCopy | CaptureBlt);
             if (cursor)
                 DrawCursor(memory, bounds.Left, bounds.Top);
+            // GetDIBits wants the bitmap out of every DC.
+            SelectObject(memory, old);
+            selected = false;
             return Png(memory, bitmap, width, height);
         }
         finally
         {
-            SelectObject(memory, old);
+            if (selected)
+                SelectObject(memory, old);
             DeleteObject(bitmap);
             DeleteDC(memory);
             ReleaseDC(IntPtr.Zero, screen);
@@ -215,18 +220,23 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
         var memory = CreateCompatibleDC(screen);
         var bitmap = CreateCompatibleBitmap(screen, width, height);
         var old = SelectObject(memory, bitmap);
+        var selected = true;
         try
         {
             if (!PrintWindow(window, memory, RenderFullContent))
                 BitBlt(memory, 0, 0, width, height, screen, outer.Left, outer.Top, SourceCopy | CaptureBlt);
             if (cursor)
                 DrawCursor(memory, outer.Left, outer.Top);
+            // GetDIBits wants the bitmap out of every DC.
+            SelectObject(memory, old);
+            selected = false;
             var png = Png(memory, bitmap, width, height);
             return Crop(png, frame.Left - outer.Left, frame.Top - outer.Top, frame.Right - frame.Left, frame.Bottom - frame.Top);
         }
         finally
         {
-            SelectObject(memory, old);
+            if (selected)
+                SelectObject(memory, old);
             DeleteObject(bitmap);
             DeleteDC(memory);
             ReleaseDC(IntPtr.Zero, screen);
@@ -319,27 +329,71 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     /// Notcho's own windows, left out of screen captures while this lives: shown as normal to the eye, black or absent
     /// in what's captured (Windows 10 2004 and later).
     /// </summary>
+    /// <remarks>
+    /// Several can be alive at once (a screenshot taken while recording), so each window is counted: it goes back to the
+    /// affinity it had before only when the last one lets it go, and a screenshot's ending doesn't put Notcho back into
+    /// the recording. Windows that leave themselves out already (the edge light, the capture overlay) are never touched.
+    /// </remarks>
     sealed class HiddenFromCapture : IDisposable
     {
+        static readonly Lock Gate = new();
+        static readonly Dictionary<IntPtr, (uint Prior, int Holders)> Hidden = [];
         readonly List<IntPtr> windows = [];
+        bool disposed;
 
         public HiddenFromCapture()
         {
             var me = (uint)Environment.ProcessId;
+            var mine = new List<IntPtr>();
             EnumWindows((window, _) =>
             {
                 GetWindowThreadProcessId(window, out var process);
-                if (process == me && IsWindowVisible(window) && SetWindowDisplayAffinity(window, ExcludeFromCapture))
-                    this.windows.Add(window);
+                if (process == me && IsWindowVisible(window))
+                    mine.Add(window);
                 return true;
             }, IntPtr.Zero);
+
+            lock (Gate)
+                this.windows.AddRange(mine.Where(Hide));
+        }
+
+        /// <summary>Left out for this holder; false when it's one that's left out on its own, or can't be.</summary>
+        static bool Hide(IntPtr window)
+        {
+            if (Hidden.TryGetValue(window, out var held))
+            {
+                Hidden[window] = (held.Prior, held.Holders + 1);
+                return true;
+            }
+            var prior = GetWindowDisplayAffinity(window, out var affinity) ? affinity : AffinityNone;
+            if (prior == ExcludeFromCapture || !SetWindowDisplayAffinity(window, ExcludeFromCapture))
+                return false;
+            Hidden[window] = (prior, 1);
+            return true;
         }
 
         public void Dispose()
         {
-            foreach (var window in this.windows)
-                SetWindowDisplayAffinity(window, AffinityNone);
-            this.windows.Clear();
+            lock (Gate)
+            {
+                if (this.disposed)
+                    return;
+                this.disposed = true;
+                foreach (var window in this.windows.Where(Hidden.ContainsKey))
+                {
+                    var (prior, holders) = Hidden[window];
+                    if (holders > 1)
+                    {
+                        Hidden[window] = (prior, holders - 1);
+                    }
+                    else
+                    {
+                        Hidden.Remove(window);
+                        SetWindowDisplayAffinity(window, prior);
+                    }
+                }
+                this.windows.Clear();
+            }
         }
     }
 
@@ -435,7 +489,23 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
 
         async Task StopOnceAsync()
         {
-            await this.inner.StopAsync();
+            try
+            {
+                await this.inner.StopAsync();
+            }
+            catch
+            {
+                // Stopped badly: whatever was saved is still cropped (or kept whole), so the whole display's recording
+                // isn't left behind in %TEMP%. The stop's own failure is what's thrown.
+                try
+                {
+                    await this.finishing.Value;
+                }
+                catch (Exception)
+                {
+                }
+                throw;
+            }
             await this.finishing.Value;
         }
 
@@ -609,6 +679,9 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
 
     [DllImport("user32.dll")]
     static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
+
+    [DllImport("user32.dll")]
+    static extern bool GetWindowDisplayAffinity(IntPtr window, out uint affinity);
 
     [DllImport("user32.dll")]
     static extern bool GetWindowRect(IntPtr window, out Rect rect);

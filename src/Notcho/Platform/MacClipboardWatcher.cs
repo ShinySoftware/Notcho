@@ -89,7 +89,8 @@ sealed class MacClipboardWatcher(IDispatcher dispatcher) : IClipboardWatcher
     /// <summary>Takes the image's bytes now (the copying app may change them) and converts them off the main thread.</summary>
     void ReadImage(NSPasteboard board, string type)
     {
-        var data = board.GetDataForType(type);
+        // Disposed once copied: it can be up to MaxImageData of native memory.
+        using var data = board.GetDataForType(type);
         if (data == null || data.Length == 0 || data.Length > (nuint)MaxImageData)
             return;
 
@@ -149,7 +150,7 @@ sealed class MacClipboardWatcher(IDispatcher dispatcher) : IClipboardWatcher
         board.SetDataForType(data, PngType);
         // TIFF too: older AppKit apps read nothing else.
         using var image = new NSImage(data);
-        var tiff = image.AsTiff();
+        using var tiff = image.AsTiff();
         if (tiff != null)
             board.SetDataForType(tiff, TiffType);
         // Not a new copy: the history already moved it to the top.

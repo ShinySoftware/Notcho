@@ -12,4 +12,12 @@
     <value>RSS</value>
     <comment>Tab name</comment>
   </data>
+  <data name="NewsKeywords" xml:space="preserve">
+    <value>headlines, articles, world, current events, newspaper, stories, breaking, feeds, categories</value>
+    <comment>Search keywords for the News tab, comma separated</comment>
+  </data>
+  <data name="RssKeywords" xml:space="preserve">
+    <value>feeds, atom, blogs, subscriptions, reader, articles, websites, news</value>
+    <comment>Search keywords for the RSS tab, comma separated</comment>
+  </data>
 </root>

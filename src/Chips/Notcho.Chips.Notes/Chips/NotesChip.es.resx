@@ -25,4 +25,7 @@
   <data name="Record" xml:space="preserve">
     <value>Grabar</value>
   </data>
+  <data name="NotesKeywords" xml:space="preserve">
+    <value>notas de voz, memo de voz, grabar, audio, micrófono, memo, dictáfono, transcribir</value>
+  </data>
 </root>

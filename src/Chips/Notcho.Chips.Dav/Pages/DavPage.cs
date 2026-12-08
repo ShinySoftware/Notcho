@@ -26,6 +26,7 @@ sealed class DavPage(DavService dav, DavSettings settings, Notcho.Pages.DavPageL
 
     public override string Id => PageId;
     public override string Title => l.Title;
+    public override string Keywords => l.Keywords;
     public override int Order => 160;
     public override bool IsShown => dav.CanShareContacts || dav.CanShareCalendars;
 

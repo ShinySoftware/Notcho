@@ -55,7 +55,7 @@ public class MirroringTests
         Assert.Equal((1170, 2532), (format.Width, format.Height));
         Assert.Equal(sps, format.ParameterSets[0]);
         Assert.Equal(pps, format.ParameterSets[1]);
-        Assert.Equal(frames, sink.Frames.Select(f => f.Data));
+        Assert.Equal(frames, sink.Frames.Select(f => f.Data.ToArray()));
         Assert.Equal(1000, sink.Frames[0].Timestamp, 6);
         Assert.Equal(AudioCodec.AacEld, sink.AudioFormat?.Codec);
         Assert.Equal(sound, sink.Audio.Select(a => a.Data));

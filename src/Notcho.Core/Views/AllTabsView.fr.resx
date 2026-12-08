@@ -22,4 +22,13 @@
   <data name="PutOn" xml:space="preserve">
     <value>Mettre {0} dans la barre</value>
   </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Rechercher un onglet, p. ex. caméra</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Aucun onglet ne porte ce nom.</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Rechercher</value>
+  </data>
 </root>

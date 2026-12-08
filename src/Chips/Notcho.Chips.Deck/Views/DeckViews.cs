@@ -529,6 +529,12 @@ sealed class DeckGridView : Border, IDisposable
         this.Unloaded += (_, _) => this.Subscribe(false);
     }
 
+    /// <summary>
+    /// Starts or stops listening to the deck, for a page that keeps the grid while it's put away and shown again: Loaded and
+    /// Unloaded aren't promised on every head. Does nothing once disposed.
+    /// </summary>
+    public void Listen(bool on) => this.Subscribe(on);
+
     void Subscribe(bool on)
     {
         if (on == this.subscribed || (on && this.disposed))

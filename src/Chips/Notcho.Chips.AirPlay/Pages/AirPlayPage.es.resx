@@ -79,4 +79,7 @@
   <data name="CategoryAirPlay" xml:space="preserve">
     <value>AirPlay</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>receptor, duplicar pantalla, iphone, ipad, lienzo, resolución, grabación, código, nombre</value>
+  </data>
 </root>

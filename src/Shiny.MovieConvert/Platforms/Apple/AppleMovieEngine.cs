@@ -254,33 +254,36 @@ sealed class AppleMovieEngine : IMovieEngine
             cancellationToken.ThrowIfCancellationRequested();
             var worked = false;
 
-            for (var i = 0; i < pumps.Count; i++)
+            foreach (var i in Enumerable.Range(0, pumps.Count).Where(x => !done[x]))
             {
-                if (done[i])
-                    continue;
-
                 var (output, input) = pumps[i];
                 while (input.ReadyForMoreMediaData && !done[i])
                 {
-                    using var sample = output.CopyNextSampleBuffer();
-                    if (sample == null)
+                    // A pool per sample: this thread has none of its own, so the autoreleased objects each one
+                    // makes (sample buffers, NSStrings) would otherwise pile up for the whole conversion.
+                    using (new NSAutoreleasePool())
                     {
-                        input.MarkAsFinished();
-                        done[i] = true;
-                        break;
-                    }
-
-                    if (!input.AppendSampleBuffer(sample))
-                        throw new MovieConvertException("Failed to append a sample to the output");
-
-                    worked = true;
-                    if (progress != null && totalSeconds > 0 && input.MediaType == AVMediaTypes.Video.GetConstant())
-                    {
-                        var value = Math.Clamp((sample.PresentationTimeStamp.Seconds - startSeconds) / totalSeconds, 0, 0.99);
-                        if (value - lastReport >= 0.01)
+                        using var sample = output.CopyNextSampleBuffer();
+                        if (sample == null)
                         {
-                            lastReport = value;
-                            progress.Report(value);
+                            input.MarkAsFinished();
+                            done[i] = true;
+                        }
+                        else
+                        {
+                            if (!input.AppendSampleBuffer(sample))
+                                throw new MovieConvertException("Failed to append a sample to the output");
+
+                            worked = true;
+                            if (progress != null && totalSeconds > 0 && input.MediaType == AVMediaTypes.Video.GetConstant())
+                            {
+                                var value = Math.Clamp((sample.PresentationTimeStamp.Seconds - startSeconds) / totalSeconds, 0, 0.99);
+                                if (value - lastReport >= 0.01)
+                                {
+                                    lastReport = value;
+                                    progress.Report(value);
+                                }
+                            }
                         }
                     }
                 }

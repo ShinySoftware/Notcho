@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Logging;
 using Shiny.DocumentDb;
 using Shiny.DocumentDb.Sqlite;
 using Shiny.Extensions.Stores;
@@ -38,7 +39,8 @@ public interface ILegacySettings
 /// <summary>
 /// Every chip's settings, in a DocumentDb SQLite file beside Notcho's other data. Each chip's are loaded once at launch
 /// (<see cref="LoadAsync"/>): read from today's settings the first time, migrated when older, refused when newer.
-/// After that reads come from memory and every change is written to the file straight away. The same file keeps
+/// After that reads come from memory and changes are written to the file shortly after, a burst of them as one write
+/// (and before the app quits: <see cref="Flush"/>). The same file keeps
 /// <see cref="Notcho.Services.Secrets"/>' tokens, in a table of their own.
 /// </summary>
 /// <remarks>The folder is the user's alone (0700) where the system has Unix permissions, as it holds the tokens.</remarks>
@@ -47,14 +49,30 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
     readonly DocumentStore store;
     readonly ILegacySettings legacy;
     readonly Dictionary<string, Loaded> loaded = [];
+    readonly ILogger? logger;
     /// <summary>Writes one after another, so an older body never lands over a newer one.</summary>
     readonly SemaphoreSlim writing = new(1, 1);
+    /// <summary>
+    /// Guards every chip's document in memory and <see cref="dirty"/>: settings are set from any thread, and a body is
+    /// turned into text while the next change may be coming in.
+    /// </summary>
+    readonly object gate = new();
+    /// <summary>The chips changed since their last write.</summary>
+    readonly HashSet<Loaded> dirty = [];
+    /// <summary>A write is already on its way: changes until then go with it.</summary>
+    bool flushQueued;
 
-    public ChipStorage(LegacySettings legacy) : this(DefaultPath(), legacy) { }
+    /// <summary>How long a change waits for others to go in the same write (the last tab, a slider being dragged).</summary>
+    static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(300);
 
-    public ChipStorage(string path, ILegacySettings legacy)
+    public ChipStorage(LegacySettings legacy, ILogger<ChipStorage>? logger = null) : this(DefaultPath(), legacy, logger) { }
+
+    public ChipStorage(string path, ILegacySettings legacy, ILogger? logger = null)
     {
         this.legacy = legacy;
+        this.logger = logger;
+        // Writes still waiting go in before the process ends (macOS also flushes when the app is told to quit).
+        AppDomain.CurrentDomain.ProcessExit += this.OnProcessExit;
         var options = new DocumentStoreOptions
         {
             DatabaseProvider = new SqliteDatabaseProvider($"Data Source={path}"),
@@ -126,8 +144,11 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         {
             var local = entry.Instance.LocalKeys;
             var values = new JsonObject();
-            foreach (var (key, value) in entry.Json.Where(p => !local.Contains(p.Key)).OrderBy(p => p.Key, StringComparer.Ordinal))
-                values[key] = value?.DeepClone();
+            lock (this.gate)
+            {
+                foreach (var (key, value) in entry.Json.Where(p => !local.Contains(p.Key)).OrderBy(p => p.Key, StringComparer.Ordinal))
+                    values[key] = value?.DeepClone();
+            }
             chips[entry.Registration.ChipId] = new JsonObject { ["version"] = entry.Registration.Version, ["settings"] = values };
         }
         var others = await this.store.Query(ChipStorageJson.Default.ChipDocument).ToList(ct);
@@ -200,6 +221,8 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
     /// </summary>
     public async Task<IReadOnlyList<string>> RestoreAsync(ChipRestore restore, CancellationToken ct = default)
     {
+        // Changes still waiting are written first, so none lands over what's restored.
+        await this.FlushAsync(rethrow: true);
         foreach (var document in restore.Others)
             await this.store.Upsert(document, false, ChipStorageJson.Default.ChipDocument, ct);
 
@@ -207,9 +230,12 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         foreach (var (chipId, values) in restore.Settings)
         {
             var entry = this.loaded.Values.First(e => e.Registration.ChipId == chipId);
-            foreach (var (key, value) in values)
-                entry.Json[key] = value?.DeepClone();
-            await this.SaveAsync(entry);
+            lock (this.gate)
+            {
+                foreach (var (key, value) in values)
+                    entry.Json[key] = value?.DeepClone();
+            }
+            await this.SaveAsync(entry, rethrow: true);
             foreach (var key in values.Select(v => v.Key))
                 entry.Instance.RaiseChanged(key);
             changed.Add(chipId);
@@ -240,11 +266,29 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         }
     }
 
+    void OnProcessExit(object? sender, EventArgs e) => this.Flush();
+
     public void Dispose()
     {
+        AppDomain.CurrentDomain.ProcessExit -= this.OnProcessExit;
+        this.Flush();
         // Waits for a write under way, so the file is never closed in the middle of one.
         this.writing.Wait(TimeSpan.FromSeconds(2));
         this.store.Dispose();
+    }
+
+    /// <summary>Writes every change still waiting, now: as the app quits, when nothing would wait for the delayed write.</summary>
+    public void Flush()
+    {
+        // Off the calling thread, so nothing waits on a dispatcher this thread is holding.
+        try
+        {
+            Task.Run(() => this.FlushAsync()).Wait(TimeSpan.FromSeconds(2));
+        }
+        catch (Exception ex)
+        {
+            this.logger?.LogWarning(ex, "Chip settings weren't all written before closing");
+        }
     }
 
     /// <summary>Today's settings for every key the chip reads, as each setting reads it.</summary>
@@ -266,20 +310,80 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
 
     static JsonObject Parse(string body) => JsonNode.Parse(body) as JsonObject ?? [];
 
-    async Task SaveAsync(Loaded entry)
+    /// <summary>Writes <paramref name="entry"/> now (with any other chip waiting).</summary>
+    async Task SaveAsync(Loaded entry, bool rethrow = false)
     {
-        await this.writing.WaitAsync();
+        lock (this.gate)
+            this.dirty.Add(entry);
+        await this.FlushAsync(rethrow);
+    }
+
+    /// <summary>A setting changed: written after <see cref="SaveDelay"/>, with every other change made by then.</summary>
+    void SaveLater(Loaded entry)
+    {
+        lock (this.gate)
+        {
+            this.dirty.Add(entry);
+            if (this.flushQueued)
+                return;
+            this.flushQueued = true;
+        }
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(SaveDelay).ConfigureAwait(false);
+            await this.FlushAsync().ConfigureAwait(false);
+        });
+    }
+
+    /// <summary>
+    /// Writes each changed chip's document as it is now, one write at a time. A failed write is logged (thrown too,
+    /// when <paramref name="rethrow"/>) and the chip kept as changed, for the next write to try again.
+    /// </summary>
+    async Task FlushAsync(bool rethrow = false)
+    {
+        await this.writing.WaitAsync().ConfigureAwait(false);
         try
         {
-            // Read under the lock, so the body written is the newest one.
-            var document = new ChipDocument { Id = entry.Registration.Key, Chip = entry.Registration.ChipId, Version = entry.Registration.Version, Body = entry.Json.ToJsonString() };
-            await this.store.Upsert(document, false, ChipStorageJson.Default.ChipDocument);
+            List<(Loaded Entry, ChipDocument Document)> documents;
+            // Taken under the gate, so the body written is the newest one and never read while it's being changed.
+            lock (this.gate)
+            {
+                this.flushQueued = false;
+                documents = this.dirty.Select(e => (e, Document(e))).ToList();
+                this.dirty.Clear();
+            }
+
+            Exception? failed = null;
+            foreach (var (entry, document) in documents)
+            {
+                try
+                {
+                    await this.store.Upsert(document, false, ChipStorageJson.Default.ChipDocument).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    failed ??= ex;
+                    this.logger?.LogWarning(ex, "Settings for {Chip} weren't saved", entry.Registration.ChipId);
+                    lock (this.gate)
+                        this.dirty.Add(entry);
+                }
+            }
+            if (rethrow && failed != null)
+                throw failed;
         }
         finally
         {
             this.writing.Release();
         }
     }
+
+    static ChipDocument Document(Loaded entry) => new()
+    {
+        Id = entry.Registration.Key,
+        Chip = entry.Registration.ChipId,
+        Version = entry.Registration.Version,
+        Body = entry.Json.ToJsonString()
+    };
 
     /// <summary>A loaded chip's settings: its document in memory, which its settings class reads and writes.</summary>
     sealed class Loaded(SettingsRegistration registration, JsonObject json, ChipSettings instance, ChipStorage storage) : IChipSettingsBackend
@@ -290,12 +394,22 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         public JsonObject Json => json;
         public ChipSettings Instance => instance;
 
-        public JsonNode? Get(string key) => json[key];
+        public JsonNode? Get(string key)
+        {
+            lock (storage.gate)
+                return json[key];
+        }
 
         public void Set(string key, JsonNode? value)
         {
-            json[key] = value;
-            _ = storage.SaveAsync(this);
+            lock (storage.gate)
+            {
+                // The same value again (the last tab, each time the panel opens): nothing to write.
+                if (JsonNode.DeepEquals(json[key], value))
+                    return;
+                json[key] = value;
+            }
+            storage.SaveLater(this);
         }
 
         public void Note(string key, SettingKind kind)

@@ -38,4 +38,8 @@
     <value>Stocks</value>
     <comment>Tab name</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>symbols, ticker, add stock, watchlist, portfolio, shares, market, crypto</value>
+    <comment>Search keywords for the Stocks page in Settings, comma separated</comment>
+  </data>
 </root>

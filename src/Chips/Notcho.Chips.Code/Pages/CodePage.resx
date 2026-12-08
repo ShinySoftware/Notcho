@@ -80,4 +80,8 @@
     <value>Code</value>
     <comment>Tab name</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>github, gitlab, gitea, azure devops, accounts, token, server, sign in, repositories</value>
+    <comment>Search keywords for the Code page in Settings, comma separated</comment>
+  </data>
 </root>

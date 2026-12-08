@@ -103,4 +103,7 @@
   <data name="AddDevice" xml:space="preserve">
     <value>Ajouter l'appareil</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>contacts, calendrier, carddav, caldav, iphone, android, synchroniser, serveur, appareils, carnet d'adresses, événements</value>
+  </data>
 </root>

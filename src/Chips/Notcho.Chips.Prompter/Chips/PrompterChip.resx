@@ -23,4 +23,8 @@
   <data name="PlayPause" xml:space="preserve">
     <value>Play or pause</value>
   </data>
+  <data name="PrompterKeywords" xml:space="preserve">
+    <value>autocue, prompter, script, speech, reading, camera, video, recording, scroll, presentation, talk</value>
+    <comment>Search keywords for the Teleprompter tab, comma separated</comment>
+  </data>
 </root>

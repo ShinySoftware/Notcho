@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -25,6 +26,13 @@ public sealed class ClipShareClient
 {
     static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
 
+    /// <summary>
+    /// One client per identity and peer, shared by every ClipShareClient: each copy would otherwise make its own
+    /// handler, and so a TCP connection and a full TLS handshake, per peer. Its connections close when idle; a
+    /// peer's client goes when this Notcho unpairs from it.
+    /// </summary>
+    static readonly ConcurrentDictionary<(string Identity, string Peer), Lazy<HttpClient>> Clients = new();
+
     readonly DropIdentity identity;
     readonly string name;
     readonly ILogger logger;
@@ -45,7 +53,7 @@ public sealed class ClipShareClient
 
         try
         {
-            using var http = this.CreateClient(peer.Fingerprint);
+            var http = this.ClientFor(peer.Fingerprint);
             var (baseUri, started) = await this.FirstAnswerAsync(peer, b => http.PostAsJsonAsync(new Uri(b, ClipProtocol.PairStartPath), new ClipPairStart(this.identity.Id, this.name), ClipJson.Default.ClipPairStart, cancellationToken));
             if (baseUri == null || started == null)
                 return ClipPairResult.Refused(ClipReasons.Unreachable);
@@ -81,7 +89,7 @@ public sealed class ClipShareClient
         {
             return ClipPairResult.Refused(ClipReasons.Unreachable);
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or FormatException or System.Text.Json.JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or FormatException or System.Text.Json.JsonException or ObjectDisposedException)
         {
             this.logger.LogWarning(ex, "Clipboard sharing: pairing with {Peer} failed", peer.Name);
             return ClipPairResult.Refused(ClipReasons.Failed);
@@ -93,7 +101,7 @@ public sealed class ClipShareClient
     {
         try
         {
-            using var http = this.CreateClient(peer.Fingerprint);
+            var http = this.ClientFor(peer.Fingerprint);
             var bytes = content.Png ?? System.Text.Encoding.UTF8.GetBytes(content.Text ?? "");
             var type = content.IsImage ? ClipProtocol.ImageType : ClipProtocol.TextType + "; charset=utf-8";
             var (_, response) = await this.FirstAnswerAsync(peer, b =>
@@ -107,7 +115,8 @@ public sealed class ClipShareClient
             using (response)
                 return response?.IsSuccessStatusCode == true;
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
+        // Disposed: the peer was unpaired while this was on its way.
+        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or ObjectDisposedException)
         {
             this.logger.LogInformation(ex, "Clipboard sharing: sending to {Peer} failed", peer.Name);
             return false;
@@ -119,14 +128,38 @@ public sealed class ClipShareClient
     {
         try
         {
-            using var http = this.CreateClient(peer.Fingerprint);
+            var http = this.ClientFor(peer.Fingerprint);
             var (_, response) = await this.FirstAnswerAsync(peer, b => http.DeleteAsync(new Uri(b, ClipProtocol.PairPath), cancellationToken));
             response?.Dispose();
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or ObjectDisposedException)
         {
             this.logger.LogInformation(ex, "Clipboard sharing: couldn't tell {Peer} sharing stopped", peer.Name);
         }
+        finally
+        {
+            // Nothing more goes to it: its client and connections go too.
+            Forget(peer.Fingerprint);
+        }
+    }
+
+    /// <summary>Drops the clients kept for a peer (it was unpaired, or went away for good).</summary>
+    public static void Forget(string fingerprint)
+    {
+        var gone = Clients.Keys.Where(k => String.Equals(k.Peer, fingerprint, StringComparison.OrdinalIgnoreCase)).ToList();
+        foreach (var key in gone)
+        {
+            if (Clients.TryRemove(key, out var client) && client.IsValueCreated)
+                client.Value.Dispose();
+        }
+    }
+
+    /// <summary>The long-lived client for a peer, pinned to its fingerprint and showing this identity.</summary>
+    HttpClient ClientFor(string fingerprint)
+    {
+        var key = (this.identity.Fingerprint, fingerprint.ToUpperInvariant());
+        var identity = this.identity;
+        return Clients.GetOrAdd(key, _ => new Lazy<HttpClient>(() => CreateClient(identity, fingerprint))).Value;
     }
 
     /// <summary>The request, to each of the peer's addresses until one answers.</summary>
@@ -150,14 +183,17 @@ public sealed class ClipShareClient
         return (null, null);
     }
 
-    HttpClient CreateClient(string fingerprint)
+    static HttpClient CreateClient(DropIdentity identity, string fingerprint)
     {
         var handler = new SocketsHttpHandler
         {
             ConnectTimeout = TimeSpan.FromSeconds(5),
+            // Kept for the next copy a while, not for ever: the peer may have changed address or gone.
+            PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(30),
             SslOptions = new SslClientAuthenticationOptions
             {
-                ClientCertificates = new X509CertificateCollection { this.identity.Certificate },
+                ClientCertificates = new X509CertificateCollection { identity.Certificate },
                 // The other Notcho is who it was found or paired as: its certificate's fingerprint, not a chain or a name.
                 RemoteCertificateValidationCallback = (_, certificate, _, _) =>
                     certificate != null && String.Equals(DropIdentity.FingerprintOf(certificate), fingerprint, StringComparison.OrdinalIgnoreCase)

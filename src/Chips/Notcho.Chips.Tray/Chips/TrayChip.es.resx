@@ -37,4 +37,7 @@
   <data name="TourDrop" xml:space="preserve">
     <value>Enviar a… envía los archivos de la bandeja a otro Notcho de tu red. Ajustes, Drop elige quién puede enviarte.</value>
   </data>
+  <data name="TrayKeywords" xml:space="preserve">
+    <value>estante, archivos, soltar, arrastrar y soltar, guardar, zona temporal, airdrop, enviar, dropover, yoink</value>
+  </data>
 </root>

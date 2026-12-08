@@ -16,4 +16,7 @@
   <data name="PeekShareNote" xml:space="preserve">
     <value>Quand vous partagez un dossier et que quelqu'un y est : combien de personnes, et pendant les transferts, à quelle vitesse et dans quel sens. Une personne compte comme présente deux minutes après sa dernière action.</value>
   </data>
+  <data name="ShareKeywords" xml:space="preserve">
+    <value>partage de fichiers, dossier, réseau, web, lien, tunnel, téléverser, télécharger, code qr, serveur, envoyer des fichiers</value>
+  </data>
 </root>

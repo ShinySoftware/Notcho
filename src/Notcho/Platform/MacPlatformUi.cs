@@ -46,7 +46,11 @@ sealed class MacPlatformUi : IPlatformUi
     static readonly HashSet<IntPtr> typingWindows = [];
     /// <summary>What each window class answered before, by class, for every window not in <see cref="typingWindows"/>.</summary>
     static readonly Dictionary<IntPtr, IntPtr> canBecomeKey = [];
-    static readonly Dictionary<IntPtr, NSObject> resignObservers = [];
+    /// <summary>
+    /// The window each view allowed typing in, and its resign observer, by view: a view switching typing off from
+    /// Unloaded or Dispose may no longer have a window to find it by.
+    /// </summary>
+    static readonly Dictionary<View, (NSWindow Window, NSObject Observer)> typingViews = [];
     /// <summary>Notcho was in front before typing began: when it ends, it doesn't step back for anyone.</summary>
     static bool wasActive;
 
@@ -94,24 +98,36 @@ sealed class MacPlatformUi : IPlatformUi
     /// </summary>
     public void AllowTyping(View view, bool allow, Action? lost = null)
     {
-        if (view.Window?.Handler?.PlatformView is not NSWindow window)
-            return;
-        var handle = window.Handle.Handle;
         if (allow)
         {
+            if (view.Window?.Handler?.PlatformView is not NSWindow window)
+                return;
+            var handle = window.Handle.Handle;
             OverrideCanBecomeKey(window.Class.Handle);
             if (typingWindows.Add(handle))
                 wasActive = NSApplication.SharedApplication.Active;
-            resignObservers.Remove(handle, out var old);
-            old?.Dispose();
-            resignObservers[handle] = NSWindow.Notifications.ObserveDidResignKey(window, (_, _) => lost?.Invoke());
+            if (typingViews.Remove(view, out var old))
+                old.Observer.Dispose();
+            typingViews[view] = (window, NSWindow.Notifications.ObserveDidResignKey(window, (_, _) => lost?.Invoke()));
+            // Moved to another window: the one before keeps the keyboard only for views still in it.
+            if (old.Window is { } before && before.Handle.Handle != handle)
+                EndTyping(before);
             return;
         }
 
-        if (!typingWindows.Remove(handle))
+        if (!typingViews.Remove(view, out var entry))
             return;
-        if (resignObservers.Remove(handle, out var observer))
-            observer.Dispose();
+        entry.Observer.Dispose();
+        EndTyping(entry.Window);
+    }
+
+    /// <summary>The window goes back to never being key, once no view in it is still allowed typing.</summary>
+    static void EndTyping(NSWindow window)
+    {
+        var handle = window.Handle.Handle;
+        var stillTyping = typingViews.Values.Any(v => v.Window.Handle.Handle == handle);
+        if (stillTyping || !typingWindows.Remove(handle))
+            return;
         if (window.IsKeyWindow)
             window.ResignKeyWindow();
         // Typing over: the app that was in front gets the keyboard back, unless Notcho was in front itself.

@@ -30,4 +30,8 @@
     <value>Record</value>
     <comment>Short label on a deck key.</comment>
   </data>
+  <data name="NotesKeywords" xml:space="preserve">
+    <value>voice notes, voice memo, record, audio, microphone, memo, dictaphone, transcribe</value>
+    <comment>Search keywords for the Notes tab, comma separated</comment>
+  </data>
 </root>

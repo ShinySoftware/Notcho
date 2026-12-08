@@ -13,6 +13,12 @@ public sealed class TabOptions
     /// <summary>The tab's name, in the language Notcho shows.</summary>
     public Func<IServiceProvider, string> Name { get; set; } = _ => "";
 
+    /// <summary>
+    /// Other words Settings' search finds the tab by, in the language Notcho shows: comma separated, each a word or a
+    /// phrase ("camera, webcam, video call" finds Mirror for "camera" or "video"). Its name is always searched too.
+    /// </summary>
+    public Func<IServiceProvider, string> Keywords { get; set; } = _ => "";
+
     /// <summary>Where All tabs lists it.</summary>
     public TabGroup Group { get; set; } = TabGroup.Tools;
 

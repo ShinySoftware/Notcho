@@ -29,4 +29,8 @@
     <value>Sports</value>
     <comment>Tab name</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>teams, leagues, favorites, follow, nfl, nba, wnba, nhl, mlb, mls, premier league, champions league, scores</value>
+    <comment>Search keywords for the Sports page in Settings, comma separated</comment>
+  </data>
 </root>

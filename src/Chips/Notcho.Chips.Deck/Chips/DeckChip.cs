@@ -37,6 +37,7 @@ public sealed class DeckChip : NotchoChip
             t.Id = "Deck";
             t.Symbol = "square.grid.2x2.fill";
             t.Name = sp => sp.GetRequiredService<DeckChipLocalized>().Deck;
+            t.Keywords = sp => sp.GetRequiredService<DeckChipLocalized>().DeckKeywords;
             t.Group = TabGroup.Now;
             t.GroupOrder = 1;
             t.StripByDefault = 1;

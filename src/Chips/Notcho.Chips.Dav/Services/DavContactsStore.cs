@@ -9,13 +9,14 @@ namespace Notcho.Services;
 
 /// <summary>
 /// The device's contacts as one CardDAV address book. Each contact's vCard is written from the device's copy, so a listing
-/// is read once and kept until the contacts change (or half a minute passes: not every platform says when they do).
+/// is read once and kept until the contacts change (or half a minute passes: not every platform says when they do). After
+/// that it's let go, photos and all, so the address book isn't held between syncs.
 /// </summary>
 /// <remarks>
 /// What a phone sends is mapped onto the device's contact and written back; the text isn't kept byte for byte, so no ETag
 /// is sent back and the phone reads the contact again (RFC 6352 asks for exactly that).
 /// </remarks>
-sealed class DavContactsStore : IAddressBookStore
+sealed class DavContactsStore : IAddressBookStore, IDisposable
 {
     public const string Kind = "card";
     public const string CollectionId = "contacts";
@@ -27,6 +28,7 @@ sealed class DavContactsStore : IAddressBookStore
     readonly string displayName;
     readonly ILogger logger;
     readonly SemaphoreSlim reading = new(1, 1);
+    readonly Timer expiry;
     Snapshot? snapshot;
 
     sealed record Card(string Name, string Id, string Uid, string Text, string ETag);
@@ -40,7 +42,18 @@ sealed class DavContactsStore : IAddressBookStore
         this.names = names;
         this.displayName = displayName;
         this.logger = logger;
-        store.Changed += (_, _) => this.snapshot = null;
+        this.expiry = new Timer(_ => this.snapshot = null);
+        store.Changed += this.OnContactsChanged;
+    }
+
+    void OnContactsChanged(object? sender, EventArgs e) => this.snapshot = null;
+
+    // The store is the app's for as long as it runs; this is rebuilt each time the server starts.
+    public void Dispose()
+    {
+        this.store.Changed -= this.OnContactsChanged;
+        this.expiry.Dispose();
+        this.snapshot = null;
     }
 
     bool CanRead => this.store.GetCurrentAccess() == AccessState.Available;
@@ -108,6 +121,18 @@ sealed class DavContactsStore : IAddressBookStore
         this.snapshot = null;
     }
 
+    void ExpireLater()
+    {
+        try
+        {
+            this.expiry.Change(KeepFor, Timeout.InfiniteTimeSpan);
+        }
+        catch (ObjectDisposedException)
+        {
+            // A sync finishing as the server stops: nothing's kept past this.
+        }
+    }
+
     async Task<Snapshot> ReadAsync(CancellationToken cancellationToken)
     {
         if (this.snapshot is { } kept && DateTimeOffset.UtcNow - kept.ReadAt < KeepFor)
@@ -117,7 +142,8 @@ sealed class DavContactsStore : IAddressBookStore
         {
             if (this.snapshot is { } again && DateTimeOffset.UtcNow - again.ReadAt < KeepFor)
                 return again;
-            IReadOnlyList<Contact> contacts = this.CanRead ? await this.store.GetAll(cancellationToken).ConfigureAwait(false) : [];
+            var canRead = this.CanRead;
+            IReadOnlyList<Contact> contacts = canRead ? await this.store.GetAll(cancellationToken).ConfigureAwait(false) : [];
             var cards = new Dictionary<string, Card>();
             foreach (var contact in contacts.Where(c => !String.IsNullOrEmpty(c.Id)))
             {
@@ -125,9 +151,13 @@ sealed class DavContactsStore : IAddressBookStore
                 var text = VCard.Write(contact, uid);
                 cards[name] = new Card(name, contact.Id!, uid, text, DavText.ETag(text));
             }
-            this.names.Prune(Kind, contacts.Select(c => c.Id).OfType<string>().ToHashSet());
+            // Only against contacts actually read: with access taken away the list is empty, and every name a phone gave
+            // would go with it.
+            if (canRead)
+                this.names.Prune(Kind, contacts.Select(c => c.Id).OfType<string>().ToHashSet());
             var snapshot = new Snapshot(cards, DateTimeOffset.UtcNow);
             this.snapshot = snapshot;
+            this.ExpireLater();
             return snapshot;
         }
         finally

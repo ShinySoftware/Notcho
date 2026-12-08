@@ -10,4 +10,7 @@
   <data name="AllowContacts" xml:space="preserve">
     <value>Autoriser l'accès aux contacts</value>
   </data>
+  <data name="ContactsKeywords" xml:space="preserve">
+    <value>personnes, carnet d'adresses, numéros, téléphone, e-mail, appeler, amis, carddav, vcard</value>
+  </data>
 </root>

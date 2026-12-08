@@ -17,6 +17,7 @@ public sealed class TimerChip : NotchoChip
         {
             t.Symbol = "timer";
             t.Name = sp => sp.GetRequiredService<TimerTabLocalized>().Timer;
+            t.Keywords = sp => sp.GetRequiredService<TimerTabLocalized>().TimerKeywords;
             t.GroupOrder = 5;
             t.StripByDefault = 7;
             t.Id = "Timer";

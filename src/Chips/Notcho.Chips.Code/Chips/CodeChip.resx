@@ -22,4 +22,8 @@
   <data name="PeekInboxNote" xml:space="preserve">
     <value>Across every Code inbox you have a token for: GitHub, GitLab to-dos and Gitea.</value>
   </data>
+  <data name="CodeKeywords" xml:space="preserve">
+    <value>github, gitlab, gitea, azure devops, pull requests, issues, ci, builds, actions, pipelines, notifications, inbox, developer</value>
+    <comment>Search keywords for the Code tab, comma separated</comment>
+  </data>
 </root>

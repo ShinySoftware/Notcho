@@ -90,7 +90,8 @@ sealed class MacVirtualDisplayWindow : NSObject, IVirtualDisplayWindow, INSWindo
             using var content = await SCShareableContent.GetShareableContentAsync(false, true);
             var display = content.Displays.FirstOrDefault(d => d.DisplayId == this.displayId)
                 ?? throw new InvalidOperationException(this.l.DisplayGone);
-            var filter = new SCContentFilter(display, Array.Empty<SCRunningApplication>(), Array.Empty<SCWindow>(), SCContentFilterOption.Exclude);
+            // The stream keeps its own reference to the filter.
+            using var filter = new SCContentFilter(display, Array.Empty<SCRunningApplication>(), Array.Empty<SCWindow>(), SCContentFilterOption.Exclude);
             using var config = new SCStreamConfiguration
             {
                 Width = (nuint)this.spec.PixelWidth,
@@ -102,7 +103,10 @@ sealed class MacVirtualDisplayWindow : NSObject, IVirtualDisplayWindow, INSWindo
             };
             var stream = new SCStream(filter, config, this.watcher);
             if (!stream.AddStreamOutput(this, SCStreamOutputType.Screen, this.queue, out var error))
+            {
+                stream.Dispose();
                 throw new InvalidOperationException(error?.LocalizedDescription ?? "");
+            }
 
             var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             stream.StartCapture(e =>
@@ -112,10 +116,22 @@ sealed class MacVirtualDisplayWindow : NSObject, IVirtualDisplayWindow, INSWindo
                 else
                     started.TrySetException(new NSErrorException(e));
             });
-            await started.Task;
+            try
+            {
+                await started.Task;
+            }
+            catch
+            {
+                Release(stream, this);
+                throw;
+            }
             if (this.closing)
             {
-                stream.StopCapture(_ => { });
+                // Closed while it started: stopped and let go here, as DisposeAsync found no stream to stop.
+                var stopped = new TaskCompletionSource();
+                stream.StopCapture(_ => stopped.TrySetResult());
+                await Task.WhenAny(stopped.Task, Task.Delay(2000));
+                Release(stream, this);
                 return;
             }
             this.stream = stream;
@@ -241,11 +257,18 @@ sealed class MacVirtualDisplayWindow : NSObject, IVirtualDisplayWindow, INSWindo
             var stopped = new TaskCompletionSource();
             stream.StopCapture(_ => stopped.TrySetResult());
             await Task.WhenAny(stopped.Task, Task.Delay(2000));
-            stream.Dispose();
+            Release(stream, this);
             this.stream = null;
         }
         this.window.Close();
         this.layer.Flush();
+    }
+
+    /// <summary>The stream holds its output (this window) and the window the stream: the output is removed so both can go.</summary>
+    static void Release(SCStream stream, MacVirtualDisplayWindow output)
+    {
+        stream.RemoveStreamOutput(output, SCStreamOutputType.Screen, out _);
+        stream.Dispose();
     }
 
     /// <summary>Hears the stream stopping on its own (the display went); a separate object, as the stream holds its delegate weakly.</summary>

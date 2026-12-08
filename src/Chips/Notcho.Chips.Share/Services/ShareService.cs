@@ -19,7 +19,7 @@ namespace Notcho.Services;
 /// signs out everyone who entered the old one.
 /// </remarks>
 [Singleton]
-public sealed class ShareService : IDisposable
+public sealed class ShareService : IChipLifecycle, IDisposable
 {
     /// <summary>No 0/O or 1/I/L: read off a notch and typed on a phone.</summary>
     const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -233,6 +233,7 @@ public sealed class ShareService : IDisposable
         if (!this.IsRunning)
             return;
         this.tunnelCancel?.Cancel();
+        this.tunnelCancel?.Dispose();
         var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         this.tunnelCancel = cancel;
         try
@@ -241,9 +242,30 @@ public sealed class ShareService : IDisposable
         }
         catch (OperationCanceledException)
         {
+            await this.TryStopTunnelAsync();
+        }
+        catch (Exception ex)
+        {
+            // Started with a discard: anything not caught here would be lost, and the tab left waiting on the link.
+            this.logger.LogError(ex, "The public link couldn't open");
+            await this.TryStopTunnelAsync();
+        }
+        finally
+        {
+            this.RaiseChanged();
+        }
+    }
+
+    async Task TryStopTunnelAsync()
+    {
+        try
+        {
             await this.server.StopTunnelAsync();
         }
-        this.RaiseChanged();
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "The public link couldn't close");
+        }
     }
 
     async Task CloseTunnelAsync()
@@ -254,17 +276,29 @@ public sealed class ShareService : IDisposable
     }
 
     /// <summary>
-    /// Puts an invitation on the clipboard, ready to paste into a message: the folder, the address, the code
-    /// when there is one, and what the person can do. Not concealed: it's meant to be sent.
+    /// The address to give someone: the public link while it's open, this network's otherwise; null while not sharing.
     /// </summary>
-    /// <param name="isPublic">The public link rather than this network's address.</param>
-    public void Copy(string? url, bool isPublic)
+    public (string Url, bool IsPublic)? Address => this.PublicUrl is { } url && this.TunnelState == QuickTunnelState.Connected
+        ? (url, true)
+        : this.LocalUrl is { } local ? (local, false) : null;
+
+    /// <summary>Clears the log: every request, and the transfers that have finished.</summary>
+    public void ClearLog()
     {
-        if (!String.IsNullOrEmpty(url))
-            this.clipboard.SetText(this.Invitation(url, isPublic));
+        this.server.Activity.ClearLog();
+        this.RaiseChanged();
     }
 
-    /// <summary>The words <see cref="Copy"/> puts on the clipboard, for these settings.</summary>
+    /// <summary>
+    /// Puts some text on the clipboard as it is: an address alone, the code alone, or the invitation (see
+    /// <see cref="Invitation"/>). Not concealed: it's meant to be sent.
+    /// </summary>
+    public void CopyText(string text) => this.clipboard.SetText(text);
+
+    /// <summary>
+    /// An invitation, ready to paste into a message: the folder, the address, the code when there is one, and what
+    /// the person can do.
+    /// </summary>
     public string Invitation(string url, bool isPublic)
     {
         var lines = new List<string>
@@ -290,6 +324,21 @@ public sealed class ShareService : IDisposable
     }
 
     void RaiseChanged() => this.Changed?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Nothing at launch: sharing only starts when it's asked for.</summary>
+    Task IChipLifecycle.StartAsync(CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>
+    /// Restored from a backup: the read/write choice and whether a code is asked for apply at once, as they do when
+    /// changed on the tab - otherwise a running share keeps serving by the old ones.
+    /// </summary>
+    Task IChipLifecycle.OnSettingsChangedAsync(SettingsChange change)
+    {
+        this.options.AllowWrite = this.AllowWrite;
+        this.server.SetAccessCode(this.UseCode ? this.Code : null);
+        this.dispatcher.Dispatch(this.RaiseChanged);
+        return Task.CompletedTask;
+    }
 
     static string NewCodeText()
     {

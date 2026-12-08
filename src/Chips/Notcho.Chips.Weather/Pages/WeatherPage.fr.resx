@@ -52,4 +52,10 @@
   <data name="Weather" xml:space="preserve">
     <value>Météo</value>
   </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>ville, emplacement, lieux, unités, celsius, fahrenheit, température, ajouter une ville, prévisions</value>
+  </data>
 </root>

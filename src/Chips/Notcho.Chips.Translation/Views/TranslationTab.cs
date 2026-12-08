@@ -67,7 +67,13 @@ sealed class TranslationTab : Grid, IDisposable
             this.ShowTranslation();
     }
 
-    public void Dispose() => this.translation.Changed -= this.OnChanged;
+    public void Dispose()
+    {
+        this.translation.Changed -= this.OnChanged;
+        // The panel takes the keyboard back here too: Unloaded isn't promised when the tab is swapped out.
+        if (this.editor is { } editor)
+            Ui.Platform.AllowTyping(editor, false);
+    }
 
     /// <summary>From, swap, into; and who the text goes to, since it leaves the computer.</summary>
     View Header()

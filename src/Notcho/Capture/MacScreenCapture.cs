@@ -208,8 +208,12 @@ sealed class MacScreenCapture : IScreenCapture
     public async Task<ICaptureRecording> RecordAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)
     {
         var (filter, source, pixels) = await this.FilterAsync(target, video: true);
-        cancellationToken.ThrowIfCancellationRequested();
-        return await MacCaptureRecording.StartAsync(filter, source, pixels, settings, path);
+        // The stream keeps its own reference to the filter.
+        using (filter)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return await MacCaptureRecording.StartAsync(filter, source, pixels, settings, path);
+        }
     }
 
     /// <summary>

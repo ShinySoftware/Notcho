@@ -102,10 +102,30 @@ public sealed class DropServer : IAsyncDisposable
         public string Fingerprint { get; } = fingerprint;
         public byte[] TokenHash { get; } = tokenHash;
         public string Folder { get; } = folder;
+        // Done, Receiving, Saved and Partials are read and changed under the server's gate: a sender's PUTs
+        // can arrive side by side.
         public bool[] Done { get; set; } = [];
+        /// <summary>The files being written now: a second PUT for one of them is refused rather than share its partial.</summary>
+        public bool[] Receiving { get; set; } = [];
         public List<string> Saved { get; } = [];
+        /// <summary>The partial files being written; each writer deletes its own if it doesn't finish.</summary>
         public List<string> Partials { get; } = [];
-        public DateTimeOffset LastActivity { get; set; }
+        /// <summary>
+        /// Cancelled when the transfer ends (cancelled, swept, stopped), so a writer stops and cleans up after
+        /// itself rather than having its file deleted under it. Not disposed: a writer may still be linking to it.
+        /// </summary>
+        public CancellationTokenSource Ending { get; } = new();
+        long lastActivity;
+        int ended;
+
+        public DateTimeOffset LastActivity
+        {
+            get => new(Interlocked.Read(ref this.lastActivity), TimeSpan.Zero);
+            set => Interlocked.Exchange(ref this.lastActivity, value.UtcTicks);
+        }
+
+        /// <summary>True for the one caller that ends it: the last file and a failure can both try at once.</summary>
+        public bool TryEnd() => Interlocked.Exchange(ref this.ended, 1) == 0;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -298,6 +318,7 @@ public sealed class DropServer : IAsyncDisposable
         var entry = new Inbound(transfer, fingerprint, SHA256.HashData(Encoding.UTF8.GetBytes(token)), folder)
         {
             Done = new bool[files.Count],
+            Receiving = new bool[files.Count],
             LastActivity = now
         };
         this.inbound[id] = entry;
@@ -321,8 +342,20 @@ public sealed class DropServer : IAsyncDisposable
             if (times.Count >= OffersPerMinute)
                 return false;
             times.Enqueue(now);
+            this.ForgetOldOffers(now);
             return true;
         }
+    }
+
+    /// <summary>Addresses that haven't offered for a minute are forgotten: otherwise one entry each, forever. Under the gate.</summary>
+    void ForgetOldOffers(DateTimeOffset now)
+    {
+        var old = this.offers
+            .Where(o => o.Value.Count == 0 || now - o.Value.Last() > TimeSpan.FromMinutes(1))
+            .Select(o => o.Key)
+            .ToList();
+        foreach (var key in old)
+            this.offers.Remove(key);
     }
 
     static bool HasRoom(string folder, long bytes)
@@ -356,19 +389,29 @@ public sealed class DropServer : IAsyncDisposable
             return;
         }
         var transfer = entry.Transfer;
-        if (!transfer.IsActive || index < 0 || index >= transfer.Files.Count || entry.Done[index])
+        var inRange = index >= 0 && index < transfer.Files.Count;
+        var file = inRange ? transfer.Files[index] : null;
+        var clean = file == null ? "" : DropNames.Clean(file.Name);
+        var partial = Path.Combine(entry.Folder, $".{clean}.{id}.{index}{PartialSuffix}");
+        var claimed = false;
+        lock (this.gate)
+        {
+            // Claimed under the gate: two PUTs for the same file would otherwise write the same partial.
+            if (transfer.IsActive && inRange && !entry.Done[index] && !entry.Receiving[index])
+            {
+                entry.Receiving[index] = true;
+                entry.Partials.Add(partial);
+                claimed = true;
+            }
+        }
+        if (!claimed || file == null)
         {
             await Refuse(ctx, 409, DropReasons.BadOffer);
             return;
         }
 
-        var file = transfer.Files[index];
-        var clean = DropNames.Clean(file.Name);
-        var partial = Path.Combine(entry.Folder, $".{clean}.{id}.{index}{PartialSuffix}");
-        lock (this.gate)
-            entry.Partials.Add(partial);
-
         long written = 0;
+        using var aborted = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted, entry.Ending.Token);
         try
         {
             // The server's own limit on a request's body is far below a large file: this one may be as big as was offered.
@@ -379,13 +422,13 @@ public sealed class DropServer : IAsyncDisposable
             {
                 var buffer = new byte[81920];
                 int read;
-                while ((read = await ctx.Request.Body.ReadAsync(buffer, ctx.RequestAborted)) > 0)
+                while ((read = await ctx.Request.Body.ReadAsync(buffer, aborted.Token)) > 0)
                 {
                     written += read;
                     // Never more than was offered: the user said yes to that size.
                     if (written > file.Size)
                         throw new InvalidDataException("More than was offered");
-                    await output.WriteAsync(buffer.AsMemory(0, read), ctx.RequestAborted);
+                    await output.WriteAsync(buffer.AsMemory(0, read), aborted.Token);
                     transfer.Add(read);
                     entry.LastActivity = this.options.Time.GetUtcNow();
                 }
@@ -393,19 +436,24 @@ public sealed class DropServer : IAsyncDisposable
             if (written != file.Size)
                 throw new InvalidDataException("Less than was offered");
 
+            aborted.Token.ThrowIfCancellationRequested();
             var saved = Place(partial, entry.Folder, clean, file.Folder);
             DropMarks.MarkDownloaded(saved, transfer.PeerName);
+            bool all;
             lock (this.gate)
             {
                 entry.Partials.Remove(partial);
                 entry.Saved.Add(saved);
                 entry.Done[index] = true;
+                entry.Receiving[index] = false;
+                all = entry.Done.All(d => d);
+                if (all)
+                    transfer.Saved = entry.Saved.ToList();
             }
             ctx.Response.StatusCode = 204;
 
-            if (entry.Done.All(d => d))
+            if (all)
             {
-                transfer.Saved = entry.Saved.ToList();
                 this.End(entry, DropTransferState.Done, null);
             }
             else
@@ -417,9 +465,17 @@ public sealed class DropServer : IAsyncDisposable
         {
             // Whatever went wrong, from the disk or from the server reading the body, the partial file goes.
             this.logger.LogWarning(ex, "Drop: {File} from {Peer} didn't arrive whole", clean, transfer.PeerName);
+            lock (this.gate)
+            {
+                entry.Partials.Remove(partial);
+                entry.Receiving[index] = false;
+            }
+            TryDelete(partial);
             transfer.Add(-written);
+            // Ended from here (cancelled, swept, stopped): already over, the sender's told so.
+            var ended = entry.Ending.IsCancellationRequested;
             if (!ctx.RequestAborted.IsCancellationRequested)
-                await Refuse(ctx, ex is InvalidDataException ? 400 : 500, DropReasons.Failed);
+                await Refuse(ctx, ended ? 409 : ex is InvalidDataException ? 400 : 500, ended ? DropReasons.Cancelled : DropReasons.Failed);
             this.End(entry, DropTransferState.Failed, DropReasons.Failed);
         }
     }
@@ -434,8 +490,7 @@ public sealed class DropServer : IAsyncDisposable
             {
                 if (isFolder)
                 {
-                    // ExtractToDirectory refuses entries that would land outside the folder.
-                    ZipFile.ExtractToDirectory(partial, target);
+                    Unpack(partial, target);
                     File.Delete(partial);
                 }
                 else
@@ -448,6 +503,107 @@ public sealed class DropServer : IAsyncDisposable
             {
                 // Taken between choosing the name and moving there: try the next one.
             }
+        }
+    }
+
+    /// <summary>
+    /// A folder's zip unpacked into <paramref name="target"/>, entry by entry. Only the zip's own size was offered
+    /// and checked, so what it unpacks to is counted as it's written and stopped at the disk's free space (a few
+    /// kilobytes can claim to hold terabytes); entries that would land outside the folder are refused. Anything
+    /// half unpacked is deleted when it fails.
+    /// </summary>
+    static void Unpack(string zip, string target)
+    {
+        // Taken between choosing the name and unpacking: Place tries the next one.
+        if (Directory.Exists(target) || File.Exists(target))
+            throw new IOException($"{target} is taken");
+
+        var root = Path.GetFullPath(target);
+        var prefix = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
+        var budget = UnpackBudget(zip, root);
+        Directory.CreateDirectory(root);
+        try
+        {
+            using var archive = ZipFile.OpenRead(zip);
+            long unpacked = 0;
+            var buffer = new byte[81920];
+            foreach (var entry in archive.Entries)
+            {
+                var destination = Path.GetFullPath(Path.Combine(root, entry.FullName));
+                if (!destination.StartsWith(prefix, StringComparison.Ordinal) && destination != root)
+                    throw new InvalidDataException($"{entry.FullName} would land outside the folder");
+
+                // A directory's entry ends in a slash and has no name.
+                if (entry.Name.Length == 0)
+                {
+                    Directory.CreateDirectory(destination);
+                }
+                else
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                    using var input = entry.Open();
+                    using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                    int read;
+                    while ((read = input.Read(buffer)) > 0)
+                    {
+                        unpacked += read;
+                        if (unpacked > budget)
+                            throw new InvalidDataException("The folder unpacks to more than there's room for");
+                        output.Write(buffer, 0, read);
+                    }
+                    KeepMode(entry, destination);
+                }
+            }
+        }
+        catch
+        {
+            TryDeleteFolder(root);
+            throw;
+        }
+    }
+
+    /// <summary>What a folder may unpack to: the disk's free space, less a margin; a hundred times the zip when that can't be told.</summary>
+    static long UnpackBudget(string zip, string folder)
+    {
+        var fallback = new FileInfo(zip).Length * 100;
+        try
+        {
+            var root = Path.GetPathRoot(folder);
+            if (String.IsNullOrEmpty(root))
+                return fallback;
+            var drive = new DriveInfo(root);
+            return Math.Max(0, drive.AvailableFreeSpace - 64L * 1024 * 1024);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return fallback;
+        }
+    }
+
+    /// <summary>The file's Unix permissions from the zip (a script stays runnable), as ZipFile's own unpacking keeps them.</summary>
+    static void KeepMode(ZipArchiveEntry entry, string path)
+    {
+        var mode = (UnixFileMode)((entry.ExternalAttributes >> 16) & 0x1FF);
+        if (OperatingSystem.IsWindows() || mode == UnixFileMode.None)
+            return;
+        try
+        {
+            File.SetUnixFileMode(path, mode | UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Its permissions are a nicety.
+        }
+    }
+
+    static void TryDeleteFolder(string path)
+    {
+        try
+        {
+            Directory.Delete(path, true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
         }
     }
 
@@ -474,16 +630,15 @@ public sealed class DropServer : IAsyncDisposable
             && String.Equals(fingerprint, entry.Fingerprint, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Ends a transfer once, whoever asks first. Files still being written are told to stop, and each writer
+    /// deletes its own partial file: deleted from here, it would go from under a write still in progress.
+    /// </summary>
     void End(Inbound entry, DropTransferState state, string? reason)
     {
-        List<string> partials;
-        lock (this.gate)
-        {
-            partials = entry.Partials.ToList();
-            entry.Partials.Clear();
-        }
-        foreach (var partial in partials)
-            TryDelete(partial);
+        if (!entry.TryEnd())
+            return;
+        entry.Ending.Cancel();
         entry.Transfer.Finish(state, reason);
         this.inbound.TryRemove(entry.Transfer.Id, out _);
         this.TransferChanged?.Invoke(this, entry.Transfer);

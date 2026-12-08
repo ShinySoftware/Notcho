@@ -91,7 +91,8 @@ public sealed class NotchController : INotch, IDisposable
     bool disposed;
     /// <summary>Takes this notch's handlers back off the shared services (see <see cref="On"/>).</summary>
     readonly List<Action> unsubscribe = [];
-    int tickToken;
+    /// <summary>The clock's one timer, moved on each time it's re-scheduled rather than a new delayed call queued each time.</summary>
+    IDispatcherTimer? ticker;
     int screensToken;
     int previewToken;
     bool previewingSize;
@@ -338,7 +339,12 @@ public sealed class NotchController : INotch, IDisposable
         // Lapse every pending close, HUD, tick and size preview.
         this.hoverToken++;
         this.hudToken++;
-        this.tickToken++;
+        if (this.ticker != null)
+        {
+            this.ticker.Stop();
+            this.ticker.Tick -= this.OnTicker;
+            this.ticker = null;
+        }
         this.screensToken++;
         this.previewToken++;
 
@@ -1001,20 +1007,37 @@ public sealed class NotchController : INotch, IDisposable
     /// </summary>
     void ScheduleTick()
     {
-        var token = ++this.tickToken;
+        if (this.disposed)
+            return;
+        // A chip's Tick can come from any thread; the timer is the main thread's.
+        if (this.dispatcher.IsDispatchRequired)
+        {
+            this.dispatcher.Dispatch(this.ScheduleTick);
+            return;
+        }
         var now = this.time.GetUtcNow();
         // On the boundary, so a clock steps with the system's rather than up to a second behind it.
         var delay = this.NeedsSeconds
             ? TimeSpan.FromMilliseconds(1000 - now.Millisecond)
             : NextMinute(now) - now;
 
-        this.dispatcher.DispatchDelayed(delay, () =>
+        if (this.ticker == null)
         {
-            if (token != this.tickToken || this.disposed)
-                return;
-            this.OnTick();
-            this.ScheduleTick();
-        });
+            this.ticker = this.dispatcher.CreateTimer();
+            this.ticker.IsRepeating = false;
+            this.ticker.Tick += this.OnTicker;
+        }
+        this.ticker.Stop();
+        this.ticker.Interval = delay;
+        this.ticker.Start();
+    }
+
+    void OnTicker(object? sender, EventArgs e)
+    {
+        if (this.disposed)
+            return;
+        this.OnTick();
+        this.ScheduleTick();
     }
 
     void OnTick()

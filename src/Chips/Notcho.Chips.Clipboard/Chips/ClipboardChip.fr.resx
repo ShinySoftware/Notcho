@@ -19,4 +19,7 @@
   <data name="TourSharing" xml:space="preserve">
     <value>Activez-le et jumelez un autre Notcho : ce que vous copiez sur l'un est prêt à coller sur l'autre.</value>
   </data>
+  <data name="ClipboardKeywords" xml:space="preserve">
+    <value>copier, coller, historique, extraits, épinglés, texte copié, images, presse-papier, fragments</value>
+  </data>
 </root>

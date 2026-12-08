@@ -29,7 +29,7 @@ public sealed record UnitChoice(Enum Unit, string Name, string Abbreviation)
 /// quantity or unit, when the lists themselves change and the tab is built again.
 /// </remarks>
 [Singleton]
-public sealed partial class UnitsService
+public sealed partial class UnitsService : IChipLifecycle
 {
     const int MaxDigits = 15;
     static readonly UnitsServiceLocalized L = new(Strings.For<UnitsService>());
@@ -64,10 +64,28 @@ public sealed partial class UnitsService
     {
         this.settings = settings;
         this.clipboard = clipboard;
-        this.Quantity = Quantities.FirstOrDefault(q => q.Name == settings.UnitsQuantity) ?? Quantities[0];
+        this.Load();
+    }
+
+    /// <summary>The conversion as last left, from settings.</summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(Quantity), nameof(Units), nameof(From), nameof(input))]
+    void Load()
+    {
+        this.Quantity = Quantities.FirstOrDefault(q => q.Name == this.settings.UnitsQuantity) ?? Quantities[0];
         this.Units = Choices(this.Quantity);
-        this.From = this.Units.FirstOrDefault(u => u.Id == settings.UnitsFrom) ?? this.Units[DefaultFrom(this.Quantity)];
-        this.input = Double.TryParse(settings.UnitsValue, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? settings.UnitsValue : "1";
+        this.From = this.Units.FirstOrDefault(u => u.Id == this.settings.UnitsFrom) ?? this.Units[DefaultFrom(this.Quantity)];
+        this.input = Double.TryParse(this.settings.UnitsValue, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? this.settings.UnitsValue : "1";
+        this.fresh = true;
+    }
+
+    Task IChipLifecycle.StartAsync(CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>Restored from a backup: read again, or the next key pressed would save the old conversion over it.</summary>
+    Task IChipLifecycle.OnSettingsChangedAsync(SettingsChange change)
+    {
+        this.Load();
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        return Task.CompletedTask;
     }
 
     /// <summary>A new quantity or unit: the tab's lists change.</summary>

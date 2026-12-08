@@ -281,6 +281,13 @@ public sealed class ClipShareServer : IAsyncDisposable
             if (times.Count >= StartsPerMinute)
                 return false;
             times.Enqueue(now);
+            // Addresses quiet for a minute are forgotten: otherwise one entry each, forever.
+            var old = this.starts
+                .Where(s => s.Value.Count == 0 || now - s.Value.Last() > TimeSpan.FromMinutes(1))
+                .Select(s => s.Key)
+                .ToList();
+            foreach (var quiet in old)
+                this.starts.Remove(quiet);
             return true;
         }
     }
@@ -317,11 +324,17 @@ public sealed class ClipShareServer : IAsyncDisposable
         {
             if (!ctx.Request.IsMaxBodySizeReadOnly)
                 ctx.Request.MaxBodySize = limit;
-            body = await ReadAllAsync(ctx.Request.Body, limit, ctx.RequestAborted);
+            body = await ReadAllAsync(ctx.Request.Body, ctx.Request.Headers.ContentLength, limit, ctx.RequestAborted);
         }
         catch (InvalidDataException)
         {
             await Refuse(ctx, 413, ClipReasons.TooBig);
+            return;
+        }
+        catch (EndOfStreamException)
+        {
+            // Shorter than the length it gave.
+            await Refuse(ctx, 400, ClipReasons.Bad);
             return;
         }
         if (body.Length == 0)
@@ -336,8 +349,25 @@ public sealed class ClipShareServer : IAsyncDisposable
         this.options.Received(new ClipReceived(fingerprint, name, content));
     }
 
-    static async Task<byte[]> ReadAllAsync(Stream body, int limit, CancellationToken cancellationToken)
+    /// <summary>
+    /// The body, up to <paramref name="limit"/>. With its length given (as the client always does) it's read into an
+    /// array of exactly that size; grown in a stream and copied out, a 50 MB image would briefly take three times that.
+    /// </summary>
+    static async Task<byte[]> ReadAllAsync(Stream body, long? length, int limit, CancellationToken cancellationToken)
     {
+        if (length is { } known)
+        {
+            if (known > limit)
+                throw new InvalidDataException("Too big");
+            var exact = new byte[known];
+            await body.ReadExactlyAsync(exact, cancellationToken);
+            // Anything past the length it gave is more than it said.
+            var past = new byte[1];
+            if (await body.ReadAsync(past, cancellationToken) > 0)
+                throw new InvalidDataException("Longer than it said");
+            return exact;
+        }
+
         using var buffer = new MemoryStream();
         var chunk = new byte[81920];
         int read;

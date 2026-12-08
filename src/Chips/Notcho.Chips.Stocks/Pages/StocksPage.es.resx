@@ -37,4 +37,7 @@
   <data name="Stocks" xml:space="preserve">
     <value>Bolsa</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>símbolos, cotizaciones, añadir acción, lista de seguimiento, cartera, acciones, bolsa, cripto</value>
+  </data>
 </root>

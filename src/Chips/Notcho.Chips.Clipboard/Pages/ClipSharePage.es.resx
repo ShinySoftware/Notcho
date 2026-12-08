@@ -94,4 +94,7 @@
   <data name="ClipShareWrongCode" xml:space="preserve">
     <value>Ese código no funcionó. Revísalo e inténtalo de nuevo.</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>portapapeles, copiar, pegar, sincronizar, cercanos, emparejar, portapapeles universal, otro ordenador, dispositivos, código</value>
+  </data>
 </root>

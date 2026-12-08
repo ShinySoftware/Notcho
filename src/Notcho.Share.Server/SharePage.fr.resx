@@ -157,4 +157,22 @@
   <data name="Refused" xml:space="preserve">
     <value>L'ordinateur a refusé cet envoi.</value>
   </data>
+  <data name="MadeWithNotcho" xml:space="preserve">
+    <value>Partagé avec Notcho. On a toutes les garnitures.</value>
+  </data>
+  <data name="LinksLabel" xml:space="preserve">
+    <value>Liens Notcho et Shiny</value>
+  </data>
+  <data name="LinkWebsite" xml:space="preserve">
+    <value>Le site de Notcho</value>
+  </data>
+  <data name="LinkDownload" xml:space="preserve">
+    <value>Télécharger Notcho</value>
+  </data>
+  <data name="LinkSource" xml:space="preserve">
+    <value>Le code sur GitHub</value>
+  </data>
+  <data name="LinkShiny" xml:space="preserve">
+    <value>Fait avec Shiny</value>
+  </data>
 </root>

@@ -9,7 +9,8 @@ namespace Notcho.Services;
 
 /// <summary>
 /// The device's calendars as CalDAV calendars: each one a collection, with the events from three months back to a year
-/// ahead in it. A calendar's events are read once and kept until the calendars change (or half a minute passes).
+/// ahead in it. A calendar's events are read once and kept until the calendars change (or half a minute passes), then let go
+/// so fifteen months of events aren't held between syncs.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -22,7 +23,7 @@ namespace Notcho.Services;
 /// event again. A read-only calendar (a subscription, holidays) says so, and refuses changes.
 /// </para>
 /// </remarks>
-sealed class DavCalendarStore : Shiny.Net.HttpServer.CalDav.ICalendarStore
+sealed class DavCalendarStore : Shiny.Net.HttpServer.CalDav.ICalendarStore, IDisposable
 {
     public const string Kind = "event";
     static readonly TimeSpan KeepFor = TimeSpan.FromSeconds(30);
@@ -35,8 +36,10 @@ sealed class DavCalendarStore : Shiny.Net.HttpServer.CalDav.ICalendarStore
     readonly ILogger logger;
     readonly SemaphoreSlim reading = new(1, 1);
     readonly Dictionary<string, Listing> listings = [];
+    readonly Timer expiry;
     IReadOnlyList<Calendar>? calendars;
     DateTimeOffset calendarsReadAt;
+    bool pruned;
 
     sealed record Item(string Name, string Id, string Uid, string Text, string ETag);
 
@@ -48,7 +51,30 @@ sealed class DavCalendarStore : Shiny.Net.HttpServer.CalDav.ICalendarStore
         this.settings = settings;
         this.names = names;
         this.logger = logger;
-        store.Changed += (_, _) => this.Forget();
+        this.expiry = new Timer(_ => this.Forget());
+        store.Changed += this.OnCalendarsChanged;
+    }
+
+    void OnCalendarsChanged(object? sender, EventArgs e) => this.Forget();
+
+    // The store is the app's for as long as it runs; this is rebuilt each time the server starts.
+    public void Dispose()
+    {
+        this.store.Changed -= this.OnCalendarsChanged;
+        this.expiry.Dispose();
+        this.Forget();
+    }
+
+    void ExpireLater()
+    {
+        try
+        {
+            this.expiry.Change(KeepFor, Timeout.InfiniteTimeSpan);
+        }
+        catch (ObjectDisposedException)
+        {
+            // A sync finishing as the server stops: nothing's kept past this.
+        }
     }
 
     bool CanRead => this.store.GetCurrentAccess() == AccessState.Available;
@@ -59,6 +85,7 @@ sealed class DavCalendarStore : Shiny.Net.HttpServer.CalDav.ICalendarStore
         {
             this.listings.Clear();
             this.calendars = null;
+            this.pruned = false;
         }
     }
 
@@ -71,6 +98,7 @@ sealed class DavCalendarStore : Shiny.Net.HttpServer.CalDav.ICalendarStore
         var all = read.Where(c => !String.IsNullOrEmpty(c.Id)).ToList();
         this.calendars = all;
         this.calendarsReadAt = DateTimeOffset.UtcNow;
+        this.ExpireLater();
         return all;
     }
 
@@ -179,6 +207,41 @@ sealed class DavCalendarStore : Shiny.Net.HttpServer.CalDav.ICalendarStore
         return calendar is { IsReadOnly: false } ? calendar : null;
     }
 
+    /// <summary>
+    /// Once every calendar has been listed, drops the names phones gave events the device no longer has. An event outside the
+    /// listed months isn't gone, so one not in any listing is looked up before it's forgotten. Called holding the read lock.
+    /// </summary>
+    async Task PruneAsync(CancellationToken cancellationToken)
+    {
+        if (!this.CanRead)
+            return;
+        HashSet<string> listed;
+        lock (this.listings)
+        {
+            if (this.pruned || this.calendars is not { } all || all.Any(c => !this.listings.ContainsKey(DavText.NameFor(c.Id!, ""))))
+                return;
+            this.pruned = true;
+            listed = this.listings.Values.SelectMany(l => l.ByName.Values).Select(i => i.Id).ToHashSet();
+        }
+        var gone = new HashSet<string>();
+        try
+        {
+            foreach (var id in this.names.IdsOf(Kind).Where(id => !listed.Contains(id)))
+            {
+                var e = await this.store.GetEvent(id, cancellationToken).ConfigureAwait(false);
+                if (e == null)
+                    gone.Add(id);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Tidying up shouldn't cost the phone its listing: it's tried again after the next read.
+            this.logger.LogWarning(ex, "CalDAV: couldn't check the names phones gave events");
+            return;
+        }
+        this.names.ForgetAll(Kind, gone);
+    }
+
     async Task<Listing> ListAsync(string collectionId, CancellationToken cancellationToken)
     {
         lock (this.listings)
@@ -204,6 +267,8 @@ sealed class DavCalendarStore : Shiny.Net.HttpServer.CalDav.ICalendarStore
             var listing = new Listing(items, DateTimeOffset.UtcNow);
             lock (this.listings)
                 this.listings[collectionId] = listing;
+            this.ExpireLater();
+            await this.PruneAsync(cancellationToken).ConfigureAwait(false);
             return listing;
         }
         finally

@@ -76,7 +76,8 @@ sealed class MacVideoDecoder : IDisposable
         if (description == null)
             return null;
 
-        var block = CMBlockBuffer.FromMemoryBlock(frame.Data, 0, CMBlockBufferFlags.AssureMemoryNow, out var blockError);
+        // The sample holds the native block; this wrapper's reference is let go once the sample is made.
+        using var block = Copy(frame.Data.Span, out var blockError);
         if (block == null)
         {
             if (this.failures++ < 5)
@@ -89,6 +90,24 @@ sealed class MacVideoDecoder : IDisposable
         if (sample == null && this.failures++ < 5)
             this.logger.LogWarning("AirPlay: couldn't make a sample of a frame ({Error})", sampleError);
         return sample;
+    }
+
+    /// <summary>
+    /// A block of Core Media's own memory holding a copy of <paramref name="data"/>. Not one wrapping a managed
+    /// array: that pins the array for as long as the sample lives, and a frame's bytes go back to a pool at once.
+    /// </summary>
+    internal static unsafe CMBlockBuffer? Copy(ReadOnlySpan<byte> data, out CMBlockBufferError error)
+    {
+        var length = (nuint)data.Length;
+        var block = CMBlockBuffer.FromMemoryBlock(IntPtr.Zero, length, null, 0, length, CMBlockBufferFlags.AssureMemoryNow, out error);
+        if (block == null)
+            return null;
+        fixed (byte* bytes = data)
+            error = block.ReplaceDataBytes((IntPtr)bytes, 0, length);
+        if (error == CMBlockBufferError.None)
+            return block;
+        block.Dispose();
+        return null;
     }
 
     public void Decode(CMSampleBuffer sample)

@@ -51,7 +51,7 @@ public sealed class TabFactory
         if (tab == NotchTabInfo.AllTabsId)
         {
             var strip = this.settings.StripTabs.Where(n => host.Usable.Any(t => t.Id == n)).ToList();
-            return new AllTabsView(host.Usable, strip, host.OpenTab, host.ToggleStrip, this.services.GetRequiredService<AllTabsViewLocalized>());
+            return new AllTabsView(host.Usable, strip, host.OpenTab, host.ToggleStrip, id => this.chips.Tab(id)?.Options.Keywords(this.services) ?? "", this.services.GetService<Shiny.Maui.Controls.QuickEntry.IQuickEntryService>(), this.services.GetRequiredService<AllTabsViewLocalized>());
         }
 
         var registration = this.chips.Tab(tab) ?? throw new InvalidOperationException($"No running chip has a {tab} tab.");

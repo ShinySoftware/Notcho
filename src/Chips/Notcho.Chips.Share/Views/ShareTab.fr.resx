@@ -53,13 +53,13 @@
     <value>Partagez pour obtenir une adresse</value>
   </data>
   <data name="CopyLocalInvite" xml:space="preserve">
-    <value>Copier une invitation avec l'adresse de ce réseau</value>
+    <value>Copier l'adresse de ce réseau</value>
   </data>
   <data name="PublicLink" xml:space="preserve">
     <value>Lien public</value>
   </data>
   <data name="CopyPublicInvite" xml:space="preserve">
-    <value>Copier une invitation avec le lien public</value>
+    <value>Copier le lien public</value>
   </data>
   <data name="Stopping" xml:space="preserve">
     <value>Arrêt…</value>
@@ -84,9 +84,6 @@
   </data>
   <data name="LinkFailed" xml:space="preserve">
     <value>Le lien public n'a pas pu s'ouvrir</value>
-  </data>
-  <data name="Off" xml:space="preserve">
-    <value>Désactivé</value>
   </data>
   <data name="OffAnyoneWithCode" xml:space="preserve">
     <value>Désactivé · tout internet, avec le code</value>
@@ -195,5 +192,32 @@
   </data>
   <data name="HoursLeft" xml:space="preserve">
     <value>{0} h {1} min restantes</value>
+  </data>
+  <data name="StartForPublicLink" xml:space="preserve">
+    <value>Démarrez le partage pour l'ouvrir</value>
+  </data>
+  <data name="CopyMessagePublicCodeHint" xml:space="preserve">
+    <value>Copier un message avec le lien public et le code</value>
+  </data>
+  <data name="CopyMessagePublicHint" xml:space="preserve">
+    <value>Copier un message avec le lien public</value>
+  </data>
+  <data name="CopyMessageLocalCodeHint" xml:space="preserve">
+    <value>Copier un message avec l'adresse de ce réseau et le code</value>
+  </data>
+  <data name="CopyMessageLocalHint" xml:space="preserve">
+    <value>Copier un message avec l'adresse de ce réseau</value>
+  </data>
+  <data name="CopyCodeHint" xml:space="preserve">
+    <value>Copier le code d'accès seul</value>
+  </data>
+  <data name="ClearLogHint" xml:space="preserve">
+    <value>Effacer le journal : toutes les requêtes et les transferts terminés</value>
+  </data>
+  <data name="ViaPublicLink" xml:space="preserve">
+    <value>{0} · lien public</value>
+  </data>
+  <data name="CopyCaption" xml:space="preserve">
+    <value>Copier pour envoyer</value>
   </data>
 </root>

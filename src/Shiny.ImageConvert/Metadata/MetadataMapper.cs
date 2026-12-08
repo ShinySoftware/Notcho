@@ -15,11 +15,18 @@ static class MetadataMapper
     /// </summary>
     public static ImageMetadata Read(byte[] data)
     {
+        using var ms = new MemoryStream(data, false);
+        return Read(ms);
+    }
+
+
+    /// <summary>Reads from a seekable stream positioned at the image's start, seeking to the segments it needs.</summary>
+    public static ImageMetadata Read(Stream input)
+    {
         IReadOnlyList<Directory> directories;
         try
         {
-            using var ms = new MemoryStream(data, false);
-            directories = ImageMetadataReader.ReadMetadata(ms);
+            directories = ImageMetadataReader.ReadMetadata(input);
         }
         catch (ImageProcessingException)
         {

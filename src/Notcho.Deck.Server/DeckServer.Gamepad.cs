@@ -79,7 +79,7 @@ public sealed partial class DeckServer
         finally
         {
             this.gamepads.TryRemove(id, out _);
-            connection.Unplug();
+            connection.Leave();
             connection.Outbox.Writer.TryComplete();
             life.Cancel();
             try
@@ -124,6 +124,10 @@ public sealed partial class DeckServer
         GamepadFrame frame;
         lock (connection)
         {
+            // Walked from a snapshot: the phone may have gone since. Checked under the lock its cleanup takes, so a
+            // controller is never plugged in for a socket that's already closed (and then never unplugged).
+            if (connection.Gone)
+                return;
             if (access != GamepadAccess.Allowed)
             {
                 connection.UnplugLocked();
@@ -188,6 +192,9 @@ public sealed partial class DeckServer
         /// <summary>What the phone was last told, under the connection's lock: an access, "ready" or "full".</summary>
         public string? Told { get; set; }
 
+        /// <summary>The socket has closed, under the connection's lock: nothing is plugged in for it after that.</summary>
+        public bool Gone { get; private set; }
+
         public void Plug(IDeckGamepad pad, Action<GamepadConnection, double, double> rumble)
         {
             this.Pad = pad;
@@ -210,10 +217,14 @@ public sealed partial class DeckServer
             }
         }
 
-        public void Unplug()
+        /// <summary>The socket closed: its controller unplugged, and none plugged in for it from now on.</summary>
+        public void Leave()
         {
             lock (this)
+            {
+                this.Gone = true;
                 this.UnplugLocked();
+            }
         }
 
         public void UnplugLocked()

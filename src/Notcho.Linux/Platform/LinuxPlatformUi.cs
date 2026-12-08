@@ -28,21 +28,20 @@ sealed class LinuxPlatformUi : IPlatformUi
         var box = (int)(Ui.SymbolBox(size) * Scale);
         // Freedesktop icons keep a margin inside their square that SF Symbols don't, so a little larger.
         var px = Math.Min(box, (int)Math.Round(size * 1.15 * Scale));
-        foreach (var icon in SymbolNames.For(name, multicolor))
+        foreach (var icon in SymbolNames.For(name, multicolor).Where(theme.HasIcon))
         {
-            if (!theme.HasIcon(icon))
-                continue;
-
             var paintable = theme.LookupIcon(icon, null, px, 1, Gtk.TextDirection.None, Gtk.IconLookupFlags.None);
-            if (Load(paintable.GetFile(), px) is not { } pixbuf)
-                continue;
+            // Let go of once its pixels are copied out, rather than left to the finalizer.
+            using var pixbuf = Load(paintable.GetFile(), px);
+            if (pixbuf != null)
+            {
+                var (rgba, w, h) = Rgba(pixbuf);
+                if (paintable.GetIsSymbolic() || icon.EndsWith("-symbolic", StringComparison.Ordinal))
+                    Tint(rgba, ink);
 
-            var (rgba, w, h) = Rgba(pixbuf);
-            if (paintable.GetIsSymbolic() || icon.EndsWith("-symbolic", StringComparison.Ordinal))
-                Tint(rgba, ink);
-
-            var png = Png.Encode(Centre(rgba, w, h, box), box, box);
-            return ImageSource.FromStream(() => new MemoryStream(png));
+                var png = Png.Encode(Centre(rgba, w, h, box), box, box);
+                return ImageSource.FromStream(() => new MemoryStream(png));
+            }
         }
         return null;
     }
@@ -94,10 +93,13 @@ sealed class LinuxPlatformUi : IPlatformUi
     {
         try
         {
-            var loader = GdkPixbuf.PixbufLoader.New();
+            // Each let go of here rather than left to the finalizer: the decoded and scaled pixels are native memory.
+            using var loader = GdkPixbuf.PixbufLoader.New();
             loader.Write(encoded);
             loader.Close();
-            if (loader.GetPixbuf()?.ScaleSimple(size, size, GdkPixbuf.InterpType.Bilinear) is not { } scaled)
+            using var decoded = loader.GetPixbuf();
+            using var scaled = decoded?.ScaleSimple(size, size, GdkPixbuf.InterpType.Bilinear);
+            if (scaled == null)
                 return null;
             return Rgba(scaled).Pixels;
         }
@@ -120,7 +122,8 @@ sealed class LinuxPlatformUi : IPlatformUi
                 return null;
 
             var paintable = theme.LookupByGicon(icon, size, 1, Gtk.TextDirection.None, Gtk.IconLookupFlags.ForceRegular);
-            if (Load(paintable.GetFile(), size) is not { } pixbuf)
+            using var pixbuf = Load(paintable.GetFile(), size);
+            if (pixbuf == null)
                 return null;
 
             var (rgba, w, h) = Rgba(pixbuf);

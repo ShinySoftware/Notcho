@@ -5,7 +5,16 @@ namespace Shiny.DocumentConvert.Internals;
 
 static class FormatDetector
 {
-    public static DocumentType? Detect(byte[] data)
+    /// <summary>How much of the start the text formats are told by.</summary>
+    public const int HeaderBytes = 4096;
+
+
+    public static DocumentType? Detect(byte[] data) => Detect(data, null);
+
+
+    /// <param name="data">The whole file, or (with <paramref name="file"/>) its first <see cref="HeaderBytes"/>.</param>
+    /// <param name="file">The whole file as a seekable stream at its start, for a zip's entries; null when <paramref name="data"/> is all of it.</param>
+    public static DocumentType? Detect(byte[] data, Stream? file)
     {
         var span = data.AsSpan();
         if (span.StartsWith("%PDF-"u8))
@@ -15,7 +24,7 @@ static class FormatDetector
         {
             try
             {
-                using var zip = new ZipArchive(new MemoryStream(data, false), ZipArchiveMode.Read);
+                using var zip = new ZipArchive(file ?? new MemoryStream(data, false), ZipArchiveMode.Read, leaveOpen: file != null);
                 if (zip.Entries.Any(x => x.FullName.StartsWith("word/", StringComparison.OrdinalIgnoreCase)))
                     return DocumentType.Docx;
                 if (zip.Entries.Any(x => x.FullName.StartsWith("xl/", StringComparison.OrdinalIgnoreCase)))
@@ -28,7 +37,7 @@ static class FormatDetector
         }
 
         // text formats - look at the start of the content
-        var text = TextDecoder.Decode(data.Length > 4096 ? data[..4096] : data, null).TrimStart().ToLowerInvariant();
+        var text = TextDecoder.Decode(data.Length > HeaderBytes ? data[..HeaderBytes] : data, null).TrimStart().ToLowerInvariant();
         if (text.StartsWith("<!doctype html") || text.StartsWith("<html") || text.StartsWith("<?xml") && text.Contains("<html"))
             return DocumentType.Html;
 

@@ -23,6 +23,7 @@ public sealed class AwakeChip : NotchoChip
             t.Id = "Awake";
             t.Symbol = "cup.and.saucer.fill";
             t.Name = sp => sp.GetRequiredService<AwakeChipLocalized>().Awake;
+            t.Keywords = sp => sp.GetRequiredService<AwakeChipLocalized>().AwakeKeywords;
             t.Group = TabGroup.Now;
             t.GroupOrder = 6;
             t.RebuildOn<KeepAwakeService>((s, h) => s.StateChanged += h, (s, h) => s.StateChanged -= h);

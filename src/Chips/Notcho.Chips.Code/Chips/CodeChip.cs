@@ -20,6 +20,7 @@ public sealed class CodeChip : NotchoChip
             t.Id = "Code";
             t.Symbol = "chevron.left.forwardslash.chevron.right";
             t.Name = sp => sp.GetRequiredService<CodeChipLocalized>().Code;
+            t.Keywords = sp => sp.GetRequiredService<CodeChipLocalized>().CodeKeywords;
             t.Group = TabGroup.Info;
             t.GroupOrder = 4;
             t.RebuildOn<CodeService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

@@ -133,4 +133,8 @@
   <data name="DictationOverlayNote" xml:space="preserve">
     <value>A small pill over everything while dictating, with what you say written out as you say it. Clicks go through it.</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>voice typing, speech to text, talk, speak, microphone, push to talk, hotkey, transcribe, whisper, type with voice</value>
+    <comment>Search keywords for the Dictation page in Settings, comma separated</comment>
+  </data>
 </root>

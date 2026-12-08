@@ -19,4 +19,7 @@
   <data name="Awake" xml:space="preserve">
     <value>Mantener despierto</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>suspensión, dormir, pantalla encendida, al iniciar, taza, cafeína, mantener despierto, inactividad</value>
+  </data>
 </root>

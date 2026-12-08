@@ -157,4 +157,22 @@
   <data name="Refused" xml:space="preserve">
     <value>La computadora rechazó esta subida.</value>
   </data>
+  <data name="MadeWithNotcho" xml:space="preserve">
+    <value>Compartido con Notcho. Tenemos todos los ingredientes.</value>
+  </data>
+  <data name="LinksLabel" xml:space="preserve">
+    <value>Enlaces de Notcho y Shiny</value>
+  </data>
+  <data name="LinkWebsite" xml:space="preserve">
+    <value>Sitio de Notcho</value>
+  </data>
+  <data name="LinkDownload" xml:space="preserve">
+    <value>Consigue Notcho</value>
+  </data>
+  <data name="LinkSource" xml:space="preserve">
+    <value>Código en GitHub</value>
+  </data>
+  <data name="LinkShiny" xml:space="preserve">
+    <value>Hecho con Shiny</value>
+  </data>
 </root>

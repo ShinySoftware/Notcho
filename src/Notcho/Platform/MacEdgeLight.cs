@@ -41,7 +41,7 @@ sealed class MacEdgeLight : IEdgeLight
             NSNotificationCenter.DefaultCenter.RemoveObserver(observer);
         this.screensObserver = null;
         foreach (var window in this.windows)
-            window.OrderOut(null);
+            Drop(window);
         this.windows.Clear();
     });
 
@@ -51,7 +51,7 @@ sealed class MacEdgeLight : IEdgeLight
         var screens = look.AllDisplays ? NSScreen.Screens : NSScreen.Screens.Take(1).ToArray();
         while (this.windows.Count > screens.Length)
         {
-            this.windows[^1].OrderOut(null);
+            Drop(this.windows[^1]);
             this.windows.RemoveAt(this.windows.Count - 1);
         }
         for (var i = 0; i < screens.Length; i++)
@@ -63,6 +63,16 @@ sealed class MacEdgeLight : IEdgeLight
             Glow(window.ContentView!, look);
             window.OrderFrontRegardless();
         }
+    }
+
+    /// <summary>
+    /// Closed and let go, not just hidden: each a screen-sized backing store, and the next Show makes its own.
+    /// </summary>
+    static void Drop(NSWindow window)
+    {
+        window.OrderOut(null);
+        window.Close();
+        window.Dispose();
     }
 
     static NSWindow Make()
@@ -105,7 +115,7 @@ sealed class MacEdgeLight : IEdgeLight
         var bounds = view.Bounds;
         var solid = look.Width * 0.45;
         var inner = bounds.Inset((nfloat)solid, (nfloat)solid);
-        var path = new CGPath();
+        using var path = new CGPath();
         // Past the screen's edge, so the shadow doesn't show a soft outer edge where the display ends.
         path.AddRect(bounds.Inset(-200, -200));
         path.AddRoundedRect(inner, (nfloat)Math.Min(look.Width, inner.Width / 2), (nfloat)Math.Min(look.Width, inner.Height / 2));

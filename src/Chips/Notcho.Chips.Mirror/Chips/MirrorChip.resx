@@ -8,4 +8,8 @@
     <value>Mirror</value>
     <comment>Tab name</comment>
   </data>
+  <data name="MirrorKeywords" xml:space="preserve">
+    <value>camera, webcam, capture, video, call, selfie, look, lighting, meeting, facetime, zoom</value>
+    <comment>Search keywords for the Mirror tab, comma separated</comment>
+  </data>
 </root>

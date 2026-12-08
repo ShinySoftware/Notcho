@@ -19,4 +19,7 @@
   <data name="PeekInboxNote" xml:space="preserve">
     <value>En cada bandeja de Código para la que tienes un token: GitHub, los pendientes de GitLab y Gitea.</value>
   </data>
+  <data name="CodeKeywords" xml:space="preserve">
+    <value>github, gitlab, gitea, azure devops, pull requests, incidencias, ci, compilaciones, actions, pipelines, notificaciones, bandeja, desarrollador</value>
+  </data>
 </root>

@@ -32,7 +32,8 @@ public sealed class DeckService : IDeckHost
     readonly HashSet<string> pressing = [];
     readonly Dictionary<string, StateEvent> states = new();
     readonly Dictionary<string, DialEvent> dialValues = new();
-    readonly Dictionary<string, ImageResponse?> imageCache = new();
+    /// <summary>Key images read, by file, with when the file last changed: one entry a file however often it's rewritten.</summary>
+    readonly Dictionary<string, (long Written, ImageResponse Image)> imageCache = new();
     volatile DeckView view;
     /// <summary>Image ids the current view hands out, to the files they're read from. Replaced, never changed.</summary>
     volatile IReadOnlyDictionary<string, string> images = new Dictionary<string, string>();
@@ -121,6 +122,7 @@ public sealed class DeckService : IDeckHost
         this.revision++;
         this.states.Clear();
         this.dialValues.Clear();
+        this.catalog.StopSoundsExcept(this.Layout.AllKeys.Select(k => k.Id).ToHashSet());
         // The new layout's pictures are read afresh, and the old ones' don't pile up.
         lock (this.imageCache)
             this.imageCache.Clear();
@@ -469,6 +471,13 @@ public sealed class DeckService : IDeckHost
         }).ToList();
 
         this.images = images;
+        // Pictures no key shows any more aren't kept.
+        lock (this.imageCache)
+        {
+            var used = images.Values.ToHashSet();
+            foreach (var gone in this.imageCache.Keys.Where(path => !used.Contains(path)).ToList())
+                this.imageCache.Remove(gone);
+        }
         return new DeckView(columns, rows, this.Layout.DialCount, this.Layout.Root.Id, folders, this.ComputerName, this.revision);
     }
 
@@ -481,12 +490,13 @@ public sealed class DeckService : IDeckHost
         ImageResponse? image = null;
         try
         {
-            // Kept by when the file last changed too, so a picture replaced under the same name is read again.
-            var cacheKey = $"{path}|{File.GetLastWriteTimeUtc(path).Ticks}";
+            // Kept with when the file last changed, so a picture replaced under the same name is read again (and replaces
+            // the old copy rather than adding one).
+            var written = File.GetLastWriteTimeUtc(path).Ticks;
             lock (this.imageCache)
             {
-                if (this.imageCache.TryGetValue(cacheKey, out var cached))
-                    return cached;
+                if (this.imageCache.TryGetValue(path, out var cached) && cached.Written == written)
+                    return cached.Image;
             }
 
             var extension = Path.GetExtension(path).ToLowerInvariant();
@@ -510,7 +520,7 @@ public sealed class DeckService : IDeckHost
             if (image != null)
             {
                 lock (this.imageCache)
-                    this.imageCache[cacheKey] = image;
+                    this.imageCache[path] = (written, image);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or AggregateException)

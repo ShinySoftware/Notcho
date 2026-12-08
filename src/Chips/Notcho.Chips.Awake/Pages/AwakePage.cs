@@ -28,6 +28,7 @@ sealed class AwakePage : ChipSettingsPage
 
     public override string Id => "KeepAwake";
     public override string Title => this.l.Awake;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 40;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

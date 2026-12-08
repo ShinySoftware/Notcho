@@ -15,6 +15,12 @@ interface IPlatformImageCodec
     /// </summary>
     SKBitmap? Decode(byte[] data, ImageFormat format);
 
+    /// <summary>
+    /// The upright size, read from the header without decoding the pixels (or reading the whole file, for one on
+    /// disk); null when it can't be told that way.
+    /// </summary>
+    (int Width, int Height, bool HasAlpha)? Measure(Stream input, ImageFormat format);
+
     /// <param name="metadata">Where to take metadata from, null to write none</param>
     void Encode(SKBitmap bitmap, ImageFormat format, int quality, PlatformMetadata? metadata, Stream output);
 

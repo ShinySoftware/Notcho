@@ -267,6 +267,7 @@ public sealed class RssService : FeedListService
             return this.l.NoFeedFoundFormat(typed.Trim());
         if (this.Feeds.Any(f => f.Url == feed.Url))
             return this.l.AlreadyAddedFormat(feed.Title);
+        this.feeds.Remember(feed);
         this.Settings.RssFeeds = [.. this.Feeds, new RssFeed(feed.Url, feed.Title)];
         return null;
     }

@@ -20,4 +20,8 @@
   <data name="TourSharing" xml:space="preserve">
     <value>Turn this on and pair with another Notcho, and what you copy on one is ready to paste on the other.</value>
   </data>
+  <data name="ClipboardKeywords" xml:space="preserve">
+    <value>copy, paste, history, clips, pinned, copied text, images, pasteboard, snippets</value>
+    <comment>Search keywords for the Clipboard tab, comma separated</comment>
+  </data>
 </root>

@@ -36,6 +36,10 @@ public sealed class SportsService
     static readonly TimeSpan FailedRetry = TimeSpan.FromMinutes(1);
     static readonly TimeSpan TablesStale = TimeSpan.FromMinutes(30);
     static readonly TimeSpan TeamsStale = TimeSpan.FromDays(1);
+    /// <summary>A logo that couldn't be had isn't asked for again on every rebuild, only after this.</summary>
+    static readonly TimeSpan LogoRetry = TimeSpan.FromMinutes(10);
+    /// <summary>Logos kept in memory before they're let go (they're on disk, so a few KB each read back cheaply).</summary>
+    const int MaxLogos = 300;
     /// <summary>How many past games and upcoming ones a team's schedule shows.</summary>
     const int ScheduleResults = 3;
     const int ScheduleUpcoming = 7;
@@ -52,6 +56,9 @@ public sealed class SportsService
     readonly Dictionary<string, (IReadOnlyList<SportsTeam> Teams, DateTime FetchedUtc)> teams = new();
     readonly Dictionary<string, byte[]> logos = new();
     readonly Dictionary<string, Task<byte[]?>> logoLoads = new();
+    readonly Dictionary<string, DateTime> logoFailures = new();
+    /// <summary>Team lists being fetched, by league: each keystroke of a search asks for them, and one download is enough.</summary>
+    readonly Dictionary<string, Task<IReadOnlyList<SportsTeam>>> teamLoads = new();
     readonly string logoFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho", "Logos");
     /// <summary>Where Back goes: the pages before this one, with the game or team each showed.</summary>
     readonly Stack<(SportsPage Page, string? Game, SportsTeam? Team)> history = new();
@@ -475,6 +482,27 @@ public sealed class SportsService
         var oldDetails = this.details.Keys.Where(k => !keep.Contains(k)).ToList();
         foreach (var key in oldDetails)
             this.details.Remove(key);
+
+        // Leagues and teams no longer followed (or showing, or a Back away) go too.
+        var leagues = this.settings.SportsLeagues.ToHashSet();
+        foreach (var league in this.tables.Keys.Where(l => !leagues.Contains(l) && l != this.StandingsLeague).ToList())
+            this.tables.Remove(league);
+        foreach (var league in this.teams.Keys.Where(l => !leagues.Contains(l)).ToList())
+            this.teams.Remove(league);
+        var teamKeys = this.Favourites.Select(t => t.Key)
+            .Concat(this.history.Select(h => h.Team?.Key).OfType<string>())
+            .Append(this.OpenTeam?.Key)
+            .OfType<string>()
+            .ToHashSet();
+        foreach (var key in this.schedules.Keys.Where(k => !teamKeys.Contains(k)).ToList())
+            this.schedules.Remove(key);
+
+        var now = this.UtcNow;
+        foreach (var url in this.logoFailures.Where(f => now - f.Value >= LogoRetry).Select(f => f.Key).ToList())
+            this.logoFailures.Remove(url);
+        // Every team in every league browsed would otherwise stay: past a few hundred they're read back from disk.
+        if (this.logos.Count > MaxLogos)
+            this.logos.Clear();
     }
 
     IEnumerable<Task<bool>> Fetches()
@@ -637,11 +665,35 @@ public sealed class SportsService
     }
 
     /// <summary>Every team in a league, for picking favourites. Cached for a day.</summary>
-    public async Task<IReadOnlyList<SportsTeam>> TeamsAsync(string league)
+    public Task<IReadOnlyList<SportsTeam>> TeamsAsync(string league)
     {
         if (this.teams.TryGetValue(league, out var cached) && this.UtcNow - cached.FetchedUtc < TeamsStale)
-            return cached.Teams;
+            return Task.FromResult(cached.Teams);
+        if (this.teamLoads.TryGetValue(league, out var loading))
+            return loading;
 
+        var load = this.FetchTeamsAsync(league);
+        // One that finished at once has already let go of its entry.
+        if (!load.IsCompleted)
+            this.teamLoads[league] = load;
+        return load;
+    }
+
+    async Task<IReadOnlyList<SportsTeam>> FetchTeamsAsync(string league)
+    {
+        try
+        {
+            return await this.DownloadTeamsAsync(league).ConfigureAwait(true);
+        }
+        finally
+        {
+            this.teamLoads.Remove(league);
+        }
+    }
+
+    async Task<IReadOnlyList<SportsTeam>> DownloadTeamsAsync(string league)
+    {
+        this.teams.TryGetValue(league, out var cached);
         var list = await this.GetAsync($"{Site}{league}/teams?limit=1000", root =>
         {
             var found = new List<SportsTeam>();
@@ -731,6 +783,8 @@ public sealed class SportsService
             return Task.FromResult<byte[]?>(bytes);
         if (this.logoLoads.TryGetValue(url, out var loading))
             return loading;
+        if (this.logoFailures.TryGetValue(url, out var failed) && this.UtcNow - failed < LogoRetry)
+            return Task.FromResult<byte[]?>(null);
 
         var load = this.LoadLogoAsync(url);
         // One that finished at once (an address that can't be fetched) has already let go of its entry.
@@ -756,10 +810,12 @@ public sealed class SportsService
                 await File.WriteAllBytesAsync(file, bytes).ConfigureAwait(true);
             }
             this.logos[url] = bytes;
+            this.logoFailures.Remove(url);
             return bytes;
         }
         catch
         {
+            this.logoFailures[url] = this.UtcNow;
             return null;
         }
         finally

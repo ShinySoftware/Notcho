@@ -11,11 +11,10 @@
     <script src="/_/enter.js" defer></script>
 </head>
 <body>
+    <div class="picado" aria-hidden="true"></div>
     <main class="entry">
         <form class="entry-card" id="form" autocomplete="off">
-            <div class="entry-icon">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-            </div>
+            <div class="entry-icon"><img src="/_/icon.svg" alt="Notcho" width="84" height="84"></div>
             <h1>{{EnterCode}}</h1>
             <p>{{SharedWithCode}}</p>
             <input class="code-input" id="code" name="code" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXX-XXXX" aria-label="{{AccessCode}}" autofocus>
@@ -23,6 +22,19 @@
             <button class="primary" id="go" type="submit">{{OpenFolder}}</button>
             <div class="footnote">{{SharedFromNotcho}}</div>
         </form>
+    <footer class="links">
+        <div class="made"><img src="/_/icon.svg" alt="" width="22" height="22"><span>{{MadeWithNotcho}}</span></div>
+        <nav aria-label="{{LinksLabel}}">
+            <a href="https://shinysoftware.github.io/Notcho/" target="_blank" rel="noopener noreferrer">{{LinkWebsite}}</a>
+            <a href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener noreferrer">{{LinkDownload}}</a>
+            <a href="https://github.com/ShinySoftware/Notcho" target="_blank" rel="noopener noreferrer">{{LinkSource}}</a>
+            <a href="https://github.com/shinyorg" target="_blank" rel="noopener noreferrer">{{LinkShiny}}</a>
+            <a href="https://shinysoft.biz" target="_blank" rel="noopener noreferrer">ShinySoft</a>
+            <a href="https://bsky.app/profile/shinylib.net" target="_blank" rel="noopener noreferrer">Bluesky</a>
+            <a href="https://www.youtube.com/@GoneDotnet" target="_blank" rel="noopener noreferrer">YouTube</a>
+            <a href="https://www.linkedin.com/company/shiny-soft" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        </nav>
+    </footer>
     </main>
 </body>
 </html>

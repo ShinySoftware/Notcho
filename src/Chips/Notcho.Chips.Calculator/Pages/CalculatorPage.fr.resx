@@ -22,4 +22,10 @@
   <data name="Calculator" xml:space="preserve">
     <value>Calculatrice</value>
   </data>
+  <data name="CalculatorKeywords" xml:space="preserve">
+    <value>maths, mathématiques, arithmétique, addition, somme, nombres, ruban, historique, pourcentage, pavé numérique</value>
+  </data>
+  <data name="SettingsKeywords" xml:space="preserve">
+    <value>séparateur de milliers, regroupement, chiffres, historique, copier le résultat, ruban, effacer, nombres, maths</value>
+  </data>
 </root>

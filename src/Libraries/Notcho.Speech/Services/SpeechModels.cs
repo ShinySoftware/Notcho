@@ -237,6 +237,11 @@ public sealed class SpeechModels : IDisposable
     /// written there without an update being raised.
     /// </summary>
     const int ReconcileEvery = 8;
+    /// <summary>
+    /// The loaded model is let go after this long unused, as Parakeet's is (its <c>UnloadAfter</c>): Whisper's cache
+    /// keeps every model it loads until told otherwise, up to a few gigabytes each, and one reloads in a second or two.
+    /// </summary>
+    static readonly TimeSpan UnloadAfter = TimeSpan.FromMinutes(10);
 
     readonly SpeechSettings settings;
     readonly IWhisperModelStore store;
@@ -247,6 +252,13 @@ public sealed class SpeechModels : IDisposable
     readonly TimeProvider time;
     readonly ILogger logger;
     readonly IDispatcherTimer sampler;
+    readonly IDispatcherTimer idle;
+    /// <summary>Guards <see cref="uses"/> against an unload: a transcription starts off the main thread.</summary>
+    readonly object useGate = new();
+    /// <summary>Transcriptions and live listening using the loaded model now: it's never unloaded under them.</summary>
+    int uses;
+    /// <summary>An unload was asked for (another model, another engine) while it was in use: it happens once it's free.</summary>
+    bool unloadWhenFree;
     /// <summary>Every download started and not yet done, failed or cancelled, by model file name. Touched on the main thread only.</summary>
     readonly Dictionary<string, Tracked> tracked = new(StringComparer.OrdinalIgnoreCase);
     int samples;
@@ -273,6 +285,11 @@ public sealed class SpeechModels : IDisposable
         this.sampler.Interval = SampleEvery;
         this.sampler.Tick += (_, _) => this.Sample();
 
+        this.idle = dispatcher.CreateTimer();
+        this.idle.Interval = UnloadAfter;
+        this.idle.IsRepeating = false;
+        this.idle.Tick += (_, _) => this.Unload(whenFree: false);
+
         this.transfers.UpdateReceived += this.OnUpdate;
         settings.Changed += (_, key) =>
         {
@@ -280,6 +297,8 @@ public sealed class SpeechModels : IDisposable
                 this.dispatcher.Dispatch(() =>
                 {
                     this.ApplySelected();
+                    // The cache keeps the model that was alongside the next one it loads: let it go.
+                    this.Unload(whenFree: true);
                     this.Changed?.Invoke(this, EventArgs.Empty);
                 });
         };
@@ -414,9 +433,9 @@ public sealed class SpeechModels : IDisposable
     {
         try
         {
-            // The loaded model maps the file: let go of it first, unless it's being listened with.
-            if (!inUse)
-                this.factories.Unload();
+            // The loaded model maps the file: let go of it first, unless it's being listened or transcribed with
+            // (which the count knows better than inUse: Dictation's push to talk isn't listening), then once it's free.
+            this.Unload(whenFree: true);
             this.store.Delete(model);
         }
         catch (Exception ex)
@@ -651,6 +670,59 @@ public sealed class SpeechModels : IDisposable
             this.sampler.Stop();
     }
 
+    /// <summary>A transcription or live listening starts with the loaded model: it isn't unloaded until it ends.</summary>
+    internal void BeginUse()
+    {
+        lock (this.useGate)
+            this.uses++;
+    }
+
+    /// <summary>A use ended (on any thread): an unload asked for meanwhile happens now, else the idle wait starts again.</summary>
+    internal void EndUse()
+    {
+        lock (this.useGate)
+            this.uses = Math.Max(0, this.uses - 1);
+        this.dispatcher.Dispatch(() =>
+        {
+            if (this.unloadWhenFree)
+            {
+                this.Unload(whenFree: true);
+            }
+            else
+            {
+                this.idle.Stop();
+                this.idle.Start();
+            }
+        });
+    }
+
+    /// <summary>
+    /// Lets go of every loaded model, unless one is in use (unloading under a transcription would pull it out from
+    /// under it). <paramref name="whenFree"/>: then do it as soon as it's free; else (the idle wait) the use's end
+    /// starts the wait again.
+    /// </summary>
+    internal void Unload(bool whenFree)
+    {
+        lock (this.useGate)
+        {
+            if (this.uses > 0)
+            {
+                this.unloadWhenFree |= whenFree;
+                return;
+            }
+            this.unloadWhenFree = false;
+            this.idle.Stop();
+            try
+            {
+                this.factories.Unload();
+            }
+            catch (Exception ex)
+            {
+                this.logger.LogDebug(ex, "Couldn't unload Whisper");
+            }
+        }
+    }
+
     void ApplySelected()
     {
         var model = this.Selected;
@@ -700,6 +772,7 @@ public sealed class SpeechModels : IDisposable
     {
         this.transfers.UpdateReceived -= this.OnUpdate;
         this.sampler.Stop();
+        this.idle.Stop();
     }
 
     /// <summary>One download's state, with the samples its speed is worked out from.</summary>

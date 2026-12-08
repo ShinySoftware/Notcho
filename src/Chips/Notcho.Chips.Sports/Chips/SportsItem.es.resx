@@ -13,4 +13,7 @@
   <data name="PeekSportsNote" xml:space="preserve">
     <value>Elígelo con Mostrar en la muesca en la página del partido en la pestaña Deportes. Aparece mientras se juega, cada 20 segundos, y se quita al terminar.</value>
   </data>
+  <data name="SportsKeywords" xml:space="preserve">
+    <value>marcadores, resultados, partidos, en vivo, equipos, ligas, fútbol, baloncesto, básquet, hockey, béisbol</value>
+  </data>
 </root>

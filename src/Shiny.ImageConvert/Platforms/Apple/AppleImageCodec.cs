@@ -77,6 +77,34 @@ sealed class AppleImageCodec : IPlatformImageCodec
     }
 
 
+    public (int Width, int Height, bool HasAlpha)? Measure(Stream input, ImageFormat format)
+    {
+        // A file on disk is opened by ImageIO itself, which reads the properties from the header; anything else is
+        // decoded the long way.
+        var file = (input as FileStream)?.Name;
+        if (file == null || !this.CanDecode(format))
+            return null;
+
+        using var url = NSUrl.FromFilename(file);
+        using var source = CGImageSource.FromUrl(url);
+        if (source == null || source.ImageCount == 0)
+            return null;
+
+        var props = source.GetProperties(0);
+        var w = props?.PixelWidth ?? 0;
+        var h = props?.PixelHeight ?? 0;
+        if (w <= 0 || h <= 0)
+            return null;
+
+        // EXIF orientations 5 to 8 turn it on its side.
+        var orientation = (int?)props!.Orientation ?? 1;
+        // kCGImagePropertyHasAlpha: not typed on the properties.
+        using var alphaKey = new NSString("HasAlpha");
+        var alpha = props.Dictionary.TryGetValue(alphaKey, out var value) && value is NSNumber { BoolValue: true };
+        return orientation >= 5 ? (h, w, alpha) : (w, h, alpha);
+    }
+
+
     public void Encode(SKBitmap bitmap, ImageFormat format, int quality, PlatformMetadata? metadata, Stream output)
     {
         using var rgba = bitmap.ColorType == SKColorType.Rgba8888 ? null : bitmap.Copy(SKColorType.Rgba8888);

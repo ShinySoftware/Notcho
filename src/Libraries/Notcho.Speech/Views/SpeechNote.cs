@@ -174,30 +174,15 @@ public sealed class SpeechNote
     };
 
     static void FollowParakeet(View view, ParakeetDownloads models, Action show)
-    {
-        EventHandler moved = (_, _) => show();
-        var following = false;
-        void Set(bool on)
+        => Follow(view, show, moved =>
         {
-            if (on == following)
-                return;
-            following = on;
-            if (on)
-            {
-                models.ProgressChanged += moved;
-                models.Changed += moved;
-                show();
-            }
-            else
-            {
-                models.ProgressChanged -= moved;
-                models.Changed -= moved;
-            }
-        }
-        Set(true);
-        view.Loaded += (_, _) => Set(true);
-        view.Unloaded += (_, _) => Set(false);
-    }
+            models.ProgressChanged += moved;
+            models.Changed += moved;
+        }, moved =>
+        {
+            models.ProgressChanged -= moved;
+            models.Changed -= moved;
+        });
 
     /// <summary>The note's words for where the selected model's download is.</summary>
     static string Text(ModelDownload download) => download.IsInFlight || download.State == ModelDownloadState.Failed
@@ -206,9 +191,17 @@ public sealed class SpeechNote
 
     /// <summary>Shows now, then again as the download moves, but only while the view is on screen.</summary>
     static void Follow(View view, SpeechModels models, Action show)
+        => Follow(view, show, moved => models.ProgressChanged += moved, moved => models.ProgressChanged -= moved);
+
+    /// <summary>
+    /// Shows now, and follows the (singleton) models from Loaded to Unloaded only: a note built but never shown never
+    /// subscribes, so it isn't kept alive, redrawn four times a second, for the life of the app. One whose Unloaded
+    /// never comes (its parent was dropped without unloading) lets go at the first redraw that finds it off screen.
+    /// </summary>
+    static void Follow(View view, Action show, Action<EventHandler> subscribe, Action<EventHandler> unsubscribe)
     {
-        EventHandler moved = (_, _) => show();
         var following = false;
+        EventHandler? moved = null;
         void Set(bool on)
         {
             if (on == following)
@@ -216,15 +209,22 @@ public sealed class SpeechNote
             following = on;
             if (on)
             {
-                models.ProgressChanged += moved;
+                subscribe(moved!);
                 show();
             }
             else
             {
-                models.ProgressChanged -= moved;
+                unsubscribe(moved!);
             }
         }
-        Set(true);
+        moved = (_, _) =>
+        {
+            if (!view.IsLoaded)
+                Set(false);
+            else
+                show();
+        };
+        show();
         view.Loaded += (_, _) => Set(true);
         view.Unloaded += (_, _) => Set(false);
     }

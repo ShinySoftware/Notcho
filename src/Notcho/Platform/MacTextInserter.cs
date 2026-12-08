@@ -57,6 +57,9 @@ sealed class MacTextInserter : ITextInserter
         // Put back only if nothing else has written to the pasteboard since.
         if (saved != null && board.ChangeCount == written)
             Restore(board, saved);
+        // The copies made in Save hold every type of every item (an image's TIFF can be large).
+        foreach (var data in (saved ?? []).SelectMany(types => types.Values))
+            data.Dispose();
         return InsertResult.Inserted;
     }
 
@@ -81,13 +84,19 @@ sealed class MacTextInserter : ITextInserter
         board.ClearContents();
         if (saved.Count == 0)
             return;
+        using var marker = new NSData();
         var items = saved.Select(types =>
         {
             var item = new NSPasteboardItem();
             foreach (var (type, data) in types)
                 item.SetDataForType(data, type);
+            // Transient: what goes back isn't a new copy, so the clipboard history (and its share
+            // peers) and other clipboard managers don't take it as one.
+            item.SetDataForType(marker, TransientType);
             return item;
         }).ToArray();
         board.WriteObjects(items);
+        foreach (var item in items)
+            item.Dispose();
     }
 }

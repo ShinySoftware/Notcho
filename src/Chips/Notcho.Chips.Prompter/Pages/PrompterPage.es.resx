@@ -25,4 +25,7 @@
   <data name="Prompter" xml:space="preserve">
     <value>Teleprompter</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>guion, velocidad, tamaño de texto, fuente, ancho, alto, seguir la voz, reconocimiento de voz, autocue</value>
+  </data>
 </root>

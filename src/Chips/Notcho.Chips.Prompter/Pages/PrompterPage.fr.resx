@@ -25,4 +25,7 @@
   <data name="Prompter" xml:space="preserve">
     <value>Prompteur</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>script, vitesse de défilement, taille du texte, police, largeur, hauteur, suivre la voix, reconnaissance vocale, prompteur</value>
+  </data>
 </root>

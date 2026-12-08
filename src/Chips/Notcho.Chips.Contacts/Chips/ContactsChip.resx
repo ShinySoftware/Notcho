@@ -11,4 +11,8 @@
   <data name="AllowContacts" xml:space="preserve">
     <value>Allow contacts access</value>
   </data>
+  <data name="ContactsKeywords" xml:space="preserve">
+    <value>people, address book, phone numbers, email, call, friends, carddav, vcard</value>
+    <comment>Search keywords for the Contacts tab, comma separated</comment>
+  </data>
 </root>

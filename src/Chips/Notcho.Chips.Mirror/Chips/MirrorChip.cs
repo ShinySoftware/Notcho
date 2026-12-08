@@ -23,6 +23,7 @@ public sealed class MirrorChip : NotchoChip
             t.Id = "Mirror";
             t.Symbol = "person.crop.square.fill";
             t.Name = sp => sp.GetRequiredService<MirrorChipLocalized>().Mirror;
+            t.Keywords = sp => sp.GetRequiredService<MirrorChipLocalized>().MirrorKeywords;
             t.Group = TabGroup.System;
             t.GroupOrder = 3;
             t.CanBeWidget = false;

@@ -7,27 +7,33 @@ namespace Notcho.Views;
 
 /// <summary>
 /// Sharing a folder. The controls on the left: on or off, which folder, read only or read and write, the
-/// access code, and the two addresses (this network, and the public link) with a copy button each. On the
+/// access code, the two addresses (this network, and the public link) with a copy button each, and what to copy to
+/// send someone: the whole message, the address alone or the code alone. On the
 /// right, what's happening: files going either way with their progress, speed and time left, then every
-/// request since sharing started. The activity redraws in place each tick; the controls are built again
-/// when something about them changes.
+/// request since sharing started, with who made it (their address; through the public link, the address the tunnel
+/// saw). The log can run to thousands, so it only draws the rows in view, and can be cleared; dragging the panel
+/// taller gives it the room. The activity redraws in place each tick; the controls are built again when something
+/// about them changes.
 /// </summary>
 sealed class ShareTab : Grid, ILiveView
 {
-    const double TabHeight = 5 * 34 + 4 * 6;
+    const double TabHeight = 6 * 34 + 5 * 6;
     const double RowHeight = 26;
     const double ControlsWidth = 300;
     const int MaxTransfersShown = 2;
+    const double LogRowHeight = 20;
+    /// <summary>How much taller dragging can make the tab: plenty of log, without a panel taller than a screen.</summary>
+    const double MaxGrowth = 520;
 
     static readonly string Monospace = OperatingSystem.IsWindows() ? "Consolas" : OperatingSystem.IsLinux() ? "Monospace" : "Menlo";
 
     readonly ShareService share;
     readonly ShareTabLocalized l;
     readonly VerticalStackLayout transfers = new() { Spacing = 6 };
-    readonly VerticalStackLayout requests = new() { Spacing = 0 };
     readonly Label activityTitle;
-    ShareRequest? newestShown;
-    int requestCountShown = -1;
+    readonly RequestLog log;
+    /// <summary>The activity's version last drawn: the log is drawn again only when it changes, or it's scrolled.</summary>
+    long versionShown = -1;
     /// <summary>The transfer rows showing, each with what brings its numbers up to date in place.</summary>
     readonly List<TransferLine> transferLines = [];
 
@@ -45,14 +51,31 @@ sealed class ShareTab : Grid, ILiveView
         this.Children.Add(this.Controls().At(column: 0));
 
         this.activityTitle = Ui.Label(l.Activity, 12, bold: true);
-        var scroll = new ScrollView { Content = this.requests };
+        this.activityTitle.VerticalOptions = LayoutOptions.Center;
+        // A small button like the copy buttons, rather than another chip.
+        var clear = Ui.SymbolButton("trash", share.ClearLog, 11, Ui.Secondary, l.ClearLogHint, Ui.Raised, new Thickness(7));
+        clear.StrokeShape = new RoundRectangle { CornerRadius = 7 };
+        ToolTipProperties.SetText(clear, l.ClearLogHint);
+        var heading = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { this.activityTitle.At(column: 0), clear.At(column: 1) }
+        };
+        this.log = new RequestLog(this);
         var activity = new Grid
         {
             RowSpacing = 6,
             RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
-            Children = { this.activityTitle.At(row: 0), this.transfers.At(row: 1), scroll.At(row: 2) }
+            Children = { heading.At(row: 0), this.transfers.At(row: 1), this.log.View.At(row: 2) }
         };
         this.Children.Add(Ui.Card(activity, new Thickness(10, 8)).At(column: 1));
+
+        // Dragging the panel taller gives the log the room, as far as it has rows to fill it.
+        GrowingList.Attach(this, () => Math.Min(MaxGrowth, Math.Max(0, this.share.Activity.RequestCount * LogRowHeight - this.log.View.Height)), extra =>
+        {
+            this.HeightRequest = TabHeight + extra;
+            return extra;
+        });
 
         this.Tick();
     }
@@ -117,7 +140,7 @@ sealed class ShareTab : Grid, ILiveView
 
         // This network's address.
         var local = this.share.LocalUrl;
-        rows.Children.Add(Row(Pill(this.l.ThisNetwork, Ui.Blue), UrlLabel(local ?? this.l.StartToGetAddress), local != null ? this.CopyButton(local, false, this.l.CopyLocalInvite) : null));
+        rows.Children.Add(Row(Pill(this.l.ThisNetwork, Ui.Blue), UrlLabel(local ?? this.l.StartToGetAddress), local != null ? this.CopyButton(local, this.l.CopyLocalInvite) : null));
 
         // The public link.
         var tunnel = this.share.TunnelState;
@@ -127,12 +150,67 @@ sealed class ShareTab : Grid, ILiveView
         {
             linkChip.Opacity = 0.4;
             linkChip.InputTransparent = true;
+            ToolTipProperties.SetText(linkChip, this.l.StartForPublicLink);
         }
         var publicUrl = this.share.PublicUrl;
-        var linkText = UrlLabel(this.TunnelText(publicUrl), publicUrl == null && this.share.TunnelError != null ? Ui.Orange : null);
-        rows.Children.Add(Row(linkChip, linkText, publicUrl != null && tunnel == QuickTunnelState.Connected ? this.CopyButton(publicUrl, true, this.l.CopyPublicInvite) : null));
+        // Not sharing yet: the link can't open, and the row says so rather than just "Off", on two lines if it needs them.
+        var linkText = UrlLabel(this.TunnelText(publicUrl), !running ? Ui.Yellow : publicUrl == null && this.share.TunnelError != null ? Ui.Orange : null);
+        if (!running)
+        {
+            linkText.LineBreakMode = LineBreakMode.WordWrap;
+            linkText.MaxLines = 2;
+            linkText.FontSize = 10;
+        }
+        rows.Children.Add(Row(linkChip, linkText, publicUrl != null && tunnel == QuickTunnelState.Connected ? this.CopyButton(publicUrl, this.l.CopyPublicInvite) : null));
 
+        rows.Children.Add(this.CopyRow());
         return rows;
+    }
+
+    /// <summary>
+    /// What to copy to send someone, as small buttons like the rest of the copy buttons: the message (the public link
+    /// while it's open, this network's address otherwise, and the code when there is one), and the code alone while
+    /// there is one. Each address alone is the copy button at the end of its own row. Each says what it copies when
+    /// pointed at, and shows a tick once it has.
+    /// </summary>
+    View CopyRow()
+    {
+        var address = this.share.Address;
+        var caption = Ui.Label(this.l.CopyCaption, 11, color: Ui.Secondary);
+        var buttons = new HorizontalStackLayout { Spacing = 6 };
+
+        var messageHint = address is { IsPublic: true }
+            ? (this.share.UseCode ? this.l.CopyMessagePublicCodeHint : this.l.CopyMessagePublicHint)
+            : (this.share.UseCode ? this.l.CopyMessageLocalCodeHint : this.l.CopyMessageLocalHint);
+        // No address until sharing starts: nothing to send yet but the code.
+        buttons.Children.Add(this.CopySymbol("envelope.fill", address == null ? this.l.StartToGetAddress : messageHint,
+            address == null ? null : () => this.share.Invitation(address.Value.Url, address.Value.IsPublic)));
+        if (this.share.UseCode)
+            buttons.Children.Add(this.CopySymbol("key.fill", this.l.CopyCodeHint, () => this.share.Code));
+        // In the end column, lined up under the copy buttons above them.
+        return Row(caption, new ContentView(), buttons);
+    }
+
+    /// <summary>A small copy button: copies what <paramref name="text"/> gives, then shows a tick for a moment. Dimmed with nothing to copy.</summary>
+    View CopySymbol(string symbol, string hint, Func<string>? text)
+    {
+        Border? button = null;
+        button = Ui.SymbolButton(symbol, () =>
+        {
+            if (text == null)
+                return;
+            this.share.CopyText(text());
+            button!.SetSymbol("checkmark", 11, Ui.Green);
+            button.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(1.2), () => button.SetSymbol(symbol, 11, Ui.Text));
+        }, 11, Ui.Text, hint, Ui.Raised, new Thickness(7));
+        button.StrokeShape = new RoundRectangle { CornerRadius = 7 };
+        ToolTipProperties.SetText(button, hint);
+        if (text == null)
+        {
+            button.Opacity = 0.4;
+            button.InputTransparent = true;
+        }
+        return button;
     }
 
     /// <summary>One row of the controls: what it is, its value taking the room, and a button at the end.</summary>
@@ -175,7 +253,7 @@ sealed class ShareTab : Grid, ILiveView
         QuickTunnelState.Connecting => this.l.OpeningLink,
         QuickTunnelState.Reconnecting => this.l.Reconnecting,
         QuickTunnelState.Failed => this.share.TunnelError ?? this.l.LinkFailed,
-        _ when !this.share.IsRunning => this.l.Off,
+        _ when !this.share.IsRunning => this.l.StartForPublicLink,
         _ when this.share.TunnelError is { } error => error,
         _ => this.share.UseCode ? this.l.OffAnyoneWithCode : this.l.OffAnyone
     };
@@ -204,13 +282,16 @@ sealed class ShareTab : Grid, ILiveView
         return label;
     }
 
-    /// <summary>Copies an invitation (the address, the code, what they can do), then shows a tick for a moment so it's clear it happened.</summary>
-    View CopyButton(string url, bool isPublic, string hint)
+    /// <summary>
+    /// Copies the address beside it, alone, then shows a tick for a moment so it's clear it happened. The whole
+    /// message, with the code, is the Copy to send row's.
+    /// </summary>
+    View CopyButton(string url, string hint)
     {
         Border? button = null;
         button = Ui.SymbolButton("doc.on.doc", () =>
         {
-            this.share.Copy(url, isPublic);
+            this.share.CopyText(url);
             button!.SetSymbol("checkmark", 11, Ui.Green);
             button.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(1.2), () => button.SetSymbol("doc.on.doc", 11, Ui.Text));
         }, 11, Ui.Text, hint, Ui.Raised, new Thickness(7));
@@ -243,28 +324,107 @@ sealed class ShareTab : Grid, ILiveView
             line.Show();
 
         var going = all.Count(t => !t.IsFinished);
-        var list = activity.Requests;
+        var count = activity.RequestCount;
         this.activityTitle.Text = going > 0 ? (going == 1 ? this.l.ActivityTransfer : this.l.ActivityTransfersFormat(going))
-            : list.Count > 0 ? (list.Count == 1 ? this.l.ActivityRequest : this.l.ActivityRequestsFormat(list.Count))
+            : count > 0 ? (count == 1 ? this.l.ActivityRequest : this.l.ActivityRequestsFormat(count.ToString("N0")))
             : this.l.Activity;
 
         // The requests only change when there's a new one: drawn again then, not every tick.
-        var newest = list.FirstOrDefault();
-        if (ReferenceEquals(newest, this.newestShown) && list.Count == this.requestCountShown)
+        var version = activity.Version;
+        if (version == this.versionShown)
             return;
-        this.newestShown = newest;
-        this.requestCountShown = list.Count;
-        this.requests.Children.Clear();
-        if (list.Count == 0)
+        this.versionShown = version;
+        this.log.Show(this.share.IsRunning ? this.l.NobodyYet : this.l.Intro);
+    }
+
+    /// <summary>
+    /// The log of requests, newest first, drawing only the rows in view: a few rows made once, moved down the list and
+    /// filled in again as it scrolls, inside a space as tall as the whole log. Thousands of requests cost no more than
+    /// the rows that show.
+    /// </summary>
+    sealed class RequestLog
+    {
+        readonly ShareTab tab;
+        readonly ScrollView scroll = new();
+        readonly Grid canvas = new() { VerticalOptions = LayoutOptions.Start };
+        readonly List<LogRow> rows = [];
+        readonly Label empty;
+
+        public RequestLog(ShareTab tab)
         {
-            var empty = Ui.Label(this.share.IsRunning ? this.l.NobodyYet : this.l.Intro, 11, color: Ui.Tertiary);
-            empty.LineBreakMode = LineBreakMode.WordWrap;
-            empty.MaxLines = 4;
-            this.requests.Children.Add(empty);
-            return;
+            this.tab = tab;
+            this.empty = Ui.Label("", 11, color: Ui.Tertiary);
+            this.empty.LineBreakMode = LineBreakMode.WordWrap;
+            this.empty.MaxLines = 4;
+            this.empty.VerticalOptions = LayoutOptions.Start;
+            this.canvas.Children.Add(this.empty);
+            this.scroll.Content = this.canvas;
+            this.scroll.Scrolled += (_, _) => this.Draw();
+            this.scroll.SizeChanged += (_, _) => this.Draw();
         }
-        foreach (var request in list.Take(60))
-            this.requests.Children.Add(this.RequestRow(request));
+
+        public View View => this.scroll;
+
+        /// <summary>The log as it is now, or <paramref name="emptyText"/> while there's nothing in it.</summary>
+        public void Show(string emptyText)
+        {
+            this.empty.Text = emptyText;
+            this.Draw();
+        }
+
+        void Draw()
+        {
+            var activity = this.tab.share.Activity;
+            var count = activity.RequestCount;
+            this.empty.IsVisible = count == 0;
+            // Empty, it's as tall as the words saying so; otherwise as tall as every row, though only a few are drawn.
+            this.canvas.HeightRequest = count == 0 ? -1 : count * LogRowHeight;
+
+            // Enough rows for the height in view and one more, made as the log first gets that tall.
+            var needed = (int)Math.Ceiling(Math.Max(this.scroll.Height, LogRowHeight) / LogRowHeight) + 1;
+            while (this.rows.Count < needed)
+            {
+                var row = this.tab.NewLogRow();
+                this.rows.Add(row);
+                this.canvas.Children.Add(row.View);
+            }
+
+            var first = Math.Max(0, (int)(this.scroll.ScrollY / LogRowHeight));
+            var shown = activity.RequestsAt(first, this.rows.Count);
+            for (var i = 0; i < this.rows.Count; i++)
+            {
+                var row = this.rows[i];
+                row.View.IsVisible = i < shown.Count;
+                if (i < shown.Count)
+                {
+                    row.View.TranslationY = (first + i) * LogRowHeight;
+                    this.tab.Fill(row, shown[i]);
+                }
+            }
+        }
+    }
+
+    /// <summary>A row of the log, made once and filled in again with whichever request scrolls into it.</summary>
+    sealed record LogRow(Grid View, Label Time, Label What, Label Who);
+
+    LogRow NewLogRow()
+    {
+        var time = Ui.Label("", 10, color: Ui.Tertiary, width: 52);
+        var what = Ui.Label("", 11);
+        what.LineBreakMode = LineBreakMode.MiddleTruncation;
+        var who = Ui.Label("", 10, color: Ui.Tertiary);
+        who.HorizontalTextAlignment = TextAlignment.End;
+        who.LineBreakMode = LineBreakMode.TailTruncation;
+        who.MaximumWidthRequest = 170;
+        var view = new Grid
+        {
+            HeightRequest = LogRowHeight,
+            VerticalOptions = LayoutOptions.Start,
+            ColumnSpacing = 6,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { time.At(column: 0), what.At(column: 1), who.At(column: 2) }
+        };
+        return new LogRow(view, time, what, who);
     }
 
     TransferLine TransferRow(ShareTransfer transfer)
@@ -333,10 +493,10 @@ sealed class ShareTab : Grid, ILiveView
             ShareTransferState.Interrupted => this.l.StateInterrupted,
             _ => this.l.StateFailed
         };
-        return this.l.TransferStatsFormat(amount, state, transfer.Client);
+        return this.l.TransferStatsFormat(amount, state, this.Who(transfer.Client));
     }
 
-    View RequestRow(ShareRequest request)
+    void Fill(LogRow row, ShareRequest request)
     {
         var (verb, tint) = request.Kind switch
         {
@@ -351,19 +511,18 @@ sealed class ShareTab : Grid, ILiveView
             ShareRequestKind.WrongCode => (this.l.WrongCode, Ui.Red),
             _ => (this.l.RefusedFormat(request.Detail), Ui.Red)
         };
-        var time = Ui.Label(request.Time.ToLocalTime().ToString("t"), 10, color: Ui.Tertiary, width: 52);
-        var what = Ui.Label(verb, 11, color: tint == Ui.Secondary ? Ui.Text : tint);
-        what.LineBreakMode = LineBreakMode.MiddleTruncation;
-        var who = Ui.Label(request.Client, 10, color: Ui.Tertiary);
-        who.HorizontalTextAlignment = TextAlignment.End;
-        return new Grid
-        {
-            HeightRequest = 20,
-            ColumnSpacing = 6,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children = { time.At(column: 0), what.At(column: 1), who.At(column: 2) }
-        };
+        row.Time.Text = request.Time.ToLocalTime().ToString("t");
+        row.What.Text = verb;
+        row.What.TextColor = tint == Ui.Secondary ? Ui.Text : tint;
+        var who = this.Who(request.Client);
+        row.Who.Text = who;
+        ToolTipProperties.SetText(row.Who, who);
     }
+
+    /// <summary>Who made a request or a transfer: their address, marked when it came through the public link.</summary>
+    string Who(string client) => ShareActivity.IsPublicLink(client)
+        ? this.l.ViaPublicLinkFormat(ShareActivity.AddressOf(client))
+        : client;
 
     string Size(long bytes)
     {

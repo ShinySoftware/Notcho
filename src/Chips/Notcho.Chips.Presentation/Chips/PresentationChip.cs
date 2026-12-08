@@ -25,6 +25,7 @@ public sealed class PresentationChip : NotchoChip
             t.Id = "Presentation";
             t.Symbol = "play.rectangle.fill";
             t.Name = sp => sp.GetRequiredService<PresentationTabLocalized>().CategoryPresentation;
+            t.Keywords = sp => sp.GetRequiredService<PresentationTabLocalized>().PresentationKeywords;
             t.Group = TabGroup.Now;
             t.GroupOrder = 7;
             // Its rows are Settings' rows, sized for the Settings window.

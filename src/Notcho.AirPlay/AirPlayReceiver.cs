@@ -30,6 +30,9 @@ public sealed record AirPlayOptions
 
     /// <summary>How long a mirroring device may go without posting <c>/feedback</c> (it does every two seconds) before it's hung up on.</summary>
     public TimeSpan FeedbackTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long a connection that isn't streaming may say nothing before it's hung up on.</summary>
+    public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromSeconds(60);
 }
 
 /// <summary>
@@ -39,6 +42,13 @@ public sealed record AirPlayOptions
 /// </summary>
 public sealed class AirPlayReceiver : IAsyncDisposable
 {
+    /// <summary>
+    /// Connections at once, and from one address: a few devices mirroring, or reconnecting after the code, fit
+    /// easily; more is someone on the network holding connections open.
+    /// </summary>
+    const int MaxConnections = 16;
+    const int MaxPerAddress = 4;
+
     readonly AirPlayIdentity identity;
     readonly IMdnsManager mdns;
     readonly ILogger logger;
@@ -167,6 +177,11 @@ public sealed class AirPlayReceiver : IAsyncDisposable
         while (!ct.IsCancellationRequested)
         {
             var client = await this.NextClientAsync(ct);
+            if (client != null && !this.Admit(client))
+            {
+                client.Dispose();
+                client = null;
+            }
             if (client != null)
             {
                 KeepAlive(client);
@@ -178,6 +193,25 @@ public sealed class AirPlayReceiver : IAsyncDisposable
             }
         }
     }
+
+    /// <summary>Whether there's room for another connection, overall and from its address.</summary>
+    bool Admit(TcpClient client)
+    {
+        var from = Normalize((client.Client.RemoteEndPoint as IPEndPoint)?.Address);
+        int total;
+        int same;
+        lock (this.connections)
+        {
+            total = this.connections.Count;
+            same = this.connections.Count(c => Equals(Normalize(c.Remote?.Address), from));
+        }
+        var admitted = total < MaxConnections && same < MaxPerAddress;
+        if (!admitted)
+            this.logger.LogWarning("AirPlay: refused a connection from {Remote}: {Total} open, {Same} from there", from, total, same);
+        return admitted;
+    }
+
+    static IPAddress? Normalize(IPAddress? address) => address is { IsIPv4MappedToIPv6: true } ? address.MapToIPv4() : address;
 
     /// <summary>
     /// TCP keep-alives on the control channel: a device that's gone without a word (its Wi-Fi dropped) is found
@@ -212,7 +246,21 @@ public sealed class AirPlayReceiver : IAsyncDisposable
         catch (SocketException ex)
         {
             this.logger.LogWarning(ex, "AirPlay couldn't accept a connection");
+            // A failure that persists (out of descriptors) would otherwise go round as fast as it can.
+            await PauseAsync(TimeSpan.FromSeconds(1), ct);
             return null;
+        }
+    }
+
+    static async Task PauseAsync(TimeSpan delay, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(delay, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            // Stopped: the accept loop ends.
         }
     }
 

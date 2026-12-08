@@ -36,4 +36,8 @@
     <value>Disk writes</value>
     <comment>Closed-notch item in Settings</comment>
   </data>
+  <data name="StatsKeywords" xml:space="preserve">
+    <value>stats, cpu, gpu, memory, ram, disk, storage, network, speed test, internet speed, performance, usage, monitor</value>
+    <comment>Search keywords for the System tab, comma separated</comment>
+  </data>
 </root>

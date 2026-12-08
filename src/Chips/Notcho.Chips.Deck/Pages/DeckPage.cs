@@ -34,6 +34,10 @@ public sealed partial class DeckPage : ChipSettingsPage
     readonly INotches notches;
     readonly DeckPageLocalized l;
     SettingsPageHost page = null!;
+    // The grid on the page now: it listens to the deck, so it's let go when the page is rebuilt or put away rather than
+    // left to its Unloaded, which the macOS head doesn't promise when content is swapped.
+    DeckGridView? grid;
+    LabelCell? playingCell;
 
     public DeckPage(DeckService deck, DeckRemote remote, DeckSettings settings, IFileDialogs dialogs, IDeckLauncher launcher, INotches notches, Notcho.Pages.DeckPageLocalized l)
     {
@@ -48,12 +52,28 @@ public sealed partial class DeckPage : ChipSettingsPage
 
     public override string Id => PageId;
     public override string Title => this.l.Deck;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 10;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         this.page = page;
+        this.playingCell = null;
         this.AddDeckSections(sections, this.deck, this.remote, this.settings, this.dialogs, this.launcher);
+    }
+
+    public override void Appearing(SettingsPageHost page)
+    {
+        this.grid?.Listen(true);
+        this.remote.Gamepads.PlayersChanged += this.OnPlayersChanged;
+        // Anyone who joined or left while it was away.
+        this.OnPlayersChanged(this, EventArgs.Empty);
+    }
+
+    public override void Disappearing()
+    {
+        this.grid?.Listen(false);
+        this.remote.Gamepads.PlayersChanged -= this.OnPlayersChanged;
     }
 
     /// <summary>The editor's state, kept across rebuilds of the page.</summary>
@@ -126,7 +146,9 @@ public sealed partial class DeckPage : ChipSettingsPage
             path.Children.Add(Chip(this.l.DeckBack, () => this.OpenDeckFolder(folder.ParentId), symbol: "chevron.left"));
         path.Children.Add(Ui.Label(FolderPath(layout, folder), 13, bold: true));
 
+        this.grid?.Dispose();
         var grid = new DeckGridView(deck, folder, DeckEditorWidth, DeckGridMode.Edit, deckSelected, slot => this.OnDeckSlotTapped(deck, slot));
+        this.grid = grid;
 
         var tools = new List<View>();
         if (deckSelected is { IsDial: false } slot && DeckLayoutEditor.KeyAt(layout, slot) is { } key)

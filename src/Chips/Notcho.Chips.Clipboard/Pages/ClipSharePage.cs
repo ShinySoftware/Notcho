@@ -34,6 +34,7 @@ sealed class ClipSharePage : ChipSettingsPage
 
     public override string Id => "ClipShare";
     public override string Title => this.l.CategoryClipShare;
+    public override string Keywords => this.l.Keywords;
     public override int Order => 175;
     public override bool IsShown => this.share.IsSupported;
 

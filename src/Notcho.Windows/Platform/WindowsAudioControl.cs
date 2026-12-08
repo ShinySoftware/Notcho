@@ -20,11 +20,18 @@ sealed class WindowsAudioControl : IAudioControl
     IAudioEndpointVolume? endpoint;
     string? endpointId;
     Action? changed;
+    bool observing;
+    /// <summary>Windows said the default device changed (on its own thread): it's asked for again on the next read.</summary>
+    volatile bool defaultChanged = true;
 
     public WindowsAudioControl()
     {
         this.volumeCallback = new VolumeCallback(() => this.changed?.Invoke());
-        this.deviceCallback = new DeviceCallback(() => this.changed?.Invoke());
+        this.deviceCallback = new DeviceCallback(() =>
+        {
+            this.defaultChanged = true;
+            this.changed?.Invoke();
+        });
     }
 
     public float? Volume
@@ -79,49 +86,81 @@ sealed class WindowsAudioControl : IAudioControl
     public void Observe(Action onChange)
     {
         this.changed = onChange;
+        // Registered once: a second registration would tell every device change twice.
+        if (this.observing)
+            return;
+        this.observing = true;
         this.enumerator.RegisterEndpointNotificationCallback(this.deviceCallback);
+        // The endpoint already held (read before observing) gets its volume callback now.
+        this.defaultChanged = true;
+        this.ReleaseEndpoint();
         this.FollowDefaultDevice();
     }
 
-    /// <summary>Moves to the default render endpoint, and its volume callback with it, if it has changed.</summary>
+    /// <summary>
+    /// Moves to the default render endpoint, and its volume callback with it, if it has changed. Observed, the default
+    /// device is only asked for again once Windows says it changed, rather than on every read and set; each device
+    /// asked for is released, as is an endpoint left behind.
+    /// </summary>
     void FollowDefaultDevice()
     {
+        if (this.observing && !this.defaultChanged && this.endpoint != null)
+            return;
+        this.defaultChanged = false;
+
         IMMDevice? device = null;
         string? id = null;
         try
         {
-            if (this.enumerator.GetDefaultAudioEndpoint(EDataFlow.Render, ERole.Multimedia, out device) == 0)
-                device.GetId(out id);
-        }
-        catch (COMException)
-        {
-            device = null;
-        }
-
-        if (id == this.endpointId && this.endpoint != null)
-            return;
-
-        if (this.endpoint != null)
-        {
             try
             {
-                this.endpoint.UnregisterControlChangeNotify(this.volumeCallback);
+                if (this.enumerator.GetDefaultAudioEndpoint(EDataFlow.Render, ERole.Multimedia, out device) == 0 && device != null)
+                    device.GetId(out id);
             }
-            catch (COMException) { }
+            catch (COMException)
+            {
+            }
+
+            if (id == this.endpointId && this.endpoint != null)
+                return;
+
+            this.ReleaseEndpoint();
+            this.endpointId = id;
+            if (device == null)
+                return;
+
+            var iid = AudioEndpointVolumeId;
+            if (device.Activate(ref iid, ClsCtxAll, IntPtr.Zero, out var activated) == 0 && activated is IAudioEndpointVolume volume)
+            {
+                this.endpoint = volume;
+                if (this.changed != null)
+                    volume.RegisterControlChangeNotify(this.volumeCallback);
+            }
+            else if (activated != null && Marshal.IsComObject(activated))
+            {
+                Marshal.ReleaseComObject(activated);
+            }
         }
-
-        this.endpoint = null;
-        this.endpointId = id;
-        if (device == null)
-            return;
-
-        var iid = AudioEndpointVolumeId;
-        if (device.Activate(ref iid, ClsCtxAll, IntPtr.Zero, out var activated) == 0 && activated is IAudioEndpointVolume volume)
+        finally
         {
-            this.endpoint = volume;
-            if (this.changed != null)
-                volume.RegisterControlChangeNotify(this.volumeCallback);
+            // The endpoint holds its own reference to the device.
+            if (device != null)
+                Marshal.ReleaseComObject(device);
         }
+    }
+
+    void ReleaseEndpoint()
+    {
+        if (this.endpoint == null)
+            return;
+        try
+        {
+            this.endpoint.UnregisterControlChangeNotify(this.volumeCallback);
+        }
+        catch (COMException) { }
+        Marshal.ReleaseComObject(this.endpoint);
+        this.endpoint = null;
+        this.endpointId = null;
     }
 
     // ---------------------------------------------------------------------------------------------

@@ -170,6 +170,9 @@ static class ICal
             return TimeZoneInfo.Local;
         // Some clients send a path-like id ("/mozilla.org/.../Europe/London").
         var id = tzid.Trim('"');
+        // Only quotes: nothing to look up (and IndexOf from 1 would throw on it).
+        if (id.Length == 0)
+            return TimeZoneInfo.Local;
         var slash = id.IndexOf('/', 1);
         var candidates = new[] { id, id.TrimStart('/'), slash > 0 && id.StartsWith('/') ? String.Join('/', id.Split('/').TakeLast(2)) : id };
         foreach (var candidate in candidates.Distinct())

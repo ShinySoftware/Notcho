@@ -22,4 +22,7 @@
   <data name="TourPair" xml:space="preserve">
     <value>Jumeler affiche un code à scanner avec l'appareil photo du téléphone. Le deck s'ouvre dans son navigateur, sans app.</value>
   </data>
+  <data name="DeckKeywords" xml:space="preserve">
+    <value>stream deck, touches, boutons, raccourcis, macros, télécommande, téléphone, manette, gamepad, molettes, sons</value>
+  </data>
 </root>

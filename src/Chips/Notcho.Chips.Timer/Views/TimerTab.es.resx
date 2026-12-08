@@ -31,4 +31,7 @@
   <data name="Timer" xml:space="preserve">
     <value>Temporizador</value>
   </data>
+  <data name="TimerKeywords" xml:space="preserve">
+    <value>cuenta atrás, cuenta regresiva, cronómetro, alarma, minutos, reloj, pomodoro, cocina, recordatorio, tiempo</value>
+  </data>
 </root>

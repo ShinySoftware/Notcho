@@ -21,8 +21,15 @@ public sealed class KeepAwakeService : IDisposable
     readonly ITimer finish;
     // UTC, so a DST switch or a time zone change doesn't move a session that's running.
     DateTimeOffset endsAt;
-    /// <summary>The screen kept on (or not) for this session whatever Settings says: a presentation needs it on.</summary>
+    /// <summary>The screen kept on (or not) for this session whatever Settings says.</summary>
     bool? displayOverride;
+    /// <summary>A session started by hand (from the tab, the deck, at launch), as against the presentation's hold.</summary>
+    bool sessionActive;
+    /// <summary>
+    /// Presentation mode's own hold, kept apart from any session: one started during the talk doesn't let the screen
+    /// sleep, and the talk ending takes away only its hold, never a session started by hand.
+    /// </summary>
+    bool presenting;
 
     public KeepAwakeService(IDispatcher dispatcher, TimeProvider time, IKeepAwake platform, AwakeSettings settings)
     {
@@ -39,10 +46,11 @@ public sealed class KeepAwakeService : IDisposable
         };
     }
 
-    public bool IsActive { get; private set; }
+    /// <summary>A session is running, or a presentation is holding the computer awake.</summary>
+    public bool IsActive => this.sessionActive || this.presenting;
 
-    /// <summary>Whether the screen stays on while this session runs.</summary>
-    bool KeepsDisplayOn => this.displayOverride ?? this.settings.AwakeKeepDisplayOn;
+    /// <summary>Whether the screen stays on: always while presenting, else as this session or Settings says.</summary>
+    bool KeepsDisplayOn => this.presenting || (this.displayOverride ?? this.settings.AwakeKeepDisplayOn);
 
     /// <summary>How long the session was asked for (and extended by); null until it's stopped.</summary>
     public TimeSpan? Duration { get; private set; }
@@ -79,24 +87,29 @@ public sealed class KeepAwakeService : IDisposable
     /// <summary>Starts a session, or starts over the one running.</summary>
     /// <param name="duration">How long for; null runs until it's stopped.</param>
     /// <param name="keepDisplayOn">The screen stays on (or doesn't) for this session whatever Settings says; null follows Settings.</param>
-    public void Start(TimeSpan? duration, bool? keepDisplayOn = null)
+    public void Start(TimeSpan? duration, bool? keepDisplayOn = null) => this.Change(() =>
     {
         this.Duration = duration;
         if (duration is { } d)
             this.endsAt = this.time.GetUtcNow() + d;
-        var display = this.KeepsDisplayOn;
         this.displayOverride = keepDisplayOn;
-        if (!this.IsActive || display != this.KeepsDisplayOn)
-            this.platform.Hold(this.KeepsDisplayOn);
-        this.IsActive = true;
-        this.Arm();
-        this.StateChanged?.Invoke(this, EventArgs.Empty);
+        this.sessionActive = true;
+    });
+
+    /// <summary>Presentation mode starting: the computer and the screen stay awake until <see cref="ReleasePresentation"/>.</summary>
+    public void HoldForPresentation() => this.Change(() => this.presenting = true);
+
+    /// <summary>Presentation mode ending: its hold goes, and a session started by hand carries on as it was.</summary>
+    public void ReleasePresentation()
+    {
+        if (this.presenting)
+            this.Change(() => this.presenting = false);
     }
 
     /// <summary>More time on a timed session, or a timed session of that long when none is running.</summary>
     public void Add(TimeSpan amount)
     {
-        if (!this.IsActive)
+        if (!this.sessionActive)
         {
             this.Start(amount);
             return;
@@ -119,15 +132,44 @@ public sealed class KeepAwakeService : IDisposable
             this.Start(null);
     }
 
+    /// <summary>Off, by hand: the presentation's hold too, as asked (there's then nothing left for it to stop).</summary>
     public void Stop()
     {
         if (!this.IsActive)
             return;
 
-        this.IsActive = false;
+        this.Change(() =>
+        {
+            this.presenting = false;
+            this.EndSession();
+        });
+    }
+
+    void EndSession()
+    {
+        this.sessionActive = false;
         this.Duration = null;
         this.displayOverride = null;
-        this.platform.Release();
+    }
+
+    /// <summary>
+    /// Makes a change to the session or the presentation's hold, then holds, re-holds (the screen's part changed)
+    /// or releases the platform's assertion to match, moves the timer and says so.
+    /// </summary>
+    void Change(Action change)
+    {
+        var held = this.IsActive;
+        var display = this.KeepsDisplayOn;
+        change();
+        if (!this.IsActive)
+        {
+            if (held)
+                this.platform.Release();
+        }
+        else if (!held || display != this.KeepsDisplayOn)
+        {
+            this.platform.Hold(this.KeepsDisplayOn);
+        }
         this.Arm();
         this.StateChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -140,11 +182,11 @@ public sealed class KeepAwakeService : IDisposable
     }
 
     /// <summary>Sets the one timer for a timed session's end, or stops it otherwise.</summary>
-    void Arm() => this.finish.Change(this.IsActive && this.Duration != null ? this.Remaining : Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    void Arm() => this.finish.Change(this.sessionActive && this.Duration != null ? this.Remaining : Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
     void OnFinish()
     {
-        if (!this.IsActive || this.Duration == null)
+        if (!this.sessionActive || this.Duration == null)
             return;
 
         // Woken early (the timer and the wall clock can disagree slightly): set it again.
@@ -154,7 +196,8 @@ public sealed class KeepAwakeService : IDisposable
             return;
         }
 
-        this.Stop();
+        // Only the session: a presentation still going keeps its hold.
+        this.Change(this.EndSession);
     }
 
 

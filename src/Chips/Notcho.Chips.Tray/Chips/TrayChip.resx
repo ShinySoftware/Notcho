@@ -40,4 +40,8 @@
   <data name="TourDrop" xml:space="preserve">
     <value>Send to… sends the tray's files to another Notcho on your network. Settings, Drop chooses who can send to you.</value>
   </data>
+  <data name="TrayKeywords" xml:space="preserve">
+    <value>shelf, files, drop, drag and drop, stash, holding area, airdrop, send, dropover, yoink</value>
+    <comment>Search keywords for the File Tray tab, comma separated</comment>
+  </data>
 </root>

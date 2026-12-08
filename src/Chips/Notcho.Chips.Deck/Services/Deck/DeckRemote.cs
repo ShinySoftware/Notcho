@@ -194,12 +194,21 @@ public sealed class DeckRemote : IDisposable
     X509Certificate2? LoadCertificate()
     {
         var now = this.time.GetUtcNow();
+        // The one in hand while it's still good: each start used to read a fresh copy and drop the last undisposed. It
+        // isn't disposed when replaced either, as ContactDAV and Share may still be serving it.
+        if (this.Certificate is { } current && this.StillGood(current, now))
+            return current;
         var kept = this.secrets.DeckCertificate is { } text ? Decode(text) : null;
         // Kept while it still names this computer: a renamed one needs a certificate with its new name.
-        if (!DeckCertificate.NeedsRenewal(kept, now) && DeckCertificate.Names(kept!).Contains(this.LocalName, StringComparer.OrdinalIgnoreCase))
+        if (kept != null && this.StillGood(kept, now))
             return this.Certificate = kept;
+        // Read only to be found stale, and never handed out.
+        kept?.Dispose();
         return this.Certificate = this.MakeCertificate(now);
     }
+
+    bool StillGood(X509Certificate2 certificate, DateTimeOffset now)
+        => !DeckCertificate.NeedsRenewal(certificate, now) && DeckCertificate.Names(certificate).Contains(this.LocalName, StringComparer.OrdinalIgnoreCase);
 
     X509Certificate2? MakeCertificate(DateTimeOffset now)
     {

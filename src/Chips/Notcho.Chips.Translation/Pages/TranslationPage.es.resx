@@ -28,4 +28,7 @@
   <data name="FeedTokenPlaceholder" xml:space="preserve">
     <value>{0} y luego Retorno</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>deepl, clave api, token, traducir, idioma, servicio, privacidad</value>
+  </data>
 </root>

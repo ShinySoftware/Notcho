@@ -18,6 +18,7 @@ public sealed class ContactsChip : NotchoChip
             t.Id = "Contacts";
             t.Symbol = "person.crop.circle";
             t.Name = sp => sp.GetRequiredService<ContactsChipLocalized>().Contacts;
+            t.Keywords = sp => sp.GetRequiredService<ContactsChipLocalized>().ContactsKeywords;
             t.Group = TabGroup.Info;
             t.GroupOrder = 5;
             t.IsAvailable = sp => sp.GetRequiredService<ContactsService>().IsSupported;

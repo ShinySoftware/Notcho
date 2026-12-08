@@ -40,6 +40,10 @@ public sealed partial class SettingsPage : ContentPage
     static string? backupPassword;
     /// <summary>Where the page being replaced was scrolled to, for the fresh one to carry on from; null once used.</summary>
     static double? keptScroll;
+    /// <summary>What's typed in the search, kept while its results are looked through (each one opens a fresh page).</summary>
+    static string searchQuery = "";
+    /// <summary>The result last opened, by name: the one marked among results opening the same page (Tabs).</summary>
+    static string? searchPicked;
 
     readonly UpdateService updates;
     readonly Notches notches;
@@ -56,14 +60,17 @@ public sealed partial class SettingsPage : ContentPage
     readonly string? shownUpdate;
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
+    /// <summary>Everything the search can find, in the order results show.</summary>
+    readonly IReadOnlyList<SettingsSearchEntry> searchEntries;
 
-    public SettingsPage(AppSettings settings, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, IFileDialogs dialogs, DesktopWidgets widgets, TabFactory tabs, TimeProvider time, NotchoPlate plate, ChipRegistry chips, SettingsBackup backup, TourService tours, Notcho.SettingsPageLocalized l)
+    public SettingsPage(AppSettings settings, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, IFileDialogs dialogs, DesktopWidgets widgets, TabFactory tabs, TimeProvider time, NotchoPlate plate, ChipRegistry chips, SettingsBackup backup, TourService tours, IServiceProvider services, Notcho.SettingsPageLocalized l)
     {
         this.l = l;
         this.plateAvailable = plate.IsSupported;
         this.updates = updates;
         this.notches = notch;
         this.chipPages = chips.SettingsPages().Where(p => p.IsShown).ToList();
+        this.searchEntries = this.SearchEntries(chips, services);
         this.host = new SettingsPageHost(keep => this.Rebuild(keep), this.ShowCategory, this.Dispatcher, this);
         this.shownUpdate = updates.Available?.Version;
         this.Title = "Notcho";
@@ -1129,6 +1136,8 @@ public sealed partial class SettingsPage : ContentPage
             }
         }.At(column: 1));
 
+        var (search, results) = this.SearchParts();
+
         // Two rows of chips: fourteen words don't fit across the window, and a sideways scroller measured short
         // on the AppKit head (see below).
         var chips = new VerticalStackLayout { Spacing = 6 };
@@ -1145,7 +1154,7 @@ public sealed partial class SettingsPage : ContentPage
             chips.Children.Add(row);
         }
 
-        return new VerticalStackLayout
+        var header = new VerticalStackLayout
         {
             Spacing = 14,
             Padding = new Thickness(20, 18, 20, 10),
@@ -1153,12 +1162,131 @@ public sealed partial class SettingsPage : ContentPage
             Children =
             {
                 top,
+                search,
                 // Plain rows, not a sideways scroller: on the AppKit head that measured short and the
                 // table drew over the chips.
                 chips,
+                results,
                 new BoxView { HeightRequest = 1, Color = Ui.Separator, Margin = new Thickness(-20, 2, -20, 0) }
             }
         };
+
+        // While something's typed, its results stand in for the category chips.
+        void Apply()
+        {
+            var searching = this.ShowResults(results);
+            chips.IsVisible = !searching;
+            ((IView)header).InvalidateMeasure();
+        }
+        search.TextChanged += (_, e) =>
+        {
+            searchQuery = e.NewTextValue ?? "";
+            searchPicked = null;
+            Apply();
+        };
+        // Return opens the first result.
+        search.Completed += (_, _) =>
+        {
+            var first = SettingsSearch.Find(this.searchEntries, searchQuery).FirstOrDefault();
+            if (first != null)
+                this.OpenResult(first);
+        };
+        Apply();
+        return header;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Search
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Everything the search finds: Settings' own pages and every chip's, by title and keywords, then every tab this
+    /// platform can show, by name and keywords, opening its chip's page, or Tabs (where it's turned on) for one without.
+    /// Capture and Mirror have no page of their own, so they're found through their tabs.
+    /// </summary>
+    IReadOnlyList<SettingsSearchEntry> SearchEntries(ChipRegistry chips, IServiceProvider services)
+    {
+        var pages = this.CategoryInfo()
+            .Where(c => c.Category != CorePages.Plate || this.plateAvailable)
+            .Select(c => new SettingsSearchEntry(c.Name, c.Category, this.KeywordsOf(c.Category)));
+        var tabs = chips.Tabs
+            .Where(t => t.Options.IsAvailable(services))
+            .Select(t => new SettingsSearchEntry(t.Options.Name(services), this.PageOf(chips, t.ChipId), t.Options.Keywords(services)));
+        return SettingsSearch.Merge(pages.Concat(tabs));
+    }
+
+    /// <summary>The words a Settings page is found by, besides its title.</summary>
+    string KeywordsOf(string page) => page switch
+    {
+        CorePages.General => this.l.GeneralKeywords,
+        CorePages.Notch => this.l.NotchKeywords,
+        CorePages.Tabs => this.l.TabsKeywords,
+        CorePages.Plate => this.l.PlateKeywords,
+        CorePages.About => this.l.AboutKeywords,
+        _ => this.chipPages.FirstOrDefault(p => p.Id == page)?.Keywords ?? ""
+    };
+
+    /// <summary>The page a chip's tab opens from the search: the chip's own page, or Tabs where it has none.</summary>
+    string PageOf(ChipRegistry chips, string chipId)
+    {
+        var types = chips.Running.Where(c => c.Id == chipId).SelectMany(c => c.SettingsPages).ToList();
+        return this.chipPages.FirstOrDefault(p => types.Contains(p.GetType()))?.Id ?? CorePages.Tabs;
+    }
+
+    /// <summary>
+    /// The search field, and a chip for every result made up front and hidden (shown as the search finds it): the AppKit
+    /// head never realises views added to a page already on screen, but shows and hides the ones it has.
+    /// </summary>
+    (Entry Search, Layout Results) SearchParts()
+    {
+        var search = new Entry
+        {
+            Text = searchQuery,
+            Placeholder = this.l.SearchPlaceholder,
+            FontSize = 13,
+            TextColor = Ui.Text,
+            PlaceholderColor = Ui.Tertiary,
+            ClearButtonVisibility = ClearButtonVisibility.WhileEditing,
+            ReturnType = ReturnType.Search,
+            AutomationId = "SettingsSearch"
+        };
+
+        var results = new FlexLayout
+        {
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Start,
+            AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start
+        };
+        foreach (var entry in this.searchEntries)
+        {
+            var picked = entry;
+            var marked = entry.Page == category && (searchPicked == null || searchPicked == entry.Name);
+            var chip = Ui.Chip(entry.Name, () => this.OpenResult(picked), marked);
+            chip.Margin = new Thickness(0, 0, 6, 6);
+            chip.BindingContext = entry;
+            results.Children.Add(chip);
+        }
+        results.Children.Add(new Label { Text = this.l.SearchNothingFound, FontSize = 12, TextColor = Ui.Secondary, AutomationId = "SettingsSearchNothing" });
+        return (search, results);
+    }
+
+    /// <summary>Shows the chips of what the search finds, or the line saying nothing was; false with nothing typed.</summary>
+    bool ShowResults(Layout results)
+    {
+        var searching = !String.IsNullOrWhiteSpace(searchQuery);
+        var found = SettingsSearch.Find(this.searchEntries, searchQuery);
+        foreach (var view in results.Children.OfType<View>())
+            view.IsVisible = view.BindingContext is SettingsSearchEntry entry ? found.Contains(entry) : found.Count == 0;
+        results.IsVisible = searching;
+        return searching;
+    }
+
+    /// <summary>Opens a result's page, keeping the search so the other results are still there to look through.</summary>
+    void OpenResult(SettingsSearchEntry entry)
+    {
+        searchPicked = entry.Name;
+        category = entry.Page;
+        this.Rebuild(keepScroll: false);
     }
 
     /// <summary>The category chips, in order: Settings' own, then each chip's page in its place, then About.</summary>

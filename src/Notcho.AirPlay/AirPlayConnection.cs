@@ -25,6 +25,12 @@ public sealed class AirPlayConnection : IAsyncDisposable
     const int MirrorStreamType = 110;
     const int AudioStreamType = 96;
 
+    /// <summary>
+    /// The most a body may be before a session is set up: until then only handshakes come (pairing, FairPlay,
+    /// <c>/info</c>, ANNOUNCE), none more than a few hundred bytes, and anyone on the network can send them.
+    /// </summary>
+    const int MaxHandshakeBody = 64 * 1024;
+
     readonly TcpClient client;
     readonly AirPlayIdentity identity;
     readonly AirPlayOptions options;
@@ -98,7 +104,7 @@ public sealed class AirPlayConnection : IAsyncDisposable
         {
             while (!linked.IsCancellationRequested)
             {
-                var request = await RtspRequest.ReadAsync(reading, linked.Token);
+                var request = await RtspRequest.ReadAsync(reading, linked.Token, this.MaxBody);
                 if (request == null)
                     break;
 
@@ -119,11 +125,19 @@ public sealed class AirPlayConnection : IAsyncDisposable
         this.logger.LogInformation("AirPlay: {Remote} disconnected", this.Remote);
     }
 
-    /// <summary>Hangs up on a mirroring device that has stopped posting <c>/feedback</c>.</summary>
+    /// <summary>What a request's body may be: little until the device has set up a session (or announced its sound).</summary>
+    int MaxBody => this.authorized && (this.sessionKey != null || this.announced != null) ? RtspRequest.MaxBody : MaxHandshakeBody;
+
+    /// <summary>
+    /// Hangs up on a mirroring device that has stopped posting <c>/feedback</c>, and on a connection that has
+    /// streamed nothing and said nothing for <see cref="AirPlayOptions.IdleTimeout"/> (it would hold its place
+    /// among the receiver's few otherwise).
+    /// </summary>
     async Task WatchAsync(CancellationToken ct)
     {
         var timeout = this.options.FeedbackTimeout;
-        var every = TimeSpan.FromTicks(Math.Min(TimeSpan.FromSeconds(5).Ticks, timeout.Ticks / 2));
+        var idle = this.options.IdleTimeout;
+        var every = TimeSpan.FromTicks(Math.Min(TimeSpan.FromSeconds(5).Ticks, Math.Min(timeout.Ticks, idle.Ticks) / 2));
         try
         {
             while (!ct.IsCancellationRequested)
@@ -133,6 +147,13 @@ public sealed class AirPlayConnection : IAsyncDisposable
                 if (this.givesFeedback && quiet > timeout)
                 {
                     this.logger.LogWarning("AirPlay: {Remote} has said nothing for {Seconds:0} seconds: hanging up", this.Remote, quiet.TotalSeconds);
+                    this.Disconnect();
+                    return;
+                }
+                var streaming = this.mirror != null || this.audio != null;
+                if (!this.givesFeedback && !streaming && quiet > idle)
+                {
+                    this.logger.LogInformation("AirPlay: {Remote} sat idle for {Seconds:0} seconds: hanging up", this.Remote, quiet.TotalSeconds);
                     this.Disconnect();
                     return;
                 }

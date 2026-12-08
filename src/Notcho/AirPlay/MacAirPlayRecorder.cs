@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using AudioToolbox;
 using AVFoundation;
 using CoreGraphics;
@@ -146,9 +147,9 @@ sealed class MacAirPlayRecorder
         if (this.pcm == null)
             return null;
 
-        var bytes = new byte[samples.Length * sizeof(short)];
-        Buffer.BlockCopy(samples, 0, bytes, 0, bytes.Length);
-        var block = CMBlockBuffer.FromMemoryBlock(bytes, 0, CMBlockBufferFlags.AssureMemoryNow, out _);
+        // Copied into Core Media's own memory (no array pinned until the sample's collected); the sample holds
+        // the native block, so this wrapper's reference is let go once it's made.
+        using var block = MacVideoDecoder.Copy(MemoryMarshal.AsBytes(samples.AsSpan()), out _);
         return block == null ? null : CMSampleBuffer.CreateWithPacketDescriptions(block, this.pcm, samples.Length / Channels, time, null, out _);
     }
 

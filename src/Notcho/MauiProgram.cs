@@ -1,5 +1,6 @@
 using Foundation;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.LifecycleEvents;
 using Microsoft.Maui.Platforms.MacOS.Essentials;
 using Microsoft.Maui.Platforms.MacOS.Hosting;
 using Shiny;
@@ -27,6 +28,10 @@ public static class MauiProgram
             .UseNotchAirPlay();
         // Gradient and frosted glass backgrounds for the notch's surfaces.
         NotchSurfaceHandler.Register(builder);
+        // Quitting ends the process without disposing the services: chip settings still waiting to be written go now.
+        builder.ConfigureLifecycleEvents(events => events.AddMacOS(mac => mac.WillTerminate(_ =>
+            IPlatformApplication.Current?.Services.GetService<ChipStorage>()?.Flush()
+        )));
 
         builder.Services.AddCalendarStore();
         // The Contacts tab: Shiny.Contacts reads the Contacts framework. Windows and Linux register no store,

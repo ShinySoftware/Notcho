@@ -22,6 +22,13 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
     bool syncing;
     /// <summary>A drag is under way: the clock leaves the thumb alone and the labels follow the finger.</summary>
     bool scrubbing;
+    /// <summary>When the thumb last moved by hand (Environment.TickCount64).</summary>
+    long scrubbedAt;
+    /// <summary>
+    /// A drag let go where it started raises no DragCompleted (a click on the track does, as soon as it moves the
+    /// thumb), which left the scrubber frozen: so a scrub the thumb hasn't moved in for this long is over.
+    /// </summary>
+    const long ScrubLetGoMs = 4000;
 
     public MediaTab(INowPlayingService media, MediaTabLocalized l)
     {
@@ -47,6 +54,7 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
                 if (this.syncing)
                     return;
                 this.scrubbing = true;
+                this.scrubbedAt = Environment.TickCount64;
                 this.Tick();
             };
             this.progress.DragCompleted += (_, _) =>
@@ -141,6 +149,8 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
         if (this.media.Current is not { } now)
             return;
 
+        if (this.scrubbing && Environment.TickCount64 - this.scrubbedAt > ScrubLetGoMs)
+            this.scrubbing = false;
         var position = this.scrubbing && this.progress != null ? this.progress.Value * now.Duration : this.media.Position;
         if (this.elapsed != null)
             this.elapsed.Text = Time(position);

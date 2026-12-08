@@ -90,24 +90,24 @@ public static class BinaryPlist
                     return Epoch.AddSeconds(BinaryPrimitives.ReadDoubleBigEndian(data.AsSpan(at + 1, 8)));
                 case 0x4:
                     {
-                        var (length, start) = this.Length(at, low);
+                        var (length, start) = this.Length(at, low, 1);
                         return data.AsSpan(start, length).ToArray();
                     }
                 case 0x5:
                     {
-                        var (length, start) = this.Length(at, low);
+                        var (length, start) = this.Length(at, low, 1);
                         return Encoding.ASCII.GetString(data, start, length);
                     }
                 case 0x6:
                     {
-                        var (length, start) = this.Length(at, low);
+                        var (length, start) = this.Length(at, low, 2);
                         return Encoding.BigEndianUnicode.GetString(data, start, length * 2);
                     }
                 case 0x8:
                     return (long)ReadSized(data.AsSpan(at + 1, low + 1));
                 case 0xA:
                     {
-                        var (length, start) = this.Length(at, low);
+                        var (length, start) = this.Length(at, low, refSize);
                         var list = new List<object>(length);
                         for (var i = 0; i < length; i++)
                             list.Add(this.Object(this.Ref(start + i * refSize), depth + 1));
@@ -115,7 +115,7 @@ public static class BinaryPlist
                     }
                 case 0xD:
                     {
-                        var (length, start) = this.Length(at, low);
+                        var (length, start) = this.Length(at, low, 2 * refSize);
                         var dict = new Dictionary<string, object>(length);
                         for (var i = 0; i < length; i++)
                         {
@@ -131,12 +131,21 @@ public static class BinaryPlist
 
         int Ref(int at) => checked((int)ReadSized(data.AsSpan(at, refSize)));
 
-        /// <summary>A collection's or string's length: in the marker's low nibble, or an integer after it when that's 0xF.</summary>
-        (int Length, int Start) Length(int at, int low)
+        /// <summary>
+        /// A collection's or string's length: in the marker's low nibble, or an integer after it when that's 0xF.
+        /// Each of its items takes <paramref name="unit"/> bytes, so a length the rest of the data can't hold is
+        /// refused before anything is made that size (a few bytes claiming a billion-entry dictionary).
+        /// </summary>
+        (int Length, int Start) Length(int at, int low, int unit)
         {
-            if (low != 0x0F)
-                return (low, at + 1);
+            var (length, start) = low != 0x0F ? (low, at + 1) : this.LongLength(at);
+            if (length < 0 || start + (long)length * unit > data.Length)
+                throw new FormatException("A binary plist object claims more than there is.");
+            return (length, start);
+        }
 
+        (int Length, int Start) LongLength(int at)
+        {
             var size = 1 << (data[at + 1] & 0x0F);
             return (checked((int)ReadSized(data.AsSpan(at + 2, size))), at + 2 + size);
         }

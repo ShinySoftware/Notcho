@@ -71,4 +71,8 @@
     <value>Social</value>
     <comment>Tab name</comment>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>bluesky, accounts, follow, handle, feed, categories, sign in, timeline</value>
+    <comment>Search keywords for the Social page in Settings, comma separated</comment>
+  </data>
 </root>

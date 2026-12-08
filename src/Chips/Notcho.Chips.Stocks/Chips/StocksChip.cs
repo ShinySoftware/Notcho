@@ -20,6 +20,7 @@ public sealed class StocksChip : NotchoChip
             t.Id = "Stocks";
             t.Symbol = "chart.line.uptrend.xyaxis";
             t.Name = sp => sp.GetRequiredService<StocksChipLocalized>().Stocks;
+            t.Keywords = sp => sp.GetRequiredService<StocksChipLocalized>().StocksKeywords;
             t.Group = TabGroup.Info;
             t.GroupOrder = 0;
             t.RebuildOn<StocksService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
@@ -64,11 +65,14 @@ sealed class StockItem : NotchItem
 
     public override string Key => this.Quote is { } q ? $"{q.Symbol}|{q.Price:0.00}|{q.ChangePercent:0.0}" : "";
 
-    /// <summary>Whatever tab is open, but not twice while the Stocks tab itself is fetching.</summary>
+    /// <summary>
+    /// Whatever tab is open, but not twice while the Stocks tab itself is fetching; and only the symbol shown here,
+    /// as the rest are fetched only while the tab shows.
+    /// </summary>
     public override void Refresh(INotch? notch)
     {
         if (notch?.IsShowing("Stocks") != true)
-            _ = this.stocks.RefreshAsync();
+            _ = this.stocks.RefreshFirstAsync();
     }
 
     public override PeekPart? Peek(PeekKit kit)

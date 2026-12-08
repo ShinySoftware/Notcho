@@ -382,4 +382,7 @@
   <data name="DeckChooseSound" xml:space="preserve">
     <value>Elegir un sonido</value>
   </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>stream deck, teclas, diseño, cuadrícula, control remoto, teléfono, emparejar, mando, gamepad, botones, acciones, macros</value>
+  </data>
 </root>

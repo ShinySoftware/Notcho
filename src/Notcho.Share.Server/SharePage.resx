@@ -162,4 +162,28 @@
   <data name="Refused" xml:space="preserve">
     <value>The computer refused this upload.</value>
   </data>
+  <data name="MadeWithNotcho" xml:space="preserve">
+    <value>Shared with Notcho. We got all the fixins.</value>
+    <comment>The share page's footer, beside the nacho hat</comment>
+  </data>
+  <data name="LinksLabel" xml:space="preserve">
+    <value>Notcho and Shiny links</value>
+    <comment>The footer's list of links, for screen readers</comment>
+  </data>
+  <data name="LinkWebsite" xml:space="preserve">
+    <value>Notcho's website</value>
+    <comment>Footer link</comment>
+  </data>
+  <data name="LinkDownload" xml:space="preserve">
+    <value>Get Notcho</value>
+    <comment>Footer link to the latest release</comment>
+  </data>
+  <data name="LinkSource" xml:space="preserve">
+    <value>Source on GitHub</value>
+    <comment>Footer link to Notcho's repository</comment>
+  </data>
+  <data name="LinkShiny" xml:space="preserve">
+    <value>Built with Shiny</value>
+    <comment>Footer link to the Shiny libraries on GitHub</comment>
+  </data>
 </root>
