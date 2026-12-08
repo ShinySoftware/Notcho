@@ -75,7 +75,9 @@ jobs:
 
   macos:
     needs: version
-    runs-on: xcode-27
+    # GitHub's default macOS runner: the xcode-27 label stopped being picked up (5.2.0's job waited and was cancelled
+    # twice). The Xcode step below still insists on Xcode 27.2, and lists what the runner has when it isn't there.
+    runs-on: macos-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
       APP_VERSION: ${{ needs.version.outputs.app_version }}
