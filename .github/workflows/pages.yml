@@ -1,11 +1,10 @@
 name: Website
 
-# Publishes the product website in website/ to GitHub Pages whenever it changes on main. The site is static HTML,
-# CSS and JS with no build step, so the folder is uploaded as it is.
+# Publishes the product website in website/ to GitHub Pages. The release workflow runs it once a release has been
+# published (so the site never announces a version that can't be downloaded yet), and it can be run by hand from the
+# Actions tab for a site-only fix. The site is static HTML, CSS and JS with no build step, so the folder is uploaded
+# as it is.
 on:
-  push:
-    branches: [ main ]
-    paths: [ 'website/**', '.github/workflows/pages.yml' ]
   workflow_dispatch:
 
 permissions:

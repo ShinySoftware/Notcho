@@ -325,3 +325,19 @@ jobs:
           --notes-file notes/notes.md
           --target "$GITHUB_SHA"
           $PRERELEASE
+
+  # The website goes out once the release it describes is published, never before: a page saying "New in 5.2" with no
+  # 5.2 to download would send people to an empty release. Run as the Website workflow on main, since the github-pages
+  # environment only deploys from main and this run is on the tag; main is where the tag was cut from. A prerelease
+  # (v1.2.0-beta1) leaves the website alone.
+  website:
+    needs: [ version, release ]
+    if: needs.version.outputs.prerelease == ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Publish the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "${{ github.repository }}" --ref main
