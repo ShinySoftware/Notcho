@@ -14,11 +14,12 @@
 @if (this.screen == Screen.Pair)
 {
     <main class="pair">
-        <img class="pair-icon" src="icon-256.png" alt="" />
+        <img class="pair-icon" src="hat.svg" alt="" />
         <h1>Notcho Deck</h1>
+        <p class="pair-hello">@L.PairHello</p>
         <p class="pair-help">@this.PairHelp</p>
-        <SecurityPin @ref="this.pin" Length="6" IsNumeric="true" CellSize="46" CellSpacing="8" FontSize="24"
-                     CellBackgroundColor="#1C1C1E" CellBorderColor="#38383A" CellFocusedBorderColor="#0A84FF" CellTextColor="#FFFFFF"
+        <SecurityPin @ref="this.pin" Length="6" IsNumeric="true" CellSize="48" CellSpacing="8" FontSize="26"
+                     CellBackgroundColor="#22110A" CellBorderColor="#4A2614" CellFocusedBorderColor="#FFC93C" CellTextColor="#FFF5E1"
                      @bind-Value="this.code" Completed="this.OnCodeCompleted" />
         @if (this.pairing)
         {
@@ -42,7 +43,7 @@ else if (this.screen == Screen.Deck && Session.Deck != null && this.Current is {
 else if (this.screen == Screen.Deck)
 {
     <main class="waiting">
-        <img class="pair-icon" src="icon-256.png" alt="" />
+        <img class="pair-icon" src="hat.svg" alt="" />
         <p>@(Session.IsUnreachable ? L.Unreachable : L.Connecting)</p>
     </main>
 }

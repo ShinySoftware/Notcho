@@ -1,29 +1,109 @@
-/* The deck on a phone: the same black bezel, square keys and dial tiles as the notch (see DeckStyle). */
+/* The deck on a phone, in Notcho's own colours: a dark toasted plate that keeps the glare down in a dark room, nacho
+   cheese for the one thing to press, guacamole for live, salsa for the end, and the website's Lilita One for names. The
+   keys keep the faces drawn on the computer (see DeckStyle); the app only frames them. */
+
+@font-face {
+    font-family: "Lilita One";
+    src: url("../fonts/LilitaOne.woff2") format("woff2");
+    font-display: swap;
+}
 
 :root {
     color-scheme: dark;
-    --bezel: #000000;
+
+    /* The plate and what sits on it. */
+    --plate: #140a05;
+    --surface: #22110a;
+    --raised: #34190c;
+    --raised-hi: #46230f;
+    --well: #0c0603;
+    --line: rgba(255, 196, 110, 0.13);
+    --line-strong: rgba(255, 196, 110, 0.24);
+
+    /* Ink. --secondary is what every page uses for quieter text. */
+    --text: #fff5e1;
+    --secondary: #d9b48a;
+    --faint: #94704c;
+
+    /* The fixings. */
+    --cheese: #ffc93c;
+    --cheese-deep: #c98a14;
+    --cheese-ink: #2a1206;
+    --salsa: #ff5a4e;
+    --salsa-deep: #b8322a;
+    --guac: #8ac926;
+    --guac-deep: #5f8f12;
+    --teal: #2ec4b6;
+    --orange: #ff9f1c;
+
+    /* What state means, everywhere. */
+    --success: var(--guac);
+    --failure: var(--salsa);
+    --warning: var(--orange);
+
+    /* Keys: the computer sends each key's colour; these are only for a slot with no key. */
     --key: #1C1C1E;
-    --empty: #0D0D0E;
-    --text: #FFFFFF;
-    --secondary: rgba(235, 235, 245, 0.6);
-    --success: #30D158;
-    --failure: #FF453A;
+    --empty: rgba(255, 245, 225, 0.025);
+
+    /* One button family: a raised tile with a lip that sinks when pressed. */
+    --radius: 14px;
+    --lip: 0 2px 0 rgba(0, 0, 0, 0.45);
+    --lip-cheese: 0 3px 0 var(--cheese-deep);
+    --edge: inset 0 1px 0 rgba(255, 235, 200, 0.07);
+    --press: 110ms ease-out;
+
+    --display: "Lilita One", "Avenir Next", "Segoe UI", system-ui, sans-serif;
     --gap: 10px;
     --pad: 14px;
-    --bar: 44px;
+    --bar: 52px;
+}
+
+/* Shiny's own controls (dialogs, the PIN, toasts) in the same colours. */
+:root.shiny-theme-dark {
+    --shiny-background: var(--plate);
+    --shiny-foreground: var(--text);
+    --shiny-card: var(--surface);
+    --shiny-popover: var(--surface);
+    --shiny-muted: var(--raised);
+    --shiny-muted-foreground: var(--secondary);
+    --shiny-primary: var(--cheese);
+    --shiny-primary-foreground: var(--cheese-ink);
+    --shiny-accent: var(--teal);
+    --shiny-destructive: var(--salsa);
+    --shiny-destructive-foreground: #2a0603;
+    --shiny-success: var(--guac);
+    --shiny-warning: var(--orange);
+    --shiny-info: var(--cheese);
+    --shiny-info-foreground: var(--cheese-ink);
+    --shiny-border: var(--line);
+    --shiny-input: var(--line-strong);
 }
 
 html, body {
     margin: 0;
     height: 100%;
-    background: var(--bezel);
+    background: var(--plate);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;
     user-select: none;
     overscroll-behavior: none;
+    overflow-x: hidden;
+}
+
+button, input, select {
+    font-family: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 2px solid var(--cheese);
+    outline-offset: 2px;
 }
 
 #app {
@@ -35,49 +115,124 @@ html, body {
 /* ------------------------------------------------------------------------------------------- */
 
 .pair, .waiting {
+    position: relative;
     min-height: 100dvh;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 14px;
-    padding: 24px 16px;
+    gap: 12px;
+    padding: calc(40px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
     text-align: center;
+    background:
+        radial-gradient(ellipse 70% 40% at 50% 34%, rgba(255, 201, 60, 0.10), transparent 70%),
+        var(--plate);
+    overflow: hidden;
+}
+
+/* Cheese running over the top of the screen, as on the Share page's card. */
+.pair::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: calc(26px + env(safe-area-inset-top));
+    background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%2030%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%200H300V8Q292%208%20290%2013Q288%2026%20282%2026Q276%2026%20275%2013Q273%207%20262%208Q252%209%20250%2016Q249%2021%20244%2021Q239%2021%20238%2015Q236%208%20222%208Q208%208%20206%2019Q205%2028%20198%2028Q191%2028%20190%2018Q189%208%20172%208Q158%208%20156%2013Q155%2017%20150%2017Q145%2017%20144%2012Q142%207%20126%208Q112%208%20110%2016Q109%2023%20103%2023Q97%2023%2096%2015Q95%208%2080%208Q66%208%2064%2021Q63%2027%2057%2027Q51%2027%2050%2018Q49%208%2034%208Q22%208%2020%2013Q19%2018%2014%2018Q9%2018%208%2012Q6%208%200%208Z%22%20fill%3D%22%23ffc93c%22/%3E%3C/svg%3E") bottom / 100% 26px no-repeat;
+    pointer-events: none;
 }
 
 .pair-icon {
-    width: 88px;
-    height: 88px;
+    width: 132px;
+    height: auto;
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+}
+
+.waiting .pair-icon {
+    width: 112px;
 }
 
 .pair h1 {
     margin: 0;
-    font-size: 24px;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 34px;
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+    color: var(--cheese);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.pair-hello {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
 }
 
 .pair-help, .waiting p {
-    margin: 0 0 8px;
-    max-width: 340px;
+    margin: 0 0 10px;
+    max-width: 330px;
     color: var(--secondary);
     font-size: 15px;
-    line-height: 1.4;
+    line-height: 1.45;
+}
+
+.pair-help b {
+    color: var(--text);
+}
+
+.waiting p {
+    font-size: 16px;
+    margin-top: 6px;
 }
 
 .pair-status {
+    margin: 4px 0 0;
     color: var(--secondary);
+    font-size: 15px;
 }
 
 .pair-error {
-    color: var(--failure);
-    max-width: 340px;
+    margin: 4px 0 0;
+    max-width: 330px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(255, 90, 78, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(255, 90, 78, 0.35);
+    color: #ff8a80;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+/* A short hop now and then, as on the Share page; a gentle bob while it waits for the computer. */
+@media (prefers-reduced-motion: no-preference) {
+    .pair .pair-icon {
+        animation: hop 3.6s ease-in-out infinite;
+    }
+
+    .waiting .pair-icon {
+        animation: bob 2.4s ease-in-out infinite;
+    }
+}
+
+@keyframes hop {
+    0%, 70%, 100% { transform: translateY(0) rotate(0); }
+    78% { transform: translateY(-9px) rotate(-4deg); }
+    86% { transform: translateY(0) rotate(3deg); }
+}
+
+@keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
 }
 
 /* ------------------------------------------------------------------------------------------- */
 /* The deck                                                                                     */
 /* ------------------------------------------------------------------------------------------- */
 
-/* The page under the bar, whichever it is. */
+/* The page under the bar, whichever it is. The safe areas are taken here, once: pages fill what's left. */
 .deck {
     min-height: 100dvh;
     box-sizing: border-box;
@@ -88,66 +243,176 @@ html, body {
 
 .bar {
     height: var(--bar);
+    box-sizing: border-box;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     padding: 0 var(--pad);
     font-size: 15px;
 }
 
 .bar-back {
+    flex: none;
     border: 0;
-    background: #2C2C2E;
-    color: var(--text);
-    font-size: 22px;
+    background: var(--raised);
+    box-shadow: var(--edge), var(--lip);
+    color: var(--cheese);
+    font-size: 26px;
     line-height: 1;
-    width: 32px;
-    height: 32px;
-    border-radius: 16px;
+    width: 40px;
+    height: 40px;
+    padding: 0 0 3px;
+    border-radius: 20px;
+    transition: transform var(--press), background-color var(--press);
+}
+
+.bar-back:active {
+    transform: translateY(2px);
+    background: var(--raised-hi);
+    box-shadow: var(--edge);
 }
 
 .bar-title {
     flex: 1;
-    font-weight: 600;
+    min-width: 0;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 21px;
+    letter-spacing: 0.01em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.bar-status {
-    font-size: 12px;
+/* ------------------------------------------------------------------------------------------- */
+/* The status pill: one look for the bar, Remote, Gamepad and the Prompter                      */
+/* ------------------------------------------------------------------------------------------- */
+
+.bar-status, .remote-status {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-sizing: border-box;
+    min-height: 26px;
+    padding: 4px 11px 4px 9px;
+    border-radius: 13px;
+    font-size: 13px;
     font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+    background: rgba(255, 245, 225, 0.07);
+    color: var(--secondary);
 }
 
-.bar-status.on {
-    background: rgba(48, 209, 88, 0.18);
-    color: var(--success);
+.bar-status::before, .remote-status::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
 }
 
-.bar-status.off {
-    background: rgba(255, 159, 10, 0.18);
-    color: #FF9F0A;
+.bar-status.on, .remote-status.on {
+    background: rgba(138, 201, 38, 0.16);
+    color: var(--guac);
 }
+
+.bar-status.on::before, .remote-status.on::before {
+    box-shadow: 0 0 0 3px rgba(138, 201, 38, 0.22);
+}
+
+.bar-status.off, .remote-status.off {
+    background: rgba(255, 159, 28, 0.16);
+    color: var(--orange);
+}
+
+.remote-status {
+    align-self: flex-start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .remote-status.wait::before {
+        animation: breathe 1.4s ease-in-out infinite;
+    }
+
+    .bar-status.off::before {
+        animation: breathe 1.4s ease-in-out infinite;
+    }
+}
+
+@keyframes breathe {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* The pages, in the bar                                                                        */
+/* ------------------------------------------------------------------------------------------- */
+
+.bar-tabs {
+    flex: none;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 14px;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.bar-tabs button {
+    min-width: 44px;
+    height: 38px;
+    border: 0;
+    background: transparent;
+    color: var(--secondary);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0 12px;
+    border-radius: 11px;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.bar-tabs button.on {
+    background: var(--raised);
+    color: var(--cheese);
+    box-shadow: var(--edge), 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* The keys                                                                                     */
+/* ------------------------------------------------------------------------------------------- */
 
 /* The Deck page's keys and dials. Its styles stay here rather than in Notcho.Deck.Pages.Keys: scoped there, every rule
    would outrank Shiny's own on the icons and sliders inside the tiles (.shiny-motion-icon beats .key-icon today), and
    the keys would look different. The grid's size comes in on the element (--cols, --rows...). */
 .bezel {
     --rows-total: calc(var(--rows) + var(--dial-rows));
+    /* The black bezel the keys sit in, as on the notch: its padding comes off the room for keys. */
+    --rim: calc(var(--gap) + 2px);
     /* Square keys as big as fit: limited by the width, or by the height left under the bar. */
     --size: min(
-        calc((100vw - 2 * var(--pad) - env(safe-area-inset-left) - env(safe-area-inset-right) - (var(--cols) - 1) * var(--gap)) / var(--cols)),
-        calc((100dvh - var(--bar) - 2 * var(--pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - (var(--rows-total) - 1) * var(--gap)) / var(--rows-total)),
+        calc((100vw - 2 * var(--pad) - 2 * var(--rim) - env(safe-area-inset-left) - env(safe-area-inset-right) - (var(--cols) - 1) * var(--gap)) / var(--cols)),
+        calc((100dvh - var(--bar) - 2 * var(--pad) - 2 * var(--rim) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - (var(--rows-total) - 1) * var(--gap)) / var(--rows-total)),
         140px);
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--gap);
     padding: var(--pad);
+}
+
+.tray {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--gap);
+    padding: var(--rim);
+    border-radius: calc(var(--size) * 0.14 + var(--rim));
+    background: linear-gradient(180deg, #0a0503, #060302);
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 2px 10px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 235, 200, 0.05), 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 
 .keys {
@@ -166,9 +431,9 @@ html, body {
     height: var(--size);
     border-radius: calc(var(--size) * 0.14);
     background: var(--key);
-    color: var(--text);
+    color: #FFFFFF;
     /* A physical key: a faint highlight along the top edge, shading at the bottom. */
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -2px 6px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -2px 6px rgba(0, 0, 0, 0.45), 0 2px 0 rgba(0, 0, 0, 0.7), 0 3px 6px rgba(0, 0, 0, 0.4);
     transition: transform 90ms ease-out, background-color 150ms ease, box-shadow 150ms ease;
     touch-action: manipulation;
     overflow: hidden;
@@ -177,7 +442,7 @@ html, body {
 
 .key.empty {
     background: var(--empty);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+    box-shadow: inset 0 0 0 1px rgba(255, 196, 110, 0.06), inset 0 2px 4px rgba(0, 0, 0, 0.6);
     cursor: default;
 }
 
@@ -186,11 +451,11 @@ html, body {
 }
 
 .key.ran {
-    box-shadow: inset 0 0 0 2px var(--success);
+    box-shadow: inset 0 0 0 3px var(--success), 0 0 14px rgba(138, 201, 38, 0.45);
 }
 
 .key.failed {
-    box-shadow: inset 0 0 0 2px var(--failure);
+    box-shadow: inset 0 0 0 3px var(--failure), 0 0 14px rgba(255, 90, 78, 0.45);
     animation: shake 280ms;
 }
 
@@ -245,6 +510,7 @@ html, body {
     /* A word too long for the key breaks rather than being cut off at the edge. */
     overflow-wrap: anywhere;
     hyphens: auto;
+    font-variant-numeric: tabular-nums;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
@@ -274,7 +540,8 @@ html, body {
     box-sizing: border-box;
     border-radius: calc(var(--size) * 0.14);
     background: var(--key);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -2px 6px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.6);
+    color: #FFFFFF;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -2px 6px rgba(0, 0, 0, 0.45), 0 2px 0 rgba(0, 0, 0, 0.7), 0 3px 6px rgba(0, 0, 0, 0.4);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -285,7 +552,7 @@ html, body {
 
 .dial.empty {
     background: var(--empty);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+    box-shadow: inset 0 0 0 1px rgba(255, 196, 110, 0.06), inset 0 2px 4px rgba(0, 0, 0, 0.6);
 }
 
 .dial.pressed {
@@ -313,6 +580,7 @@ html, body {
 
 .dial-label {
     flex: 1;
+    min-width: 0;
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
@@ -322,8 +590,9 @@ html, body {
 
 .dial-value {
     font-size: 12px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: var(--secondary);
+    color: rgba(255, 245, 225, 0.7);
 }
 
 .dial-track {
@@ -337,56 +606,29 @@ html, body {
 }
 
 /* ------------------------------------------------------------------------------------------- */
-/* Deck and Remote, in the bar                                                                  */
+/* Toasts: Shiny colours them inline, so these win with !important                              */
 /* ------------------------------------------------------------------------------------------- */
 
-.bar-tabs {
-    display: flex;
-    background: #1C1C1E;
-    border-radius: 9px;
-    padding: 2px;
-}
-
-.bar-tabs button {
-    border: 0;
-    background: transparent;
-    color: var(--secondary);
-    font-size: 13px;
+.shiny-toast {
+    background: rgba(52, 25, 12, 0.97) !important;
+    color: var(--text) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 201, 60, 0.45), 0 10px 30px rgba(0, 0, 0, 0.55) !important;
+    border-radius: 16px !important;
+    margin-bottom: calc(14px + env(safe-area-inset-bottom)) !important;
+    font-size: 15px;
     font-weight: 600;
-    padding: 5px 10px;
-    border-radius: 7px;
 }
 
-.bar-tabs button.on {
-    background: #3A3A3C;
-    color: var(--text);
+/* Something went wrong (Shiny's danger and warning colours): salsa. */
+.shiny-toast[style*="#9A3412" i], .shiny-toast[style*="#F97316" i], .shiny-toast[style*="#EF4444" i], .shiny-toast[style*="#991B1B" i], .shiny-toast[style*="#DC2626" i] {
+    background: rgba(70, 16, 10, 0.97) !important;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 90, 78, 0.7), 0 10px 30px rgba(0, 0, 0, 0.55) !important;
 }
 
-/* ------------------------------------------------------------------------------------------- */
-/* The status pill on Remote and Gamepad (each page's own look is in its library's .razor.css)    */
-/* ------------------------------------------------------------------------------------------- */
-
-.remote-status {
-    align-self: flex-start;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 12px;
-}
-
-.remote-status.on {
-    background: rgba(48, 209, 88, 0.18);
-    color: var(--success);
-}
-
-.remote-status.wait {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--secondary);
-}
-
-.remote-status.off {
-    background: rgba(255, 159, 10, 0.18);
-    color: #FF9F0A;
+/* It worked: guacamole. */
+.shiny-toast[style*="#22C55E" i], .shiny-toast[style*="#16A34A" i], .shiny-toast[style*="#166534" i] {
+    box-shadow: inset 0 0 0 1.5px rgba(138, 201, 38, 0.6), 0 10px 30px rgba(0, 0, 0, 0.55) !important;
 }
 
 /* ------------------------------------------------------------------------------------------- */
@@ -399,46 +641,112 @@ html, body {
     .deck {
         --gap: 8px;
         --pad: 12px;
+        /* Two rows: the computer and the connection, then the pages as big tabs across. */
+        --bar: 102px;
     }
 
     .bezel {
         --cols: var(--portrait-cols) !important;
         --rows: var(--portrait-rows) !important;
+        --rim: 8px;
     }
 
     .key-icon, .key-icon svg {
         width: calc(var(--size) * 0.36);
         height: calc(var(--size) * 0.36);
     }
-}
 
-/* Narrow: the connection status is a dot, so the computer's name has the room. */
-@media (max-width: 430px) {
-    .bar {
-        gap: 6px;
+    /* Narrow dials: the name gets a line of its own under the icon and the value. */
+    .dial-head {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        row-gap: 2px;
     }
 
+    .dial-label {
+        order: 3;
+        flex: 1 0 100%;
+    }
+
+    .bar {
+        flex-wrap: wrap;
+        align-content: center;
+        row-gap: 8px;
+        padding-top: 4px;
+    }
+
+    .bar-tabs {
+        order: 3;
+        flex: 1 0 100%;
+        box-sizing: border-box;
+    }
+
+    .bar-tabs button {
+        flex: 1;
+        padding: 0 6px;
+    }
+}
+
+/* A small phone: the connection status is a dot, so the computer's name has the room. */
+@media (max-width: 360px) {
     .bar-status {
-        width: 10px;
-        height: 10px;
+        width: 26px;
         padding: 0;
-        border-radius: 50%;
-        flex: none;
+        justify-content: center;
     }
 
     .bar-status-text {
         display: none;
     }
+}
 
-    .bar-status.on {
-        background: var(--success);
+/* A phone on its side: every point of height counts. The keys' bezel and margins slim down, and the pairing screen
+   goes into two columns, the hat on the left and the code on the right. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .deck {
+        --pad: 8px;
+        --bar: 50px;
     }
 
-    .bar-status.off {
-        background: #FF9F0A;
+    .bezel {
+        --rim: 8px;
     }
 
-    .bar-tabs button {
-        padding: 5px 8px;
+    .pair {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto auto auto;
+        grid-auto-flow: column;
+        justify-items: center;
+        align-content: center;
+        column-gap: 28px;
+        row-gap: 10px;
+        padding-top: calc(34px + env(safe-area-inset-top));
+    }
+
+    /* The left column reads as one stack: the hat down on the title, the hello up under it. */
+    .pair .pair-icon {
+        width: 112px;
+        align-self: end;
+    }
+
+    .pair-hello {
+        align-self: start;
+    }
+
+    .pair h1 {
+        font-size: 30px;
+    }
+
+    .pair-help {
+        margin: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: 1ms !important;
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
     }
 }

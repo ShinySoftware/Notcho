@@ -1,14 +1,13 @@
 /* Script mode: the script fills what the bar and the controls leave, in big type, the controls under it within a thumb's
    reach. The script's lines and the word mark are drawn by prompter.js, so they're reached with ::deep (they carry no
-   scope attribute). */
+   scope attribute). The colours are app.css's (:root). */
 .script-mode {
-    flex: 1;
+    flex: 1 1 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    min-height: calc(100dvh - var(--bar) - env(safe-area-inset-top));
-    max-height: calc(100dvh - var(--bar) - env(safe-area-inset-top));
-    padding: 6px var(--pad) calc(var(--pad) + env(safe-area-inset-bottom));
+    min-height: 0;
+    padding: 6px var(--pad) var(--pad);
     box-sizing: border-box;
 }
 
@@ -17,13 +16,14 @@
     justify-content: center;
 }
 
+/* A dark well for the words: the least glare a room's dark allows. */
 .script-view {
     position: relative;
     flex: 1;
     min-height: 120px;
-    border-radius: 18px;
-    background: #0A0A0B;
-    border: 1px solid #2C2C2E;
+    border-radius: 22px;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 3px 14px rgba(0, 0, 0, 0.7);
     overflow: hidden;
 }
 
@@ -45,7 +45,7 @@
 }
 
 .prompter-text {
-    padding: 18px 18px 40px;
+    padding: 18px 20px 40px;
     font-size: 34px;
     font-weight: 700;
     line-height: 1.25;
@@ -65,12 +65,12 @@
 
 /* Read already, as the notch greys it while following the voice. */
 .script-scroller ::deep p.read {
-    color: rgba(235, 235, 245, 0.35);
+    color: rgba(255, 245, 225, 0.32);
 }
 
 .script-scroller ::deep mark {
-    background: #FF9F0A;
-    color: #000000;
+    background: var(--cheese);
+    color: var(--cheese-ink);
     border-radius: 6px;
     padding: 0 0.08em;
 }
@@ -84,16 +84,16 @@
     justify-content: center;
     padding: 0 28px;
     text-align: center;
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.5;
     color: var(--secondary);
-    background: rgba(10, 10, 11, 0.85);
+    background: rgba(12, 6, 3, 0.88);
     pointer-events: none;
 }
 
 .script-note strong {
     color: var(--text);
-    font-size: 17px;
+    font-size: 18px;
 }
 
 .script-controls {
@@ -110,20 +110,25 @@
 .script-controls button {
     border: 0;
     color: var(--text);
-    background: var(--key);
+    background: var(--raised);
+    box-shadow: var(--edge), var(--lip);
     font-family: inherit;
     font-weight: 600;
-    border-radius: 14px;
+    border-radius: var(--radius);
     -webkit-tap-highlight-color: transparent;
+    transition: transform var(--press), background-color var(--press), box-shadow var(--press);
 }
 
 .script-controls button:active {
-    background: #3A3A3C;
+    background: var(--raised-hi);
+    box-shadow: var(--edge);
+    transform: translateY(2px);
 }
 
 .script-controls button.on {
-    background: #FF9F0A;
-    color: #000000;
+    background: rgba(255, 201, 60, 0.2);
+    color: var(--cheese);
+    box-shadow: inset 0 0 0 1.5px var(--cheese);
 }
 
 .transport {
@@ -133,7 +138,8 @@
 
 .transport .ctl {
     flex: 1;
-    height: 56px;
+    min-width: 0;
+    height: 58px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -145,23 +151,30 @@
     fill: currentColor;
 }
 
-.transport .play {
+/* Play is the one to find without looking: cheese, wider, with a lip. */
+.transport .play,
+.transport .play.on {
     flex: 1.6;
-    background: #0A84FF;
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: var(--lip-cheese);
 }
 
 .transport .play:active {
-    background: #0060DF;
+    background: #f2b928;
+    box-shadow: none;
 }
 
-.transport .play.on {
-    background: #0A84FF;
-    color: var(--text);
+.transport .play svg {
+    width: 28px;
+    height: 28px;
 }
 
+/* Listening: the microphone is live, in salsa. */
 .transport .voice.on {
-    background: var(--failure);
-    color: var(--text);
+    background: var(--salsa);
+    color: #2a0603;
+    box-shadow: 0 3px 0 var(--salsa-deep);
 }
 
 .tuning {
@@ -174,24 +187,31 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    background: #141416;
-    border-radius: 14px;
+    min-width: 0;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+    border-radius: 16px;
     padding: 4px;
 }
 
 .group button {
+    flex: none;
     width: 44px;
-    height: 40px;
-    font-size: 16px;
+    height: 44px;
+    font-size: 17px;
 }
 
 .group .value {
     flex: 1;
+    min-width: 0;
     text-align: center;
     font-size: 13px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     color: var(--secondary);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .phone-options {
@@ -202,35 +222,56 @@
 
 .phone-options .label {
     flex: 1;
-    font-size: 12px;
-    color: var(--secondary);
+    font-size: 13px;
+    color: var(--faint);
+    font-weight: 600;
 }
 
 .phone-options button {
-    height: 34px;
-    min-width: 48px;
-    padding: 0 12px;
-    font-size: 13px;
+    height: 44px;
+    min-width: 52px;
+    padding: 0 14px;
+    font-size: 14px;
 }
 
 /* A phone on its side: the script gets the height, the controls a narrow column beside it. */
 @media (orientation: landscape) and (max-height: 500px) {
     .script-mode {
         display: grid;
-        grid-template-columns: 1fr minmax(240px, 36%);
-        grid-template-rows: auto 1fr;
-        column-gap: 10px;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 38%);
+        grid-template-rows: minmax(0, 1fr);
+        column-gap: 12px;
+        padding-top: 4px;
     }
 
+    /* The status heads the controls' column, so the script keeps the whole height. */
     .script-top {
-        grid-column: 1 / -1;
+        grid-column: 2;
+        grid-row: 1;
+        align-self: start;
+    }
+
+    .script-view {
+        grid-column: 1;
+        grid-row: 1;
     }
 
     .script-controls {
-        justify-content: flex-end;
+        grid-column: 2;
+        grid-row: 1;
+        align-self: end;
     }
 
     .transport .ctl {
-        height: 46px;
+        height: 48px;
+    }
+
+    .tuning {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .group button {
+        height: 40px;
     }
 }

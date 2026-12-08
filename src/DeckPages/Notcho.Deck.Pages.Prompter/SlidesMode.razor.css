@@ -1,13 +1,13 @@
 /* Slides mode: the top strip, the three slides, the notes filling what's left, and Back and Next under a thumb. The
-   sheets (Decks, Go to a slide, Timer) slide up over it. */
+   sheets (Decks, Go to a slide, Timer) slide up over it. The colours are app.css's (:root); the pictures and the screen
+   row are drawn by RenderFragments in code, which carry no scope attribute, so they're reached with ::deep. */
 .slides-mode {
-    flex: 1;
+    flex: 1 1 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    min-height: calc(100dvh - var(--bar) - env(safe-area-inset-top));
-    max-height: calc(100dvh - var(--bar) - env(safe-area-inset-top));
-    padding: 6px var(--pad) calc(var(--pad) + env(safe-area-inset-bottom));
+    min-height: 0;
+    padding: 6px var(--pad) var(--pad);
     box-sizing: border-box;
     position: relative;
 }
@@ -27,15 +27,41 @@
     justify-content: center;
     padding: 0 24px;
     text-align: center;
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.5;
     color: var(--secondary);
 }
 
 .slides-empty strong {
     color: var(--text);
-    font-size: 17px;
+    font-size: 18px;
 }
+
+/* ------------------------------------------------------------------------------- buttons */
+
+.slides-mode button {
+    border: 0;
+    color: var(--text);
+    background: var(--raised);
+    box-shadow: var(--edge), var(--lip);
+    font-family: inherit;
+    font-weight: 600;
+    border-radius: 12px;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--press), background-color var(--press), box-shadow var(--press);
+}
+
+.slides-mode button:active {
+    background: var(--raised-hi);
+    box-shadow: var(--edge);
+    transform: translateY(2px);
+}
+
+.slides-mode button:disabled {
+    opacity: 0.4;
+}
+
+/* ------------------------------------------------------------------------------- the strip */
 
 .slides-strip {
     display: flex;
@@ -46,76 +72,75 @@
 .slides-strip .title {
     flex: 1;
     min-width: 0;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .slides-strip .clock {
-    font-size: 12px;
-    color: var(--secondary);
+    font-size: 13px;
+    color: var(--faint);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
-.slides-mode button {
-    border: 0;
-    color: var(--text);
-    background: var(--key);
-    font-family: inherit;
-    font-weight: 600;
-    border-radius: 12px;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.slides-mode button:active {
-    background: #3A3A3C;
-}
-
-.slides-mode button:disabled {
-    opacity: 0.4;
-}
-
 .pill {
-    height: 30px;
-    padding: 0 10px;
-    font-size: 12px;
+    height: 36px;
+    padding: 0 11px;
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
-.pill.paused {
-    color: #FF9F0A;
+/* The timer reads at a glance: bigger, in cheese; orange while paused. */
+.pill[aria-label] {
+    font-size: 15px;
+    color: var(--cheese);
 }
+
+.pill.paused,
+.pill[aria-label].paused {
+    color: var(--orange);
+    background: rgba(255, 159, 28, 0.14);
+}
+
+/* ------------------------------------------------------------------------------- the slides */
 
 .slides-pictures {
     display: grid;
     grid-template-columns: 1fr 2fr 1fr;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
 }
 
 .slides-pictures > div {
     aspect-ratio: 16 / 9;
-    border-radius: 6px;
+    border-radius: 8px;
     overflow: hidden;
-    background: #0A0A0B;
-    border: 1px solid #2C2C2E;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .slides-pictures .side {
-    opacity: 0.7;
+    opacity: 0.6;
+}
+
+/* On the room's screen now: a guacamole rim, the colour of live. */
+.slides-pictures .main {
+    border-radius: 10px;
+    box-shadow: 0 0 0 2px var(--guac), 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 
 /* The room's screen is black (or white): the current slide says so. */
 .slides-pictures .main.black {
-    outline: 2px solid #FF9F0A;
+    box-shadow: 0 0 0 2px var(--orange);
     filter: brightness(0.25);
 }
 
 .slides-pictures .main.white {
-    outline: 2px solid #FF9F0A;
+    box-shadow: 0 0 0 2px var(--orange);
     filter: brightness(1.8);
 }
 
@@ -128,13 +153,16 @@
 }
 
 .next-title {
-    font-size: 12px;
-    color: var(--secondary);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--faint);
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+/* ------------------------------------------------------------------------------- the notes */
 
 .notes {
     flex: 1;
@@ -142,13 +170,19 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    padding: 12px 14px;
-    border-radius: 16px;
-    background: #0A0A0B;
-    border: 1px solid #2C2C2E;
+    /* Room under the last line for A− and A+ (40px and their 8px inset), so scrolled to the end nothing sits under them. */
+    padding: 14px 16px 64px;
+    border-radius: 20px;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 3px 14px rgba(0, 0, 0, 0.7);
     font-weight: 600;
     line-height: 1.3;
     overflow-wrap: anywhere;
+    scrollbar-width: none;
+}
+
+.notes::-webkit-scrollbar {
+    display: none;
 }
 
 .notes p {
@@ -157,23 +191,34 @@
 }
 
 .notes p.empty {
-    color: var(--secondary);
-    font-size: 15px;
-    font-weight: 400;
+    color: var(--faint);
+    font-size: 16px;
+    font-weight: 500;
 }
 
+/* A− and A+ sit on the notes' bottom corner rather than taking a row of their own. */
 .notes-size {
     display: flex;
     justify-content: flex-end;
     gap: 6px;
-    margin-top: -4px;
+    margin-top: -56px;
+    padding: 0 8px 8px 0;
+    pointer-events: none;
+    position: relative;
+    z-index: 1;
 }
 
 .notes-size button {
-    height: 30px;
-    min-width: 44px;
-    font-size: 13px;
+    height: 40px;
+    min-width: 48px;
+    font-size: 14px;
+    pointer-events: auto;
+    /* Solid, with a shadow, so the notes never show through while they scroll beneath. */
+    background: rgb(52, 25, 12);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
 }
+
+/* ------------------------------------------------------------------------------- Back and Next */
 
 .slides-controls {
     display: flex;
@@ -188,16 +233,19 @@
 }
 
 .slides-controls .big button {
-    height: 64px;
-    font-size: 18px;
+    height: 66px;
+    font-size: 20px;
 }
 
 .slides-controls .big .next {
-    background: #0A84FF;
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: var(--lip-cheese);
 }
 
 .slides-controls .big .next:active {
-    background: #0060DF;
+    background: #f2b928;
+    box-shadow: none;
 }
 
 .slides-controls .small {
@@ -207,22 +255,29 @@
 }
 
 .slides-controls .small button {
-    height: 40px;
-    font-size: 14px;
+    height: 46px;
+    font-size: 15px;
 }
 
 .slides-controls .small button.on {
-    background: #FF9F0A;
-    color: #000000;
+    background: rgba(255, 159, 28, 0.2);
+    color: var(--orange);
+    box-shadow: inset 0 0 0 1.5px var(--orange);
 }
 
 .slides-controls .small button.on.light {
-    background: #FFFFFF;
+    background: var(--text);
+    color: var(--cheese-ink);
+    box-shadow: none;
 }
 
 .slides-controls .small .end {
-    background: var(--failure);
+    background: var(--salsa);
+    color: #2a0603;
+    box-shadow: 0 3px 0 var(--salsa-deep);
 }
+
+/* ------------------------------------------------------------------------------- no show yet */
 
 .slides-idle {
     flex: 1;
@@ -230,85 +285,122 @@
     flex-direction: column;
     gap: 10px;
     overflow-y: auto;
+    min-height: 0;
 }
 
 .deck-card {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     padding: 12px;
-    border-radius: 16px;
-    background: #141416;
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line), 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 
 .deck-card .picture {
     aspect-ratio: 16 / 9;
-    border-radius: 8px;
+    border-radius: 10px;
     overflow: hidden;
-    background: #0A0A0B;
+    background: var(--well);
 }
 
 .deck-card .name {
-    font-size: 17px;
-    font-weight: 700;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 22px;
+    letter-spacing: 0.01em;
 }
 
 .deck-card .detail,
 .deck-card .warning,
 .problem {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--secondary);
 }
 
 .deck-card .warning,
 .problem {
-    color: #FF9F0A;
+    color: var(--orange);
 }
 
+/* Starting the show goes live: guacamole. */
 .deck-card .start {
-    height: 56px;
-    font-size: 18px;
-    background: var(--success);
-    color: #000000;
+    height: 58px;
+    font-size: 19px;
+    background: var(--guac);
+    color: #142303;
+    box-shadow: 0 3px 0 var(--guac-deep);
+}
+
+.deck-card .start:active {
+    background: #7cb520;
+    box-shadow: none;
 }
 
 .decks {
-    height: 48px;
+    flex: none;
+    height: 50px;
     font-size: 16px;
 }
 
-.screen-row {
+.slides-mode ::deep .screen-row {
     display: flex;
     gap: 8px;
 }
 
-.screen-row .toggle {
+/* The same button as the rest of the page: the row is drawn in code, so .slides-mode button doesn't reach it. */
+.slides-mode ::deep .screen-row .toggle {
     flex: 1;
-    height: 40px;
-    font-size: 14px;
-}
-
-.screen-row .toggle.on {
-    background: #0A84FF;
-}
-
-.screen-row select {
-    flex: 1;
-    min-width: 0;
-    height: 40px;
+    height: 46px;
     border: 0;
     border-radius: 12px;
-    padding: 0 10px;
     color: var(--text);
-    background: var(--key);
+    background: var(--raised);
+    box-shadow: var(--edge), var(--lip);
     font-family: inherit;
-    font-size: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--press), background-color var(--press), box-shadow var(--press);
 }
+
+.slides-mode ::deep .screen-row .toggle:active {
+    background: var(--raised-hi);
+    box-shadow: var(--edge);
+    transform: translateY(2px);
+}
+
+.slides-mode ::deep .screen-row .toggle.on {
+    background: rgba(255, 201, 60, 0.2);
+    color: var(--cheese);
+    box-shadow: inset 0 0 0 1.5px var(--cheese);
+}
+
+.slides-mode ::deep .screen-row select {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    border: 0;
+    border-radius: 12px;
+    padding: 0 34px 0 12px;
+    color: var(--text);
+    background: var(--raised) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2012%208%22%3E%3Cpath%20d%3D%22M1%201.5l5%205%205-5%22%20fill%3D%22none%22%20stroke%3D%22%23ffc93c%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") right 12px center / 12px 8px no-repeat;
+    box-shadow: var(--edge), var(--lip);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    -webkit-appearance: none;
+    appearance: none;
+    text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------------------------- the sheets */
 
 .sheet-shade {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(8, 4, 2, 0.6);
     z-index: 20;
 }
 
@@ -317,41 +409,83 @@
     left: 0;
     right: 0;
     bottom: 0;
+    max-width: 640px;
+    margin: 0 auto;
     max-height: 82dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 12px var(--pad) calc(var(--pad) + env(safe-area-inset-bottom));
-    border-radius: 18px 18px 0 0;
-    background: #1C1C1E;
+    box-sizing: border-box;
+    padding: 22px max(var(--pad), env(safe-area-inset-right)) calc(var(--pad) + env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
+    border-radius: 24px 24px 0 0;
+    background: var(--surface);
+    box-shadow: inset 0 1px 0 var(--line-strong), 0 -12px 40px rgba(0, 0, 0, 0.55);
     z-index: 21;
+}
+
+/* The grabber, as on a phone's own sheets. */
+.sheet::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 5px;
+    margin-left: -19px;
+    border-radius: 3px;
+    background: var(--line-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sheet {
+        animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .sheet-shade {
+        animation: shade-in 200ms ease-out;
+    }
+}
+
+@keyframes sheet-up {
+    from { transform: translateY(40%); opacity: 0; }
+}
+
+@keyframes shade-in {
+    from { opacity: 0; }
 }
 
 .sheet-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 16px;
-    font-weight: 700;
+    gap: 12px;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 23px;
+    letter-spacing: 0.01em;
 }
 
 .sheet-head button {
-    height: 32px;
-    padding: 0 12px;
-    background: #2C2C2E;
+    height: 40px;
+    padding: 0 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    color: var(--cheese);
 }
 
 .sheet-label {
-    margin-top: 6px;
+    margin-top: 8px;
     font-size: 12px;
-    font-weight: 600;
-    color: var(--secondary);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--faint);
     text-transform: uppercase;
 }
 
 .sheet-hint {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--secondary);
 }
 
@@ -362,67 +496,72 @@
 }
 
 .sheet-buttons button {
-    height: 44px;
-    background: #2C2C2E;
+    height: 48px;
+    font-size: 16px;
 }
 
 .recents {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .recent {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     padding: 6px;
     text-align: left;
-    background: #2C2C2E;
+    border-radius: 14px !important;
 }
 
 .recent.on {
-    outline: 2px solid #0A84FF;
+    box-shadow: inset 0 0 0 2px var(--cheese) !important;
 }
 
 .recent .thumb {
     flex: none;
     width: 96px;
     aspect-ratio: 16 / 9;
-    border-radius: 6px;
+    border-radius: 8px;
     overflow: hidden;
-    background: #0A0A0B;
+    background: var(--well);
 }
 
 .recent .text {
     display: flex;
     flex-direction: column;
+    gap: 2px;
     min-width: 0;
 }
 
 .recent .name {
-    font-size: 15px;
+    font-size: 16px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .recent .detail {
-    font-size: 12px;
-    font-weight: 400;
+    font-size: 13px;
+    font-weight: 500;
     color: var(--secondary);
 }
 
 /* The file input is the label's: the whole button opens the phone's file picker. */
 .upload {
     position: relative;
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 48px;
+    height: 50px;
     border-radius: 12px;
-    background: #0A84FF;
-    font-weight: 600;
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: var(--lip-cheese);
+    font-size: 16px;
+    font-weight: 700;
 }
 
 .upload.busy {
@@ -438,24 +577,47 @@
 .upload-state {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 13px;
+    gap: 10px;
+    font-size: 14px;
     color: var(--secondary);
+    font-variant-numeric: tabular-nums;
 }
 
 .upload-state progress {
     flex: 1;
+    height: 8px;
+    border: 0;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--well);
+    accent-color: var(--cheese);
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.upload-state progress::-webkit-progress-bar {
+    background: var(--well);
+}
+
+.upload-state progress::-webkit-progress-value {
+    background: var(--cheese);
+    border-radius: 4px;
+}
+
+.upload-state progress::-moz-progress-bar {
+    background: var(--cheese);
 }
 
 .upload-state button {
-    height: 30px;
-    padding: 0 10px;
-    background: #2C2C2E;
+    height: 40px;
+    padding: 0 14px;
 }
 
 .close-deck {
-    height: 44px;
-    background: #2C2C2E;
+    flex: none;
+    height: 48px;
+    font-size: 16px;
+    color: var(--salsa) !important;
 }
 
 .goto {
@@ -465,19 +627,36 @@
 
 .goto input {
     flex: 1;
-    height: 44px;
+    min-width: 0;
+    height: 48px;
     border: 0;
     border-radius: 12px;
-    padding: 0 12px;
+    padding: 0 14px;
     color: var(--text);
-    background: #2C2C2E;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
     font-family: inherit;
-    font-size: 17px;
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.goto input:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--cheese);
+}
+
+.goto input::placeholder {
+    color: var(--faint);
 }
 
 .goto button {
-    width: 72px;
-    background: #0A84FF;
+    width: 76px;
+    font-size: 16px;
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: var(--lip-cheese);
 }
 
 .strip {
@@ -490,30 +669,113 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 4px;
-    background: #2C2C2E;
-    font-size: 12px;
+    padding: 5px 5px 4px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
 }
 
 .strip button.on {
-    outline: 2px solid #0A84FF;
+    box-shadow: inset 0 0 0 2px var(--cheese);
+    color: var(--cheese);
 }
 
 .strip ::deep .picture,
 .strip ::deep .picture-blank {
     aspect-ratio: 16 / 9;
     height: auto;
-    border-radius: 4px;
-    background: #0A0A0B;
+    border-radius: 6px;
+    background: var(--well);
 }
 
-/* A phone on its side: the slides and notes side by side, the controls under the notes. */
+/* A phone on its side: the slides and controls on the left, the notes filling the right. */
 @media (orientation: landscape) and (max-height: 500px) {
+    .slides-mode {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto auto auto minmax(0, 1fr);
+        grid-template-areas:
+            "strip notes"
+            "pictures notes"
+            "next notes"
+            "controls notes";
+        column-gap: 12px;
+        row-gap: 6px;
+        padding-top: 4px;
+    }
+
+    .slides-strip {
+        grid-area: strip;
+    }
+
     .slides-pictures {
-        grid-template-columns: 1fr 1.6fr 1fr;
+        grid-area: pictures;
+        gap: 6px;
+    }
+
+    .next-title {
+        grid-area: next;
+    }
+
+    .notes,
+    .slides-off {
+        grid-area: notes;
+        min-height: 0;
+    }
+
+    .notes-size {
+        grid-area: notes;
+        align-self: end;
+        margin-top: 0;
+    }
+
+    .slides-controls {
+        grid-area: controls;
+        align-self: end;
+        gap: 6px;
     }
 
     .slides-controls .big button {
-        height: 46px;
+        height: 48px;
+        font-size: 18px;
+    }
+
+    .slides-controls .small button {
+        height: 40px;
+    }
+
+    .slides-top,
+    .slides-note,
+    .slides-idle {
+        grid-column: 1 / -1;
+    }
+
+    .slides-top {
+        grid-row: 1;
+    }
+
+    .slides-note,
+    .slides-idle {
+        grid-row: 2 / -1;
+    }
+
+    .pill {
+        height: 32px;
+        padding: 0 9px;
+    }
+
+    .strip {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .deck-card {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+        grid-auto-rows: min-content;
+        column-gap: 14px;
+        align-items: start;
+    }
+
+    .deck-card .picture {
+        grid-row: span 5;
     }
 }

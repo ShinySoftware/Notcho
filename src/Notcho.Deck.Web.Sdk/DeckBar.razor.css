@@ -6,23 +6,42 @@
     z-index: 10;
     display: flex;
     flex-direction: column;
-    min-width: 140px;
-    padding: 4px;
-    border-radius: 12px;
-    background: #2C2C2E;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    gap: 2px;
+    min-width: 180px;
+    padding: 6px;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line-strong), 0 14px 36px rgba(0, 0, 0, 0.6);
+    transform-origin: top right;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bar-more {
+        animation: more-in 160ms ease-out;
+    }
+}
+
+@keyframes more-in {
+    from { opacity: 0; transform: translateY(-4px) scale(0.97); }
 }
 
 .bar-more button {
+    min-height: 46px;
     border: 0;
     background: transparent;
     color: var(--text);
-    font-size: 15px;
+    font-size: 16px;
+    font-weight: 600;
     text-align: left;
-    padding: 10px 12px;
-    border-radius: 8px;
+    padding: 0 14px;
+    border-radius: 11px;
+}
+
+.bar-more button:active {
+    background: var(--raised-hi);
 }
 
 .bar-more button.on {
-    background: #3A3A3C;
+    background: var(--raised);
+    color: var(--cheese);
 }

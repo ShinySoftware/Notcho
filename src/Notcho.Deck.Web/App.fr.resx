@@ -4,6 +4,9 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PairHello" xml:space="preserve">
+    <value>Hola ! Mettons le deck sur ce téléphone.</value>
+  </data>
   <data name="PairHelp" xml:space="preserve">
     <value>Saisissez le code affiché sur l'encoche. Ouvrez l'onglet Deck et activez {0} si vous n'en voyez pas.</value>
   </data>

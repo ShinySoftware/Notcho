@@ -16,41 +16,43 @@
         </SectionContent>
     }
     <div class="bezel" style="--cols:@deck.Columns;--rows:@deck.Rows;--portrait-cols:@PortraitColumns(deck.Columns);--portrait-rows:@PortraitRows(deck.Columns, deck.Rows);--dial-rows:@(deck.DialCount > 0 ? 1 : 0);--dial-count:@Math.Max(1, deck.DialCount)">
-        <div class="keys">
-            @for (var i = 0; i < folder.Keys.Count; i++)
-            {
-                var key = folder.Keys[i];
-                if (key == null)
+        <div class="tray">
+            <div class="keys">
+                @for (var i = 0; i < folder.Keys.Count; i++)
                 {
-                    <div class="key empty"></div>
-                }
-                else
-                {
-                    var live = State.States.GetValueOrDefault(key.Id);
-                    <KeyTile @key="key.Id" Key="key" IsActive="live?.IsActive ?? key.IsActive" Enabled="(live?.Enabled ?? key.Enabled) && this.Context.IsConnected"
-                             LabelOverride="@(live == null ? key.LabelOverride : live.LabelOverride)" Press="this.PressKeyAsync" />
-                }
-            }
-        </div>
-        @if (deck.DialCount > 0)
-        {
-            <div class="dials">
-                @foreach (var dial in folder.Dials)
-                {
-                    if (dial == null)
+                    var key = folder.Keys[i];
+                    if (key == null)
                     {
-                        <div class="dial empty"></div>
+                        <div class="key empty"></div>
                     }
                     else
                     {
-                        var live = State.States.GetValueOrDefault(dial.Id);
-                        <DialTile @key="dial.Id" Dial="dial" Live="State.DialValues.GetValueOrDefault(dial.Id)" DeviceId="@this.Context.DeviceId"
-                                  IsActive="live?.IsActive ?? dial.IsActive" Connected="this.Context.IsConnected"
-                                  Turn="this.TurnDialAsync" Press="this.PressDialAsync" />
+                        var live = State.States.GetValueOrDefault(key.Id);
+                        <KeyTile @key="key.Id" Key="key" IsActive="live?.IsActive ?? key.IsActive" Enabled="(live?.Enabled ?? key.Enabled) && this.Context.IsConnected"
+                                 LabelOverride="@(live == null ? key.LabelOverride : live.LabelOverride)" Press="this.PressKeyAsync" />
                     }
                 }
             </div>
-        }
+            @if (deck.DialCount > 0)
+            {
+                <div class="dials">
+                    @foreach (var dial in folder.Dials)
+                    {
+                        if (dial == null)
+                        {
+                            <div class="dial empty"></div>
+                        }
+                        else
+                        {
+                            var live = State.States.GetValueOrDefault(dial.Id);
+                            <DialTile @key="dial.Id" Dial="dial" Live="State.DialValues.GetValueOrDefault(dial.Id)" DeviceId="@this.Context.DeviceId"
+                                      IsActive="live?.IsActive ?? dial.IsActive" Connected="this.Context.IsConnected"
+                                      Turn="this.TurnDialAsync" Press="this.PressDialAsync" />
+                        }
+                    }
+                </div>
+            }
+        </div>
     </div>
 }
 
