@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notcho</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Notcho 5.2: search Settings by what you're after, a screenshot key that works in any app, and a lighter footprint, with speech models that let go when you're done. Plus 5.1: a ring light round the edges of your screen for calls, up to four phones as game controllers with rumble, your contacts and calendars synced to your phone, your clipboard shared between computers, and tours that show you round. Plus 5.0: hold a key in any app, say it, and the words are typed where the cursor is, written out on your computer as you speak. Send files to another Notcho nearby with Notcho Drop. A Notcho Plate of tiles above the Dock or taskbar. Parakeet speech to text, offline and fast. Plus 4.2's virtual displays you can share in a call. Write a social media post once for X, Bluesky, LinkedIn, Facebook and Discord. Plus 4.0's works: Mirror an iPhone, iPad or Mac screen to your Mac and record it, present from your phone with a touchpad, a keyboard and slide keys, translate and dictate, set every monitor's brightness and resolution, capture the screen, test your speed, and turn speech into text offline with Whisper. Plus NotchoDeck, Share, music, weather, scores, stocks, news and more, in your MacBook's camera notch.">
+<meta name="description" content="Notcho 5.3: present a PowerPoint deck yourself, slides full screen and a presenter window with your notes, a Prompter page on your phone for your script and your slides, and phone pages each feature brings. Plus 5.2: search Settings by what you're after, a screenshot key that works in any app, and a lighter footprint, with speech models that let go when you're done. Plus 5.1: a ring light round the edges of your screen for calls, up to four phones as game controllers with rumble, your contacts and calendars synced to your phone, your clipboard shared between computers, and tours that show you round. Plus 5.0: hold a key in any app, say it, and the words are typed where the cursor is, written out on your computer as you speak. Send files to another Notcho nearby with Notcho Drop. A Notcho Plate of tiles above the Dock or taskbar. Parakeet speech to text, offline and fast. Plus 4.2's virtual displays you can share in a call. Write a social media post once for X, Bluesky, LinkedIn, Facebook and Discord. Plus 4.0's works: Mirror an iPhone, iPad or Mac screen to your Mac and record it, present from your phone with a touchpad, a keyboard and slide keys, translate and dictate, set every monitor's brightness and resolution, capture the screen, test your speed, and turn speech into text offline with Whisper. Plus NotchoDeck, Share, music, weather, scores, stocks, news and more, in your MacBook's camera notch.">
 <meta name="theme-color" content="#140a05">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Notcho 5.2: find it, snap it, slim it. On top of the works.">
-<meta property="og:description" content="An edge light for calls, phones as game controllers, contacts and calendars on your phone, clipboard sharing and tours, then Dictation in any app with the words written out as you speak, Notcho Drop between computers, a Notcho Plate of tiles along the bottom of the screen, Parakeet speech to text, virtual displays you can share in a call, a Post tab that writes one post for X, Bluesky, LinkedIn, Facebook and Discord, then AirPlay for iPhone, iPad and Mac screens, presentation mode and a phone remote, Translation, Display, our own Capture, a speed test and Whisper speech to text, on top of NotchoDeck, Share, music, weather, scores and the rest, one hover away.">
+<meta property="og:title" content="Notcho 5.3: present it, prompt it, pocket it. On top of the works.">
+<meta property="og:description" content="PowerPoint decks presented by Notcho itself with a presenter window, a Prompter page on your phone for your script and your slides, Settings search and a screenshot key, then an edge light for calls, phones as game controllers, contacts and calendars on your phone, clipboard sharing and tours, then Dictation in any app with the words written out as you speak, Notcho Drop between computers, a Notcho Plate of tiles along the bottom of the screen, Parakeet speech to text, virtual displays you can share in a call, a Post tab that writes one post for X, Bluesky, LinkedIn, Facebook and Discord, then AirPlay for iPhone, iPad and Mac screens, presentation mode and a phone remote, Translation, Display, our own Capture, a speed test and Whisper speech to text, on top of NotchoDeck, Share, music, weather, scores and the rest, one hover away.">
 <meta property="og:url" content="https://shinysoftware.github.io/Notcho/">
 <meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
 <meta property="og:image:width" content="1200">
@@ -23,14 +23,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Lilita+One&family=Monoton&family=Pacifico&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=5.2">
+<link rel="stylesheet" href="styles.css?v=5.3">
 <link rel="stylesheet" href="deck.css?v=4.0.0">
 <link rel="alternate" hreflang="en" href="https://shinysoftware.github.io/Notcho/?lang=en">
 <link rel="alternate" hreflang="fr" href="https://shinysoftware.github.io/Notcho/?lang=fr">
 <link rel="alternate" hreflang="es" href="https://shinysoftware.github.io/Notcho/?lang=es">
 <link rel="alternate" hreflang="x-default" href="https://shinysoftware.github.io/Notcho/">
 <!-- English, French or Spanish (see i18n.js): picks the language and loads its table before the page is drawn. -->
-<script src="i18n.js?v=5.2"></script>
+<script src="i18n.js?v=5.3"></script>
 </head>
 <body>
 
@@ -44,7 +44,7 @@
       <b>Notcho</b>
     </a>
     <nav class="mb-nav" aria-label="Sections">
-      <a href="#settings-search">New in 5.2</a>
+      <a href="#present-deck">New in 5.3</a>
       <a href="#deck">NotchoDeck</a>
       <a href="#features">The fixins</a>
       <a href="#gallery">Screenshots</a>
@@ -142,14 +142,64 @@
         <img src="assets/icon.svg" alt="Notcho logo: a nacho hat piled with cheese and jalapeños" width="168" height="168">
         <span class="hat-tip">click me</span>
       </button>
-      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 5.2 · Settings search · Screenshot key · Lighter on memory · macOS 14+</p>
+      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 5.3 · Present a deck · Prompter page · Phone pages · macOS 14+</p>
       <h1 class="hero-title" id="heroTitle">Notcho Notcho <em>Man!</em></h1>
-      <div class="reveal neon-stage"><span class="v4-rays" aria-hidden="true"></span><span class="v4-ring" aria-hidden="true"></span><i class="neon-two" id="neonVer" aria-hidden="true">5.2</i>
-        <a class="v2-sticker" href="#settings-search" aria-label="New in 5.2: Settings search"><span>New!<b>Find any<br>setting</b>in 5.2</span></a></div>
+      <div class="reveal neon-stage"><span class="v4-rays" aria-hidden="true"></span><span class="v4-ring" aria-hidden="true"></span><i class="neon-two" id="neonVer" aria-hidden="true">5.3</i>
+        <a class="v2-sticker" href="#present-deck" aria-label="New in 5.3: Present a deck"><span>New!<b>Present<br>a deck</b>in 5.3</span></a></div>
       <p class="slogan reveal">We got all the <span class="fixins">“fixins”</span>.</p>
       <p class="hero-what reveal">Notcho turns the black notch at the top of your MacBook's screen into something useful. Hover over it and it opens into a panel: your music, the weather, your next meeting, a timer, a spot to drop files, and plenty more. Move away and it tucks back behind the camera.</p>
       <section class="wn reveal" aria-labelledby="wnTitle">
-        <p class="wn-title" id="wnTitle"><b>New in 5.2</b> Find it, snap it, slim it.</p>
+        <p class="wn-title" id="wnTitle"><b>New in 5.3</b> Present it, prompt it, pocket it.</p>
+        <div class="wn-cards">
+          <a class="wn-card" href="#present-deck">
+            <div class="wn-shot wn-show" aria-hidden="true">
+              <div class="wnv-screen"><div class="wnv-slide"><i class="wnv-a"><b>Q3 in a nutshell</b><em></em><em></em><em></em></i><i class="wnv-b"><b>Thank you!</b><u></u></i></div></div>
+              <div class="wnv-presenter">
+                <span class="wnv-now"></span><span class="wnv-next"></span>
+                <span class="wnv-notes"><em></em><em></em><em></em></span>
+                <span class="wnv-timer">12:04</span>
+              </div>
+            </div>
+            <h3>Present a deck</h3>
+            <p>Drop a .pptx on the notch and press Start: the slides full screen on one display, your notes, a timer and the next slide on the other.</p>
+          </a>
+          <a class="wn-card" href="#prompter-page">
+            <div class="wn-shot wn-prompt" aria-hidden="true">
+              <div class="wnt-phone">
+                <span class="wnt-modes"><b>Script</b><i>Slides</i></span>
+                <div class="wnt-text"><div class="wnt-roll"><em></em><em></em><em class="on"></em><em></em><em></em><em></em><em></em><em></em><em></em><em></em></div></div>
+                <span class="wnt-play" data-ic="pause"></span>
+              </div>
+            </div>
+            <h3>Prompter page</h3>
+            <p>Your script in big type on your phone, scrolling with the notch, and your slides, notes and controls when the show starts.</p>
+          </a>
+          <a class="wn-card" href="#phone-pages">
+            <div class="wn-shot wn-pages" aria-hidden="true">
+              <div class="wnq-phone">
+                <div class="wnq-view"><div class="wnq-strip">
+                  <div class="wnq-pg wnq-keys"><i style="--c:#ff375f"></i><i style="--c:#2ec4b6"></i><i style="--c:#ffc93c"></i><i style="--c:#0a84ff"></i><i style="--c:#bf5af2"></i><i style="--c:#30d158"></i></div>
+                  <div class="wnq-pg wnq-pad"><span></span></div>
+                  <div class="wnq-pg wnq-game"><span class="wnq-d"></span><span class="wnq-b"></span></div>
+                  <div class="wnq-pg wnq-lines"><em></em><em></em><em></em><em></em></div>
+                </div></div>
+                <div class="wnq-bar"><span data-ic="layout-grid"></span><span data-ic="mouse-pointer-2"></span><span data-ic="gamepad-2"></span><span data-ic="align-left"></span><i class="wnq-dot"></i></div>
+              </div>
+            </div>
+            <h3>Phone pages</h3>
+            <p>Each feature brings its own page to the Deck's phone app, all in Notcho's colours. Hide the ones you don't use.</p>
+          </a>
+        </div>
+        <ul class="wn-list">
+          <li><a href="#present-deck"><span data-ic="smartphone"></span><b>Decks from your phone</b> open one, or send it</a></li>
+          <li><a href="#share"><span data-ic="loader"></span><b>Share</b> placeholders while a folder loads</a></li>
+          <li><a href="#share"><span data-ic="languages"></span><b>Invitations</b> in every language Notcho speaks</a></li>
+          <li><a href="#releases"><span data-ic="qr-code"></span><b>Pairing</b> kept when you scan again</a></li>
+          <li><a href="#releases"><span data-ic="download"></span><b>Updates</b> install from wherever macOS put Notcho</a></li>
+        </ul>
+      </section>
+      <section class="wn wn-five reveal" aria-labelledby="wnTitle50">
+        <p class="wn-title" id="wnTitle50"><b>New in 5</b> Find it, snap it, slim it. Light it, play it, sync it. Say it, plate it, drop it.</p>
         <div class="wn-cards">
           <a class="wn-card" href="#settings-search">
             <div class="wn-shot wn-find" aria-hidden="true">
@@ -178,15 +228,7 @@
             <h3>Lighter on memory</h3>
             <p>Speech models let go when you're done, Phone Sync forgets your address book after a sync, and big files are no longer read in whole.</p>
           </a>
-        </div>
-        <ul class="wn-list">
-          <li><a href="#releases"><span data-ic="wrench"></span><b>Fixes</b> rumble on Linux, leap-day birthdays and more</a></li>
-          <li><a href="#releases"><span data-ic="package"></span><b>Shiny Speech 4</b> now stable</a></li>
-        </ul>
-      </section>
-      <section class="wn wn-five reveal" aria-labelledby="wnTitle50">
-        <p class="wn-title" id="wnTitle50"><b>New in 5</b> Light it, play it, sync it. Say it, plate it, drop it.</p>
-        <div class="wn-cards">
+
           <a class="wn-card" href="#edge-light">
             <div class="wn-shot wn-edge" aria-hidden="true">
               <div class="wne-screen"><i class="wne-glow"></i><span class="wne-face"><i></i></span><span class="wne-call"><i></i><i></i><i></i></span></div>
@@ -263,6 +305,8 @@
           <li><a href="#backup"><span data-ic="lock"></span><b>Backups</b> your tokens, encrypted</a></li>
           <li><a href="#whisper"><span data-ic="audio-lines"></span><b>Parakeet</b> offline speech to text</a></li>
           <li><a href="#chips"><span data-ic="puzzle"></span><b>Chips</b> every tab its own project</a></li>
+          <li><a href="#releases"><span data-ic="wrench"></span><b>Fixes</b> rumble on Linux, leap-day birthdays and more</a></li>
+          <li><a href="#releases"><span data-ic="package"></span><b>Shiny Speech 4</b> now stable</a></li>
         </ul>
       </section>
       <div class="hero-ctas reveal">
@@ -270,7 +314,7 @@
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Download for macOS
         </a>
-        <a class="btn btn-ghost" href="#settings-search">See what's new in 5.2</a>
+        <a class="btn btn-ghost" href="#present-deck">See what's new in 5.3</a>
         <button class="btn btn-ghost" type="button" data-open-tab="deck">Open the notch</button>
         <button class="btn btn-ghost" type="button" id="rainBtn"><span class="btn-ic" data-ic="flame"></span>Make it rain nachos</button>
       </div>
@@ -340,7 +384,7 @@
             <li><b>A code, not a password.</b> They type it once into a clean entry page; a new code signs everyone out.</li>
             <li><b>Big files keep their place.</b> Uploads and downloads pick up where they left off, even after a dropped connection or a reload.</li>
             <li><b>Watch it happen.</b> Every transfer's progress, speed and time left in the notch, and who's on your share right on the closed notch.</li>
-            <li><b>One click to invite.</b> Copy a ready-made message with the address, the code and what they can do.</li>
+            <li><b>One click to invite.</b> Copy a ready-made message with the address, the code and what they can do, in every language Notcho speaks.</li>
           </ul>
           <div class="hl-ctas"><button class="btn btn-primary magnetic" type="button" data-open-tab="share">Share a folder in the notch <span>↑</span></button></div>
         </div>
@@ -378,6 +422,7 @@
           <ul class="hl-list">
             <li><b>Dials too.</b> Volume, brightness, a track's position, the timer and the teleprompter's speed.</li>
             <li><b>Remote.</b> Scan the QR code and the same deck is on your phone, live both ways, with optional HTTPS.</li>
+            <li><b><span class="new-pill" style="font-size:10px;padding:2px 7px">NEW IN 5.3</span>Prompter and slides.</b> Your script, or your slides, notes and timer, on your phone while Notcho presents the deck.</li>
             <li><b><span class="new-pill" style="font-size:10px;padding:2px 7px">NEW IN 5.1</span>Game controllers.</b> Up to four phones play as controllers, with the game's rumble.</li>
             <li><b><span class="new-pill" style="font-size:10px;padding:2px 7px">NEW IN 4.0</span>Presentation.</b> One key readies the computer to present, slide keys move the show along, and the phone becomes a touchpad and keyboard.</li>
             <li><b>Edit it anywhere.</b> Rearrange keys right in the notch, or build the whole deck in Settings.</li>
@@ -515,6 +560,24 @@
       </div>
 
       <div class="bento" id="bento">
+        <article class="card small tilt reveal" id="present-deck">
+          <span class="badge" style="--c:#FF9F0A" data-ic="presentation"></span>
+          <h3>Present a deck <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.3</span></h3>
+          <p>Notcho shows a PowerPoint deck itself. Drop a .pptx or .ppsx on the notch, or open a recent one on the Presentation tab, and press Start: the slides full screen on the display you pick, and a presenter window on the other with the next slide, your notes, a timer and every slide to jump to. One display, or a call to share it in? Present in a window. Every key a clicker sends works, the Deck's slide keys drive it, and decks with macros are turned away. macOS and Windows.</p>
+          <button class="try" type="button" data-pm>Try presentation mode <span>↑</span></button>
+        </article>
+        <article class="card small tilt reveal" id="prompter-page">
+          <span class="badge" style="--c:#FFD60A" data-ic="align-left"></span>
+          <h3>Prompter page <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.3</span></h3>
+          <p>The Deck's phone app gets a Prompter page. Script: the teleprompter's script in big type, scrolling with the notch and marking the word you're on, driven from the phone, with Mirror for teleprompter glass. Slides: when a show starts, slide x of y, your notes, the previous, current and next slides, the timer and big Back and Next. Its Decks sheet opens a recent deck, or sends one from the phone if you allow it.</p>
+          <button class="try" type="button" data-open-tab="prompter">Roll the script <span>↑</span></button>
+        </article>
+        <article class="card small tilt reveal" id="phone-pages">
+          <span class="badge" style="--c:#2EC4B6" data-ic="smartphone"></span>
+          <h3>Phone pages <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.3</span></h3>
+          <p>Each feature now brings its own page to the Deck's phone app: Keys, Remote, Gamepad and the Prompter, with a switch for each in Settings ▸ Deck ▸ Phone pages. The whole phone app wears Notcho's colours, a toasted brown that's kind to a dark room, in portrait and landscape. And a paired phone that scans the code again keeps its pairing.</p>
+          <button class="try" type="button" data-open-tab="deck">Open the Deck <span>↑</span></button>
+        </article>
         <article class="card small tilt reveal" id="settings-search">
           <span class="badge" style="--c:#FFC93C" data-ic="search"></span>
           <h3>Settings search <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.2</span></h3>
@@ -591,7 +654,7 @@
         <article class="card small tilt reveal" data-tab="deck" id="presentation">
           <span class="badge" style="--c:#FF9F0A" data-ic="presentation"></span>
           <h3>Presentation <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 4.0</span></h3>
-          <p>One switch hides the desktop icons and the Dock, turns on Focus (new in 4.2), keeps the screen on and turns on the edge light (new in 5.1), then puts it all back, set up on a Presentation tab of its own since 5.1. Slide keys for Next, Back, Black, Start and End, a Press keys action for any shortcut, and a Remote page on your phone with a touchpad and keyboard for the computer.</p>
+          <p>One switch hides the desktop icons and the Dock, turns on Focus (new in 4.2), keeps the screen on and turns on the edge light (new in 5.1), then puts it all back, set up on a Presentation tab of its own since 5.1. Slide keys for Next, Back, Black, Start and End, a Press keys action for any shortcut, and a Remote page on your phone with a touchpad and keyboard for the computer. New in 5.3, Notcho presents a PowerPoint deck itself, with a presenter window.</p>
           <button class="try" type="button" data-pm>Try presentation mode <span>↑</span></button>
         </article>
         <article class="card small tilt reveal" data-tab="translation" id="translation">
@@ -621,7 +684,7 @@
         <article class="card small tilt reveal" data-tab="share" id="share">
           <span class="badge" style="--c:#0A84FF" data-ic="folder-up"></span>
           <h3>Share <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 3.0</span></h3>
-          <p>Share a folder with phones and computers on your Wi-Fi, over HTTPS, or with anyone through a public link. Read only, or read and write. Their browser shows the folder; downloads and uploads resume after a dropped connection, even a reload. An optional access code, typed once on a clean entry page. The notch shows every request, and each file's progress, speed and time left. Copy hands you a ready-to-send invitation.</p>
+          <p>Share a folder with phones and computers on your Wi-Fi, over HTTPS, or with anyone through a public link. Read only, or read and write. Their browser shows the folder; downloads and uploads resume after a dropped connection, even a reload. An optional access code, typed once on a clean entry page. The notch shows every request, and each file's progress, speed and time left. Copy hands you a ready-to-send invitation, new in 5.3 in every language Notcho speaks, and the page shows placeholders while a folder loads.</p>
           <button class="try" type="button" data-open-tab="share">Share a folder <span>↑</span></button>
         </article>
         <article class="card small tilt reveal" data-tab="passwords" id="passwords">
@@ -645,7 +708,7 @@
         <article class="card small tilt reveal" data-tab="deck">
           <span class="badge" style="--c:#FFC93C" data-ic="layout-grid"></span>
           <h3>NotchoDeck <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 2.0</span></h3>
-          <p>Keys and dials in the notch and on your phone. Press one to play, mute, start a timer, open an app, run a Shortcut, or run a whole multi action.</p>
+          <p>Keys and dials in the notch and on your phone. Press one to play, mute, start a timer, open an app, run a Shortcut, or run a whole multi action. New in 5.3, the phone app has a page for each feature, a Prompter among them, all in Notcho's colours.</p>
           <button class="try" type="button" data-open-tab="deck">Press a key <span>↑</span></button>
         </article>
         <article class="card c-media tilt reveal" data-tab="media">
@@ -978,9 +1041,16 @@
       </div>
       <ol class="rel-list">
         <li class="rel reveal rel-current">
+          <div class="rel-ver">5.3</div>
+          <div class="rel-body">
+            <h3>Present it, prompt it, pocket it<span class="rel-latest">Latest</span></h3>
+            <ul><li><b>Present a deck</b>: Notcho opens a .pptx or .ppsx itself (drop it on the notch, <b>Open deck…</b> or a recent deck) onto a card, and <b>Start</b> puts the slides full screen on the display you pick with a presenter window on the other (the previous, current and next slides, your notes, a timer and a strip of every slide), or presents in a window to share in a call; every key a clicker sends is Notcho's, the Deck's slide keys drive it, and decks with macros are refused; macOS and Windows</li><li><b>Prompter page</b>: the Deck's phone app gets a <b>Prompter</b> page with <b>Script</b> (the teleprompter's script scrolling in step with the notch, driven from the phone, with Mirror) and <b>Slides</b> (slide x of y, your notes, the previous, current and next slides, the timer, the controls and a slide strip)</li><li><b>Decks from your phone</b>: open one of the computer's recent decks, close it, and set full screen and the display from the phone; sending a deck from the phone is off until you turn it on, resumes after a dropped connection, and is checked like any deck</li><li><b>Phone pages</b>: each feature brings its own page to the phone app, with a switch for each in Settings ▸ Deck ▸ Phone pages; the whole phone app wears Notcho's colours, in portrait and landscape; and a paired phone that scans the QR code again keeps its pairing</li><li><b>Share</b>: the invitation comes in every language Notcho speaks, and the visitors' page shows placeholder rows while a folder loads</li><li><b>Updates</b> install even when macOS runs Notcho from a temporary copy (App Translocation), and <b>Download in Browser</b> follows any failed install</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
           <div class="rel-ver">5.2</div>
           <div class="rel-body">
-            <h3>Find it, snap it, slim it<span class="rel-latest">Latest</span></h3>
+            <h3>Find it, snap it, slim it</h3>
             <ul><li><b>Settings search</b>: a search field over Settings' categories finds every page and tab by its name or by what it does ("capture" finds Mirror too), ignoring case and accents, in English, French and Spanish; All tabs has one too</li><li><b>Screenshot key</b>: a key of your own in Settings ▸ Capture, picked the way Dictation's is, takes an area, a window, the screen or a recording from any app; pressed as part of a shortcut it does nothing; macOS and Windows</li><li><b>Lighter on memory</b>: Whisper models unload when you change model or engine and after ten idle minutes; Phone Sync lets go of your address book and calendars once a sync is done; dropped files are recognised from their first few kilobytes rather than read in whole; big copied pictures are shrunk as they're read; AirPlay reuses its frame buffers; and the tabs' caches have limits</li><li><b>Shiny Speech 4</b>: Whisper, Parakeet and the audio libraries move to their stable 4.0 release</li><li><b>Share</b>: copy the whole message, an address alone or the code alone; the public link says it needs sharing started first; the log shows each visitor's address (public link visitors too), keeps thousands of requests, can be cleared, and grows when the panel is dragged taller; and the page visitors see is dressed as Notcho, with links to Notcho and Shiny</li><li><b>Safer on your network</b>: AirPlay limits connections and how much it reads before a device is allowed, and Notcho Drop checks a folder's real size as it unpacks</li><li>Fixed: a game's rumble never reached the phone on Linux; the clipboard Dictation put back was saved again and sent to paired Notchos; a leap-day birthday with no year was lost when a phone edited the contact; a restored backup could be overwritten by the Units and Share tabs; starting Keep Awake during a presentation ended with it; the edge light showed in Windows screen shares after a screenshot</li></ul>
           </div>
         </li>
@@ -1248,7 +1318,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 <script>NotchoI18n.apply();</script>
-<script src="app.js?v=5.2"></script>
+<script src="app.js?v=5.3"></script>
 <script src="deck.js?v=4.0.0"></script>
 </body>
 </html>

@@ -2021,7 +2021,68 @@ body.presenting .keys { opacity: 0; transform: translateY(20px); pointer-events:
 .wn-cards > .wn-card:nth-child(6) { --tilt: .8deg; }
 .wn-cards > .wn-card:nth-child(4)::after { transform: rotate(-12deg); }
 .wn-cards > .wn-card:nth-child(5)::after { transform: rotate(40deg); }
-@media (max-width: 900px) { .wn-five .wn-cards > :first-child { grid-column: auto; } }
+/* 5.2's nachos joined them in 5.3: nine to the plate, the first spanning the row on narrow screens so the rest pair up */
+.wn-cards > .wn-card:nth-child(7) { --tilt: -1.3deg; }
+.wn-cards > .wn-card:nth-child(8) { --tilt: .9deg; }
+.wn-cards > .wn-card:nth-child(9) { --tilt: -.6deg; }
+.wn-cards > .wn-card:nth-child(7)::after { transform: rotate(24deg); }
+.wn-cards > .wn-card:nth-child(8)::after { transform: rotate(-44deg); }
+.wn-cards > .wn-card:nth-child(9)::after { transform: rotate(8deg); }
+
+/* New in 5.3. Present a deck: a slide full screen, and the presenter window beside it */
+.wn-show { background: radial-gradient(120% 100% at 30% 0%, #ff9f1c 0%, #a3480f 50%, #2c1204 100%); font: 600 10px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.wnv-screen { position: absolute; left: 14px; top: 20px; width: 150px; height: 96px; border-radius: 6px; background: #111; border: 3px solid #26262c; box-shadow: 0 12px 24px rgba(0,0,0,.45); overflow: hidden; }
+.wnv-slide { position: absolute; inset: 0; }
+.wnv-slide > i { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #fff7e8; color: #3a1a06; font-style: normal; animation: wnv-a 6s infinite; }
+.wnv-slide b { font-size: 11px; }
+.wnv-slide em { display: block; height: 6px; width: 80%; border-radius: 3px; background: #f4b23e; } .wnv-slide em + em { width: 64%; background: #e8c995; } .wnv-slide em + em + em { width: 72%; }
+.wnv-slide .wnv-b { align-items: center; justify-content: center; background: linear-gradient(135deg, #ff5a4e, #ff9f1c); color: #fff; animation-name: wnv-b; }
+.wnv-slide .wnv-b b { font-size: 15px; }
+.wnv-slide u { display: block; width: 30px; height: 4px; border-radius: 2px; background: #fff; opacity: .8; }
+@keyframes wnv-a { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes wnv-b { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
+.wnv-presenter { position: absolute; right: 12px; bottom: 16px; width: 116px; height: 104px; border-radius: 9px; background: rgba(20,20,24,.9); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 12px 26px rgba(0,0,0,.45); }
+.wnv-now, .wnv-next { position: absolute; top: 8px; height: 30px; border-radius: 3px; }
+.wnv-now { left: 8px; width: 52px; background: #fff7e8; box-shadow: 0 0 0 2px #ffc93c; }
+.wnv-next { right: 8px; width: 40px; height: 24px; background: linear-gradient(135deg, #ff5a4e, #ff9f1c); opacity: .75; }
+.wnv-notes { position: absolute; left: 8px; right: 8px; top: 46px; display: flex; flex-direction: column; gap: 5px; }
+.wnv-notes em { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.35); } .wnv-notes em + em { width: 85%; } .wnv-notes em + em + em { width: 60%; }
+.wnv-timer { position: absolute; left: 8px; bottom: 7px; padding: 2px 6px; border-radius: 6px; background: rgba(48,209,88,.18); color: #30d158; font-variant-numeric: tabular-nums; }
+
+/* Prompter page: a phone with the script rolling, the line being read lit */
+.wn-prompt { background: radial-gradient(120% 100% at 60% 0%, #ffd60a 0%, #a07a0c 50%, #2a1f03 100%); }
+.wnt-phone { position: absolute; left: 50%; top: 12px; width: 92px; height: 170px; margin-left: -46px; border-radius: 16px; background: #2a1408; border: 3px solid #1a0c04; box-shadow: 0 12px 26px rgba(0,0,0,.45); padding: 10px 8px; box-sizing: border-box; font: 700 8px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.wnt-modes { display: flex; padding: 2px; border-radius: 8px; background: rgba(255,245,225,.1); }
+.wnt-modes > * { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 7px; text-align: center; padding: 3px 1px; border-radius: 6px; color: rgba(255,245,225,.6); font-style: normal; }
+.wnt-modes b { background: #ffc93c; color: #3a1a06; }
+.wnt-text { position: relative; height: 92px; margin-top: 8px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); }
+.wnt-roll { display: flex; flex-direction: column; gap: 7px; animation: wnt-roll 5s linear infinite; }
+.wnt-roll em { display: block; height: 6px; border-radius: 3px; background: rgba(255,245,225,.45); } .wnt-roll em:nth-child(2n) { width: 82%; } .wnt-roll em:nth-child(3n) { width: 66%; }
+.wnt-roll em.on { background: #ffc93c; }
+@keyframes wnt-roll { from { transform: translateY(0); } to { transform: translateY(-65px); } }
+.wnt-play { position: absolute; left: 50%; bottom: 10px; width: 22px; height: 22px; margin-left: -11px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #ffc93c; color: #3a1a06; }
+.wnt-play svg { width: 12px; height: 12px; }
+
+/* Phone pages: a phone sliding through the pages its features bring, the bar following */
+.wn-pages { background: radial-gradient(120% 100% at 40% 0%, #2ec4b6 0%, #0f6b62 50%, #04231f 100%); }
+.wnq-phone { position: absolute; left: 50%; top: 12px; width: 96px; height: 170px; margin-left: -48px; border-radius: 16px; background: #2a1408; border: 3px solid #1a0c04; box-shadow: 0 12px 26px rgba(0,0,0,.45); overflow: hidden; }
+.wnq-view { position: absolute; left: 0; right: 0; top: 0; bottom: 30px; overflow: hidden; }
+.wnq-strip { display: flex; width: 400%; height: 100%; animation: wnq-slide 8s infinite; }
+.wnq-pg { position: relative; width: 25%; height: 100%; box-sizing: border-box; padding: 14px 10px; }
+@keyframes wnq-slide { 0%, 20% { transform: translateX(0); } 25%, 45% { transform: translateX(-25%); } 50%, 70% { transform: translateX(-50%); } 75%, 95% { transform: translateX(-75%); } 100% { transform: translateX(0); } }
+.wnq-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; }
+.wnq-keys i { height: 30px; border-radius: 7px; background: var(--c); }
+.wnq-pad span { position: absolute; inset: 14px 10px; border-radius: 10px; background: rgba(255,245,225,.1); border: 1px solid rgba(255,245,225,.18); }
+.wnq-pad span::after { content: ""; position: absolute; left: 40%; top: 45%; width: 12px; height: 12px; border-radius: 50%; background: #ffc93c; }
+.wnq-game .wnq-d { position: absolute; left: 10px; top: 50%; width: 26px; height: 26px; margin-top: -13px; background: linear-gradient(#4a3a30, #4a3a30) center / 9px 100% no-repeat, linear-gradient(#4a3a30, #4a3a30) center / 100% 9px no-repeat; }
+.wnq-game .wnq-b { position: absolute; right: 12px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: #30d158; box-shadow: -14px 12px 0 -3px #ff453a; }
+.wnq-lines { display: flex; flex-direction: column; gap: 8px; padding-top: 24px; }
+.wnq-lines em { display: block; height: 6px; border-radius: 3px; background: rgba(255,245,225,.45); } .wnq-lines em:nth-child(2) { background: #ffc93c; width: 80%; } .wnq-lines em:nth-child(3) { width: 66%; }
+.wnq-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; display: flex; align-items: center; justify-content: space-around; background: rgba(255,245,225,.08); color: rgba(255,245,225,.55); }
+.wnq-bar span { display: inline-flex; width: 13px; height: 13px; } .wnq-bar svg { width: 13px; height: 13px; }
+.wnq-dot { position: absolute; bottom: 3px; left: 12.5%; width: 14px; height: 3px; margin-left: -7px; border-radius: 2px; background: #ffc93c; animation: wnq-dot 8s infinite; }
+@keyframes wnq-dot { 0%, 20% { left: 12.5%; } 25%, 45% { left: 37.5%; } 50%, 70% { left: 62.5%; } 75%, 95% { left: 87.5%; } 100% { left: 12.5%; } }
+@media (prefers-reduced-motion: reduce) { .wnv-slide > i, .wnt-roll, .wnq-strip, .wnq-dot { animation: none; } .wnv-slide .wnv-b { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wnf-chips i, .wnk-cap, .wnk-shot, .wnk-flash, .wnl-bar i, .wnl-feather { animation: none; opacity: 1; } .wnk-flash { opacity: 0; } }
 
 /* The language chips in the menu bar: EN, FR, ES, the one showing lit */
