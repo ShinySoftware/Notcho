@@ -26,6 +26,14 @@ sealed class WindowsFileDialogs : IFileDialogs
     public Task<string?> PickAnyAsync(string title)
         => Task.FromResult(Show(title, "", save: false, AnyFilter, null));
 
+    /// <summary>Only the kinds asked for (a slide deck's), then any file.</summary>
+    public Task<string?> PickFileAsync(string title, IReadOnlyList<string> extensions)
+    {
+        var patterns = String.Join(";", extensions.Select(e => "*." + e.TrimStart('.')));
+        var filter = $"{L.Presentations} ({patterns})\0{patterns}\0{L.AllFiles} (*.*)\0*.*\0\0";
+        return Task.FromResult(Show(title, "", save: false, filter, null));
+    }
+
     /// <summary>The shell's folder browser, the new style (resizable, with a "Make New Folder" button).</summary>
     public Task<string?> PickFolderAsync(string title)
     {

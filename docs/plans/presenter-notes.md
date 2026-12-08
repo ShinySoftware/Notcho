@@ -273,7 +273,10 @@ window and the phone's Slides mode; the release's entries in the README history 
    **Delete phone decks**), **Full screen** as a setting the card and the phone share, moving a running show between
    full screen and a window, and the display picker moving it between displays. Not yet: a number pad on the counter
    (the strip has a number field instead).
-3. **Windows**: `IShowWindows` for Windows, the same show and windows.
+3. **Windows** (built, step 9, not yet run on Windows): `WindowsShowWindows`, the same show and windows. Full screen is
+   `AppWindow` moved onto the monitor, then the full-screen presenter, kept topmost above the plate; the audience window
+   stays capturable. Keys come through a `WH_KEYBOARD` hook on the UI thread while a show window is in front; a power
+   request (not Keep Awake's execution state) holds the display. No Carlito: Windows has Calibri.
 4. **Later**: the module on a hub (with deck-pages phase 4), a virtual display as the show's target, a notch card with
    the slide and timer, **Follow the slide notes** on the notch, clips played in the surface.
 

@@ -13,4 +13,7 @@
   <data name="ProgramsAndScripts" xml:space="preserve">
     <value>Programas y scripts</value>
   </data>
+  <data name="Presentations" xml:space="preserve">
+    <value>Presentaciones</value>
+  </data>
 </root>

@@ -14,6 +14,8 @@ public static class MauiProgram
             .UseNotcho()
             .AddNotchoDefaultChips()
             .UseNotchMirror();
+        // The slide show's surfaces: SkiaSharp's views (its SKCanvasView handler for WinUI).
+        Shiny.Maui.Controls.Office.MauiAppBuilderExtensions.UseShinyOffice(builder);
 
         builder.Services.AddCalendarStore();
         builder.Services.AddAudioServices();
