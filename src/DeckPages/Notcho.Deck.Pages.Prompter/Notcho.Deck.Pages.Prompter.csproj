@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    <!-- The Prompter page: the teleprompter's script on the phone in step with the notch (Script mode). Slides mode, over
+         the Presentation chip's presenter module, joins it later as a second mode. -->
+</Project>

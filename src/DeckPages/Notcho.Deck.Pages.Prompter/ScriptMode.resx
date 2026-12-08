@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+    <comment>Status.</comment>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Offline</value>
+    <comment>Status.</comment>
+  </data>
+  <data name="Rolling" xml:space="preserve">
+    <value>Rolling</value>
+    <comment>Status: the script is scrolling on its own.</comment>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>Paused</value>
+    <comment>Status.</comment>
+  </data>
+  <data name="Following" xml:space="preserve">
+    <value>Following your voice</value>
+    <comment>Status: the script follows what the reader says.</comment>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>This phone isn't paired any more. Open the deck to pair it again.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can't reach the computer. Is Remote still on?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>The teleprompter isn't offered to phones any more.</value>
+    <comment>Shown when the computer hid the page or turned the Teleprompter off.</comment>
+  </data>
+  <data name="NoScript" xml:space="preserve">
+    <value>No script yet</value>
+  </data>
+  <data name="NoScriptHint" xml:space="preserve">
+    <value>Write one on the computer in Settings ▸ Teleprompter.</value>
+    <comment>Where the script is written on the computer.</comment>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>From the top</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back a little</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Forward a little</value>
+  </data>
+  <data name="FollowVoice" xml:space="preserve">
+    <value>Follow my voice</value>
+  </data>
+  <data name="StopFollowing" xml:space="preserve">
+    <value>Stop following my voice</value>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="Slower" xml:space="preserve">
+    <value>Slower</value>
+  </data>
+  <data name="Faster" xml:space="preserve">
+    <value>Faster</value>
+  </data>
+  <data name="SpeedFormat" xml:space="preserve">
+    <value>{0} pt/s</value>
+    <comment>The notch scrolls {0} points a second.</comment>
+  </data>
+  <data name="NotchText" xml:space="preserve">
+    <value>Text on the notch</value>
+  </data>
+  <data name="NotchSizeFormat" xml:space="preserve">
+    <value>Notch {0} pt</value>
+    <comment>The notch's text size, {0} points.</comment>
+  </data>
+  <data name="NotchSmaller" xml:space="preserve">
+    <value>Smaller text on the notch</value>
+  </data>
+  <data name="NotchBigger" xml:space="preserve">
+    <value>Larger text on the notch</value>
+  </data>
+  <data name="ThisPhone" xml:space="preserve">
+    <value>On this phone</value>
+    <comment>Options that change only the phone, not the computer.</comment>
+  </data>
+  <data name="PhoneSmaller" xml:space="preserve">
+    <value>Smaller text on this phone</value>
+  </data>
+  <data name="PhoneBigger" xml:space="preserve">
+    <value>Larger text on this phone</value>
+  </data>
+  <data name="Mirror" xml:space="preserve">
+    <value>Mirror</value>
+    <comment>Button: flips the text left to right.</comment>
+  </data>
+  <data name="MirrorHint" xml:space="preserve">
+    <value>Mirror the text, for teleprompter glass</value>
+  </data>
+</root>

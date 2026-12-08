@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Connecting" xml:space="preserve">
+    <value>Conectando…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Sin conexión</value>
+  </data>
+  <data name="Rolling" xml:space="preserve">
+    <value>En marcha</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>En pausa</value>
+  </data>
+  <data name="Following" xml:space="preserve">
+    <value>Siguiendo tu voz</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Este teléfono ya no está vinculado. Abre el deck para vincularlo de nuevo.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>No se puede conectar con el ordenador. ¿Sigue activado Remote?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>El teleprompter ya no se ofrece a los teléfonos.</value>
+  </data>
+  <data name="NoScript" xml:space="preserve">
+    <value>Aún no hay guion</value>
+  </data>
+  <data name="NoScriptHint" xml:space="preserve">
+    <value>Escríbelo en el ordenador en Ajustes ▸ Teleprompter.</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Reproducir</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pausa</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>Desde el principio</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Atrás un poco</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Adelante un poco</value>
+  </data>
+  <data name="FollowVoice" xml:space="preserve">
+    <value>Seguir mi voz</value>
+  </data>
+  <data name="StopFollowing" xml:space="preserve">
+    <value>Dejar de seguir mi voz</value>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>Velocidad</value>
+  </data>
+  <data name="Slower" xml:space="preserve">
+    <value>Más lento</value>
+  </data>
+  <data name="Faster" xml:space="preserve">
+    <value>Más rápido</value>
+  </data>
+  <data name="SpeedFormat" xml:space="preserve">
+    <value>{0} pt/s</value>
+  </data>
+  <data name="NotchText" xml:space="preserve">
+    <value>Texto en la muesca</value>
+  </data>
+  <data name="NotchSizeFormat" xml:space="preserve">
+    <value>Muesca {0} pt</value>
+  </data>
+  <data name="NotchSmaller" xml:space="preserve">
+    <value>Texto más pequeño en la muesca</value>
+  </data>
+  <data name="NotchBigger" xml:space="preserve">
+    <value>Texto más grande en la muesca</value>
+  </data>
+  <data name="ThisPhone" xml:space="preserve">
+    <value>En este teléfono</value>
+  </data>
+  <data name="PhoneSmaller" xml:space="preserve">
+    <value>Texto más pequeño en este teléfono</value>
+  </data>
+  <data name="PhoneBigger" xml:space="preserve">
+    <value>Texto más grande en este teléfono</value>
+  </data>
+  <data name="Mirror" xml:space="preserve">
+    <value>Espejo</value>
+  </data>
+  <data name="MirrorHint" xml:space="preserve">
+    <value>Invertir el texto, para el cristal de un teleprompter</value>
+  </data>
+</root>

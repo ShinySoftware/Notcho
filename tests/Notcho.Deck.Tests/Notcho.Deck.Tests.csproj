@@ -19,6 +19,9 @@
         <ProjectReference Include="../../src/Notcho.Deck.Modules/Notcho.Deck.Modules.csproj" />
         <!-- The Remote and Gamepad pages' modules (InputModule, GamepadModule) live in the Deck chip. -->
         <ProjectReference Include="../../src/Chips/Notcho.Chips.Deck/Notcho.Chips.Deck.csproj" />
+        <!-- The Prompter page's teleprompter module lives in the Prompter chip; its page library is the phone side. -->
+        <ProjectReference Include="../../src/Chips/Notcho.Chips.Prompter/Notcho.Chips.Prompter.csproj" />
+        <ProjectReference Include="../../src/DeckPages/Notcho.Deck.Pages.Prompter/Notcho.Deck.Pages.Prompter.csproj" />
         <!-- The phone app's page registry: which page opens, with no browser. -->
         <ProjectReference Include="../../src/Notcho.Deck.Web.Sdk/Notcho.Deck.Web.Sdk.csproj" />
         <!-- Plain logic on Core's services: the converter's sizes and qualities, the clipboard's history and image files. -->

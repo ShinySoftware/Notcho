@@ -47,6 +47,8 @@ public sealed class PrompterChip : NotchoChip
         chip.Notch<PrompterNotch>();
         chip.Item<TeleprompterItem>();
         chip.DeckActions<PrompterDeckActions>();
+        // The phone's Prompter page, Script mode: the script on the phone in step with the notch, and its controls.
+        chip.DeckPage<TeleprompterModule>();
     }
 }
 

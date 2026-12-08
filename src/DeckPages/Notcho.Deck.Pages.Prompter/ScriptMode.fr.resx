@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Hors ligne</value>
+  </data>
+  <data name="Rolling" xml:space="preserve">
+    <value>En cours</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>En pause</value>
+  </data>
+  <data name="Following" xml:space="preserve">
+    <value>Suit votre voix</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Ce téléphone n'est plus jumelé. Ouvrez le deck pour le jumeler à nouveau.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Impossible de joindre l'ordinateur. Remote est-il toujours activé ?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Le prompteur n'est plus proposé aux téléphones.</value>
+  </data>
+  <data name="NoScript" xml:space="preserve">
+    <value>Pas encore de texte</value>
+  </data>
+  <data name="NoScriptHint" xml:space="preserve">
+    <value>Écrivez-le sur l'ordinateur dans Paramètres ▸ Prompteur.</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Lecture</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>Depuis le début</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Reculer un peu</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Avancer un peu</value>
+  </data>
+  <data name="FollowVoice" xml:space="preserve">
+    <value>Suivre ma voix</value>
+  </data>
+  <data name="StopFollowing" xml:space="preserve">
+    <value>Ne plus suivre ma voix</value>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>Vitesse</value>
+  </data>
+  <data name="Slower" xml:space="preserve">
+    <value>Plus lent</value>
+  </data>
+  <data name="Faster" xml:space="preserve">
+    <value>Plus rapide</value>
+  </data>
+  <data name="SpeedFormat" xml:space="preserve">
+    <value>{0} pt/s</value>
+  </data>
+  <data name="NotchText" xml:space="preserve">
+    <value>Texte dans l'encoche</value>
+  </data>
+  <data name="NotchSizeFormat" xml:space="preserve">
+    <value>Encoche {0} pt</value>
+  </data>
+  <data name="NotchSmaller" xml:space="preserve">
+    <value>Texte plus petit dans l'encoche</value>
+  </data>
+  <data name="NotchBigger" xml:space="preserve">
+    <value>Texte plus grand dans l'encoche</value>
+  </data>
+  <data name="ThisPhone" xml:space="preserve">
+    <value>Sur ce téléphone</value>
+  </data>
+  <data name="PhoneSmaller" xml:space="preserve">
+    <value>Texte plus petit sur ce téléphone</value>
+  </data>
+  <data name="PhoneBigger" xml:space="preserve">
+    <value>Texte plus grand sur ce téléphone</value>
+  </data>
+  <data name="Mirror" xml:space="preserve">
+    <value>Miroir</value>
+  </data>
+  <data name="MirrorHint" xml:space="preserve">
+    <value>Inverser le texte, pour une vitre de prompteur</value>
+  </data>
+</root>

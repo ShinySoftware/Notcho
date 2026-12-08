@@ -1,0 +1,188 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject ScriptModeLocalized L
+
+@* Script mode: the notch's teleprompter script in big type, scrolling with the notch, and its controls. prompter.js owns
+   the socket, the script's text (it's drawn into .prompter-text, which Blazor never fills, so the word marks it puts
+   there stay), the glide between the computer's places, dragging to seek, the wake lock and the phone's own options;
+   this draws the controls and says where things stand. Its look is ScriptMode.razor.css, apart from the status pill it
+   shares with Remote and Gamepad (app.css). *@
+<div class="script-mode">
+    <div class="script-top">
+        <div class="remote-status @this.StatusClass">@this.StatusText</div>
+    </div>
+
+    <div class="script-view">
+        <div class="script-scroller @(this.mirror ? "mirror" : null)" @ref="this.scroller">
+            <div class="prompter-text" @ref="this.text"></div>
+        </div>
+        @if (this.state != "live")
+        {
+            <div class="script-note">@this.Blocked</div>
+        }
+        else if (!this.hasScript)
+        {
+            <div class="script-note"><strong>@L.NoScript</strong><br />@L.NoScriptHint</div>
+        }
+    </div>
+
+    <div class="script-controls" aria-disabled="@(this.state != "live")">
+        <div class="transport">
+            <button class="ctl" @onclick='() => this.SendAsync("restart")' aria-label="@L.Restart" title="@L.Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg></button>
+            <button class="ctl" @onclick='() => this.SendAsync("back")' aria-label="@L.Back" title="@L.Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z" /></svg></button>
+            <button class="ctl play @(this.running ? "on" : null)" @onclick='() => this.SendAsync("toggle")' aria-label="@(this.running ? L.Pause : L.Play)">
+                @if (this.running)
+                {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+                }
+                else
+                {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" /></svg>
+                }
+            </button>
+            <button class="ctl" @onclick='() => this.SendAsync("forward")' aria-label="@L.Forward" title="@L.Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17l7-9H5z" /></svg></button>
+            @if (this.canListen)
+            {
+                <button class="ctl voice @(this.listening ? "on" : null)" @onclick='() => this.SendAsync("listen")' aria-label="@(this.listening ? L.StopFollowing : L.FollowVoice)" title="@(this.listening ? L.StopFollowing : L.FollowVoice)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z" /></svg></button>
+            }
+        </div>
+        <div class="tuning">
+            <div class="group" role="group" aria-label="@L.Speed">
+                <button @onclick='() => this.SendAsync("slower")' aria-label="@L.Slower">−</button>
+                <span class="value">@L.SpeedFormat(this.speed.ToString("0"))</span>
+                <button @onclick='() => this.SendAsync("faster")' aria-label="@L.Faster">+</button>
+            </div>
+            <div class="group" role="group" aria-label="@L.NotchText">
+                <button @onclick='() => this.SendAsync("smaller")' aria-label="@L.NotchSmaller">A−</button>
+                <span class="value">@L.NotchSizeFormat(this.fontSize.ToString("0"))</span>
+                <button @onclick='() => this.SendAsync("bigger")' aria-label="@L.NotchBigger">A+</button>
+            </div>
+        </div>
+        <div class="phone-options" role="group" aria-label="@L.ThisPhone">
+            <span class="label">@L.ThisPhone</span>
+            <button @onclick="() => this.TextSizeAsync(-1)" aria-label="@L.PhoneSmaller">A−</button>
+            <button @onclick="() => this.TextSizeAsync(1)" aria-label="@L.PhoneBigger">A+</button>
+            <button class="@(this.mirror ? "on" : null)" @onclick="this.MirrorAsync" aria-pressed="@this.mirror" title="@L.MirrorHint">@L.Mirror</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>The page's own script, an ES module: imported the first time the page shows, so index.html names no page.</summary>
+    const string Script = "./_content/Notcho.Deck.Pages.Prompter/prompter.js";
+
+    ElementReference scroller;
+    ElementReference text;
+    DotNetObjectReference<ScriptMode>? self;
+    IJSObjectReference? module;
+    bool disposed;
+    string state = "connecting";
+    bool running;
+    bool listening;
+    bool canListen;
+    bool hasScript = true;
+    double speed;
+    double fontSize;
+    bool mirror;
+
+    string StatusText => this.state switch
+    {
+        "live" when this.listening => L.Following,
+        "live" when this.running => L.Rolling,
+        "live" => L.Paused,
+        "offline" or "unpaired" or "gone" => L.Offline,
+        _ => L.Connecting
+    };
+
+    string Blocked => this.state switch
+    {
+        "unpaired" => L.NotPaired,
+        "offline" => L.Unreachable,
+        "gone" => L.Gone,
+        _ => L.Connecting
+    };
+
+    string StatusClass => this.state == "live" ? (this.running || this.listening ? "on" : "wait") : this.state == "connecting" ? "wait" : "off";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        this.self = DotNetObjectReference.Create(this);
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", Script);
+        // Left before the script came: nothing to start, and nothing to leave running.
+        if (this.disposed)
+        {
+            await module.DisposeAsync();
+            return;
+        }
+        this.module = module;
+        await module.InvokeVoidAsync("start", this.self, this.scroller, this.text);
+    }
+
+    /// <summary>Where the socket stands: connecting, live, offline, unpaired, or gone (the module isn't shown any more).</summary>
+    [JSInvokable]
+    public void OnStatus(string state)
+    {
+        this.state = state;
+        StateHasChanged();
+    }
+
+    /// <summary>The teleprompter as the computer last said, for the controls (the script and the place are prompter.js's).</summary>
+    [JSInvokable]
+    public void OnState(bool running, bool listening, bool canListen, double speed, double fontSize, bool hasScript)
+    {
+        this.running = running;
+        this.listening = listening;
+        this.canListen = canListen;
+        this.speed = speed;
+        this.fontSize = fontSize;
+        this.hasScript = hasScript;
+        StateHasChanged();
+    }
+
+    /// <summary>The phone's own options, from its localStorage.</summary>
+    [JSInvokable]
+    public void OnOptions(int size, bool mirror)
+    {
+        this.mirror = mirror;
+        StateHasChanged();
+    }
+
+    async Task SendAsync(string command)
+    {
+        // Nothing to send to before the script is in.
+        if (this.module != null)
+            await this.module.InvokeVoidAsync("command", command);
+    }
+
+    async Task TextSizeAsync(int step)
+    {
+        if (this.module != null)
+            await this.module.InvokeVoidAsync("textSize", step);
+    }
+
+    async Task MirrorAsync()
+    {
+        if (this.module != null)
+            await this.module.InvokeVoidAsync("mirror");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        this.disposed = true;
+        try
+        {
+            if (this.module != null)
+            {
+                await this.module.InvokeVoidAsync("stop");
+                await this.module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
+        this.self?.Dispose();
+    }
+}

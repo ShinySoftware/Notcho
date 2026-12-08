@@ -24,6 +24,13 @@ public sealed class TeleprompterService
     readonly ILogger logger;
     readonly TeleprompterServiceLocalized l;
     DateTimeOffset lastTick;
+    /// <summary>
+    /// Where it is, 0 to 1, while there's no layout to work it out from: the last place before the script or its size
+    /// changed, or a phone's seek before the tab ever laid the script out.
+    /// </summary>
+    double heldProgress;
+    /// <summary>A phone sought while there was no layout: the tab goes there once it measures the script.</summary>
+    bool seekPending;
 
     public TeleprompterService(PrompterSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, ILogger<TeleprompterService> logger, Notcho.Services.TeleprompterServiceLocalized l)
     {
@@ -43,9 +50,13 @@ public sealed class TeleprompterService
             // handler, so the tab it rebuilds already reads the new words.
             if (key == nameof(PrompterSettings.TeleprompterScript))
                 this.Follower = new ScriptFollower(this.Script);
-            // Laid out afresh at another size: the height the tab measured is the old layout's.
+            // Laid out afresh at another size: the height the tab measured is the old layout's. Phones keep being told
+            // the last place until it's measured again, rather than jumping to the top.
             if (key is nameof(PrompterSettings.TeleprompterScript) or nameof(PrompterSettings.TeleprompterFontSize) or nameof(PrompterSettings.TeleprompterWidth))
+            {
+                this.heldProgress = this.Progress;
                 this.ScriptHeight = 0;
+            }
             // Turned off while listening: stop, and drop the highlight with it.
             else if (key == nameof(PrompterSettings.TeleprompterFollowVoice) && !this.CanFollowVoice)
             {
@@ -93,11 +104,23 @@ public sealed class TeleprompterService
     /// </summary>
     public double ScriptHeight { get; private set; }
 
-    /// <summary>The tab measured the script.</summary>
+    /// <summary>
+    /// How far through the script, 0 to 1, as a share of <see cref="ScriptHeight"/>: what phones are told, since each
+    /// lays the words out at its own size. Until the tab has measured, the last place known.
+    /// </summary>
+    public double Progress => this.ScriptHeight > 0 ? Math.Clamp(this.Offset / this.ScriptHeight, 0, 1) : this.heldProgress;
+
+    /// <summary>The tab measured the script. A phone's seek from before it had is carried out now, in the same scroll.</summary>
     public void Measured(double height)
     {
-        if (height > 0)
-            this.ScriptHeight = height;
+        if (height <= 0)
+            return;
+        this.ScriptHeight = height;
+        if (this.seekPending)
+        {
+            this.seekPending = false;
+            this.Offset = this.heldProgress * height;
+        }
     }
 
     public string Script => this.settings.TeleprompterScript;
@@ -136,6 +159,8 @@ public sealed class TeleprompterService
     public void Restart()
     {
         this.Offset = 0;
+        this.heldProgress = 0;
+        this.seekPending = false;
         this.Follower.Reset();
         this.WordChanged?.Invoke(this, EventArgs.Empty);
         this.Scrolled?.Invoke(this, EventArgs.Empty);
@@ -144,6 +169,7 @@ public sealed class TeleprompterService
 
     public void Nudge(double points)
     {
+        this.seekPending = false;
         this.Offset = Math.Max(0, this.Offset + points);
         this.Scrolled?.Invoke(this, EventArgs.Empty);
     }
@@ -151,7 +177,25 @@ public sealed class TeleprompterService
     /// <summary>Scrolls to a point the tab worked out: where the word being read is.</summary>
     public void SeekTo(double offset)
     {
+        this.seekPending = false;
         this.Offset = Math.Max(0, offset);
+        this.Scrolled?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Scrolls to a share of the script, 0 to 1: a phone dragged its own copy there. Before the tab has laid the script
+    /// out there's no height to scale by, so it's held and the tab goes there when it measures.
+    /// </summary>
+    public void SeekToProgress(double progress)
+    {
+        progress = Math.Clamp(progress, 0, 1);
+        if (this.ScriptHeight > 0)
+        {
+            this.SeekTo(progress * this.ScriptHeight);
+            return;
+        }
+        this.heldProgress = progress;
+        this.seekPending = true;
         this.Scrolled?.Invoke(this, EventArgs.Empty);
     }
 

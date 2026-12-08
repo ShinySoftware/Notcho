@@ -108,6 +108,8 @@ New in 2.0. The **NotchoDeck** tab is a deck of square keys (3 × 2, 5 × 3 or 8
 - **Local network only.** Remote listens on your local network (port 47800 unless you change it), turns itself off after an hour with no phone connected (or whenever you like), and an antenna in the closed notch shows whenever it's on.
 - **HTTPS (optional).** Settings ▸ Deck ▸ **Use HTTPS** serves the deck over HTTPS with a certificate made for your computer and kept in Notcho's database. Plain HTTP on port 47800 then redirects to HTTPS on 47801. Phones warn about the certificate until you trust it: get it from `http://<your computer>:47800/notcho-deck.cer`, then on an iPhone install it (Settings ▸ Profile Downloaded) and turn on full trust (Settings ▸ General ▸ About ▸ Certificate Trust Settings); on Android, install it as a CA certificate. The computer's `.local` name keeps working when its address changes.
 
+**Prompter page.** New in 5.3. The phone app's **Prompter** page shows the Teleprompter's script in big type and scrolls it with the notch: play and pause, from the top, nudge back and forward, speed, the notch's text size and **Follow my voice** from the phone, with the word you're on marked as the notch marks it. Drag the phone's script to move the notch there. Text size and **Mirror** (for teleprompter glass) are the phone's own. Settings ▸ Deck ▸ Phone pages hides it from phones.
+
 ### Presentation
 New in 4.0, on NotchoDeck. Getting the computer ready to present, and driving the talk from your phone. Since 5.1 it has a tab of its own, **Presentation**, with the switch, what it did, and every piece to pick (it was a page in Settings before).
 
@@ -406,6 +408,8 @@ New in 5.0. Hold a key in any app, say what you want typed, and let go: the word
 
 ### Teleprompter
 Your script scrolls right under the camera, so you read while looking at the lens. There's play/pause, nudge, speed and text size, and the notch stays open while it runs. Edit the script in Settings, and make the teleprompter wider or taller there too. Turn on **Follow my voice** and it scrolls with you as you read, marking the word you're on, with the speech to text picked in Settings ▸ Speech to Text (Whisper moves a phrase at a time). That works on Linux too, with Whisper.
+
+New in 5.3: read it on your phone too. The NotchoDeck phone app's **Prompter** page scrolls the same script in step with the notch, in bigger type, and drives it: play, speed, text size, nudges, following your voice, and dragging the script to jump there. The screen stays on while it rolls, and **Mirror** flips the text for teleprompter glass.
 
 <img src="docs/screenshots/teleprompter.png" width="668" alt="Teleprompter tab" />
 

@@ -1,0 +1,236 @@
+/* Script mode: the script fills what the bar and the controls leave, in big type, the controls under it within a thumb's
+   reach. The script's lines and the word mark are drawn by prompter.js, so they're reached with ::deep (they carry no
+   scope attribute). */
+.script-mode {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: calc(100dvh - var(--bar) - env(safe-area-inset-top));
+    max-height: calc(100dvh - var(--bar) - env(safe-area-inset-top));
+    padding: 6px var(--pad) calc(var(--pad) + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+}
+
+.script-top {
+    display: flex;
+    justify-content: center;
+}
+
+.script-view {
+    position: relative;
+    flex: 1;
+    min-height: 120px;
+    border-radius: 18px;
+    background: #0A0A0B;
+    border: 1px solid #2C2C2E;
+    overflow: hidden;
+}
+
+/* Scrolled by prompter.js to the notch's place, and by a finger to seek. The fades let lines slide in and out rather
+   than being cut, as on the notch. */
+.script-scroller {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+
+.script-scroller::-webkit-scrollbar {
+    display: none;
+}
+
+.prompter-text {
+    padding: 18px 18px 40px;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+/* For teleprompter glass: the text reads the right way round in its reflection. */
+.script-scroller.mirror .prompter-text {
+    transform: scaleX(-1);
+}
+
+.script-scroller ::deep p {
+    margin: 0 0 0.35em;
+    white-space: pre-wrap;
+}
+
+/* Read already, as the notch greys it while following the voice. */
+.script-scroller ::deep p.read {
+    color: rgba(235, 235, 245, 0.35);
+}
+
+.script-scroller ::deep mark {
+    background: #FF9F0A;
+    color: #000000;
+    border-radius: 6px;
+    padding: 0 0.08em;
+}
+
+.script-note {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 28px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--secondary);
+    background: rgba(10, 10, 11, 0.85);
+    pointer-events: none;
+}
+
+.script-note strong {
+    color: var(--text);
+    font-size: 17px;
+}
+
+.script-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.script-controls[aria-disabled="true"] button {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.script-controls button {
+    border: 0;
+    color: var(--text);
+    background: var(--key);
+    font-family: inherit;
+    font-weight: 600;
+    border-radius: 14px;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.script-controls button:active {
+    background: #3A3A3C;
+}
+
+.script-controls button.on {
+    background: #FF9F0A;
+    color: #000000;
+}
+
+.transport {
+    display: flex;
+    gap: 8px;
+}
+
+.transport .ctl {
+    flex: 1;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.transport .ctl svg {
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+}
+
+.transport .play {
+    flex: 1.6;
+    background: #0A84FF;
+}
+
+.transport .play:active {
+    background: #0060DF;
+}
+
+.transport .play.on {
+    background: #0A84FF;
+    color: var(--text);
+}
+
+.transport .voice.on {
+    background: var(--failure);
+    color: var(--text);
+}
+
+.tuning {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: #141416;
+    border-radius: 14px;
+    padding: 4px;
+}
+
+.group button {
+    width: 44px;
+    height: 40px;
+    font-size: 16px;
+}
+
+.group .value {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--secondary);
+    white-space: nowrap;
+}
+
+.phone-options {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.phone-options .label {
+    flex: 1;
+    font-size: 12px;
+    color: var(--secondary);
+}
+
+.phone-options button {
+    height: 34px;
+    min-width: 48px;
+    padding: 0 12px;
+    font-size: 13px;
+}
+
+/* A phone on its side: the script gets the height, the controls a narrow column beside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .script-mode {
+        display: grid;
+        grid-template-columns: 1fr minmax(240px, 36%);
+        grid-template-rows: auto 1fr;
+        column-gap: 10px;
+    }
+
+    .script-top {
+        grid-column: 1 / -1;
+    }
+
+    .script-controls {
+        justify-content: flex-end;
+    }
+
+    .transport .ctl {
+        height: 46px;
+    }
+}

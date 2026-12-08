@@ -1,0 +1,61 @@
+@inject PrompterPageLocalized L
+
+@* The Prompter page: one page, two modes. Script mode reads the notch's teleprompter (the Prompter chip's teleprompter
+   module); Slides mode, the presenter's notes during a show (the Presentation chip's presenter module), comes later. The
+   switch between them shows only when more than one mode can: until Slides mode exists, never. *@
+<div class="prompter-host">
+    @if (this.Modes.Count > 1)
+    {
+        <div class="prompter-modes" role="tablist">
+            @foreach (var mode in this.Modes)
+            {
+                <button role="tab" class="@(mode == this.current ? "on" : null)" aria-selected="@(mode == this.current)" @onclick="() => this.current = mode">@this.Name(mode)</button>
+            }
+        </div>
+    }
+    @switch (this.Current)
+    {
+        default:
+            <ScriptMode />
+            break;
+    }
+</div>
+
+@code {
+    /// <summary>The page's id: on the wire, in localStorage and in <c>?page=</c>. Never renamed.</summary>
+    public const string PageId = "prompter";
+
+    /// <summary>The Presentation chip's module, which Slides mode will read. Named now so the page shows for either chip.</summary>
+    public const string PresenterModule = "presenter";
+
+    /// <summary>The page's modes, in the switch's order. Slides joins this (with its module) when it's built.</summary>
+    public enum Mode
+    {
+        Script
+    }
+
+    /// <summary>Each mode and the module it reads.</summary>
+    static readonly (Mode Mode, string Module)[] All = [(Mode.Script, TeleprompterRoutes.Module)];
+
+    [CascadingParameter] public DeckPageContext Context { get; set; } = null!;
+
+    Mode? current;
+
+    /// <summary>The modes whose module the computer shows; Script when it hasn't said, or shows none of them.</summary>
+    IReadOnlyList<Mode> Modes
+    {
+        get
+        {
+            var shown = All.Where(m => this.Context.IsShown(m.Module)).Select(m => m.Mode).ToList();
+            return shown.Count > 0 ? shown : [Mode.Script];
+        }
+    }
+
+    /// <summary>The mode picked by hand, while it can still show; else the first that can.</summary>
+    Mode Current => this.current is { } picked && this.Modes.Contains(picked) ? picked : this.Modes[0];
+
+    string Name(Mode mode) => mode switch
+    {
+        _ => L.ModeScript
+    };
+}

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Notcho.Deck;
 
-// The teleprompter module's socket: the phone app's Teleprompter page reading the notch's script in step with it, and
+// The teleprompter module's socket: the phone app's Prompter page (Script mode) reading the notch's script in step with it, and
 // driving it (play, speed, seek...). JSON text frames, one object each, "t" first, like the gamepad socket; the token
 // frame before them is the server's (DeckSockets.Auth), not the module's. Where the script is
 // travels as progress, 0 to 1 through its height, never in points: the notch and the phone lay the words out at
@@ -69,6 +69,16 @@ public sealed record TeleprompterFrame(
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault)]
 [JsonSerializable(typeof(TeleprompterFrame))]
 public sealed partial class TeleprompterJson : JsonSerializerContext;
+
+/// <summary>Where the teleprompter module lives.</summary>
+public static class TeleprompterRoutes
+{
+    /// <summary>The teleprompter module's id (the Prompter chip's): one of the Prompter page's two modules.</summary>
+    public const string Module = "teleprompter";
+
+    /// <summary>Its socket: a WebSocket on the Deck's port, the module's route.</summary>
+    public const string Socket = DeckRoutes.ModulePrefix + Module;
+}
 
 /// <summary>The kinds of frame on the teleprompter socket.</summary>
 public static class TeleprompterMessages

@@ -24,6 +24,7 @@
         <ProjectReference Include="../../src/DeckPages/Notcho.Deck.Pages.Keys/Notcho.Deck.Pages.Keys.csproj" />
         <ProjectReference Include="../../src/DeckPages/Notcho.Deck.Pages.Remote/Notcho.Deck.Pages.Remote.csproj" />
         <ProjectReference Include="../../src/DeckPages/Notcho.Deck.Pages.Gamepad/Notcho.Deck.Pages.Gamepad.csproj" />
+        <ProjectReference Include="../../src/DeckPages/Notcho.Deck.Pages.Prompter/Notcho.Deck.Pages.Prompter.csproj" />
     </ItemGroup>
 
     <ItemGroup>

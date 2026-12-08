@@ -1,0 +1,33 @@
+/* The Prompter page: a mode fills it; the switch above, only when there's more than one mode. */
+.prompter-host {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.prompter-modes {
+    display: flex;
+    gap: 2px;
+    margin: 6px var(--pad) 0;
+    padding: 2px;
+    border-radius: 10px;
+    background: #141416;
+}
+
+.prompter-modes button {
+    flex: 1;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--secondary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.prompter-modes button.on {
+    background: var(--key);
+    color: var(--text);
+}

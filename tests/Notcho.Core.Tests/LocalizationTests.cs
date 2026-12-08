@@ -24,6 +24,7 @@ public class LocalizationTests
         .Append(typeof(Notcho.Deck.Pages.Keys.KeysPage).Assembly)
         .Append(typeof(Notcho.Deck.Pages.Remote.RemotePad).Assembly)
         .Append(typeof(Notcho.Deck.Pages.Gamepad.GamepadPad).Assembly)
+        .Append(typeof(Notcho.Deck.Pages.Prompter.PrompterPage).Assembly)
         .DistinctBy(a => a.FullName)
         .ToArray();
 
