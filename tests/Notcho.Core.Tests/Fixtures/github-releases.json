@@ -1,0 +1,942 @@
+[
+ {
+  "tag_name": "v5.1.0",
+  "name": "Notcho 5.1.0: Light it, play it, sync it",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-07T02:59:19Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v5.1.0",
+  "body": "A soft edge light for calls and talks on camera, your phone as a game controller, your contacts and calendars on your phone, and copy here, paste there between your computers. Plus tours that show you round, a Presentation tab of its own, and backups that can carry your tokens, encrypted with a password.\n\n## New\n- **Edge light**: a soft glow round the edges of the screen that lights your face on a video call or a talk on camera, the way a ring light does. Presentation mode turns it on and off again, and nothing else does. Pick its brightness, its warmth, its width, and one display or all of them on the Presentation tab, or with Deck keys and a dial. Clicks go straight through it. On a Mac with an Edge Light of its own (macOS 26.2 and later), Notcho's steps aside while the Mac's is showing, and the Presentation and Mirror tabs have a button to the Mac's. macOS, Windows and Linux (X11)\n- **Game controllers**: the Deck's phone app gets a **Gamepad** page, with two sticks, a D-pad, A, B, X and Y, bumpers and triggers. Up to four paired phones play at once, as an Xbox 360 controller on Windows (ViGEmBus) and Linux (uinput), and as the keys you map for each player on a Mac. A game's rumble buzzes the phone on Android, and a phone that drops lets go of every button. Off until you turn it on in Settings \u25b8 Deck\n- **Phone Sync**: this computer's contacts and calendars in the Contacts and Calendar apps on your phone, or in Thunderbird or DAVx5, over CardDAV and CalDAV on your own network, changes going both ways. Each device gets a password of its own, shown once with the steps for iPhone and Android. HTTPS only. Contacts on macOS, calendars on macOS and Windows\n- **Clipboard sharing**: copy text or a picture on one Notcho and paste it on another. Pair two computers once with a code shown on one and typed on the other, and copies go both ways while they're on the same network. Files aren't shared, and removing a pairing stops it on both\n- **Tours**: the screen dims and a spotlight picks out one thing at a time, with a card that says what it does. Getting started on a new install, what's new after an update, and some tabs the first time they open. Show any of them again from Settings \u25b8 General \u25b8 Tours\n\n## Better\n- **Presentation** is a tab of its own, with the switch, what it did and every piece to pick, instead of a page in Settings\n- **Backups with your secrets**: type a password in Settings \u25b8 General \u25b8 Backup & Restore and a backup carries your account tokens and keys, encrypted with it (AES-256-GCM), and a restore puts them back only with the same password. A restore never undoes a pairing: paired phones, Phone Sync's devices and paired computers stay as they are\n- **Fewer Keychain prompts**: tokens, keys and identities move from the Keychain into Notcho's own database, asked for once each the first time 5.1 needs them\n\n## Fixed\n- **Tours and walkthroughs**: Skip and Next couldn't be clicked when a card's text wrapped; only Esc and Enter moved on\n- **Presentation tab**: changing a setting could make the whole panel disappear, and the list couldn't be scrolled to the bottom\n",
+  "assets": [
+   {
+    "name": "Notcho-5.1.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.1.0/Notcho-5.1.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-5.1.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.1.0/Notcho-5.1.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-5.1.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.1.0/Notcho-5.1.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-5.1.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.1.0/Notcho-5.1.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-5.1.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.1.0/Notcho-5.1.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-5.1.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.1.0/Notcho-5.1.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-5.1.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.1.0/Notcho-5.1.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.1.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-5.1.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.1.0/ShinyNotch-5.1.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v5.0.1",
+  "name": "Notcho 5.0.1: Settings Tab Fixes",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-06T05:35:13Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v5.0.1",
+  "body": "## Fixed\n- Settings Tab Fixes\n",
+  "assets": [
+   {
+    "name": "Notcho-5.0.1-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.1/Notcho-5.0.1-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-5.0.1-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.1/Notcho-5.0.1-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-5.0.1-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.1/Notcho-5.0.1-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-5.0.1-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.1/Notcho-5.0.1-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-5.0.1-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.1/Notcho-5.0.1-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-5.0.1-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.1/Notcho-5.0.1-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-5.0.1.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.1/Notcho-5.0.1.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.1/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-5.0.1.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.1/ShinyNotch-5.0.1.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v5.0.0",
+  "name": "Notcho 5.0.0: Say it, plate it, drop it",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-06T03:53:24Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v5.0.0",
+  "body": "Hold a key in any app, say what you want typed, and let go: Dictation puts the words where the cursor is, written out on your computer as you speak. Send files to another Notcho nearby with Notcho Drop. Plus the Notcho Plate, a bar of tiles along the bottom of the screen, Parakeet speech to text, area screenshots and recordings on Windows, and every tab rebuilt as a chip of its own.\n\n## New\n- **Dictation**: hold right \u2325 (right Ctrl on Windows) in any app, speak, and let go, and the words are pasted or typed where the cursor is. Double tap the key for hands free, and Esc calls it off. \"Um\" and \"uh\" are taken out, your replacements are made (\"nacho\" \u2192 \"Notcho\"), and the last twenty are kept to copy again. On a Mac a pill over everything near the bottom of the screen writes the words out as you say them, then shows what went in; it never takes the focus, and Settings \u25b8 Dictation can turn it off. The notch shows a live level meter while it listens, and the Deck has Dictate and Paste last dictation keys. Turn it on in Settings \u25b8 Dictation. macOS and Windows\n- **Notcho Drop**: send files and folders from the tray to another Notcho on your network, Mac, Windows or Linux. Pick Send to\u2026, choose a computer nearby, and its notch asks to Accept, Always accept or Decline. Progress shows on both sides, files land in Downloads and the tray, and computers you trust send without asking. Settings \u25b8 Drop picks who to receive from, the name others see and where files go\n- **Notcho Plate**: a bar of tiles along the bottom of the screen, above the Dock or taskbar, with a tile for each closed-notch item and room to say more: the artwork and buttons, the weather and the next few hours, a game's score, sparklines for CPU, GPU, memory, network and disk, and more. Its own tiles are Keep Awake, a timer or your next meeting, a clock and tab shortcuts. Click a tile and its tab's widget opens above it. Keep it above the Dock, reveal it at the bottom edge, or float it, and have windows keep clear of it, or keep it on top of them or behind them. Turn it on in Settings \u25b8 Plate. macOS and Windows\n- **Parakeet**: NVIDIA's Parakeet TDT is a third speech to text engine, beside the computer's own and Whisper. It's offline and much faster than Whisper: half a minute of speech is written out in under a second. Pick v2 for English or v3 for 25 European languages in Settings \u25b8 Speech to Text. On every platform\n- **Capture \u25b8 Area on Windows**: drag out an area on any monitor, its size beside it, then click it to take the screenshot. Recordings of an area work too, cropped once they stop\n\n## Better\n- **Chips**: every tab, and Dictation, Speech to Text and Presentation, is now a project of its own with its settings in its own document. The notch looks the same and your settings carry over the first time 5.0 opens. A chip that fails to start is left out with an alert rather than taking the notch down. A backup from 4.x still restores\n- **Notcho Plate** changes a tile only when what it shows changes (the battery from macOS's own power notifications), with no checking every second\n\n## Fixed\n- **Windows**: no symbols drew anywhere in the app. They do now, sharp at the screen's scale\n- **Mirror**: on a computer with no camera, \"Failed to start camera\" covered \"No camera found\". When a camera won't start, the tab now says why\n- **Settings**: Add accounts and the like on a tab opened Settings wherever it was last left. They open on that tab's own page now\n",
+  "assets": [
+   {
+    "name": "Notcho-5.0.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.0/Notcho-5.0.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-5.0.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.0/Notcho-5.0.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-5.0.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.0/Notcho-5.0.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-5.0.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.0/Notcho-5.0.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-5.0.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.0/Notcho-5.0.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-5.0.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.0/Notcho-5.0.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-5.0.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.0/Notcho-5.0.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-5.0.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v5.0.0/ShinyNotch-5.0.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v4.2.0",
+  "name": "Notcho 4.2.0: A display that isn't there",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-05T00:34:11Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v4.2.0",
+  "body": "Add a virtual display at the size you pick, show it in a window to share in a call, and keep it as extra space. Plus Discord in Post, Focus in presentation mode, and an AirPlay receiver that copes with the connection code, speakers and reconnects.\n\n## New\n- **Virtual displays** in the Display tab: add a monitor at 1280 \u00d7 720, 1920 \u00d7 1080, 2560 \u00d7 1440, 3840 \u00d7 2160 or 1920 \u00d7 1080 HiDPI, and macOS treats it like one plugged in. Change its size from its card, show it live in a window (share that window in Zoom or Teams for a clean desktop), and bring it back when Notcho starts, where you last arranged it. macOS only for now\n- **Discord** in Post, beside X, Bluesky, LinkedIn and Facebook: mention people by username, or by user ID as `<@id>`\n- **Focus** in presentation mode: on a Mac it runs two shortcuts you make once in Shortcuts (Settings \u25b8 Presentation has a button for each), and on GNOME it turns on Do Not Disturb. Both are turned off again afterwards\n- **AirPlay speaker**: pick Notcho as a Mac's sound output and its sound plays here\n\n## Better\n- **Post**: each network's chip shows the length against its limit (280 on X, 2,000 on Discord, and so on), orange near it and red over\n- **AirPlay**: changing the receiver's name, resolution or connection code no longer disconnects the devices mirroring, and the AirPlay tab can turn the receiver off as well as on\n- **AirPlay**: a device that sleeps or leaves the network is let go after half a minute, and gets its own window back when it reconnects rather than a second one\n\n## Fixed\n- **AirPlay**: with the connection code on, iPhones and iPads couldn't connect at all. They now pair with the code the way they do with an Apple TV, and a device that has typed it isn't asked again\n- **AirPlay**: a device hanging up partway through connecting could stop every later device from connecting until Notcho was restarted\n",
+  "assets": [
+   {
+    "name": "Notcho-4.2.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.2.0/Notcho-4.2.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-4.2.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.2.0/Notcho-4.2.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-4.2.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.2.0/Notcho-4.2.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-4.2.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.2.0/Notcho-4.2.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-4.2.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.2.0/Notcho-4.2.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-4.2.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.2.0/Notcho-4.2.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-4.2.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.2.0/Notcho-4.2.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.2.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-4.2.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.2.0/ShinyNotch-4.2.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v4.1.0",
+  "name": "Notcho 4.1.0: One post, every network",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-04T19:07:52Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v4.1.0",
+  "body": "Write a social media post once and copy it for X, Bluesky, LinkedIn or Facebook, with each person you mention written the way that network needs.\n\n## New\n- **Post**: a new tab for writing a post once and copying it for X, Bluesky, LinkedIn or Facebook, each chip showing the length as that network counts it\n- **Mentions**: type @ and an alias, and it becomes the person's handle on X and Bluesky, and their name on LinkedIn and Facebook, with a reminder to type @ before it there\n- **People** in Settings \u25b8 Post: a name, an alias, and a handle or name for each network. Paste an X or Bluesky profile link and the handle is taken from it\n- Type right in the notch on a Mac, or in a popup on Windows and Linux. The post is kept until you clear it, and nothing is ever posted for you\n",
+  "assets": [
+   {
+    "name": "Notcho-4.1.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.1.0/Notcho-4.1.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-4.1.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.1.0/Notcho-4.1.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-4.1.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.1.0/Notcho-4.1.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-4.1.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.1.0/Notcho-4.1.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-4.1.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.1.0/Notcho-4.1.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-4.1.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.1.0/Notcho-4.1.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-4.1.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.1.0/Notcho-4.1.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.1.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-4.1.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.1.0/ShinyNotch-4.1.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v4.0.0",
+  "name": "Notcho 4.0.0: The works",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-04T02:21:13Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v4.0.0",
+  "body": "Every topping on the menu, and then some. Mirror your iPhone to your Mac, present from your phone, translate as you type, and set every screen's brightness, all from the notch. Notcho now speaks French and Spanish too.\n\n## New\n- **AirPlay**: mirror an iPhone, iPad or Mac to Notcho from Control Centre's Screen Mirroring, with nothing to install on the device. Each device gets its own window that can float on top, with full-resolution screenshots and recordings with sound. macOS only for now\n- **Presentation**: one key gets the computer ready to present (desktop icons and the Dock hidden, the screen kept awake) and puts it all back afterwards, with slide keys on the Deck\n- **Remote** in the Deck's phone app: a touchpad, a keyboard and slide buttons that drive your computer\n- **Translation**: type or dictate, and read it in another language, either side read aloud. Free with MyMemory, or bring your own DeepL key\n- **Display**: brightness, contrast and resolution for every monitor, external ones included, with a keep-or-revert countdown\n- **Whisper**: speech to text on your computer, offline and free, with the model you pick\n- **French and Spanish**: Notcho follows your system's language, or pick one in Settings\n\n## Better\n- **Capture** is now our own: screenshots, movies and GIFs of an area, a window or a screen, with floating Record and Stop controls so you can keep working\n- **System**: drive space and a network speed test with a revving gauge\n- **Clipboard**: a carousel of cards, pictures included, filtered by kind\n- **Converter**: size presets, quality, metadata editing, and animated GIFs in and out\n- **Voice notes** are transcribed as you record, with a microphone level and a delete that asks first\n- **The panel**: drag its bottom edge to make it taller, put the tab strip at the top or the bottom, and frosted glass by default\n",
+  "assets": [
+   {
+    "name": "Notcho-4.0.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.0.0/Notcho-4.0.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-4.0.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.0.0/Notcho-4.0.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-4.0.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.0.0/Notcho-4.0.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-4.0.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.0.0/Notcho-4.0.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-4.0.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.0.0/Notcho-4.0.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-4.0.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.0.0/Notcho-4.0.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-4.0.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.0.0/Notcho-4.0.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.0.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-4.0.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v4.0.0/ShinyNotch-4.0.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v3.0.2",
+  "name": "Notcho 3.0.2: One list of tabs",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-03T00:46:56Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v3.0.2",
+  "body": "## Better\n- **Settings \u25b8 Tabs** is one list: each tab on the strip or in All tabs, with its desktop widget switch beside it. Changes show in place, without the window flickering\n- **Teleprompter, Calculator and Keep Awake** have their own Settings categories, and the Settings window is wider\n",
+  "assets": [
+   {
+    "name": "Notcho-3.0.2-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.2/Notcho-3.0.2-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-3.0.2-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.2/Notcho-3.0.2-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-3.0.2-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.2/Notcho-3.0.2-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-3.0.2-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.2/Notcho-3.0.2-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-3.0.2-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.2/Notcho-3.0.2-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-3.0.2-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.2/Notcho-3.0.2-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-3.0.2.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.2/Notcho-3.0.2.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.2/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-3.0.2.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.2/ShinyNotch-3.0.2.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v3.0.1",
+  "name": "Notcho 3.0.1: Click to open",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-02T20:14:44Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v3.0.1",
+  "body": "## Better\n- With click to open, click an icon on the closed notch to open its tab: a reading opens System, the weather opens Weather. Anywhere else opens the last tab\n\n## Fixed\n- The closed notch's readings and badges no longer cut their text short\n",
+  "assets": [
+   {
+    "name": "Notcho-3.0.1-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.1/Notcho-3.0.1-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-3.0.1-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.1/Notcho-3.0.1-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-3.0.1-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.1/Notcho-3.0.1-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-3.0.1-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.1/Notcho-3.0.1-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-3.0.1-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.1/Notcho-3.0.1-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-3.0.1-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.1/Notcho-3.0.1-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-3.0.1.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.1/Notcho-3.0.1.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.1/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-3.0.1.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.1/ShinyNotch-3.0.1.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v3.0.0",
+  "name": "Notcho 3.0.0: A bigger plate",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-02T05:46:44Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v3.0.0",
+  "body": "Too many toppings, so we got a bigger plate: your favourite tabs on the strip, every other tab one click away.\n\n## New\n- **Favourites and All tabs**: your favourite tabs sit on the strip at full size, up to fourteen, and every other tab is one click away as tiles in five groups (Now, Info, Tools, Files, System), with a star to put any of them on the strip\n- **Share**: share a folder with your network (over HTTPS) or with anyone through a public link, read only or read and write, with an optional access code, a ready-made invitation to copy, and uploads and downloads that pick up where they left off\n- **Passwords**: random passwords made to your rules, with characters to leave out, and a copy that clipboard histories skip\n- Who's on your share, on the closed notch\n\n## Better\n- A tab opened from All tabs joins the end of the strip while it's showing\n- **Settings \u25b8 Tabs**: each tab on the strip, in All tabs, or off, with favourites in the order you choose\n- Volume and brightness sliders you can turn off, the other taking the whole bar\n",
+  "assets": [
+   {
+    "name": "Notcho-3.0.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.0/Notcho-3.0.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-3.0.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.0/Notcho-3.0.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-3.0.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.0/Notcho-3.0.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-3.0.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.0/Notcho-3.0.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-3.0.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.0/Notcho-3.0.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-3.0.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.0/Notcho-3.0.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-3.0.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.0/Notcho-3.0.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-3.0.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v3.0.0/ShinyNotch-3.0.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v2.1.0",
+  "name": "Notcho 2.1.0: Converter and Units",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-01T02:48:26Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v2.1.0",
+  "body": "## New\n- **Converter**: drop a picture, a document or a movie on the notch and turn it into another format, with progress as it goes\n- A **Convert** target beside the File Tray while you drag\n- **Units**: fourteen kinds of quantity on a keypad, shown in every unit at once\n",
+  "assets": [
+   {
+    "name": "Notcho-2.1.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.1.0/Notcho-2.1.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-2.1.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.1.0/Notcho-2.1.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-2.1.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.1.0/Notcho-2.1.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-2.1.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.1.0/Notcho-2.1.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-2.1.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.1.0/Notcho-2.1.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-2.1.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.1.0/Notcho-2.1.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-2.1.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.1.0/Notcho-2.1.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.1.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-2.1.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.1.0/ShinyNotch-2.1.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v2.0.0",
+  "name": "Notcho 2.0.0: NotchoDeck",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-01T02:05:50Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v2.0.0",
+  "body": "A deck of keys and dials in the notch, and the same deck on your phone.\n\n## New\n- **NotchoDeck**: a Stream Deck-style deck of keys and dials in the notch, with faces, folders and multi actions\n- **Remote**: the same deck on your phone over Wi-Fi, paired with a QR code, live in both directions, with optional HTTPS\n- Your battery on the closed notch\n\n## Better\n- Desktop widgets sized to their cards\n",
+  "assets": [
+   {
+    "name": "Notcho-2.0.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.0.0/Notcho-2.0.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-2.0.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.0.0/Notcho-2.0.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-2.0.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.0.0/Notcho-2.0.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-2.0.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.0.0/Notcho-2.0.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-2.0.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.0.0/Notcho-2.0.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-2.0.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.0.0/Notcho-2.0.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-2.0.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.0.0/Notcho-2.0.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.0.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-2.0.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v2.0.0/ShinyNotch-2.0.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.10.0",
+  "name": "Notcho 1.10.0: Social, Code, Stocks and Contacts",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-30T20:08:45Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v1.10.0",
+  "body": "## New\n- **Social**, **Code** (pull requests, issues and CI builds), **Stocks** and **Contacts** tabs\n- Notches on every display you connect\n",
+  "assets": [
+   {
+    "name": "Notcho-1.10.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.10.0/Notcho-1.10.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-1.10.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.10.0/Notcho-1.10.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-1.10.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.10.0/Notcho-1.10.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-1.10.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.10.0/Notcho-1.10.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-1.10.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.10.0/Notcho-1.10.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.10.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.10.0/Notcho-1.10.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.10.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.10.0/Notcho-1.10.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.10.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-1.10.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.10.0/ShinyNotch-1.10.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.9.0",
+  "name": "Notcho 1.9.0: More than one display",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-27T19:27:28Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v1.9.0",
+  "body": "## New\n- The notch on more than one display\n- A notch you can drag along the top of a display without a camera\n",
+  "assets": [
+   {
+    "name": "Notcho-1.9.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.9.0/Notcho-1.9.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-1.9.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.9.0/Notcho-1.9.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-1.9.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.9.0/Notcho-1.9.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-1.9.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.9.0/Notcho-1.9.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-1.9.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.9.0/Notcho-1.9.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.9.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.9.0/Notcho-1.9.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.9.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.9.0/Notcho-1.9.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.9.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-1.9.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.9.0/ShinyNotch-1.9.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.8.1",
+  "name": "Notcho 1.8.1: Quit in Settings",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-27T15:37:39Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v1.8.1",
+  "body": "## Better\n- **Quit** moved to Settings \u25b8 General\n",
+  "assets": [
+   {
+    "name": "Notcho-1.8.1-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.1/Notcho-1.8.1-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-1.8.1-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.1/Notcho-1.8.1-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-1.8.1-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.1/Notcho-1.8.1-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-1.8.1-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.1/Notcho-1.8.1-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-1.8.1-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.1/Notcho-1.8.1-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.8.1-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.1/Notcho-1.8.1-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.8.1.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.1/Notcho-1.8.1.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.1/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-1.8.1.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.1/ShinyNotch-1.8.1.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.8.0",
+  "name": "Notcho 1.8.0: News, RSS and a tidier Settings",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-27T15:27:26Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v1.8.0",
+  "body": "## New\n- **News** and **RSS** tabs\n- Backup and restore of your settings\n\n## Better\n- Settings split into categories\n",
+  "assets": [
+   {
+    "name": "Notcho-1.8.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.0/Notcho-1.8.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-1.8.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.0/Notcho-1.8.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-1.8.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.0/Notcho-1.8.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-1.8.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.0/Notcho-1.8.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-1.8.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.0/Notcho-1.8.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.8.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.0/Notcho-1.8.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.8.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.0/Notcho-1.8.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-1.8.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.8.0/ShinyNotch-1.8.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.7.0",
+  "name": "Notcho 1.7.0: Sports",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-27T04:39:04Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v1.7.0",
+  "body": "## New\n- **Sports** tab, with a picked game's live score on the closed notch\n",
+  "assets": [
+   {
+    "name": "Notcho-1.7.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.7.0/Notcho-1.7.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-1.7.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.7.0/Notcho-1.7.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-1.7.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.7.0/Notcho-1.7.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-1.7.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.7.0/Notcho-1.7.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-1.7.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.7.0/Notcho-1.7.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.7.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.7.0/Notcho-1.7.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.7.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.7.0/Notcho-1.7.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.7.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-1.7.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.7.0/ShinyNotch-1.7.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.6.0",
+  "name": "Notcho 1.6.0: Weather where you are, everywhere",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-25T21:17:56Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v1.6.0",
+  "body": "## Better\n- Your location for the weather, through Shiny.Gps, on every platform\n",
+  "assets": [
+   {
+    "name": "Notcho-1.6.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.6.0/Notcho-1.6.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-1.6.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.6.0/Notcho-1.6.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-1.6.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.6.0/Notcho-1.6.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-1.6.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.6.0/Notcho-1.6.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-1.6.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.6.0/Notcho-1.6.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.6.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.6.0/Notcho-1.6.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.6.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.6.0/Notcho-1.6.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.6.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-1.6.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.6.0/ShinyNotch-1.6.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.5.0",
+  "name": "Notcho 1.5.0: .NET 11",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-25T19:12:41Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v1.5.0",
+  "body": "## Better\n- Built on .NET 11\n- A new social preview card for the website\n",
+  "assets": [
+   {
+    "name": "Notcho-1.5.0-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.5.0/Notcho-1.5.0-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-1.5.0-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.5.0/Notcho-1.5.0-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-1.5.0-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.5.0/Notcho-1.5.0-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-1.5.0-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.5.0/Notcho-1.5.0-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-1.5.0-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.5.0/Notcho-1.5.0-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.5.0-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.5.0/Notcho-1.5.0-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.5.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.5.0/Notcho-1.5.0.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.5.0/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-1.5.0.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.5.0/ShinyNotch-1.5.0.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.2",
+  "name": "Notcho 1.4.2: Steadier readings",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-25T14:32:44Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v1.4.2",
+  "body": "## Fixed\n- Steadier system readings\n",
+  "assets": [
+   {
+    "name": "Notcho-1.4.2-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.2/Notcho-1.4.2-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-1.4.2-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.2/Notcho-1.4.2-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-1.4.2-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.2/Notcho-1.4.2-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-1.4.2-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.2/Notcho-1.4.2-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-1.4.2-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.2/Notcho-1.4.2-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.4.2-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.2/Notcho-1.4.2-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.4.2.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.2/Notcho-1.4.2.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.2/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-1.4.2.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.2/ShinyNotch-1.4.2.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.1",
+  "name": "Notcho 1.4.1: Frosted glass",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-24T15:50:30Z",
+  "html_url": "https://github.com/ShinySoftware/Notcho/releases/tag/v1.4.1",
+  "body": "## New\n- Frosted glass for the notch\n",
+  "assets": [
+   {
+    "name": "Notcho-1.4.1-linux-arm64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.1/Notcho-1.4.1-linux-arm64.deb"
+   },
+   {
+    "name": "Notcho-1.4.1-linux-arm64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.1/Notcho-1.4.1-linux-arm64.rpm"
+   },
+   {
+    "name": "Notcho-1.4.1-linux-x64.deb",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.1/Notcho-1.4.1-linux-x64.deb"
+   },
+   {
+    "name": "Notcho-1.4.1-linux-x64.rpm",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.1/Notcho-1.4.1-linux-x64.rpm"
+   },
+   {
+    "name": "Notcho-1.4.1-windows-arm64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.1/Notcho-1.4.1-windows-arm64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.4.1-windows-x64-setup.exe",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.1/Notcho-1.4.1-windows-x64-setup.exe"
+   },
+   {
+    "name": "Notcho-1.4.1.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.1/Notcho-1.4.1.zip"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.1/SHA256SUMS.txt"
+   },
+   {
+    "name": "ShinyNotch-1.4.1.zip",
+    "browser_download_url": "https://github.com/ShinySoftware/Notcho/releases/download/v1.4.1/ShinyNotch-1.4.1.zip"
+   }
+  ]
+ }
+]
