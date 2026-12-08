@@ -51,4 +51,8 @@
   <data name="WhatsNewSince" xml:space="preserve">
     <value>What's new since {0}</value>
   </data>
+  <data name="DownloadInBrowser" xml:space="preserve">
+    <value>Download in Browser</value>
+    <comment>Shown after an install fails: opens the release's page, with its downloads, in the browser</comment>
+  </data>
 </root>

@@ -49,4 +49,7 @@
   <data name="WhatsNewSince" xml:space="preserve">
     <value>Nouveautés depuis la {0}</value>
   </data>
+  <data name="DownloadInBrowser" xml:space="preserve">
+    <value>Télécharger dans le navigateur</value>
+  </data>
 </root>

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Diagnostics;
 using AppKit;
 using Foundation;
@@ -37,9 +38,11 @@ sealed class MacAppUpdater : IAppUpdater
     public async Task InstallAsync(AppRelease release, IProgress<double> progress, CancellationToken cancellationToken)
     {
         var bundle = NSBundle.MainBundle.BundlePath;
-        // Run from a quarantined download, macOS runs a read-only copy somewhere random.
+        // An app still marked as downloaded that Finder didn't put in place (copied in Terminal or by a tool) is run
+        // from a read-only copy somewhere random, though it sits in Applications. macOS says where the real one is, so
+        // the update goes there; the downloaded update carries no such mark, so the new app runs from where it is.
         if (bundle.Contains("/AppTranslocation/", StringComparison.Ordinal))
-            throw new InvalidOperationException(this.l.MoveToApplications);
+            bundle = OriginalPath(bundle) ?? throw new InvalidOperationException(this.l.MoveToApplications);
         var folder = Path.GetDirectoryName(bundle)!;
         if (!CanWrite(folder))
             throw new InvalidOperationException(this.l.CantWriteFormat(folder));
@@ -161,6 +164,32 @@ sealed class MacAppUpdater : IAppUpdater
         var line = result?.Error.Split('\n').FirstOrDefault(l => l.StartsWith("TeamIdentifier=", StringComparison.Ordinal));
         var team = line?["TeamIdentifier=".Length..].Trim();
         return team is { Length: > 0 } and not "not set" ? team : null;
+    }
+
+    const string SecurityLib = "/System/Library/Frameworks/Security.framework/Security";
+
+    [DllImport(SecurityLib)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    static extern bool SecTranslocateIsTranslocatedURL(IntPtr path, [MarshalAs(UnmanagedType.U1)] out bool isTranslocated, out IntPtr error);
+
+    [DllImport(SecurityLib)]
+    static extern IntPtr SecTranslocateCreateOriginalPathForURL(IntPtr translocatedPath, out IntPtr error);
+
+    /// <summary>
+    /// Where a translocated app really is (the copy in Applications that macOS ran from a random read-only place), or
+    /// null when it isn't translocated or macOS won't say.
+    /// </summary>
+    static string? OriginalPath(string bundle)
+    {
+        using var url = NSUrl.FromFilename(bundle);
+        if (!SecTranslocateIsTranslocatedURL(url.Handle, out var translocated, out _) || !translocated)
+            return null;
+        var original = SecTranslocateCreateOriginalPathForURL(url.Handle, out _);
+        if (original == IntPtr.Zero)
+            return null;
+        using var originalUrl = ObjCRuntime.Runtime.GetNSObject<NSUrl>(original, owns: true);
+        var path = originalUrl?.Path?.TrimEnd('/');
+        return String.IsNullOrEmpty(path) || !Directory.Exists(path) ? null : path;
     }
 
     static bool CanWrite(string folder)
