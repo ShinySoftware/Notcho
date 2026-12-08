@@ -38,6 +38,8 @@ public sealed class DeckCatalog : IDisposable
     readonly IDeckLauncher launcher;
     readonly DeckInput input;
     readonly DeckCatalogLocalized l;
+    /// <summary>Notcho's own slide show (the Presentation chip's), which the slide keys drive while it runs; null without that chip.</summary>
+    readonly ISlideShows? shows;
     /// <summary>The deck's own keys in three blocks, each placed among the chips' (see <see cref="IDeckActionSource.Order"/>).</summary>
     readonly IReadOnlyList<(int Order, IReadOnlyList<DeckAction> Actions)> own;
     readonly IReadOnlyList<DeckDialAction> ownDials;
@@ -56,16 +58,36 @@ public sealed class DeckCatalog : IDisposable
         this.chips = chips;
         this.settings = settings;
         this.launcher = launcher;
-        this.own = [(20, this.SoundActions().ToList()), (80, this.NotchActions().ToList()), (90, this.LaterActions().ToList())];
+        this.shows = SlideShows(services);
+        this.own =[(20, this.SoundActions().ToList()), (80, this.NotchActions().ToList()), (90, this.LaterActions().ToList())];
         this.ownDials = this.BuildDials().ToList();
 
         chips.DeckChanged += (_, _) => this.OnChanged();
         controls.ChangedExternally += (_, _) => this.OnChanged();
+        // A show started, ended or moved: the slide keys' state and "4 / 12" label.
+        if (this.shows != null)
+            this.shows.Changed += (_, _) => this.OnChanged();
         settings.Changed += (_, key) =>
         {
             if (key is nameof(DeckSettings.DeckScriptsEnabled))
                 this.OnChanged();
         };
+    }
+
+    /// <summary>
+    /// The Presentation chip's slide show, if it's running here. A chip that failed to start mustn't take the deck with
+    /// it: the slide keys just press their keystrokes.
+    /// </summary>
+    static ISlideShows? SlideShows(IServiceProvider services)
+    {
+        try
+        {
+            return services.GetService<ISlideShows>();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// <summary>Something an action's state or a dial's value depends on changed, on the main thread.</summary>
@@ -354,13 +376,20 @@ public sealed class DeckCatalog : IDisposable
     /// A key that presses a combination in the app in front, like the slide keys: the combination is the key's
     /// own setting, so a deck for an app with other shortcuts just changes it.
     /// </summary>
+    /// <remarks>
+    /// The slide keys drive Notcho's own slide show instead while one runs (see <see cref="SlideKeys"/>), so they work
+    /// then without Accessibility, and <c>slides.next</c> shows where the show is.
+    /// </remarks>
     DeckAction KeysAction(string id, string name, string group, ActionLook look, string keys, Func<DeckKey, string> describe) => new()
     {
         Id = id, Name = name, Group = group, Look = look,
         Parameters = [new DeckParameter("keys", this.l.KeysExample, DeckParameterKind.Text, keys)],
-        Available = () => this.input.IsAvailable,
+        Available = () => this.input.IsAvailable || (id.StartsWith("slides.", StringComparison.Ordinal) && SlideKeys.CanDrive(this.shows)),
+        State = _ => SlideKeys.Label(this.shows, id) is { } label ? new DeckActionState(false, label) : DeckActionState.Off,
         Run = (k, _) =>
         {
+            if (SlideKeys.Drive(this.shows, id))
+                return Task.CompletedTask;
             var text = k.Parameter("keys") ?? keys;
             var combo = KeyCombo.Parse(text) ?? throw new InvalidOperationException(text.Length == 0
                 ? this.l.NoKeysToPress

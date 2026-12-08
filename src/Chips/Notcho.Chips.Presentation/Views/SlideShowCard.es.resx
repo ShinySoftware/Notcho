@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SlideShow" xml:space="preserve">
+    <value>Presentación de diapositivas</value>
+  </data>
+  <data name="OpeningFormat" xml:space="preserve">
+    <value>Abriendo {0}…</value>
+  </data>
+  <data name="NoDeckYet" xml:space="preserve">
+    <value>Suelta un .pptx o .ppsx en el notch, o ábrelo aquí. Notcho lo muestra a pantalla completa, con las notas en otra pantalla.</value>
+  </data>
+  <data name="OneSlide" xml:space="preserve">
+    <value>1 diapositiva</value>
+  </data>
+  <data name="SlidesFormat" xml:space="preserve">
+    <value>{0} diapositivas</value>
+  </data>
+  <data name="NotDrawnFormat" xml:space="preserve">
+    <value>No se dibuja como en PowerPoint: {0}</value>
+  </data>
+  <data name="ShowingFormat" xml:space="preserve">
+    <value>Mostrando la diapositiva {0} de {1}</value>
+  </data>
+  <data name="EndShow" xml:space="preserve">
+    <value>Terminar</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Empezar</value>
+  </data>
+  <data name="PresentInWindow" xml:space="preserve">
+    <value>Presentar en una ventana</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="OpenDeck" xml:space="preserve">
+    <value>Abrir presentación…</value>
+  </data>
+  <data name="Forget" xml:space="preserve">
+    <value>Olvidar</value>
+  </data>
+  <data name="SettingsFooter" xml:space="preserve">
+    <value>Las diapositivas van a la pantalla elegida aquí (Automática: una pantalla externa si la hay), y la ventana del presentador, con las notas, el tiempo y la siguiente diapositiva, a otra. Durante la presentación: → o Espacio para avanzar, ← para volver, B negro, W blanco, un número y Retorno para ir a esa diapositiva, Esc para terminar.</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automática</value>
+  </data>
+  <data name="SlidesOn" xml:space="preserve">
+    <value>Diapositivas en</value>
+  </data>
+</root>

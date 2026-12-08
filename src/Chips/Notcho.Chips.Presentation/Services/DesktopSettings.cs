@@ -7,7 +7,7 @@ namespace Notcho.Services;
 public sealed class DesktopSettings : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(PresentRestoreIcons), nameof(PresentRestoreDock), nameof(PresentRestoreAppearance), nameof(PresentRestoreFocus)];
+    static readonly HashSet<string> NotBackedUp = [nameof(PresentRestoreIcons), nameof(PresentRestoreDock), nameof(PresentRestoreAppearance), nameof(PresentRestoreFocus), nameof(SlideShowRecents), nameof(SlideShowDisplay)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
@@ -108,5 +108,33 @@ public sealed class DesktopSettings : ChipSettings
     {
         get => this.Bool(nameof(this.EdgeLightAllDisplays), false);
         set => this.Set(nameof(this.EdgeLightAllDisplays), value);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Slide show
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The decks opened lately, newest first, at most <see cref="RecentDecks.Max"/>: paths on this computer, so never
+    /// backed up. Only paths are kept: never notes, pictures or copies of a deck.
+    /// </summary>
+    public string[] SlideShowRecents
+    {
+        get => this.List(nameof(this.SlideShowRecents)) ?? [];
+        set => this.Set(nameof(this.SlideShowRecents), value);
+    }
+
+    /// <summary>The display the slides go on, by id; empty picks one (an external display, else the main one).</summary>
+    public string SlideShowDisplay
+    {
+        get => this.Text(nameof(this.SlideShowDisplay)) ?? "";
+        set => this.Set(nameof(this.SlideShowDisplay), value);
+    }
+
+    /// <summary>Presentation mode starts the slide show of the open (or most recent) deck, and ending it ends the show. Off until turned on.</summary>
+    public bool PresentStartSlideShow
+    {
+        get => this.Bool(nameof(this.PresentStartSlideShow), false);
+        set => this.Set(nameof(this.PresentStartSlideShow), value);
     }
 }

@@ -1,1 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <!-- The slide show: Shiny's deck model and painters, drawn in Notcho's own windows through an SKCanvasView. -->
+        <PackageReference Include="Shiny.Maui.Controls.Office" />
+        <PackageReference Include="Shiny.Controls.Office.Shared" />
+        <PackageReference Include="Shiny.Controls.Office.Skia" />
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="SkiaSharp.Views.Maui.Controls" />
+    </ItemGroup>
+</Project>

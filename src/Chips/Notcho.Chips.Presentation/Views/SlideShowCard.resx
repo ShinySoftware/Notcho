@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SlideShow" xml:space="preserve">
+    <value>Slide show</value>
+    <comment>Card and section title.</comment>
+  </data>
+  <data name="OpeningFormat" xml:space="preserve">
+    <value>Opening {0}…</value>
+    <comment>{0} is the deck's file name.</comment>
+  </data>
+  <data name="NoDeckYet" xml:space="preserve">
+    <value>Drop a .pptx or .ppsx on the notch, or open one here. Notcho shows it full screen, with the notes on another display.</value>
+  </data>
+  <data name="OneSlide" xml:space="preserve">
+    <value>1 slide</value>
+  </data>
+  <data name="SlidesFormat" xml:space="preserve">
+    <value>{0} slides</value>
+    <comment>{0} is 2 or more.</comment>
+  </data>
+  <data name="NotDrawnFormat" xml:space="preserve">
+    <value>Not drawn as in PowerPoint: {0}</value>
+    <comment>{0} is a list of features (Chart, SmartArt), in English from the renderer.</comment>
+  </data>
+  <data name="ShowingFormat" xml:space="preserve">
+    <value>Showing slide {0} of {1}</value>
+  </data>
+  <data name="EndShow" xml:space="preserve">
+    <value>End show</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Start</value>
+    <comment>Button: starts the slide show full screen.</comment>
+  </data>
+  <data name="PresentInWindow" xml:space="preserve">
+    <value>Present in a window</value>
+    <comment>Button: the slide show in an ordinary window, to share in a call.</comment>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Button: closes the open deck.</comment>
+  </data>
+  <data name="OpenDeck" xml:space="preserve">
+    <value>Open deck…</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Forget" xml:space="preserve">
+    <value>Forget</value>
+    <comment>Takes a deck off the recent list.</comment>
+  </data>
+  <data name="SettingsFooter" xml:space="preserve">
+    <value>The slides go on the display picked here (Automatic: an external display when there is one), and the presenter window, with the notes, timer and next slide, on another. In a show: → or Space for the next click, ← back, B black, W white, a slide number then Return to go there, Esc to end.</value>
+    <comment>Section footer.</comment>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatic</value>
+    <comment>Display choice.</comment>
+  </data>
+  <data name="SlidesOn" xml:space="preserve">
+    <value>Slides on</value>
+    <comment>Row title: which display the slides go on.</comment>
+  </data>
+</root>

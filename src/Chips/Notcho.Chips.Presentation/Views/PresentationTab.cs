@@ -21,10 +21,10 @@ sealed class PresentationTab : Grid
     /// </summary>
     const double RowsHeight = 420;
 
-    public PresentationTab(PresentationService presentation, IDispatcher dispatcher, Action rebuild, PresentationTabLocalized l)
+    public PresentationTab(PresentationService presentation, PresenterShowService shows, IDispatcher dispatcher, Action rebuild, PresentationTabLocalized l, SlideShowCardLocalized cardStrings)
     {
         this.RowSpacing = 10;
-        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
+        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
 
         var on = presentation.IsOn;
         var title = Ui.Label(on ? l.PresentPresenting : l.PresentModeSwitch, 15, bold: true);
@@ -54,6 +54,10 @@ sealed class PresentationTab : Grid
         if (report.Children.Count > 0)
             this.Children.Add(report.At(row: 1));
 
+        // The slide show: only where the head can show one.
+        if (shows.CanPresent)
+            this.Children.Add(SlideShowCard.Build(shows, cardStrings).At(row: 2));
+
         var table = new TableView
         {
             BackgroundColor = Colors.Transparent,
@@ -82,6 +86,8 @@ sealed class PresentationTab : Grid
         var settings = new PresentationSettings(PresentationService.Profile, on, whenItStarts, sections, rebuild, dispatcher);
         foreach (var step in presentation.Steps.OrderBy(s => s.SettingsOrder))
             step.BuildSettings(settings);
+        if (shows.CanPresent)
+            sections.Add(SlideShowCard.Settings(shows, cardStrings));
 
         // The AppKit head measures the rows before they're realised, as nothing, and the scroller's content kept the
         // table's own height: everything past the first screen couldn't be scrolled to. Measured again once the rows
@@ -97,7 +103,7 @@ sealed class PresentationTab : Grid
             ((IView)table).InvalidateMeasure();
             ((IView)this).InvalidateMeasure();
         });
-        this.Children.Add(table.At(row: 2));
+        this.Children.Add(table.At(row: 3));
     }
 
     static Label Line(string text, Color color)

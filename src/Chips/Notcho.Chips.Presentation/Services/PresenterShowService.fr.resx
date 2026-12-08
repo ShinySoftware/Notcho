@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OpenDialogTitle" xml:space="preserve">
+    <value>Ouvrir une présentation</value>
+  </data>
+  <data name="EndShowFirst" xml:space="preserve">
+    <value>Terminez le diaporama avant d'ouvrir une autre présentation.</value>
+  </data>
+  <data name="NoDeck" xml:space="preserve">
+    <value>Aucune présentation à montrer : ouvrez-en une dans l'onglet Présentation.</value>
+  </data>
+  <data name="RefusedMissing" xml:space="preserve">
+    <value>Le fichier n'est plus là.</value>
+  </data>
+  <data name="RefusedNotADeck" xml:space="preserve">
+    <value>Seules les présentations .pptx et .ppsx peuvent être montrées.</value>
+  </data>
+  <data name="RefusedMacros" xml:space="preserve">
+    <value>Les présentations avec macros ne sont pas ouvertes. Enregistrez-la en .pptx (sans macros) et ouvrez celle-ci.</value>
+  </data>
+  <data name="RefusedTooBig" xml:space="preserve">
+    <value>La présentation dépasse 1 Go.</value>
+  </data>
+  <data name="RefusedDamaged" xml:space="preserve">
+    <value>Le fichier n'a pas pu être lu comme une présentation.</value>
+  </data>
+  <data name="RefusedZipBomb" xml:space="preserve">
+    <value>Le fichier est compressé d'une façon qu'aucune présentation n'utilise : il n'a pas été ouvert.</value>
+  </data>
+  <data name="RefusedTimeout" xml:space="preserve">
+    <value>La présentation a mis trop de temps à s'ouvrir.</value>
+  </data>
+</root>

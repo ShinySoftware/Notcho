@@ -67,7 +67,7 @@ in PowerPoint or Keynote (dropped; see Fallback).
 | Which files | .pptx (and .ppsx if phase 0 reads it). Keynote and Google Slides users export to .pptx | The one format the renderer reads. |
 | Where it lives | The Presentation chip: `PresenterShowService`, the windows, the tab's deck card, the drop target, and `PresenterModule` (the phone's `presenter` module). `ISlideShows` in `Notcho.Sdk` (like `IPresentationMode`) for the Deck chip's slide keys | Presentation is about presenting. The module sits with the show; the SDK seam keeps the Deck chip out. |
 | Who owns the show | One `SlideShowController` per show, owned by `PresenterShowService`; every surface draws it, every input drives it | One truth for the projector, the presenter window, the phone and the keys. Animations and black screens stay in step everywhere. |
-| How it's drawn | Preferred: a public show surface in Shiny Controls that draws a given `SlideShowController` in an ordinary view (a library change, below). Fallback: a `SlideView` in the audience window with `StartPresenting()` (its modal page fills that window), `ShowPresenterControls` off, driven through the owner | Notcho's windows are its own; a show surface it can place twice (projector and presenter window) is cleaner. Phase 0 decides. |
+| How it's drawn | Built (phase 0 decided): Shiny's public `SlideShowController`, drawn by its public `SlideShowPainter` in an `SKCanvasView` (`ShowSurface` in the chip), once in the audience window and once in the presenter window, over the same controller. `SlideView.StartPresenting()` isn't used | On the AppKit head `StartPresenting()` pushes a sheet on the owner window (it can't go on another display), `SlideView.Show` is internal so the owner can't drive it, and it has no keys. The public pieces need no library change. |
 | Audience window | Full screen on the chosen display: a borderless window covering the display, above the menu bar and Dock (AppKit level and collection behaviour, as the plate does; `AppWindow` moved to the monitor's `DisplayArea` with the full-screen presenter on Windows). Not macOS's own full screen | No new Space, no animation, lands on the display asked for, and Notcho decides when it leaves. |
 | Which display | Two or more: the external one gets the show, the built-in one the presenter window; picked in a menu on the tab and remembered by display id. One: **full screen by default**, with the control's `PresenterView` off and notes on the phone; **Present in a window** is a second button on the deck card; a toggle switches to `PresenterView` for rehearsing | Recommended (confirm): what PowerPoint does, and the room is the usual case; a call needs a deliberate choice of what to share anyway. |
 | Presenter window | Notcho's own page on the other display: the current slide live (the same controller), the previous and next slides (rendered thumbnails), the next slide's title, the notes large and scrollable with A− / A+, slide x of y, elapsed timer with pause and reset, the clock, Back, Next, Black, White, End, and a slide strip to jump to. Keys: → ← Space Page Up/Down, B, W, a number and Return, Esc | PowerPoint's Presenter View, laid out for a laptop screen; keys a clicker sends work too. |
@@ -130,13 +130,13 @@ show and puts every window away. Keep Awake is held for the length of the show.
 
 ## What we ask of Shiny Controls
 
-Filed against Shiny Controls (the same author) from phase 0. Recommended (confirm): ask for all four in the next
-Shiny Controls minor (3.2), and **don't hold phase 1 for them**; each has a workaround:
+Phase 0 changed the list: the show surface needs no library change (the public controller and painter are enough, and
+that's what step 6 built), so the first two asks are struck. What's left is fidelity, ready to file as the issue in the
+appendix: **two blockers** (placeholders positioned only on the master are dropped, and theme-styled shapes lose their
+fill and outline) and smaller gaps (arrowheads, picture crop, overflowing text, Calibri italic). Recommended (confirm):
+the blockers in the next Shiny Controls minor (3.2), before the show is announced; the rest when they come. Still asked:
 
-- A public show surface (e.g. `SlideShowView`) that draws a given `SlideShowController` in place, with no modal page and
-  no chrome. Workaround: `SlideView` presenting in the audience window, and a static render of the current slide in
-  the presenter window, redrawn on each click.
-- `SlideView.Show` (the running controller) public on the owner, if the workaround is used.
+- ~~A public show surface~~ and ~~`SlideView.Show` public~~: not needed (see How it's drawn).
 - Embedded audio and video played in the surface (Shiny's MediaElement) rather than handed to the launcher.
   Workaround: the presenter window says the slide has a clip and plays it with **Play clip**.
 - Font fallback that matches PowerPoint's (Calibri, Aptos, Segoe on a Mac without Office) and use of embedded fonts.
@@ -245,9 +245,18 @@ window and the phone's Slides mode; the release's entries in the README history 
 
 0. **Spike**: the go/no-go bar above on macOS and Windows; SkiaSharp views on the AppKit head; the app size; full
    screen on a second display; which `SlideView` and controller members are public; Shiny Controls asks filed.
-1. **The show on macOS**: open (tab, drop, recent), the audience window on the chosen display, the presenter window,
-   one-display full screen and window mode, the presenter window's keys, Deck keys driving the show with the keystroke
-   fallback, the presentation mode setting. Uses the workarounds for any library change not yet released.
+1. **The show on macOS** (built, step 6 of the roadmap): open (tab, drop, recent) with the checks above done by Notcho
+   (the renderer opens a .pptm without complaint); the deck card with the first slide, slide count and the renderer's
+   unsupported-feature report; `PresenterShowService` holding one `SlideShowSession` (the `SlideShowController`, a timer
+   that resets, the keys) and the open deck's `SlideThumbnails` (offscreen, PNG or WebP at 160/240/480); the audience
+   window (borderless, over the menu bar at the screen saver level, on the chosen display) and the presenter window on
+   the other display, both drawing the same controller through `ShowSurface`; one display full screen, **Present in a
+   window** beside it; every key Notcho's (`ShowKeys`); `ISlideShows` in the SDK for the Deck's slide keys, with the
+   keystroke fallback and "4 / 12" on `slides.next`; **Start the slide show** as a presentation step (off); Carlito
+   bundled in the macOS head for Calibri. `IShowWindows` is `MacShowWindows` on macOS; Windows and Linux register none,
+   so the card isn't shown. Not yet: `slides.white` and `slides.goto`, the deck card's missing-font warning, a
+   PresenterView toggle for rehearsing on one display, the offer to move the show back when a display returns, thinning
+   `libHarfBuzzSharp.dylib` to arm64.
 2. **The phone**: `PresenterModule` and Slides mode. Needs deck-pages phases 0 to 2 (Script mode in place).
 2b. **Loading and screen from the phone**: the Decks sheet (recents, upload, close), the deck checks, the uploads switch
    and folder, full screen and display from the phone. Needs phase 2 and deck-pages' `IDeckUploads`.
@@ -285,3 +294,51 @@ Each is built into the plan as written; confirm or change.
    be showing something else while the presenter sets up.
 8. **Who owns the Prompter page's modules**: Prompter chip `teleprompter`, Presentation chip `presenter`, one page
    library. Recommended (confirm): each module sits with its data.
+
+## Appendix: Shiny Controls issue
+
+Ready to paste into shinyorg/controls. Found in phase 0 against 3.1.3 (decompiled `SlideReader` and painters, synthetic
+decks validated with `OpenXmlValidator`, Apple's Quick Look as a second renderer); the decks and renders are in the
+spike's folder if asked for.
+
+Title: **Office slides: placeholders positioned on the master are dropped, and theme-styled shapes lose fill and outline**
+
+> **Context.** A desktop app presents .pptx decks with `SlideDeck`, `SlideShowController` and `SlideShowPainter`
+> (3.1.3), drawn in its own `SKCanvasView`s. The show model, transitions, animation order, notes, tables and charts are
+> right. Two gaps make decks built from PowerPoint's own default template unpresentable; a few smaller ones show on
+> real decks.
+>
+> **1. Blocker: a placeholder whose position is only on the slide master is skipped.** When a slide placeholder has no
+> `a:xfrm`, `FindInheritedPlaceholder` takes the matching layout placeholder and reads only its `xfrm`; if the layout
+> placeholder has none either, it doesn't go on to the master's placeholder of the same type, and the shape is dropped
+> with its text. PowerPoint's built-in **Office Theme** (`Office Theme.thmx`) is built exactly that way for **Title and
+> Content** and **Title Only**, so every deck made from the default template loses its titles and body text on most
+> slides (the slide renders blank). Expected: position (and size, and the rest of `spPr` and `bodyPr`) inherited
+> slide, then layout, then master, as PowerPoint and Quick Look do.
+>
+> **2. Blocker: `p:style` references other than `fontRef` are ignored.** A shape inserted in PowerPoint with the default
+> style has no fill or line in `spPr`, only `p:style` with `a:fillRef idx="1"` / `a:lnRef idx="2"` (and `effectRef`)
+> pointing into the theme's `a:fmtScheme`. Only `fontRef` is used today, so such a shape draws with no fill and no
+> outline, and its white text (from `fontRef`'s `lt1`) disappears on a white slide. Expected: `fillRef` and `lnRef`
+> resolved against `fillStyleLst` / `lnStyleLst` with the reference's colour as `phClr`; `idx="0"` meaning none, and
+> 1001+ the background fills.
+>
+> **Smaller, seen on synthetic and real decks:**
+>
+> 3. Line ends (`a:headEnd` / `a:tailEnd`) aren't drawn: connectors and arrows lose their arrowheads.
+> 4. Picture crop (`a:srcRect` in `p:blipFill`) is ignored, and a picture with non-rectangular geometry
+>    (`a:prstGeom prst="ellipse"` on a `p:pic`) isn't clipped to it.
+> 5. Text that overflows its shape is clipped to the shape's bounds (`ShapeTextPainter`); PowerPoint lets it spill
+>    (unless autofit shrinks it). A wrapped heading on a real deck lost the lower half of its second line.
+> 6. Fonts: with Calibri found (Office installed), regular italic falls back to upright (bold italic is right). Without
+>    Office, Calibri goes to Carlito only if Carlito is installed, else Helvetica Neue, which moves line breaks; Aptos has
+>    no metric-compatible substitute. Embedded fonts (`p:embeddedFontLst`) aren't read.
+>
+> **Would help too:** the unsupported-feature report (`IUnsupportedFeatureSink`) covering what's drawn differently
+> rather than only what's skipped (a placeholder with no position, a style reference not resolved, a missing font), so
+> an app can warn before a talk; and embedded audio and video played in the surface rather than handed to the
+> launcher (`PlayMediaAsync` is private).
+>
+> **Not needed any more** (from our earlier wish list): a public show surface and a public `SlideView.Show`. The public
+> `SlideShowController` and `SlideShowPainter` in an `SKCanvasView` already make a show surface that can be placed in
+> any window, twice over one controller.

@@ -20,7 +20,9 @@ public sealed class PresentationChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<DesktopSettings>();
         chip.Services.AddSingleton<IPresentationMode>(sp => sp.GetRequiredService<PresentationService>());
-        chip.Tab((sp, host) => new PresentationTab(sp.GetRequiredService<PresentationService>(), sp.GetRequiredService<IDispatcher>(), host.Rebuild, sp.GetRequiredService<PresentationTabLocalized>()), t =>
+        chip.Services.AddSingleton<ISlideShows>(sp => sp.GetRequiredService<PresenterShowService>());
+        chip.Tab((sp, host) => new PresentationTab(sp.GetRequiredService<PresentationService>(), sp.GetRequiredService<PresenterShowService>(), sp.GetRequiredService<IDispatcher>(), host.Rebuild,
+            sp.GetRequiredService<PresentationTabLocalized>(), sp.GetRequiredService<SlideShowCardLocalized>()), t =>
         {
             t.Id = "Presentation";
             t.Symbol = "play.rectangle.fill";
@@ -32,13 +34,30 @@ public sealed class PresentationChip : NotchoChip
             t.Width = _ => SettingsKit.WindowWidth;
             t.CanBeWidget = false;
             t.RebuildOn<IPresentationMode>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            // The deck card: opened, closed, started, ended. Not every slide: the card says only that a show runs.
+            t.RebuildOn<PresenterShowService>((s, h) => s.DeckChanged += h, (s, h) => s.DeckChanged -= h);
         });
         chip.PresentationStep<AppearancePresentationStep>();
         chip.PresentationStep<HidePresentationStep>();
         chip.PresentationStep<FocusPresentationStep>();
         chip.PresentationStep<EdgeLightPresentationStep>();
+        chip.PresentationStep<SlideShowPresentationStep>();
+        chip.DropTarget<PresentDropTarget>();
+        chip.Lifecycle<SlideShowLifecycle>();
         chip.Lifecycle<EdgeLightLifecycle>();
         chip.DeckActions<PresentationDeckActions>();
+    }
+}
+
+/// <summary>A slide show running at quit ends with its windows, before the windows go.</summary>
+sealed class SlideShowLifecycle(PresenterShowService shows) : IChipLifecycle
+{
+    public Task StartAsync(CancellationToken ct) => Task.CompletedTask;
+
+    public Task StopAsync(CancellationToken ct)
+    {
+        shows.End();
+        return Task.CompletedTask;
     }
 }
 

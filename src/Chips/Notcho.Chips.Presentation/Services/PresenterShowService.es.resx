@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OpenDialogTitle" xml:space="preserve">
+    <value>Abrir una presentación</value>
+  </data>
+  <data name="EndShowFirst" xml:space="preserve">
+    <value>Termina la presentación antes de abrir otra.</value>
+  </data>
+  <data name="NoDeck" xml:space="preserve">
+    <value>No hay ninguna presentación que mostrar: abre una en la pestaña Presentación.</value>
+  </data>
+  <data name="RefusedMissing" xml:space="preserve">
+    <value>El archivo ya no está.</value>
+  </data>
+  <data name="RefusedNotADeck" xml:space="preserve">
+    <value>Solo se pueden presentar archivos .pptx y .ppsx.</value>
+  </data>
+  <data name="RefusedMacros" xml:space="preserve">
+    <value>Las presentaciones con macros no se abren. Guárdala como .pptx (sin macros) y abre esa.</value>
+  </data>
+  <data name="RefusedTooBig" xml:space="preserve">
+    <value>La presentación ocupa más de 1 GB.</value>
+  </data>
+  <data name="RefusedDamaged" xml:space="preserve">
+    <value>El archivo no se pudo leer como presentación.</value>
+  </data>
+  <data name="RefusedZipBomb" xml:space="preserve">
+    <value>El archivo está empaquetado de una forma que ninguna presentación usa, así que no se abrió.</value>
+  </data>
+  <data name="RefusedTimeout" xml:space="preserve">
+    <value>La presentación tardó demasiado en abrirse.</value>
+  </data>
+</root>
