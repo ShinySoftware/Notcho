@@ -1136,6 +1136,11 @@ section h2 { letter-spacing: -.005em; }
 .vs-star { transform-box: fill-box; transform-origin: center; animation: vs-twinkle 2.4s ease-in-out infinite; filter: drop-shadow(0 0 6px #ffd23f); }
 @keyframes vs-twinkle { 50% { transform: rotate(22deg) scale(.82); opacity: .75; } }
 @keyframes vs-flicker { 0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; } 20%, 24%, 55% { opacity: .35; } }
+/* the phone sign's two words, translated (i18n.js), are wider than "Live! NOTCH": nudged right to share the board */
+html[lang="fr"] .vs-mob .vs-live { transform: translateX(9px); }
+html[lang="fr"] .vs-mob .vs-notch { transform: translateX(22px); }
+html[lang="es"] .vs-mob .vs-live { transform: translateX(6px); }
+html[lang="es"] .vs-mob .vs-notch { transform: translateX(18px); }
 /* the right-hand bunting starts past the sign */
 .bunting .str.r { left: calc(50% + 510px); }
 .hat-tip { right: auto; left: -92px; transform: rotate(-10deg); }

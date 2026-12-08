@@ -5,7 +5,8 @@ The website's translations (website/i18n/<lang>.js), checked against website/ind
 A translatable block is the outermost element with text of its own (a heading, a paragraph, a list item, a button),
 found the same way website/i18n.js finds them in the browser: it's looked up by its English text, whitespace
 collapsed, and its HTML replaced by the translation's. So index.html carries no keys, and a block whose English
-changes shows English until it's translated again, never an old translation. Attributes people read (aria-label,
+changes shows English until it's translated again, never an old translation. SVG is skipped, except <text> marked
+data-i18n-svg (the neon sign over the notch), translated as plain text. Attributes people read (aria-label,
 title, placeholder, alt, and the description and social card meta tags) are looked up the same way.
 
   scripts/website-i18n.py extract            writes website/i18n/strings.json: every block's text and HTML, to translate
@@ -94,13 +95,25 @@ def own_text(node):
 
 def blocks(node, found):
     """The outermost elements with text of their own, as the browser's walk finds them."""
-    for child in node.children:
-        if isinstance(child, str) or child.tag in SKIP or child.tag in VOID:
-            continue
-        if own_text(child) and child.start is not None and child.end is not None:
+    for child in (c for c in node.children if not isinstance(c, str) and c.tag not in VOID):
+        if child.tag == 'svg':
+            marked(child, found)
+        elif child.tag in SKIP:
+            pass
+        elif own_text(child) and child.start is not None and child.end is not None:
             found.append(child)
         else:
             blocks(child, found)
+    return found
+
+
+def marked(node, found):
+    """Inside SVG, which the walk otherwise skips: the <text> elements marked data-i18n-svg (the neon sign's words)."""
+    for child in (c for c in node.children if not isinstance(c, str)):
+        if 'data-i18n-svg' in child.attrs and child.start is not None and child.end is not None:
+            found.append(child)
+        else:
+            marked(child, found)
     return found
 
 

@@ -2,7 +2,8 @@
  * The site in English, French or Spanish. English is index.html itself; a translation (i18n/fr.js, i18n/es.js) maps a
  * block's English text to its HTML in that language. A block is the outermost element with text of its own (a heading,
  * a paragraph, a list item, a button), found here as scripts/website-i18n.py finds it, so the page carries no keys and
- * a block whose English changes stays English until it's translated again, never an old translation.
+ * a block whose English changes stays English until it's translated again, never an old translation. SVG is skipped,
+ * except a <text> marked data-i18n-svg (the neon sign's words), looked up the same way and swapped as plain text.
  *
  * Loaded in <head>: picks the language (?lang=, then the one picked before, then the browser's) and loads its table.
  * NotchoI18n.apply() runs just before app.js, so app.js finds the page already translated; after that, what app.js
@@ -81,6 +82,16 @@
     });
   }
 
+  /** Text drawn in SVG (the neon sign over the notch), which the walk skips: only <text> marked data-i18n-svg, as plain text. */
+  function svgTexts(words) {
+    Array.prototype.forEach.call(document.querySelectorAll('svg [data-i18n-svg]'), function (el) {
+      var key = collapse(el.textContent);
+      var said = words.get(key);
+      if (said && said.indexOf('<') < 0 && said !== key)
+        el.textContent = said;
+    });
+  }
+
   function meta(words) {
     var tags = document.querySelectorAll('meta[name="description"],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:title"],meta[name="twitter:description"]');
     Array.prototype.forEach.call(tags, function (tag) {
@@ -134,6 +145,7 @@
     var words = dictionary();
     blocks(document.body, words);
     attributes(document.body, words);
+    svgTexts(words);
     meta(words);
     var title = words.get(collapse(document.title));
     if (title)
