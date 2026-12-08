@@ -1,0 +1,446 @@
+@implements IDisposable
+@inject SlidesModeLocalized L
+
+@* Slides mode: Notcho's slide show as the presenter sees it, on the phone. The top strip (title, slide x of y, timer,
+   clock, Decks), the previous, current and next slides, the notes big and scrollable, and Back and Next under a thumb.
+   With no show: the deck open on the computer with Start, or the Decks sheet to load one (a recent deck, or one uploaded
+   from the phone), and the screen (full screen, display). Everything comes through PresenterLink, which the page holds. *@
+<div class="slides-mode">
+    @if (Link.Status != "live")
+    {
+        <div class="slides-top"><div class="remote-status @(Link.Status == "connecting" ? "wait" : "off")">@this.StatusText</div></div>
+        <div class="slides-note">@this.Blocked</div>
+    }
+    else if (Link.Show is { } show)
+    {
+        <div class="slides-strip">
+            <div class="title">@show.Title</div>
+            <button class="pill" @onclick='() => this.Open("strip")'>@L.SlideOfFormat(show.Pos, show.Count)</button>
+            <button class="pill @(show.Paused ? "paused" : null)" @onclick='() => this.Open("timer")' aria-label="@L.Timer">@Clock(Link.Elapsed(DateTimeOffset.UtcNow))</button>
+            <span class="clock">@DateTime.Now.ToString("t")</span>
+            <button class="pill" @onclick='() => this.Open("decks")'>@L.Decks</button>
+        </div>
+
+        @if (Link.NotesOff)
+        {
+            <div class="slides-off">@L.NotesOff</div>
+        }
+        else
+        {
+            <div class="slides-pictures">
+                <div class="side">@this.Picture(show.Deck, show.Prev, 240)</div>
+                <div class="main @(show.Screen != PresenterScreens.Slide ? show.Screen : null)">@this.Picture(show.Deck, show.Slide, 480)</div>
+                <div class="side">@this.Picture(show.Deck, show.Next, 240)</div>
+            </div>
+            <div class="next-title">
+                @if (show.AtEnd)
+                {
+                    @L.EndOfShow
+                }
+                else if (show.Next == null)
+                {
+                    @L.LastSlide
+                }
+                else
+                {
+                    @L.NextFormat(show.NextTitle ?? L.Untitled)
+                }
+            </div>
+            <div class="notes" @ref="this.notes" style="font-size: @(this.textSize)px">
+                @if (String.IsNullOrWhiteSpace(show.Notes))
+                {
+                    <p class="empty">@L.NoNotes</p>
+                }
+                else
+                {
+                    @foreach (var line in show.Notes.Split('\n'))
+                    {
+                        <p>@line</p>
+                    }
+                }
+            </div>
+            <div class="notes-size" role="group" aria-label="@L.TextSize">
+                <button @onclick="() => this.SizeAsync(-1)" aria-label="@L.Smaller">A−</button>
+                <button @onclick="() => this.SizeAsync(1)" aria-label="@L.Bigger">A+</button>
+            </div>
+        }
+
+        <div class="slides-controls">
+            <div class="big">
+                <button @onclick='() => Link.SendAsync(PresenterCommands.Previous)'>@L.Back</button>
+                <button class="next" @onclick='() => Link.SendAsync(PresenterCommands.Next)'>@L.Next</button>
+            </div>
+            <div class="small">
+                <button class="@(show.Screen == PresenterScreens.Black ? "on" : null)" @onclick='() => this.ScreenAsync(show, PresenterScreens.Black)'>@L.Black</button>
+                <button class="@(show.Screen == PresenterScreens.White ? "on light" : null)" @onclick='() => this.ScreenAsync(show, PresenterScreens.White)'>@L.White</button>
+                @if (this.confirmEnd)
+                {
+                    <button class="end" @onclick="this.EndAsync">@L.EndSure</button>
+                }
+                else
+                {
+                    <button @onclick="() => this.confirmEnd = true">@L.End</button>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="slides-top"><div class="remote-status wait">@L.NoShow</div></div>
+        <div class="slides-idle">
+            @if (Link.Loaded is { } deck)
+            {
+                <div class="deck-card">
+                    <div class="picture">@this.Picture(deck.Deck, deck.First, 480)</div>
+                    <div class="name">@deck.Title</div>
+                    <div class="detail">@(deck.Count == 1 ? L.OneSlide : L.SlidesFormat(deck.Count))@(deck.FromPhone ? " · " + L.FromPhone : "")</div>
+                    @if (deck.Warnings.Count > 0)
+                    {
+                        <div class="warning">@L.NotDrawnFormat(String.Join(", ", deck.Warnings))</div>
+                    }
+                    <button class="start" @onclick='() => Link.SendAsync(PresenterCommands.Start)'>@L.Start</button>
+                    @this.ScreenRow()
+                </div>
+            }
+            else
+            {
+                <div class="slides-empty"><strong>@L.NoDeck</strong><br />@L.NoDeckHint</div>
+            }
+            @if (Link.Problem is { } problem)
+            {
+                <div class="problem">@this.Reason(problem)</div>
+            }
+            <button class="decks" @onclick='() => this.Open("decks")'>@L.Decks</button>
+        </div>
+    }
+
+    @if (this.sheet != null && Link.Status == "live")
+    {
+        <div class="sheet-shade" @onclick="this.CloseSheet"></div>
+        <div class="sheet" role="dialog">
+            <div class="sheet-head">
+                <span>@this.SheetTitle</span>
+                <button @onclick="this.CloseSheet">@L.Done</button>
+            </div>
+            @switch (this.sheet)
+            {
+                case "strip" when Link.Show is { } s:
+                    <div class="goto">
+                        <input type="number" inputmode="numeric" min="1" max="@s.Count" placeholder="@L.SlideNumber" @bind="this.typed" />
+                        <button @onclick="() => this.GoToPositionAsync(s)">@L.Go</button>
+                    </div>
+                    <div class="strip">
+                        @for (var i = 0; i < s.Order.Count; i++)
+                        {
+                            var slide = s.Order[i];
+                            var position = i + 1;
+                            <button class="@(slide == s.Slide ? "on" : null)" @onclick="() => this.GoToAsync(slide)">
+                                @this.Picture(s.Deck, slide, 160)
+                                <span>@position</span>
+                            </button>
+                        }
+                    </div>
+                    break;
+                case "timer" when Link.Show is { } s:
+                    <div class="sheet-buttons">
+                        <button @onclick="() => this.TimerAsync(s.Paused ? PresenterCommands.Resume : PresenterCommands.Pause)">@(s.Paused ? L.Resume : L.Pause)</button>
+                        <button @onclick="() => this.TimerAsync(PresenterCommands.Reset)">@L.Reset</button>
+                    </div>
+                    <div class="sheet-label">@L.Screen</div>
+                    @this.ScreenRow()
+                    break;
+                default:
+                    <div class="recents">
+                        @if (Link.Recents.Count == 0)
+                        {
+                            <div class="sheet-hint">@L.NoRecents</div>
+                        }
+                        @foreach (var recent in Link.Recents)
+                        {
+                            <button class="recent @(recent.Open ? "on" : null)" disabled="@(Link.Show != null)" @onclick="() => this.OpenRecentAsync(recent)">
+                                <span class="thumb">@this.RecentPicture(recent)</span>
+                                <span class="text">
+                                    <span class="name">@recent.Title</span>
+                                    <span class="detail">@this.RecentDetail(recent)</span>
+                                </span>
+                            </button>
+                        }
+                    </div>
+                    <div class="sheet-label">@L.UploadFromPhone</div>
+                    @if (!Link.UploadsOn)
+                    {
+                        <div class="sheet-hint">@L.UploadsOff</div>
+                    }
+                    else
+                    {
+                        <label class="upload @(this.Sending ? "busy" : null)">
+                            <input type="file" accept=".pptx,.ppsx,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.presentationml.slideshow" @ref="this.file" @onchange="this.UploadAsync" disabled="@(this.Sending || Link.Show != null)" />
+                            <span>@L.ChooseDeck</span>
+                        </label>
+                        @if (Link.UploadState != "")
+                        {
+                            <div class="upload-state">
+                                @if (Link.UploadState == "sending")
+                                {
+                                    <progress max="1" value="@Link.UploadProgress"></progress>
+                                    <span>@L.SendingFormat((int)Math.Round(Link.UploadProgress * 100))</span>
+                                    <button @onclick="Link.CancelUploadAsync">@L.Cancel</button>
+                                }
+                                else
+                                {
+                                    <span>@this.UploadText</span>
+                                }
+                            </div>
+                        }
+                    }
+                    @if (Link.Show == null && Link.Loaded != null)
+                    {
+                        <button class="close-deck" @onclick='() => Link.SendAsync(PresenterCommands.Close)'>@L.CloseDeck</button>
+                    }
+                    <div class="sheet-label">@L.Screen</div>
+                    @this.ScreenRow()
+                    break;
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The phone's text size for the notes: Script mode's, kept on the phone.</summary>
+    const double MinSize = 18, MaxSize = 72, SizeStep = 4;
+
+    [Parameter, EditorRequired] public PresenterLink Link { get; set; } = null!;
+
+    ElementReference notes;
+    ElementReference file;
+    System.Threading.Timer? tick;
+    string? sheet;
+    bool confirmEnd;
+    int? typed;
+    double textSize = 34;
+    int shownSlide = -1;
+
+    bool Sending => Link.UploadState is "sending" or PresenterUploadStates.Checking;
+
+    string StatusText => Link.Status switch
+    {
+        "offline" or "unpaired" or "gone" => L.Offline,
+        _ => L.Connecting
+    };
+
+    string Blocked => Link.Status switch
+    {
+        "unpaired" => L.NotPaired,
+        "offline" => L.Unreachable,
+        "gone" => L.Gone,
+        _ => L.Connecting
+    };
+
+    string SheetTitle => this.sheet switch
+    {
+        "strip" => L.GoToSlide,
+        "timer" => L.Timer,
+        _ => L.Decks
+    };
+
+    protected override void OnInitialized()
+    {
+        // The timer and the clock on screen move each second; nothing is sent for them.
+        this.tick = new System.Threading.Timer(_ => InvokeAsync(() =>
+        {
+            if (Link.Show != null)
+                StateHasChanged();
+        }), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            this.textSize = Math.Clamp(await Link.TextSizeAsync(), MinSize, MaxSize);
+            StateHasChanged();
+        }
+        // A new slide: its notes from the top.
+        var slide = Link.Show?.Slide ?? -1;
+        if (slide != this.shownSlide)
+        {
+            this.shownSlide = slide;
+            this.confirmEnd = false;
+            await Link.ScrollTopAsync(this.notes);
+        }
+    }
+
+    RenderFragment Picture(string deck, int? slide, int width) => builder =>
+    {
+        var url = slide is { } s ? Link.Picture(PresenterFiles.Slide(deck, s, width)) : null;
+        builder.OpenElement(0, url == null ? "span" : "img");
+        builder.AddAttribute(1, "class", url == null ? "picture-blank" : "picture");
+        if (url != null)
+        {
+            builder.AddAttribute(2, "src", url);
+            builder.AddAttribute(3, "alt", "");
+        }
+        builder.CloseElement();
+    };
+
+    RenderFragment RecentPicture(PresenterRecent recent) => builder =>
+    {
+        var url = Link.Picture(PresenterFiles.Recent(recent.Id));
+        builder.OpenElement(0, url == null ? "span" : "img");
+        builder.AddAttribute(1, "class", url == null ? "picture-blank" : "picture");
+        if (url != null)
+        {
+            builder.AddAttribute(2, "src", url);
+            builder.AddAttribute(3, "alt", "");
+        }
+        builder.CloseElement();
+    };
+
+    /// <summary>Full screen and the display: before a show, how Start presents; during one, where the slides are.</summary>
+    RenderFragment ScreenRow() => builder =>
+    {
+        if (Link.Screen is not { } screen)
+            return;
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", "screen-row");
+        builder.OpenElement(2, "button");
+        builder.AddAttribute(3, "class", screen.FullScreen ? "toggle on" : "toggle");
+        builder.AddAttribute(4, "aria-pressed", screen.FullScreen);
+        builder.AddAttribute(5, "onclick", EventCallback.Factory.Create(this, () => Link.SendAsync(PresenterCommands.FullScreen, on: !screen.FullScreen)));
+        builder.AddContent(6, screen.FullScreen ? L.FullScreen : L.InAWindow);
+        builder.CloseElement();
+        builder.OpenElement(7, "select");
+        builder.AddAttribute(8, "aria-label", L.Display);
+        builder.AddAttribute(9, "value", screen.Display);
+        builder.AddAttribute(10, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => Link.SendAsync(PresenterCommands.Display, display: e.Value as string ?? "")));
+        builder.OpenElement(11, "option");
+        builder.AddAttribute(12, "value", "");
+        builder.AddContent(13, L.Automatic);
+        builder.CloseElement();
+        foreach (var display in screen.Displays)
+        {
+            builder.OpenElement(14, "option");
+            builder.AddAttribute(15, "value", display.Id);
+            builder.AddAttribute(16, "selected", display.Id == screen.Display);
+            builder.AddContent(17, display.BuiltIn ? L.BuiltInFormat(display.Name) : display.Name);
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    string RecentDetail(PresenterRecent recent)
+    {
+        var parts = new List<string>();
+        if (recent.Count > 0)
+            parts.Add(recent.Count == 1 ? L.OneSlide : L.SlidesFormat(recent.Count));
+        if (recent.FromPhone)
+            parts.Add(L.FromPhone);
+        if (recent.Open)
+            parts.Add(L.OpenNow);
+        return String.Join(" · ", parts);
+    }
+
+    string UploadText => Link.UploadState switch
+    {
+        PresenterUploadStates.Checking => L.Checking,
+        PresenterUploadStates.Opened => L.Opened,
+        PresenterUploadStates.Refused => this.Reason(Link.UploadReason ?? PresenterReasons.Damaged),
+        _ => this.Failure(Link.UploadReason)
+    };
+
+    /// <summary>Why the computer refused a deck, in the phone's language.</summary>
+    string Reason(string code) => code switch
+    {
+        PresenterReasons.Missing => L.ReasonMissing,
+        PresenterReasons.NotADeck => L.ReasonNotADeck,
+        PresenterReasons.Macros => L.ReasonMacros,
+        PresenterReasons.TooBig => L.ReasonTooBigFormat(Link.MaxUpload / (1024 * 1024)),
+        PresenterReasons.ZipBomb => L.ReasonZipBomb,
+        PresenterReasons.Timeout => L.ReasonTimeout,
+        PresenterReasons.ShowRunning => L.ReasonShowRunning,
+        PresenterReasons.NoDeck => L.NoDeck,
+        PresenterReasons.UploadsOff => L.UploadsOff,
+        _ => L.ReasonDamaged
+    };
+
+    /// <summary>Why an upload stopped before the computer had it all.</summary>
+    string Failure(string? reason) => reason switch
+    {
+        "unpaired" => L.NotPaired,
+        "refused" => L.UploadsOff,
+        "tooBig" => L.ReasonTooBigFormat(Link.MaxUpload / (1024 * 1024)),
+        _ => L.UploadStalled
+    };
+
+    static string Clock(TimeSpan elapsed)
+        => elapsed.TotalHours >= 1 ? $"{(int)elapsed.TotalHours}:{elapsed.Minutes:00}:{elapsed.Seconds:00}" : $"{elapsed.Minutes}:{elapsed.Seconds:00}";
+
+    void Open(string sheet)
+    {
+        this.sheet = sheet;
+        this.typed = null;
+    }
+
+    void CloseSheet() => this.sheet = null;
+
+    async Task ScreenAsync(PresenterShowView show, string screen)
+        => await Link.SendAsync(show.Screen == screen ? PresenterCommands.Normal : screen == PresenterScreens.Black ? PresenterCommands.Black : PresenterCommands.White);
+
+    async Task EndAsync()
+    {
+        this.confirmEnd = false;
+        await Link.SendAsync(PresenterCommands.End);
+    }
+
+    async Task GoToAsync(int slide)
+    {
+        this.sheet = null;
+        await Link.SendAsync(PresenterCommands.GoTo, slide: slide);
+    }
+
+    /// <summary>A slide number typed: the nth slide the show plays.</summary>
+    async Task GoToPositionAsync(PresenterShowView show)
+    {
+        if (this.typed is { } position && position >= 1 && position <= show.Order.Count)
+            await this.GoToAsync(show.Order[position - 1]);
+    }
+
+    async Task TimerAsync(string command)
+    {
+        this.sheet = null;
+        await Link.SendAsync(command);
+    }
+
+    async Task OpenRecentAsync(PresenterRecent recent)
+    {
+        this.sheet = null;
+        await Link.SendAsync(PresenterCommands.OpenRecent, recent: recent.Id);
+    }
+
+    async Task SizeAsync(int step)
+    {
+        this.textSize = Math.Clamp(this.textSize + step * SizeStep, MinSize, MaxSize);
+        await Link.SetTextSizeAsync(this.textSize);
+    }
+
+    async Task UploadAsync(ChangeEventArgs e)
+    {
+        // The phone's own checks first, so nothing is sent that would be refused: the name, then the size.
+        var name = e.Value as string ?? "";
+        var lower = name.ToLowerInvariant();
+        if (lower.EndsWith(".pptm") || lower.EndsWith(".ppsm") || lower.EndsWith(".potm"))
+        {
+            Link.RefuseUpload(PresenterReasons.Macros);
+            return;
+        }
+        if (!lower.EndsWith(".pptx") && !lower.EndsWith(".ppsx"))
+        {
+            Link.RefuseUpload(PresenterReasons.NotADeck);
+            return;
+        }
+        await Link.UploadAsync(this.file);
+    }
+
+    public void Dispose() => this.tick?.Dispose();
+}

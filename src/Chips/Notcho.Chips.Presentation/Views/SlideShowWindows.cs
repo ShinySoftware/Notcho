@@ -22,7 +22,7 @@ sealed class SlideShowWindows
     readonly IShowWindows platform;
     readonly IDispatcher dispatcher;
     readonly PresenterPageLocalized l;
-    readonly bool windowed;
+    bool windowed;
     string? displayId;
     Window? audience;
     Window? presenter;
@@ -73,6 +73,18 @@ sealed class SlideShowWindows
             this.CloseWindow(ref this.presenter);
 
         this.Arrange(audienceDisplay, presenterDisplay);
+    }
+
+    /// <summary>
+    /// Full screen or in a window, mid-show (the deck card's switch, or the phone's): the slides move between the two, and
+    /// the presenter window comes or goes with them.
+    /// </summary>
+    public void SetWindowed(bool windowed)
+    {
+        if (windowed == this.windowed)
+            return;
+        this.windowed = windowed;
+        this.Place(this.displayId);
     }
 
     /// <summary>Puts the windows where they belong once they exist; a window still being made is placed when it's ready.</summary>

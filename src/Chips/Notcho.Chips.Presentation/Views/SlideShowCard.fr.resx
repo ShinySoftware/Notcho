@@ -31,9 +31,6 @@
   <data name="Start" xml:space="preserve">
     <value>Démarrer</value>
   </data>
-  <data name="PresentInWindow" xml:space="preserve">
-    <value>Présenter dans une fenêtre</value>
-  </data>
   <data name="Close" xml:space="preserve">
     <value>Fermer</value>
   </data>
@@ -51,5 +48,26 @@
   </data>
   <data name="SlidesOn" xml:space="preserve">
     <value>Diapositives sur</value>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Plein écran</value>
+  </data>
+  <data name="InAWindow" xml:space="preserve">
+    <value>Dans une fenêtre</value>
+  </data>
+  <data name="Phones" xml:space="preserve">
+    <value>Téléphones jumelés</value>
+  </data>
+  <data name="NotesOnPhones" xml:space="preserve">
+    <value>Notes sur les téléphones jumelés</value>
+  </data>
+  <data name="DecksFromPhones" xml:space="preserve">
+    <value>Présentations depuis les téléphones jumelés</value>
+  </data>
+  <data name="DeletePhoneDecks" xml:space="preserve">
+    <value>Supprimer les présentations des téléphones</value>
+  </data>
+  <data name="PhonesFooterFormat" xml:space="preserve">
+    <value>La page Prompteur d'un téléphone jumelé suit la présentation : les notes, les diapositives, le minuteur et les commandes. Avec les présentations depuis les téléphones, il peut envoyer un .pptx ou un .ppsx (jusqu'à {0} Mo), vérifié comme toute présentation avant d'être ouvert ; Notcho ne le garde que tant qu'il fait partie des présentations récentes.</value>
   </data>
 </root>

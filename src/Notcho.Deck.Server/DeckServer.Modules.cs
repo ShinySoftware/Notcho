@@ -115,7 +115,10 @@ public sealed partial class DeckServer
 
     void OnModuleChanged(object? sender, EventArgs e) => this.RefreshPages();
 
-    /// <summary>The module a path names, and the file it asks for (null for the socket); null for a path that isn't a module's.</summary>
+    /// <summary>
+    /// The module a path names, and what of it: the file it asks for, its uploads (the tus endpoint or one upload under
+    /// it), or else its socket; null for a path that isn't a module's.
+    /// </summary>
     static ModuleTarget? ModuleRoute(string path)
     {
         if (!path.StartsWith(DeckRoutes.ModulePrefix, StringComparison.Ordinal))
@@ -123,15 +126,19 @@ public sealed partial class DeckServer
         var rest = path[DeckRoutes.ModulePrefix.Length..];
         var slash = rest.IndexOf('/');
         if (slash < 0)
-            return rest.Length == 0 ? null : new ModuleTarget(rest, null);
+            return rest.Length == 0 ? null : new ModuleTarget(rest, null, false);
+        if (slash == 0)
+            return null;
 
         var tail = rest[slash..];
-        if (slash == 0 || !tail.StartsWith(DeckRoutes.FileSegment, StringComparison.Ordinal))
+        if (tail == DeckRoutes.UploadSegment || tail.StartsWith(DeckRoutes.UploadSegment + "/", StringComparison.Ordinal))
+            return new ModuleTarget(rest[..slash], null, true);
+        if (!tail.StartsWith(DeckRoutes.FileSegment, StringComparison.Ordinal))
             return null;
-        return new ModuleTarget(rest[..slash], Uri.UnescapeDataString(tail[DeckRoutes.FileSegment.Length..]));
+        return new ModuleTarget(rest[..slash], Uri.UnescapeDataString(tail[DeckRoutes.FileSegment.Length..]), false);
     }
 
-    readonly record struct ModuleTarget(string Id, string? File);
+    readonly record struct ModuleTarget(string Id, string? File, bool Upload);
 
     /// <summary>
     /// One phone's socket on a module, from the upgrade to the close. The token is the first frame. Only once the phone is

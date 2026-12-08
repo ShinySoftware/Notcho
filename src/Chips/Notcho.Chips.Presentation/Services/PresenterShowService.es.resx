@@ -34,4 +34,7 @@
   <data name="RefusedTimeout" xml:space="preserve">
     <value>La presentación tardó demasiado en abrirse.</value>
   </data>
+  <data name="FromPhone" xml:space="preserve">
+    <value>Presentación de un teléfono</value>
+  </data>
 </root>

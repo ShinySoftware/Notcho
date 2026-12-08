@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using Notcho.Chips;
+using Notcho.Deck;
 using Notcho.Platform;
 using Notcho.Views;
 using Shiny.Controls.Office.Packaging;
@@ -19,11 +20,12 @@ public sealed record LoadedDeck(string Path, string Title, string DeckId, SlideD
 /// <summary>
 /// Notcho presents a .pptx itself: the open deck (dropped on the notch, opened from the Presentation tab, or one of the
 /// recent five), the one <see cref="SlideShowSession"/> while a show runs, and its windows (through the head's
-/// <see cref="IShowWindows"/>). The Deck's slide keys drive it through <see cref="ISlideShows"/>; the phone (step 7) will
-/// read <see cref="Current"/>, <see cref="Changed"/> and <see cref="ThumbnailAsync"/>.
+/// <see cref="IShowWindows"/>). The Deck's slide keys drive it through <see cref="ISlideShows"/>; the phone's Slides mode
+/// reads and drives it through <see cref="PresenterModule"/>, and may load decks onto it (a recent one, or one uploaded
+/// from the phone, kept in <see cref="UploadFolder"/> only while it's recent).
 /// </summary>
 /// <remarks>
-/// <para>Opening isn't starting: a deck dropped on the notch shows its card, and Start is a separate press.</para>
+/// <para>Opening isn't starting: a deck dropped on the notch, or loaded from a phone, shows its card, and Start is a separate press.</para>
 /// <para>State changes on the main thread; commands from any thread are handed to it.</para>
 /// <para>Registered as itself: Shiny's generator would otherwise register it only by its interfaces.</para>
 /// </remarks>
@@ -32,6 +34,9 @@ sealed class PresenterShowService : ISlideShows
 {
     /// <summary>A deck that takes longer than this to read is given up on.</summary>
     static readonly TimeSpan OpenTimeout = TimeSpan.FromSeconds(60);
+
+    /// <summary>Where decks uploaded from phones are kept while they're recent: Notcho's own folder, never the user's.</summary>
+    public static readonly string DefaultUploadFolder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho", "Presenter", "Uploads");
 
     readonly IDispatcher dispatcher;
     readonly DesktopSettings settings;
@@ -43,6 +48,14 @@ sealed class PresenterShowService : ISlideShows
     SlideShowWindows? shown;
     IDisposable? keys;
     PresenterShow? current;
+    /// <summary>The deck indexes the running show plays, as of its last change.</summary>
+    IReadOnlyList<int> currentOrder = [];
+    /// <summary>When <see cref="current"/> was taken (<see cref="Environment.TickCount64"/>), so its timer can be run on.</summary>
+    long currentAt;
+    /// <summary>Recent decks' slide counts and first slides for the phone, by path and when the file was written.</summary>
+    readonly Dictionary<(string Path, long Written), RecentPreview> previews = [];
+    /// <summary>One recent deck read at a time: a phone opening the Decks sheet asks for all five at once.</summary>
+    readonly SemaphoreSlim previewGate = new(1, 1);
     static int fontsRegistered;
 
     public PresenterShowService(IDispatcher dispatcher, DesktopSettings settings, IFileDialogs dialogs, ILogger<PresenterShowService> logger,
@@ -71,6 +84,12 @@ sealed class PresenterShowService : ISlideShows
     /// <summary>Why the last deck wasn't opened or started, until the next try.</summary>
     public string? Problem { get; private set; }
 
+    /// <summary><see cref="Problem"/> as one of the phone's <see cref="Notcho.Deck.PresenterReasons"/>, for it to say in its own language.</summary>
+    public string? ProblemCode { get; private set; }
+
+    /// <summary>Where decks uploaded from phones land (the tests' own folder in tests).</summary>
+    public string UploadFolder { get; internal set; } = DefaultUploadFolder;
+
     /// <summary>The running show, or null.</summary>
     public SlideShowSession? Session { get; private set; }
 
@@ -80,19 +99,71 @@ sealed class PresenterShowService : ISlideShows
     /// <summary>The displays the show can go on; empty without <see cref="CanPresent"/>.</summary>
     public IReadOnlyList<ShowDisplay> Displays => this.windows?.Displays ?? [];
 
-    /// <summary>The display picked for the slides, by id; empty for automatic.</summary>
+    /// <summary>The display picked for the slides, by id; empty for automatic. Changed during a show, the show moves there.</summary>
     public string DisplayId
     {
         get => this.settings.SlideShowDisplay;
         set
         {
+            if (value == this.settings.SlideShowDisplay)
+                return;
             this.settings.SlideShowDisplay = value;
+            this.shown?.Place(value);
             this.RaiseDeckChanged();
+            this.RaiseChanged();
+        }
+    }
+
+    /// <summary>
+    /// Start presents full screen (on) or in a window (off). Changed during a show, the slides move between the two. The
+    /// deck card's switch and the phone's are this one.
+    /// </summary>
+    public bool FullScreen
+    {
+        get => this.settings.SlideShowFullScreen;
+        set
+        {
+            if (value == this.settings.SlideShowFullScreen)
+                return;
+            this.settings.SlideShowFullScreen = value;
+            this.shown?.SetWindowed(!value);
+            this.RaiseDeckChanged();
+            this.RaiseChanged();
+        }
+    }
+
+    /// <summary>Paired phones get the notes and the slides' pictures.</summary>
+    public bool NotesOnPhones
+    {
+        get => this.settings.PresenterNotesOnPhones;
+        set
+        {
+            this.settings.PresenterNotesOnPhones = value;
+            this.RaiseChanged();
+        }
+    }
+
+    /// <summary>Paired phones may upload decks. Turned off, every deck a phone uploaded is deleted.</summary>
+    public bool UploadsFromPhones
+    {
+        get => this.settings.PresenterPhoneUploads;
+        set
+        {
+            this.settings.PresenterPhoneUploads = value;
+            if (!value)
+                this.DeletePhoneDecks();
+            this.RaiseChanged();
         }
     }
 
     /// <summary>A deck opened or closed, a show started or ended, the recents or displays changed: the tab's card is built again.</summary>
     public event EventHandler? DeckChanged;
+
+    /// <summary>A recent deck's slide count became known (read for a phone's Decks sheet). Any thread.</summary>
+    public event EventHandler? RecentsChanged;
+
+    /// <summary>A phone loaded a deck: the notch opens to its card.</summary>
+    public event EventHandler? OpenedFromPhone;
 
     /// <inheritdoc />
     public event EventHandler? Changed;
@@ -121,12 +192,14 @@ sealed class PresenterShowService : ISlideShows
             return false;
         if (this.Session != null)
         {
-            this.Fail(this.l.EndShowFirst);
+            this.Fail(this.l.EndShowFirst, PresenterReasons.ShowRunning);
             return false;
         }
 
-        this.Opening = System.IO.Path.GetFileNameWithoutExtension(path);
+        // A phone's deck is named by a GUID on disk: the card says it came from the phone instead.
+        this.Opening = this.RecentTitle(path);
         this.Problem = null;
+        this.ProblemCode = null;
         this.RaiseDeckChanged();
         try
         {
@@ -134,13 +207,13 @@ sealed class PresenterShowService : ISlideShows
             if (loaded == null)
             {
                 if (refusal == DeckRefusal.Missing)
-                    this.settings.SlideShowRecents = RecentDecks.Remove(this.settings.SlideShowRecents, path);
-                this.Fail(this.Refused(refusal));
+                    this.SetRecents(RecentDecks.Remove(this.settings.SlideShowRecents, path));
+                this.Fail(this.Refused(refusal), Code(refusal));
                 return false;
             }
             this.Loaded?.Thumbnails.Dispose();
-            this.Loaded = loaded;
-            this.settings.SlideShowRecents = RecentDecks.Add(this.settings.SlideShowRecents, path);
+            this.Loaded = loaded with { Title = this.RecentTitle(path) };
+            this.SetRecents(RecentDecks.Add(this.settings.SlideShowRecents, path));
             this.Opening = null;
             this.RaiseDeckChanged();
             this.RaiseChanged();
@@ -148,22 +221,198 @@ sealed class PresenterShowService : ISlideShows
         }
         catch (TimeoutException)
         {
-            this.Fail(this.l.RefusedTimeout);
+            this.Fail(this.l.RefusedTimeout, PresenterReasons.Timeout);
         }
         catch (Exception ex)
         {
             // A deck that makes the renderer throw: nothing opened, and the deck that was open stays.
             this.logger.LogWarning(ex, "A deck couldn't be read");
-            this.Fail(this.l.RefusedDamaged);
+            this.Fail(this.l.RefusedDamaged, PresenterReasons.Damaged);
         }
         return false;
     }
 
-    /// <summary>Takes a recent deck off the list (the file stays where it is).</summary>
+    /// <summary>
+    /// A deck a phone uploaded, already in <see cref="UploadFolder"/>: opened as Open deck… opens one, and the notch opens
+    /// to its card. Refused (or uploads turned off meanwhile), the file is deleted. Null when it opened, else why not (one
+    /// of <see cref="PresenterReasons"/>). On the main thread.
+    /// </summary>
+    public async Task<string?> OpenFromPhoneAsync(string path)
+    {
+        string? reason;
+        if (!this.UploadsFromPhones)
+            reason = PresenterReasons.UploadsOff;
+        else if (await this.OpenAsync(path))
+            reason = null;
+        else
+            reason = this.ProblemCode ?? PresenterReasons.Damaged;
+
+        if (reason == null)
+            this.OpenedFromPhone?.Invoke(this, EventArgs.Empty);
+        else
+            DeleteQuietly(path);
+        return reason;
+    }
+
+    /// <summary>A recent deck opened from a phone: as from the tab, and the notch opens to its card.</summary>
+    public async Task OpenRecentFromPhoneAsync(string path)
+    {
+        if (await this.OpenAsync(path))
+            this.OpenedFromPhone?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Takes a recent deck off the list. The file stays where it is, unless it came from a phone.</summary>
     public void Forget(string path)
     {
-        this.settings.SlideShowRecents = RecentDecks.Remove(this.settings.SlideShowRecents, path);
+        this.SetRecents(RecentDecks.Remove(this.settings.SlideShowRecents, path));
         this.RaiseDeckChanged();
+    }
+
+    /// <summary>Uploaded by a phone: in <see cref="UploadFolder"/>, where nothing else is ever kept.</summary>
+    public bool IsFromPhone(string path)
+    {
+        var folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path));
+        return String.Equals(folder?.TrimEnd(System.IO.Path.DirectorySeparatorChar), System.IO.Path.GetFullPath(this.UploadFolder).TrimEnd(System.IO.Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Every deck a phone uploaded, off the recents and deleted (uploads turned off, or Delete phone decks). The open
+    /// one is closed first; during a show it stays until it leaves the recents.
+    /// </summary>
+    public void DeletePhoneDecks()
+    {
+        if (this.Session == null && this.Loaded is { } loaded && this.IsFromPhone(loaded.Path))
+            this.Close();
+        var keep = this.Session != null ? this.Loaded?.Path : null;
+        this.SetRecents(this.settings.SlideShowRecents.Where(p => !this.IsFromPhone(p) || String.Equals(p, keep, StringComparison.OrdinalIgnoreCase)).ToArray());
+        this.PrunePhoneDecks();
+        this.RaiseDeckChanged();
+    }
+
+    /// <summary>Whether a phone has uploaded a deck that's still kept.</summary>
+    public bool HasPhoneDecks => this.settings.SlideShowRecents.Any(this.IsFromPhone);
+
+    /// <summary>
+    /// Files in <see cref="UploadFolder"/> that aren't a recent deck any more (left by a Notcho that quit mid-way, say),
+    /// deleted. Its unfinished uploads (<c>.partial</c>) are the Deck server's.
+    /// </summary>
+    public void PrunePhoneDecks()
+    {
+        if (!Directory.Exists(this.UploadFolder))
+            return;
+        var keep = this.settings.SlideShowRecents.Append(this.Loaded?.Path ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in Directory.EnumerateFiles(this.UploadFolder).Where(f => !keep.Contains(f)))
+            DeleteQuietly(file);
+    }
+
+    /// <summary>The recents set, and the phone decks that just left them deleted: they're kept only while they're recent.</summary>
+    void SetRecents(string[] next)
+    {
+        var gone = this.settings.SlideShowRecents.Where(p => !next.Contains(p, StringComparer.OrdinalIgnoreCase)).Where(this.IsFromPhone).ToList();
+        this.settings.SlideShowRecents = next;
+        foreach (var path in gone.Where(p => !String.Equals(p, this.Loaded?.Path, StringComparison.OrdinalIgnoreCase)))
+            DeleteQuietly(path);
+    }
+
+    static void DeleteQuietly(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Pruned at the next start.
+        }
+    }
+
+    /// <summary>A recent deck's name: its file's, or From phone for one a phone uploaded (named by a GUID on disk).</summary>
+    public string RecentTitle(string path) => this.IsFromPhone(path) ? this.l.FromPhone : System.IO.Path.GetFileNameWithoutExtension(path);
+
+    /// <summary>A recent deck's id for a phone: a hash of its path, so the phone never sees the path.</summary>
+    public static string RecentId(string path)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(path.ToLowerInvariant()));
+        return Convert.ToHexStringLower(hash.AsSpan(0, 8));
+    }
+
+    /// <summary>A recent deck's slide count, when it's known (it's open, or a phone has had its picture); else 0.</summary>
+    public int KnownCount(string path)
+    {
+        if (this.Loaded is { } deck && String.Equals(deck.Path, path, StringComparison.OrdinalIgnoreCase))
+            return deck.Count;
+        lock (this.previews)
+            return this.previews.TryGetValue((path, Written(path)), out var preview) ? preview.Count : 0;
+    }
+
+    /// <summary>
+    /// A recent deck's first slide at 160 points, for a phone's Decks sheet: read with the same checks as opening it, one
+    /// deck at a time, and kept for the session (by path and when it was written). Null for a deck that won't open.
+    /// </summary>
+    public async Task<byte[]?> RecentPictureAsync(string path, CancellationToken ct = default)
+    {
+        if (this.Loaded is { } deck && String.Equals(deck.Path, path, StringComparison.OrdinalIgnoreCase))
+            return await deck.Thumbnails.GetAsync(FirstShown(deck.Deck), 160, ThumbnailFormat.Webp, ct);
+
+        var key = (path, Written(path));
+        lock (this.previews)
+        {
+            if (this.previews.TryGetValue(key, out var known))
+                return known.Picture;
+        }
+        await this.previewGate.WaitAsync(ct);
+        RecentPreview preview;
+        try
+        {
+            lock (this.previews)
+            {
+                if (this.previews.TryGetValue(key, out var known))
+                    return known.Picture;
+            }
+            preview = await Task.Run(() => Preview(path), ct).WaitAsync(OpenTimeout, ct);
+            lock (this.previews)
+                this.previews[key] = preview;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            this.logger.LogDebug(ex, "A recent deck's picture couldn't be made");
+            preview = new RecentPreview(0, null);
+            lock (this.previews)
+                this.previews[key] = preview;
+        }
+        finally
+        {
+            this.previewGate.Release();
+        }
+        if (preview.Count > 0)
+            this.RecentsChanged?.Invoke(this, EventArgs.Empty);
+        return preview.Picture;
+    }
+
+    /// <summary>The checks, then the renderer, for a recent deck's count and first slide; nothing kept but those.</summary>
+    static async Task<RecentPreview> Preview(string path)
+    {
+        if (DeckChecks.Check(path) != DeckRefusal.None)
+            return new RecentPreview(0, null);
+        RegisterFonts();
+        using var cancel = new CancellationTokenSource(OpenTimeout);
+        var deck = await SlideDeck.OpenAsync(path, null, editable: false, cancel.Token).ConfigureAwait(false);
+        if (deck.Slides.Count == 0)
+            return new RecentPreview(0, null);
+        return new RecentPreview(deck.Slides.Count, SlideThumbnails.Render(deck, FirstShown(deck), 160, ThumbnailFormat.Webp));
+    }
+
+    static long Written(string path) => File.Exists(path) ? File.GetLastWriteTimeUtc(path).Ticks : 0;
+
+    sealed record RecentPreview(int Count, byte[]? Picture);
+
+    /// <summary>The running show now (its timer run on since its last change), with the slides it plays; null without one.</summary>
+    public (PresenterShow Show, IReadOnlyList<int> Order)? ShowNow()
+    {
+        if (this.current is not { } show)
+            return null;
+        var since = TimeSpan.FromMilliseconds(Environment.TickCount64 - this.currentAt);
+        return (show.TimerPaused ? show : show with { Elapsed = show.Elapsed + since }, this.currentOrder);
     }
 
     /// <summary>Closes the open deck and lets its pictures go. Not during a show.</summary>
@@ -174,6 +423,7 @@ sealed class PresenterShowService : ISlideShows
         this.Loaded.Thumbnails.Dispose();
         this.Loaded = null;
         this.Problem = null;
+        this.ProblemCode = null;
         this.RaiseDeckChanged();
         this.RaiseChanged();
     }
@@ -199,13 +449,13 @@ sealed class PresenterShowService : ISlideShows
         return this.Session != null ? null : this.Problem ?? this.l.NoDeck;
     }
 
-    public void Start(int? slide = null, bool windowed = false) => this.OnMain(() =>
+    public void Start(int? slide = null, bool? windowed = null) => this.OnMain(() =>
     {
         if (this.Session != null || this.windows == null)
             return;
         if (this.Loaded is not { } deck)
         {
-            this.Fail(this.l.NoDeck);
+            this.Fail(this.l.NoDeck, PresenterReasons.NoDeck);
             return;
         }
         if (this.windows.Displays.Count == 0)
@@ -217,10 +467,11 @@ sealed class PresenterShowService : ISlideShows
         session.Ended += (_, _) => this.Finish(session);
         this.Session = session;
         this.Problem = null;
-        this.current = session.State();
+        this.ProblemCode = null;
+        this.Capture(session);
         try
         {
-            this.shown = new SlideShowWindows(session, deck.Thumbnails, this.windows, this.dispatcher, this.pageStrings, this.DisplayId, windowed);
+            this.shown = new SlideShowWindows(session, deck.Thumbnails, this.windows, this.dispatcher, this.pageStrings, this.DisplayId, windowed ?? !this.FullScreen);
             this.shown.Open();
             this.keys = this.windows.BeginShow(session.Key);
         }
@@ -259,8 +510,16 @@ sealed class PresenterShowService : ISlideShows
     {
         if (session != this.Session)
             return;
-        this.current = session.State();
+        this.Capture(session);
         this.RaiseChanged();
+    }
+
+    /// <summary>The show as it is now, for whoever reads it off the main thread (the phone, the keys).</summary>
+    void Capture(SlideShowSession session)
+    {
+        this.currentOrder = session.Controller.Order.ToList();
+        this.currentAt = Environment.TickCount64;
+        this.current = session.State();
     }
 
     /// <summary>The show is over (Esc, End, past the end screen, a window closed): every window put away.</summary>
@@ -274,15 +533,17 @@ sealed class PresenterShowService : ISlideShows
         this.shown = null;
         this.Session = null;
         this.current = null;
+        this.currentOrder = [];
         this.RaiseDeckChanged();
         this.RaiseChanged();
     }
 
-    /// <summary>A display came or went: the show's windows go where they now can, and the tab's display list follows.</summary>
+    /// <summary>A display came or went: the show's windows go where they now can, and the tab's (and phone's) display list follows.</summary>
     void OnDisplaysChanged()
     {
         this.shown?.Place(this.DisplayId);
         this.RaiseDeckChanged();
+        this.RaiseChanged();
     }
 
     /// <summary>The checks, then the renderer, off the main thread.</summary>
@@ -340,11 +601,24 @@ sealed class PresenterShowService : ISlideShows
         _ => this.l.RefusedDamaged
     };
 
-    void Fail(string problem)
+    static string Code(DeckRefusal refusal) => refusal switch
+    {
+        DeckRefusal.Missing => PresenterReasons.Missing,
+        DeckRefusal.NotADeck => PresenterReasons.NotADeck,
+        DeckRefusal.Macros => PresenterReasons.Macros,
+        DeckRefusal.TooBig => PresenterReasons.TooBig,
+        DeckRefusal.ZipBomb => PresenterReasons.ZipBomb,
+        _ => PresenterReasons.Damaged
+    };
+
+    void Fail(string problem, string code)
     {
         this.Opening = null;
         this.Problem = problem;
+        this.ProblemCode = code;
         this.RaiseDeckChanged();
+        // The phone says why too.
+        this.RaiseChanged();
     }
 
     void OnMain(Action action)

@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+    <comment>Slides mode's status while its socket opens.</comment>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>This phone isn't paired any more. Open the deck to pair it again.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can't reach the computer. Is Remote still on?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>The slide show isn't offered to phones any more.</value>
+  </data>
+  <data name="NoShow" xml:space="preserve">
+    <value>No slide show</value>
+    <comment>Status pill when no show runs on the computer.</comment>
+  </data>
+  <data name="SlideOfFormat" xml:space="preserve">
+    <value>Slide {0} of {1}</value>
+    <comment>Top strip during a show; tap to go to another slide.</comment>
+  </data>
+  <data name="Timer" xml:space="preserve">
+    <value>Timer</value>
+  </data>
+  <data name="Decks" xml:space="preserve">
+    <value>Decks</value>
+    <comment>Opens the sheet of recent decks, the upload and the screen.</comment>
+  </data>
+  <data name="NotesOff" xml:space="preserve">
+    <value>The notes are kept off phones on this computer. Turn on Notes on paired phones in the Presentation tab's settings to see them here.</value>
+  </data>
+  <data name="EndOfShow" xml:space="preserve">
+    <value>End of the show</value>
+  </data>
+  <data name="LastSlide" xml:space="preserve">
+    <value>Last slide</value>
+  </data>
+  <data name="NextFormat" xml:space="preserve">
+    <value>Next: {0}</value>
+    <comment>{0} is the next slide's title.</comment>
+  </data>
+  <data name="Untitled" xml:space="preserve">
+    <value>Untitled slide</value>
+  </data>
+  <data name="NoNotes" xml:space="preserve">
+    <value>No notes on this slide.</value>
+  </data>
+  <data name="TextSize" xml:space="preserve">
+    <value>Text size</value>
+  </data>
+  <data name="Smaller" xml:space="preserve">
+    <value>Smaller text</value>
+  </data>
+  <data name="Bigger" xml:space="preserve">
+    <value>Bigger text</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+    <comment>Big button: the previous click or slide.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+    <comment>Big button: the next click or slide.</comment>
+  </data>
+  <data name="Black" xml:space="preserve">
+    <value>Black</value>
+    <comment>Blacks out the room's screen (again: back to the slide).</comment>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>White</value>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>End</value>
+    <comment>Ends the show; asks first.</comment>
+  </data>
+  <data name="EndSure" xml:space="preserve">
+    <value>End the show?</value>
+    <comment>The End button, asking to be pressed again.</comment>
+  </data>
+  <data name="OneSlide" xml:space="preserve">
+    <value>1 slide</value>
+  </data>
+  <data name="SlidesFormat" xml:space="preserve">
+    <value>{0} slides</value>
+  </data>
+  <data name="FromPhone" xml:space="preserve">
+    <value>from a phone</value>
+    <comment>A deck uploaded from a phone.</comment>
+  </data>
+  <data name="NotDrawnFormat" xml:space="preserve">
+    <value>Not drawn as in PowerPoint: {0}</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Start</value>
+    <comment>Starts the open deck's show on the computer.</comment>
+  </data>
+  <data name="NoDeck" xml:space="preserve">
+    <value>No deck open on the computer</value>
+  </data>
+  <data name="NoDeckHint" xml:space="preserve">
+    <value>Open one of its recent decks, or upload one, from Decks.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+    <comment>Closes a sheet.</comment>
+  </data>
+  <data name="SlideNumber" xml:space="preserve">
+    <value>Slide number</value>
+  </data>
+  <data name="Go" xml:space="preserve">
+    <value>Go</value>
+  </data>
+  <data name="GoToSlide" xml:space="preserve">
+    <value>Go to a slide</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause timer</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume timer</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reset timer</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Screen</value>
+    <comment>Section of a sheet: full screen and the display.</comment>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Full screen</value>
+    <comment>Switch, on: the show covers the chosen display.</comment>
+  </data>
+  <data name="InAWindow" xml:space="preserve">
+    <value>In a window</value>
+    <comment>Switch, off: the show in an ordinary window.</comment>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Display</value>
+    <comment>The picker of the display the slides go on.</comment>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatic</value>
+    <comment>Display picker: an external display when there is one.</comment>
+  </data>
+  <data name="BuiltInFormat" xml:space="preserve">
+    <value>{0} (built-in)</value>
+    <comment>A built-in display's name.</comment>
+  </data>
+  <data name="NoRecents" xml:space="preserve">
+    <value>No recent decks on the computer yet.</value>
+  </data>
+  <data name="OpenNow" xml:space="preserve">
+    <value>open</value>
+    <comment>A recent deck that's open on the computer now.</comment>
+  </data>
+  <data name="UploadFromPhone" xml:space="preserve">
+    <value>Upload from phone</value>
+  </data>
+  <data name="UploadsOff" xml:space="preserve">
+    <value>This computer doesn't take decks from phones. Turn on Decks from paired phones in the Presentation tab's settings.</value>
+  </data>
+  <data name="ChooseDeck" xml:space="preserve">
+    <value>Choose a .pptx or .ppsx</value>
+  </data>
+  <data name="SendingFormat" xml:space="preserve">
+    <value>Sending… {0}%</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Checking the deck on the computer…</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>Opened on the computer. Start it when you're ready.</value>
+  </data>
+  <data name="UploadStalled" xml:space="preserve">
+    <value>The upload stopped. It carries on when the phone's back online and this page is open.</value>
+  </data>
+  <data name="CloseDeck" xml:space="preserve">
+    <value>Close deck</value>
+  </data>
+  <data name="ReasonMissing" xml:space="preserve">
+    <value>The deck isn't on the computer any more.</value>
+  </data>
+  <data name="ReasonNotADeck" xml:space="preserve">
+    <value>Only .pptx and .ppsx decks can be presented.</value>
+  </data>
+  <data name="ReasonMacros" xml:space="preserve">
+    <value>Decks with macros aren't opened. Save it as a .pptx without macros.</value>
+  </data>
+  <data name="ReasonTooBigFormat" xml:space="preserve">
+    <value>The deck is over {0} MB.</value>
+  </data>
+  <data name="ReasonZipBomb" xml:space="preserve">
+    <value>The file is packed in a way decks never are, so it wasn't opened.</value>
+  </data>
+  <data name="ReasonTimeout" xml:space="preserve">
+    <value>The deck took too long to open.</value>
+  </data>
+  <data name="ReasonShowRunning" xml:space="preserve">
+    <value>End the slide show before opening another deck.</value>
+  </data>
+  <data name="ReasonDamaged" xml:space="preserve">
+    <value>The file couldn't be read as a deck.</value>
+  </data>
+</root>

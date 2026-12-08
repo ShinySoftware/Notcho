@@ -123,15 +123,23 @@ public static class DeckRoutes
     public const string ImagePrefix = "/api/images/";
     public const string Pages = "/api/pages";
 
-    /// <summary>Where a module lives: <c>/api/p/{id}</c> is its socket, and <c>/api/p/{id}/f/{name}</c> its files.</summary>
+    /// <summary>
+    /// Where a module lives: <c>/api/p/{id}</c> is its socket, <c>/api/p/{id}/f/{name}</c> its files, and
+    /// <c>/api/p/{id}/u</c> its tus (resumable) uploads.
+    /// </summary>
     public const string ModulePrefix = "/api/p/";
 
     /// <summary>The part of a module's route after its id for a file.</summary>
     public const string FileSegment = "/f/";
 
+    /// <summary>The part of a module's route after its id for its uploads: the tus endpoint, and each upload under it.</summary>
+    public const string UploadSegment = "/u";
+
     public static string Module(string moduleId) => ModulePrefix + moduleId;
 
     public static string File(string moduleId, string name) => ModulePrefix + moduleId + FileSegment + Uri.EscapeDataString(name);
+
+    public static string Uploads(string moduleId) => ModulePrefix + moduleId + UploadSegment;
 
     public static string Press(string keyId) => PressPrefix + Uri.EscapeDataString(keyId);
 

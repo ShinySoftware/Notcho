@@ -6,10 +6,14 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Tab" xml:space="preserve">
     <value>Prompter</value>
-    <comment>Tab in the phone app: the teleprompter script (and, later, the slide notes).</comment>
+    <comment>Tab in the phone app: the teleprompter script, and the slide show's notes.</comment>
   </data>
   <data name="ModeScript" xml:space="preserve">
     <value>Script</value>
     <comment>The Prompter page's mode that reads the teleprompter script.</comment>
+  </data>
+  <data name="ModeSlides" xml:space="preserve">
+    <value>Slides</value>
+    <comment>The Prompter page's mode that follows the slide show: its notes, slides and controls.</comment>
   </data>
 </root>

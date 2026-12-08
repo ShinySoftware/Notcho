@@ -6,9 +6,9 @@ namespace Notcho.Deck.Pages.Prompter;
 public static class PrompterPageExtensions
 {
     /// <summary>
-    /// The Prompter page: the teleprompter's script, read along with the notch and driven from the phone, over the Prompter
-    /// chip's teleprompter module. It names the Presentation chip's presenter module too, for Slides mode, so it shows
-    /// when either chip is running.
+    /// The Prompter page: the teleprompter's script, read along with the notch and driven from the phone (Script mode, over
+    /// the Prompter chip's teleprompter module), and Notcho's slide show with its notes, slides and decks (Slides mode,
+    /// over the Presentation chip's presenter module). It shows when either module is shown.
     /// </summary>
     public static IServiceCollection AddPrompterPage(this IServiceCollection services)
     {

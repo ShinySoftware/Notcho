@@ -46,13 +46,31 @@ public sealed class PresentationChip : NotchoChip
         chip.Lifecycle<SlideShowLifecycle>();
         chip.Lifecycle<EdgeLightLifecycle>();
         chip.DeckActions<PresentationDeckActions>();
+        // The phone's Prompter page, Slides mode: the show's notes and slides on the phone, its controls, and decks loaded
+        // from the phone. The notch opens to the deck card when a phone loads one.
+        chip.DeckPage<PresenterModule>();
+        chip.Notch<PresentationNotch>();
     }
 }
 
-/// <summary>A slide show running at quit ends with its windows, before the windows go.</summary>
+/// <summary>A phone loaded a deck: the notch opens on its card, as it does for a deck dropped on it.</summary>
+sealed class PresentationNotch(PresenterShowService shows) : NotchBehaviour
+{
+    public override void Attach(INotch notch)
+        => this.On(h => shows.OpenedFromPhone += h, h => shows.OpenedFromPhone -= h, () => notch.Open("Presentation"));
+}
+
+/// <summary>
+/// A slide show running at quit ends with its windows, before the windows go. At start, decks a phone uploaded that
+/// aren't recent any more (a Notcho that quit mid-way) are deleted.
+/// </summary>
 sealed class SlideShowLifecycle(PresenterShowService shows) : IChipLifecycle
 {
-    public Task StartAsync(CancellationToken ct) => Task.CompletedTask;
+    public Task StartAsync(CancellationToken ct)
+    {
+        shows.PrunePhoneDecks();
+        return Task.CompletedTask;
+    }
 
     public Task StopAsync(CancellationToken ct)
     {

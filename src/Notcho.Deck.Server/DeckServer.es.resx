@@ -52,4 +52,7 @@
   <data name="DidntWork" xml:space="preserve">
     <value>Eso no funcionó.</value>
   </data>
+  <data name="UploadsOff" xml:space="preserve">
+    <value>Este ordenador no acepta archivos de teléfonos. Actívalo antes en Notcho.</value>
+  </data>
 </root>

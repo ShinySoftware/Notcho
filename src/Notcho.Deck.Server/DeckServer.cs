@@ -287,6 +287,8 @@ public sealed partial class DeckServer : IAsyncDisposable
         // Every module's socket for the device, torn down: no close handshake for a phone that isn't paired any more.
         foreach (var peer in this.peers.Values.Where(p => p.DeviceId == deviceId))
             peer.Close();
+        // And whatever it was uploading: nothing it started is kept for it to finish.
+        _ = this.ForgetUploadsAsync(deviceId);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -356,6 +358,7 @@ public sealed partial class DeckServer : IAsyncDisposable
             o.DefaultRequestCulture = new RequestCulture(CultureInfo.CurrentCulture, CultureInfo.GetCultureInfo("en"));
         });
         http.Use((Func<HttpContext, RequestDelegate, ValueTask>)this.ApiAsync);
+        this.MapUploads(http);
 
         if (HasWebApp)
         {
@@ -416,7 +419,7 @@ public sealed partial class DeckServer : IAsyncDisposable
         // A module's socket: a WebSocket can't carry the token in a header, so it comes as the socket's first frame, read
         // there. A module's files carry it as a header, like the rest of the API.
         var module = ModuleRoute(path);
-        if (module is { File: null })
+        if (module is { File: null, Upload: false })
         {
             await this.ModuleSocketAsync(ctx, module.Value.Id);
             return;
@@ -452,6 +455,8 @@ public sealed partial class DeckServer : IAsyncDisposable
             await SendJson(ctx, 200, this.PageStates(), DeckJson.Default.PageStateArray);
         else if (get && module is { File: { } file })
             await this.ModuleFileAsync(ctx, module.Value.Id, file, device);
+        else if (module is { Upload: true })
+            await this.ModuleUploadAsync(ctx, module.Value.Id, device, next);
         else
             await SendError(ctx, 404, L.NothingHere);
     }

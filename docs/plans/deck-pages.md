@@ -71,7 +71,7 @@ interpreter in the phone app); pages from chips outside this repo; how any page 
 | Contracts | **Keep the one `Notcho.Deck.Contracts`**, with one file, one namespace and one `JsonSerializerContext` per module (`InputJson`, `GamepadJson`, `TeleprompterJson`, `PresenterJson`). Only the module's owner edits its file | Both sides need it, it's trimmable, and the trimmer drops unused contexts from the phone app. A contracts project per page would mean three projects per page with nothing gained, because both sides ship together. |
 | Transport | **Socket modules now** (today's protocol, made generic: `/api/p/{id}`). **Hub modules once UniversalHubs can mount on the Deck's own `HttpServer` and its client runs in the browser.** Both kinds sit behind the same auth and lifecycle, so a module moves without touching the page's neighbours | Nothing waits on the library change. The Prompter's two modules move first, and prove it. |
 | Pictures and files | A module may also implement `IDeckFiles`: `GET /api/p/{id}/f/{name}` with the Bearer token, checked by the server, answered with bytes and a content type. The page fetches and shows them as object URLs | Thumbnails for Slides mode, without base64 in socket frames. After the hub move it becomes a hub call returning bytes. |
-| Uploads | A module may implement `IDeckUploads`: a tus (resumable) endpoint at `/api/p/{id}/u/` on Shiny.Net.HttpServer.Tus (as Share uses), with the Bearer token checked by the server, the module's size limit enforced from `Upload-Length` and while streaming, and the file written only into a folder the server picks under Notcho's app data (`<app data>/<module>/Uploads`, server-made names). Finished, the module gets the device id, the phone's file name (as text only) and the path, and owns the file from then | The Presenter's deck upload. A phone that locks mid-upload resumes; the module can't choose where a file lands. Stays HTTP after the hub move. |
+| Uploads | Built (step 8): a module may implement `IDeckUploads`: a tus (resumable) endpoint at `/api/p/{id}/u` on Shiny.Net.HttpServer.Tus (as Share uses), with the Bearer token checked by the server on every request, the module's size limit enforced from `Upload-Length` and while streaming, and the file written only into the module's own folder under Notcho's app data (the presenter's is `<app data>/Notcho/Presenter/Uploads`), under a name the server makes (a GUID, with the phone's extension only when it's plain). Finished, the module gets the device id, the tus id, the phone's file name (as text only) and the path, and owns the file from then | The Presenter's deck upload. A phone that locks mid-upload resumes; the module can't choose where a file lands. Stays HTTP after the hub move. |
 | Visibility | A page is **shown** or **hidden** by the computer: hidden when none of its modules is shown. A module is hidden when its chip isn't running, its `IsShown` says the system can't do it, or the user hid it from phones. A feature that's merely switched off (Gamepad's controllers switch, Remote's permission) keeps its page shown, with its explanation (`denied`, `needsPermission`) | Recommended (confirm): shown with the explanation, because hiding it would make the feature impossible to find from the phone. |
 | Tab bar | Pages that are shown, ordered by their `Order`. Up to three as tabs, the rest under a "More" button. No bar when only one page is shown | Fits a phone held upright. Pages that are off don't take room. |
 | Last page and deep links | `?page=<id>`, then the saved id, then the first page shown. Ids are lowercase (`deck`, `remote`, `gamepad`, `prompter`) and compared ignoring case, so today's saved `Deck`/`Remote`/`Gamepad` still work. A page may read more of the query (`?page=prompter&mode=slides`) | The QR from the notch can open a page directly. A reload keeps where you were. |
@@ -150,8 +150,9 @@ public interface IDeckFiles                         // optional, on a module
 public interface IDeckUploads                       // optional, on a module
 {
     long MaxUploadBytes { get; }
+    string UploadFolder { get; }                    // the module's own folder under Notcho's app data; partials in its .partial
     bool AcceptsUploads(string deviceId);           // checked when an upload is created; false: 403
-    Task UploadedAsync(DeckUpload upload, CancellationToken ct);   // device id, phone's name, path; the module owns it now
+    Task UploadedAsync(DeckUpload upload, CancellationToken ct);   // device id, tus id, phone's name, path; the module owns it now
 }
 ```
 
@@ -164,10 +165,12 @@ public interface IDeckUploads                       // optional, on a module
   sends from them, so a slow phone skips to now.
 - **`IDeckFiles`**: `GET /api/p/{id}/f/{name}` checks the Bearer token like `/api/deck`, refuses names with `/` or
   `..`, caps the size, and sends `Cache-Control: private, max-age=300`.
-- **`IDeckUploads`**: the tus endpoint checks the Bearer token on every request (create, `PATCH`, `HEAD`), refuses an
-  `Upload-Length` over the module's limit and stops reading at it, keeps one upload's partial file tied to the device
-  that made it, deletes partials an hour after their last byte, and deletes them all on revoke. The phone SDK's
-  `deck-upload.js` is a small tus client (create, `PATCH` in 4 MB chunks, `HEAD` to resume after a wake).
+- **`IDeckUploads`** (built, `DeckServer.Uploads.cs`): the tus endpoint checks the Bearer token on every request
+  (create, `PATCH`, `HEAD`, `DELETE`), refuses an `Upload-Length` over the module's limit and stops reading at it, keeps
+  one upload's partial file tied to the device that made it (another phone's asks are answered 404), deletes partials an
+  hour after their last byte, and deletes a device's on revoke. A hidden module's endpoint answers 404. The phone SDK's
+  `deck-upload.js` is a small tus client (create, `PATCH` in 4 MB chunks, `HEAD` to resume after a wake), and
+  `deck-files.js` fetches a module's files with the token as object URLs, cached for the session.
 - **HTTPS** belongs to the server alone. Modules get the redirect from plain HTTP, the certificate and the CSP without
   knowing they exist.
 - **`GET /api/pages`** and the SSE event `pages` give `[{ id, shown }]` for every module, plus `deck`, which is always
@@ -254,12 +257,15 @@ Done when the phone app looks and behaves exactly as before, and adding a page m
 2. `Notcho.Deck.Pages.Prompter` with Script mode only, on `TeleprompterWire.cs`.
 3. The Prompter tab's "Open on phone" QR uses `?page=prompter`.
 
-### Phase 3: Slides mode
+### Phase 3: Slides mode (built, roadmap steps 7 and 8)
 
-1. `PresenterModule` (id `presenter`) in the Presentation chip, over `PresenterShowService`, with `IDeckFiles` for
-   thumbnails. Wire in [presenter notes](presenter-notes.md).
-2. Slides mode in the Prompter page, and the mode switch.
-3. `IDeckUploads` and `deck-upload.js`; the Decks sheet (recents, upload) and full screen and display from the phone.
+1. `PresenterModule` (id `presenter`) in the Presentation chip, over `PresenterShowService` through the `IDeckPresenter`
+   seam, with `IDeckFiles` for thumbnails and `IDeckUploads` for decks. Wire (`PresenterWire.cs`, `PresenterJson`) in
+   [presenter notes](presenter-notes.md).
+2. Slides mode in the Prompter page (`SlidesMode`, with `PresenterLink` holding the presenter socket whichever mode
+   shows, so the page can turn to Slides when a show starts), and the mode switch (`ModeChooser`).
+3. `IDeckUploads`, `deck-upload.js` and `deck-files.js`; the Decks sheet (recents, upload, close) and full screen and
+   display from the phone.
 
 ### Phase 4: hubs
 

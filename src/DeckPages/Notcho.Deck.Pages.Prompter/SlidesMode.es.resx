@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Connecting" xml:space="preserve">
+    <value>Conectando…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Sin conexión</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Este teléfono ya no está vinculado. Abre el deck para vincularlo de nuevo.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>No se puede conectar con el ordenador. ¿Sigue activado Remote?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>La presentación ya no se ofrece a los teléfonos.</value>
+  </data>
+  <data name="NoShow" xml:space="preserve">
+    <value>Sin presentación</value>
+  </data>
+  <data name="SlideOfFormat" xml:space="preserve">
+    <value>Diapositiva {0} de {1}</value>
+  </data>
+  <data name="Timer" xml:space="preserve">
+    <value>Temporizador</value>
+  </data>
+  <data name="Decks" xml:space="preserve">
+    <value>Presentaciones</value>
+  </data>
+  <data name="NotesOff" xml:space="preserve">
+    <value>Las notas no se envían a los teléfonos en este ordenador. Activa Notas en los teléfonos vinculados en los ajustes de la pestaña Presentación para verlas aquí.</value>
+  </data>
+  <data name="EndOfShow" xml:space="preserve">
+    <value>Fin de la presentación</value>
+  </data>
+  <data name="LastSlide" xml:space="preserve">
+    <value>Última diapositiva</value>
+  </data>
+  <data name="NextFormat" xml:space="preserve">
+    <value>Siguiente: {0}</value>
+  </data>
+  <data name="Untitled" xml:space="preserve">
+    <value>Diapositiva sin título</value>
+  </data>
+  <data name="NoNotes" xml:space="preserve">
+    <value>No hay notas en esta diapositiva.</value>
+  </data>
+  <data name="TextSize" xml:space="preserve">
+    <value>Tamaño del texto</value>
+  </data>
+  <data name="Smaller" xml:space="preserve">
+    <value>Texto más pequeño</value>
+  </data>
+  <data name="Bigger" xml:space="preserve">
+    <value>Texto más grande</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="Black" xml:space="preserve">
+    <value>Negro</value>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>Blanco</value>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>Terminar</value>
+  </data>
+  <data name="EndSure" xml:space="preserve">
+    <value>¿Terminar la presentación?</value>
+  </data>
+  <data name="OneSlide" xml:space="preserve">
+    <value>1 diapositiva</value>
+  </data>
+  <data name="SlidesFormat" xml:space="preserve">
+    <value>{0} diapositivas</value>
+  </data>
+  <data name="FromPhone" xml:space="preserve">
+    <value>desde un teléfono</value>
+  </data>
+  <data name="NotDrawnFormat" xml:space="preserve">
+    <value>No se dibuja como en PowerPoint: {0}</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Empezar</value>
+  </data>
+  <data name="NoDeck" xml:space="preserve">
+    <value>No hay ninguna presentación abierta en el ordenador</value>
+  </data>
+  <data name="NoDeckHint" xml:space="preserve">
+    <value>Abre una de sus presentaciones recientes, o sube una, desde Presentaciones.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Listo</value>
+  </data>
+  <data name="SlideNumber" xml:space="preserve">
+    <value>Número de diapositiva</value>
+  </data>
+  <data name="Go" xml:space="preserve">
+    <value>Ir</value>
+  </data>
+  <data name="GoToSlide" xml:space="preserve">
+    <value>Ir a una diapositiva</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pausar el temporizador</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Reanudar el temporizador</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reiniciar el temporizador</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Pantalla</value>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Pantalla completa</value>
+  </data>
+  <data name="InAWindow" xml:space="preserve">
+    <value>En una ventana</value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Pantalla</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automática</value>
+  </data>
+  <data name="BuiltInFormat" xml:space="preserve">
+    <value>{0} (integrada)</value>
+  </data>
+  <data name="NoRecents" xml:space="preserve">
+    <value>Aún no hay presentaciones recientes en el ordenador.</value>
+  </data>
+  <data name="OpenNow" xml:space="preserve">
+    <value>abierta</value>
+  </data>
+  <data name="UploadFromPhone" xml:space="preserve">
+    <value>Subir desde el teléfono</value>
+  </data>
+  <data name="UploadsOff" xml:space="preserve">
+    <value>Este ordenador no acepta presentaciones de teléfonos. Activa Presentaciones desde los teléfonos vinculados en los ajustes de la pestaña Presentación.</value>
+  </data>
+  <data name="ChooseDeck" xml:space="preserve">
+    <value>Elegir un .pptx o un .ppsx</value>
+  </data>
+  <data name="SendingFormat" xml:space="preserve">
+    <value>Enviando… {0} %</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Comprobando la presentación en el ordenador…</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>Abierta en el ordenador. Empiézala cuando quieras.</value>
+  </data>
+  <data name="UploadStalled" xml:space="preserve">
+    <value>La subida se ha detenido. Seguirá cuando el teléfono vuelva a tener conexión y esta página esté abierta.</value>
+  </data>
+  <data name="CloseDeck" xml:space="preserve">
+    <value>Cerrar la presentación</value>
+  </data>
+  <data name="ReasonMissing" xml:space="preserve">
+    <value>La presentación ya no está en el ordenador.</value>
+  </data>
+  <data name="ReasonNotADeck" xml:space="preserve">
+    <value>Solo se pueden presentar archivos .pptx y .ppsx.</value>
+  </data>
+  <data name="ReasonMacros" xml:space="preserve">
+    <value>Las presentaciones con macros no se abren. Guárdala como .pptx sin macros.</value>
+  </data>
+  <data name="ReasonTooBigFormat" xml:space="preserve">
+    <value>La presentación supera los {0} MB.</value>
+  </data>
+  <data name="ReasonZipBomb" xml:space="preserve">
+    <value>El archivo está comprimido de una forma que las presentaciones nunca usan, así que no se ha abierto.</value>
+  </data>
+  <data name="ReasonTimeout" xml:space="preserve">
+    <value>La presentación ha tardado demasiado en abrirse.</value>
+  </data>
+  <data name="ReasonShowRunning" xml:space="preserve">
+    <value>Termina la presentación antes de abrir otra.</value>
+  </data>
+  <data name="ReasonDamaged" xml:space="preserve">
+    <value>El archivo no se ha podido leer como una presentación.</value>
+  </data>
+</root>

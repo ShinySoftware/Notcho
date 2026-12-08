@@ -46,8 +46,11 @@ public interface ISlideShows
     /// <summary>The open deck, or null.</summary>
     OpenDeck? Open { get; }
 
-    /// <summary>Starts the open deck: full screen on the chosen display, or in a window.</summary>
-    void Start(int? slide = null, bool windowed = false);
+    /// <summary>
+    /// Starts the open deck: full screen on the chosen display, or in a window. Null for <paramref name="windowed"/> is
+    /// the Presentation tab's Full screen switch, which the phone shares.
+    /// </summary>
+    void Start(int? slide = null, bool? windowed = null);
 
     void End();
 

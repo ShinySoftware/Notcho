@@ -1,0 +1,519 @@
+/* Slides mode: the top strip, the three slides, the notes filling what's left, and Back and Next under a thumb. The
+   sheets (Decks, Go to a slide, Timer) slide up over it. */
+.slides-mode {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: calc(100dvh - var(--bar) - env(safe-area-inset-top));
+    max-height: calc(100dvh - var(--bar) - env(safe-area-inset-top));
+    padding: 6px var(--pad) calc(var(--pad) + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    position: relative;
+}
+
+.slides-top {
+    display: flex;
+    justify-content: center;
+}
+
+.slides-note,
+.slides-off,
+.slides-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--secondary);
+}
+
+.slides-empty strong {
+    color: var(--text);
+    font-size: 17px;
+}
+
+.slides-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.slides-strip .title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.slides-strip .clock {
+    font-size: 12px;
+    color: var(--secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.slides-mode button {
+    border: 0;
+    color: var(--text);
+    background: var(--key);
+    font-family: inherit;
+    font-weight: 600;
+    border-radius: 12px;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.slides-mode button:active {
+    background: #3A3A3C;
+}
+
+.slides-mode button:disabled {
+    opacity: 0.4;
+}
+
+.pill {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.pill.paused {
+    color: #FF9F0A;
+}
+
+.slides-pictures {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    gap: 6px;
+    align-items: center;
+}
+
+.slides-pictures > div {
+    aspect-ratio: 16 / 9;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #0A0A0B;
+    border: 1px solid #2C2C2E;
+}
+
+.slides-pictures .side {
+    opacity: 0.7;
+}
+
+/* The room's screen is black (or white): the current slide says so. */
+.slides-pictures .main.black {
+    outline: 2px solid #FF9F0A;
+    filter: brightness(0.25);
+}
+
+.slides-pictures .main.white {
+    outline: 2px solid #FF9F0A;
+    filter: brightness(1.8);
+}
+
+.slides-mode ::deep .picture,
+.slides-mode ::deep .picture-blank {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.next-title {
+    font-size: 12px;
+    color: var(--secondary);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.notes {
+    flex: 1;
+    min-height: 80px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: #0A0A0B;
+    border: 1px solid #2C2C2E;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.notes p {
+    margin: 0 0 0.4em;
+    white-space: pre-wrap;
+}
+
+.notes p.empty {
+    color: var(--secondary);
+    font-size: 15px;
+    font-weight: 400;
+}
+
+.notes-size {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: -4px;
+}
+
+.notes-size button {
+    height: 30px;
+    min-width: 44px;
+    font-size: 13px;
+}
+
+.slides-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.slides-controls .big {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 8px;
+}
+
+.slides-controls .big button {
+    height: 64px;
+    font-size: 18px;
+}
+
+.slides-controls .big .next {
+    background: #0A84FF;
+}
+
+.slides-controls .big .next:active {
+    background: #0060DF;
+}
+
+.slides-controls .small {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+}
+
+.slides-controls .small button {
+    height: 40px;
+    font-size: 14px;
+}
+
+.slides-controls .small button.on {
+    background: #FF9F0A;
+    color: #000000;
+}
+
+.slides-controls .small button.on.light {
+    background: #FFFFFF;
+}
+
+.slides-controls .small .end {
+    background: var(--failure);
+}
+
+.slides-idle {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+}
+
+.deck-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 16px;
+    background: #141416;
+}
+
+.deck-card .picture {
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #0A0A0B;
+}
+
+.deck-card .name {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.deck-card .detail,
+.deck-card .warning,
+.problem {
+    font-size: 13px;
+    color: var(--secondary);
+}
+
+.deck-card .warning,
+.problem {
+    color: #FF9F0A;
+}
+
+.deck-card .start {
+    height: 56px;
+    font-size: 18px;
+    background: var(--success);
+    color: #000000;
+}
+
+.decks {
+    height: 48px;
+    font-size: 16px;
+}
+
+.screen-row {
+    display: flex;
+    gap: 8px;
+}
+
+.screen-row .toggle {
+    flex: 1;
+    height: 40px;
+    font-size: 14px;
+}
+
+.screen-row .toggle.on {
+    background: #0A84FF;
+}
+
+.screen-row select {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    border: 0;
+    border-radius: 12px;
+    padding: 0 10px;
+    color: var(--text);
+    background: var(--key);
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.sheet-shade {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 20;
+}
+
+.sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 82dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px var(--pad) calc(var(--pad) + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+    background: #1C1C1E;
+    z-index: 21;
+}
+
+.sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.sheet-head button {
+    height: 32px;
+    padding: 0 12px;
+    background: #2C2C2E;
+}
+
+.sheet-label {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--secondary);
+    text-transform: uppercase;
+}
+
+.sheet-hint {
+    font-size: 13px;
+    color: var(--secondary);
+}
+
+.sheet-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.sheet-buttons button {
+    height: 44px;
+    background: #2C2C2E;
+}
+
+.recents {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.recent {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px;
+    text-align: left;
+    background: #2C2C2E;
+}
+
+.recent.on {
+    outline: 2px solid #0A84FF;
+}
+
+.recent .thumb {
+    flex: none;
+    width: 96px;
+    aspect-ratio: 16 / 9;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #0A0A0B;
+}
+
+.recent .text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.recent .name {
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.recent .detail {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--secondary);
+}
+
+/* The file input is the label's: the whole button opens the phone's file picker. */
+.upload {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    border-radius: 12px;
+    background: #0A84FF;
+    font-weight: 600;
+}
+
+.upload.busy {
+    opacity: 0.5;
+}
+
+.upload input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+}
+
+.upload-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--secondary);
+}
+
+.upload-state progress {
+    flex: 1;
+}
+
+.upload-state button {
+    height: 30px;
+    padding: 0 10px;
+    background: #2C2C2E;
+}
+
+.close-deck {
+    height: 44px;
+    background: #2C2C2E;
+}
+
+.goto {
+    display: flex;
+    gap: 8px;
+}
+
+.goto input {
+    flex: 1;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    padding: 0 12px;
+    color: var(--text);
+    background: #2C2C2E;
+    font-family: inherit;
+    font-size: 17px;
+}
+
+.goto button {
+    width: 72px;
+    background: #0A84FF;
+}
+
+.strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.strip button {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px;
+    background: #2C2C2E;
+    font-size: 12px;
+}
+
+.strip button.on {
+    outline: 2px solid #0A84FF;
+}
+
+.strip ::deep .picture,
+.strip ::deep .picture-blank {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    border-radius: 4px;
+    background: #0A0A0B;
+}
+
+/* A phone on its side: the slides and notes side by side, the controls under the notes. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .slides-pictures {
+        grid-template-columns: 1fr 1.6fr 1fr;
+    }
+
+    .slides-controls .big button {
+        height: 46px;
+    }
+}

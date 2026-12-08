@@ -69,13 +69,13 @@ in PowerPoint or Keynote (dropped; see Fallback).
 | Who owns the show | One `SlideShowController` per show, owned by `PresenterShowService`; every surface draws it, every input drives it | One truth for the projector, the presenter window, the phone and the keys. Animations and black screens stay in step everywhere. |
 | How it's drawn | Built (phase 0 decided): Shiny's public `SlideShowController`, drawn by its public `SlideShowPainter` in an `SKCanvasView` (`ShowSurface` in the chip), once in the audience window and once in the presenter window, over the same controller. `SlideView.StartPresenting()` isn't used | On the AppKit head `StartPresenting()` pushes a sheet on the owner window (it can't go on another display), `SlideView.Show` is internal so the owner can't drive it, and it has no keys. The public pieces need no library change. |
 | Audience window | Full screen on the chosen display: a borderless window covering the display, above the menu bar and Dock (AppKit level and collection behaviour, as the plate does; `AppWindow` moved to the monitor's `DisplayArea` with the full-screen presenter on Windows). Not macOS's own full screen | No new Space, no animation, lands on the display asked for, and Notcho decides when it leaves. |
-| Which display | Two or more: the external one gets the show, the built-in one the presenter window; picked in a menu on the tab and remembered by display id. One: **full screen by default**, with the control's `PresenterView` off and notes on the phone; **Present in a window** is a second button on the deck card; a toggle switches to `PresenterView` for rehearsing | Recommended (confirm): what PowerPoint does, and the room is the usual case; a call needs a deliberate choice of what to share anyway. |
+| Which display | Two or more: the external one gets the show, the built-in one the presenter window; picked in a menu on the tab and remembered by display id. One: **full screen by default**, with the control's `PresenterView` off and notes on the phone; built (step 8): a **Full screen** switch on the deck card (a setting, `SlideShowFullScreen`, shared with the phone) replaced the **Present in a window** button, and works during a show; a toggle switches to `PresenterView` for rehearsing (not yet) | Recommended (confirm): what PowerPoint does, and the room is the usual case; a call needs a deliberate choice of what to share anyway. |
 | Presenter window | Notcho's own page on the other display: the current slide live (the same controller), the previous and next slides (rendered thumbnails), the next slide's title, the notes large and scrollable with A− / A+, slide x of y, elapsed timer with pause and reset, the clock, Back, Next, Black, White, End, and a slide strip to jump to. Keys: → ← Space Page Up/Down, B, W, a number and Return, Esc | PowerPoint's Presenter View, laid out for a laptop screen; keys a clicker sends work too. |
 | Screen sharing in a call | "Present in a window": the show in an ordinary resizable window to share, and the presenter window beside it. Later, a Notcho virtual display as the show's target | A call shares a window or a screen; both routes keep the notes off the shared picture. |
 | Opening a deck | Drop a .pptx on the notch (a **Present** drop target), **Open deck…** on the Presentation tab, or one of the five most recent (paths kept in settings; **Forget**). Opening loads and shows the deck's card (title, slide count, thumbnail, **Start**, **Present in a window**); starting is a separate press | Dropping a file shouldn't throw it on the projector by surprise. |
-| Loading from the phone | Slides mode's **Decks** sheet lists the computer's recent decks (title, slide count, first-slide thumbnail) and has **Upload from phone** (a file input, .pptx and .ppsx). Either one opens the deck on the computer exactly as **Open deck…** does: the deck card on the Presentation tab with its first slide rendered, and the notch opens to it. The phone shows the same card with **Start**. Nothing goes on the projector until Start | Keeps "opening isn't starting": the person with the phone is often setting up while the projector still shows something else. A deck the person meant to start is one more tap. |
+| Loading from the phone | Built (step 8): Slides mode's **Decks** sheet lists the computer's recent decks (title, slide count once read, first-slide thumbnail) and has **Upload from phone** (a file input, .pptx and .ppsx). Either one opens the deck on the computer exactly as **Open deck…** does: the deck card on the Presentation tab with its first slide rendered, and the notch opens to it (`PresentationNotch`). The phone shows the same card with **Start**. Nothing goes on the projector until Start. A deck from a phone is called **Deck from a phone** on the card and in the recents (its file is a GUID) | Keeps "opening isn't starting": the person with the phone is often setting up while the projector still shows something else. A deck the person meant to start is one more tap. |
 | Full screen from the phone | A **Full screen** switch and a **Display** picker on the phone, live both ways. Before a show they set how Start presents; during one they move the audience window between full screen on the chosen display and **Present in a window**, and onto another display (the presenter window takes the other one, if there is one). Changed on the computer, the phone follows | The user's ask. The same two settings the deck card has, so there's one state, not a phone copy. |
-| Uploads from phones | A switch on the Presentation tab's settings, **Decks from paired phones**, off by default (never restored from a backup). With it off, the Decks sheet still opens recent decks, and **Upload** says where to turn it on. Max size 250 MB | Decided (8 Dec 2026): off, because it's the only phone feature that writes files and feeds an outside file to a parser; one switch on the computer is cheap. 250 MB fits decks with a few clips, for now. |
+| Uploads from phones | Built: a switch on the Presentation tab's settings (a **Paired phones** section), **Decks from paired phones**, off by default (never restored from a backup). With it off, the Decks sheet still opens recent decks, and **Upload** says where to turn it on. Max size 250 MB | Decided (8 Dec 2026): off, because it's the only phone feature that writes files and feeds an outside file to a parser; one switch on the computer is cheap. 250 MB fits decks with a few clips, for now. |
 | Upload transport | tus (resumable) through the Deck server's upload route for modules (`IDeckUploads` in [Deck pages](deck-pages.md)), on Shiny.Net.HttpServer.Tus as Share uses it, with the device's Bearer token. A small tus client in the phone SDK | A phone that locks or drops Wi-Fi mid-upload resumes instead of starting 200 MB again. HTTP, not the socket or the hub, so big bodies never sit in frames. |
 | Where uploads go | `<Notcho's app data>/Presenter/Uploads/`, a name the server picks (a GUID plus `.pptx`), never the phone's file name as a path. Partial uploads in `Uploads/.partial`, deleted after an hour unfinished. A finished upload is a recent deck marked **From phone**, and is deleted when it leaves the recent list (**Forget**, or pushed out of the five), when uploads are turned off, or on **Delete phone decks** | Uploads land nowhere else, and they're bounded: at most five decks of at most 250 MB. |
 | What's checked before rendering | In order, on a background thread, before `SlideDeck` sees it: size under the limit (refused while streaming, by the tus `Upload-Length` and the bytes received); a ZIP; at most 10,000 entries and 2 GB uncompressed, with no entry compressed more than 100:1 (ZIP bombs); `[Content_Types].xml` has the presentation or slideshow main part, not the macro-enabled one; no `vbaProject.bin` or ActiveX parts. .pptm, .ppsm and .potm are refused by name and by content. Then `SlideDeck` opens it with a timeout; a deck that throws or times out is deleted and the phone told why | Nothing in a deck ever runs: the renderer has no macro engine, and refusing macro-enabled decks makes that visible. Embedded OLE objects are drawn from their preview image only; links to files and web pages aren't followed from the show. |
@@ -83,7 +83,7 @@ in PowerPoint or Keynote (dropped; see Fallback).
 | The phone | The **Prompter** page's **Slides** mode, beside Script (the teleprompter). It switches to Slides when a show starts and back to Script when it ends, unless the person picked a mode during the show; a segmented control at the top switches by hand, and shows only when both modules are shown | The user's answer: merge. Both are reading pages with big text, a wake lock and one text size. |
 | How the page plugs in | Per [Deck pages](deck-pages.md): page `prompter` in `Notcho.Deck.Pages.Prompter`, with `Modules = ["teleprompter", "presenter"]`. The Prompter chip owns `teleprompter`, the Presentation chip owns `presenter` | Recommended (confirm): each module sits with its data, so neither chip references the other and nothing merges chips. |
 | Wire to the phone | `/api/p/presenter`, a socket module now, a hub after deck-pages phase 4. `PresenterWire.cs` in Contracts with `PresenterJson`. Thumbnails through `IDeckFiles` | One auth path for every module; pictures on demand, never pushed. |
-| Notes on phones | On by default for paired phones; a switch on the Presentation tab's settings (**Notes on paired phones**) turns it off (never restored from a backup). Thumbnails follow the same switch | The user's answer. Pairing already proves the phone is the presenter's; the channel is the Deck's, HTTPS when on, with the device token. |
+| Notes on phones | Built: on by default for paired phones; a switch on the Presentation tab's settings (**Notes on paired phones**) turns it off (never restored from a backup). Thumbnails follow the same switch | The user's answer. Pairing already proves the phone is the presenter's; the channel is the Deck's, HTTPS when on, with the device token. |
 | What's kept | Recent deck paths, the chosen display, full screen or window, and uploaded decks while they're recent (above). Never notes, thumbnails or copies of decks the user opened from their own disk | Notes and slides are the user's content. |
 | Deck keys | `slides.next`, `.previous`, `.black`, `.end` keep their ids. With Notcho's show running they drive it through `ISlideShows`; otherwise they press their keys as today. `slides.start` starts the open deck when one is open in Notcho, else presses its keys. `slides.next` shows "4 / 12" as its live label during a show. New: `slides.white`, `slides.goto` (a slide number parameter) | Saved layouts keep working, and so does presenting in PowerPoint or Keynote. |
 | Presentation mode | A setting on the Presentation tab, **Start the slide show with presentation mode** (off by default), using the open or most recent deck; ending presentation mode ends the show | The user's answer. |
@@ -101,7 +101,7 @@ ISlideShows
 {
     PresenterShow? Current { get; }              // null when no show runs
     OpenDeck? Open { get; }                      // title and count of the open deck, or null
-    void Start(int? slide = null, bool windowed = false); void End();
+    void Start(int? slide = null, bool? windowed = null); void End();   // null: the Full screen setting
     void Next(); void Previous(); void GoTo(int slide); void SetScreen(ShowScreen screen);
     void PauseTimer(bool paused); void ResetTimer();
     event EventHandler? Changed;                 // main thread
@@ -166,31 +166,38 @@ app, and a feature most people never open shouldn't undo it.
 Slides mode of the Prompter page (`Notcho.Deck.Pages.Prompter`, own resx in en, es and fr next to Script mode's),
 over the `presenter` module.
 
-**`PresenterModule`** (Presentation chip, `chip.DeckPage<PresenterModule>()`, id `presenter`): shown when the head has
-`IShowWindows`. Each peer gets the state on connecting and on every `Changed`:
+**`PresenterModule`** (built: Presentation chip, `chip.DeckPage<PresenterModule>()`, id `presenter`, over the
+`IDeckPresenter` seam that `DeckPresenter` implements on `PresenterShowService`): shown when the head has `IShowWindows`.
+Each peer gets the state on connecting and on every change, as three latest-value slots (show or idle, recents, screen),
+a frame the phone already has not being sent again:
 
 - Computer to phone:
-  - `show {deck, title, slide, pos, count, click, screen, notes?, slideTitle, prev?, next?, nextTitle, elapsedMs,
-    paused, notesOff}` while a show runs. `notes` is left out when the switch is off (and `notesOff` set). The phone
+  - `show {show: {deck, title, slide, pos, count, total, click, screen, notes?, slideTitle, prev?, next?, nextTitle,
+    order, elapsedMs, paused, atEnd}, notesOff}` while a show runs (`order` is the deck indexes the show plays, for the
+    strip; `total` the deck's slides, for clamping a go to). `notes` is left out when the switch is off (and `notesOff` set). The phone
     runs the timer from `elapsedMs` and `paused`, so nothing is sent every second.
-  - `idle {loaded?}` otherwise; `loaded {deck, title, count, fromPhone, warnings[]}` is the open deck, if any.
-  - `recents {items: [{id, title, count, fromPhone}], uploads}`: on connecting and when the list changes. `id` is a
-    hash of the path; the phone never sees paths. `uploads` is the uploads switch.
+  - `idle {loaded?, notesOff, problem?}` otherwise; `loaded {deck, title, count, first, fromPhone, warnings[]}` is the
+    open deck, if any; `problem` why the last open or start failed, as a code the phone words itself.
+  - `recents {items: [{id, title, count, fromPhone, open}], uploads, maxUpload}`: on connecting and when the list
+    changes. `id` is a hash of the path; the phone never sees paths. `count` is 0 until the deck's been read (open, or
+    its picture asked for). `uploads` is the uploads switch.
   - `screen {fullScreen, display, displays: [{id, name, builtIn}]}`: on connecting, on a change from either side, and
     when displays come or go.
   - `upload {id, state, reason?}`: `checking`, `opened` or `refused` (too big, not a deck, macro-enabled, couldn't be
     read, uploads off), to the phone that sent it.
 - Phone to computer: `do {do, slide?, recent?, on?, display?}` with `next`, `previous`, `goto`, `black`, `white`,
-  `normal`, `start`, `end`, `pause`, `resume`, `reset`, `openRecent` (`recent`), `close` (the open deck, refused during
-  a show), `fullScreen` (`on`) and `display` (`display`, refused if unknown). `goto` is clamped to the deck. Commands
-  are handed to the main thread.
+  `normal`, `start`, `end`, `pause`, `resume`, `reset`, `openRecent` (`recent`, refused if unknown), `close` (the open
+  deck, refused during a show), `fullScreen` (`on`) and `display` (`display`, empty for automatic, refused if unknown).
+  `goto` takes a deck index, clamped to the deck, and only during a show. Commands are handed to the main thread.
 - Thumbnails: `IDeckFiles` names `{deck}-{slide}-{width}.webp` for the open deck and `recent-{id}-160.webp` for a
   recent deck's first slide (rendered on first ask, one at a time, cached for the session by path and modified time),
   the width snapped to 160, 240 or 480. Anything else, or the notes switch off, is a 404.
 - Uploads: `IDeckUploads` with a 250 MB limit, refused at creation when the switch is off. When an upload completes,
-  the module runs the checks above and opens the deck as if `openRecent` had been sent, then reports `upload`.
+  the module reports `checking`, runs the checks above in the background and opens the deck as `openRecent` would
+  (`PresenterShowService.OpenFromPhoneAsync`; refused, the file is deleted), then reports `opened` or `refused`. The
+  phone keeps news that beats the upload's last answer, so a quick refusal isn't lost.
 
-Slides mode:
+Slides mode (built, `SlidesMode.razor` over `PresenterLink`, which the page holds while it shows):
 
 - A top strip: the deck's title, **Slide 4 of 12** (tap: a number pad to go to a slide), the timer (tap: pause or
   reset), the clock.
@@ -205,7 +212,9 @@ Slides mode:
   thumbnails, **Upload from phone** with a progress bar that survives the phone locking, and **Close deck**.
 - **Screen** (in the same sheet, and in the top strip's menu during a show): **Full screen** on or off and the
   **Display** picker, showing the computer's state as it changes.
-- Thumbnails are cached on the phone by deck id, slide and width for the session, in memory only.
+- Thumbnails are cached on the phone by deck id, slide and width for the session, in memory only (`deck-files.js`,
+  object URLs, the oldest let go past 120).
+- The screen is kept on (wake lock) while a show runs.
 
 ## Localization
 
@@ -257,9 +266,13 @@ window and the phone's Slides mode; the release's entries in the README history 
    so the card isn't shown. Not yet: `slides.white` and `slides.goto`, the deck card's missing-font warning, a
    PresenterView toggle for rehearsing on one display, the offer to move the show back when a display returns, thinning
    `libHarfBuzzSharp.dylib` to arm64.
-2. **The phone**: `PresenterModule` and Slides mode. Needs deck-pages phases 0 to 2 (Script mode in place).
-2b. **Loading and screen from the phone**: the Decks sheet (recents, upload, close), the deck checks, the uploads switch
-   and folder, full screen and display from the phone. Needs phase 2 and deck-pages' `IDeckUploads`.
+2. **The phone** (built, step 7): `PresenterModule` and Slides mode, the mode switch and the page turning to Slides for a
+   show; **Notes on paired phones**. Thumbnails through `IDeckFiles` from the open deck's `SlideThumbnails`.
+2b. **Loading and screen from the phone** (built, step 8): the Decks sheet (recents with first-slide pictures and counts,
+   upload with progress, close), the deck checks on uploads, the uploads switch and folder (`PrunePhoneDecks` at start,
+   **Delete phone decks**), **Full screen** as a setting the card and the phone share, moving a running show between
+   full screen and a window, and the display picker moving it between displays. Not yet: a number pad on the counter
+   (the strip has a number field instead).
 3. **Windows**: `IShowWindows` for Windows, the same show and windows.
 4. **Later**: the module on a hub (with deck-pages phase 4), a virtual display as the show's target, a notch card with
    the slide and timer, **Follow the slide notes** on the notch, clips played in the surface.

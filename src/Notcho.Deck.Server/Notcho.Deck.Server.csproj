@@ -16,6 +16,8 @@
 
     <ItemGroup>
         <PackageReference Include="Shiny.Net.HttpServer" />
+        <!-- Modules' uploads from phones (IDeckUploads), resumable, as Share takes them. -->
+        <PackageReference Include="Shiny.Net.HttpServer.Tus" />
         <PackageReference Include="Microsoft.Extensions.Localization" />
         <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
     </ItemGroup>

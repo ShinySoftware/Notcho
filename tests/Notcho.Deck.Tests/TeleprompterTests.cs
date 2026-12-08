@@ -107,6 +107,16 @@ sealed class MemoryPeer(string deviceId = "phone-1") : IDeckPeer
 
     public void Send(TeleprompterFrame frame) => this.inbox.Writer.TryWrite(JsonSerializer.Serialize(frame, TeleprompterJson.Default.TeleprompterFrame));
 
+    /// <summary>What was sent, read back as another module's frames.</summary>
+    public IReadOnlyList<T> SentAs<T>(JsonTypeInfo<T> type)
+    {
+        lock (this.sent)
+            return this.sent.Select(t => JsonSerializer.Deserialize(t, type)!).ToList();
+    }
+
+    /// <summary>A frame of another module's, as the phone would send it.</summary>
+    public void SendAs<T>(T frame, JsonTypeInfo<T> type) => this.inbox.Writer.TryWrite(JsonSerializer.Serialize(frame, type));
+
     public void Command(string command, double p = 0) => this.Send(new TeleprompterFrame(TeleprompterMessages.Do, Do: command, P: p));
 
     /// <summary>The phone goes: its frames end, as the server's do when a socket closes.</summary>

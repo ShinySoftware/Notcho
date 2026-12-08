@@ -6,8 +6,11 @@ namespace Notcho.Services;
 /// <summary>Desktop's settings, under the names they always had.</summary>
 public sealed class DesktopSettings : ChipSettings
 {
-    /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(PresentRestoreIcons), nameof(PresentRestoreDock), nameof(PresentRestoreAppearance), nameof(PresentRestoreFocus), nameof(SlideShowRecents), nameof(SlideShowDisplay)];
+    /// <summary>
+    /// Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping. And what
+    /// lets a phone in (its notes, its uploads): only ever turned on here, on this computer, never by a restore.
+    /// </summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(PresentRestoreIcons), nameof(PresentRestoreDock), nameof(PresentRestoreAppearance), nameof(PresentRestoreFocus), nameof(SlideShowRecents), nameof(SlideShowDisplay), nameof(PresenterNotesOnPhones), nameof(PresenterPhoneUploads)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
@@ -129,6 +132,33 @@ public sealed class DesktopSettings : ChipSettings
     {
         get => this.Text(nameof(this.SlideShowDisplay)) ?? "";
         set => this.Set(nameof(this.SlideShowDisplay), value);
+    }
+
+    /// <summary>
+    /// Start presents full screen on the chosen display (the room's case); off, in an ordinary window to share in a call.
+    /// The deck card's switch and the phone's are this one.
+    /// </summary>
+    public bool SlideShowFullScreen
+    {
+        get => this.Bool(nameof(this.SlideShowFullScreen), true);
+        set => this.Set(nameof(this.SlideShowFullScreen), value);
+    }
+
+    /// <summary>Paired phones get the show's notes and pictures of its slides (the Prompter page's Slides mode). On until turned off.</summary>
+    public bool PresenterNotesOnPhones
+    {
+        get => this.Bool(nameof(this.PresenterNotesOnPhones), true);
+        set => this.Set(nameof(this.PresenterNotesOnPhones), value);
+    }
+
+    /// <summary>
+    /// Paired phones may upload a deck to present. Off until turned on: it's the only phone feature that writes files and
+    /// hands an outside file to a parser.
+    /// </summary>
+    public bool PresenterPhoneUploads
+    {
+        get => this.Bool(nameof(this.PresenterPhoneUploads), false);
+        set => this.Set(nameof(this.PresenterPhoneUploads), value);
     }
 
     /// <summary>Presentation mode starts the slide show of the open (or most recent) deck, and ending it ends the show. Off until turned on.</summary>

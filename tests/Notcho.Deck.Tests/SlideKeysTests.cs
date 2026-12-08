@@ -15,7 +15,7 @@ public class SlideKeysTests
         public OpenDeck? Open { get; set; }
         public List<string> Calls { get; } = [];
 
-        public void Start(int? slide = null, bool windowed = false) => this.Calls.Add("start");
+        public void Start(int? slide = null, bool? windowed = null) => this.Calls.Add("start");
         public void End() => this.Calls.Add("end");
         public void Next() => this.Calls.Add("next");
         public void Previous() => this.Calls.Add("previous");

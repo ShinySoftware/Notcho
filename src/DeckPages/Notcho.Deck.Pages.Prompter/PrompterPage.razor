@@ -1,20 +1,26 @@
+@implements IAsyncDisposable
 @inject PrompterPageLocalized L
+@inject IJSRuntime JS
 
 @* The Prompter page: one page, two modes. Script mode reads the notch's teleprompter (the Prompter chip's teleprompter
-   module); Slides mode, the presenter's notes during a show (the Presentation chip's presenter module), comes later. The
-   switch between them shows only when more than one mode can: until Slides mode exists, never. *@
+   module); Slides mode follows Notcho's slide show (the Presentation chip's presenter module). The switch between them
+   shows only when both modules are shown. The presenter line stays up whichever mode is on, so the page turns to Slides
+   when a show starts and back to Script when it ends (unless Slides was picked during the show). *@
 <div class="prompter-host">
     @if (this.Modes.Count > 1)
     {
         <div class="prompter-modes" role="tablist">
             @foreach (var mode in this.Modes)
             {
-                <button role="tab" class="@(mode == this.current ? "on" : null)" aria-selected="@(mode == this.current)" @onclick="() => this.current = mode">@this.Name(mode)</button>
+                <button role="tab" class="@(mode == this.Current ? "on" : null)" aria-selected="@(mode == this.Current)" @onclick="() => this.Pick(mode)">@this.Name(mode)</button>
             }
         </div>
     }
     @switch (this.Current)
     {
+        case Mode.Slides when this.link != null:
+            <SlidesMode Link="this.link" />
+            break;
         default:
             <ScriptMode />
             break;
@@ -25,21 +31,24 @@
     /// <summary>The page's id: on the wire, in localStorage and in <c>?page=</c>. Never renamed.</summary>
     public const string PageId = "prompter";
 
-    /// <summary>The Presentation chip's module, which Slides mode will read. Named now so the page shows for either chip.</summary>
-    public const string PresenterModule = "presenter";
+    /// <summary>The Presentation chip's module, which Slides mode reads.</summary>
+    public const string PresenterModule = PresenterRoutes.Module;
 
-    /// <summary>The page's modes, in the switch's order. Slides joins this (with its module) when it's built.</summary>
+    /// <summary>The page's modes, in the switch's order.</summary>
     public enum Mode
     {
-        Script
+        Script,
+        Slides
     }
 
     /// <summary>Each mode and the module it reads.</summary>
-    static readonly (Mode Mode, string Module)[] All = [(Mode.Script, TeleprompterRoutes.Module)];
+    static readonly (Mode Mode, string Module)[] All = [(Mode.Script, TeleprompterRoutes.Module), (Mode.Slides, PresenterModule)];
 
     [CascadingParameter] public DeckPageContext Context { get; set; } = null!;
 
-    Mode? current;
+    readonly ModeChooser chooser = new();
+    PresenterLink? link;
+    bool disposed;
 
     /// <summary>The modes whose module the computer shows; Script when it hasn't said, or shows none of them.</summary>
     IReadOnlyList<Mode> Modes
@@ -51,11 +60,65 @@
         }
     }
 
-    /// <summary>The mode picked by hand, while it can still show; else the first that can.</summary>
-    Mode Current => this.current is { } picked && this.Modes.Contains(picked) ? picked : this.Modes[0];
+    Mode Current => this.chooser.Current(this.Modes);
+
+    void Pick(Mode mode) => this.chooser.Pick(mode);
 
     string Name(Mode mode) => mode switch
     {
+        Mode.Slides => L.ModeSlides,
         _ => L.ModeScript
     };
+
+    /// <summary>The presenter line up while its module is shown, and down when it goes.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var wanted = this.Context.IsShown(PresenterModule) && !this.disposed;
+        if (wanted && this.link == null)
+        {
+            var link = new PresenterLink(JS);
+            link.Changed += this.OnLinkChanged;
+            link.ShowStarted += this.OnShowStarted;
+            link.ShowEnded += this.OnShowEnded;
+            this.link = link;
+            await link.StartAsync();
+        }
+        else if (!wanted && this.link != null)
+        {
+            await this.DropLinkAsync();
+            StateHasChanged();
+        }
+    }
+
+    void OnLinkChanged() => InvokeAsync(StateHasChanged);
+
+    void OnShowStarted()
+    {
+        this.chooser.ShowStarted();
+        InvokeAsync(StateHasChanged);
+    }
+
+    void OnShowEnded()
+    {
+        this.chooser.ShowEnded();
+        InvokeAsync(StateHasChanged);
+    }
+
+    async Task DropLinkAsync()
+    {
+        var link = this.link;
+        this.link = null;
+        if (link == null)
+            return;
+        link.Changed -= this.OnLinkChanged;
+        link.ShowStarted -= this.OnShowStarted;
+        link.ShowEnded -= this.OnShowEnded;
+        await link.DisposeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        this.disposed = true;
+        await this.DropLinkAsync();
+    }
 }

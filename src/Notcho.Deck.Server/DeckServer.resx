@@ -55,4 +55,7 @@
   <data name="DidntWork" xml:space="preserve">
     <value>That didn't work.</value>
   </data>
+  <data name="UploadsOff" xml:space="preserve">
+    <value>This computer doesn't take files from phones. Turn it on in Notcho first.</value>
+  </data>
 </root>

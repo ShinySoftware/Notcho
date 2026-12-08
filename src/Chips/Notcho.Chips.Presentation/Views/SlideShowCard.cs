@@ -6,8 +6,8 @@ namespace Notcho.Views;
 
 /// <summary>
 /// The Presentation tab's slide show card: the open deck (its first slide, name, slide count and what the renderer can't
-/// draw) with Start, Present in a window and Close, or the running show with End; Open deck… and the recent five. Opening
-/// isn't starting: Start is always its own press.
+/// draw) with Start, Full screen and Close, or the running show with End and Full screen; Open deck… and the recent five.
+/// Opening isn't starting: Start is always its own press. Full screen is the same switch as the phone's.
 /// </summary>
 /// <remarks>Built again whole with the tab when <see cref="PresenterShowService.DeckChanged"/> says so.</remarks>
 sealed class SlideShowCard
@@ -62,12 +62,12 @@ sealed class SlideShowCard
             var (position, count) = session.Controller.Progress;
             info.Children.Add(Ui.Caption(l.ShowingFormat(position, count), Ui.Green));
             buttons.Children.Add(Ui.Chip(l.EndShow, shows.End, selected: true, tint: Ui.Red, symbol: "stop.fill", id: "SlideShowEnd"));
+            buttons.Children.Add(FullScreenChip(shows, l));
         }
         else
         {
-            // Full screen is the room's case; a window is for sharing in a call.
             buttons.Children.Add(Ui.Chip(l.Start, () => shows.Start(), selected: true, tint: Ui.Green, symbol: "play.fill", id: "SlideShowStart"));
-            buttons.Children.Add(Ui.Chip(l.PresentInWindow, () => shows.Start(windowed: true), symbol: "macwindow", id: "SlideShowWindowed"));
+            buttons.Children.Add(FullScreenChip(shows, l));
             buttons.Children.Add(Ui.Chip(l.Close, shows.Close, symbol: "xmark", id: "SlideShowClose"));
         }
         info.Children.Add(buttons);
@@ -80,12 +80,20 @@ sealed class SlideShowCard
         };
     }
 
+    /// <summary>
+    /// Full screen (the room's case) or in a window (to share in a call): how Start presents, and during a show, where the
+    /// slides are now. The phone's switch is the same one.
+    /// </summary>
+    static View FullScreenChip(PresenterShowService shows, SlideShowCardLocalized l)
+        => Ui.Chip(shows.FullScreen ? l.FullScreen : l.InAWindow, () => shows.FullScreen = !shows.FullScreen, selected: shows.FullScreen, tint: Ui.Blue,
+            symbol: shows.FullScreen ? "arrow.up.left.and.arrow.down.right" : "macwindow", id: "SlideShowFullScreen");
+
     static View OpenRow(PresenterShowService shows, SlideShowCardLocalized l)
     {
         var chips = new List<View> { Ui.Chip(l.OpenDeck, () => _ = shows.PickAsync(), symbol: "folder", id: "SlideShowOpen") };
         foreach (var path in shows.Recents.Where(p => !String.Equals(p, shows.Loaded?.Path, StringComparison.OrdinalIgnoreCase)))
         {
-            var name = Path.GetFileNameWithoutExtension(path);
+            var name = shows.RecentTitle(path);
             var open = Ui.Chip(name, () => _ = shows.OpenAsync(path), symbol: "doc.richtext");
             var forget = Ui.SymbolButton("xmark.circle.fill", () => shows.Forget(path), 13, Ui.Tertiary, l.Forget);
             chips.Add(new HorizontalStackLayout { Spacing = 2, Children = { open, forget.CenteredVertically() } });
@@ -93,15 +101,25 @@ sealed class SlideShowCard
         return ChipRows(chips);
     }
 
-    /// <summary>The Slide show section of the tab's settings: which display the slides go on.</summary>
-    public static TableSection Settings(PresenterShowService shows, SlideShowCardLocalized l)
+    /// <summary>
+    /// The Slide show section of the tab's settings: which display the slides go on; then the phones' section: the notes
+    /// on paired phones (on), decks from paired phones (off), and deleting the decks phones uploaded.
+    /// </summary>
+    public static IEnumerable<TableSection> Settings(PresenterShowService shows, SlideShowCardLocalized l)
     {
         var section = Section(l.SlideShow, l.SettingsFooter);
         var displays = shows.Displays;
         var choices = displays.Select(d => (d.Id, d.Name)).Prepend(("", l.Automatic)).ToList();
         var chosen = displays.Any(d => d.Id == shows.DisplayId) ? shows.DisplayId : "";
         section.Cells.Add(ChoiceCell(l.SlidesOn, "display", Ui.Blue, choices, chosen, id => shows.DisplayId = id));
-        return section;
+        yield return section;
+
+        var phones = Section(l.Phones, l.PhonesFooterFormat(PresenterModule.MaxUpload / (1024 * 1024)));
+        phones.Cells.Add(Switch(l.NotesOnPhones, "iphone", Ui.Green, shows.NotesOnPhones, on => shows.NotesOnPhones = on));
+        phones.Cells.Add(Switch(l.DecksFromPhones, "square.and.arrow.up", Ui.Orange, shows.UploadsFromPhones, on => shows.UploadsFromPhones = on));
+        if (shows.HasPhoneDecks)
+            phones.Cells.Add(Button(l.DeletePhoneDecks, shows.DeletePhoneDecks));
+        yield return phones;
     }
 
     static Label Wrapped(string text, Color color)

@@ -31,9 +31,6 @@
   <data name="Start" xml:space="preserve">
     <value>Empezar</value>
   </data>
-  <data name="PresentInWindow" xml:space="preserve">
-    <value>Presentar en una ventana</value>
-  </data>
   <data name="Close" xml:space="preserve">
     <value>Cerrar</value>
   </data>
@@ -51,5 +48,26 @@
   </data>
   <data name="SlidesOn" xml:space="preserve">
     <value>Diapositivas en</value>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Pantalla completa</value>
+  </data>
+  <data name="InAWindow" xml:space="preserve">
+    <value>En una ventana</value>
+  </data>
+  <data name="Phones" xml:space="preserve">
+    <value>Teléfonos vinculados</value>
+  </data>
+  <data name="NotesOnPhones" xml:space="preserve">
+    <value>Notas en los teléfonos vinculados</value>
+  </data>
+  <data name="DecksFromPhones" xml:space="preserve">
+    <value>Presentaciones desde los teléfonos vinculados</value>
+  </data>
+  <data name="DeletePhoneDecks" xml:space="preserve">
+    <value>Eliminar las presentaciones de los teléfonos</value>
+  </data>
+  <data name="PhonesFooterFormat" xml:space="preserve">
+    <value>La página Prompter de un teléfono vinculado sigue la presentación: las notas, las diapositivas, el temporizador y los controles. Con las presentaciones desde teléfonos activadas, puede subir un .pptx o un .ppsx (hasta {0} MB), comprobado como cualquier presentación antes de abrirse; Notcho solo lo guarda mientras sea una de las presentaciones recientes.</value>
   </data>
 </root>

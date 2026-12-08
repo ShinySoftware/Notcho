@@ -10,4 +10,7 @@
   <data name="ModeScript" xml:space="preserve">
     <value>Guion</value>
   </data>
+  <data name="ModeSlides" xml:space="preserve">
+    <value>Diapositivas</value>
+  </data>
 </root>

@@ -10,4 +10,7 @@
   <data name="ModeScript" xml:space="preserve">
     <value>Texte</value>
   </data>
+  <data name="ModeSlides" xml:space="preserve">
+    <value>Diapos</value>
+  </data>
 </root>

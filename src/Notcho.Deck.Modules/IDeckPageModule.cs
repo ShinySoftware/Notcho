@@ -81,3 +81,38 @@ public interface IDeckFiles
 
 /// <summary>A file for a phone: its bytes and content type.</summary>
 public sealed record DeckFile(string ContentType, ReadOnlyMemory<byte> Content);
+
+/// <summary>
+/// Optional, on a module: files a phone uploads to the computer, resumably (tus 1.0), at <c>/api/p/{id}/u</c>. The server
+/// checks the token on every request (create, <c>PATCH</c>, <c>HEAD</c>), ties each upload to the phone that made it,
+/// refuses an <c>Upload-Length</c> over <see cref="MaxUploadBytes"/> and stops reading at it, keeps the unfinished ones in
+/// <c>{UploadFolder}/.partial</c> for an hour after their last byte, and deletes a phone's when it's revoked. The module
+/// says where they land and whether it takes them; it never sees a request, and the phone never picks a path.
+/// </summary>
+public interface IDeckUploads
+{
+    /// <summary>The largest upload taken, in bytes.</summary>
+    long MaxUploadBytes { get; }
+
+    /// <summary>
+    /// The module's own folder for uploads (under Notcho's app data): a finished upload lands here under a name the server
+    /// makes (a GUID, with the phone's extension when it's a plain one), unfinished ones in its <c>.partial</c>.
+    /// </summary>
+    string UploadFolder { get; }
+
+    /// <summary>Whether this phone may start an upload now (the module's switch, say); false refuses it with a 403.</summary>
+    bool AcceptsUploads(string deviceId);
+
+    /// <summary>
+    /// An upload is whole and in <see cref="UploadFolder"/>: the module owns the file from here (checks it, keeps it or
+    /// deletes it). Asked inside the request that sent the last byte, so anything slow belongs in the background. If this
+    /// throws, the server deletes the file.
+    /// </summary>
+    Task UploadedAsync(DeckUpload upload, CancellationToken ct);
+}
+
+/// <summary>A finished upload.</summary>
+/// <param name="Id">The tus upload id: the last part of the address the phone uploaded to, so it can tell which one this was.</param>
+/// <param name="FileName">The phone's name for the file, as text only: never part of <paramref name="Path"/>.</param>
+/// <param name="Path">Where the file is now, in the module's <see cref="IDeckUploads.UploadFolder"/>.</param>
+public sealed record DeckUpload(string DeviceId, string Id, string FileName, string Path, long Length);

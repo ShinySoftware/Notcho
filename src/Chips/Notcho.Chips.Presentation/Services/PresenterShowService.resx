@@ -42,4 +42,8 @@
     <value>The deck took too long to open.</value>
     <comment>Why a deck wasn't opened.</comment>
   </data>
+  <data name="FromPhone" xml:space="preserve">
+    <value>Deck from a phone</value>
+    <comment>What a deck uploaded from a paired phone is called on the deck card and in the recent decks.</comment>
+  </data>
 </root>

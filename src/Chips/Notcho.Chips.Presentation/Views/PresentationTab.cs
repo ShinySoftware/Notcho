@@ -86,8 +86,8 @@ sealed class PresentationTab : Grid
         var settings = new PresentationSettings(PresentationService.Profile, on, whenItStarts, sections, rebuild, dispatcher);
         foreach (var step in presentation.Steps.OrderBy(s => s.SettingsOrder))
             step.BuildSettings(settings);
-        if (shows.CanPresent)
-            sections.Add(SlideShowCard.Settings(shows, cardStrings));
+        foreach (var section in shows.CanPresent ? SlideShowCard.Settings(shows, cardStrings) : [])
+            sections.Add(section);
 
         // The AppKit head measures the rows before they're realised, as nothing, and the scroller's content kept the
         // table's own height: everything past the first screen couldn't be scrolled to. Measured again once the rows

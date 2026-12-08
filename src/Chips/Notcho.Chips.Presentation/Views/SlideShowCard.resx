@@ -37,10 +37,6 @@
     <value>Start</value>
     <comment>Button: starts the slide show full screen.</comment>
   </data>
-  <data name="PresentInWindow" xml:space="preserve">
-    <value>Present in a window</value>
-    <comment>Button: the slide show in an ordinary window, to share in a call.</comment>
-  </data>
   <data name="Close" xml:space="preserve">
     <value>Close</value>
     <comment>Button: closes the open deck.</comment>
@@ -64,5 +60,33 @@
   <data name="SlidesOn" xml:space="preserve">
     <value>Slides on</value>
     <comment>Row title: which display the slides go on.</comment>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Full screen</value>
+    <comment>The deck card's switch, on: the show covers the chosen display.</comment>
+  </data>
+  <data name="InAWindow" xml:space="preserve">
+    <value>In a window</value>
+    <comment>The deck card's switch, off: the show in an ordinary window, to share in a call.</comment>
+  </data>
+  <data name="Phones" xml:space="preserve">
+    <value>Paired phones</value>
+    <comment>Section in the Presentation tab's settings: what the Deck's paired phones get of the slide show.</comment>
+  </data>
+  <data name="NotesOnPhones" xml:space="preserve">
+    <value>Notes on paired phones</value>
+    <comment>Switch: paired phones show the slide notes and pictures of the slides.</comment>
+  </data>
+  <data name="DecksFromPhones" xml:space="preserve">
+    <value>Decks from paired phones</value>
+    <comment>Switch: paired phones may upload a deck to present.</comment>
+  </data>
+  <data name="DeletePhoneDecks" xml:space="preserve">
+    <value>Delete phone decks</value>
+    <comment>Button: deletes the decks phones uploaded.</comment>
+  </data>
+  <data name="PhonesFooterFormat" xml:space="preserve">
+    <value>The Prompter page on a paired phone follows the show: the notes, the slides, the timer and the controls. With decks from phones on, it can upload a .pptx or .ppsx (up to {0} MB), checked like any deck before it opens; Notcho keeps it only while it's one of the recent decks.</value>
+    <comment>Footer of the Paired phones section. {0} is the upload limit in megabytes.</comment>
   </data>
 </root>
