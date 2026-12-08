@@ -148,7 +148,7 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
     /// The notch's id for each screen, spelled as the notch library spells it: vendor, model and serial in hex, with a
     /// second screen alike down to the serial told apart by its order.
     /// </summary>
-    static string[] DisplayIds(NSScreen[] screens)
+    internal static string[] DisplayIds(NSScreen[] screens)
     {
         var ids = new string[screens.Length];
         var seen = new Dictionary<string, int>();
@@ -162,7 +162,7 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
         return ids;
     }
 
-    static uint DisplayOf(NSScreen screen)
+    internal static uint DisplayOf(NSScreen screen)
         => screen.DeviceDescription["NSScreenNumber"] is NSNumber number ? number.UInt32Value : 0;
 
     static double PrimaryHeight => NSScreen.Screens.FirstOrDefault()?.Frame.Height ?? 0;

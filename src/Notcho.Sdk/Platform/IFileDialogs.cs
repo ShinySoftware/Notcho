@@ -18,4 +18,10 @@ public interface IFileDialogs
 
     /// <summary>Asks for a folder, for the Share tab to share. The chosen path, or null when cancelled.</summary>
     Task<string?> PickFolderAsync(string title);
+
+    /// <summary>
+    /// Asks for a file of one of these kinds ("pptx", "ppsx"), for a slide deck to open. The chosen path, or null when
+    /// cancelled. A head that can't filter by kind offers any file.
+    /// </summary>
+    Task<string?> PickFileAsync(string title, IReadOnlyList<string> extensions) => this.PickAnyAsync(title);
 }

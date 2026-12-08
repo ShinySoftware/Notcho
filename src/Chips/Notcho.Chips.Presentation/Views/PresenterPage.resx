@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SlideOfFormat" xml:space="preserve">
+    <value>Slide {0} of {1}</value>
+  </data>
+  <data name="GoToFormat" xml:space="preserve">
+    <value>Go to {0}</value>
+    <comment>{0} is a slide number being typed.</comment>
+  </data>
+  <data name="EndOfShow" xml:space="preserve">
+    <value>End of the show</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+    <comment>Pauses the timer.</comment>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+    <comment>Restarts the timer.</comment>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reset</value>
+    <comment>Sets the timer back to nought.</comment>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>NOTES</value>
+    <comment>Heading over the speaker notes.</comment>
+  </data>
+  <data name="Smaller" xml:space="preserve">
+    <value>Smaller text</value>
+  </data>
+  <data name="Larger" xml:space="preserve">
+    <value>Larger text</value>
+  </data>
+  <data name="NextSlide" xml:space="preserve">
+    <value>NEXT SLIDE</value>
+    <comment>Heading.</comment>
+  </data>
+  <data name="PreviousSlide" xml:space="preserve">
+    <value>PREVIOUS</value>
+    <comment>Heading beside the previous slide.</comment>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Black" xml:space="preserve">
+    <value>Black</value>
+    <comment>Button: a black screen in place of the slide.</comment>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>White</value>
+    <comment>Button: a white screen in place of the slide.</comment>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>End show</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="NoNotes" xml:space="preserve">
+    <value>No notes on this slide.</value>
+  </data>
+  <data name="LastSlide" xml:space="preserve">
+    <value>This is the last slide.</value>
+  </data>
+</root>

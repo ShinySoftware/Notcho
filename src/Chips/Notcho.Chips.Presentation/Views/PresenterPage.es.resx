@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SlideOfFormat" xml:space="preserve">
+    <value>Diapositiva {0} de {1}</value>
+  </data>
+  <data name="GoToFormat" xml:space="preserve">
+    <value>Ir a la {0}</value>
+  </data>
+  <data name="EndOfShow" xml:space="preserve">
+    <value>Fin de la presentación</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pausa</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Seguir</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reiniciar</value>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>NOTAS</value>
+  </data>
+  <data name="Smaller" xml:space="preserve">
+    <value>Texto más pequeño</value>
+  </data>
+  <data name="Larger" xml:space="preserve">
+    <value>Texto más grande</value>
+  </data>
+  <data name="NextSlide" xml:space="preserve">
+    <value>SIGUIENTE DIAPOSITIVA</value>
+  </data>
+  <data name="PreviousSlide" xml:space="preserve">
+    <value>ANTERIOR</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="Black" xml:space="preserve">
+    <value>Negro</value>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>Blanco</value>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>Terminar</value>
+  </data>
+  <data name="NoNotes" xml:space="preserve">
+    <value>Esta diapositiva no tiene notas.</value>
+  </data>
+  <data name="LastSlide" xml:space="preserve">
+    <value>Es la última diapositiva.</value>
+  </data>
+</root>

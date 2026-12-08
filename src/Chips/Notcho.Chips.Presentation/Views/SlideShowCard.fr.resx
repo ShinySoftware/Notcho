@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SlideShow" xml:space="preserve">
+    <value>Diaporama</value>
+  </data>
+  <data name="OpeningFormat" xml:space="preserve">
+    <value>Ouverture de {0}…</value>
+  </data>
+  <data name="NoDeckYet" xml:space="preserve">
+    <value>Déposez un .pptx ou un .ppsx sur l'encoche, ou ouvrez-le ici. Notcho l'affiche en plein écran, avec les notes sur un autre écran.</value>
+  </data>
+  <data name="OneSlide" xml:space="preserve">
+    <value>1 diapositive</value>
+  </data>
+  <data name="SlidesFormat" xml:space="preserve">
+    <value>{0} diapositives</value>
+  </data>
+  <data name="NotDrawnFormat" xml:space="preserve">
+    <value>Pas dessiné comme dans PowerPoint : {0}</value>
+  </data>
+  <data name="ShowingFormat" xml:space="preserve">
+    <value>Diapositive {0} sur {1} à l'écran</value>
+  </data>
+  <data name="EndShow" xml:space="preserve">
+    <value>Terminer</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Démarrer</value>
+  </data>
+  <data name="PresentInWindow" xml:space="preserve">
+    <value>Présenter dans une fenêtre</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="OpenDeck" xml:space="preserve">
+    <value>Ouvrir une présentation…</value>
+  </data>
+  <data name="Forget" xml:space="preserve">
+    <value>Oublier</value>
+  </data>
+  <data name="SettingsFooter" xml:space="preserve">
+    <value>Les diapositives vont sur l'écran choisi ici (Automatique : un écran externe s'il y en a un), et la fenêtre du présentateur, avec les notes, le chrono et la diapositive suivante, sur un autre. Pendant le diaporama : → ou Espace pour avancer, ← pour revenir, B noir, W blanc, un numéro puis Retour pour aller à cette diapositive, Échap pour terminer.</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatique</value>
+  </data>
+  <data name="SlidesOn" xml:space="preserve">
+    <value>Diapositives sur</value>
+  </data>
+</root>

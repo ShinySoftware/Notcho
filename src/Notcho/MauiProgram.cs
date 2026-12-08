@@ -26,6 +26,9 @@ public static class MauiProgram
             .AddNotchoDefaultChips()
             .UseNotchMirror()
             .UseNotchAirPlay();
+        // The slide show's surfaces: SkiaSharp's views, and Shiny's AppKit SKCanvasView handler (SkiaSharp has none for
+        // net11.0-macos).
+        Shiny.Maui.Controls.Office.MauiAppBuilderExtensions.UseShinyOffice(builder);
         // Gradient and frosted glass backgrounds for the notch's surfaces.
         NotchSurfaceHandler.Register(builder);
         // Quitting ends the process without disposing the services: chip settings still waiting to be written go now.

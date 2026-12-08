@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OpenDialogTitle" xml:space="preserve">
+    <value>Open a deck to present</value>
+    <comment>Title of the Open dialog.</comment>
+  </data>
+  <data name="EndShowFirst" xml:space="preserve">
+    <value>End the slide show before opening another deck.</value>
+  </data>
+  <data name="NoDeck" xml:space="preserve">
+    <value>No deck to show: open one on the Presentation tab.</value>
+  </data>
+  <data name="RefusedMissing" xml:space="preserve">
+    <value>The file isn't there any more.</value>
+    <comment>Why a deck wasn't opened.</comment>
+  </data>
+  <data name="RefusedNotADeck" xml:space="preserve">
+    <value>Only .pptx and .ppsx decks can be presented.</value>
+    <comment>Why a deck wasn't opened.</comment>
+  </data>
+  <data name="RefusedMacros" xml:space="preserve">
+    <value>Decks with macros aren't opened. Save it as a .pptx (without macros) and open that.</value>
+    <comment>Why a deck wasn't opened.</comment>
+  </data>
+  <data name="RefusedTooBig" xml:space="preserve">
+    <value>The deck is over 1 GB.</value>
+    <comment>Why a deck wasn't opened.</comment>
+  </data>
+  <data name="RefusedDamaged" xml:space="preserve">
+    <value>The file couldn't be read as a deck.</value>
+    <comment>Why a deck wasn't opened.</comment>
+  </data>
+  <data name="RefusedZipBomb" xml:space="preserve">
+    <value>The file is packed in a way decks never are, so it wasn't opened.</value>
+    <comment>Why a deck wasn't opened: a ZIP bomb.</comment>
+  </data>
+  <data name="RefusedTimeout" xml:space="preserve">
+    <value>The deck took too long to open.</value>
+    <comment>Why a deck wasn't opened.</comment>
+  </data>
+</root>

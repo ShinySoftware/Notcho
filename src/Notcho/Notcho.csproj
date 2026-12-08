@@ -83,6 +83,18 @@
         <PackageReference Include="Shiny.Speech" Condition="'$(UseLocalShinySpeech)' != 'true'" />
         <PackageReference Include="Shiny.Speech.Whisper" Condition="'$(UseLocalShinySpeech)' != 'true'" />
         <PackageReference Include="Shiny.Net.Http" />
+        <!-- The slide show (the Presentation chip): UseShinyOffice's AppKit SKCanvasView handler, and SkiaSharp's views
+             for macOS, at the SkiaSharp version the rest of Notcho has. -->
+        <PackageReference Include="Shiny.Maui.Controls.Office" />
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="SkiaSharp.Views.Maui.Controls" />
+    </ItemGroup>
+
+    <!-- Carlito (SIL Open Font License, its text beside it), metric-compatible with Calibri, so a Calibri deck keeps its
+         line breaks on a Mac without Office. In the bundle beside the managed code (Contents/MonoBundle/Fonts), where the
+         Presentation chip registers it with the slide renderer on the first deck it opens. -->
+    <ItemGroup>
+        <None Include="Resources/Fonts/Carlito-*.ttf;Resources/Fonts/Carlito-OFL.txt" Link="Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" PublishFolderType="Assembly" />
     </ItemGroup>
 
     <!-- The AirPlay FairPlay helper (src/Notcho.FairPlay, GPL, its own program: see its README). Built from source

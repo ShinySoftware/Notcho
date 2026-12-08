@@ -56,6 +56,12 @@
         <PackageVersion Include="Shiny.Maui.Controls.Camera" Version="3.1.3" />
         <PackageVersion Include="Shiny.Maui.Controls.Desktop" Version="3.1.3" />
         <PackageVersion Include="Shiny.Maui.Controls.Markdown" Version="3.1.3" />
+        <!-- Presenting a .pptx (the Presentation chip's slide show): the deck model, its Skia painters, and the AppKit
+             SKCanvasView handler (UseShinyOffice). The views follow the SkiaSharp above rather than the 4.151.1 they ask for. -->
+        <PackageVersion Include="Shiny.Maui.Controls.Office" Version="3.1.3" />
+        <PackageVersion Include="Shiny.Controls.Office.Shared" Version="3.1.3" />
+        <PackageVersion Include="Shiny.Controls.Office.Skia" Version="3.1.3" />
+        <PackageVersion Include="SkiaSharp.Views.Maui.Controls" Version="4.159.0" />
         <!-- Whisper model downloads: resumable, persisted across restarts. -->
         <PackageVersion Include="Shiny.Net.Http" Version="7.2.2" />
         <PackageVersion Include="Shiny.Net.HttpServer" Version="3.2.1" />
