@@ -232,6 +232,79 @@ public static class SettingsKit
     }
 
     /// <summary>
+    /// Swatches, and the colour as hex for any other: typing a valid one picks it. The ring marks the swatch matching the
+    /// colour, when one does. Also returns a way to show another colour without picking it. The notch's swatches unless
+    /// others are given (six to a row).
+    /// </summary>
+    public static (CustomCell Cell, Action<Color> Show) ColorCell(string title, Color value, Action<Color> changed, string hint, IReadOnlyList<(string Name, Color Color)>? swatches = null)
+    {
+        const double Size = 20;
+        const int PerRow = 6;
+        var offered = swatches ?? Services.NotchFill.Swatches.Select(s => (s.Name, s.Color)).ToList();
+        var views = new List<(Color Color, Border View)>();
+        var hex = new Entry
+        {
+            Text = value.ToArgbHex(),
+            WidthRequest = 84,
+            FontSize = 12,
+            TextColor = Ui.Text,
+            VerticalOptions = LayoutOptions.Center
+        };
+
+        void Mark(Color picked) => views.ForEach(s => s.View.Stroke = Same(s.Color, picked) ? Ui.Text : Ui.Separator);
+        void Pick(Color picked)
+        {
+            Mark(picked);
+            changed(picked);
+        }
+
+        var grid = new Grid { ColumnSpacing = 6, RowSpacing = 6, VerticalOptions = LayoutOptions.Center };
+        foreach (var (swatch, i) in offered.Select((s, i) => (s, i)))
+        {
+            var view = new Border
+            {
+                WidthRequest = Size,
+                HeightRequest = Size,
+                BackgroundColor = swatch.Color,
+                StrokeThickness = 2,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+                AutomationId = swatch.Name
+            }.Pressable(() =>
+            {
+                hex.Text = swatch.Color.ToArgbHex();
+                Pick(swatch.Color);
+            });
+            views.Add((swatch.Color, view));
+            grid.Children.Add(view.At(row: i / PerRow, column: i % PerRow));
+        }
+        grid.ColumnDefinitions = [.. Enumerable.Range(0, PerRow).Select(_ => new ColumnDefinition(Size))];
+        grid.RowDefinitions = [.. Enumerable.Range(0, (offered.Count + PerRow - 1) / PerRow).Select(_ => new RowDefinition(Size))];
+        Mark(value);
+
+        hex.Completed += (_, _) =>
+        {
+            if (Services.NotchFill.TryColor(hex.Text, out var typed))
+                Pick(typed);
+        };
+
+        var cell = new CustomCell
+        {
+            Title = title,
+            IconSource = Ui.SymbolSource("paintpalette.fill", 16, Ui.Orange),
+            Description = hint,
+            IsSelectable = false,
+            CustomContent = new HorizontalStackLayout { Spacing = 12, HorizontalOptions = LayoutOptions.End, Children = { grid, hex } }
+        };
+        // As for switches (see NewSwitchCell): the row's own tap recognizer would take the swatches' clicks.
+        cell.GestureRecognizers.Clear();
+        return (cell, shown =>
+        {
+            hex.Text = shown.ToArgbHex();
+            Mark(shown);
+        });
+    }
+
+    /// <summary>
     /// A chip for a Settings cell: filled darker than the cell (the notch's chips are the cell's own grey), and as wide
     /// as its text, so <see cref="ChipRows"/> can pack them.
     /// </summary>

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Barre des menus</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>barre des menus, icônes, masquer les icônes, séparateur, flèche, espacement</value>
+  </data>
+  <data name="HideFooter" xml:space="preserve">
+    <value>Faites glisser avec ⌘ des éléments à gauche de la flèche pour les masquer, et à gauche de la ligne pâle pour qu'ils restent masqués jusqu'à tout afficher. Cliquez sur la flèche pour les voir ; ⌥-clic affiche tout. Ils restent tous dans l'onglet Barre des menus.</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Accessibilité requise</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Pour voir les éléments de la barre des menus, mesurer la place et les ouvrir</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser l'accessibilité…</value>
+  </data>
+  <data name="HideItems" xml:space="preserve">
+    <value>Masquer les éléments de la barre des menus</value>
+  </data>
+  <data name="ShowArrow" xml:space="preserve">
+    <value>Afficher la flèche</value>
+  </data>
+  <data name="HideAgain" xml:space="preserve">
+    <value>Masquer à nouveau après</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Jamais</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Touche</value>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Touchez la touche dans n'importe quelle app pour afficher les éléments masqués, et à nouveau pour les masquer.</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Touche</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Désactivée</value>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>{0} est la touche d'une autre fonction : elle ne fait rien ici</value>
+  </data>
+  <data name="SpacingTitle" xml:space="preserve">
+    <value>Espacement</value>
+  </data>
+  <data name="SpacingFooter" xml:space="preserve">
+    <value>L'espace entre les éléments de la barre des menus. Les apps ouvertes à partir de maintenant l'utilisent ; fermez la session et rouvrez-la pour le voir partout.</value>
+  </data>
+  <data name="Spacing" xml:space="preserve">
+    <value>Espace entre les éléments</value>
+  </data>
+  <data name="SpacingDefault" xml:space="preserve">
+    <value>macOS</value>
+  </data>
+  <data name="LookTitle" xml:space="preserve">
+    <value>Apparence</value>
+  </data>
+  <data name="LookFooter" xml:space="preserve">
+    <value>Une couleur ou du verre derrière la barre des menus. Ajustée entoure les menus et les icônes d'une pilule chacun, Scindée laisse l'encoche de la caméra entre deux moitiés, et Noir fait disparaître l'encoche dans la barre.</value>
+  </data>
+  <data name="TextLight" xml:space="preserve">
+    <value>macOS dessine actuellement le texte de la barre en clair (il le choisit selon votre fond d'écran) : les couleurs foncées se lisent le mieux.</value>
+  </data>
+  <data name="TextDark" xml:space="preserve">
+    <value>macOS dessine actuellement le texte de la barre en foncé (il le choisit selon votre fond d'écran) : les couleurs claires se lisent le mieux.</value>
+  </data>
+  <data name="ColourMenuBar" xml:space="preserve">
+    <value>Colorer la barre des menus</value>
+  </data>
+  <data name="Presets" xml:space="preserve">
+    <value>Préréglages</value>
+  </data>
+  <data name="PresetBlack" xml:space="preserve">
+    <value>Noir</value>
+  </data>
+  <data name="PresetMidnight" xml:space="preserve">
+    <value>Minuit</value>
+  </data>
+  <data name="PresetAurora" xml:space="preserve">
+    <value>Aurore</value>
+  </data>
+  <data name="PresetSunset" xml:space="preserve">
+    <value>Coucher de soleil</value>
+  </data>
+  <data name="PresetNacho" xml:space="preserve">
+    <value>Nacho</value>
+  </data>
+  <data name="PresetGraphite" xml:space="preserve">
+    <value>Graphite</value>
+  </data>
+  <data name="PresetPaper" xml:space="preserve">
+    <value>Papier</value>
+  </data>
+  <data name="PresetPeach" xml:space="preserve">
+    <value>Pêche</value>
+  </data>
+  <data name="HardToReadTitle" xml:space="preserve">
+    <value>Le texte risque d'être difficile à lire</value>
+  </data>
+  <data name="HardToReadLight" xml:space="preserve">
+    <value>Ces couleurs sont claires, et macOS dessine le texte de la barre en blanc sur ce fond d'écran</value>
+  </data>
+  <data name="HardToReadDark" xml:space="preserve">
+    <value>Ces couleurs sont foncées, et macOS dessine le texte de la barre en noir sur ce fond d'écran</value>
+  </data>
+  <data name="Fill" xml:space="preserve">
+    <value>Remplissage</value>
+  </data>
+  <data name="OneColour" xml:space="preserve">
+    <value>Une couleur</value>
+  </data>
+  <data name="Gradient" xml:space="preserve">
+    <value>Dégradé</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Couleur</value>
+  </data>
+  <data name="LeftColour" xml:space="preserve">
+    <value>Gauche</value>
+  </data>
+  <data name="RightColour" xml:space="preserve">
+    <value>Droite</value>
+  </data>
+  <data name="HexHint" xml:space="preserve">
+    <value>Ou tapez une couleur hexadécimale, puis Retour</value>
+  </data>
+  <data name="Opacity" xml:space="preserve">
+    <value>Opacité</value>
+  </data>
+  <data name="Shape" xml:space="preserve">
+    <value>Forme</value>
+  </data>
+  <data name="ShapeFull" xml:space="preserve">
+    <value>Pleine</value>
+  </data>
+  <data name="ShapeRounded" xml:space="preserve">
+    <value>Arrondie</value>
+  </data>
+  <data name="ShapeSplit" xml:space="preserve">
+    <value>Scindée</value>
+  </data>
+  <data name="Border" xml:space="preserve">
+    <value>Bordure</value>
+  </data>
+  <data name="BorderNone" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
+  <data name="BorderSubtle" xml:space="preserve">
+    <value>Discrète</value>
+  </data>
+  <data name="BorderBright" xml:space="preserve">
+    <value>Vive</value>
+  </data>
+  <data name="BorderDark" xml:space="preserve">
+    <value>Foncée</value>
+  </data>
+  <data name="Shadow" xml:space="preserve">
+    <value>Ombre</value>
+  </data>
+  <data name="FillGlass" xml:space="preserve">
+    <value>Verre</value>
+  </data>
+  <data name="Tint" xml:space="preserve">
+    <value>Teinte</value>
+  </data>
+  <data name="ShapeFit" xml:space="preserve">
+    <value>Ajustée</value>
+  </data>
+  <data name="PresetGlass" xml:space="preserve">
+    <value>Verre</value>
+  </data>
+  <data name="PresetFrost" xml:space="preserve">
+    <value>Givre</value>
+  </data>
+</root>

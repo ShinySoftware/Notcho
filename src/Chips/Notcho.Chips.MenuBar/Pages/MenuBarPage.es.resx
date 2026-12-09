@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Barra de menús</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>barra de menús, iconos, ocultar iconos, divisor, flecha, espaciado</value>
+  </data>
+  <data name="HideFooter" xml:space="preserve">
+    <value>Arrastra con ⌘ elementos a la izquierda de la flecha para ocultarlos, y a la izquierda de la línea tenue para que sigan ocultos hasta mostrarlo todo. Haz clic en la flecha para verlos; ⌥-clic lo muestra todo. Todos siguen en la pestaña Barra de menús.</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Se necesita Accesibilidad</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Para ver los elementos de la barra de menús, medir el espacio y abrirlos</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Permitir Accesibilidad…</value>
+  </data>
+  <data name="HideItems" xml:space="preserve">
+    <value>Ocultar elementos de la barra de menús</value>
+  </data>
+  <data name="ShowArrow" xml:space="preserve">
+    <value>Mostrar la flecha</value>
+  </data>
+  <data name="HideAgain" xml:space="preserve">
+    <value>Volver a ocultar tras</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Tecla</value>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Pulsa la tecla en cualquier app para mostrar los elementos ocultos, y otra vez para ocultarlos.</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Tecla</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Desactivada</value>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>{0} es la tecla de otra función: aquí no hace nada</value>
+  </data>
+  <data name="SpacingTitle" xml:space="preserve">
+    <value>Espaciado</value>
+  </data>
+  <data name="SpacingFooter" xml:space="preserve">
+    <value>El espacio entre los elementos de la barra de menús. Lo usan las apps que se abran a partir de ahora; cierra sesión y vuelve a entrar para verlo en todas.</value>
+  </data>
+  <data name="Spacing" xml:space="preserve">
+    <value>Espacio entre elementos</value>
+  </data>
+  <data name="SpacingDefault" xml:space="preserve">
+    <value>macOS</value>
+  </data>
+  <data name="LookTitle" xml:space="preserve">
+    <value>Aspecto</value>
+  </data>
+  <data name="LookFooter" xml:space="preserve">
+    <value>Un color o cristal detrás de la barra de menús. Ajustada envuelve los menús y los iconos en una píldora cada uno, Dividida deja la muesca de la cámara entre dos mitades, y Negro hace que la muesca desaparezca en la barra.</value>
+  </data>
+  <data name="TextLight" xml:space="preserve">
+    <value>Ahora macOS dibuja el texto de la barra en claro (lo elige según tu fondo de pantalla), así que los colores oscuros se leen mejor.</value>
+  </data>
+  <data name="TextDark" xml:space="preserve">
+    <value>Ahora macOS dibuja el texto de la barra en oscuro (lo elige según tu fondo de pantalla), así que los colores claros se leen mejor.</value>
+  </data>
+  <data name="ColourMenuBar" xml:space="preserve">
+    <value>Colorear la barra de menús</value>
+  </data>
+  <data name="Presets" xml:space="preserve">
+    <value>Ajustes predefinidos</value>
+  </data>
+  <data name="PresetBlack" xml:space="preserve">
+    <value>Negro</value>
+  </data>
+  <data name="PresetMidnight" xml:space="preserve">
+    <value>Medianoche</value>
+  </data>
+  <data name="PresetAurora" xml:space="preserve">
+    <value>Aurora</value>
+  </data>
+  <data name="PresetSunset" xml:space="preserve">
+    <value>Atardecer</value>
+  </data>
+  <data name="PresetNacho" xml:space="preserve">
+    <value>Nacho</value>
+  </data>
+  <data name="PresetGraphite" xml:space="preserve">
+    <value>Grafito</value>
+  </data>
+  <data name="PresetPaper" xml:space="preserve">
+    <value>Papel</value>
+  </data>
+  <data name="PresetPeach" xml:space="preserve">
+    <value>Melocotón</value>
+  </data>
+  <data name="HardToReadTitle" xml:space="preserve">
+    <value>El texto puede costar de leer</value>
+  </data>
+  <data name="HardToReadLight" xml:space="preserve">
+    <value>Estos colores son claros, y macOS dibuja el texto de la barra en blanco con este fondo</value>
+  </data>
+  <data name="HardToReadDark" xml:space="preserve">
+    <value>Estos colores son oscuros, y macOS dibuja el texto de la barra en negro con este fondo</value>
+  </data>
+  <data name="Fill" xml:space="preserve">
+    <value>Relleno</value>
+  </data>
+  <data name="OneColour" xml:space="preserve">
+    <value>Un color</value>
+  </data>
+  <data name="Gradient" xml:space="preserve">
+    <value>Degradado</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Color</value>
+  </data>
+  <data name="LeftColour" xml:space="preserve">
+    <value>Izquierda</value>
+  </data>
+  <data name="RightColour" xml:space="preserve">
+    <value>Derecha</value>
+  </data>
+  <data name="HexHint" xml:space="preserve">
+    <value>O escribe un color hexadecimal y pulsa Retorno</value>
+  </data>
+  <data name="Opacity" xml:space="preserve">
+    <value>Opacidad</value>
+  </data>
+  <data name="Shape" xml:space="preserve">
+    <value>Forma</value>
+  </data>
+  <data name="ShapeFull" xml:space="preserve">
+    <value>Completa</value>
+  </data>
+  <data name="ShapeRounded" xml:space="preserve">
+    <value>Redondeada</value>
+  </data>
+  <data name="ShapeSplit" xml:space="preserve">
+    <value>Dividida</value>
+  </data>
+  <data name="Border" xml:space="preserve">
+    <value>Borde</value>
+  </data>
+  <data name="BorderNone" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="BorderSubtle" xml:space="preserve">
+    <value>Sutil</value>
+  </data>
+  <data name="BorderBright" xml:space="preserve">
+    <value>Brillante</value>
+  </data>
+  <data name="BorderDark" xml:space="preserve">
+    <value>Oscuro</value>
+  </data>
+  <data name="Shadow" xml:space="preserve">
+    <value>Sombra</value>
+  </data>
+  <data name="FillGlass" xml:space="preserve">
+    <value>Cristal</value>
+  </data>
+  <data name="Tint" xml:space="preserve">
+    <value>Tinte</value>
+  </data>
+  <data name="ShapeFit" xml:space="preserve">
+    <value>Ajustada</value>
+  </data>
+  <data name="PresetGlass" xml:space="preserve">
+    <value>Cristal</value>
+  </data>
+  <data name="PresetFrost" xml:space="preserve">
+    <value>Escarcha</value>
+  </data>
+</root>

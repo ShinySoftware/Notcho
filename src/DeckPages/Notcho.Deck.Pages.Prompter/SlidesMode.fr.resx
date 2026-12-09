@@ -146,7 +146,7 @@
     <value>Envoyer depuis le téléphone</value>
   </data>
   <data name="UploadsOff" xml:space="preserve">
-    <value>Cet ordinateur n'accepte pas les présentations des téléphones. Activez Présentations depuis les téléphones jumelés dans les réglages de l'onglet Présentation.</value>
+    <value>Cet ordinateur n'accepte pas les présentations des téléphones. Activez Présentations depuis les téléphones jumelés dans les Paramètres de Notcho, sous Deck.</value>
   </data>
   <data name="ChooseDeck" xml:space="preserve">
     <value>Choisir un .pptx ou un .ppsx</value>

@@ -166,7 +166,7 @@
     <value>Upload from phone</value>
   </data>
   <data name="UploadsOff" xml:space="preserve">
-    <value>This computer doesn't take decks from phones. Turn on Decks from paired phones in the Presentation tab's settings.</value>
+    <value>This computer doesn't take decks from phones. Turn on Decks from paired phones in Notcho's Settings, under Deck.</value>
   </data>
   <data name="ChooseDeck" xml:space="preserve">
     <value>Choose a .pptx or .ppsx</value>

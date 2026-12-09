@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Hide menu bar items</value>
+  </data>
+  <data name="NeedsAccessibility" xml:space="preserve">
+    <value>Notcho needs Accessibility to see the menu bar's items and open them for you. Allow it in System Settings, then come back.</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Allow Accessibility</value>
+    <comment>Button</comment>
+  </data>
+  <data name="TurnOnText" xml:space="preserve">
+    <value>Put dividers in the menu bar and ⌘-drag the items you don't need past them. They stay out of the way, and they're all here, hidden or not, one click away.</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Turn On</value>
+    <comment>Button</comment>
+  </data>
+  <data name="ShowHidden" xml:space="preserve">
+    <value>Show hidden</value>
+    <comment>Chip: shows the hidden items in the menu bar</comment>
+  </data>
+  <data name="ShowAll" xml:space="preserve">
+    <value>Show all</value>
+    <comment>Chip: shows every item in the menu bar</comment>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Menu Bar settings</value>
+    <comment>Button hint</comment>
+  </data>
+  <data name="Hidden" xml:space="preserve">
+    <value>Hidden</value>
+    <comment>Section heading</comment>
+  </data>
+  <data name="AlwaysHidden" xml:space="preserve">
+    <value>Always hidden</value>
+    <comment>Section heading</comment>
+  </data>
+  <data name="Shown" xml:space="preserve">
+    <value>In the menu bar</value>
+    <comment>Section heading</comment>
+  </data>
+  <data name="HowToHide" xml:space="preserve">
+    <value>Nothing's hidden yet. ⌘-drag menu bar items left of Notcho's arrow to hide them, and left of the faint line beyond it to keep them hidden.</value>
+  </data>
+  <data name="NoRoom" xml:space="preserve">
+    <value>No room</value>
+    <comment>Under an item that couldn't be shown: the menu bar is full</comment>
+  </data>
+</root>

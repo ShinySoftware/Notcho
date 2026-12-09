@@ -1,3 +1,4 @@
+using Notcho.Pages;
 using Notcho.Services;
 using Notcho.Views;
 
@@ -37,6 +38,10 @@ public sealed class PresentationChip : NotchoChip
             // The deck card: opened, closed, started, ended. Not every slide: the card says only that a show runs.
             t.RebuildOn<PresenterShowService>((s, h) => s.DeckChanged += h, (s, h) => s.DeckChanged -= h);
         });
+        // Presentation mode's steps in the Settings window too, where people look for them; the slide show's display and
+        // what paired phones may do with it go in Settings ▸ Deck, with the phone pages.
+        chip.SettingsPage<PresentationPage>();
+        chip.Services.AddSingleton<IDeckSettingsSource, SlideShowDeckSettings>();
         chip.PresentationStep<AppearancePresentationStep>();
         chip.PresentationStep<HidePresentationStep>();
         chip.PresentationStep<FocusPresentationStep>();
@@ -88,5 +93,20 @@ sealed class EdgeLightLifecycle(EdgeLightService light) : IChipLifecycle
     {
         light.Set(false);
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Settings ▸ Deck: the slide show's display, and notes and decks on paired phones.</summary>
+sealed class SlideShowDeckSettings(PresenterShowService shows, SlideShowCardLocalized l) : IDeckSettingsSource
+{
+    public int Order => 10;
+
+    // Only a head that can show slides has these settings (macOS for now).
+    public bool IsShown => shows.CanPresent;
+
+    public void Build(IList<Shiny.Maui.Controls.Sections.TableSection> sections, SettingsPageHost page)
+    {
+        foreach (var section in SlideShowCard.Settings(shows, l))
+            sections.Add(section);
     }
 }

@@ -36,7 +36,7 @@
   var lang = pick();
   document.documentElement.lang = lang;
   if (lang !== 'en')
-    document.write('<script src="i18n/' + lang + '.js?v=5.2"><\/script>');
+    document.write('<script src="i18n/' + lang + '.js?v=5.4"><\/script>');
 
   var table = null;
   function dictionary() {

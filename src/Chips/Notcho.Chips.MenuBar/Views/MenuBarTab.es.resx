@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Ocultar elementos de la barra de menús</value>
+  </data>
+  <data name="NeedsAccessibility" xml:space="preserve">
+    <value>Notcho necesita Accesibilidad para ver los elementos de la barra de menús y abrirlos. Permítelo en Ajustes del Sistema y vuelve.</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Permitir Accesibilidad</value>
+  </data>
+  <data name="TurnOnText" xml:space="preserve">
+    <value>Pon divisores en la barra de menús y arrastra con ⌘ los elementos que no necesitas al otro lado. No estorban, y siguen todos aquí, ocultos o no, a un clic.</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Activar</value>
+  </data>
+  <data name="ShowHidden" xml:space="preserve">
+    <value>Mostrar ocultos</value>
+  </data>
+  <data name="ShowAll" xml:space="preserve">
+    <value>Mostrar todo</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Ajustes de la barra de menús</value>
+  </data>
+  <data name="Hidden" xml:space="preserve">
+    <value>Ocultos</value>
+  </data>
+  <data name="AlwaysHidden" xml:space="preserve">
+    <value>Siempre ocultos</value>
+  </data>
+  <data name="Shown" xml:space="preserve">
+    <value>En la barra de menús</value>
+  </data>
+  <data name="HowToHide" xml:space="preserve">
+    <value>Aún no hay nada oculto. Arrastra con ⌘ elementos a la izquierda de la flecha de Notcho para ocultarlos, y a la izquierda de la línea tenue para que sigan ocultos.</value>
+  </data>
+  <data name="NoRoom" xml:space="preserve">
+    <value>Sin espacio</value>
+  </data>
+</root>

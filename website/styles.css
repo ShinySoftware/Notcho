@@ -2091,3 +2091,47 @@ body.presenting .keys { opacity: 0; transform: translateY(20px); pointer-events:
 .mb-lang a:hover { opacity: 1; }
 .mb-lang a[aria-current="true"] { opacity: 1; background: var(--fg); color: #2a1206; }
 @media (max-width: 480px) { .mb-lang a { padding: 2px 5px; } }
+
+
+/* Menu Bar (5.4): icons tucking away behind the arrow; every item in the notch; glass capsules round the menus and icons */
+.wn-hide { background: radial-gradient(120% 100% at 70% 0%, #2ec4b6 0%, #10566a 50%, #071d26 100%); font: 600 10px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.wnmh-bar { position: absolute; left: 0; right: 0; top: 16px; height: 30px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px 0 0; background: rgba(10, 20, 26, .35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; }
+.wnmh-notch { position: absolute; left: 50%; top: -16px; width: 70px; height: 38px; margin-left: -35px; border-radius: 0 0 10px 10px; background: #000; }
+.wnmh-bar i { display: block; width: 11px; height: 11px; border-radius: 3px; background: rgba(255, 255, 255, .85); }
+.wnmh-gone, .wnmh-keep { display: flex; align-items: center; gap: 8px; }
+.wnmh-gone { animation: wnmh-tuck 5s ease-in-out infinite; }
+.wnmh-gone i { background: #ffc93c; }
+.wnmh-arrow { display: inline-flex; width: 13px; height: 13px; color: #fff; animation: wnmh-flip 5s ease-in-out infinite; }
+.wnmh-arrow svg { width: 13px; height: 13px; }
+.wnmh-keep b { font-weight: 600; margin-left: 2px; }
+.wnmh-cursor { position: absolute; right: 118px; top: 78px; display: inline-flex; width: 18px; height: 18px; color: #fff; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); animation: wnmh-click 5s ease-in-out infinite; }
+.wnmh-cursor svg { width: 18px; height: 18px; }
+@keyframes wnmh-tuck { 0%, 18% { opacity: 1; transform: none; } 30%, 70% { opacity: 0; transform: translateX(26px) scale(.6); } 82%, 100% { opacity: 1; transform: none; } }
+@keyframes wnmh-flip { 0%, 18% { transform: none; } 30%, 70% { transform: rotate(180deg); } 82%, 100% { transform: none; } }
+@keyframes wnmh-click { 0%, 60% { transform: translate(0, 0); } 72% { transform: translate(4px, -34px); } 76% { transform: translate(4px, -34px) scale(.85); } 80%, 100% { transform: translate(4px, -34px); opacity: 0; } }
+.wn-items { background: radial-gradient(120% 100% at 30% 0%, #ffc93c 0%, #a3610f 50%, #2c1804 100%); font: 700 9px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.wnmi-notch { position: absolute; left: 50%; top: 0; width: 230px; padding-top: 26px !important; margin-left: -115px; padding: 12px 14px 14px; border-radius: 0 0 22px 22px; background: #0c0c0e; box-shadow: 0 14px 28px rgba(0,0,0,.5); }
+.wnmi-cap { display: block; color: rgba(235, 235, 245, .45); letter-spacing: .06em; text-transform: uppercase; margin: 2px 2px 6px; }
+.wnmi-grid { display: flex; gap: 8px; padding: 8px; margin-bottom: 8px; border-radius: 10px; background: #1c1c20; }
+.wnmi-grid i { flex: 1; height: 16px; border-radius: 4px; background: var(--c); opacity: .9; }
+.wnmi-grid i.on { animation: wnmi-press 3.6s ease-in-out infinite; }
+@keyframes wnmi-press { 0%, 40% { transform: none; box-shadow: none; } 50% { transform: scale(.85); box-shadow: 0 0 0 3px rgba(255,255,255,.5); } 60%, 100% { transform: none; box-shadow: none; } }
+.wn-glass { background: linear-gradient(135deg, #2b1d5a 0%, #6a2bb0 45%, #ff5a4e 100%); font: 600 10px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #fff; }
+.wnmg-notch { position: absolute; left: 50%; top: 0; width: 64px; height: 40px; margin-left: -32px; border-radius: 0 0 10px 10px; background: #000; }
+.wnmg-pill { position: absolute; top: 21px; height: 22px; display: flex; align-items: center; gap: 7px; padding: 0 10px; border-radius: 11px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .28); backdrop-filter: blur(8px) saturate(1.4); -webkit-backdrop-filter: blur(8px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.wnmg-menus { left: 8px; }
+.wnmg-items { right: 8px; }
+.wnmg-pill i { display: block; width: 14px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.85); }
+.wnmg-items i { width: 9px; height: 9px; }
+.wnmg-pill b { font-weight: 700; }
+.wnmg-menus b { display: block; width: 8px; height: 9px; border-radius: 4px 4px 3px 3px; background: #fff; }
+.wnmg-menus i:nth-of-type(3) { animation: wnmg-menu 6s ease-in-out infinite; }
+@keyframes wnmg-menu { 0%, 40% { width: 14px; } 50%, 90% { width: 0; margin-left: -7px; } 100% { width: 14px; } }
+@media (prefers-reduced-motion: reduce) { .wnmh-gone, .wnmh-arrow, .wnmh-cursor, .wnmi-grid i.on, .wnmg-menus i:nth-of-type(3) { animation: none; } }
+.wn-cards > .wn-card:nth-child(10) { --tilt: 1.2deg; }
+.wn-cards > .wn-card:nth-child(11) { --tilt: -.9deg; }
+.wn-cards > .wn-card:nth-child(12) { --tilt: .7deg; }
+.wn-cards > .wn-card:nth-child(10)::after { transform: rotate(-20deg); }
+.wn-cards > .wn-card:nth-child(11)::after { transform: rotate(34deg); }
+.wnm-win { position: absolute; left: 22%; right: 22%; top: 68px; bottom: -12px; border-radius: 10px 10px 0 0; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); }
+.wnm-win::before { content: ""; position: absolute; left: 10px; top: 9px; width: 34px; height: 7px; border-radius: 4px; background: radial-gradient(circle at 3.5px 3.5px, #ff5f57 3px, transparent 3.5px), radial-gradient(circle at 15.5px 3.5px, #febc2e 3px, transparent 3.5px), radial-gradient(circle at 27.5px 3.5px, #28c840 3px, transparent 3.5px); }

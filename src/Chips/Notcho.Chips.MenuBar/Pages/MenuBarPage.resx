@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Menu Bar</value>
+    <comment>Settings page title</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>menu bar, status items, hide icons, divider, arrow, spacing</value>
+    <comment>Search words, comma separated</comment>
+  </data>
+  <data name="HideFooter" xml:space="preserve">
+    <value>⌘-drag items left of the arrow to hide them, and left of the faint line to keep them hidden until everything is shown. Click the arrow to show them; ⌥-click shows everything. They all stay in the Menu Bar tab.</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Accessibility needed</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>To see the menu bar's items, measure the room and open items for you</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow Accessibility…</value>
+    <comment>Button</comment>
+  </data>
+  <data name="HideItems" xml:space="preserve">
+    <value>Hide menu bar items</value>
+  </data>
+  <data name="ShowArrow" xml:space="preserve">
+    <value>Show the arrow</value>
+  </data>
+  <data name="HideAgain" xml:space="preserve">
+    <value>Hide again after</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>{0} is a number of seconds</comment>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Key</value>
+    <comment>Section heading</comment>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Tap the key in any app to show the hidden items, and again to hide them.</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>No key chosen</comment>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>{0} is another feature's key: nothing happens with it here</value>
+    <comment>{0} is a key name like Right ⌥</comment>
+  </data>
+  <data name="SpacingTitle" xml:space="preserve">
+    <value>Spacing</value>
+    <comment>Section heading</comment>
+  </data>
+  <data name="SpacingFooter" xml:space="preserve">
+    <value>The space between menu bar items. Apps opened from now on use it; log out and back in to see it everywhere.</value>
+  </data>
+  <data name="Spacing" xml:space="preserve">
+    <value>Space between items</value>
+  </data>
+  <data name="SpacingDefault" xml:space="preserve">
+    <value>macOS</value>
+    <comment>Choice: leave macOS's own spacing</comment>
+  </data>
+  <data name="LookTitle" xml:space="preserve">
+    <value>Look</value>
+    <comment>Section heading</comment>
+  </data>
+  <data name="LookFooter" xml:space="preserve">
+    <value>A colour or glass behind the menu bar. Fit wraps the menus and the status items in a pill each, Split leaves the camera notch between two halves, and Black makes the notch disappear into the menu bar.</value>
+  </data>
+  <data name="TextLight" xml:space="preserve">
+    <value>macOS draws the menu bar's text light right now (it picks it from your wallpaper), so darker colours read best.</value>
+  </data>
+  <data name="TextDark" xml:space="preserve">
+    <value>macOS draws the menu bar's text dark right now (it picks it from your wallpaper), so lighter colours read best.</value>
+  </data>
+  <data name="ColourMenuBar" xml:space="preserve">
+    <value>Colour the menu bar</value>
+  </data>
+  <data name="Presets" xml:space="preserve">
+    <value>Presets</value>
+  </data>
+  <data name="PresetBlack" xml:space="preserve">
+    <value>Black</value>
+    <comment>Preset name</comment>
+  </data>
+  <data name="PresetMidnight" xml:space="preserve">
+    <value>Midnight</value>
+    <comment>Preset name</comment>
+  </data>
+  <data name="PresetAurora" xml:space="preserve">
+    <value>Aurora</value>
+    <comment>Preset name</comment>
+  </data>
+  <data name="PresetSunset" xml:space="preserve">
+    <value>Sunset</value>
+    <comment>Preset name</comment>
+  </data>
+  <data name="PresetNacho" xml:space="preserve">
+    <value>Nacho</value>
+    <comment>Preset name: nacho cheese colours</comment>
+  </data>
+  <data name="PresetGraphite" xml:space="preserve">
+    <value>Graphite</value>
+    <comment>Preset name</comment>
+  </data>
+  <data name="PresetPaper" xml:space="preserve">
+    <value>Paper</value>
+    <comment>Preset name</comment>
+  </data>
+  <data name="PresetPeach" xml:space="preserve">
+    <value>Peach</value>
+    <comment>Preset name</comment>
+  </data>
+  <data name="HardToReadTitle" xml:space="preserve">
+    <value>The text may be hard to read</value>
+  </data>
+  <data name="HardToReadLight" xml:space="preserve">
+    <value>These colours are light, and macOS draws the menu bar's text white over this wallpaper</value>
+  </data>
+  <data name="HardToReadDark" xml:space="preserve">
+    <value>These colours are dark, and macOS draws the menu bar's text black over this wallpaper</value>
+  </data>
+  <data name="Fill" xml:space="preserve">
+    <value>Fill</value>
+  </data>
+  <data name="OneColour" xml:space="preserve">
+    <value>One colour</value>
+    <comment>Choice</comment>
+  </data>
+  <data name="Gradient" xml:space="preserve">
+    <value>Gradient</value>
+    <comment>Choice</comment>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="LeftColour" xml:space="preserve">
+    <value>Left</value>
+    <comment>A gradient's left colour</comment>
+  </data>
+  <data name="RightColour" xml:space="preserve">
+    <value>Right</value>
+    <comment>A gradient's right colour</comment>
+  </data>
+  <data name="HexHint" xml:space="preserve">
+    <value>Or type a hex colour, then Return</value>
+  </data>
+  <data name="Opacity" xml:space="preserve">
+    <value>Opacity</value>
+  </data>
+  <data name="Shape" xml:space="preserve">
+    <value>Shape</value>
+  </data>
+  <data name="ShapeFull" xml:space="preserve">
+    <value>Full</value>
+    <comment>Choice: edge to edge</comment>
+  </data>
+  <data name="ShapeRounded" xml:space="preserve">
+    <value>Rounded</value>
+    <comment>Choice: a pill</comment>
+  </data>
+  <data name="ShapeSplit" xml:space="preserve">
+    <value>Split</value>
+    <comment>Choice: two pills either side of the notch</comment>
+  </data>
+  <data name="Border" xml:space="preserve">
+    <value>Border</value>
+  </data>
+  <data name="BorderNone" xml:space="preserve">
+    <value>None</value>
+    <comment>Choice</comment>
+  </data>
+  <data name="BorderSubtle" xml:space="preserve">
+    <value>Subtle</value>
+    <comment>Choice</comment>
+  </data>
+  <data name="BorderBright" xml:space="preserve">
+    <value>Bright</value>
+    <comment>Choice</comment>
+  </data>
+  <data name="BorderDark" xml:space="preserve">
+    <value>Dark</value>
+    <comment>Choice: for light colours</comment>
+  </data>
+  <data name="Shadow" xml:space="preserve">
+    <value>Shadow</value>
+  </data>
+  <data name="FillGlass" xml:space="preserve">
+    <value>Glass</value>
+    <comment>Choice: macOS's glass material</comment>
+  </data>
+  <data name="Tint" xml:space="preserve">
+    <value>Tint</value>
+    <comment>The colour glass is tinted with</comment>
+  </data>
+  <data name="ShapeFit" xml:space="preserve">
+    <value>Fit</value>
+    <comment>Choice: pills that hug the menus and the status items</comment>
+  </data>
+  <data name="PresetGlass" xml:space="preserve">
+    <value>Glass</value>
+    <comment>Preset name</comment>
+  </data>
+  <data name="PresetFrost" xml:space="preserve">
+    <value>Frost</value>
+    <comment>Preset name: light glass</comment>
+  </data>
+</root>

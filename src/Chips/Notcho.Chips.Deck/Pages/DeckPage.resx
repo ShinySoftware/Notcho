@@ -411,7 +411,7 @@
     <comment>File dialog title.</comment>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>stream deck, keys, layout, grid, remote, phone, pair, gamepad, controller, buttons, actions, macros</value>
+    <value>stream deck, keys, layout, grid, remote, phone, pair, gamepad, controller, buttons, actions, macros, powerpoint, pptx, ppsx, slides, slide show, presenter, notes, upload, decks from phones</value>
     <comment>Search keywords for the Deck page in Settings, comma separated</comment>
   </data>
   <data name="PhonePagesTitle" xml:space="preserve">

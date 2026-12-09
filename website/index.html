@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notcho</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Notcho 5.3: present a PowerPoint deck yourself, slides full screen and a presenter window with your notes, a Prompter page on your phone for your script and your slides, and phone pages each feature brings. Plus 5.2: search Settings by what you're after, a screenshot key that works in any app, and a lighter footprint, with speech models that let go when you're done. Plus 5.1: a ring light round the edges of your screen for calls, up to four phones as game controllers with rumble, your contacts and calendars synced to your phone, your clipboard shared between computers, and tours that show you round. Plus 5.0: hold a key in any app, say it, and the words are typed where the cursor is, written out on your computer as you speak. Send files to another Notcho nearby with Notcho Drop. A Notcho Plate of tiles above the Dock or taskbar. Parakeet speech to text, offline and fast. Plus 4.2's virtual displays you can share in a call. Write a social media post once for X, Bluesky, LinkedIn, Facebook and Discord. Plus 4.0's works: Mirror an iPhone, iPad or Mac screen to your Mac and record it, present from your phone with a touchpad, a keyboard and slide keys, translate and dictate, set every monitor's brightness and resolution, capture the screen, test your speed, and turn speech into text offline with Whisper. Plus NotchoDeck, Share, music, weather, scores, stocks, news and more, in your MacBook's camera notch.">
+<meta name="description" content="Notcho 5.4: hide the menu bar items you don't need behind an arrow, open any of them from the notch, and dress the menu bar in glass capsules or colour. Plus 5.3: present a PowerPoint deck yourself, slides full screen and a presenter window with your notes, a Prompter page on your phone for your script and your slides, and phone pages each feature brings. Plus 5.2: search Settings by what you're after, a screenshot key that works in any app, and a lighter footprint, with speech models that let go when you're done. Plus 5.1: a ring light round the edges of your screen for calls, up to four phones as game controllers with rumble, your contacts and calendars synced to your phone, your clipboard shared between computers, and tours that show you round. Plus 5.0: hold a key in any app, say it, and the words are typed where the cursor is, written out on your computer as you speak. Send files to another Notcho nearby with Notcho Drop. A Notcho Plate of tiles above the Dock or taskbar. Parakeet speech to text, offline and fast. Plus 4.2's virtual displays you can share in a call. Write a social media post once for X, Bluesky, LinkedIn, Facebook and Discord. Plus 4.0's works: Mirror an iPhone, iPad or Mac screen to your Mac and record it, present from your phone with a touchpad, a keyboard and slide keys, translate and dictate, set every monitor's brightness and resolution, capture the screen, test your speed, and turn speech into text offline with Whisper. Plus NotchoDeck, Share, music, weather, scores, stocks, news and more, in your MacBook's camera notch.">
 <meta name="theme-color" content="#140a05">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Notcho 5.3: present it, prompt it, pocket it. On top of the works.">
+<meta property="og:title" content="Notcho 5.4: hide it, find it, dress it. On top of the works.">
 <meta property="og:description" content="PowerPoint decks presented by Notcho itself with a presenter window, a Prompter page on your phone for your script and your slides, Settings search and a screenshot key, then an edge light for calls, phones as game controllers, contacts and calendars on your phone, clipboard sharing and tours, then Dictation in any app with the words written out as you speak, Notcho Drop between computers, a Notcho Plate of tiles along the bottom of the screen, Parakeet speech to text, virtual displays you can share in a call, a Post tab that writes one post for X, Bluesky, LinkedIn, Facebook and Discord, then AirPlay for iPhone, iPad and Mac screens, presentation mode and a phone remote, Translation, Display, our own Capture, a speed test and Whisper speech to text, on top of NotchoDeck, Share, music, weather, scores and the rest, one hover away.">
 <meta property="og:url" content="https://shinysoftware.github.io/Notcho/">
 <meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
@@ -23,14 +23,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Lilita+One&family=Monoton&family=Pacifico&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=5.3">
+<link rel="stylesheet" href="styles.css?v=5.4">
 <link rel="stylesheet" href="deck.css?v=4.0.0">
 <link rel="alternate" hreflang="en" href="https://shinysoftware.github.io/Notcho/?lang=en">
 <link rel="alternate" hreflang="fr" href="https://shinysoftware.github.io/Notcho/?lang=fr">
 <link rel="alternate" hreflang="es" href="https://shinysoftware.github.io/Notcho/?lang=es">
 <link rel="alternate" hreflang="x-default" href="https://shinysoftware.github.io/Notcho/">
 <!-- English, French or Spanish (see i18n.js): picks the language and loads its table before the page is drawn. -->
-<script src="i18n.js?v=5.3"></script>
+<script src="i18n.js?v=5.4"></script>
 </head>
 <body>
 
@@ -44,7 +44,7 @@
       <b>Notcho</b>
     </a>
     <nav class="mb-nav" aria-label="Sections">
-      <a href="#present-deck">New in 5.3</a>
+      <a href="#menu-bar">New in 5.4</a>
       <a href="#deck">NotchoDeck</a>
       <a href="#features">The fixins</a>
       <a href="#gallery">Screenshots</a>
@@ -142,14 +142,62 @@
         <img src="assets/icon.svg" alt="Notcho logo: a nacho hat piled with cheese and jalapeños" width="168" height="168">
         <span class="hat-tip">click me</span>
       </button>
-      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 5.3 · Present a deck · Prompter page · Phone pages · macOS 14+</p>
+      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 5.4 · Menu Bar · Hidden items · Menu bar looks · macOS 14+</p>
       <h1 class="hero-title" id="heroTitle">Notcho Notcho <em>Man!</em></h1>
-      <div class="reveal neon-stage"><span class="v4-rays" aria-hidden="true"></span><span class="v4-ring" aria-hidden="true"></span><i class="neon-two" id="neonVer" aria-hidden="true">5.3</i>
-        <a class="v2-sticker" href="#present-deck" aria-label="New in 5.3: Present a deck"><span>New!<b>Present<br>a deck</b>in 5.3</span></a></div>
+      <div class="reveal neon-stage"><span class="v4-rays" aria-hidden="true"></span><span class="v4-ring" aria-hidden="true"></span><i class="neon-two" id="neonVer" aria-hidden="true">5.4</i>
+        <a class="v2-sticker" href="#menu-bar" aria-label="New in 5.4: Menu Bar"><span>New!<b>Menu<br>Bar</b>in 5.4</span></a></div>
       <p class="slogan reveal">We got all the <span class="fixins">“fixins”</span>.</p>
       <p class="hero-what reveal">Notcho turns the black notch at the top of your MacBook's screen into something useful. Hover over it and it opens into a panel: your music, the weather, your next meeting, a timer, a spot to drop files, and plenty more. Move away and it tucks back behind the camera.</p>
       <section class="wn reveal" aria-labelledby="wnTitle">
-        <p class="wn-title" id="wnTitle"><b>New in 5.3</b> Present it, prompt it, pocket it.</p>
+        <p class="wn-title" id="wnTitle"><b>New in 5.4</b> Hide it, find it, dress it.</p>
+        <div class="wn-cards">
+          <a class="wn-card" href="#menu-bar">
+            <div class="wn-shot wn-hide" aria-hidden="true">
+              <span class="wnm-win"></span>
+              <div class="wnmh-bar">
+                <span class="wnmh-notch"></span>
+                <span class="wnmh-gone"><i></i><i></i><i></i></span>
+                <span class="wnmh-arrow" data-ic="chevron-left"></span>
+                <span class="wnmh-keep"><i></i><i></i><i></i><i></i><b>9:41</b></span>
+              </div>
+              <span class="wnmh-cursor" data-ic="mouse-pointer-2"></span>
+            </div>
+            <h3>Hide menu bar items</h3>
+            <p>⌘-drag the icons you don't need behind Notcho's arrow. Click it to see them, and they tuck away again by themselves.</p>
+          </a>
+          <a class="wn-card" href="#menu-bar">
+            <div class="wn-shot wn-items" aria-hidden="true">
+              <div class="wnmi-notch">
+                <span class="wnmi-cap">Hidden</span>
+                <div class="wnmi-grid"><i style="--c:#ffc93c"></i><i style="--c:#2ec4b6"></i><i style="--c:#ff5a4e" class="on"></i><i style="--c:#8ac926"></i><i style="--c:#bf5af2"></i></div>
+                <span class="wnmi-cap">In the menu bar</span>
+                <div class="wnmi-grid"><i style="--c:#64d2ff"></i><i style="--c:#fff5e1"></i><i style="--c:#ff9f0a"></i><i style="--c:#fff5e1"></i><i style="--c:#30d158"></i></div>
+              </div>
+            </div>
+            <h3>Every item in the notch</h3>
+            <p>The Menu Bar tab shows every item, hidden or not, as it looks up there. Click one and its menu opens, even a hidden one.</p>
+          </a>
+          <a class="wn-card" href="#menu-bar-looks">
+            <div class="wn-shot wn-glass" aria-hidden="true">
+              <span class="wnm-win"></span>
+              <span class="wnmg-pill wnmg-menus"><b></b><i></i><i></i><i></i><i></i></span>
+              <span class="wnmg-notch"></span>
+              <span class="wnmg-pill wnmg-items"><i></i><i></i><i></i><i></i><b>9:41</b></span>
+            </div>
+            <h3>Menu bar looks</h3>
+            <p>Glass capsules that hug your menus and icons, or a colour, a gradient, Black to hide the notch, borders and shadows.</p>
+          </a>
+        </div>
+        <ul class="wn-list">
+          <li><a href="#menu-bar"><span data-ic="keyboard"></span><b>A key</b> that shows hidden items from any app</a></li>
+          <li><a href="#menu-bar"><span data-ic="eye-off"></span><b>Always hidden</b> for the ones you never need</a></li>
+          <li><a href="#menu-bar-looks"><span data-ic="palette"></span><b>Ten presets</b> and any colour</a></li>
+          <li><a href="#menu-bar"><span data-ic="move-horizontal"></span><b>Spacing</b> between menu bar items</a></li>
+          <li><a href="#menu-bar"><span data-ic="layout-grid"></span><b>Deck keys</b> to show them all</a></li>
+        </ul>
+      </section>
+      <section class="wn wn-five reveal" aria-labelledby="wnTitle50">
+        <p class="wn-title" id="wnTitle50"><b>New in 5</b> Present it, prompt it, pocket it. Find it, snap it, slim it. Light it, play it, sync it. Say it, plate it, drop it.</p>
         <div class="wn-cards">
           <a class="wn-card" href="#present-deck">
             <div class="wn-shot wn-show" aria-hidden="true">
@@ -189,18 +237,6 @@
             <h3>Phone pages</h3>
             <p>Each feature brings its own page to the Deck's phone app, all in Notcho's colours. Hide the ones you don't use.</p>
           </a>
-        </div>
-        <ul class="wn-list">
-          <li><a href="#present-deck"><span data-ic="smartphone"></span><b>Decks from your phone</b> open one, or send it</a></li>
-          <li><a href="#share"><span data-ic="loader"></span><b>Share</b> placeholders while a folder loads</a></li>
-          <li><a href="#share"><span data-ic="languages"></span><b>Invitations</b> in every language Notcho speaks</a></li>
-          <li><a href="#releases"><span data-ic="qr-code"></span><b>Pairing</b> kept when you scan again</a></li>
-          <li><a href="#releases"><span data-ic="download"></span><b>Updates</b> install from wherever macOS put Notcho</a></li>
-        </ul>
-      </section>
-      <section class="wn wn-five reveal" aria-labelledby="wnTitle50">
-        <p class="wn-title" id="wnTitle50"><b>New in 5</b> Find it, snap it, slim it. Light it, play it, sync it. Say it, plate it, drop it.</p>
-        <div class="wn-cards">
           <a class="wn-card" href="#settings-search">
             <div class="wn-shot wn-find" aria-hidden="true">
               <div class="wnf-win">
@@ -314,7 +350,7 @@
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Download for macOS
         </a>
-        <a class="btn btn-ghost" href="#present-deck">See what's new in 5.3</a>
+        <a class="btn btn-ghost" href="#menu-bar">See what's new in 5.4</a>
         <button class="btn btn-ghost" type="button" data-open-tab="deck">Open the notch</button>
         <button class="btn btn-ghost" type="button" id="rainBtn"><span class="btn-ic" data-ic="flame"></span>Make it rain nachos</button>
       </div>
@@ -554,12 +590,22 @@
   <section class="features" id="features">
     <div class="wrap">
       <div class="section-head reveal">
-        <p class="eyebrow">Thirty-three fixins, one bigger plate</p>
+        <p class="eyebrow">Thirty-four fixins, one bigger plate</p>
         <h2>Everything you glance at,<br><em>piled under the camera.</em></h2>
         <p class="lede">Each card opens that tab in the notch above, so you can taste it here instead of reading the menu. Star the ones you love onto the strip; the rest wait in All tabs, one click away.</p>
       </div>
 
       <div class="bento" id="bento">
+        <article class="card small tilt reveal" id="menu-bar">
+          <span class="badge" style="--c:#2EC4B6" data-ic="panel-top"></span>
+          <h3>Menu Bar <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.4</span></h3>
+          <p>A tidy menu bar, run from the notch. Turn it on and Notcho puts an arrow in the menu bar: ⌘-drag the icons you don't need left of it and they're hidden, past the faint line beyond it and they stay hidden. Click the arrow to see them, ⌥-click for everything, or tap a key of your own; they tuck away again after a few seconds, never while a menu is open. The Menu Bar tab shows every item as it looks up there, and a click opens it, hidden or not. On a MacBook that's every icon the notch left no room for. macOS.</p>
+        </article>
+        <article class="card small tilt reveal" id="menu-bar-looks">
+          <span class="badge" style="--c:#BF5AF2" data-ic="palette"></span>
+          <h3>Menu bar looks <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.4</span></h3>
+          <p>Dress the menu bar up. Glass wraps your menus and your icons in a capsule of macOS's own Liquid Glass each, following the menus as you switch apps. Or pick a colour or a gradient, a shape (round what's there, either side of the notch, one pill or edge to edge), a border and a shadow, or one of ten presets: Black makes the notch disappear. macOS picks the text colour from your wallpaper, so Settings tells you which colours will read well. macOS.</p>
+        </article>
         <article class="card small tilt reveal" id="present-deck">
           <span class="badge" style="--c:#FF9F0A" data-ic="presentation"></span>
           <h3>Present a deck <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 5.3</span></h3>
@@ -1041,9 +1087,16 @@
       </div>
       <ol class="rel-list">
         <li class="rel reveal rel-current">
+          <div class="rel-ver">5.4</div>
+          <div class="rel-body">
+            <h3>Hide it, find it, dress it<span class="rel-latest">Latest</span></h3>
+            <ul><li><b>Menu Bar</b>: an arrow in the menu bar hides the items ⌘-dragged left of it, and the items past a faint line beyond it stay hidden until everything is shown; click the arrow to show them, ⌥-click for everything, right-click for its menu; they hide again after a few seconds (5 to 60, or never), never while a menu is open</li><li><b>Menu Bar tab</b>: every item, hidden or not, as it looks in the menu bar, in Hidden, Always hidden and In the menu bar; a click opens it, showing it first if it's hidden</li><li><b>Menu bar looks</b>: glass capsules round the menus and the status items in macOS's Liquid Glass, following the menus from app to app, or a colour or gradient, four shapes, a border, a shadow and ten presets; Settings says whether macOS draws the text light or dark over your wallpaper and warns when the colours won't read</li><li><b>Menu Bar's key</b> shows and hides the items from any app, the Deck has keys to show them, and Settings sets the <b>space between menu bar items</b></li></ul>
+          </div>
+        </li>
+        <li class="rel reveal">
           <div class="rel-ver">5.3</div>
           <div class="rel-body">
-            <h3>Present it, prompt it, pocket it<span class="rel-latest">Latest</span></h3>
+            <h3>Present it, prompt it, pocket it</h3>
             <ul><li><b>Present a deck</b>: Notcho opens a .pptx or .ppsx itself (drop it on the notch, <b>Open deck…</b> or a recent deck) onto a card, and <b>Start</b> puts the slides full screen on the display you pick with a presenter window on the other (the previous, current and next slides, your notes, a timer and a strip of every slide), or presents in a window to share in a call; every key a clicker sends is Notcho's, the Deck's slide keys drive it, and decks with macros are refused; macOS and Windows</li><li><b>Prompter page</b>: the Deck's phone app gets a <b>Prompter</b> page with <b>Script</b> (the teleprompter's script scrolling in step with the notch, driven from the phone, with Mirror) and <b>Slides</b> (slide x of y, your notes, the previous, current and next slides, the timer, the controls and a slide strip)</li><li><b>Decks from your phone</b>: open one of the computer's recent decks, close it, and set full screen and the display from the phone; sending a deck from the phone is off until you turn it on, resumes after a dropped connection, and is checked like any deck</li><li><b>Phone pages</b>: each feature brings its own page to the phone app, with a switch for each in Settings ▸ Deck ▸ Phone pages; the whole phone app wears Notcho's colours, in portrait and landscape; and a paired phone that scans the QR code again keeps its pairing</li><li><b>Share</b>: the invitation comes in every language Notcho speaks, and the visitors' page shows placeholder rows while a folder loads</li><li><b>Updates</b> install even when macOS runs Notcho from a temporary copy (App Translocation), and <b>Download in Browser</b> follows any failed install</li></ul>
           </div>
         </li>
@@ -1318,7 +1371,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 <script>NotchoI18n.apply();</script>
-<script src="app.js?v=5.3"></script>
+<script src="app.js?v=5.4"></script>
 <script src="deck.js?v=4.0.0"></script>
 </body>
 </html>

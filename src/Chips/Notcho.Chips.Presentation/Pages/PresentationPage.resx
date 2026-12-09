@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Presentation" xml:space="preserve">
+    <value>Presentation</value>
+    <comment>Settings page title.</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>presentation mode, present, dark mode, light mode, appearance, desktop icons, dock, focus, do not disturb, edge light, ring light, keep awake, resolution, display</value>
+    <comment>Comma-separated words the Settings search finds this page by.</comment>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Presentation mode readies the computer to present with one switch, on the Presentation tab, a Deck key or its global key, and puts everything back when it ends. The slide show's settings are in Settings ▸ Deck.</value>
+    <comment>Footer under the steps presentation mode takes</comment>
+  </data>
+</root>

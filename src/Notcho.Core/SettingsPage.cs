@@ -416,76 +416,8 @@ public sealed partial class SettingsPage : ContentPage
         _ => new NotchFill(kind, Colors.Black, from.From)
     };
 
-    /// <summary>
-    /// The swatches, and the colour as hex for any other: typing a valid one picks it. The ring marks the
-    /// swatch matching the colour, when one does. Also returns a way to show another colour without picking it.
-    /// </summary>
     (CustomCell Cell, Action<Color> Show) ColorCell(string title, Color value, Action<Color> changed)
-    {
-        const double Size = 20;
-        var swatches = new List<(Color Color, Border View)>();
-        var hex = new Entry
-        {
-            Text = value.ToArgbHex(),
-            WidthRequest = 84,
-            FontSize = 12,
-            TextColor = Ui.Text,
-            VerticalOptions = LayoutOptions.Center
-        };
-
-        void Mark(Color picked) => swatches.ForEach(s => s.View.Stroke = Same(s.Color, picked) ? Ui.Text : Ui.Separator);
-        void Pick(Color picked)
-        {
-            Mark(picked);
-            changed(picked);
-        }
-
-        var grid = new Grid { ColumnSpacing = 6, RowSpacing = 6, VerticalOptions = LayoutOptions.Center };
-        foreach (var (swatch, i) in NotchFill.Swatches.Select((s, i) => (s, i)))
-        {
-            var view = new Border
-            {
-                WidthRequest = Size,
-                HeightRequest = Size,
-                BackgroundColor = swatch.Color,
-                StrokeThickness = 2,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
-                AutomationId = swatch.Name
-            }.Pressable(() =>
-            {
-                hex.Text = swatch.Color.ToArgbHex();
-                Pick(swatch.Color);
-            });
-            swatches.Add((swatch.Color, view));
-            grid.Children.Add(view.At(row: i / 6, column: i % 6));
-        }
-        grid.ColumnDefinitions = [.. Enumerable.Range(0, 6).Select(_ => new ColumnDefinition(Size))];
-        grid.RowDefinitions = [new RowDefinition(Size), new RowDefinition(Size)];
-        Mark(value);
-
-        hex.Completed += (_, _) =>
-        {
-            if (NotchFill.TryColor(hex.Text, out var typed))
-                Pick(typed);
-        };
-
-        var cell = new CustomCell
-        {
-            Title = title,
-            IconSource = Ui.SymbolSource("paintpalette.fill", 16, Ui.Orange),
-            Description = this.l.HexColourHint,
-            IsSelectable = false,
-            CustomContent = new HorizontalStackLayout { Spacing = 12, HorizontalOptions = LayoutOptions.End, Children = { grid, hex } }
-        };
-        // As for switches (see NewSwitchCell): the row's own tap recognizer would take the swatches' clicks.
-        cell.GestureRecognizers.Clear();
-        return (cell, shown =>
-        {
-            hex.Text = shown.ToArgbHex();
-            Mark(shown);
-        });
-    }
-
+        => SettingsKit.ColorCell(title, value, changed, this.l.HexColourHint);
 
     /// <summary>
     /// The closed notch on a display without a camera notch. Its sliders show the change on the notch as

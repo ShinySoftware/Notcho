@@ -20,7 +20,7 @@ namespace Notcho.Pages;
 
 /// <summary>
 /// Settings ▸ Deck: the deck editor (the grid, with a key or dial picked and its faces edited under it),
-/// Remote, and the paired phones.
+/// Remote, the paired phones, and what other chips add here (<see cref="IDeckSettingsSource"/>: the slide show).
 /// </summary>
 public sealed partial class DeckPage : ChipSettingsPage
 {
@@ -33,14 +33,16 @@ public sealed partial class DeckPage : ChipSettingsPage
     readonly IDeckLauncher launcher;
     readonly INotches notches;
     readonly DeckPageLocalized l;
+    readonly IReadOnlyList<IDeckSettingsSource> sources;
     SettingsPageHost page = null!;
     // The grid on the page now: it listens to the deck, so it's let go when the page is rebuilt or put away rather than
     // left to its Unloaded, which the macOS head doesn't promise when content is swapped.
     DeckGridView? grid;
     LabelCell? playingCell;
 
-    public DeckPage(DeckService deck, DeckRemote remote, DeckSettings settings, IFileDialogs dialogs, IDeckLauncher launcher, INotches notches, Notcho.Pages.DeckPageLocalized l)
+    public DeckPage(DeckService deck, DeckRemote remote, DeckSettings settings, IFileDialogs dialogs, IDeckLauncher launcher, INotches notches, Notcho.Pages.DeckPageLocalized l, IEnumerable<IDeckSettingsSource> sources)
     {
+        this.sources = sources.OrderBy(s => s.Order).ToList();
         this.deck = deck;
         this.remote = remote;
         this.settings = settings;
@@ -117,6 +119,9 @@ public sealed partial class DeckPage : ChipSettingsPage
         var phonePages = remote.PhonePages.Where(m => m.IsShown).ToList();
         if (phonePages.Count > 0)
             sections.Add(this.DeckPhonePagesSection(remote, phonePages));
+        // Other chips' settings that belong with the Deck: the slide show the Prompter page drives, and what phones may do.
+        foreach (var source in this.sources.Where(x => x.IsShown))
+            source.Build(sections, this.page);
         if (remote.Devices.Count > 0)
             sections.Add(this.DeckDevicesSection(remote));
     }

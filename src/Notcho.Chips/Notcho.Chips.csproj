@@ -44,6 +44,7 @@
         <ProjectReference Include="../Chips/Notcho.Chips.Tasks/Notcho.Chips.Tasks.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Stats/Notcho.Chips.Stats.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Processes/Notcho.Chips.Processes.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.MenuBar/Notcho.Chips.MenuBar.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Capture/Notcho.Chips.Capture.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Display/Notcho.Chips.Display.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Dictation/Notcho.Chips.Dictation.csproj" />

@@ -146,7 +146,7 @@
     <value>Subir desde el teléfono</value>
   </data>
   <data name="UploadsOff" xml:space="preserve">
-    <value>Este ordenador no acepta presentaciones de teléfonos. Activa Presentaciones desde los teléfonos vinculados en los ajustes de la pestaña Presentación.</value>
+    <value>Este ordenador no acepta presentaciones de teléfonos. Activa Presentaciones desde los teléfonos vinculados en los Ajustes de Notcho, en Deck.</value>
   </data>
   <data name="ChooseDeck" xml:space="preserve">
     <value>Elegir un .pptx o un .ppsx</value>

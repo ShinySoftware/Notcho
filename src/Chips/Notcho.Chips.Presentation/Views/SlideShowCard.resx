@@ -70,8 +70,8 @@
     <comment>The deck card's switch, off: the show in an ordinary window, to share in a call.</comment>
   </data>
   <data name="Phones" xml:space="preserve">
-    <value>Paired phones</value>
-    <comment>Section in the Presentation tab's settings: what the Deck's paired phones get of the slide show.</comment>
+    <value>Slides on paired phones</value>
+    <comment>Section in Settings ▸ Deck: what the Deck's paired phones get of the slide show.</comment>
   </data>
   <data name="NotesOnPhones" xml:space="preserve">
     <value>Notes on paired phones</value>

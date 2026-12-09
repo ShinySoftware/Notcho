@@ -43,6 +43,7 @@ public static class DefaultChips
         builder.AddNotchoChip<TasksChip>();
         builder.AddNotchoChip<StatsChip>();
         builder.AddNotchoChip<ProcessesChip>();
+        builder.AddNotchoChip<MenuBarChip>();
         builder.AddNotchoChip<CaptureChip>();
         builder.AddNotchoChip<DisplayChip>();
         builder.AddNotchoChip<DictationChip>();
