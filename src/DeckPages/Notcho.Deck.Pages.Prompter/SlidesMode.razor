@@ -6,9 +6,9 @@
    With no show: the deck open on the computer with Start, or the Decks sheet to load one (a recent deck, or one uploaded
    from the phone), and the screen (full screen, display). Everything comes through PresenterLink, which the page holds. *@
 <div class="slides-mode">
-    @if (Link.Status != "live")
+    @if (Link.Status != DeckLinkStatus.Live)
     {
-        <div class="slides-top"><div class="remote-status @(Link.Status == "connecting" ? "wait" : "off")">@this.StatusText</div></div>
+        <div class="slides-top"><div class="remote-status @(Link.Status == DeckLinkStatus.Connecting ? "wait" : "off")">@this.StatusText</div></div>
         <div class="slides-note">@this.Blocked</div>
     }
     else if (Link.Show is { } show)
@@ -67,8 +67,8 @@
 
         <div class="slides-controls">
             <div class="big">
-                <button @onclick='() => Link.SendAsync(PresenterCommands.Previous)'>@L.Back</button>
-                <button class="next" @onclick='() => Link.SendAsync(PresenterCommands.Next)'>@L.Next</button>
+                <button @onclick='() => Link.SendAsync(PresenterAction.Previous)'>@L.Back</button>
+                <button class="next" @onclick='() => Link.SendAsync(PresenterAction.Next)'>@L.Next</button>
             </div>
             <div class="small">
                 <button class="@(show.Screen == PresenterScreens.Black ? "on" : null)" @onclick='() => this.ScreenAsync(show, PresenterScreens.Black)'>@L.Black</button>
@@ -98,7 +98,7 @@
                     {
                         <div class="warning">@L.NotDrawnFormat(String.Join(", ", deck.Warnings))</div>
                     }
-                    <button class="start" @onclick='() => Link.SendAsync(PresenterCommands.Start)'>@L.Start</button>
+                    <button class="start" @onclick='() => Link.SendAsync(PresenterAction.Start)'>@L.Start</button>
                     @this.ScreenRow()
                 </div>
             }
@@ -114,7 +114,7 @@
         </div>
     }
 
-    @if (this.sheet != null && Link.Status == "live")
+    @if (this.sheet != null && Link.Status == DeckLinkStatus.Live)
     {
         <div class="sheet-shade" @onclick="this.CloseSheet"></div>
         <div class="sheet" role="dialog">
@@ -143,8 +143,8 @@
                     break;
                 case "timer" when Link.Show is { } s:
                     <div class="sheet-buttons">
-                        <button @onclick="() => this.TimerAsync(s.Paused ? PresenterCommands.Resume : PresenterCommands.Pause)">@(s.Paused ? L.Resume : L.Pause)</button>
-                        <button @onclick="() => this.TimerAsync(PresenterCommands.Reset)">@L.Reset</button>
+                        <button @onclick="() => this.TimerAsync(s.Paused ? PresenterAction.Resume : PresenterAction.Pause)">@(s.Paused ? L.Resume : L.Pause)</button>
+                        <button @onclick="() => this.TimerAsync(PresenterAction.Reset)">@L.Reset</button>
                     </div>
                     <div class="sheet-label">@L.Screen</div>
                     @this.ScreenRow()
@@ -195,7 +195,7 @@
                     }
                     @if (Link.Show == null && Link.Loaded != null)
                     {
-                        <button class="close-deck" @onclick='() => Link.SendAsync(PresenterCommands.Close)'>@L.CloseDeck</button>
+                        <button class="close-deck" @onclick='() => Link.SendAsync(PresenterAction.Close)'>@L.CloseDeck</button>
                     }
                     <div class="sheet-label">@L.Screen</div>
                     @this.ScreenRow()
@@ -224,15 +224,15 @@
 
     string StatusText => Link.Status switch
     {
-        "offline" or "unpaired" or "gone" => L.Offline,
+        DeckLinkStatus.Offline or DeckLinkStatus.Unpaired or DeckLinkStatus.Gone => L.Offline,
         _ => L.Connecting
     };
 
     string Blocked => Link.Status switch
     {
-        "unpaired" => L.NotPaired,
-        "offline" => L.Unreachable,
-        "gone" => L.Gone,
+        DeckLinkStatus.Unpaired => L.NotPaired,
+        DeckLinkStatus.Offline => L.Unreachable,
+        DeckLinkStatus.Gone => L.Gone,
         _ => L.Connecting
     };
 
@@ -306,13 +306,13 @@
         builder.OpenElement(2, "button");
         builder.AddAttribute(3, "class", screen.FullScreen ? "toggle on" : "toggle");
         builder.AddAttribute(4, "aria-pressed", screen.FullScreen);
-        builder.AddAttribute(5, "onclick", EventCallback.Factory.Create(this, () => Link.SendAsync(PresenterCommands.FullScreen, on: !screen.FullScreen)));
+        builder.AddAttribute(5, "onclick", EventCallback.Factory.Create(this, () => Link.SendAsync(PresenterAction.FullScreen, on: !screen.FullScreen)));
         builder.AddContent(6, screen.FullScreen ? L.FullScreen : L.InAWindow);
         builder.CloseElement();
         builder.OpenElement(7, "select");
         builder.AddAttribute(8, "aria-label", L.Display);
         builder.AddAttribute(9, "value", screen.Display);
-        builder.AddAttribute(10, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => Link.SendAsync(PresenterCommands.Display, display: e.Value as string ?? "")));
+        builder.AddAttribute(10, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => Link.SendAsync(PresenterAction.Display, display: e.Value as string ?? "")));
         builder.OpenElement(11, "option");
         builder.AddAttribute(12, "value", "");
         builder.AddContent(13, L.Automatic);
@@ -385,18 +385,18 @@
     void CloseSheet() => this.sheet = null;
 
     async Task ScreenAsync(PresenterShowView show, string screen)
-        => await Link.SendAsync(show.Screen == screen ? PresenterCommands.Normal : screen == PresenterScreens.Black ? PresenterCommands.Black : PresenterCommands.White);
+        => await Link.SendAsync(show.Screen == screen ? PresenterAction.Normal : screen == PresenterScreens.Black ? PresenterAction.Black : PresenterAction.White);
 
     async Task EndAsync()
     {
         this.confirmEnd = false;
-        await Link.SendAsync(PresenterCommands.End);
+        await Link.SendAsync(PresenterAction.End);
     }
 
     async Task GoToAsync(int slide)
     {
         this.sheet = null;
-        await Link.SendAsync(PresenterCommands.GoTo, slide: slide);
+        await Link.SendAsync(PresenterAction.GoTo, slide: slide);
     }
 
     /// <summary>A slide number typed: the nth slide the show plays.</summary>
@@ -406,7 +406,7 @@
             await this.GoToAsync(show.Order[position - 1]);
     }
 
-    async Task TimerAsync(string command)
+    async Task TimerAsync(PresenterAction command)
     {
         this.sheet = null;
         await Link.SendAsync(command);
@@ -415,7 +415,7 @@
     async Task OpenRecentAsync(PresenterRecent recent)
     {
         this.sheet = null;
-        await Link.SendAsync(PresenterCommands.OpenRecent, recent: recent.Id);
+        await Link.SendAsync(PresenterAction.OpenRecent, recent: recent.Id);
     }
 
     async Task SizeAsync(int step)

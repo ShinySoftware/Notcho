@@ -1,29 +1,29 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Notcho.Deck;
 using Notcho.Deck.Modules;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Services;
 
 /// <summary>
-/// The Prompter page's Slides mode on the server (<c>/api/p/presenter</c>): a paired phone following Notcho's own slide
-/// show and driving it, with pictures of its slides (<see cref="IDeckFiles"/>), and loading decks onto the computer: a
-/// recent one, or one uploaded from the phone (<see cref="IDeckUploads"/>, off until the Presentation tab turns it on).
-/// Each phone gets the show (or that none runs), the recents and the screen on connecting, and again whenever one of them
-/// changes. Shown where the head can show a slide show.
+/// The Prompter page's Slides mode on the server: a hub (<see cref="IPresenterHub"/>, at <c>/api/p/presenter</c>) for a
+/// paired phone following Notcho's own slide show and driving it, with pictures of its slides (<see cref="IDeckFiles"/>),
+/// and loading decks onto the computer: a recent one, or one uploaded from the phone (<see cref="IDeckUploads"/>, off
+/// until the Presentation tab turns it on). Pictures and uploads stay plain HTTP beside the hub. Each phone gets the stage
+/// (the show, or that none runs), the recents and the screen on joining, and again whenever one of them changes. Shown
+/// where the head can show a slide show.
 /// </summary>
-sealed class PresenterModule : IDeckPageModule, IDeckFiles, IDeckUploads
+sealed class PresenterModule : IDeckHubModule, IDeckFiles, IDeckUploads
 {
     /// <summary>The largest deck a phone may upload: decks with a few clips, at most five of them kept.</summary>
     public const long MaxUpload = 250L * 1024 * 1024;
 
-    /// <summary>A command is a few dozen bytes; what goes out is kept to the latest of each kind by the module itself.</summary>
-    static readonly DeckSocketOptions SocketOptions = new() { MaxFrame = 1024, Outbox = 32 };
-
     readonly IDeckPresenter presenter;
     readonly ILogger logger;
-    readonly ConcurrentDictionary<Connection, byte> connections = new();
+    readonly ConcurrentDictionary<string, Connection> connections = new();
 
     public PresenterModule(DeckPresenter presenter, ILogger<PresenterModule> logger) : this((IDeckPresenter)presenter, logger)
     {
@@ -34,6 +34,8 @@ sealed class PresenterModule : IDeckPageModule, IDeckFiles, IDeckUploads
     {
         this.presenter = presenter;
         this.logger = logger;
+        // The hub reaches this module through the hub server's DI.
+        this.Hub = DeckHub.For<PresenterHub>(services => services.AddSingleton(this));
         presenter.Changed += (_, _) => this.OnChanged();
     }
 
@@ -51,39 +53,38 @@ sealed class PresenterModule : IDeckPageModule, IDeckFiles, IDeckUploads
         remove { }
     }
 
-    public DeckSocketOptions Socket => SocketOptions;
+    public DeckHub Hub { get; }
 
     /// <summary>The phones following the show now.</summary>
     public int Followers => this.connections.Count;
 
-    public async Task RunAsync(IDeckPeer peer, CancellationToken closed)
+    /// <summary>A phone joined: it gets the stage, the recents and the screen now, then each as it changes.</summary>
+    internal void Join(IPresenterFollower follower)
     {
-        var connection = new Connection(peer);
-        this.connections[connection] = 0;
+        var connection = new Connection(follower);
+        if (this.connections.TryRemove(follower.Id, out var before))
+            before.Close();
+        this.connections[follower.Id] = connection;
         connection.Post(this.Build(this.presenter.Snapshot()));
-        var pump = connection.PumpAsync(closed);
-        try
-        {
-            await foreach (var frame in peer.ReceiveAsync(PresenterJson.Default.PresenterDo))
-            {
-                if (PresenterCommand.From(frame) is { } command)
-                    this.Do(command);
-            }
-        }
-        finally
-        {
-            this.connections.TryRemove(connection, out _);
+        connection.Start();
+    }
+
+    /// <summary>A phone's connection ended (it went, was revoked, its page was hidden, or the server stopped).</summary>
+    internal void Leave(string id)
+    {
+        if (this.connections.TryRemove(id, out var connection))
             connection.Close();
-            await pump;
-        }
     }
 
     /// <summary>
     /// A command, checked against the computer as it is: a go to kept to the deck (and only during a show), a recent deck
     /// or a display only if it's one the computer listed. Anything else is passed on; the show ignores what doesn't apply.
+    /// What comes from the phone is checked for shape first (<see cref="PresenterCommand.Checked"/>).
     /// </summary>
-    void Do(PresenterCommand command)
+    internal void Do(PresenterCommand phoneCommand)
     {
+        if (phoneCommand.Checked() is not { } command)
+            return;
         var state = this.presenter.Snapshot();
         var checkedCommand = command.Action switch
         {
@@ -113,21 +114,20 @@ sealed class PresenterModule : IDeckPageModule, IDeckFiles, IDeckUploads
     {
         if (this.connections.IsEmpty)
             return;
-        var frames = this.Build(this.presenter.Snapshot());
-        foreach (var connection in this.connections.Keys)
-            connection.Post(frames);
+        var views = this.Build(this.presenter.Snapshot());
+        foreach (var connection in this.connections.Values)
+            connection.Post(views);
     }
 
-    /// <summary>The three frames every phone keeps up to date: the show (or idle), the recents, the screen.</summary>
-    FrameSet Build(PresenterState state)
+    /// <summary>The three things every phone keeps up to date: the stage (the show, or idle), the recents, the screen.</summary>
+    Views Build(PresenterState state)
     {
         var notesOn = this.presenter.NotesOnPhones;
-        var main = state.Show is { } show
-            ? new PresenterFrame(PresenterMessages.Show, Show: notesOn ? show : show with { Notes = null }, NotesOff: !notesOn)
-            : new PresenterFrame(PresenterMessages.Idle, Loaded: state.Loaded, NotesOff: !notesOn, Problem: state.Problem);
-        var recents = new PresenterFrame(PresenterMessages.Recents, Items: state.Recents, Uploads: this.presenter.UploadsFromPhones, MaxUpload: MaxUpload);
-        var screen = new PresenterFrame(PresenterMessages.Screen, Screen: state.Screen);
-        return new FrameSet(main, recents, screen);
+        var stage = state.Show is { } show
+            ? new PresenterStage(notesOn ? show : show with { Notes = null }, null, !notesOn, null)
+            : new PresenterStage(null, state.Loaded, !notesOn, state.Problem);
+        var recents = new PresenterRecents(state.Recents, this.presenter.UploadsFromPhones, MaxUpload);
+        return new Views(stage, recents, state.Screen);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -198,12 +198,11 @@ sealed class PresenterModule : IDeckPageModule, IDeckFiles, IDeckUploads
     /// <summary>The last upload's checking and opening, for the tests to wait on.</summary>
     internal Task LastUpload { get; private set; } = Task.CompletedTask;
 
-    /// <summary>What became of an upload, to the phone that sent it (every socket it has open).</summary>
+    /// <summary>What became of an upload, to the phone that sent it (every connection it has open).</summary>
     void Tell(string deviceId, PresenterUploadView upload)
     {
-        var frame = new PresenterFrame(PresenterMessages.Upload, Upload: upload);
-        foreach (var connection in this.connections.Keys.Where(c => c.DeviceId == deviceId))
-            connection.Send(frame);
+        foreach (var connection in this.connections.Values.Where(c => c.DeviceId == deviceId))
+            connection.Send(upload);
     }
 
     static void TryDelete(string path)
@@ -218,87 +217,140 @@ sealed class PresenterModule : IDeckPageModule, IDeckFiles, IDeckUploads
         }
     }
 
-    /// <summary>The three kinds of frame a phone keeps the latest of.</summary>
-    sealed record FrameSet(PresenterFrame Main, PresenterFrame Recents, PresenterFrame Screen);
+    /// <summary>The three things a phone keeps the latest of.</summary>
+    sealed record Views(PresenterStage Stage, PresenterRecents Recents, PresenterScreenView Screen);
 
     /// <summary>
-    /// One phone. What waits to go to it is three slots (the show or idle, the recents, the screen), each replaced by the
-    /// next of its kind, so a phone that falls behind skips to now; upload news is queued, since each says something new.
-    /// A slot whose frame is what the phone already has isn't sent again.
+    /// One phone. What waits to go to it is three slots (the stage, the recents, the screen), each replaced by the next of
+    /// its kind, so a phone that falls behind skips to now; upload news is queued, since each says something new. A slot
+    /// whose view is what the phone already has isn't pushed again.
     /// </summary>
-    sealed class Connection(IDeckPeer peer)
+    sealed class Connection(IPresenterFollower follower)
     {
         /// <summary>Rung when anything waits; one ring covers any number of changes before the pump wakes.</summary>
         readonly Channel<bool> wake = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
-        readonly Queue<PresenterFrame> news = new();
-        PresenterFrame? main;
-        PresenterFrame? recents;
-        PresenterFrame? screen;
-        FrameSet? sent;
+        readonly Queue<PresenterUploadView> news = new();
+        Views? waiting;
+        Views? sent;
 
-        public string DeviceId => peer.DeviceId;
+        public string DeviceId => follower.DeviceId;
 
-        public void Post(FrameSet frames)
+        public void Post(Views views)
         {
             lock (this)
-            {
-                this.main = frames.Main;
-                this.recents = frames.Recents;
-                this.screen = frames.Screen;
-            }
+                this.waiting = views;
             this.wake.Writer.TryWrite(true);
         }
 
-        public void Send(PresenterFrame frame)
+        public void Send(PresenterUploadView upload)
         {
             lock (this)
-                this.news.Enqueue(frame);
+                this.news.Enqueue(upload);
             this.wake.Writer.TryWrite(true);
         }
+
+        public void Start() => _ = Task.Run(this.PumpAsync);
 
         public void Close() => this.wake.Writer.TryComplete();
 
-        public async Task PumpAsync(CancellationToken closed)
+        async Task PumpAsync()
         {
-            try
+            await foreach (var _ in this.wake.Reader.ReadAllAsync())
             {
-                await foreach (var _ in this.wake.Reader.ReadAllAsync(closed))
+                var (views, last, news) = this.Take();
+                try
                 {
-                    foreach (var frame in this.Take())
-                        await peer.SendAsync(frame, PresenterJson.Default.PresenterFrame);
+                    if (views != null && !Same(views.Stage, last?.Stage, PresenterJson.Default.PresenterStage))
+                        await follower.StageAsync(views.Stage);
+                    if (views != null && !Same(views.Recents, last?.Recents, PresenterJson.Default.PresenterRecents))
+                        await follower.RecentsAsync(views.Recents);
+                    if (views != null && !Same(views.Screen, last?.Screen, PresenterJson.Default.PresenterScreenView))
+                        await follower.ScreenAsync(views.Screen);
+                    foreach (var upload in news)
+                        await follower.UploadAsync(upload);
                 }
-            }
-            catch (OperationCanceledException)
-            {
-                // The phone went, was revoked, or the server stopped.
+                catch (Exception)
+                {
+                    // The phone's link went mid-push: whatever comes next is the latest anyway, and leaving ends this.
+                }
             }
         }
 
-        /// <summary>What's waiting and new to the phone, the show first, emptying the slots.</summary>
-        List<PresenterFrame> Take()
+        /// <summary>What's waiting, what the phone had before it, and the news, emptying the slots.</summary>
+        (Views? Views, Views? Last, List<PresenterUploadView> News) Take()
         {
             lock (this)
             {
-                var last = this.sent;
-                var frames = new List<PresenterFrame>();
-                if (this.main is { } m && !Same(m, last?.Main))
-                    frames.Add(m);
-                if (this.recents is { } r && !Same(r, last?.Recents))
-                    frames.Add(r);
-                if (this.screen is { } s && !Same(s, last?.Screen))
-                    frames.Add(s);
-                this.sent = new FrameSet(this.main ?? last?.Main!, this.recents ?? last?.Recents!, this.screen ?? last?.Screen!);
-                this.main = null;
-                this.recents = null;
-                this.screen = null;
-                while (this.news.TryDequeue(out var frame))
-                    frames.Add(frame);
-                return frames;
+                var taken = (this.waiting, this.sent, this.news.ToList());
+                this.sent = this.waiting ?? this.sent;
+                this.waiting = null;
+                this.news.Clear();
+                return taken;
             }
         }
 
-        /// <summary>The same frame as the last of its kind: compared as the phone would get them.</summary>
-        static bool Same(PresenterFrame frame, PresenterFrame? last)
-            => last != null && System.Text.Json.JsonSerializer.Serialize(frame, PresenterJson.Default.PresenterFrame) == System.Text.Json.JsonSerializer.Serialize(last, PresenterJson.Default.PresenterFrame);
+        /// <summary>The same as the last of its kind: compared as the phone would get them (the lists in them by value).</summary>
+        static bool Same<T>(T view, T? last, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type) where T : class
+            => last != null && System.Text.Json.JsonSerializer.Serialize(view, type) == System.Text.Json.JsonSerializer.Serialize(last, type);
+    }
+}
+
+/// <summary>One phone following the show, as the module pushes to it: its hub connection (or the tests' memory).</summary>
+interface IPresenterFollower
+{
+    /// <summary>Its connection id.</summary>
+    string Id { get; }
+
+    /// <summary>The paired phone it is: upload news goes to the phone that uploaded.</summary>
+    string DeviceId { get; }
+
+    /// <summary>Done once the push has gone out (or been kept for a phone that dropped and may come back).</summary>
+    Task StageAsync(PresenterStage stage);
+
+    Task RecentsAsync(PresenterRecents recents);
+
+    Task ScreenAsync(PresenterScreenView screen);
+
+    Task UploadAsync(PresenterUploadView upload);
+}
+
+/// <summary>
+/// The presenter hub: a new one for every call, in the hub server's DI (the Deck server's, which checked the phone before
+/// it got here and made its device the connection's user). Everything it does is the module's.
+/// </summary>
+sealed class PresenterHub(PresenterModule module, IHubContext<PresenterHub> context) : UniversalHub<IPresenterHub>
+{
+    public Task Join()
+    {
+        module.Join(new Follower(this.Context.ConnectionId, this.Context.UserId ?? "", context));
+        return Task.CompletedTask;
+    }
+
+    public Task Do(PresenterCommand command)
+    {
+        module.Do(command);
+        return Task.CompletedTask;
+    }
+
+    public override Task OnDisconnectedAsync(HubConnection connection, HubDisconnect disconnect)
+    {
+        module.Leave(connection.Id);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A phone's connection, pushed to through the hub's context (a hub itself lasts one call).</summary>
+    sealed class Follower(string id, string deviceId, IHubContext<PresenterHub> context) : IPresenterFollower
+    {
+        public string Id => id;
+
+        public string DeviceId => deviceId;
+
+        public Task StageAsync(PresenterStage stage) => context.Clients.Client(id).StageChanged(stage);
+
+        public Task RecentsAsync(PresenterRecents recents) => context.Clients.Client(id).RecentsChanged(recents);
+
+        public Task ScreenAsync(PresenterScreenView screen) => context.Clients.Client(id).ScreenChanged(screen);
+
+        public Task UploadAsync(PresenterUploadView upload) => context.Clients.Client(id).UploadChanged(upload);
     }
 }

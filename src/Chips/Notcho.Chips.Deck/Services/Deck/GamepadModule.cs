@@ -10,7 +10,7 @@ namespace Notcho.Services.Deck;
 /// computer. While controllers are off (or four phones are playing) the socket stays open saying why, and becomes a
 /// controller the moment it can. However it closes, the controller is unplugged, so nothing stays held.
 /// </summary>
-public sealed class GamepadModule : IDeckPageModule
+public sealed class GamepadModule : IDeckSocketModule
 {
     /// <summary>A controller's frame is a few dozen bytes, sent many times a second.</summary>
     static readonly DeckSocketOptions SocketOptions = new() { MaxFrame = 4 * 1024, Outbox = 8 };

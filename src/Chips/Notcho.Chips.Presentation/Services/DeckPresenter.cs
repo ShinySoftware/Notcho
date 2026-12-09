@@ -14,7 +14,7 @@ namespace Notcho.Services;
 sealed record PresenterState(PresenterShowView? Show, PresenterDeckView? Loaded, string? Problem, IReadOnlyList<PresenterRecent> Recents, PresenterScreenView Screen);
 
 /// <summary>
-/// The computer's side of the presenter socket: what a phone is told, and what it may ask. Commands come on the sockets'
+/// The computer's side of the presenter hub: what a phone is told, and what it may ask. Commands come on the hub's
 /// threads, already checked against <see cref="Snapshot"/>; the implementation hands them to the main thread.
 /// </summary>
 interface IDeckPresenter

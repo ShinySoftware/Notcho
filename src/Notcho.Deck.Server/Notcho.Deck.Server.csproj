@@ -12,6 +12,8 @@
         <!-- Named after the folder and file, as the generator expects, not after the first class in the .cs beside
              it (DeckServer.cs opens with DeckServerOptions, which would name the resources after that class instead). -->
         <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
+        <!-- The hub modules' hubs, mounted on this server over HTTP only (ExternalServer + AcceptAsync). -->
+        <ShinyHubsHttp>true</ShinyHubsHttp>
     </PropertyGroup>
 
     <ItemGroup>

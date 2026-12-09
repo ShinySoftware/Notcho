@@ -1,9 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Net.WebSockets;
 using System.Text;
-using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Notcho.Deck.Modules;
@@ -102,44 +100,63 @@ sealed class FakePresenter : IDeckPresenter
     public static readonly byte[] Png = [0x89, .. "PNG"u8, 13, 10, 26, 10, 0, 0, 0, 0, 1];
 }
 
-public sealed class PresenterModuleTests : IAsyncDisposable
+/// <summary>A phone following the show with no server: what the module pushed to it, in order.</summary>
+sealed class MemoryFollower(string deviceId = "phone-1", string id = "connection-1") : IPresenterFollower
+{
+    readonly List<object> sent = [];
+
+    public string Id => id;
+
+    public string DeviceId => deviceId;
+
+    public Task StageAsync(PresenterStage stage) => this.Add(stage);
+
+    public Task RecentsAsync(PresenterRecents recents) => this.Add(recents);
+
+    public Task ScreenAsync(PresenterScreenView screen) => this.Add(screen);
+
+    public Task UploadAsync(PresenterUploadView upload) => this.Add(upload);
+
+    Task Add(object pushed)
+    {
+        lock (this.sent)
+            this.sent.Add(pushed);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Everything pushed, in order.</summary>
+    public IReadOnlyList<object> Sent
+    {
+        get
+        {
+            lock (this.sent)
+                return this.sent.ToList();
+        }
+    }
+
+    public IReadOnlyList<T> Of<T>() => this.Sent.OfType<T>().ToList();
+}
+
+public sealed class PresenterModuleTests : IDisposable
 {
     readonly FakePresenter presenter = new();
     readonly PresenterModule module;
-    readonly MemoryPeer peer = new("phone-1");
-    readonly CancellationTokenSource closed = new();
-    Task? run;
+    readonly MemoryFollower phone = new("phone-1");
 
     public PresenterModuleTests() => this.module = new PresenterModule(this.presenter, NullLogger.Instance);
 
-    public async ValueTask DisposeAsync()
+    public void Dispose() => this.module.Leave(this.phone.Id);
+
+    async Task JoinAsync()
     {
-        this.peer.Leave();
-        this.closed.Cancel();
-        if (this.run != null)
-            await this.run;
-        this.closed.Dispose();
+        this.module.Join(this.phone);
+        await WaitFor(() => this.phone.Sent.Count == 3);
     }
 
-    IReadOnlyList<PresenterFrame> Sent => this.peer.SentAs(PresenterJson.Default.PresenterFrame);
+    void Command(PresenterAction action, int slide = 0, string? recent = null, bool on = false, string? display = null)
+        => this.module.Do(new PresenterCommand(action, slide, recent, on, display));
 
-    IReadOnlyList<PresenterFrame> Of(string kind) => this.Sent.Where(f => f.T == kind).ToList();
-
-    async Task ConnectAsync()
-    {
-        this.run = this.module.RunAsync(this.peer, this.closed.Token);
-        await WaitFor(() => this.Sent.Count == 3);
-    }
-
-    void Command(string command, int? slide = null, string? recent = null, bool? on = null, string? display = null)
-        => this.peer.SendAs(new PresenterDo(PresenterMessages.Do, command, slide, recent, on, display), PresenterJson.Default.PresenterDo);
-
-    static async Task WaitFor(Func<bool> condition)
-    {
-        for (var i = 0; i < 200 && !condition(); i++)
-            await Task.Delay(10);
-        Assert.True(condition());
-    }
+    static Task WaitFor(Func<bool> condition) => TestPairing.WaitFor(condition);
 
     [Fact]
     public void ItIsThePresenterShownWhereAShowCanRun()
@@ -153,44 +170,46 @@ public sealed class PresenterModuleTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task APhoneGetsIdleTheRecentsAndTheScreenOnConnecting()
+    public async Task APhoneGetsTheStageTheRecentsAndTheScreenOnJoining()
     {
         this.presenter.State = this.presenter.State with { Loaded = new PresenterDeckView("d1", "Talk", 6, 0, false, ["SmartArt"]) };
-        await this.ConnectAsync();
+        await this.JoinAsync();
 
-        Assert.Equal([PresenterMessages.Idle, PresenterMessages.Recents, PresenterMessages.Screen], this.Sent.Select(f => f.T));
-        var idle = this.Sent[0];
-        Assert.Equal("Talk", idle.Loaded?.Title);
-        Assert.Equal(["SmartArt"], idle.Loaded?.Warnings);
-        Assert.False(idle.NotesOff);
-        var recents = this.Sent[1];
-        Assert.Equal("aa", Assert.Single(recents.Items!).Id);
+        Assert.Equal([typeof(PresenterStage), typeof(PresenterRecents), typeof(PresenterScreenView)], this.phone.Sent.Select(p => p.GetType()));
+        var stage = this.phone.Of<PresenterStage>().Single();
+        Assert.Null(stage.Show);
+        Assert.Equal("Talk", stage.Loaded?.Title);
+        Assert.Equal(["SmartArt"], stage.Loaded?.Warnings);
+        Assert.False(stage.NotesOff);
+        var recents = this.phone.Of<PresenterRecents>().Single();
+        Assert.Equal("aa", Assert.Single(recents.Items).Id);
         // Uploads are off until the Presentation tab turns them on; the limit is 250 MB.
         Assert.False(recents.Uploads);
         Assert.Equal(250L * 1024 * 1024, recents.MaxUpload);
-        Assert.Equal(["1", "2"], this.Sent[2].Screen!.Displays.Select(d => d.Id));
+        Assert.Equal(["1", "2"], this.phone.Of<PresenterScreenView>().Single().Displays.Select(d => d.Id));
         Assert.Equal(1, this.module.Followers);
     }
 
     [Fact]
-    public async Task AShowStartingAndEndingIsSentAsShowThenIdle()
+    public async Task AShowStartingAndEndingIsSentAsTheStageAlone()
     {
-        await this.ConnectAsync();
+        await this.JoinAsync();
         this.presenter.Change(this.presenter.State with { Show = FakePresenter.Showing });
 
-        await WaitFor(() => this.Of(PresenterMessages.Show).Count == 1);
-        var show = this.Of(PresenterMessages.Show)[0].Show!;
+        await WaitFor(() => this.phone.Of<PresenterStage>().Count == 2);
+        var show = this.phone.Of<PresenterStage>()[1].Show!;
         Assert.Equal((2, 3, 5, 6), (show.Slide, show.Pos, show.Count, show.Total));
         Assert.Equal("Say hello", show.Notes);
         Assert.Equal("Next one", show.NextTitle);
         Assert.Equal(61_000, show.ElapsedMs);
         Assert.Equal([0, 1, 2, 3, 5], show.Order);
         // Only what changed went out: the recents and the screen are as the phone has them.
-        Assert.Equal(4, this.Sent.Count);
+        Assert.Equal(4, this.phone.Sent.Count);
 
         this.presenter.Change(this.presenter.State with { Show = null });
-        await WaitFor(() => this.Of(PresenterMessages.Idle).Count == 2);
-        Assert.Equal(5, this.Sent.Count);
+        await WaitFor(() => this.phone.Of<PresenterStage>().Count == 3);
+        Assert.Null(this.phone.Of<PresenterStage>()[2].Show);
+        Assert.Equal(5, this.phone.Sent.Count);
     }
 
     [Fact]
@@ -198,69 +217,59 @@ public sealed class PresenterModuleTests : IAsyncDisposable
     {
         this.presenter.NotesOnPhones = false;
         this.presenter.State = this.presenter.State with { Show = FakePresenter.Showing };
-        await this.ConnectAsync();
+        await this.JoinAsync();
 
-        var show = this.Of(PresenterMessages.Show).Single();
-        Assert.True(show.NotesOff);
-        Assert.Null(show.Show!.Notes);
-        Assert.Equal("Hello", show.Show.SlideTitle);
+        var stage = this.phone.Of<PresenterStage>().Single();
+        Assert.True(stage.NotesOff);
+        Assert.Null(stage.Show!.Notes);
+        Assert.Equal("Hello", stage.Show.SlideTitle);
     }
 
     [Theory]
-    [InlineData(PresenterCommands.Next, PresenterAction.Next)]
-    [InlineData(PresenterCommands.Previous, PresenterAction.Previous)]
-    [InlineData(PresenterCommands.Black, PresenterAction.Black)]
-    [InlineData(PresenterCommands.White, PresenterAction.White)]
-    [InlineData(PresenterCommands.Normal, PresenterAction.Normal)]
-    [InlineData(PresenterCommands.Start, PresenterAction.Start)]
-    [InlineData(PresenterCommands.End, PresenterAction.End)]
-    [InlineData(PresenterCommands.Pause, PresenterAction.Pause)]
-    [InlineData(PresenterCommands.Resume, PresenterAction.Resume)]
-    [InlineData(PresenterCommands.Reset, PresenterAction.Reset)]
-    public async Task EachCommandReachesTheShow(string command, PresenterAction expected)
+    [InlineData(PresenterAction.Next)]
+    [InlineData(PresenterAction.Previous)]
+    [InlineData(PresenterAction.Black)]
+    [InlineData(PresenterAction.White)]
+    [InlineData(PresenterAction.Normal)]
+    [InlineData(PresenterAction.Start)]
+    [InlineData(PresenterAction.End)]
+    [InlineData(PresenterAction.Pause)]
+    [InlineData(PresenterAction.Resume)]
+    [InlineData(PresenterAction.Reset)]
+    public void EachCommandReachesTheShow(PresenterAction action)
     {
         this.presenter.State = this.presenter.State with { Show = FakePresenter.Showing };
-        await this.ConnectAsync();
-        this.Command(command);
-        await WaitFor(() => this.presenter.Commands.Count == 1);
-        Assert.Equal(expected, this.presenter.Commands.Single().Action);
+        this.Command(action);
+        Assert.Equal(action, Assert.Single(this.presenter.Commands).Action);
     }
 
     [Fact]
-    public async Task GoToIsKeptToTheDeckAndOnlyDuringAShow()
+    public void GoToIsKeptToTheDeckAndOnlyDuringAShow()
     {
-        await this.ConnectAsync();
         // No show: nothing to go to.
-        this.Command(PresenterCommands.GoTo, slide: 2);
-        await Task.Delay(50);
+        this.Command(PresenterAction.GoTo, slide: 2);
         Assert.Empty(this.presenter.Commands);
         this.presenter.State = this.presenter.State with { Show = FakePresenter.Showing };
-        this.Command(PresenterCommands.GoTo, slide: 4);
-        this.Command(PresenterCommands.GoTo, slide: 99);
-        // Not commands: a negative slide, and a go to with none.
-        this.Command(PresenterCommands.GoTo, slide: -1);
-        this.Command(PresenterCommands.GoTo);
-        this.Command(PresenterCommands.Next);
+        this.Command(PresenterAction.GoTo, slide: 4);
+        this.Command(PresenterAction.GoTo, slide: 99);
+        // Not a command: a negative slide.
+        this.Command(PresenterAction.GoTo, slide: -1);
+        this.Command(PresenterAction.Next);
 
-        await WaitFor(() => this.presenter.Commands.Count == 3);
-        await Task.Delay(30);
         Assert.Equal([(PresenterAction.GoTo, 4), (PresenterAction.GoTo, 5), (PresenterAction.Next, 0)], this.presenter.Commands.Select(c => (c.Action, c.Slide)));
     }
 
     [Fact]
-    public async Task ARecentDeckOrADisplayMustBeOneTheComputerListed()
+    public void ARecentDeckOrADisplayMustBeOneTheComputerListed()
     {
-        await this.ConnectAsync();
-        this.Command(PresenterCommands.OpenRecent, recent: "bb");
-        this.Command(PresenterCommands.OpenRecent, recent: "../etc");
-        this.Command(PresenterCommands.Display, display: "9");
-        this.Command(PresenterCommands.OpenRecent, recent: "aa");
-        this.Command(PresenterCommands.Display, display: "2");
-        this.Command(PresenterCommands.Display, display: "");
-        this.Command(PresenterCommands.FullScreen, on: false);
+        this.Command(PresenterAction.OpenRecent, recent: "bb");
+        this.Command(PresenterAction.OpenRecent, recent: "../etc");
+        this.Command(PresenterAction.Display, display: "9");
+        this.Command(PresenterAction.OpenRecent, recent: "aa");
+        this.Command(PresenterAction.Display, display: "2");
+        this.Command(PresenterAction.Display, display: "");
+        this.Command(PresenterAction.FullScreen, on: false);
 
-        await WaitFor(() => this.presenter.Commands.Count == 4);
-        await Task.Delay(30);
         var got = this.presenter.Commands;
         Assert.Equal([PresenterAction.OpenRecent, PresenterAction.Display, PresenterAction.Display, PresenterAction.FullScreen], got.Select(c => c.Action));
         Assert.Equal("aa", got[0].Recent);
@@ -270,30 +279,25 @@ public sealed class PresenterModuleTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task CloseIsRefusedDuringAShow()
+    public void CloseIsRefusedDuringAShow()
     {
         this.presenter.State = this.presenter.State with { Show = FakePresenter.Showing };
-        await this.ConnectAsync();
-        this.Command(PresenterCommands.Close);
-        await Task.Delay(50);
+        this.Command(PresenterAction.Close);
         Assert.Empty(this.presenter.Commands);
         this.presenter.State = this.presenter.State with { Show = null };
-        this.Command(PresenterCommands.Close);
-
-        await WaitFor(() => this.presenter.Commands.Count == 1);
-        await Task.Delay(30);
-        Assert.Equal(PresenterAction.Close, this.presenter.Commands.Single().Action);
+        this.Command(PresenterAction.Close);
+        Assert.Equal(PresenterAction.Close, Assert.Single(this.presenter.Commands).Action);
     }
 
     [Fact]
     public async Task TheScreenChangingIsSentAlone()
     {
-        await this.ConnectAsync();
+        await this.JoinAsync();
         this.presenter.Change(this.presenter.State with { Screen = FakePresenter.TwoDisplays with { FullScreen = false, Display = "2" } });
 
-        await WaitFor(() => this.Of(PresenterMessages.Screen).Count == 2);
-        Assert.Equal(4, this.Sent.Count);
-        var screen = this.Of(PresenterMessages.Screen)[1].Screen!;
+        await WaitFor(() => this.phone.Of<PresenterScreenView>().Count == 2);
+        Assert.Equal(4, this.phone.Sent.Count);
+        var screen = this.phone.Of<PresenterScreenView>()[1];
         Assert.False(screen.FullScreen);
         Assert.Equal("2", screen.Display);
     }
@@ -335,36 +339,32 @@ public sealed class PresenterModuleTests : IAsyncDisposable
     [Fact]
     public async Task AnUploadIsCheckedThenOpenedAndOnlyItsPhoneHears()
     {
-        var other = new MemoryPeer("phone-2");
-        using var otherClosed = new CancellationTokenSource();
-        var otherRun = this.module.RunAsync(other, otherClosed.Token);
-        await this.ConnectAsync();
+        var other = new MemoryFollower("phone-2", "connection-2");
+        this.module.Join(other);
+        await this.JoinAsync();
 
         await this.module.UploadedAsync(new DeckUpload("phone-1", "up1", "Talk.pptx", "/x/a.pptx", 10), CancellationToken.None);
         await this.module.LastUpload;
 
-        await WaitFor(() => this.Of(PresenterMessages.Upload).Count == 2);
-        Assert.Equal([PresenterUploadStates.Checking, PresenterUploadStates.Opened], this.Of(PresenterMessages.Upload).Select(f => f.Upload!.State));
-        Assert.All(this.Of(PresenterMessages.Upload), f => Assert.Equal("up1", f.Upload!.Id));
+        await WaitFor(() => this.phone.Of<PresenterUploadView>().Count == 2);
+        Assert.Equal([PresenterUploadStates.Checking, PresenterUploadStates.Opened], this.phone.Of<PresenterUploadView>().Select(u => u.State));
+        Assert.All(this.phone.Of<PresenterUploadView>(), u => Assert.Equal("up1", u.Id));
         Assert.Equal(["/x/a.pptx"], this.presenter.Uploaded);
-        Assert.DoesNotContain(other.SentAs(PresenterJson.Default.PresenterFrame), f => f.T == PresenterMessages.Upload);
-
-        other.Leave();
-        otherClosed.Cancel();
-        await otherRun;
+        Assert.Empty(other.Of<PresenterUploadView>());
+        this.module.Leave(other.Id);
     }
 
     [Fact]
     public async Task ARefusedUploadSaysWhy()
     {
         this.presenter.Opens = _ => PresenterReasons.Macros;
-        await this.ConnectAsync();
+        await this.JoinAsync();
 
         await this.module.UploadedAsync(new DeckUpload("phone-1", "up2", "Talk.pptm", "/x/b.pptm", 10), CancellationToken.None);
         await this.module.LastUpload;
 
-        await WaitFor(() => this.Of(PresenterMessages.Upload).Count == 2);
-        var refused = this.Of(PresenterMessages.Upload)[1].Upload!;
+        await WaitFor(() => this.phone.Of<PresenterUploadView>().Count == 2);
+        var refused = this.phone.Of<PresenterUploadView>()[1];
         Assert.Equal(PresenterUploadStates.Refused, refused.State);
         Assert.Equal(PresenterReasons.Macros, refused.Reason);
     }
@@ -372,29 +372,30 @@ public sealed class PresenterModuleTests : IAsyncDisposable
     [Fact]
     public async Task APhoneThatLeavesIsForgotten()
     {
-        await this.ConnectAsync();
-        this.peer.Leave();
-        await this.run!;
+        await this.JoinAsync();
+        this.module.Leave(this.phone.Id);
         Assert.Equal(0, this.module.Followers);
         this.presenter.Change(this.presenter.State with { Show = FakePresenter.Showing });
-        Assert.Equal(3, this.Sent.Count);
+        await Task.Delay(50);
+        Assert.Equal(3, this.phone.Sent.Count);
     }
 }
 
-/// <summary>The command frames read off the wire, before the computer's state is asked.</summary>
+/// <summary>The commands as they come off the wire, checked for shape before the computer's state is asked.</summary>
 public sealed class PresenterWireTests
 {
     [Fact]
-    public void CommandsAreReadAndCheckedForShape()
+    public void CommandsAreCheckedForShape()
     {
-        Assert.Equal(PresenterAction.Next, PresenterCommand.From(new PresenterDo("do", "next"))?.Action);
-        Assert.Null(PresenterCommand.From(new PresenterDo("show", "next")));
-        Assert.Null(PresenterCommand.From(new PresenterDo("do", "explode")));
-        Assert.Null(PresenterCommand.From(new PresenterDo("do", "goto")));
-        Assert.Null(PresenterCommand.From(new PresenterDo("do", "fullScreen")));
-        Assert.Null(PresenterCommand.From(new PresenterDo("do", "openRecent", Recent: "Talk.pptx")));
-        Assert.Null(PresenterCommand.From(new PresenterDo("do", "display", Display: new string('x', 300))));
-        Assert.Equal("ab12", PresenterCommand.From(new PresenterDo("do", "openRecent", Recent: "ab12"))?.Recent);
+        Assert.Equal(new PresenterCommand(PresenterAction.Next), new PresenterCommand(PresenterAction.Next, Slide: 3, Recent: "aa").Checked());
+        Assert.Null(new PresenterCommand((PresenterAction)99).Checked());
+        Assert.Null(new PresenterCommand(PresenterAction.GoTo, Slide: -1).Checked());
+        Assert.Null(new PresenterCommand(PresenterAction.OpenRecent).Checked());
+        Assert.Null(new PresenterCommand(PresenterAction.OpenRecent, Recent: "Talk.pptx").Checked());
+        Assert.Null(new PresenterCommand(PresenterAction.Display).Checked());
+        Assert.Null(new PresenterCommand(PresenterAction.Display, Display: new string('x', 300)).Checked());
+        Assert.Equal("ab12", new PresenterCommand(PresenterAction.OpenRecent, Recent: "ab12").Checked()?.Recent);
+        Assert.True(new PresenterCommand(PresenterAction.FullScreen, On: true).Checked()?.On);
     }
 
     [Fact]
@@ -451,7 +452,7 @@ public sealed class SlidesModeTests
     }
 
     [Fact]
-    public void TheLineFollowsTheFramesAndSaysWhenAShowStartsAndEnds()
+    public void TheLineFollowsTheHubAndSaysWhenAShowStartsAndEnds()
     {
         var link = new PresenterLink(null!);
         var started = 0;
@@ -459,21 +460,21 @@ public sealed class SlidesModeTests
         link.ShowStarted += () => started++;
         link.ShowEnded += () => ended++;
 
-        link.Apply(new PresenterFrame(PresenterMessages.Idle, Loaded: new PresenterDeckView("d1", "Talk", 6, 0, false, []), Problem: PresenterReasons.Macros));
-        link.Apply(new PresenterFrame(PresenterMessages.Recents, Items: [new("aa", "Talk", 6, false, true)], Uploads: true, MaxUpload: 10));
+        link.OnStage(new PresenterStage(null, new PresenterDeckView("d1", "Talk", 6, 0, false, []), false, PresenterReasons.Macros));
+        link.OnRecents(new PresenterRecents([new("aa", "Talk", 6, false, true)], true, 10));
         Assert.Equal("Talk", link.Loaded?.Title);
         Assert.Equal(PresenterReasons.Macros, link.Problem);
         Assert.True(link.UploadsOn);
         Assert.Equal(0, started);
 
-        link.Apply(new PresenterFrame(PresenterMessages.Show, Show: FakePresenter.Showing));
-        link.Apply(new PresenterFrame(PresenterMessages.Show, Show: FakePresenter.Showing with { Slide = 3 }));
+        link.OnStage(new PresenterStage(FakePresenter.Showing, null, false, null));
+        link.OnStage(new PresenterStage(FakePresenter.Showing with { Slide = 3 }, null, false, null));
         Assert.Equal(1, started);
         Assert.Equal(3, link.Show?.Slide);
         // The timer runs on from what came, unless it's paused.
         Assert.True(link.Elapsed(link.ShowAt + TimeSpan.FromSeconds(5)) >= TimeSpan.FromSeconds(66));
 
-        link.Apply(new PresenterFrame(PresenterMessages.Idle));
+        link.OnStage(new PresenterStage(null, null, false, null));
         Assert.Equal(1, ended);
         Assert.Null(link.Show);
     }
@@ -482,7 +483,7 @@ public sealed class SlidesModeTests
     public void UploadNewsThatBeatsTheLastAnswerIsKept()
     {
         var link = new PresenterLink(null!);
-        link.Apply(new PresenterFrame(PresenterMessages.Upload, Upload: new("u1", PresenterUploadStates.Refused, PresenterReasons.Macros)));
+        link.OnUpload(new("u1", PresenterUploadStates.Refused, PresenterReasons.Macros));
         Assert.Equal("", link.UploadState);
         link.OnUploadSent("u1");
         Assert.Equal(PresenterUploadStates.Refused, link.UploadState);
@@ -491,7 +492,7 @@ public sealed class SlidesModeTests
 }
 
 /// <summary>A module that takes uploads, for the server's tus endpoint: its switch, its folder, and what it was handed.</summary>
-sealed class FakeUploads : IDeckPageModule, IDeckUploads
+sealed class FakeUploads : IDeckSocketModule, IDeckUploads
 {
     public string Id => "uploader";
 
@@ -755,7 +756,7 @@ public sealed class ModuleUploadTests : IAsyncLifetime
 }
 
 /// <summary>
-/// The presenter module through the real server and Notcho's real slide show service (with no windows): the socket, the
+/// The presenter module through the real server and Notcho's real slide show service (with no windows): the hub, the
 /// pictures behind the token, and decks uploaded from a phone checked before they're opened.
 /// </summary>
 public sealed class PresenterServerTests : IAsyncLifetime
@@ -946,23 +947,70 @@ public sealed class PresenterServerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task APhonesSocketHearsItsUploadAndTheCard()
+    public async Task APhonesHubHearsItsUploadAndTheCard()
     {
         this.shows.UploadsFromPhones = true;
         var (token, _) = await this.PairAsync();
-        using var socket = new ClientWebSocket();
-        socket.Options.SetRequestHeader("Origin", this.origin);
-        await socket.ConnectAsync(new Uri($"ws://127.0.0.1:{this.server.Port}{PresenterRoutes.Socket}"), TestContext.Current.CancellationToken);
-        await socket.SendAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new SocketAuth(DeckSockets.Auth, token), DeckJson.Default.SocketAuth)), WebSocketMessageType.Text, true, CancellationToken.None);
-        var first = await ReceiveAsync(socket);
-        Assert.Equal(PresenterMessages.Idle, first?.T);
+        await using var phone = HubPhone<IPresenterHub>.For(PresenterRoutes.Module, this.server);
+        var stages = new List<PresenterStage>();
+        var uploads = new List<PresenterUploadView>();
+        phone.Hub.StageChanged += stage =>
+        {
+            lock (stages)
+                stages.Add(stage);
+        };
+        phone.Hub.UploadChanged += upload =>
+        {
+            lock (uploads)
+                uploads.Add(upload);
+        };
+        await phone.ConnectAsync(this.server, token);
+        await phone.Hub.Join();
+        await TestPairing.WaitFor(() => Count(stages) == 1);
+        Assert.Null(stages[0].Show);
 
         await this.UploadAsync(token, "Talk.pptm", [1, 2, 3]);
-        var frames = new List<PresenterFrame>();
-        for (var i = 0; i < 10 && !frames.Any(f => f.Upload?.State == PresenterUploadStates.Refused); i++)
-            frames.Add((await ReceiveAsync(socket))!);
-        var refused = frames.Single(f => f.Upload?.State == PresenterUploadStates.Refused).Upload!;
-        Assert.Equal(PresenterReasons.Macros, refused.Reason);
+        await TestPairing.WaitFor(() => Snapshot(uploads).Any(u => u.State == PresenterUploadStates.Refused));
+        Assert.Equal(PresenterReasons.Macros, Snapshot(uploads).Single(u => u.State == PresenterUploadStates.Refused).Reason);
+    }
+
+    [Fact]
+    public async Task APhoneDrivesTheShowThroughTheHub()
+    {
+        var path = this.Deck(new TestSlide("One"), new TestSlide("Two"), new TestSlide("Three"));
+        Assert.True(await this.shows.OpenAsync(path));
+        var (token, deviceId) = await this.PairAsync();
+        await using var phone = HubPhone<IPresenterHub>.For(PresenterRoutes.Module, this.server);
+        var recents = new List<PresenterRecents>();
+        phone.Hub.RecentsChanged += r =>
+        {
+            lock (recents)
+                recents.Add(r);
+        };
+        await phone.ConnectAsync(this.server, token);
+        await phone.Hub.Join();
+        await TestPairing.WaitFor(() => Count(recents) == 1);
+        Assert.Equal(PresenterShowService.RecentId(path), Assert.Single(recents[0].Items).Id);
+
+        // Closing the open deck from the phone (no show runs): the stage goes back to nothing loaded.
+        await phone.Hub.Do(new PresenterCommand(PresenterAction.Close));
+        await TestPairing.WaitFor(() => this.shows.Loaded == null);
+
+        this.server.Revoke(deviceId);
+        Assert.Equal(DeckHubs.Unpaired, (await phone.EndedAsync()).Message);
+        await TestPairing.WaitFor(() => this.module.Followers == 0);
+    }
+
+    static int Count<T>(List<T> list)
+    {
+        lock (list)
+            return list.Count;
+    }
+
+    static List<T> Snapshot<T>(List<T> list)
+    {
+        lock (list)
+            return list.ToList();
     }
 
     /// <summary>A deck as a phone's upload lands: a copy in the upload folder under a GUID.</summary>
@@ -1075,14 +1123,6 @@ public sealed class PresenterServerTests : IAsyncLifetime
         // A display picked once and gone since shows as automatic.
         this.shows.DisplayId = "7";
         Assert.Equal("", presenter.Snapshot().Screen.Display);
-    }
-
-    static async Task<PresenterFrame?> ReceiveAsync(ClientWebSocket socket)
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var buffer = new byte[64 * 1024];
-        var result = await socket.ReceiveAsync(buffer, timeout.Token);
-        return result.MessageType == WebSocketMessageType.Close ? null : JsonSerializer.Deserialize(Encoding.UTF8.GetString(buffer, 0, result.Count), PresenterJson.Default.PresenterFrame);
     }
 
     sealed class MemorySettings : IChipSettingsBackend

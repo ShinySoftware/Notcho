@@ -38,6 +38,9 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
     /// <summary>The computer turned this phone away: it's unpaired now, and the app goes back to pairing.</summary>
     public event Action? Revoked;
 
+    /// <summary>The phone woke or the tab came back: a page's own line (<see cref="DeckHubLink{T}"/>) tries again now.</summary>
+    public event Action? Woke;
+
     /// <summary>Reads the saved pairing and starts watching for the phone waking. Once, before anything else.</summary>
     public async Task InitializeAsync()
     {
@@ -119,6 +122,7 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
     {
         this.listening?.Cancel();
         this.waiting?.Cancel();
+        this.Woke?.Invoke();
     }
 
     void Apply(DeckView fresh)

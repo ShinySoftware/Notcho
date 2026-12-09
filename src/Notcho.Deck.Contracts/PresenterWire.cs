@@ -1,34 +1,52 @@
 using System.Text.Json.Serialization;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Deck;
 
-// The presenter module's socket: the phone app's Prompter page (Slides mode) following Notcho's own slide show, driving
-// it, and loading decks onto the computer. JSON text frames, one object each, "t" first, like the teleprompter's; the
-// token frame before them is the server's (DeckSockets.Auth). The phone never sees a path or the deck itself: decks are
-// named by hashes, and their slides come as pictures through the module's files (PresenterFiles).
+// The presenter module's hub: the phone app's Prompter page (Slides mode) following Notcho's own slide show, driving it,
+// and loading decks onto the computer. The phone never sees a path or the deck itself: decks are named by hashes, and
+// their slides come as pictures through the module's files (PresenterFiles), and decks go up through its uploads (tus),
+// both plain HTTP beside the hub.
 
-/// <summary>A frame from the computer. Which fields mean anything depends on <see cref="T"/>.</summary>
-/// <param name="T">What it is: one of <see cref="PresenterMessages"/>.</param>
-/// <param name="Show">The running show, in <see cref="PresenterMessages.Show"/>.</param>
-/// <param name="Loaded">The deck open on the computer, if any, in <see cref="PresenterMessages.Idle"/>.</param>
-/// <param name="NotesOff">The computer keeps the notes (and the pictures) off phones, in show and idle.</param>
-/// <param name="Problem">Why the last deck wasn't opened or started, in idle: one of <see cref="PresenterReasons"/>.</param>
-/// <param name="Items">The recent decks, newest first, in <see cref="PresenterMessages.Recents"/>.</param>
-/// <param name="Uploads">The computer takes decks from paired phones, in recents.</param>
-/// <param name="MaxUpload">The largest deck it takes, in bytes, in recents.</param>
-/// <param name="Screen">Full screen and the display, in <see cref="PresenterMessages.Screen"/>.</param>
-/// <param name="Upload">One of this phone's uploads, in <see cref="PresenterMessages.Upload"/>.</param>
-public sealed record PresenterFrame(
-    string T,
-    PresenterShowView? Show = null,
-    PresenterDeckView? Loaded = null,
-    bool NotesOff = false,
-    string? Problem = null,
-    IReadOnlyList<PresenterRecent>? Items = null,
-    bool Uploads = false,
-    long MaxUpload = 0,
-    PresenterScreenView? Screen = null,
-    PresenterUploadView? Upload = null);
+/// <summary>
+/// Notcho's slide show as a phone follows and drives it, at <c>/api/p/presenter</c> (<see cref="PresenterRoutes.Module"/>).
+/// The phone joins once connected; from then it hears the stage, the recents and the screen (all three on joining, then
+/// each when it changes), and what became of its own uploads.
+/// </summary>
+[UniversalHubContract]
+public interface IPresenterHub
+{
+    /// <summary>Start following: the stage, the recents and the screen come at once.</summary>
+    Task Join();
+
+    /// <summary>A command from the phone, checked for shape (<see cref="PresenterCommand.Checked"/>) and against the computer.</summary>
+    Task Do(PresenterCommand command);
+
+    /// <summary>The running show, or that none runs (and the deck that's open).</summary>
+    event Action<PresenterStage> StageChanged;
+
+    /// <summary>The recent decks, and whether the computer takes decks from phones.</summary>
+    event Action<PresenterRecents> RecentsChanged;
+
+    /// <summary>Full screen, the display, and the displays.</summary>
+    event Action<PresenterScreenView> ScreenChanged;
+
+    /// <summary>What became of one of this phone's uploads.</summary>
+    event Action<PresenterUploadView> UploadChanged;
+}
+
+/// <summary>What's on: the running show, or none (and the deck that's open, if any).</summary>
+/// <param name="Show">The running show; null when none runs.</param>
+/// <param name="Loaded">The deck open on the computer, if any, when no show runs.</param>
+/// <param name="NotesOff">The computer keeps the notes (and the pictures) off phones.</param>
+/// <param name="Problem">Why the last deck wasn't opened or started, when no show runs: one of <see cref="PresenterReasons"/>.</param>
+public sealed record PresenterStage(PresenterShowView? Show, PresenterDeckView? Loaded, bool NotesOff, string? Problem);
+
+/// <summary>The recent decks on the computer.</summary>
+/// <param name="Items">Newest first.</param>
+/// <param name="Uploads">The computer takes decks from paired phones.</param>
+/// <param name="MaxUpload">The largest deck it takes, in bytes.</param>
+public sealed record PresenterRecents(IReadOnlyList<PresenterRecent> Items, bool Uploads, long MaxUpload);
 
 /// <summary>The running show, as a phone draws it. The phone runs the timer on from <see cref="ElapsedMs"/> itself.</summary>
 /// <param name="Deck">The open deck's id: the pictures' names start with it, so two decks' never mix.</param>
@@ -85,26 +103,19 @@ public sealed record PresenterScreenView(bool FullScreen, string Display, IReadO
 /// <param name="Reason">Why it was refused: one of <see cref="PresenterReasons"/>.</param>
 public sealed record PresenterUploadView(string Id, string State, string? Reason = null);
 
-/// <summary>A frame from the phone: a command.</summary>
-/// <param name="Do">One of <see cref="PresenterCommands"/>.</param>
-/// <param name="Slide">The deck index, for <see cref="PresenterCommands.GoTo"/>.</param>
-/// <param name="Recent">A recent deck's id, for <see cref="PresenterCommands.OpenRecent"/>.</param>
-/// <param name="On">For <see cref="PresenterCommands.FullScreen"/>.</param>
-/// <param name="Display">A display's id (empty for automatic), for <see cref="PresenterCommands.Display"/>.</param>
-public sealed record PresenterDo(string T, string? Do = null, int? Slide = null, string? Recent = null, bool? On = null, string? Display = null);
-
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault)]
-[JsonSerializable(typeof(PresenterFrame))]
-[JsonSerializable(typeof(PresenterDo))]
+[JsonSerializable(typeof(PresenterStage))]
+[JsonSerializable(typeof(PresenterRecents))]
+[JsonSerializable(typeof(PresenterScreenView))]
+[JsonSerializable(typeof(PresenterUploadView))]
+[JsonSerializable(typeof(PresenterCommand))]
 public sealed partial class PresenterJson : JsonSerializerContext;
 
 /// <summary>Where the presenter module lives.</summary>
 public static class PresenterRoutes
 {
-    /// <summary>The presenter module's id (the Presentation chip's): the Prompter page's second module.</summary>
+    /// <summary>The presenter module's id (the Presentation chip's), and its hub's name: the Prompter page's second module.</summary>
     public const string Module = "presenter";
-
-    public const string Socket = DeckRoutes.ModulePrefix + Module;
 
     /// <summary>Its tus endpoint, for a deck uploaded from the phone.</summary>
     public const string Uploads = DeckRoutes.ModulePrefix + Module + DeckRoutes.UploadSegment;
@@ -144,54 +155,6 @@ public static class PresenterFiles
     public static bool IsId(string id) => id.Length is > 0 and <= 64 && id.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
     static string? Stem(string name) => name.EndsWith(".webp", StringComparison.Ordinal) ? name[..^".webp".Length] : null;
-}
-
-/// <summary>The kinds of frame on the presenter socket.</summary>
-public static class PresenterMessages
-{
-    /// <summary>Phone to computer: a command.</summary>
-    public const string Do = "do";
-
-    /// <summary>Computer to phone: the running show. On connecting, and on every change (slide, click, screen, timer).</summary>
-    public const string Show = "show";
-
-    /// <summary>Computer to phone: no show runs, and the deck that's open, if any.</summary>
-    public const string Idle = "idle";
-
-    /// <summary>Computer to phone: the recent decks and whether uploads are on. On connecting and when they change.</summary>
-    public const string Recents = "recents";
-
-    /// <summary>Computer to phone: full screen, the display, and the displays. On connecting and when any of them change.</summary>
-    public const string Screen = "screen";
-
-    /// <summary>Computer to phone: what became of an upload, to the phone that sent it.</summary>
-    public const string Upload = "upload";
-}
-
-/// <summary>What a phone can ask of the show.</summary>
-public static class PresenterCommands
-{
-    public const string Next = "next";
-    public const string Previous = "previous";
-    /// <summary>Go to <see cref="PresenterDo.Slide"/>, a deck index (kept to the deck).</summary>
-    public const string GoTo = "goto";
-    public const string Black = "black";
-    public const string White = "white";
-    /// <summary>Back to the slide from black or white.</summary>
-    public const string Normal = "normal";
-    public const string Start = "start";
-    public const string End = "end";
-    public const string Pause = "pause";
-    public const string Resume = "resume";
-    public const string Reset = "reset";
-    /// <summary>Open <see cref="PresenterDo.Recent"/> on the computer: its card, not the show.</summary>
-    public const string OpenRecent = "openRecent";
-    /// <summary>Close the open deck (not during a show).</summary>
-    public const string Close = "close";
-    /// <summary>Full screen on or off (<see cref="PresenterDo.On"/>), before or during a show.</summary>
-    public const string FullScreen = "fullScreen";
-    /// <summary>The display for the slides (<see cref="PresenterDo.Display"/>), before or during a show.</summary>
-    public const string Display = "display";
 }
 
 /// <summary>What the show shows in place of the slide.</summary>
@@ -249,35 +212,27 @@ public enum PresenterAction
     Display
 }
 
-/// <summary>One command from a phone, read and checked for shape (what it names is checked against the computer's state).</summary>
+/// <summary>One command from a phone.</summary>
+/// <param name="Slide">The deck index, for <see cref="PresenterAction.GoTo"/> (kept to the deck).</param>
+/// <param name="Recent">A recent deck's id, for <see cref="PresenterAction.OpenRecent"/>: its card, not the show.</param>
+/// <param name="On">Full screen or not, for <see cref="PresenterAction.FullScreen"/>.</param>
+/// <param name="Display">A display's id (empty for automatic), for <see cref="PresenterAction.Display"/>.</param>
 public sealed record PresenterCommand(PresenterAction Action, int Slide = 0, string? Recent = null, bool On = false, string? Display = null)
 {
     /// <summary>The longest display id taken: the computer's are a few dozen characters.</summary>
     const int MaxDisplay = 200;
 
-    /// <summary>A do frame as a command; null for anything else, an unknown command, or one missing what it needs.</summary>
-    public static PresenterCommand? From(PresenterDo frame)
+    /// <summary>
+    /// The command checked for shape (what it names is checked against the computer's state): null for an action the
+    /// computer doesn't know, or one missing what it needs. What comes off the wire is whatever the phone sent.
+    /// </summary>
+    public PresenterCommand? Checked() => this.Action switch
     {
-        if (frame.T != PresenterMessages.Do)
-            return null;
-        return frame.Do switch
-        {
-            PresenterCommands.Next => new(PresenterAction.Next),
-            PresenterCommands.Previous => new(PresenterAction.Previous),
-            PresenterCommands.GoTo => frame.Slide is { } slide && slide >= 0 ? new(PresenterAction.GoTo, Slide: slide) : null,
-            PresenterCommands.Black => new(PresenterAction.Black),
-            PresenterCommands.White => new(PresenterAction.White),
-            PresenterCommands.Normal => new(PresenterAction.Normal),
-            PresenterCommands.Start => new(PresenterAction.Start),
-            PresenterCommands.End => new(PresenterAction.End),
-            PresenterCommands.Pause => new(PresenterAction.Pause),
-            PresenterCommands.Resume => new(PresenterAction.Resume),
-            PresenterCommands.Reset => new(PresenterAction.Reset),
-            PresenterCommands.OpenRecent => frame.Recent is { } recent && PresenterFiles.IsId(recent) ? new(PresenterAction.OpenRecent, Recent: recent) : null,
-            PresenterCommands.Close => new(PresenterAction.Close),
-            PresenterCommands.FullScreen => frame.On is { } on ? new(PresenterAction.FullScreen, On: on) : null,
-            PresenterCommands.Display => frame.Display is { Length: <= MaxDisplay } display ? new(PresenterAction.Display, Display: display) : null,
-            _ => null
-        };
-    }
+        PresenterAction.GoTo => this.Slide >= 0 ? new(this.Action, Slide: this.Slide) : null,
+        PresenterAction.OpenRecent => this.Recent is { } recent && PresenterFiles.IsId(recent) ? new(this.Action, Recent: recent) : null,
+        PresenterAction.FullScreen => new(this.Action, On: this.On),
+        PresenterAction.Display => this.Display is { Length: <= MaxDisplay } display ? new(this.Action, Display: display) : null,
+        _ when Enum.IsDefined(this.Action) => new(this.Action),
+        _ => null
+    };
 }

@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
     <!-- What every page of the phone app shares: registering a page (AddDeckPage), the session (pairing, the deck and its
-         stream of changes), the bar with the tabs, the device client and the one socket client (deck-socket.js). Pages
-         reference this and never each other; Notcho.Deck.Web picks the pages and hosts them. -->
+         stream of changes), the bar with the tabs, the device client, the socket client (deck-socket.js, for Remote and
+         Gamepad) and the hub line (DeckHubLink, for hub modules). Pages reference this and never each other;
+         Notcho.Deck.Web picks the pages and hosts them. -->
     <PropertyGroup>
         <TargetFramework>net11.0</TargetFramework>
         <IsPackable>false</IsPackable>
@@ -12,6 +13,8 @@
         <!-- Its own strings, as the phone app does: each Foo.resx becomes an internal FooLocalized. -->
         <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
         <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
+        <!-- Hub modules' clients: Shiny.UniversalHubs over HTTP, by address (a browser has no mDNS), trim-safe. -->
+        <ShinyHubsHttp>true</ShinyHubsHttp>
     </PropertyGroup>
 
     <ItemGroup>

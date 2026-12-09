@@ -1,4 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <!-- The presenter module's hub (PresenterHub): Shiny.UniversalHubs' core and its generator. -->
+        <ShinyHubs>true</ShinyHubs>
+    </PropertyGroup>
+
     <ItemGroup>
         <!-- The slide show: Shiny's deck model and painters, drawn in Notcho's own windows through an SKCanvasView. -->
         <PackageReference Include="Shiny.Maui.Controls.Office" />

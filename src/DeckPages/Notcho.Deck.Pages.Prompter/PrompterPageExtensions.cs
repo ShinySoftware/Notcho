@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Notcho.Deck.Web;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Deck.Pages.Prompter;
 
@@ -13,6 +14,10 @@ public static class PrompterPageExtensions
     public static IServiceCollection AddPrompterPage(this IServiceCollection services)
     {
         services.AddStronglyTypedLocalizations();
+        // Both modes' hubs, over HTTP by address only (the computer the page came from; a browser has no mDNS).
+        DeckHubs.RegisterContracts();
+        services.AddUniversalHubClient<ITeleprompterHub>(TeleprompterRoutes.Module, o => o.UseHttp());
+        services.AddUniversalHubClient<IPresenterHub>(PresenterRoutes.Module, o => o.UseHttp());
         return services.AddDeckPage<PrompterPage>(p =>
         {
             p.Id = PrompterPage.PageId;

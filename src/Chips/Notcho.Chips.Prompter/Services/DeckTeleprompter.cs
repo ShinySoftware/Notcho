@@ -7,8 +7,8 @@ namespace Notcho.Services;
 // be tested with a fake.
 
 /// <summary>
-/// The computer's side of the teleprompter socket: what a phone is told, and what it may ask. Commands come on the
-/// sockets' threads; the implementation hands them to the main thread.
+/// The computer's side of the teleprompter hub: what a phone is told, and what it may ask. Commands come on the hub's
+/// threads; the implementation hands them to the main thread.
 /// </summary>
 interface IDeckTeleprompter
 {

@@ -1,11 +1,15 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization.Metadata;
+using Microsoft.Extensions.DependencyInjection;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Deck.Modules;
 
 /// <summary>
-/// A phone page's part of the Deck's server: one socket per phone at <c>/api/p/{Id}</c>. Registered by the chip that has
-/// the data (<c>chip.DeckPage&lt;T&gt;()</c>). The server does everything around it (the upgrade, the Origin, the token,
-/// the frame limit, revoking and stopping), so <see cref="RunAsync"/> only ever meets a phone that's paired.
+/// A phone page's part of the Deck's server, at <c>/api/p/{Id}</c>: a socket of its own (<see cref="IDeckSocketModule"/>)
+/// or a hub (<see cref="IDeckHubModule"/>). Registered by the chip that has the data (<c>chip.DeckPage&lt;T&gt;()</c>). The
+/// server does everything around it (the upgrade, the Origin, the token, revoking, stopping, hiding), so the module only
+/// ever meets a phone that's paired.
 /// </summary>
 public interface IDeckPageModule
 {
@@ -23,7 +27,11 @@ public interface IDeckPageModule
 
     /// <summary><see cref="IsShown"/> changed. May be raised on any thread.</summary>
     event EventHandler? Changed;
+}
 
+/// <summary>A module with a socket of its own: one per phone, its frames tuned to the feature (Remote's and Gamepad's latency).</summary>
+public interface IDeckSocketModule : IDeckPageModule
+{
     /// <summary>The socket's limits: read when a phone connects.</summary>
     DeckSocketOptions Socket { get; }
 
@@ -33,6 +41,62 @@ public interface IDeckPageModule
     /// <see cref="IDeckPeer.ReceiveAsync"/> stops; let go of what the phone held in a <c>finally</c>.
     /// </summary>
     Task RunAsync(IDeckPeer peer, CancellationToken closed);
+}
+
+/// <summary>
+/// A module whose phone side is a Shiny.UniversalHubs hub, named by its <see cref="IDeckPageModule.Id"/> and served over
+/// HTTP only, on the Deck's own server, behind its checks. The phone's device id is the connection's user
+/// (<c>Context.UserId</c>), set by the server from the token, never by the phone.
+/// </summary>
+public interface IDeckHubModule : IDeckPageModule
+{
+    /// <summary>Its hub, as the server adds it: <see cref="DeckHub.For{THub}"/>.</summary>
+    DeckHub Hub { get; }
+}
+
+/// <summary>
+/// A hub module's hub, by its type, for a server that doesn't know the type: added to the Deck's hub server (with what the
+/// hub needs from DI), and its connections closed or watched.
+/// </summary>
+public abstract class DeckHub
+{
+    /// <param name="services">What <typeparamref name="THub"/> needs that the hub server doesn't have: the module, usually.</param>
+    public static DeckHub For<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THub>(Action<IServiceCollection> services) where THub : class
+        => new Typed<THub>(services);
+
+    /// <summary>Adds the hub as <paramref name="name"/>, served as the server says (<paramref name="serve"/>: HTTP, its checks).</summary>
+    public abstract void Add(IServiceCollection services, UniversalServerBuilder server, string name, Action<UniversalHubBuilder> serve);
+
+    /// <summary>Closes the connections <paramref name="which"/> picks, held ones too, telling the phones why.</summary>
+    public abstract Task<int> DisconnectAsync(IServiceProvider hubs, Func<HubConnectedClient, bool> which, string reason);
+
+    /// <summary>Who's connected now.</summary>
+    public abstract IReadOnlyList<HubConnectedClient> Clients(IServiceProvider hubs);
+
+    /// <summary>Hears every connection made and ended, until the hub server goes.</summary>
+    public abstract void Watch(IServiceProvider hubs, EventHandler<HubConnectedClient> connected, EventHandler<HubClientDisconnectedEventArgs> disconnected);
+
+    sealed class Typed<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THub>(Action<IServiceCollection> needs) : DeckHub where THub : class
+    {
+        public override void Add(IServiceCollection services, UniversalServerBuilder server, string name, Action<UniversalHubBuilder> serve)
+        {
+            needs(services);
+            server.AddHub<THub>(name, serve);
+        }
+
+        public override Task<int> DisconnectAsync(IServiceProvider hubs, Func<HubConnectedClient, bool> which, string reason)
+            => hubs.GetRequiredService<IHubContext<THub>>().Disconnect(which, reason);
+
+        public override IReadOnlyList<HubConnectedClient> Clients(IServiceProvider hubs)
+            => hubs.GetRequiredService<IHubContext<THub>>().ConnectedClients;
+
+        public override void Watch(IServiceProvider hubs, EventHandler<HubConnectedClient> connected, EventHandler<HubClientDisconnectedEventArgs> disconnected)
+        {
+            var context = hubs.GetRequiredService<IHubContext<THub>>();
+            context.ClientConnected += connected;
+            context.ClientDisconnected += disconnected;
+        }
+    }
 }
 
 /// <summary>A module as Settings shows it.</summary>

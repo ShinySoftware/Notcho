@@ -8,9 +8,10 @@ using Shiny.Net.HttpServer.WebSockets;
 
 namespace Notcho.Deck.Server;
 
-// The phone pages' modules: every module's socket at /api/p/{id} and its files at /api/p/{id}/f/{name}, behind the same
-// checks (the upgrade, the Origin, the token, the frame limit), and closed on revoke, stop, or the page being hidden. A
-// module only ever meets a paired phone, through IDeckPeer; it never sees the HttpContext, so it can't skip a check.
+// The phone pages' modules: every module's socket (or hub, DeckServer.Hubs.cs) at /api/p/{id} and its files at
+// /api/p/{id}/f/{name}, behind the same checks (the upgrade, the Origin, the token, the frame limit), and closed on revoke,
+// stop, or the page being hidden. A module only ever meets a paired phone, through IDeckPeer or its hub; it never sees the
+// HttpContext, so it can't skip a check.
 public sealed partial class DeckServer
 {
     static readonly TimeSpan SocketAuthTimeout = TimeSpan.FromSeconds(10);
@@ -49,6 +50,7 @@ public sealed partial class DeckServer
 
         foreach (var peer in this.peers.Values.Where(p => hidden.Contains(p.ModuleId)))
             peer.Gone();
+        this.HideHubs(hidden);
         var data = JsonSerializer.Serialize(this.PageStates(), DeckJson.Default.PageStateArray);
         foreach (var connection in this.connections.Values)
             connection.Channel.Writer.TryWrite((DeckEvents.Pages, data));
@@ -141,12 +143,18 @@ public sealed partial class DeckServer
     readonly record struct ModuleTarget(string Id, string? File, bool Upload);
 
     /// <summary>
-    /// One phone's socket on a module, from the upgrade to the close. The token is the first frame. Only once the phone is
-    /// known, and its page is shown, does the module hear of it.
+    /// One phone's socket on a module, from the upgrade to the close: the module's own socket, or its hub. The token is the
+    /// first frame (in a hub, the handshake). Only once the phone is known, and its page is shown, does the module hear of it.
     /// </summary>
     async Task ModuleSocketAsync(HttpContext ctx, string moduleId)
     {
-        if (!this.modules.TryGetValue(moduleId, out var module))
+        this.modules.TryGetValue(moduleId, out var found);
+        if (found is IDeckHubModule hubModule)
+        {
+            await this.HubSocketAsync(ctx, hubModule);
+            return;
+        }
+        if (found is not IDeckSocketModule module)
         {
             await SendError(ctx, 404, L.NothingHere);
             return;

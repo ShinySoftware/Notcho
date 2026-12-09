@@ -1,18 +1,12 @@
 using System.Net;
-using System.Net.Http.Json;
-using System.Net.WebSockets;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
-using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using Notcho.Deck.Modules;
 using Notcho.Deck.Pages.Prompter;
 using Notcho.Deck.Server;
 using Notcho.Deck.Web;
 using Notcho.Services;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Deck.Tests;
 
@@ -60,21 +54,22 @@ sealed class FakeTeleprompter : IDeckTeleprompter
 }
 
 /// <summary>
-/// A phone on a module with no server: frames the test sends in, and the frames the module sent, read back off the wire
-/// format. <see cref="Hold"/> makes sending wait, as a slow phone (or a transport with back pressure) would.
+/// A phone reading along with no server: what the module pushed to it, in order. <see cref="Hold"/> makes pushing wait, as
+/// a slow phone (or a link with back pressure) would.
 /// </summary>
-sealed class MemoryPeer(string deviceId = "phone-1") : IDeckPeer
+sealed class MemoryReader(string id = "connection-1") : ITeleprompterReader
 {
-    readonly Channel<string> inbox = Channel.CreateUnbounded<string>();
-    readonly List<string> sent = [];
+    readonly List<object> sent = [];
     TaskCompletionSource? hold;
     int holding;
 
-    public string DeviceId => deviceId;
+    public string Id => id;
 
-    public string DeviceName => "Phone";
+    public Task ChangedAsync(TeleprompterView view) => this.AddAsync(view);
 
-    public async ValueTask SendAsync<T>(T frame, JsonTypeInfo<T> type)
+    public Task MovedAsync(TeleprompterPlace place) => this.AddAsync(place);
+
+    async Task AddAsync(object pushed)
     {
         var hold = Volatile.Read(ref this.hold);
         if (hold != null)
@@ -83,46 +78,24 @@ sealed class MemoryPeer(string deviceId = "phone-1") : IDeckPeer
             await hold.Task;
         }
         lock (this.sent)
-            this.sent.Add(JsonSerializer.Serialize(frame, type));
+            this.sent.Add(pushed);
     }
 
-    public async IAsyncEnumerable<T> ReceiveAsync<T>(JsonTypeInfo<T> type)
-    {
-        await foreach (var text in this.inbox.Reader.ReadAllAsync())
-        {
-            var frame = JsonSerializer.Deserialize(text, type);
-            if (frame != null)
-                yield return frame;
-        }
-    }
-
-    public IReadOnlyList<TeleprompterFrame> Sent
+    /// <summary>Everything pushed: <see cref="TeleprompterView"/>s and <see cref="TeleprompterPlace"/>s.</summary>
+    public IReadOnlyList<object> Sent
     {
         get
         {
             lock (this.sent)
-                return this.sent.Select(t => JsonSerializer.Deserialize(t, TeleprompterJson.Default.TeleprompterFrame)!).ToList();
+                return this.sent.ToList();
         }
     }
 
-    public void Send(TeleprompterFrame frame) => this.inbox.Writer.TryWrite(JsonSerializer.Serialize(frame, TeleprompterJson.Default.TeleprompterFrame));
+    public IReadOnlyList<TeleprompterView> States => this.Sent.OfType<TeleprompterView>().ToList();
 
-    /// <summary>What was sent, read back as another module's frames.</summary>
-    public IReadOnlyList<T> SentAs<T>(JsonTypeInfo<T> type)
-    {
-        lock (this.sent)
-            return this.sent.Select(t => JsonSerializer.Deserialize(t, type)!).ToList();
-    }
+    public IReadOnlyList<TeleprompterPlace> Places => this.Sent.OfType<TeleprompterPlace>().ToList();
 
-    /// <summary>A frame of another module's, as the phone would send it.</summary>
-    public void SendAs<T>(T frame, JsonTypeInfo<T> type) => this.inbox.Writer.TryWrite(JsonSerializer.Serialize(frame, type));
-
-    public void Command(string command, double p = 0) => this.Send(new TeleprompterFrame(TeleprompterMessages.Do, Do: command, P: p));
-
-    /// <summary>The phone goes: its frames end, as the server's do when a socket closes.</summary>
-    public void Leave() => this.inbox.Writer.TryComplete();
-
-    /// <summary>Sends that have been held up so far.</summary>
+    /// <summary>Pushes that have been held up so far.</summary>
     public int Holding => Volatile.Read(ref this.holding);
 
     public void Hold() => Volatile.Write(ref this.hold, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
@@ -130,41 +103,26 @@ sealed class MemoryPeer(string deviceId = "phone-1") : IDeckPeer
     public void Release() => Interlocked.Exchange(ref this.hold, null)?.TrySetResult();
 }
 
-public sealed class TeleprompterModuleTests : IAsyncDisposable
+public sealed class TeleprompterModuleTests : IDisposable
 {
     readonly FakeTeleprompter prompter = new();
     readonly FakeTimeProvider time = new(DateTimeOffset.Parse("2026-12-08T12:00:00Z"));
     readonly TeleprompterModule module;
-    readonly MemoryPeer peer = new();
-    readonly CancellationTokenSource closed = new();
-    Task? run;
+    readonly MemoryReader reader = new();
 
     public TeleprompterModuleTests() => this.module = new TeleprompterModule(this.prompter, this.time, NullLogger.Instance);
 
-    public async ValueTask DisposeAsync()
+    public void Dispose()
     {
-        this.peer.Release();
-        this.peer.Leave();
-        this.closed.Cancel();
-        if (this.run != null)
-            await this.run;
-        this.closed.Dispose();
+        this.reader.Release();
+        this.module.Leave(this.reader.Id);
     }
 
-    async Task ConnectAsync()
+    async Task JoinAsync()
     {
-        this.run = this.module.RunAsync(this.peer, this.closed.Token);
-        await WaitFor(() => this.peer.Sent.Count == 1);
+        this.module.Join(this.reader);
+        await TestPairing.WaitFor(() => this.reader.Sent.Count == 1);
     }
-
-    static async Task WaitFor(Func<bool> condition)
-    {
-        for (var i = 0; i < 200 && !condition(); i++)
-            await Task.Delay(10);
-        Assert.True(condition());
-    }
-
-    IReadOnlyList<TeleprompterFrame> Positions() => this.peer.Sent.Where(f => f.T == TeleprompterMessages.Pos).ToList();
 
     [Fact]
     public void ItIsTheTeleprompterAndAlwaysShown()
@@ -176,25 +134,12 @@ public sealed class TeleprompterModuleTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task APhoneGetsTheWholeStateOnConnecting()
+    public async Task APhoneGetsTheWholeStateOnJoining()
     {
         this.prompter.View = new TeleprompterView("One\nTwo three", true, 0.4, 0.02, 32, 24, true, true, new TeleprompterWord(2, 1, 4, 5));
-        await this.ConnectAsync();
+        await this.JoinAsync();
 
-        var state = this.peer.Sent.Single();
-        Assert.Equal(TeleprompterMessages.State, state.T);
-        Assert.Equal("One\nTwo three", state.Script);
-        Assert.True(state.Running);
-        Assert.Equal(0.4, state.P);
-        Assert.Equal(0.02, state.Rate);
-        Assert.Equal(32, state.Speed);
-        Assert.Equal(24, state.FontSize);
-        Assert.True(state.CanListen);
-        Assert.True(state.Listening);
-        Assert.Equal(2, state.W);
-        Assert.Equal(1, state.WLine);
-        Assert.Equal(4, state.WStart);
-        Assert.Equal(5, state.WLength);
+        Assert.Equal(this.prompter.View, Assert.Single(this.reader.States));
         Assert.Equal(1, this.module.Readers);
     }
 
@@ -202,57 +147,52 @@ public sealed class TeleprompterModuleTests : IAsyncDisposable
     public async Task AnEmptyScriptIsStillSentForThePhoneToExplain()
     {
         this.prompter.View = this.prompter.View with { Script = "" };
-        await this.ConnectAsync();
-        Assert.Equal(TeleprompterMessages.State, this.peer.Sent.Single().T);
+        await this.JoinAsync();
+        Assert.Equal("", Assert.Single(this.reader.States).Script);
         Assert.True(this.module.IsShown);
     }
 
     [Fact]
     public async Task AChangeSendsTheWholeStateAgain()
     {
-        await this.ConnectAsync();
+        await this.JoinAsync();
         this.prompter.Change(this.prompter.View with { Script = "New words", Speed = 40, Running = true });
 
-        await WaitFor(() => this.peer.Sent.Count == 2);
-        var state = this.peer.Sent[1];
-        Assert.Equal(TeleprompterMessages.State, state.T);
+        await TestPairing.WaitFor(() => this.reader.States.Count == 2);
+        var state = this.reader.States[1];
         Assert.Equal("New words", state.Script);
         Assert.Equal(40, state.Speed);
         Assert.True(state.Running);
     }
 
     [Theory]
-    [InlineData(TeleprompterCommands.Toggle, TeleprompterAction.Toggle)]
-    [InlineData(TeleprompterCommands.Restart, TeleprompterAction.Restart)]
-    [InlineData(TeleprompterCommands.Faster, TeleprompterAction.Faster)]
-    [InlineData(TeleprompterCommands.Slower, TeleprompterAction.Slower)]
-    [InlineData(TeleprompterCommands.Bigger, TeleprompterAction.Bigger)]
-    [InlineData(TeleprompterCommands.Smaller, TeleprompterAction.Smaller)]
-    [InlineData(TeleprompterCommands.Back, TeleprompterAction.Back)]
-    [InlineData(TeleprompterCommands.Forward, TeleprompterAction.Forward)]
-    [InlineData(TeleprompterCommands.Listen, TeleprompterAction.ToggleListening)]
-    public async Task EachCommandReachesTheTeleprompter(string command, TeleprompterAction expected)
+    [InlineData(TeleprompterAction.Toggle)]
+    [InlineData(TeleprompterAction.Restart)]
+    [InlineData(TeleprompterAction.Faster)]
+    [InlineData(TeleprompterAction.Slower)]
+    [InlineData(TeleprompterAction.Bigger)]
+    [InlineData(TeleprompterAction.Smaller)]
+    [InlineData(TeleprompterAction.Back)]
+    [InlineData(TeleprompterAction.Forward)]
+    [InlineData(TeleprompterAction.ToggleListening)]
+    public void EachCommandReachesTheTeleprompter(TeleprompterAction action)
     {
-        await this.ConnectAsync();
-        this.peer.Command(command);
-        await WaitFor(() => this.prompter.Commands.Count == 1);
-        Assert.Equal(expected, this.prompter.Commands.Single().Action);
+        this.module.Do(new TeleprompterCommand(action, 0.5));
+        // Only a seek carries a place.
+        Assert.Equal(new TeleprompterCommand(action), Assert.Single(this.prompter.Commands));
     }
 
     [Fact]
-    public async Task ASeekIsKeptToTheScriptAndAnythingElseIsIgnored()
+    public void ASeekIsKeptToTheScriptAndAnythingElseIsIgnored()
     {
-        await this.ConnectAsync();
-        this.peer.Command(TeleprompterCommands.Seek, 0.5);
-        this.peer.Command(TeleprompterCommands.Seek, 7);
-        this.peer.Command(TeleprompterCommands.Seek, -3);
-        // Not commands: an unknown one, and the computer's own kinds of frame.
-        this.peer.Command("explode");
-        this.peer.Send(new TeleprompterFrame(TeleprompterMessages.State, Script: "Nope"));
-        this.peer.Send(new TeleprompterFrame(TeleprompterMessages.Pos, P: 0.9));
-        this.peer.Command(TeleprompterCommands.Toggle);
+        this.module.Do(new TeleprompterCommand(TeleprompterAction.Seek, 0.5));
+        this.module.Do(new TeleprompterCommand(TeleprompterAction.Seek, 7));
+        this.module.Do(new TeleprompterCommand(TeleprompterAction.Seek, -3));
+        // Not commands: one the computer doesn't know, and a seek to nowhere.
+        this.module.Do(new TeleprompterCommand((TeleprompterAction)99));
+        this.module.Do(new TeleprompterCommand(TeleprompterAction.Seek, Double.NaN));
+        this.module.Do(new TeleprompterCommand(TeleprompterAction.Toggle));
 
-        await WaitFor(() => this.prompter.Commands.Count == 4);
         Assert.Equal(
             [(TeleprompterAction.Seek, 0.5), (TeleprompterAction.Seek, 1), (TeleprompterAction.Seek, 0), (TeleprompterAction.Toggle, 0)],
             this.prompter.Commands.Select(c => (c.Action, c.Progress)));
@@ -261,57 +201,53 @@ public sealed class TeleprompterModuleTests : IAsyncDisposable
     [Fact]
     public async Task ThePlaceGoesOutAtMostOncePerInterval()
     {
-        await this.ConnectAsync();
+        await this.JoinAsync();
 
         // The first move goes at once; the rest within the interval wait for its end and go as one, with the latest place.
         for (var i = 1; i <= 10; i++)
             this.prompter.Move(i / 100.0);
-        await WaitFor(() => this.Positions().Count == 1);
-        Assert.Equal(0.01, this.Positions()[0].P);
+        await TestPairing.WaitFor(() => this.reader.Places.Count == 1);
+        Assert.Equal(0.01, this.reader.Places[0].Progress);
 
         this.time.Advance(TimeSpan.FromMilliseconds(30));
         await Task.Delay(50);
-        Assert.Single(this.Positions());
+        Assert.Single(this.reader.Places);
 
         this.time.Advance(TeleprompterModule.PositionEvery - TimeSpan.FromMilliseconds(30));
-        await WaitFor(() => this.Positions().Count == 2);
-        Assert.Equal(0.10, this.Positions()[1].P);
+        await TestPairing.WaitFor(() => this.reader.Places.Count == 2);
+        Assert.Equal(0.10, this.reader.Places[1].Progress);
 
         // Still: nothing more is sent.
         this.time.Advance(TimeSpan.FromSeconds(1));
         await Task.Delay(50);
-        Assert.Equal(2, this.Positions().Count);
+        Assert.Equal(2, this.reader.Places.Count);
 
         // Long after the last, a move goes at once again.
         this.prompter.Move(0.5);
-        await WaitFor(() => this.Positions().Count == 3);
-        Assert.Equal(0.5, this.Positions()[2].P);
+        await TestPairing.WaitFor(() => this.reader.Places.Count == 3);
+        Assert.Equal(0.5, this.reader.Places[2].Progress);
     }
 
     [Fact]
     public async Task APlaceCarriesTheWordAndNotTheScript()
     {
-        await this.ConnectAsync();
+        await this.JoinAsync();
         this.prompter.View = this.prompter.View with { Word = new TeleprompterWord(3, 1, 0, 6) };
         this.prompter.Move(0.3);
 
-        await WaitFor(() => this.Positions().Count == 1);
-        var pos = this.Positions()[0];
-        Assert.Null(pos.Script);
-        Assert.Equal(3, pos.W);
-        Assert.Equal(1, pos.WLine);
-        Assert.Equal(6, pos.WLength);
+        await TestPairing.WaitFor(() => this.reader.Places.Count == 1);
+        Assert.Equal(new TeleprompterPlace(0.3, 0, new TeleprompterWord(3, 1, 0, 6)), this.reader.Places[0]);
     }
 
     [Fact]
     public async Task ASlowPhoneSkipsToNow()
     {
-        await this.ConnectAsync();
-        this.peer.Hold();
+        await this.JoinAsync();
+        this.reader.Hold();
 
         // The first place is stuck on its way out; while it is, places and a change pile up.
         this.prompter.Move(0.1);
-        await WaitFor(() => this.peer.Holding == 1);
+        await TestPairing.WaitFor(() => this.reader.Holding == 1);
         for (var i = 2; i <= 5; i++)
         {
             this.time.Advance(TeleprompterModule.PositionEvery);
@@ -323,32 +259,40 @@ public sealed class TeleprompterModuleTests : IAsyncDisposable
         this.time.Advance(TeleprompterModule.PositionEvery);
         this.prompter.Move(0.7);
 
-        this.peer.Release();
-        await WaitFor(() => this.peer.Sent.Count == 4);
+        this.reader.Release();
+        await TestPairing.WaitFor(() => this.reader.Sent.Count == 4);
         await Task.Delay(50);
 
         // The stuck place, then only the latest state and the latest place: never the ones in between.
-        var after = this.peer.Sent.Skip(1).Select(f => (f.T, f.P)).ToList();
-        Assert.Equal([(TeleprompterMessages.Pos, 0.1), (TeleprompterMessages.State, 0.55), (TeleprompterMessages.Pos, 0.7)], after);
+        var after = this.reader.Sent.Skip(1).Select(p => p switch
+        {
+            TeleprompterView v => ("state", v.Progress),
+            TeleprompterPlace m => ("place", m.Progress),
+            _ => ("?", 0)
+        }).ToList();
+        Assert.Equal([("place", 0.1), ("state", 0.55), ("place", 0.7)], after);
     }
 
     [Fact]
     public async Task APhoneThatLeavesIsForgotten()
     {
-        await this.ConnectAsync();
-        this.peer.Leave();
-        await this.run!;
+        await this.JoinAsync();
+        this.module.Leave(this.reader.Id);
         Assert.Equal(0, this.module.Readers);
 
         // Nothing to send to, and nothing fails.
         this.prompter.Move(0.9);
         this.prompter.Change(this.prompter.View with { Running = true });
-        Assert.Single(this.peer.Sent);
+        await Task.Delay(50);
+        Assert.Single(this.reader.Sent);
     }
 }
 
-/// <summary>The teleprompter module through the real server: the socket at its route, a command, hidden and revoked.</summary>
-public sealed class TeleprompterSocketTests : IAsyncLifetime
+/// <summary>
+/// The teleprompter module's hub through the real server, as the phone app reaches it: the token in the handshake, the
+/// state on joining, a command, the place coalesced, and the connection closed when the page is hidden or the phone revoked.
+/// </summary>
+public sealed class TeleprompterHubTests : IAsyncLifetime
 {
     readonly FakeHost host = new();
     readonly FakeTeleprompter prompter = new();
@@ -357,9 +301,8 @@ public sealed class TeleprompterSocketTests : IAsyncLifetime
     readonly FakeTimeProvider time = new(DateTimeOffset.Parse("2026-12-08T12:00:00Z"));
     DeckServer server = null!;
     HttpClient http = null!;
-    string origin = "";
 
-    public TeleprompterSocketTests() => this.module = new TeleprompterModule(this.prompter, this.time, NullLogger.Instance);
+    public TeleprompterHubTests() => this.module = new TeleprompterModule(this.prompter, this.time, NullLogger.Instance);
 
     public async ValueTask InitializeAsync()
     {
@@ -373,8 +316,7 @@ public sealed class TeleprompterSocketTests : IAsyncLifetime
             Pages = [this.module]
         });
         await this.server.StartAsync();
-        this.origin = $"http://127.0.0.1:{this.server.Port}";
-        this.http = new HttpClient { BaseAddress = new Uri(this.origin + "/") };
+        this.http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{this.server.Port}/") };
     }
 
     public async ValueTask DisposeAsync()
@@ -383,97 +325,102 @@ public sealed class TeleprompterSocketTests : IAsyncLifetime
         await this.server.DisposeAsync();
     }
 
-    async Task<(string Token, string DeviceId)> PairAsync()
+    /// <summary>A paired phone, connected and joined, hearing the hub's pushes.</summary>
+    async Task<(HubPhone<ITeleprompterHub> Phone, List<TeleprompterView> States, List<TeleprompterPlace> Places, string DeviceId)> JoinedAsync()
     {
-        var response = await this.http.PostAsJsonAsync(DeckRoutes.Pair, new PairRequest(this.server.Pairing.Code!, "Phone"), DeckJson.Default.PairRequest);
-        response.EnsureSuccessStatusCode();
-        var paired = (await response.Content.ReadFromJsonAsync(DeckJson.Default.PairResponse))!;
-        return (paired.Token, paired.DeviceId);
-    }
-
-    async Task<ClientWebSocket> AuthedAsync(string token)
-    {
-        var socket = new ClientWebSocket();
-        socket.Options.SetRequestHeader("Origin", this.origin);
-        await socket.ConnectAsync(new Uri($"ws://127.0.0.1:{this.server.Port}{TeleprompterRoutes.Socket}"), TestContext.Current.CancellationToken);
-        await SendAsync(socket, JsonSerializer.Serialize(new SocketAuth(DeckSockets.Auth, token), DeckJson.Default.SocketAuth));
-        return socket;
-    }
-
-    static Task SendAsync(ClientWebSocket socket, string text)
-        => socket.SendAsync(Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, true, CancellationToken.None);
-
-    /// <summary>The next frame; null once the server has closed (its close status is then on the socket).</summary>
-    static async Task<TeleprompterFrame?> ReceiveAsync(ClientWebSocket socket)
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var buffer = new byte[8192];
-        try
+        var (token, deviceId) = await this.server.PairAsync(this.http);
+        var phone = HubPhone<ITeleprompterHub>.For(TeleprompterRoutes.Module, this.server);
+        var states = new List<TeleprompterView>();
+        var places = new List<TeleprompterPlace>();
+        phone.Hub.Changed += view =>
         {
-            var result = await socket.ReceiveAsync(buffer, timeout.Token);
-            if (result.MessageType != WebSocketMessageType.Close)
-                return JsonSerializer.Deserialize(Encoding.UTF8.GetString(buffer, 0, result.Count), TeleprompterJson.Default.TeleprompterFrame);
-            if (socket.State == WebSocketState.CloseReceived)
-                await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
-            return null;
-        }
-        catch (WebSocketException)
+            lock (states)
+                states.Add(view);
+        };
+        phone.Hub.Moved += place =>
         {
-            return null;
-        }
+            lock (places)
+                places.Add(place);
+        };
+        await phone.ConnectAsync(this.server, token);
+        await phone.Hub.Join();
+        await TestPairing.WaitFor(() => Count(states) == 1);
+        return (phone, states, places, deviceId);
     }
 
-    static async Task WaitFor(Func<bool> condition)
+    static int Count<T>(List<T> list)
     {
-        for (var i = 0; i < 200 && !condition(); i++)
-            await Task.Delay(20);
-        Assert.True(condition());
+        lock (list)
+            return list.Count;
     }
 
     [Fact]
     public async Task APairedPhoneReadsAlongAndDrives()
     {
-        var (token, _) = await this.PairAsync();
-        using var socket = await this.AuthedAsync(token);
-        var state = await ReceiveAsync(socket);
-        Assert.Equal(TeleprompterMessages.State, state?.T);
-        Assert.Equal(this.prompter.View.Script, state?.Script);
+        var (phone, states, places, _) = await this.JoinedAsync();
+        await using var _ = phone;
+        Assert.Equal(this.prompter.View, states.Single());
+        Assert.Equal(1, this.module.Readers);
 
-        await SendAsync(socket, JsonSerializer.Serialize(new TeleprompterFrame(TeleprompterMessages.Do, Do: TeleprompterCommands.Seek, P: 0.75), TeleprompterJson.Default.TeleprompterFrame));
-        await WaitFor(() => this.prompter.Commands.Count == 1);
+        await phone.Hub.Do(new TeleprompterCommand(TeleprompterAction.Seek, 0.75));
+        await TestPairing.WaitFor(() => this.prompter.Commands.Count == 1);
         Assert.Equal(new TeleprompterCommand(TeleprompterAction.Seek, 0.75), this.prompter.Commands[0]);
 
         this.prompter.Move(0.8);
-        var pos = await ReceiveAsync(socket);
-        Assert.Equal(TeleprompterMessages.Pos, pos?.T);
-        Assert.Equal(0.8, pos?.P);
+        await TestPairing.WaitFor(() => Count(places) == 1);
+        Assert.Equal(0.8, places[0].Progress);
     }
 
     [Fact]
-    public async Task HiddenFromPhonesItClosesAsGone()
+    public async Task PlacesAreCoalescedOnTheWire()
     {
-        var (token, _) = await this.PairAsync();
-        using var socket = await this.AuthedAsync(token);
-        await ReceiveAsync(socket);
+        var (phone, _, places, _) = await this.JoinedAsync();
+        await using var _ = phone;
+
+        for (var i = 1; i <= 20; i++)
+            this.prompter.Move(i / 100.0);
+        await TestPairing.WaitFor(() => Count(places) == 1);
+        await Task.Delay(100);
+        Assert.Equal(1, Count(places));
+
+        this.time.Advance(TeleprompterModule.PositionEvery);
+        await TestPairing.WaitFor(() => Count(places) == 2);
+        Assert.Equal([0.01, 0.20], places.Select(p => p.Progress));
+    }
+
+    [Fact]
+    public async Task AnUnknownTokenIsTurnedAwayBeforeTheHub()
+    {
+        await using var phone = HubPhone<ITeleprompterHub>.For(TeleprompterRoutes.Module, this.server);
+        Assert.EndsWith(DeckHubs.Unpaired, (await phone.RefusedAsync(this.server, "not-a-token")).Message);
+        Assert.EndsWith(DeckHubs.Unpaired, (await phone.RefusedAsync(this.server, null)).Message);
+        Assert.Equal(0, this.module.Readers);
+        Assert.Equal(0, this.server.HubConnections);
+    }
+
+    [Fact]
+    public async Task HiddenFromPhonesItDisconnectsAsGone()
+    {
+        var (phone, _, _, _) = await this.JoinedAsync();
+        await using var _ = phone;
 
         this.server.Options.HiddenPages = [TeleprompterRoutes.Module];
         this.server.RefreshPages();
 
-        Assert.Null(await ReceiveAsync(socket));
-        Assert.Equal(DeckSockets.GoneCode, (int?)socket.CloseStatus);
-        await WaitFor(() => this.module.Readers == 0);
+        Assert.Equal(DeckHubs.Gone, (await phone.EndedAsync()).Message);
+        await TestPairing.WaitFor(() => this.module.Readers == 0);
     }
 
     [Fact]
     public async Task ARevokedPhoneIsLetGo()
     {
-        var (token, deviceId) = await this.PairAsync();
-        using var socket = await this.AuthedAsync(token);
-        await ReceiveAsync(socket);
+        var (phone, _, _, deviceId) = await this.JoinedAsync();
+        await using var _ = phone;
         Assert.Equal(1, this.module.Readers);
 
         this.server.Revoke(deviceId);
-        await WaitFor(() => this.module.Readers == 0);
+        Assert.Equal(DeckHubs.Unpaired, (await phone.EndedAsync()).Message);
+        await TestPairing.WaitFor(() => this.module.Readers == 0);
     }
 }
 

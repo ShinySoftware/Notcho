@@ -1,10 +1,10 @@
-// The Prompter page's Script mode: the notch's teleprompter script on the phone, in step with it. The computer sends the
-// whole state on connecting and on every change, and where it is (a share of the script, 0 to 1, with how fast that share
-// moves) up to ~15 times a second while it rolls; between those, this glides at that rate, so the text moves every frame.
-// A finger on the script takes over: when it lets go (and the scroll has settled), the notch is sent there. This script
-// owns the socket, draws the script's lines and the word being read, keeps the screen on while it rolls, and keeps the
-// phone's own text size and mirroring. An ES module, which ScriptMode imports the first time the page shows.
-import { DeckSocket, GoneCode } from '../Notcho.Deck.Web.Sdk/deck-socket.js';
+// The Prompter page's Script mode: the notch's teleprompter script on the phone, in step with it. ScriptMode holds the line
+// to the teleprompter hub and hands this the whole state on joining and on every change, and where it is (a share of the
+// script, 0 to 1, with how fast that share moves) up to ~15 times a second while it rolls; between those, this glides at
+// that rate, so the text moves every frame. A finger on the script takes over: when it lets go (and the scroll has
+// settled), ScriptMode sends the notch there. This draws the script's lines and the word being read, keeps the screen on
+// while it rolls, and keeps the phone's own text size and mirroring. An ES module, which ScriptMode imports the first time
+// the page shows.
 
 var SizeKey = 'notcho.deck.prompter.size';
 var MirrorKey = 'notcho.deck.prompter.mirror';
@@ -33,13 +33,11 @@ function Prompter(dotnet, scroller, text) {
     this.wakeLock = null;
     this.size = clamp(readNumber(SizeKey, DefaultSize), MinSize, MaxSize);
     this.mirrored = read(MirrorKey) === '1';
-    this.socket = this.createSocket();
 
     var self = this;
+    // Back in view: the wake lock is asked for again (the browser let it go). The line is ScriptMode's to bring back.
     this.onVisible = function () {
-        if (document.visibilityState !== 'visible') return;
-        self.keepAwake();
-        if (!self.socket.active) self.socket.connect();
+        if (document.visibilityState === 'visible') self.keepAwake();
     };
     this.onTouchStart = function () { self.grab(true); };
     this.onTouchEnd = function () { self.touching = false; self.settleLater(); };
@@ -64,48 +62,24 @@ function Prompter(dotnet, scroller, text) {
     this.applyOptions();
 }
 
-Prompter.prototype.status = function (state) {
-    this.dotnet.invokeMethodAsync('OnStatus', state).catch(function () { });
-};
-
-/** The teleprompter socket: tried again after a drop; closed for good when not paired, or when the page is hidden. */
-Prompter.prototype.createSocket = function () {
-    var self = this;
-    return new DeckSocket('/api/p/teleprompter', {
-        unpaired: function () { self.status('unpaired'); },
-        connecting: function () { self.status('connecting'); },
-        open: function () { self.socket.resetBackoff(); },
-        frame: function (frame) {
-            if (frame.t === 'state') self.onState(frame);
-            else if (frame.t === 'pos') self.onPosition(frame);
-        },
-        closed: function (code) {
-            self.setRunning(false, false);
-            if (self.stopped) return false;
-            self.status(code === 1008 ? 'unpaired' : code === GoneCode ? 'gone' : 'offline');
-            // Closed for not being paired: no point trying again until it is.
-            return code !== 1008;
-        }
-    }, 15000);
-};
-
-Prompter.prototype.onState = function (frame) {
-    var script = frame.script || '';
+/** The whole teleprompter (a TeleprompterView): the script drawn again only when it changed, then the place. */
+Prompter.prototype.onState = function (view) {
+    var script = view.script || '';
     if (script !== this.script) {
         this.script = script;
         this.draw(script);
     }
-    this.setRunning(!!frame.running, !!frame.listening);
-    this.dotnet.invokeMethodAsync('OnState', this.running, this.listening, !!frame.canListen, frame.speed || 0, frame.fontSize || 0, script.trim().length > 0).catch(function () { });
-    this.status('live');
-    this.onPosition(frame);
+    this.setRunning(!!view.running, !!view.listening);
+    this.onPosition(view);
 };
 
-Prompter.prototype.onPosition = function (frame) {
-    this.p = clamp(frame.p || 0, 0, 1);
-    this.rate = frame.rate || 0;
+/** Where it is (a TeleprompterPlace, or the view, which has the same fields), and the word the voice is on. */
+Prompter.prototype.onPosition = function (place) {
+    this.p = clamp(place.progress || 0, 0, 1);
+    this.rate = place.rate || 0;
     this.at = performance.now();
-    this.mark(frame.w === undefined || frame.w === null ? null : { line: frame.wLine || 0, start: frame.wStart || 0, length: frame.wLength || 0 });
+    var w = place.word;
+    this.mark(w ? { line: w.line || 0, start: w.start || 0, length: w.length || 0 } : null);
     // The voice moves a line at a time: glide there, as the notch does. Rolling, the frame loop has it.
     if (!this.running) this.place(this.listening);
 };
@@ -175,7 +149,7 @@ Prompter.prototype.seek = function () {
     // Carried on from here until the computer confirms, so it doesn't snap back for a frame.
     this.p = p;
     this.at = performance.now();
-    this.socket.send({ t: 'do', do: 'seek', p: Math.round(p * 100000) / 100000 });
+    this.dotnet.invokeMethodAsync('OnSeek', Math.round(p * 100000) / 100000).catch(function () { });
 };
 
 /** The script's lines, split as the computer splits them, so the word's line and character land on the same text. */
@@ -222,10 +196,6 @@ Prompter.prototype.drawLine = function (index) {
     p.appendChild(document.createTextNode(text.slice(0, word.start)));
     p.appendChild(mark);
     p.appendChild(document.createTextNode(text.slice(end)));
-};
-
-Prompter.prototype.command = function (name) {
-    this.socket.send({ t: 'do', do: name });
 };
 
 /** The phone's own text size, a step bigger or smaller, kept on the phone. The place stays the same share. */
@@ -288,7 +258,6 @@ Prompter.prototype.stop = function () {
     s.removeEventListener('scroll', this.onScroll);
     if (this.resize) this.resize.disconnect();
     this.releaseAwake();
-    this.socket.close();
 };
 
 function same(a, b) {
@@ -318,11 +287,21 @@ var current = null;
 export function start(dotnet, scroller, text) {
     if (current) current.stop();
     current = new Prompter(dotnet, scroller, text);
-    current.socket.connect();
 }
 
-export function command(name) {
-    if (current) current.command(name);
+/** The whole state, as JSON (a TeleprompterView). */
+export function state(json) {
+    if (current) current.onState(JSON.parse(json));
+}
+
+/** The place, as JSON (a TeleprompterPlace). */
+export function moved(json) {
+    if (current) current.onPosition(JSON.parse(json));
+}
+
+/** The line's down: nothing rolls until the computer says so again. */
+export function offline() {
+    if (current) current.setRunning(false, false);
 }
 
 export function textSize(step) {

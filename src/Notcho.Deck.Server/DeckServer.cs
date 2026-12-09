@@ -52,8 +52,8 @@ public sealed class DeckServerOptions
     public X509Certificate2? Certificate { get; set; }
 
     /// <summary>
-    /// The phone pages' modules (the running chips' <c>chip.DeckPage&lt;T&gt;()</c>), each at <c>/api/p/{id}</c>. Read each
-    /// time the server starts.
+    /// The phone pages' modules (the running chips' <c>chip.DeckPage&lt;T&gt;()</c>), each at <c>/api/p/{id}</c>: a socket
+    /// of its own or a hub. Read each time the server starts.
     /// </summary>
     public IReadOnlyList<IDeckPageModule> Pages { get; set; } = [];
 
@@ -220,6 +220,7 @@ public sealed partial class DeckServer : IAsyncDisposable
             started.StateTransitioned += this.OnServerState;
             this.host.Changed += this.OnHostChanged;
             this.StartModules();
+            await this.StartHubsAsync();
             this.Pairing.Start();
             this.SetStatus(DeckServerStatus.Running, null);
         }
@@ -252,6 +253,7 @@ public sealed partial class DeckServer : IAsyncDisposable
             connection.Channel.Writer.TryComplete();
         foreach (var peer in this.peers.Values)
             peer.Close();
+        await this.StopHubsAsync();
 
         var running = this.server;
         this.server = null;
@@ -287,6 +289,7 @@ public sealed partial class DeckServer : IAsyncDisposable
         // Every module's socket for the device, torn down: no close handshake for a phone that isn't paired any more.
         foreach (var peer in this.peers.Values.Where(p => p.DeviceId == deviceId))
             peer.Close();
+        this.RevokeHubs(deviceId);
         // And whatever it was uploading: nothing it started is kept for it to finish.
         _ = this.ForgetUploadsAsync(deviceId);
         this.Changed?.Invoke(this, EventArgs.Empty);

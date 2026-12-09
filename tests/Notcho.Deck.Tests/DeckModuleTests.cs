@@ -14,7 +14,7 @@ namespace Notcho.Deck.Tests;
 /// A module that says hello, echoes every frame back, and keeps count of the phones it meets and lets go of. Its frames are
 /// the token frame's shape (<see cref="SocketAuth"/>), so the tests need no contract of their own.
 /// </summary>
-sealed class FakeModule(string id) : IDeckPageModule, IDeckFiles
+sealed class FakeModule(string id) : IDeckSocketModule, IDeckFiles
 {
     readonly List<string> met = [];
     bool shown = true;

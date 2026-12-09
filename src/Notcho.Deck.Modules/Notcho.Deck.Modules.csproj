@@ -1,13 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!-- What a chip implements to bring its part of the Deck's server (a phone page's module): plain net11.0 on the
-         contracts alone, so Notcho.Sdk can take modules without pulling in Shiny.Net.HttpServer or the server's insides
-         (pairing, devices, the certificate). A module never sees an HttpContext, so it can't skip a check. -->
+         contracts and Shiny.UniversalHubs' core (a hub module names its hub), so Notcho.Sdk can take modules without
+         pulling in Shiny.Net.HttpServer, the hubs' HTTP transport or the server's insides (pairing, devices, the
+         certificate). A module never sees an HttpContext, so it can't skip a check. -->
     <PropertyGroup>
         <TargetFramework>net11.0</TargetFramework>
         <IsPackable>false</IsPackable>
         <RootNamespace>Notcho.Deck.Modules</RootNamespace>
         <IsTrimmable>true</IsTrimmable>
         <IsAotCompatible>true</IsAotCompatible>
+        <ShinyHubs>true</ShinyHubs>
     </PropertyGroup>
 
     <ItemGroup>

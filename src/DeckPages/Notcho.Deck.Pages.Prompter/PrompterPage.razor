@@ -1,6 +1,9 @@
 @implements IAsyncDisposable
 @inject PrompterPageLocalized L
 @inject IJSRuntime JS
+@inject IUniversalHubClient<IPresenterHub> PresenterClient
+@inject DeckSession Session
+@inject NavigationManager Navigation
 
 @* The Prompter page: one page, two modes. Script mode reads the notch's teleprompter (the Prompter chip's teleprompter
    module); Slides mode follows Notcho's slide show (the Presentation chip's presenter module). The switch between them
@@ -76,7 +79,7 @@
         var wanted = this.Context.IsShown(PresenterModule) && !this.disposed;
         if (wanted && this.link == null)
         {
-            var link = new PresenterLink(JS);
+            var link = new PresenterLink(JS, PresenterClient, Session, new Uri(Navigation.BaseUri));
             link.Changed += this.OnLinkChanged;
             link.ShowStarted += this.OnShowStarted;
             link.ShowEnded += this.OnShowEnded;

@@ -101,6 +101,46 @@ public static class DeckSockets
     public const int GoneCode = 4404;
 }
 
+/// <summary>
+/// What every hub module shares (a module whose phone side is a Shiny.UniversalHubs hub rather than a socket of its own):
+/// the hub is named by the module id, at the module's route, and the phone's token travels in the hub handshake's
+/// properties, since a browser can't put it in a WebSocket's headers. The Deck server checks it before the hub hears of
+/// the phone, and refuses (or later disconnects) with one of the reasons here, so the phone knows whether to try again.
+/// </summary>
+public static class DeckHubs
+{
+    /// <summary>Where the hubs are: <c>{BasePath}/{module id}</c>, the modules' own routes.</summary>
+    public const string BasePath = "/api/p";
+
+    /// <summary>The handshake property with the device token.</summary>
+    public const string Token = "token";
+
+    /// <summary>Refused or disconnected: the token isn't (or is no longer) a paired phone's. Pairing again is the way back.</summary>
+    public const string Unpaired = "deck:unpaired";
+
+    /// <summary>Refused or disconnected: the module is hidden from phones, or its chip went. Trying again won't help.</summary>
+    public const string Gone = "deck:gone";
+
+    /// <summary>The hubs' records, registered with Shiny's serializer (once), on the computer and the phone alike.</summary>
+    public static void RegisterContracts()
+    {
+        if (Interlocked.Exchange(ref registered, 1) == 1)
+            return;
+        Shiny.Json.AddContext(DeckHubJson.Default);
+        Shiny.Json.AddContext(TeleprompterJson.Default);
+        Shiny.Json.AddContext(PresenterJson.Default);
+    }
+
+    static int registered;
+}
+
+/// <summary>The plain values the hubs' calls carry, for Shiny's serializer.</summary>
+[JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(bool))]
+[JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(double))]
+public sealed partial class DeckHubJson : JsonSerializerContext;
+
 /// <summary>The server-sent event names.</summary>
 public static class DeckEvents
 {

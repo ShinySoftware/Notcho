@@ -6,6 +6,8 @@
         <RootNamespace>Notcho.Deck.Tests</RootNamespace>
         <!-- The server tests run against a real socket on loopback and finish in milliseconds. -->
         <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+        <!-- Phones on the hub modules (Shiny.UniversalHubs' HTTP client), and the fake hub module's own contract. -->
+        <ShinyHubsHttp>true</ShinyHubsHttp>
     </PropertyGroup>
 
     <ItemGroup>

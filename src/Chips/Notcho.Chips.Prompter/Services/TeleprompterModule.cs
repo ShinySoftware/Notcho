@@ -1,18 +1,20 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Notcho.Deck;
 using Notcho.Deck.Modules;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Services;
 
 /// <summary>
-/// The Prompter page's Script mode on the server (<c>/api/p/teleprompter</c>): a paired phone reading the notch's script
-/// in step with it, and driving it. Each phone gets the whole state on connecting and on every change, and the place,
-/// coalesced to one frame per <see cref="PositionEvery"/>, as it moves. Shown whenever the Prompter chip runs: an empty
-/// script is the phone's to explain.
+/// The Prompter page's Script mode on the server: a hub (<see cref="ITeleprompterHub"/>, at <c>/api/p/teleprompter</c>)
+/// for a paired phone reading the notch's script in step with it, and driving it. Each phone gets the whole state on
+/// joining and on every change, and the place, coalesced to one push per <see cref="PositionEvery"/>, as it moves. Shown
+/// whenever the Prompter chip runs: an empty script is the phone's to explain.
 /// </summary>
-public sealed class TeleprompterModule : IDeckPageModule
+public sealed class TeleprompterModule : IDeckHubModule
 {
     /// <summary>
     /// The place goes out at most this often: smooth enough for the phone to glide between (it has the rate), few enough
@@ -20,16 +22,10 @@ public sealed class TeleprompterModule : IDeckPageModule
     /// </summary>
     public static readonly TimeSpan PositionEvery = TimeSpan.FromMilliseconds(66);
 
-    /// <summary>
-    /// A command is a few dozen bytes. Room for a couple of seconds of places behind a state, so the server's outbox
-    /// (which drops the oldest) doesn't lose the script to a phone that stalls briefly.
-    /// </summary>
-    static readonly DeckSocketOptions SocketOptions = new() { MaxFrame = 1024, Outbox = 32 };
-
     readonly IDeckTeleprompter prompter;
     readonly TimeProvider time;
     readonly ILogger logger;
-    readonly ConcurrentDictionary<Connection, byte> connections = new();
+    readonly ConcurrentDictionary<string, Connection> connections = new();
     readonly Lock gate = new();
     DateTimeOffset lastPosition = DateTimeOffset.MinValue;
     ITimer? flush;
@@ -44,6 +40,8 @@ public sealed class TeleprompterModule : IDeckPageModule
         this.prompter = prompter;
         this.time = time;
         this.logger = logger;
+        // The hub reaches this module through the hub server's DI.
+        this.Hub = DeckHub.For<TeleprompterHub>(services => services.AddSingleton(this));
         prompter.Changed += (_, _) => this.OnChanged();
         prompter.Moved += (_, _) => this.OnMoved();
     }
@@ -62,38 +60,37 @@ public sealed class TeleprompterModule : IDeckPageModule
         remove { }
     }
 
-    public DeckSocketOptions Socket => SocketOptions;
+    public DeckHub Hub { get; }
 
     /// <summary>The phones reading along now.</summary>
     public int Readers => this.connections.Count;
 
-    public async Task RunAsync(IDeckPeer peer, CancellationToken closed)
+    /// <summary>A phone joined: it gets the whole state now, then every change and place. Joining again starts it over.</summary>
+    internal void Join(ITeleprompterReader reader)
     {
-        var connection = new Connection(peer);
-        this.connections[connection] = 0;
-        connection.Post(TeleprompterFrame.State(this.prompter.Snapshot()));
-        var pump = connection.PumpAsync(closed);
-        try
-        {
-            await foreach (var frame in peer.ReceiveAsync(TeleprompterJson.Default.TeleprompterFrame))
-            {
-                if (TeleprompterCommand.From(frame) is { } command)
-                    this.Do(command);
-            }
-        }
-        finally
-        {
-            this.connections.TryRemove(connection, out _);
-            connection.Close();
-            await pump;
-        }
+        var connection = new Connection(reader);
+        if (this.connections.TryRemove(reader.Id, out var before))
+            before.Close();
+        this.connections[reader.Id] = connection;
+        connection.Post(this.prompter.Snapshot());
+        connection.Start();
     }
 
-    void Do(TeleprompterCommand command)
+    /// <summary>A phone's connection ended (it went, was revoked, its page was hidden, or the server stopped).</summary>
+    internal void Leave(string id)
     {
+        if (this.connections.TryRemove(id, out var connection))
+            connection.Close();
+    }
+
+    /// <summary>A phone's command, as it came: checked here (a seek kept to the script), anything else ignored.</summary>
+    internal void Do(TeleprompterCommand command)
+    {
+        if (command.Checked() is not { } checkedCommand)
+            return;
         try
         {
-            this.prompter.Do(command);
+            this.prompter.Do(checkedCommand);
         }
         catch (Exception ex)
         {
@@ -106,9 +103,9 @@ public sealed class TeleprompterModule : IDeckPageModule
     {
         if (this.connections.IsEmpty)
             return;
-        var frame = TeleprompterFrame.State(this.prompter.Snapshot());
-        foreach (var connection in this.connections.Keys)
-            connection.Post(frame);
+        var view = this.prompter.Snapshot();
+        foreach (var connection in this.connections.Values)
+            connection.Post(view);
     }
 
     /// <summary>
@@ -142,69 +139,121 @@ public sealed class TeleprompterModule : IDeckPageModule
             this.flush = null;
             this.lastPosition = this.time.GetUtcNow();
         }
-        var frame = TeleprompterFrame.Position(this.prompter.Snapshot());
-        foreach (var connection in this.connections.Keys)
-            connection.Move(frame);
+        var place = this.prompter.Snapshot().Place;
+        foreach (var connection in this.connections.Values)
+            connection.Move(place);
     }
 
     /// <summary>
     /// One phone. What's waiting to go to it is two slots, not a queue: the latest state and the latest place, each
-    /// replacing the one before. Its pump hands them to the peer one at a time, so a phone (or transport) that falls
-    /// behind skips to now rather than replaying the past.
+    /// replacing the one before. Its pump pushes them one at a time, each once the one before has gone, so a phone (or a
+    /// link) that falls behind skips to now rather than replaying the past.
     /// </summary>
-    sealed class Connection(IDeckPeer peer)
+    sealed class Connection(ITeleprompterReader reader)
     {
         /// <summary>Rung when a slot fills; one ring covers any number of fills before the pump wakes.</summary>
         readonly Channel<bool> wake = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
-        TeleprompterFrame? state;
-        TeleprompterFrame? position;
+        TeleprompterView? state;
+        TeleprompterPlace? position;
 
         /// <summary>The whole state. It carries the place too, so a place waiting to go is stale now.</summary>
-        public void Post(TeleprompterFrame frame)
+        public void Post(TeleprompterView view)
         {
             lock (this)
             {
-                this.state = frame;
+                this.state = view;
                 this.position = null;
             }
             this.wake.Writer.TryWrite(true);
         }
 
-        public void Move(TeleprompterFrame frame)
+        public void Move(TeleprompterPlace place)
         {
             lock (this)
-                this.position = frame;
+                this.position = place;
             this.wake.Writer.TryWrite(true);
         }
+
+        public void Start() => _ = Task.Run(this.PumpAsync);
 
         public void Close() => this.wake.Writer.TryComplete();
 
-        public async Task PumpAsync(CancellationToken closed)
+        async Task PumpAsync()
         {
-            try
+            await foreach (var _ in this.wake.Reader.ReadAllAsync())
             {
-                await foreach (var _ in this.wake.Reader.ReadAllAsync(closed))
+                var (state, position) = this.Take();
+                try
                 {
-                    foreach (var frame in this.Take())
-                        await peer.SendAsync(frame, TeleprompterJson.Default.TeleprompterFrame);
+                    if (state != null)
+                        await reader.ChangedAsync(state);
+                    if (position != null)
+                        await reader.MovedAsync(position);
                 }
-            }
-            catch (OperationCanceledException)
-            {
-                // The phone went, was revoked, or the server stopped.
+                catch (Exception)
+                {
+                    // The phone's link went mid-push: whatever comes next is the latest anyway, and leaving ends this.
+                }
             }
         }
 
-        /// <summary>What's waiting, state first, emptying the slots.</summary>
-        IReadOnlyList<TeleprompterFrame> Take()
+        /// <summary>What's waiting, emptying the slots.</summary>
+        (TeleprompterView? State, TeleprompterPlace? Position) Take()
         {
             lock (this)
             {
-                var frames = new[] { this.state, this.position }.OfType<TeleprompterFrame>().ToList();
+                var taken = (this.state, this.position);
                 this.state = null;
                 this.position = null;
-                return frames;
+                return taken;
             }
         }
+    }
+}
+
+/// <summary>One phone reading along, as the module pushes to it: its hub connection (or the tests' memory).</summary>
+interface ITeleprompterReader
+{
+    /// <summary>Its connection id.</summary>
+    string Id { get; }
+
+    /// <summary>Done once the push has gone out (or been kept for a phone that dropped and may come back).</summary>
+    Task ChangedAsync(TeleprompterView view);
+
+    Task MovedAsync(TeleprompterPlace place);
+}
+
+/// <summary>
+/// The teleprompter hub: a new one for every call, in the hub server's DI (the Deck server's, which checked the phone
+/// before it got here). Everything it does is the module's.
+/// </summary>
+sealed class TeleprompterHub(TeleprompterModule module, IHubContext<TeleprompterHub> context) : UniversalHub<ITeleprompterHub>
+{
+    public Task Join()
+    {
+        module.Join(new Reader(this.Context.ConnectionId, context));
+        return Task.CompletedTask;
+    }
+
+    public Task Do(TeleprompterCommand command)
+    {
+        module.Do(command);
+        return Task.CompletedTask;
+    }
+
+    public override Task OnDisconnectedAsync(HubConnection connection, HubDisconnect disconnect)
+    {
+        module.Leave(connection.Id);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A phone's connection, pushed to through the hub's context (a hub itself lasts one call).</summary>
+    sealed class Reader(string id, IHubContext<TeleprompterHub> context) : ITeleprompterReader
+    {
+        public string Id => id;
+
+        public Task ChangedAsync(TeleprompterView view) => context.Clients.Client(id).Changed(view);
+
+        public Task MovedAsync(TeleprompterPlace place) => context.Clients.Client(id).Moved(place);
     }
 }

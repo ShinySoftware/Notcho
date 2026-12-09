@@ -1,13 +1,15 @@
-using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Notcho.Deck.Web;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Deck.Pages.Prompter;
 
 /// <summary>
-/// The Prompter page's line to the presenter module, held by the page while it shows (whichever mode is on), so the page
-/// can turn to Slides mode when a show starts: the show, the open deck, the recents and the screen as the computer last
-/// said, the slides' pictures, and the phone's upload. slides.js owns the socket; this parses its frames.
+/// The Prompter page's line to the presenter module's hub, held by the page while it shows (whichever mode is on), so the
+/// page can turn to Slides mode when a show starts: the show, the open deck, the recents and the screen as the computer
+/// last said, the slides' pictures, and the phone's upload. The hub line is a <see cref="DeckHubLink{T}"/>; slides.js
+/// fetches the pictures and sends the uploads (plain HTTP beside the hub) and keeps the screen on during a show.
 /// </summary>
 public sealed class PresenterLink : IAsyncDisposable
 {
@@ -15,16 +17,24 @@ public sealed class PresenterLink : IAsyncDisposable
     const string Script = "./_content/Notcho.Deck.Pages.Prompter/slides.js";
 
     readonly IJSRuntime js;
+    readonly DeckHubLink<IPresenterHub>? link;
     readonly Dictionary<string, string?> pictures = [];
     readonly HashSet<string> asked = [];
     DotNetObjectReference<PresenterLink>? self;
     IJSObjectReference? module;
     bool disposed;
 
+    public PresenterLink(IJSRuntime js, IUniversalHubClient<IPresenterHub> client, DeckSession session, Uri baseAddress)
+    {
+        this.js = js;
+        this.link = new DeckHubLink<IPresenterHub>(client, session, baseAddress, hub => hub.Join());
+    }
+
+    /// <summary>With no line or script at all: for the tests, which hand it what the computer said.</summary>
     public PresenterLink(IJSRuntime js) => this.js = js;
 
-    /// <summary>Where the socket stands: connecting, live, offline, unpaired, or gone (the module isn't shown any more).</summary>
-    public string Status { get; private set; } = "connecting";
+    /// <summary>Where the line stands: connecting, live, offline, unpaired, or gone (the module isn't shown any more).</summary>
+    public string Status => this.link?.Status ?? DeckLinkStatus.Live;
 
     /// <summary>The running show, or null.</summary>
     public PresenterShowView? Show { get; private set; }
@@ -61,7 +71,7 @@ public sealed class PresenterLink : IAsyncDisposable
     string? uploadId;
 
     /// <summary>
-    /// The computer's news of uploads, by id: its first word (checking) can come on the socket before the upload's last
+    /// The computer's news of uploads, by id: its first word (checking) can come on the hub before the upload's last
     /// answer says which id is this phone's.
     /// </summary>
     readonly Dictionary<string, PresenterUploadView> news = [];
@@ -86,78 +96,85 @@ public sealed class PresenterLink : IAsyncDisposable
         }
         this.module = module;
         await module.InvokeVoidAsync("start", this.self);
+        if (this.link is not { } link)
+            return;
+        link.Hub.StageChanged += this.OnStage;
+        link.Hub.RecentsChanged += this.OnRecents;
+        link.Hub.ScreenChanged += this.OnScreen;
+        link.Hub.UploadChanged += this.OnUpload;
+        link.StatusChanged += this.OnStatus;
+        link.Start();
     }
 
-    [JSInvokable]
-    public void OnStatus(string status)
+    void OnStatus()
     {
-        if (status == this.Status)
-            return;
-        this.Status = status;
+        // Not live, no show to keep the screen on for.
+        if (this.Status != DeckLinkStatus.Live)
+            _ = this.CallAsync("showing", false);
         this.Changed?.Invoke();
     }
 
-    [JSInvokable]
-    public void OnFrame(string json)
-    {
-        PresenterFrame? frame;
-        try
-        {
-            frame = JsonSerializer.Deserialize(json, PresenterJson.Default.PresenterFrame);
-        }
-        catch (JsonException)
-        {
-            return;
-        }
-        if (frame != null)
-            this.Apply(frame);
-    }
-
-    /// <summary>A frame from the computer, into the state the page draws; public for the tests, with no browser.</summary>
-    public void Apply(PresenterFrame frame)
+    /// <summary>The show, or that none runs; public for the tests, with no browser.</summary>
+    public void OnStage(PresenterStage stage)
     {
         var wasShowing = this.Show != null;
-        switch (frame.T)
-        {
-            case PresenterMessages.Show when frame.Show != null:
-                this.Show = frame.Show;
-                this.ShowAt = DateTimeOffset.UtcNow;
-                this.NotesOff = frame.NotesOff;
-                break;
-            case PresenterMessages.Idle:
-                this.Show = null;
-                this.Loaded = frame.Loaded;
-                this.Problem = frame.Problem;
-                this.NotesOff = frame.NotesOff;
-                break;
-            case PresenterMessages.Recents:
-                this.Recents = frame.Items ?? [];
-                this.UploadsOn = frame.Uploads;
-                this.MaxUpload = frame.MaxUpload;
-                break;
-            case PresenterMessages.Screen when frame.Screen != null:
-                this.Screen = frame.Screen;
-                break;
-            case PresenterMessages.Upload when frame.Upload is { } upload:
-                this.news[upload.Id] = upload;
-                if (upload.Id == this.uploadId)
-                {
-                    this.UploadState = upload.State;
-                    this.UploadReason = upload.Reason;
-                }
-                break;
-        }
+        this.Show = stage.Show;
+        this.ShowAt = DateTimeOffset.UtcNow;
+        this.Loaded = stage.Show == null ? stage.Loaded : this.Loaded;
+        this.Problem = stage.Show == null ? stage.Problem : this.Problem;
+        this.NotesOff = stage.NotesOff;
         if (this.NotesOff)
         {
-            // The computer took the pictures back: none are drawn from what was fetched.
+            // The computer took the pictures back: none are drawn from what was fetched, and the phone forgets them.
             this.pictures.Clear();
             this.asked.Clear();
+            _ = this.CallAsync("clearPictures");
         }
+        _ = this.CallAsync("showing", this.Show != null);
         this.Changed?.Invoke();
         if (!wasShowing && this.Show != null)
             this.ShowStarted?.Invoke();
         else if (wasShowing && this.Show == null)
             this.ShowEnded?.Invoke();
+    }
+
+    public void OnRecents(PresenterRecents recents)
+    {
+        this.Recents = recents.Items;
+        this.UploadsOn = recents.Uploads;
+        this.MaxUpload = recents.MaxUpload;
+        this.Changed?.Invoke();
+    }
+
+    public void OnScreen(PresenterScreenView screen)
+    {
+        this.Screen = screen;
+        this.Changed?.Invoke();
+    }
+
+    /// <summary>What became of one of this phone's uploads; kept by id, since it can beat the upload's last answer here.</summary>
+    public void OnUpload(PresenterUploadView upload)
+    {
+        this.news[upload.Id] = upload;
+        if (upload.Id == this.uploadId)
+        {
+            this.UploadState = upload.State;
+            this.UploadReason = upload.Reason;
+        }
+        this.Changed?.Invoke();
+    }
+
+    async Task CallAsync(string function, params object?[] args)
+    {
+        try
+        {
+            if (this.module != null)
+                await this.module.InvokeVoidAsync(function, args);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
     }
 
     /// <summary>The show's timer now: from when it came, run on unless it's paused.</summary>
@@ -169,13 +186,19 @@ public sealed class PresenterLink : IAsyncDisposable
         return show.Paused ? at : at + (now - this.ShowAt);
     }
 
-    public Task SendAsync(string command, int? slide = null, string? recent = null, bool? on = null, string? display = null)
-        => this.SendAsync(new PresenterDo(PresenterMessages.Do, command, slide, recent, on, display));
-
-    async Task SendAsync(PresenterDo frame)
+    public async Task SendAsync(PresenterAction action, int slide = 0, string? recent = null, bool on = false, string? display = null)
     {
-        if (this.module != null)
-            await this.module.InvokeAsync<bool>("send", JsonSerializer.Serialize(frame, PresenterJson.Default.PresenterDo));
+        // Nothing to send to until the line is up.
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
+        try
+        {
+            await link.Hub.Do(new PresenterCommand(action, slide, recent, on, display));
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the status says so.
+        }
     }
 
     /// <summary>A picture's object URL if it's here; else null, and it's fetched (the page draws again when it comes).</summary>
@@ -273,7 +296,7 @@ public sealed class PresenterLink : IAsyncDisposable
         this.Changed?.Invoke();
     }
 
-    /// <summary>Every byte is in: the computer's news of it (checking, opened, refused) comes on the socket by this id.</summary>
+    /// <summary>Every byte is in: the computer's news of it (checking, opened, refused) comes on the hub by this id.</summary>
     [JSInvokable]
     public void OnUploadSent(string id)
     {
@@ -300,6 +323,15 @@ public sealed class PresenterLink : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         this.disposed = true;
+        if (this.link is { } link)
+        {
+            link.Hub.StageChanged -= this.OnStage;
+            link.Hub.RecentsChanged -= this.OnRecents;
+            link.Hub.ScreenChanged -= this.OnScreen;
+            link.Hub.UploadChanged -= this.OnUpload;
+            link.StatusChanged -= this.OnStatus;
+            await link.DisposeAsync();
+        }
         try
         {
             if (this.module != null)

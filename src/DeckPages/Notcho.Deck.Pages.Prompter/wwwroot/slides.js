@@ -1,8 +1,7 @@
-// The Prompter page's Slides mode: the presenter module's socket, the slides' pictures and the deck uploads. Held by the
-// page while it shows, whichever mode is on, so the page can turn to Slides mode when a show starts. Frames go to .NET as
-// they came (PresenterLink parses them); pictures come back as object URLs; the screen is kept on while a show runs. An ES
-// module, which the Prompter page imports the first time it shows with the presenter module on.
-import { DeckSocket, GoneCode } from '../Notcho.Deck.Web.Sdk/deck-socket.js';
+// The Prompter page's Slides mode: the slides' pictures and the deck uploads, plain HTTP beside the presenter hub (whose
+// line is PresenterLink's, in .NET). Held by the page while it shows, whichever mode is on. Pictures come back as object
+// URLs; the screen is kept on while a show runs (PresenterLink says when). An ES module, which the Prompter page imports
+// the first time it shows with the presenter module on.
 import { DeckFiles } from '../Notcho.Deck.Web.Sdk/deck-files.js';
 import { DeckUpload } from '../Notcho.Deck.Web.Sdk/deck-upload.js';
 
@@ -15,12 +14,10 @@ function Slides(dotnet) {
     this.wakeLock = null;
     this.upload = null;
     this.files = new DeckFiles(Module, 120, 2);
-    this.socket = this.createSocket();
     var self = this;
+    // Back in view: the wake lock is asked for again (the browser let it go). The line is PresenterLink's to bring back.
     this.onVisible = function () {
-        if (document.visibilityState !== 'visible') return;
-        self.keepAwake();
-        if (!self.socket.active) self.socket.connect();
+        if (document.visibilityState === 'visible') self.keepAwake();
     };
     document.addEventListener('visibilitychange', this.onVisible);
 }
@@ -28,29 +25,6 @@ function Slides(dotnet) {
 Slides.prototype.call = function (name) {
     var args = Array.prototype.slice.call(arguments, 1);
     this.dotnet.invokeMethodAsync.apply(this.dotnet, [name].concat(args)).catch(function () { });
-};
-
-Slides.prototype.createSocket = function () {
-    var self = this;
-    return new DeckSocket('/api/p/' + Module, {
-        unpaired: function () { self.call('OnStatus', 'unpaired'); },
-        connecting: function () { self.call('OnStatus', 'connecting'); },
-        open: function () { self.socket.resetBackoff(); },
-        frame: function (frame) {
-            if (frame.t === 'show') self.setShowing(true);
-            else if (frame.t === 'idle') self.setShowing(false);
-            // The notes switch turned off on the computer: its pictures go from the phone too.
-            if ((frame.t === 'show' || frame.t === 'idle') && frame.notesOff) self.files.clear();
-            self.call('OnStatus', 'live');
-            self.call('OnFrame', JSON.stringify(frame));
-        },
-        closed: function (code) {
-            self.setShowing(false);
-            if (self.stopped) return false;
-            self.call('OnStatus', code === 1008 ? 'unpaired' : code === GoneCode ? 'gone' : 'offline');
-            return code !== 1008;
-        }
-    }, 15000);
 };
 
 Slides.prototype.setShowing = function (showing) {
@@ -108,7 +82,6 @@ Slides.prototype.stop = function () {
     this.stopped = true;
     document.removeEventListener('visibilitychange', this.onVisible);
     this.releaseAwake();
-    this.socket.close();
     this.files.clear();
     // An upload under way carries on in the background only while the page is open; it resumes if chosen again.
 };
@@ -118,11 +91,16 @@ var current = null;
 export function start(dotnet) {
     if (current) current.stop();
     current = new Slides(dotnet);
-    current.socket.connect();
 }
 
-export function send(json) {
-    return current ? current.socket.send(JSON.parse(json)) : false;
+/** A show runs (or not): the screen kept on while it does. */
+export function showing(on) {
+    if (current) current.setShowing(!!on);
+}
+
+/** The notes switch turned off on the computer: its pictures go from the phone too. */
+export function clearPictures() {
+    if (current) current.files.clear();
 }
 
 /** A picture's object URL, or null. */

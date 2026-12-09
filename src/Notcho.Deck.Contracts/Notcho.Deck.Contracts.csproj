@@ -7,5 +7,8 @@
         <IsPackable>false</IsPackable>
         <RootNamespace>Notcho.Deck</RootNamespace>
         <IsTrimmable>true</IsTrimmable>
+        <!-- The hub contracts (ITeleprompterHub, IPresenterHub) and their proxies, generated here once for the server, the
+             chips and the phone: Shiny.UniversalHubs' core, browser-safe (Directory.Build.targets). -->
+        <ShinyHubs>true</ShinyHubs>
     </PropertyGroup>
 </Project>

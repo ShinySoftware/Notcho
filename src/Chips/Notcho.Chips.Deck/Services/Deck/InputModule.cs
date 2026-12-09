@@ -10,7 +10,7 @@ namespace Notcho.Services.Deck;
 /// stays open while the phone is refused, saying why, so it goes live the moment the computer allows it. However the socket
 /// ends, whatever it held is let go, so a phone that drops mid-drag never leaves a button pressed.
 /// </summary>
-public sealed class InputModule : IDeckPageModule
+public sealed class InputModule : IDeckSocketModule
 {
     static readonly DeckSocketOptions SocketOptions = new() { MaxFrame = 16 * 1024, Outbox = 16 };
 

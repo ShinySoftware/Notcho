@@ -1,12 +1,15 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject ScriptModeLocalized L
+@inject IUniversalHubClient<ITeleprompterHub> Client
+@inject DeckSession Session
+@inject NavigationManager Navigation
 
-@* Script mode: the notch's teleprompter script in big type, scrolling with the notch, and its controls. prompter.js owns
-   the socket, the script's text (it's drawn into .prompter-text, which Blazor never fills, so the word marks it puts
-   there stay), the glide between the computer's places, dragging to seek, the wake lock and the phone's own options;
-   this draws the controls and says where things stand. Its look is ScriptMode.razor.css, apart from the status pill it
-   shares with Remote and Gamepad (app.css). *@
+@* Script mode: the notch's teleprompter script in big type, scrolling with the notch, and its controls. This holds the
+   line to the teleprompter hub (DeckHubLink) and draws the controls; prompter.js draws the script's text (into
+   .prompter-text, which Blazor never fills, so the word marks it puts there stay), glides between the computer's places,
+   turns dragging into a seek, and keeps the wake lock and the phone's own options. Its look is ScriptMode.razor.css,
+   apart from the status pill it shares with Remote and Gamepad (app.css). *@
 <div class="script-mode">
     <div class="script-top">
         <div class="remote-status @this.StatusClass">@this.StatusText</div>
@@ -28,9 +31,9 @@
 
     <div class="script-controls" aria-disabled="@(this.state != "live")">
         <div class="transport">
-            <button class="ctl" @onclick='() => this.SendAsync("restart")' aria-label="@L.Restart" title="@L.Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg></button>
-            <button class="ctl" @onclick='() => this.SendAsync("back")' aria-label="@L.Back" title="@L.Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z" /></svg></button>
-            <button class="ctl play @(this.running ? "on" : null)" @onclick='() => this.SendAsync("toggle")' aria-label="@(this.running ? L.Pause : L.Play)">
+            <button class="ctl" @onclick='() => this.SendAsync(TeleprompterAction.Restart)' aria-label="@L.Restart" title="@L.Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg></button>
+            <button class="ctl" @onclick='() => this.SendAsync(TeleprompterAction.Back)' aria-label="@L.Back" title="@L.Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z" /></svg></button>
+            <button class="ctl play @(this.running ? "on" : null)" @onclick='() => this.SendAsync(TeleprompterAction.Toggle)' aria-label="@(this.running ? L.Pause : L.Play)">
                 @if (this.running)
                 {
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
@@ -40,22 +43,22 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" /></svg>
                 }
             </button>
-            <button class="ctl" @onclick='() => this.SendAsync("forward")' aria-label="@L.Forward" title="@L.Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17l7-9H5z" /></svg></button>
+            <button class="ctl" @onclick='() => this.SendAsync(TeleprompterAction.Forward)' aria-label="@L.Forward" title="@L.Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17l7-9H5z" /></svg></button>
             @if (this.canListen)
             {
-                <button class="ctl voice @(this.listening ? "on" : null)" @onclick='() => this.SendAsync("listen")' aria-label="@(this.listening ? L.StopFollowing : L.FollowVoice)" title="@(this.listening ? L.StopFollowing : L.FollowVoice)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z" /></svg></button>
+                <button class="ctl voice @(this.listening ? "on" : null)" @onclick='() => this.SendAsync(TeleprompterAction.ToggleListening)' aria-label="@(this.listening ? L.StopFollowing : L.FollowVoice)" title="@(this.listening ? L.StopFollowing : L.FollowVoice)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z" /></svg></button>
             }
         </div>
         <div class="tuning">
             <div class="group" role="group" aria-label="@L.Speed">
-                <button @onclick='() => this.SendAsync("slower")' aria-label="@L.Slower">−</button>
+                <button @onclick='() => this.SendAsync(TeleprompterAction.Slower)' aria-label="@L.Slower">−</button>
                 <span class="value">@L.SpeedFormat(this.speed.ToString("0"))</span>
-                <button @onclick='() => this.SendAsync("faster")' aria-label="@L.Faster">+</button>
+                <button @onclick='() => this.SendAsync(TeleprompterAction.Faster)' aria-label="@L.Faster">+</button>
             </div>
             <div class="group" role="group" aria-label="@L.NotchText">
-                <button @onclick='() => this.SendAsync("smaller")' aria-label="@L.NotchSmaller">A−</button>
+                <button @onclick='() => this.SendAsync(TeleprompterAction.Smaller)' aria-label="@L.NotchSmaller">A−</button>
                 <span class="value">@L.NotchSizeFormat(this.fontSize.ToString("0"))</span>
-                <button @onclick='() => this.SendAsync("bigger")' aria-label="@L.NotchBigger">A+</button>
+                <button @onclick='() => this.SendAsync(TeleprompterAction.Bigger)' aria-label="@L.NotchBigger">A+</button>
             </div>
         </div>
         <div class="phone-options" role="group" aria-label="@L.ThisPhone">
@@ -75,8 +78,9 @@
     ElementReference text;
     DotNetObjectReference<ScriptMode>? self;
     IJSObjectReference? module;
+    DeckHubLink<ITeleprompterHub>? link;
     bool disposed;
-    string state = "connecting";
+    string state = DeckLinkStatus.Connecting;
     bool running;
     bool listening;
     bool canListen;
@@ -87,22 +91,22 @@
 
     string StatusText => this.state switch
     {
-        "live" when this.listening => L.Following,
-        "live" when this.running => L.Rolling,
-        "live" => L.Paused,
-        "offline" or "unpaired" or "gone" => L.Offline,
+        DeckLinkStatus.Live when this.listening => L.Following,
+        DeckLinkStatus.Live when this.running => L.Rolling,
+        DeckLinkStatus.Live => L.Paused,
+        DeckLinkStatus.Offline or DeckLinkStatus.Unpaired or DeckLinkStatus.Gone => L.Offline,
         _ => L.Connecting
     };
 
     string Blocked => this.state switch
     {
-        "unpaired" => L.NotPaired,
-        "offline" => L.Unreachable,
-        "gone" => L.Gone,
+        DeckLinkStatus.Unpaired => L.NotPaired,
+        DeckLinkStatus.Offline => L.Unreachable,
+        DeckLinkStatus.Gone => L.Gone,
         _ => L.Connecting
     };
 
-    string StatusClass => this.state == "live" ? (this.running || this.listening ? "on" : "wait") : this.state == "connecting" ? "wait" : "off";
+    string StatusClass => this.state == DeckLinkStatus.Live ? (this.running || this.listening ? "on" : "wait") : this.state == DeckLinkStatus.Connecting ? "wait" : "off";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -118,28 +122,42 @@
         }
         this.module = module;
         await module.InvokeVoidAsync("start", this.self, this.scroller, this.text);
+
+        // The script drawn first, so the first state has somewhere to go.
+        var link = new DeckHubLink<ITeleprompterHub>(Client, Session, new Uri(Navigation.BaseUri), hub => hub.Join());
+        link.Hub.Changed += this.OnChanged;
+        link.Hub.Moved += this.OnMoved;
+        link.StatusChanged += this.OnStatus;
+        this.link = link;
+        link.Start();
     }
 
-    /// <summary>Where the socket stands: connecting, live, offline, unpaired, or gone (the module isn't shown any more).</summary>
-    [JSInvokable]
-    public void OnStatus(string state)
+    /// <summary>Where the line stands: connecting, live, offline, unpaired, or gone (the module isn't shown any more).</summary>
+    void OnStatus()
     {
-        this.state = state;
-        StateHasChanged();
+        if (this.link is not { } link)
+            return;
+        this.state = link.Status;
+        // Not live, nothing rolls: the script stops gliding and the screen may sleep.
+        if (this.state != DeckLinkStatus.Live)
+            _ = this.CallAsync("offline");
+        _ = InvokeAsync(StateHasChanged);
     }
 
-    /// <summary>The teleprompter as the computer last said, for the controls (the script and the place are prompter.js's).</summary>
-    [JSInvokable]
-    public void OnState(bool running, bool listening, bool canListen, double speed, double fontSize, bool hasScript)
+    /// <summary>The whole teleprompter, as the computer last said: the controls here, the script and its place prompter.js's.</summary>
+    void OnChanged(TeleprompterView view)
     {
-        this.running = running;
-        this.listening = listening;
-        this.canListen = canListen;
-        this.speed = speed;
-        this.fontSize = fontSize;
-        this.hasScript = hasScript;
-        StateHasChanged();
+        this.running = view.Running;
+        this.listening = view.Listening;
+        this.canListen = view.CanListen;
+        this.speed = view.Speed;
+        this.fontSize = view.FontSize;
+        this.hasScript = view.Script.Trim().Length > 0;
+        _ = this.CallAsync("state", JsonSerializer.Serialize(view, TeleprompterJson.Default.TeleprompterView));
+        _ = InvokeAsync(StateHasChanged);
     }
+
+    void OnMoved(TeleprompterPlace place) => _ = this.CallAsync("moved", JsonSerializer.Serialize(place, TeleprompterJson.Default.TeleprompterPlace));
 
     /// <summary>The phone's own options, from its localStorage.</summary>
     [JSInvokable]
@@ -149,11 +167,36 @@
         StateHasChanged();
     }
 
-    async Task SendAsync(string command)
+    /// <summary>A finger let go of the script somewhere else: the notch goes there.</summary>
+    [JSInvokable]
+    public Task OnSeek(double progress) => this.SendAsync(TeleprompterAction.Seek, progress);
+
+    async Task SendAsync(TeleprompterAction action, double progress = 0)
     {
-        // Nothing to send to before the script is in.
-        if (this.module != null)
-            await this.module.InvokeVoidAsync("command", command);
+        // Nothing to send to until the line is up.
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
+        try
+        {
+            await link.Hub.Do(new TeleprompterCommand(action, progress));
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the status says so, and the next press goes on the line that comes back.
+        }
+    }
+
+    async Task CallAsync(string function, params object?[] args)
+    {
+        try
+        {
+            if (this.module != null)
+                await this.module.InvokeVoidAsync(function, args);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
     }
 
     async Task TextSizeAsync(int step)
@@ -171,6 +214,14 @@
     public async ValueTask DisposeAsync()
     {
         this.disposed = true;
+        if (this.link is { } link)
+        {
+            this.link = null;
+            link.Hub.Changed -= this.OnChanged;
+            link.Hub.Moved -= this.OnMoved;
+            link.StatusChanged -= this.OnStatus;
+            await link.DisposeAsync();
+        }
         try
         {
             if (this.module != null)
