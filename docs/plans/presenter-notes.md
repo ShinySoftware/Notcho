@@ -55,8 +55,8 @@ in PowerPoint or Keynote (dropped; see Fallback).
   server modules with `chip.DeckPage<T>()`, and the server does auth, revoke and HTTPS for every module. The
   teleprompter is the first new page (the Prompter page's Script mode); this plan adds the Slides mode and the
   `presenter` module.
-- **The transport** is a socket per module now, moving to Shiny.UniversalHubs once the library can mount on the Deck's
-  own server (deck-pages, phase 4). Nothing here waits for it.
+- **The transport** is a hub (Shiny.UniversalHubs over HTTP, mounted on the Deck's own server, deck-pages phase 4,
+  done): `IPresenterHub`. It began as a socket per module.
 - Notcho doesn't use SkiaSharp views yet, and 5.2 was a release about slimming the app.
 
 ## Decisions
@@ -82,7 +82,7 @@ in PowerPoint or Keynote (dropped; see Fallback).
 | Thumbnails | Rendered on the computer with `SlideExporter`, re-encoded to WebP at three widths (160, 240, 480), in memory per open deck, current, next and previous first, the rest in the background at low priority; dropped when the deck closes | The phone gets small pictures, never the deck. Skia is already in the process. |
 | The phone | The **Prompter** page's **Slides** mode, beside Script (the teleprompter). It switches to Slides when a show starts and back to Script when it ends, unless the person picked a mode during the show; a segmented control at the top switches by hand, and shows only when both modules are shown | The user's answer: merge. Both are reading pages with big text, a wake lock and one text size. |
 | How the page plugs in | Per [Deck pages](deck-pages.md): page `prompter` in `Notcho.Deck.Pages.Prompter`, with `Modules = ["teleprompter", "presenter"]`. The Prompter chip owns `teleprompter`, the Presentation chip owns `presenter` | Recommended (confirm): each module sits with its data, so neither chip references the other and nothing merges chips. |
-| Wire to the phone | `/api/p/presenter`, a socket module now, a hub after deck-pages phase 4. `PresenterWire.cs` in Contracts with `PresenterJson`. Thumbnails through `IDeckFiles` | One auth path for every module; pictures on demand, never pushed. |
+| Wire to the phone | Built: `/api/p/presenter`, a hub since deck-pages phase 4 (`IPresenterHub` in `PresenterWire.cs`: `Join`, `Do(PresenterCommand)`, and the `StageChanged`, `RecentsChanged`, `ScreenChanged` and `UploadChanged` pushes, with `PresenterJson`). Thumbnails through `IDeckFiles` and uploads through `IDeckUploads`, plain HTTP | One auth path for every module; pictures on demand, never pushed. |
 | Notes on phones | Built: on by default for paired phones; a switch on the Presentation tab's settings (**Notes on paired phones**) turns it off (never restored from a backup). Thumbnails follow the same switch | The user's answer. Pairing already proves the phone is the presenter's; the channel is the Deck's, HTTPS when on, with the device token. |
 | What's kept | Recent deck paths, the chosen display, full screen or window, and uploaded decks while they're recent (above). Never notes, thumbnails or copies of decks the user opened from their own disk | Notes and slides are the user's content. |
 | Deck keys | `slides.next`, `.previous`, `.black`, `.end` keep their ids. With Notcho's show running they drive it through `ISlideShows`; otherwise they press their keys as today. `slides.start` starts the open deck when one is open in Notcho, else presses its keys. `slides.next` shows "4 / 12" as its live label during a show. New: `slides.white`, `slides.goto` (a slide number parameter) | Saved layouts keep working, and so does presenting in PowerPoint or Keynote. |
@@ -277,7 +277,9 @@ window and the phone's Slides mode; the release's entries in the README history 
    `AppWindow` moved onto the monitor, then the full-screen presenter, kept topmost above the plate; the audience window
    stays capturable. Keys come through a `WH_KEYBOARD` hook on the UI thread while a show window is in front; a power
    request (not Keep Awake's execution state) holds the display. No Carlito: Windows has Calibri.
-4. **Later**: the module on a hub (with deck-pages phase 4), a virtual display as the show's target, a notch card with
+4. **Hubs** (built, roadmap step 10): the module on a hub (`PresenterHub`, deck-pages phase 4), its three latest-value
+   slots and upload news pushed through `IHubContext`; the phone's `PresenterLink` on the generated client.
+5. **Later**: a virtual display as the show's target, a notch card with
    the slide and timer, **Follow the slide notes** on the notch, clips played in the surface.
 
 ## Risks

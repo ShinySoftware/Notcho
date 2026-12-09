@@ -46,12 +46,12 @@ interpreter in the phone app); pages from chips outside this repo; how any page 
 - **Chips already have the pattern.** `ChipBuilder` collects a chip's types. `ChipRegistry` resolves only those of
   running chips (`Items()`, `PresentationSteps()`...), and `IChipHost` hands some of them to other chips (the
   Presentation chip gets every chip's steps). `Notcho.Sdk` already references `Notcho.Deck.Contracts`.
-- **UniversalHubs is the intended transport, but blocked.** Shiny.UniversalHubs.Http 3.1.0 serves hubs as WebSockets
-  on Shiny.Net.HttpServer. `HttpHostTransport.Accept(HttpContext)` is internal, and the transport only uses an
-  `HttpServer` registered in DI, which it routes itself. `DeckServer` builds its own server: it falls back to another
-  port, rebuilds when HTTPS is turned on or off, and listens twice when HTTPS is on. On the phone,
-  `HttpClientTransport` uses `ClientWebSocket` (fine in a browser) but pulls in mDNS discovery, Shiny.Core and
-  System.Reactive, untested in Blazor WebAssembly. The change to ask for is in the roadmap's appendix.
+- **UniversalHubs is the hub modules' transport (phase 4, done).** Shiny.UniversalHubs.Http was blocked at 3.1.0
+  (`HttpHostTransport.Accept(HttpContext)` internal, the transport only routing an `HttpServer` of its own in DI, the
+  client untested in Blazor WebAssembly). The next release adds what the roadmap's appendix asked for:
+  `HttpTransportOptions.ExternalServer`, the public `HttpHostTransport.AcceptAsync`, `HostProperties`,
+  `IHubContext.Disconnect(predicate)` and a browser-safe client by address. Notcho builds against a local checkout
+  until it's published.
 - **Tests run the real server.** `Notcho.Deck.Tests` starts a `DeckServer` on loopback with `FakeHost`,
   `MemoryDeviceStore`, `FakeInput` and `FakeGamepads`, pairs over HTTP, and opens the sockets.
 
@@ -64,13 +64,13 @@ interpreter in the phone app); pages from chips outside this repo; how any page 
 | Phone SDK | `Notcho.Deck.Web.Sdk` (Razor class library): page registration, the session (pairing, the event stream, the pages that are on), the shared socket, the bar, the look (`app.css` variables), the pattern for strings | Pages share one connection and one look, and never reference each other. |
 | Page projects | One Razor class library per page under `src/DeckPages/` (`Notcho.Deck.Pages.Keys`, `.Remote`, `.Gamepad`, `.Prompter`), sharing a `Directory.Build.props` the way `src/Chips` does | The chip projects are MAUI projects. A WASM app can't reference them, and a nested project would inherit `src/Chips/Directory.Build.props`. |
 | Phone composition root | `Notcho.Deck.Web/Program.cs` calls `AddKeysPage()`, `AddRemotePage()`... one line per page, like `AddNotchoDefaultChips` | One list, read by nothing but the registry. |
-| Server module contract | `Notcho.Deck.Modules` (new, plain net11.0, references only Contracts): `IDeckPageModule`, `IDeckPeer`, `IDeckFiles`, `IDeckUploads`, `DeckPageInfo`. `Notcho.Sdk` references it | `ChipBuilder` can then take modules without the SDK pulling in Shiny.Net.HttpServer or the server's insides (pairing store, certificate). A module never sees an `HttpContext`, so it can't skip a check. |
+| Server module contract | `Notcho.Deck.Modules` (new, plain net11.0, references only Contracts and Shiny.UniversalHubs' core): `IDeckPageModule`, `IDeckSocketModule`, `IDeckHubModule`, `DeckHub`, `IDeckPeer`, `IDeckFiles`, `IDeckUploads`, `DeckPageInfo`. `Notcho.Sdk` references it | `ChipBuilder` can then take modules without the SDK pulling in Shiny.Net.HttpServer or the server's insides (pairing store, certificate). A module never sees an `HttpContext`, so it can't skip a check. |
 | Registration | `chip.DeckPage<TModule>()` in `ChipBuilder`, beside `chip.Tab<…>()`. `IChipHost.DeckPages` gives the running chips' modules to the Deck chip, and `DeckRemote` passes them in `DeckServerOptions.Pages` | The same path presentation steps take. A chip that fails takes its module with it. |
 | Who owns a module | **The chip that has the data.** Deck chip: `remote` (input) and `gamepad`. Prompter chip: `teleprompter`. Presentation chip: `presenter` (it runs the show) | Any chip can add a module, so the Prompter and Presentation chips never reference each other or the Deck chip. |
 | Who owns a page library | The feature it's named for. `Notcho.Deck.Pages.Prompter` is one page with two modes: Script (over `teleprompter`) and Slides (over `presenter`). Its Slides files are edited with the Presentation work | The user's answer: the Presenter is merged with the Teleprompter on the phone. One page, two modules, no chip owns the page. |
 | Contracts | **Keep the one `Notcho.Deck.Contracts`**, with one file, one namespace and one `JsonSerializerContext` per module (`InputJson`, `GamepadJson`, `TeleprompterJson`, `PresenterJson`). Only the module's owner edits its file | Both sides need it, it's trimmable, and the trimmer drops unused contexts from the phone app. A contracts project per page would mean three projects per page with nothing gained, because both sides ship together. |
-| Transport | **Socket modules now** (today's protocol, made generic: `/api/p/{id}`). **Hub modules once UniversalHubs can mount on the Deck's own `HttpServer` and its client runs in the browser.** Both kinds sit behind the same auth and lifecycle, so a module moves without touching the page's neighbours | Nothing waits on the library change. The Prompter's two modules move first, and prove it. |
-| Pictures and files | A module may also implement `IDeckFiles`: `GET /api/p/{id}/f/{name}` with the Bearer token, checked by the server, answered with bytes and a content type. The page fetches and shows them as object URLs | Thumbnails for Slides mode, without base64 in socket frames. After the hub move it becomes a hub call returning bytes. |
+| Transport | **Socket modules** (`IDeckSocketModule`, at `/api/p/{id}`: Remote and Gamepad, tuned for latency) and **hub modules** (`IDeckHubModule`, Shiny.UniversalHubs over HTTP only, mounted on the Deck's own `HttpServer`: the Prompter's `teleprompter` and `presenter`). Both kinds sit behind the same auth and lifecycle, so a module moves without touching the page's neighbours | The Prompter's two modules moved first (phase 4), and proved it. |
+| Pictures and files | A module may also implement `IDeckFiles`: `GET /api/p/{id}/f/{name}` with the Bearer token, checked by the server, answered with bytes and a content type. The page fetches and shows them as object URLs | Thumbnails for Slides mode, without base64 in socket or hub frames. Kept plain HTTP after the hub move: the browser caches them, and the hub stays small. |
 | Uploads | Built (step 8): a module may implement `IDeckUploads`: a tus (resumable) endpoint at `/api/p/{id}/u` on Shiny.Net.HttpServer.Tus (as Share uses), with the Bearer token checked by the server on every request, the module's size limit enforced from `Upload-Length` and while streaming, and the file written only into the module's own folder under Notcho's app data (the presenter's is `<app data>/Notcho/Presenter/Uploads`), under a name the server makes (a GUID, with the phone's extension only when it's plain). Finished, the module gets the device id, the tus id, the phone's file name (as text only) and the path, and owns the file from then | The Presenter's deck upload. A phone that locks mid-upload resumes; the module can't choose where a file lands. Stays HTTP after the hub move. |
 | Visibility | A page is **shown** or **hidden** by the computer: hidden when none of its modules is shown. A module is hidden when its chip isn't running, its `IsShown` says the system can't do it, or the user hid it from phones. A feature that's merely switched off (Gamepad's controllers switch, Remote's permission) keeps its page shown, with its explanation (`denied`, `needsPermission`) | Recommended (confirm): shown with the explanation, because hiding it would make the feature impossible to find from the phone. |
 | Tab bar | Pages that are shown, ordered by their `Order`. Up to three as tabs, the rest under a "More" button. No bar when only one page is shown | Fits a phone held upright. Pages that are off don't take room. |
@@ -184,13 +184,18 @@ public interface IDeckUploads                       // optional, on a module
   own modules.
 - **Keys stay part of the server** for now: pairing, devices, `/api/deck`, press, dial, images and the SSE stream are
   what every page relies on.
-- **UniversalHubs, once the library opens up.** A second module kind, `IDeckHubModule`, names its hub type. The server
-  hands the upgrade on `/api/p/{id}` to UniversalHubs after its own Origin check (the public accept asked for in the
-  roadmap's appendix). The token comes in the handshake's properties, since a browser can't set headers on a
-  WebSocket. The server checks it before the hub's `ValidateClient`, puts the device id in `connection.Properties`,
-  and refuses before the hub runs. `Revoke` disconnects that device's connections through `IHubContext`, hidden means
-  `StopHub`, and stop means `Stop`. `IDeckFiles` stays HTTP. If no browser-safe client comes, the SDK gets a small
-  client of its own for the HTTP wire protocol.
+- **UniversalHubs (built, phase 4).** A second module kind, `IDeckHubModule`, names its hub with `DeckHub.For<THub>()`
+  (and what the hub needs from DI, the module itself). The server builds a hub host of its own when it starts with hub
+  modules (`AddUniversalServer` with `Http(o => o.ExternalServer = true)`: no server, route or mDNS of the transport's),
+  and on `/api/p/{id}` checks the upgrade and the Origin, then hands it to `HttpHostTransport.AcceptAsync`. The token
+  comes in the hub handshake's properties (`DeckHubs.Token`), since a browser can't set headers on a WebSocket; the
+  server's `ValidateClient` refuses an unknown token (`deck:unpaired`) or a hidden page (`deck:gone`) before the hub
+  runs, and its `GetUserId` makes the device the connection's user, so a hub never trusts the phone for who it is.
+  `Revoke` disconnects that device's connections (`Disconnect(c => c.UserId == id)`, held ones too), hidden disconnects
+  every connection of the module with `deck:gone`, and stop stops the hub host. A phone revoked or hidden between its
+  handshake and being counted is closed when the hub reports it connected. `IDeckFiles` and `IDeckUploads` stay HTTP.
+  On the phone, `DeckHubLink<T>` in the SDK connects by address with the token, joins, resumes a short drop, retries a
+  long one (and at once on wake), and stops on `deck:unpaired` (for good) or `deck:gone` (until the phone wakes).
 
 ## Which project owns what
 
@@ -267,10 +272,13 @@ Done when the phone app looks and behaves exactly as before, and adding a page m
 3. `IDeckUploads`, `deck-upload.js` and `deck-files.js`; the Decks sheet (recents, upload, close) and full screen and
    display from the phone.
 
-### Phase 4: hubs
+### Phase 4: hubs (built, roadmap step 10)
 
-When UniversalHubs ships the change: `IDeckHubModule`, then `teleprompter` and `presenter` moved to hubs. It can come
-any time after phase 2.
+`IDeckHubModule` (beside `IDeckSocketModule`), then `teleprompter` and `presenter` moved to hubs: `ITeleprompterHub` and
+`IPresenterHub` in Contracts with their generated proxies, the modules' latest-value slots pushed through `IHubContext`,
+Script and Slides modes on the generated clients through `DeckHubLink<T>`, and the prompter socket script gone (the page
+scripts keep the scrolling, the wake lock, pictures and uploads). Built against a local `shinyorg/hubs` checkout; it
+ships with the UniversalHubs release that has `AcceptAsync`.
 
 ### Later
 
@@ -288,8 +296,8 @@ Keys as a module; Remote and Gamepad on hubs; lazy-loading a large page if the n
   Check on a real iPhone after an update, since Safari has been the one to hold stale files.
 - **Auth in one place is a single point of failure.** That is the goal, but a bug there opens every page. The fake
   module tests have to cover it fully before Input and Gamepad move.
-- **UniversalHubs in the browser.** If the client doesn't run in browser-wasm, phase 4 needs a small client in the
-  SDK; the sockets keep working meanwhile.
+- **UniversalHubs in the browser.** Settled: the HTTP client runs in Blazor WebAssembly by address, trimmed with no
+  warnings, proven in headless Edge against the real Deck server. What's left is publishing that release before Notcho's.
 
 ## Decisions for the user
 
