@@ -24,6 +24,20 @@
         <ShinySpeechParakeetProject>$(ShinySpeechRepo)src/speech/Shiny.Speech.Parakeet/Shiny.Speech.Parakeet.csproj</ShinySpeechParakeetProject>
     </PropertyGroup>
 
+    <!--
+        The same for Shiny.UniversalHubs (shinyorg/hubs, checked out as ../../shinyorg/hubs): the Deck's hub modules build
+        against its projects while it's there, never in CI. Turn it off with -p:UseLocalShinyHubs=false. A project asks for
+        the hubs with ShinyHubs=true (the core and its generator) or ShinyHubsHttp=true (the HTTP transport too); the
+        references themselves are in Directory.Build.targets, package or project as this says.
+    -->
+    <PropertyGroup>
+        <ShinyHubsRepo Condition="'$(ShinyHubsRepo)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'shinyorg', 'hubs'))</ShinyHubsRepo>
+        <UseLocalShinyHubs Condition="'$(UseLocalShinyHubs)' == '' AND '$(CI)' != 'true' AND Exists('$(ShinyHubsRepo)Hubs.slnx')">true</UseLocalShinyHubs>
+        <ShinyHubsProject>$(ShinyHubsRepo)src/Shiny.UniversalHubs/Shiny.UniversalHubs.csproj</ShinyHubsProject>
+        <ShinyHubsHttpProject>$(ShinyHubsRepo)src/Shiny.UniversalHubs.Http/Shiny.UniversalHubs.Http.csproj</ShinyHubsHttpProject>
+        <ShinyHubsGeneratorProject>$(ShinyHubsRepo)src/Shiny.UniversalHubs.SourceGenerators/Shiny.UniversalHubs.SourceGenerators.csproj</ShinyHubsGeneratorProject>
+    </PropertyGroup>
+
     <ItemGroup>
         <PackageReference Include="Shiny.Extensions.DependencyInjection" />
     </ItemGroup>

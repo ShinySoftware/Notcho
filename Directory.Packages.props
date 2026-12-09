@@ -2,6 +2,8 @@
     <!-- Central Package Management: every package's version, once. Projects reference packages without a version. -->
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+        <!-- Shiny.UniversalHubs and .Http, together (see their PackageVersions below). -->
+        <ShinyHubsVersion>3.1.0</ShinyHubsVersion>
     </PropertyGroup>
 
     <ItemGroup>
@@ -65,6 +67,12 @@
         <!-- Whisper model downloads: resumable, persisted across restarts. -->
         <PackageVersion Include="Shiny.Net.Http" Version="7.2.2" />
         <PackageVersion Include="Shiny.Net.HttpServer" Version="3.2.1" />
+        <!-- The Deck's hub modules (the Prompter page's Script and Slides modes) and the phone's hub clients, over HTTP only.
+             Built against the local shinyorg/hubs checkout when it's there (Directory.Build.props). Releasing needs the
+             release after 3.1.0: HttpHostTransport.AcceptAsync, HttpTransportOptions.ExternalServer, HostProperties,
+             Disconnect(predicate) and the browser-safe client aren't in 3.1.0. Bump ShinyHubsVersion when it's out. -->
+        <PackageVersion Include="Shiny.UniversalHubs" Version="$(ShinyHubsVersion)" />
+        <PackageVersion Include="Shiny.UniversalHubs.Http" Version="$(ShinyHubsVersion)" />
         <!-- ContactDAV and CalendarDAV: the device's contacts and calendars served to phones' own apps. -->
         <PackageVersion Include="Shiny.Net.HttpServer.CalDav" Version="3.2.1" />
         <PackageVersion Include="Shiny.Net.HttpServer.Ssh" Version="3.2.1" />

@@ -9,4 +9,22 @@
         <_ShinyWhisperLocalTargets>$(ShinySpeechRepo)src/speech/Shiny.Speech.Whisper/buildTransitive/Shiny.Speech.Whisper.targets</_ShinyWhisperLocalTargets>
     </PropertyGroup>
     <Import Project="$(_ShinyWhisperLocalTargets)" Condition="'$(UseLocalShinySpeech)' == 'true' AND Exists('$(_ShinyWhisperLocalTargets)')" />
+
+    <!--
+        Shiny.UniversalHubs for the projects that ask (ShinyHubs / ShinyHubsHttp, see Directory.Build.props): the packages,
+        or the local shinyorg/hubs checkout's projects. A project reference doesn't carry the package's source generator
+        (the hub proxies, dispatchers and pushes), so it's added as an analyzer, as the package does.
+    -->
+    <PropertyGroup>
+        <ShinyHubs Condition="'$(ShinyHubsHttp)' == 'true'">true</ShinyHubs>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(ShinyHubs)' == 'true' AND '$(UseLocalShinyHubs)' != 'true'">
+        <PackageReference Include="Shiny.UniversalHubs" />
+        <PackageReference Include="Shiny.UniversalHubs.Http" Condition="'$(ShinyHubsHttp)' == 'true'" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(ShinyHubs)' == 'true' AND '$(UseLocalShinyHubs)' == 'true'">
+        <ProjectReference Include="$(ShinyHubsProject)" />
+        <ProjectReference Include="$(ShinyHubsHttpProject)" Condition="'$(ShinyHubsHttp)' == 'true'" />
+        <ProjectReference Include="$(ShinyHubsGeneratorProject)" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    </ItemGroup>
 </Project>
