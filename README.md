@@ -663,7 +663,7 @@ NotchoDeck's phone app is a Blazor WebAssembly project (`src/Notcho.Deck.Web`). 
 dotnet test tests/Notcho.Deck.Tests
 ```
 
-The Prompter page's hubs come from [Shiny.UniversalHubs](https://github.com/shinyorg/hubs). With a checkout of it beside this repo (`../../shinyorg/hubs`), local builds use its projects instead of the packages, as they do a `shinyorg/speech` checkout (turn it off with `-p:UseLocalShinyHubs=false`). CI and release builds always use the packages, so **a release needs the Shiny.UniversalHubs release after 3.1.0 published first**: Notcho uses `HttpHostTransport.AcceptAsync`, `HttpTransportOptions.ExternalServer`, `IHubContext.Disconnect(predicate)` and the browser-safe HTTP client, none of which are in 3.1.0. Then bump `ShinyHubsVersion` in `Directory.Packages.props`.
+The Prompter page's hubs come from [Shiny.UniversalHubs](https://github.com/shinyorg/hubs). With a checkout of it beside this repo (`../../shinyorg/hubs`), local builds use its projects instead of the packages, as they do a `shinyorg/speech` checkout (turn it off with `-p:UseLocalShinyHubs=false`). CI and release builds always use the packages, at `ShinyHubsVersion` in `Directory.Packages.props`, so a change Notcho needs in the hubs has to be released before Notcho is. Notcho needs 3.2.0 or later, the first with `HttpHostTransport.AcceptAsync`, `HttpTransportOptions.ExternalServer`, `IHubContext.Disconnect(predicate)` and the browser-safe HTTP client.
 
 The icon's source is `src/Notcho/Resources/AppIcon/appicon.svg`. After editing it, re-render the PNG the build uses:
 
@@ -681,10 +681,10 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | [Shiny.Core](https://www.nuget.org/packages/Shiny.Core) | 7.2.2 | `IAppStartupInstaller`: open at login (an `SMAppService` login item), with the approval and turned-off states |
 | [Shiny.Calendar](https://www.nuget.org/packages/Shiny.Calendar) | 7.2.2 | The Calendar tab and the meeting peek: calendars and today's and tomorrow's events, with permissions through Shiny.Core |
 | [Shiny.Contacts](https://www.nuget.org/packages/Shiny.Contacts) | 7.2.2 | The Contacts tab on macOS: contacts, thumbnails and change notifications from the Contacts framework, with permissions through Shiny.Core |
-| [Shiny.Maui.Controls](https://www.nuget.org/packages/Shiny.Maui.Controls) | 3.1.3 | `NotchView`, the surface that morphs to fit its content; `MotionIconView` for the music bars; `TableView` for Settings |
-| [Shiny.Maui.Controls.Desktop](https://www.nuget.org/packages/Shiny.Maui.Controls.Desktop) | 3.1.3 | `INotchWindowService` (the notch window, hover tracking, camera cut-out size, one per display, dragging), window-level file drop, and the quick entry window tasks are typed into |
-| [Shiny.Maui.Controls.Camera](https://www.nuget.org/packages/Shiny.Maui.Controls.Camera) | 3.1.3 | `CameraView` for the mirror: preview, looks, camera choice and photos |
-| [Shiny.Maui.Controls.Analysis.Barcode](https://www.nuget.org/packages/Shiny.Maui.Controls.Analysis.Barcode) | 3.1.3 | The mirror's QR reader: spots a web link in view and offers to open it |
+| [Shiny.Maui.Controls](https://www.nuget.org/packages/Shiny.Maui.Controls) | 3.1.4 | `NotchView`, the surface that morphs to fit its content; `MotionIconView` for the music bars; `TableView` for Settings |
+| [Shiny.Maui.Controls.Desktop](https://www.nuget.org/packages/Shiny.Maui.Controls.Desktop) | 3.1.4 | `INotchWindowService` (the notch window, hover tracking, camera cut-out size, one per display, dragging), window-level file drop, and the quick entry window tasks are typed into |
+| [Shiny.Maui.Controls.Camera](https://www.nuget.org/packages/Shiny.Maui.Controls.Camera) | 3.1.4 | `CameraView` for the mirror: preview, looks, camera choice and photos |
+| [Shiny.Maui.Controls.Analysis.Barcode](https://www.nuget.org/packages/Shiny.Maui.Controls.Analysis.Barcode) | 3.1.4 | The mirror's QR reader: spots a web link in view and offers to open it |
 | [Shiny.Audio](https://www.nuget.org/packages/Shiny.Audio) | 4.0.0 | Voice notes: recording from a chosen microphone, and playback; the microphone Whisper, Parakeet and Dictation listen to |
 | [Shiny.Gps](https://www.nuget.org/packages/Shiny.Gps) | 7.2.2 | The weather's "where I am": `IGpsManager` for the fix (CoreLocation on macOS) and `IGeocoder` to name it (MapKit on macOS 26+, OpenStreetMap Nominatim on Windows and Linux) |
 | [Shiny.Gps.Linux](https://www.nuget.org/packages/Shiny.Gps.Linux) | 7.2.2 | The GTK head's `IGpsManager`, over GeoClue |
@@ -693,15 +693,15 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | [Shiny.DocumentDb.Sqlite](https://www.nuget.org/packages/Shiny.DocumentDb.Sqlite) | 15.0.0 | Settings: each chip's document in `chips.db`, a SQLite file |
 | [Shiny.Net.Discovery](https://www.nuget.org/packages/Shiny.Net.Discovery) | 7.2.2 | mDNS: Notcho Drop finding the Notchos nearby and being found, and the AirPlay receiver being seen (Bonjour on macOS, a managed responder on Windows and Linux) |
 | [Shiny.Net.HttpServer](https://www.nuget.org/packages/Shiny.Net.HttpServer) | 3.2.1 | NotchoDeck's Remote: serving the phone app and its API on the local network, the live event stream (SSE), host filtering, security headers and HTTPS. Share: its page, ranged downloads and HTTPS |
-| [Shiny.UniversalHubs](https://www.nuget.org/packages/Shiny.UniversalHubs) / [.Http](https://www.nuget.org/packages/Shiny.UniversalHubs.Http) | 3.1.0, next release needed | The Prompter page's hubs between the Deck's server and the phone (Script and Slides modes), HTTP only, mounted on the Deck's own server, and their generated client in the phone app |
+| [Shiny.UniversalHubs](https://www.nuget.org/packages/Shiny.UniversalHubs) / [.Http](https://www.nuget.org/packages/Shiny.UniversalHubs.Http) | 3.2.0 | The Prompter page's hubs between the Deck's server and the phone (Script and Slides modes), HTTP only, mounted on the Deck's own server, and their generated client in the phone app |
 | [Shiny.Net.HttpServer.Tus](https://www.nuget.org/packages/Shiny.Net.HttpServer.Tus) | 3.2.1 | Share's resumable uploads, and decks sent from a paired phone to the Deck's server (tus 1.0.0) |
 | [Shiny.Net.HttpServer.Ssh](https://www.nuget.org/packages/Shiny.Net.HttpServer.Ssh) | 3.2.1 | Share's public link: a quick tunnel to a public HTTPS address, no account needed |
-| [Shiny.Blazor.Controls](https://www.nuget.org/packages/Shiny.Blazor.Controls) | 3.1.3 | NotchoDeck's phone app: Motion Icons, the dials' `Slider`, the pairing `SecurityPin`, the splash screen, dialogs and toasts |
-| [Shiny.Maui.Controls.Office](https://www.nuget.org/packages/Shiny.Maui.Controls.Office) | 3.1.3 | Present a deck: `SlideShowController` and the slide views for the show, the presenter window and the deck card (`UseShinyOffice`) |
-| [Shiny.Controls.Office.Shared](https://www.nuget.org/packages/Shiny.Controls.Office.Shared) | 3.1.3 | Reading a .pptx or .ppsx into slides, notes and what the renderer can't draw |
-| [Shiny.Controls.Office.Skia](https://www.nuget.org/packages/Shiny.Controls.Office.Skia) | 3.1.3 | Drawing slides with SkiaSharp, and the slide pictures sent to the phone's Slides page |
+| [Shiny.Blazor.Controls](https://www.nuget.org/packages/Shiny.Blazor.Controls) | 3.1.4 | NotchoDeck's phone app: Motion Icons, the dials' `Slider`, the pairing `SecurityPin`, the splash screen, dialogs and toasts |
+| [Shiny.Maui.Controls.Office](https://www.nuget.org/packages/Shiny.Maui.Controls.Office) | 3.1.4 | Present a deck: `SlideShowController` and the slide views for the show, the presenter window and the deck card (`UseShinyOffice`) |
+| [Shiny.Controls.Office.Shared](https://www.nuget.org/packages/Shiny.Controls.Office.Shared) | 3.1.4 | Reading a .pptx or .ppsx into slides, notes and what the renderer can't draw |
+| [Shiny.Controls.Office.Skia](https://www.nuget.org/packages/Shiny.Controls.Office.Skia) | 3.1.4 | Drawing slides with SkiaSharp, and the slide pictures sent to the phone's Slides page |
 | [SkiaSharp.Views.Maui.Controls](https://www.nuget.org/packages/SkiaSharp.Views.Maui.Controls) | 4.159.0 | The SkiaSharp views the slides are drawn in |
-| [Shiny.Maui.Controls.Barcodes](https://www.nuget.org/packages/Shiny.Maui.Controls.Barcodes) | 3.1.3 | The pairing QR code in the Deck tab |
+| [Shiny.Maui.Controls.Barcodes](https://www.nuget.org/packages/Shiny.Maui.Controls.Barcodes) | 3.1.4 | The pairing QR code in the Deck tab |
 | [Microsoft.AspNetCore.Components.WebAssembly](https://www.nuget.org/packages/Microsoft.AspNetCore.Components.WebAssembly) | 11.0.0 | NotchoDeck's phone app runs as Blazor WebAssembly in the phone's browser |
 | [UnitsNet](https://www.nuget.org/packages/UnitsNet) | 5.75.1 | The Units tab's conversions and unit abbreviations |
 | [Shiny.ScreenRecorder](https://www.nuget.org/packages/Shiny.ScreenRecorder) | 7.2.2 | The Capture tab's recordings on Windows (Windows.Graphics.Capture) and, with Shiny.ScreenRecorder.Linux, on Linux (the desktop portal's ScreenCast) |

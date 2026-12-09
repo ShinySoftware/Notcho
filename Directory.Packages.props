@@ -3,7 +3,7 @@
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
         <!-- Shiny.UniversalHubs and .Http, together (see their PackageVersions below). -->
-        <ShinyHubsVersion>3.1.0</ShinyHubsVersion>
+        <ShinyHubsVersion>3.2.0</ShinyHubsVersion>
     </PropertyGroup>
 
     <ItemGroup>
@@ -39,9 +39,9 @@
         <PackageVersion Include="Microsoft.Win32.SystemEvents" Version="11.0.0" />
         <PackageVersion Include="Shiny.Audio" Version="4.0.0" />
         <PackageVersion Include="Shiny.Audio.Linux" Version="4.0.0" />
-        <PackageVersion Include="Shiny.Blazor.Controls" Version="3.1.3" />
+        <PackageVersion Include="Shiny.Blazor.Controls" Version="3.1.4" />
         <!-- The phone app's Gamepad page: Shiny's on-screen controller. -->
-        <PackageVersion Include="Shiny.Blazor.Controls.Gamepad" Version="3.1.3" />
+        <PackageVersion Include="Shiny.Blazor.Controls.Gamepad" Version="3.1.4" />
         <PackageVersion Include="Shiny.Calendar" Version="7.2.2" />
         <PackageVersion Include="Shiny.Contacts" Version="7.2.2" />
         <PackageVersion Include="Shiny.Core" Version="7.2.2" />
@@ -52,25 +52,25 @@
         <PackageVersion Include="Shiny.Gps" Version="7.2.2" />
         <PackageVersion Include="Shiny.Gps.Linux" Version="7.2.2" />
         <PackageVersion Include="Shiny.Hosting.Maui" Version="7.2.2" />
-        <PackageVersion Include="Shiny.Maui.Controls" Version="3.1.3" />
-        <PackageVersion Include="Shiny.Maui.Controls.Analysis.Barcode" Version="3.1.3" />
-        <PackageVersion Include="Shiny.Maui.Controls.Barcodes" Version="3.1.3" />
-        <PackageVersion Include="Shiny.Maui.Controls.Camera" Version="3.1.3" />
-        <PackageVersion Include="Shiny.Maui.Controls.Desktop" Version="3.1.3" />
-        <PackageVersion Include="Shiny.Maui.Controls.Markdown" Version="3.1.3" />
+        <PackageVersion Include="Shiny.Maui.Controls" Version="3.1.4" />
+        <PackageVersion Include="Shiny.Maui.Controls.Analysis.Barcode" Version="3.1.4" />
+        <PackageVersion Include="Shiny.Maui.Controls.Barcodes" Version="3.1.4" />
+        <PackageVersion Include="Shiny.Maui.Controls.Camera" Version="3.1.4" />
+        <PackageVersion Include="Shiny.Maui.Controls.Desktop" Version="3.1.4" />
+        <PackageVersion Include="Shiny.Maui.Controls.Markdown" Version="3.1.4" />
         <!-- Presenting a .pptx (the Presentation chip's slide show): the deck model, its Skia painters, and the AppKit
              SKCanvasView handler (UseShinyOffice). The views follow the SkiaSharp above rather than the 4.151.1 they ask for. -->
-        <PackageVersion Include="Shiny.Maui.Controls.Office" Version="3.1.3" />
-        <PackageVersion Include="Shiny.Controls.Office.Shared" Version="3.1.3" />
-        <PackageVersion Include="Shiny.Controls.Office.Skia" Version="3.1.3" />
+        <PackageVersion Include="Shiny.Maui.Controls.Office" Version="3.1.4" />
+        <PackageVersion Include="Shiny.Controls.Office.Shared" Version="3.1.4" />
+        <PackageVersion Include="Shiny.Controls.Office.Skia" Version="3.1.4" />
         <PackageVersion Include="SkiaSharp.Views.Maui.Controls" Version="4.159.0" />
         <!-- Whisper model downloads: resumable, persisted across restarts. -->
         <PackageVersion Include="Shiny.Net.Http" Version="7.2.2" />
         <PackageVersion Include="Shiny.Net.HttpServer" Version="3.2.1" />
         <!-- The Deck's hub modules (the Prompter page's Script and Slides modes) and the phone's hub clients, over HTTP only.
-             Built against the local shinyorg/hubs checkout when it's there (Directory.Build.props). Releasing needs the
-             release after 3.1.0: HttpHostTransport.AcceptAsync, HttpTransportOptions.ExternalServer, HostProperties,
-             Disconnect(predicate) and the browser-safe client aren't in 3.1.0. Bump ShinyHubsVersion when it's out. -->
+             Built against the local shinyorg/hubs checkout when it's there (Directory.Build.props). 3.2.0 is the first with
+             what the Deck needs: HttpHostTransport.AcceptAsync, HttpTransportOptions.ExternalServer, HostProperties,
+             Disconnect(predicate) and the browser-safe client. -->
         <PackageVersion Include="Shiny.UniversalHubs" Version="$(ShinyHubsVersion)" />
         <PackageVersion Include="Shiny.UniversalHubs.Http" Version="$(ShinyHubsVersion)" />
         <!-- ContactDAV and CalendarDAV: the device's contacts and calendars served to phones' own apps. -->
