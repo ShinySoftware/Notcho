@@ -1,1 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <!-- The music module's hub (MusicHub): Shiny.UniversalHubs' core and its generator. -->
+        <ShinyHubs>true</ShinyHubs>
+    </PropertyGroup>
+</Project>

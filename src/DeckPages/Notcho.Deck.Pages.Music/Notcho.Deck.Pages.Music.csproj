@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    <!-- The Music page: what the computer is playing, its artwork, and play/pause, previous, next and seeking, over the
+         Media chip's music module. -->
+</Project>

@@ -66,6 +66,7 @@
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Remote/Notcho.Deck.Pages.Remote.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Gamepad/Notcho.Deck.Pages.Gamepad.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Prompter/Notcho.Deck.Pages.Prompter.csproj" />
+        <Project Path="src/DeckPages/Notcho.Deck.Pages.Music/Notcho.Deck.Pages.Music.csproj" />
     </Folder>
     <Project Path="src/Notcho/Notcho.csproj" />
     <Project Path="src/Notcho.Linux/Notcho.Linux.csproj" />

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.JSInterop;
 using Notcho.Deck.Pages.Gamepad;
 using Notcho.Deck.Pages.Keys;
+using Notcho.Deck.Pages.Music;
 using Notcho.Deck.Pages.Prompter;
 using Notcho.Deck.Pages.Remote;
 using Notcho.Deck.Web;
@@ -23,6 +24,7 @@ builder.Services.AddDeckSession();
 // The pages, in no particular order (each says where it goes in the bar). A new page is a library under src/DeckPages
 // and a line here.
 builder.Services.AddKeysPage();
+builder.Services.AddMusicPage();
 builder.Services.AddRemotePage();
 builder.Services.AddGamepadPage();
 builder.Services.AddPrompterPage();

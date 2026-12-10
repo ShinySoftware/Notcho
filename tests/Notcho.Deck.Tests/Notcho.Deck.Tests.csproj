@@ -26,6 +26,9 @@
         <ProjectReference Include="../../src/DeckPages/Notcho.Deck.Pages.Prompter/Notcho.Deck.Pages.Prompter.csproj" />
         <!-- The Prompter page's presenter module (Slides mode, uploads) lives in the Presentation chip. -->
         <ProjectReference Include="../../src/Chips/Notcho.Chips.Presentation/Notcho.Chips.Presentation.csproj" />
+        <!-- The Music page's module lives in the Media chip; its page library is the phone side. -->
+        <ProjectReference Include="../../src/Chips/Notcho.Chips.Media/Notcho.Chips.Media.csproj" />
+        <ProjectReference Include="../../src/DeckPages/Notcho.Deck.Pages.Music/Notcho.Deck.Pages.Music.csproj" />
         <!-- The phone app's page registry: which page opens, with no browser. -->
         <ProjectReference Include="../../src/Notcho.Deck.Web.Sdk/Notcho.Deck.Web.Sdk.csproj" />
         <!-- Plain logic on Core's services: the converter's sizes and qualities, the clipboard's history and image files. -->

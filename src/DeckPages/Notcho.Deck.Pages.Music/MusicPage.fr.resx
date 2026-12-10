@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Musique</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Hors ligne</value>
+  </data>
+  <data name="Playing" xml:space="preserve">
+    <value>Lecture</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>En pause</value>
+  </data>
+  <data name="Idle" xml:space="preserve">
+    <value>Rien en lecture</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Ce téléphone n'est plus jumelé. Ouvrez le deck pour le jumeler à nouveau.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Impossible de joindre l'ordinateur. Remote est-il toujours activé ?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>La musique n'est plus proposée aux téléphones.</value>
+  </data>
+  <data name="NothingPlaying" xml:space="preserve">
+    <value>Rien en lecture</value>
+  </data>
+  <data name="NothingPlayingHint" xml:space="preserve">
+    <value>Lancez une lecture sur l'ordinateur, elle s'affichera ici.</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Lecture</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Précédent</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Suivant</value>
+  </data>
+  <data name="Seek" xml:space="preserve">
+    <value>Position dans le morceau</value>
+  </data>
+</root>

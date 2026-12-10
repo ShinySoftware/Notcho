@@ -1,4 +1,5 @@
 using Notcho.Platform;
+using Notcho.Services;
 using Notcho.Services.Deck;
 using Notcho.Views;
 using static Notcho.Services.Deck.DeckKit;
@@ -7,7 +8,7 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// What's playing: its tab, the artwork and bars on the closed notch (with its buttons, when the notch opens on a click),
-/// its tile on the plate, its keys and dial, and the panel opening on a new song.
+/// its tile on the plate, its keys and dial, its page on the phone, and the panel opening on a new song.
 /// </summary>
 public sealed class MediaChip : NotchoChip
 {
@@ -35,6 +36,9 @@ public sealed class MediaChip : NotchoChip
         chip.Item<MusicItem>();
         chip.Item<MusicButtonsItem>();
         chip.DeckActions<MediaDeckActions>();
+        // The phone's Music page: what's playing, its artwork, and play/pause, previous, next and seeking.
+        chip.Services.AddSingleton<DeckMusic>();
+        chip.DeckPage<MusicModule>();
         chip.Services.AddSingleton<MediaStart>();
         chip.Lifecycle<MediaStart>();
     }

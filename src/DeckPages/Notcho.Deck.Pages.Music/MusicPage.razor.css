@@ -1,0 +1,172 @@
+/* The Music page: the artwork as big as the phone allows, the titles under it, and the scrubber and transport under a
+   thumb. The colours are app.css's (:root). */
+.music-page {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 6px var(--pad) var(--pad);
+    box-sizing: border-box;
+}
+
+.music-top {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 34px;
+}
+
+.music-now {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+/* Square, as wide as the page and as tall as what the titles and controls leave. */
+.artwork {
+    flex: 0 1 auto;
+    width: min(100%, 420px);
+    max-height: 100%;
+    aspect-ratio: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 22px;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+}
+
+.artwork img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.artwork svg {
+    width: 30%;
+    height: 30%;
+    fill: var(--faint);
+}
+
+.music-titles {
+    width: 100%;
+    text-align: center;
+    min-width: 0;
+}
+
+.music-titles .title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.music-titles .artist {
+    margin-top: 4px;
+    font-size: 15px;
+    color: var(--secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.music-note {
+    padding: 0 24px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--secondary);
+}
+
+.music-note strong {
+    color: var(--text);
+    font-size: 18px;
+}
+
+.music-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.music-controls[aria-disabled="true"] {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.scrubber input {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--cheese);
+}
+
+.times {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--faint);
+}
+
+.transport {
+    display: flex;
+    gap: 8px;
+}
+
+.transport .ctl {
+    flex: 1;
+    min-width: 0;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    color: var(--text);
+    background: var(--raised);
+    box-shadow: var(--edge), var(--lip);
+    border-radius: var(--radius);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--press), background-color var(--press), box-shadow var(--press);
+}
+
+.transport .ctl:active {
+    background: var(--raised-hi);
+    box-shadow: var(--edge);
+    transform: translateY(2px);
+}
+
+.transport .ctl svg {
+    width: 26px;
+    height: 26px;
+    fill: currentColor;
+}
+
+/* Play is the one to find without looking: cheese, wider, with a lip. */
+.transport .play {
+    flex: 1.6;
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: var(--lip-cheese);
+}
+
+.transport .play:active {
+    background: #f2b928;
+    box-shadow: none;
+}
+
+.transport .play svg {
+    width: 30px;
+    height: 30px;
+}

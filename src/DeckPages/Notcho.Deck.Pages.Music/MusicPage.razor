@@ -1,0 +1,279 @@
+@using System.Diagnostics
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject MusicPageLocalized L
+@inject IUniversalHubClient<IMusicHub> Client
+@inject DeckSession Session
+@inject NavigationManager Navigation
+
+@* The Music page: what the computer is playing, its artwork, a scrubber and previous / play-pause / next. This holds the
+   line to the music hub (DeckHubLink) and draws everything; music.js only fetches the artwork with the phone's token. The
+   position comes as seconds when the computer read it, and is carried forward here while it plays, so nothing is sent as
+   it ticks. Its look is MusicPage.razor.css, apart from the status pill it shares with the other pages (app.css). *@
+<div class="music-page">
+    <div class="music-top">
+        <div class="remote-status @this.StatusClass">@this.StatusText</div>
+    </div>
+
+    <div class="music-now">
+        <div class="artwork">
+            @if (this.artworkUrl != null && this.view.HasTrack)
+            {
+                <img src="@this.artworkUrl" alt="" />
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v10.55A4 4 0 1 0 11 17V7h6V3z" /></svg>
+            }
+        </div>
+
+        @if (this.state != DeckLinkStatus.Live)
+        {
+            <div class="music-note">@this.Blocked</div>
+        }
+        else if (!this.view.HasTrack)
+        {
+            <div class="music-note"><strong>@L.NothingPlaying</strong><br />@L.NothingPlayingHint</div>
+        }
+        else
+        {
+            <div class="music-titles">
+                <div class="title">@this.view.Title</div>
+                <div class="artist">@this.Subtitle</div>
+            </div>
+        }
+    </div>
+
+    <div class="music-controls" aria-disabled="@(!this.CanControl)">
+        @if (this.view.Duration > 0)
+        {
+            <div class="scrubber">
+                <input type="range" min="0" max="@this.Number(this.view.Duration)" step="1" value="@this.Number(this.Shown)" aria-label="@L.Seek"
+                       @oninput="this.OnScrub" @onchange="this.OnScrubbed" disabled="@(!this.CanControl)" />
+                <div class="times">
+                    <span>@Clock(this.Shown)</span>
+                    <span>-@Clock(Math.Max(0, this.view.Duration - this.Shown))</span>
+                </div>
+            </div>
+        }
+        <div class="transport">
+            <button class="ctl" @onclick="() => this.SendAsync(MusicAction.Previous)" aria-label="@L.Previous" title="@L.Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg></button>
+            <button class="ctl play" @onclick="() => this.SendAsync(MusicAction.PlayPause)" aria-label="@(this.view.IsPlaying ? L.Pause : L.Play)">
+                @if (this.view.IsPlaying)
+                {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+                }
+                else
+                {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" /></svg>
+                }
+            </button>
+            <button class="ctl" @onclick="() => this.SendAsync(MusicAction.Next)" aria-label="@L.Next" title="@L.Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg></button>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>The page's id: on the wire, in localStorage and in <c>?page=</c>. Never renamed.</summary>
+    public const string PageId = "music";
+
+    /// <summary>The page's own script, an ES module: imported the first time the page shows, so index.html names no page.</summary>
+    const string Script = "./_content/Notcho.Deck.Pages.Music/music.js";
+
+    /// <summary>How often the elapsed time is drawn again while it plays.</summary>
+    static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(500);
+
+    IJSObjectReference? module;
+    DeckHubLink<IMusicHub>? link;
+    Timer? clock;
+    bool disposed;
+    string state = DeckLinkStatus.Connecting;
+    MusicView view = MusicView.Nothing;
+    /// <summary>When <see cref="view"/> came (or a seek moved it), for carrying its position forward.</summary>
+    long viewAt = Stopwatch.GetTimestamp();
+    /// <summary>Where a finger holds the scrubber, until it lets go.</summary>
+    double? scrubbing;
+    string? artworkName;
+    string? artworkUrl;
+
+    bool CanControl => this.state == DeckLinkStatus.Live && this.view.HasTrack;
+
+    /// <summary>Seconds in now: the finger's place while it scrubs, else the computer's, carried forward while it plays.</summary>
+    double Shown
+    {
+        get
+        {
+            if (this.scrubbing is { } held)
+                return held;
+            var position = this.view.Position + (this.view.IsPlaying ? Stopwatch.GetElapsedTime(this.viewAt).TotalSeconds : 0);
+            return this.view.Duration > 0 ? Math.Min(position, this.view.Duration) : position;
+        }
+    }
+
+    string Subtitle => String.Join(" · ", new[] { this.view.Artist, this.view.Album }.Where(s => !String.IsNullOrWhiteSpace(s)));
+
+    string StatusText => this.state switch
+    {
+        DeckLinkStatus.Live when this.view.IsPlaying => L.Playing,
+        DeckLinkStatus.Live when this.view.HasTrack => L.Paused,
+        DeckLinkStatus.Live => L.Idle,
+        DeckLinkStatus.Offline or DeckLinkStatus.Unpaired or DeckLinkStatus.Gone => L.Offline,
+        _ => L.Connecting
+    };
+
+    string Blocked => this.state switch
+    {
+        DeckLinkStatus.Unpaired => L.NotPaired,
+        DeckLinkStatus.Offline => L.Unreachable,
+        DeckLinkStatus.Gone => L.Gone,
+        _ => L.Connecting
+    };
+
+    string StatusClass => this.state == DeckLinkStatus.Live ? (this.view.IsPlaying ? "on" : "wait") : this.state == DeckLinkStatus.Connecting ? "wait" : "off";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", Script);
+        // Left before the script came: nothing to start, and nothing to leave running.
+        if (this.disposed)
+        {
+            await module.DisposeAsync();
+            return;
+        }
+        this.module = module;
+        await module.InvokeVoidAsync("start");
+
+        var link = new DeckHubLink<IMusicHub>(Client, Session, new Uri(Navigation.BaseUri), hub => hub.Join());
+        link.Hub.Changed += this.OnChanged;
+        link.StatusChanged += this.OnStatus;
+        this.link = link;
+        link.Start();
+        this.clock = new Timer(_ => this.OnTick(), null, Tick, Tick);
+    }
+
+    /// <summary>Where the line stands: connecting, live, offline, unpaired, or gone (the module isn't shown any more).</summary>
+    void OnStatus()
+    {
+        if (this.link is not { } link)
+            return;
+        this.state = link.Status;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>What's playing, as the computer last said; a new picture is fetched once it's named.</summary>
+    void OnChanged(MusicView view)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            this.view = view;
+            this.viewAt = Stopwatch.GetTimestamp();
+            StateHasChanged();
+            await this.ShowArtworkAsync(view.Artwork);
+        });
+    }
+
+    async Task ShowArtworkAsync(string? name)
+    {
+        if (name == this.artworkName)
+            return;
+        this.artworkName = name;
+        this.artworkUrl = null;
+        if (name == null || this.module == null)
+            return;
+        string? url = null;
+        try
+        {
+            url = await this.module.InvokeAsync<string?>("artwork", name);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
+        // Still the picture for the track showing (another may have come while this one loaded).
+        if (this.artworkName == name)
+        {
+            this.artworkUrl = url;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>The elapsed time moves on while it plays (and the line is up); nothing to draw otherwise.</summary>
+    void OnTick()
+    {
+        if (this.view.IsPlaying && this.state == DeckLinkStatus.Live && this.scrubbing == null)
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    void OnScrub(ChangeEventArgs e) => this.scrubbing = Parse(e.Value);
+
+    /// <summary>The finger let go: the computer goes there, and the page shows it there now rather than after the round trip.</summary>
+    async Task OnScrubbed(ChangeEventArgs e)
+    {
+        var seconds = Parse(e.Value) ?? this.scrubbing;
+        this.scrubbing = null;
+        if (seconds is not { } to || !this.CanControl)
+            return;
+        this.view = this.view with { Position = to };
+        this.viewAt = Stopwatch.GetTimestamp();
+        await this.SendAsync(MusicAction.Seek, to);
+    }
+
+    async Task SendAsync(MusicAction action, double seconds = 0)
+    {
+        // Nothing to send to until the line is up.
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
+        try
+        {
+            await link.Hub.Do(new MusicCommand(action, seconds));
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the status says so, and the next press goes on the line that comes back.
+        }
+    }
+
+    static double? Parse(object? value)
+        => Double.TryParse(value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : null;
+
+    /// <summary>A number as the range input reads it, whatever the phone's language.</summary>
+    string Number(double value) => Math.Floor(value).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>m:ss, or h:mm:ss from an hour.</summary>
+    static string Clock(double seconds)
+    {
+        var time = TimeSpan.FromSeconds(Math.Floor(Math.Max(0, seconds)));
+        return time.TotalHours >= 1 ? $"{(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}" : $"{time.Minutes}:{time.Seconds:00}";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        this.disposed = true;
+        if (this.clock is { } clock)
+        {
+            this.clock = null;
+            await clock.DisposeAsync();
+        }
+        if (this.link is { } link)
+        {
+            this.link = null;
+            link.Hub.Changed -= this.OnChanged;
+            link.StatusChanged -= this.OnStatus;
+            await link.DisposeAsync();
+        }
+        try
+        {
+            if (this.module != null)
+            {
+                await this.module.InvokeVoidAsync("stop");
+                await this.module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
+    }
+}
