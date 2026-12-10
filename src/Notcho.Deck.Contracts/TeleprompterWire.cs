@@ -21,6 +21,13 @@ public interface ITeleprompterHub
     /// <summary>A command from the phone; one that doesn't check out (<see cref="TeleprompterCommand.Checked"/>) is ignored.</summary>
     Task Do(TeleprompterCommand command);
 
+    /// <summary>
+    /// The script rewritten on the phone. Taken only while the teleprompter is still (not rolling, not following the
+    /// voice) and no longer than <see cref="TeleprompterScript.MaxLength"/>: false when it wasn't. Every phone then hears
+    /// the new script in <see cref="Changed"/>.
+    /// </summary>
+    Task<bool> Edit(string script);
+
     /// <summary>Everything, the script included.</summary>
     event Action<TeleprompterView> Changed;
 
@@ -39,6 +46,22 @@ public static class TeleprompterRoutes
 {
     /// <summary>The teleprompter module's id (the Prompter chip's), and its hub's name: one of the Prompter page's two modules.</summary>
     public const string Module = "teleprompter";
+}
+
+/// <summary>A script as a phone may send it.</summary>
+public static class TeleprompterScript
+{
+    /// <summary>The longest script a phone may send: far beyond any talk, short of filling the computer's settings.</summary>
+    public const int MaxLength = 200_000;
+
+    /// <summary>The script as the computer keeps it (its line breaks as \n), or null when it's too long to take.</summary>
+    public static string? Checked(string? script)
+    {
+        if (script == null)
+            return null;
+        var text = script.ReplaceLineEndings("\n");
+        return text.Length <= MaxLength ? text : null;
+    }
 }
 
 /// <summary>The commands, as the computer runs them.</summary>

@@ -32,7 +32,7 @@
     <value>Aún no hay guion</value>
   </data>
   <data name="NoScriptHint" xml:space="preserve">
-    <value>Escríbelo en el ordenador en Ajustes ▸ Teleprompter.</value>
+    <value>Toca Editar para escribirlo aquí, o escríbelo en el ordenador en Ajustes ▸ Teleprompter.</value>
   </data>
   <data name="Play" xml:space="preserve">
     <value>Reproducir</value>
@@ -93,5 +93,35 @@
   </data>
   <data name="MirrorHint" xml:space="preserve">
     <value>Invertir el texto, para el cristal de un teleprompter</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="EditHint" xml:space="preserve">
+    <value>Editar el guion</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Saving" xml:space="preserve">
+    <value>Guardando…</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="PauseToSave" xml:space="preserve">
+    <value>Pausa el teleprompter para guardar.</value>
+  </data>
+  <data name="EditOffline" xml:space="preserve">
+    <value>No se puede conectar con el ordenador. Tus cambios se quedan aquí hasta que vuelva.</value>
+  </data>
+  <data name="EditRefused" xml:space="preserve">
+    <value>El teleprompter empezó a reproducirse, así que el guion no se cambió. Pausa y vuelve a guardar.</value>
+  </data>
+  <data name="EditFailed" xml:space="preserve">
+    <value>No se pudo guardar. Comprueba la conexión e inténtalo de nuevo.</value>
+  </data>
+  <data name="TooLong" xml:space="preserve">
+    <value>Este guion es demasiado largo para enviarlo.</value>
   </data>
 </root>

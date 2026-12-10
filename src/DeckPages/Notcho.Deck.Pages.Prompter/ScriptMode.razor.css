@@ -12,8 +12,34 @@
 }
 
 .script-top {
+    position: relative;
     display: flex;
     justify-content: center;
+    align-items: center;
+    min-height: 34px;
+}
+
+/* Edit sits at the bar's end, out of the status's way. */
+.script-top .edit {
+    position: absolute;
+    right: 0;
+    height: 34px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 17px;
+    color: var(--text);
+    background: var(--raised);
+    box-shadow: var(--edge), var(--lip);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.script-top .edit:active {
+    background: var(--raised-hi);
+    box-shadow: var(--edge);
+    transform: translateY(1px);
 }
 
 /* A dark well for the words: the least glare a room's dark allows. */
@@ -234,6 +260,87 @@
     font-size: 14px;
 }
 
+/* Editing: a plain text box over the script's well, in type small enough to see a paragraph at once, never mirrored. */
+.script-editor {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 16px 18px;
+    border: 0;
+    border-radius: inherit;
+    outline: none;
+    resize: none;
+    background: var(--well);
+    color: var(--text);
+    caret-color: var(--cheese);
+    font-family: inherit;
+    /* 16px or more, or iOS zooms the page in when it takes focus. */
+    font-size: 17px;
+    line-height: 1.45;
+}
+
+.script-editor:focus {
+    box-shadow: inset 0 0 0 1.5px var(--cheese);
+}
+
+.script-editor:disabled {
+    opacity: 0.6;
+}
+
+.edit-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.edit-note {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--secondary);
+    text-align: center;
+}
+
+.edit-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.edit-buttons button {
+    flex: 1;
+    height: 52px;
+    border: 0;
+    border-radius: var(--radius);
+    color: var(--text);
+    background: var(--raised);
+    box-shadow: var(--edge), var(--lip);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--press), background-color var(--press), box-shadow var(--press);
+}
+
+.edit-buttons button:active {
+    background: var(--raised-hi);
+    box-shadow: var(--edge);
+    transform: translateY(2px);
+}
+
+.edit-buttons .save {
+    flex: 1.6;
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: var(--lip-cheese);
+}
+
+.edit-buttons button:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
 /* A phone on its side: the script gets the height, the controls a narrow column beside it. */
 @media (orientation: landscape) and (max-height: 500px) {
     .script-mode {
@@ -256,7 +363,8 @@
         grid-row: 1;
     }
 
-    .script-controls {
+    .script-controls,
+    .edit-controls {
         grid-column: 2;
         grid-row: 1;
         align-self: end;

@@ -9,10 +9,16 @@
    line to the teleprompter hub (DeckHubLink) and draws the controls; prompter.js draws the script's text (into
    .prompter-text, which Blazor never fills, so the word marks it puts there stay), glides between the computer's places,
    turns dragging into a seek, and keeps the wake lock and the phone's own options. Its look is ScriptMode.razor.css,
-   apart from the status pill it shares with Remote and Gamepad (app.css). *@
+   apart from the status pill it shares with Remote and Gamepad (app.css). While the teleprompter is still, Edit swaps the
+   script for a text box over it and the controls for Save and Cancel: the computer keeps what's saved, unless it started
+   playing in the meantime, and every phone then hears the new script. *@
 <div class="script-mode">
     <div class="script-top">
         <div class="remote-status @this.StatusClass">@this.StatusText</div>
+        @if (this.CanEdit && !this.editing)
+        {
+            <button class="edit" @onclick="this.StartEditing" title="@L.EditHint">@L.Edit</button>
+        }
     </div>
 
     <div class="script-view">
@@ -23,51 +29,71 @@
         {
             <div class="script-note">@this.Blocked</div>
         }
-        else if (!this.hasScript)
+        else if (!this.hasScript && !this.editing)
         {
             <div class="script-note"><strong>@L.NoScript</strong><br />@L.NoScriptHint</div>
         }
+        @if (this.editing)
+        {
+            <textarea class="script-editor" @bind="this.draft" @bind:event="oninput" maxlength="@TeleprompterScript.MaxLength" spellcheck="true" aria-label="@L.EditHint" disabled="@this.saving"></textarea>
+        }
     </div>
 
-    <div class="script-controls" aria-disabled="@(this.state != "live")">
-        <div class="transport">
-            <button class="ctl" @onclick='() => this.SendAsync(TeleprompterAction.Restart)' aria-label="@L.Restart" title="@L.Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg></button>
-            <button class="ctl" @onclick='() => this.SendAsync(TeleprompterAction.Back)' aria-label="@L.Back" title="@L.Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z" /></svg></button>
-            <button class="ctl play @(this.running ? "on" : null)" @onclick='() => this.SendAsync(TeleprompterAction.Toggle)' aria-label="@(this.running ? L.Pause : L.Play)">
-                @if (this.running)
-                {
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
-                }
-                else
-                {
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" /></svg>
-                }
-            </button>
-            <button class="ctl" @onclick='() => this.SendAsync(TeleprompterAction.Forward)' aria-label="@L.Forward" title="@L.Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17l7-9H5z" /></svg></button>
-            @if (this.canListen)
+    @if (this.editing)
+    {
+        <div class="edit-controls">
+            @if (this.EditNote is { } note)
             {
-                <button class="ctl voice @(this.listening ? "on" : null)" @onclick='() => this.SendAsync(TeleprompterAction.ToggleListening)' aria-label="@(this.listening ? L.StopFollowing : L.FollowVoice)" title="@(this.listening ? L.StopFollowing : L.FollowVoice)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z" /></svg></button>
+                <div class="edit-note">@note</div>
             }
-        </div>
-        <div class="tuning">
-            <div class="group" role="group" aria-label="@L.Speed">
-                <button @onclick='() => this.SendAsync(TeleprompterAction.Slower)' aria-label="@L.Slower">−</button>
-                <span class="value">@L.SpeedFormat(this.speed.ToString("0"))</span>
-                <button @onclick='() => this.SendAsync(TeleprompterAction.Faster)' aria-label="@L.Faster">+</button>
-            </div>
-            <div class="group" role="group" aria-label="@L.NotchText">
-                <button @onclick='() => this.SendAsync(TeleprompterAction.Smaller)' aria-label="@L.NotchSmaller">A−</button>
-                <span class="value">@L.NotchSizeFormat(this.fontSize.ToString("0"))</span>
-                <button @onclick='() => this.SendAsync(TeleprompterAction.Bigger)' aria-label="@L.NotchBigger">A+</button>
+            <div class="edit-buttons">
+                <button @onclick="this.CancelEditing" disabled="@this.saving">@L.Cancel</button>
+                <button class="save" @onclick="this.SaveAsync" disabled="@(!this.CanEdit || this.saving)">@(this.saving ? L.Saving : L.Save)</button>
             </div>
         </div>
-        <div class="phone-options" role="group" aria-label="@L.ThisPhone">
-            <span class="label">@L.ThisPhone</span>
-            <button @onclick="() => this.TextSizeAsync(-1)" aria-label="@L.PhoneSmaller">A−</button>
-            <button @onclick="() => this.TextSizeAsync(1)" aria-label="@L.PhoneBigger">A+</button>
-            <button class="@(this.mirror ? "on" : null)" @onclick="this.MirrorAsync" aria-pressed="@this.mirror" title="@L.MirrorHint">@L.Mirror</button>
+    }
+    else
+    {
+        <div class="script-controls" aria-disabled="@(this.state != "live")">
+            <div class="transport">
+                <button class="ctl" @onclick='() => this.SendAsync(TeleprompterAction.Restart)' aria-label="@L.Restart" title="@L.Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg></button>
+                <button class="ctl" @onclick='() => this.SendAsync(TeleprompterAction.Back)' aria-label="@L.Back" title="@L.Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z" /></svg></button>
+                <button class="ctl play @(this.running ? "on" : null)" @onclick='() => this.SendAsync(TeleprompterAction.Toggle)' aria-label="@(this.running ? L.Pause : L.Play)">
+                    @if (this.running)
+                    {
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+                    }
+                    else
+                    {
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" /></svg>
+                    }
+                </button>
+                <button class="ctl" @onclick='() => this.SendAsync(TeleprompterAction.Forward)' aria-label="@L.Forward" title="@L.Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17l7-9H5z" /></svg></button>
+                @if (this.canListen)
+                {
+                    <button class="ctl voice @(this.listening ? "on" : null)" @onclick='() => this.SendAsync(TeleprompterAction.ToggleListening)' aria-label="@(this.listening ? L.StopFollowing : L.FollowVoice)" title="@(this.listening ? L.StopFollowing : L.FollowVoice)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z" /></svg></button>
+                }
+            </div>
+            <div class="tuning">
+                <div class="group" role="group" aria-label="@L.Speed">
+                    <button @onclick='() => this.SendAsync(TeleprompterAction.Slower)' aria-label="@L.Slower">−</button>
+                    <span class="value">@L.SpeedFormat(this.speed.ToString("0"))</span>
+                    <button @onclick='() => this.SendAsync(TeleprompterAction.Faster)' aria-label="@L.Faster">+</button>
+                </div>
+                <div class="group" role="group" aria-label="@L.NotchText">
+                    <button @onclick='() => this.SendAsync(TeleprompterAction.Smaller)' aria-label="@L.NotchSmaller">A−</button>
+                    <span class="value">@L.NotchSizeFormat(this.fontSize.ToString("0"))</span>
+                    <button @onclick='() => this.SendAsync(TeleprompterAction.Bigger)' aria-label="@L.NotchBigger">A+</button>
+                </div>
+            </div>
+            <div class="phone-options" role="group" aria-label="@L.ThisPhone">
+                <span class="label">@L.ThisPhone</span>
+                <button @onclick="() => this.TextSizeAsync(-1)" aria-label="@L.PhoneSmaller">A−</button>
+                <button @onclick="() => this.TextSizeAsync(1)" aria-label="@L.PhoneBigger">A+</button>
+                <button class="@(this.mirror ? "on" : null)" @onclick="this.MirrorAsync" aria-pressed="@this.mirror" title="@L.MirrorHint">@L.Mirror</button>
+            </div>
         </div>
-    </div>
+    }
 </div>
 
 @code {
@@ -88,6 +114,18 @@
     double speed;
     double fontSize;
     bool mirror;
+    string script = "";
+    bool editing;
+    bool saving;
+    string draft = "";
+    string? editProblem;
+
+    /// <summary>The script may change now: the line is up and the teleprompter is still (not rolling, not following the voice).</summary>
+    bool CanEdit => this.state == DeckLinkStatus.Live && !this.running && !this.listening;
+
+    /// <summary>Why Save waits, or why the last one didn't take.</summary>
+    string? EditNote => this.editProblem
+        ?? (this.state != DeckLinkStatus.Live ? L.EditOffline : this.running || this.listening ? L.PauseToSave : null);
 
     string StatusText => this.state switch
     {
@@ -152,6 +190,7 @@
         this.canListen = view.CanListen;
         this.speed = view.Speed;
         this.fontSize = view.FontSize;
+        this.script = view.Script;
         this.hasScript = view.Script.Trim().Length > 0;
         _ = this.CallAsync("state", JsonSerializer.Serialize(view, TeleprompterJson.Default.TeleprompterView));
         _ = InvokeAsync(StateHasChanged);
@@ -170,6 +209,55 @@
     /// <summary>A finger let go of the script somewhere else: the notch goes there.</summary>
     [JSInvokable]
     public Task OnSeek(double progress) => this.SendAsync(TeleprompterAction.Seek, progress);
+
+    /// <summary>The script as the computer has it now, in a text box over the script.</summary>
+    void StartEditing()
+    {
+        if (!this.CanEdit)
+            return;
+        this.draft = this.script;
+        this.editProblem = null;
+        this.editing = true;
+    }
+
+    void CancelEditing()
+    {
+        this.editing = false;
+        this.editProblem = null;
+    }
+
+    /// <summary>
+    /// The draft to the computer. Refused when it started playing since (or the script is too long): the draft stays, with
+    /// why, to save again once it's paused.
+    /// </summary>
+    async Task SaveAsync()
+    {
+        if (!this.CanEdit || this.saving || this.link is not { } link)
+            return;
+        if (TeleprompterScript.Checked(this.draft) is not { } text)
+        {
+            this.editProblem = L.TooLong;
+            return;
+        }
+        this.saving = true;
+        this.editProblem = null;
+        try
+        {
+            if (await link.Hub.Edit(text))
+                this.editing = false;
+            else
+                this.editProblem = L.EditRefused;
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the draft stays for when it's back.
+            this.editProblem = L.EditFailed;
+        }
+        finally
+        {
+            this.saving = false;
+        }
+    }
 
     async Task SendAsync(TeleprompterAction action, double progress = 0)
     {

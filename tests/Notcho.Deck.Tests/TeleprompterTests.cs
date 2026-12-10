@@ -36,6 +36,21 @@ sealed class FakeTeleprompter : IDeckTeleprompter
             this.commands.Add(command);
     }
 
+    /// <summary>The scripts it kept, in order.</summary>
+    public List<string> Edits { get; } = [];
+
+    /// <summary>Playing: a script is refused, as the real one refuses it while rolling or following the voice.</summary>
+    public bool Playing { get; set; }
+
+    public Task<bool> EditAsync(string script)
+    {
+        if (this.Playing)
+            return Task.FromResult(false);
+        lock (this.Edits)
+            this.Edits.Add(script);
+        return Task.FromResult(true);
+    }
+
     public event EventHandler? Changed;
 
     public event EventHandler? Moved;
@@ -196,6 +211,25 @@ public sealed class TeleprompterModuleTests : IDisposable
         Assert.Equal(
             [(TeleprompterAction.Seek, 0.5), (TeleprompterAction.Seek, 1), (TeleprompterAction.Seek, 0), (TeleprompterAction.Toggle, 0)],
             this.prompter.Commands.Select(c => (c.Action, c.Progress)));
+    }
+
+    [Fact]
+    public async Task AScriptIsKeptWithItsLineBreaksMadePlain()
+    {
+        Assert.True(await this.module.EditAsync("One\r\nTwo\rThree"));
+        Assert.Equal("One\nTwo\nThree", Assert.Single(this.prompter.Edits));
+    }
+
+    [Fact]
+    public async Task AScriptIsRefusedWhilePlayingOrTooLong()
+    {
+        Assert.False(await this.module.EditAsync(new string('a', TeleprompterScript.MaxLength + 1)));
+        this.prompter.Playing = true;
+        Assert.False(await this.module.EditAsync("New words"));
+        Assert.Empty(this.prompter.Edits);
+
+        this.prompter.Playing = false;
+        Assert.True(await this.module.EditAsync(new string('a', TeleprompterScript.MaxLength)));
     }
 
     [Fact]
@@ -369,6 +403,20 @@ public sealed class TeleprompterHubTests : IAsyncLifetime
         this.prompter.Move(0.8);
         await TestPairing.WaitFor(() => Count(places) == 1);
         Assert.Equal(0.8, places[0].Progress);
+    }
+
+    [Fact]
+    public async Task APairedPhoneEditsTheScriptUnlessItPlays()
+    {
+        var (phone, _, _, _) = await this.JoinedAsync();
+        await using var _ = phone;
+
+        Assert.True(await phone.Hub.Edit("Written on the phone"));
+        Assert.Equal("Written on the phone", Assert.Single(this.prompter.Edits));
+
+        this.prompter.Playing = true;
+        Assert.False(await phone.Hub.Edit("Not while it rolls"));
+        Assert.Single(this.prompter.Edits);
     }
 
     [Fact]

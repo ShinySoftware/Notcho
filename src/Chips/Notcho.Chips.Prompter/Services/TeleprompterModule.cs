@@ -98,6 +98,22 @@ public sealed class TeleprompterModule : IDeckHubModule
         }
     }
 
+    /// <summary>A phone's script, as it came: too long and it's refused here; the teleprompter refuses it while it plays.</summary>
+    internal async Task<bool> EditAsync(string script)
+    {
+        if (TeleprompterScript.Checked(script) is not { } checkedScript)
+            return false;
+        try
+        {
+            return await this.prompter.EditAsync(checkedScript);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Couldn't keep a phone's teleprompter script");
+            return false;
+        }
+    }
+
     /// <summary>Anything but the place changed: every phone gets the whole state again, the script included.</summary>
     void OnChanged()
     {
@@ -240,6 +256,8 @@ sealed class TeleprompterHub(TeleprompterModule module, IHubContext<Teleprompter
         module.Do(command);
         return Task.CompletedTask;
     }
+
+    public Task<bool> Edit(string script) => module.EditAsync(script);
 
     public override Task OnDisconnectedAsync(HubConnection connection, HubDisconnect disconnect)
     {

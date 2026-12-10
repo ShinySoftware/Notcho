@@ -21,6 +21,12 @@ interface IDeckTeleprompter
     /// <summary>A phone's command, already checked (a seek is 0 to 1).</summary>
     void Do(TeleprompterCommand command);
 
+    /// <summary>
+    /// A phone's script, already checked (its length, its line breaks): kept unless the teleprompter is rolling or
+    /// following the voice. Done once it's kept or refused.
+    /// </summary>
+    Task<bool> EditAsync(string script);
+
     /// <summary>Anything but the place changed: started, paused, the script, the speed, the size, the voice. Any thread.</summary>
     event EventHandler? Changed;
 
@@ -41,9 +47,12 @@ public sealed class DeckTeleprompter : IDeckTeleprompter
     readonly IDispatcher dispatcher;
     readonly DeckTeleprompterLocalized l;
 
+    readonly PrompterSettings settings;
+
     public DeckTeleprompter(TeleprompterService prompter, PrompterSettings settings, IDispatcher dispatcher, Notcho.Services.DeckTeleprompterLocalized l)
     {
         this.prompter = prompter;
+        this.settings = settings;
         this.dispatcher = dispatcher;
         this.l = l;
         prompter.StateChanged += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
@@ -87,6 +96,17 @@ public sealed class DeckTeleprompter : IDeckTeleprompter
     }
 
     public void Do(TeleprompterCommand command) => this.dispatcher.Dispatch(() => this.Run(command));
+
+    public Task<bool> EditAsync(string script) => this.dispatcher.DispatchAsync(() => this.Edit(script));
+
+    /// <summary>Not while it plays: the words would change under the reader.</summary>
+    bool Edit(string script)
+    {
+        if (this.prompter.IsRunning || this.prompter.IsListening)
+            return false;
+        this.settings.TeleprompterScript = script;
+        return true;
+    }
 
     void Run(TeleprompterCommand command)
     {

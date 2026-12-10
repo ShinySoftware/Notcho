@@ -32,7 +32,7 @@
     <value>Pas encore de texte</value>
   </data>
   <data name="NoScriptHint" xml:space="preserve">
-    <value>Écrivez-le sur l'ordinateur dans Paramètres ▸ Prompteur.</value>
+    <value>Touchez Modifier pour l'écrire ici, ou écrivez-le sur l'ordinateur dans Paramètres ▸ Prompteur.</value>
   </data>
   <data name="Play" xml:space="preserve">
     <value>Lecture</value>
@@ -93,5 +93,35 @@
   </data>
   <data name="MirrorHint" xml:space="preserve">
     <value>Inverser le texte, pour une vitre de prompteur</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="EditHint" xml:space="preserve">
+    <value>Modifier le texte</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Saving" xml:space="preserve">
+    <value>Enregistrement…</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="PauseToSave" xml:space="preserve">
+    <value>Mettez le prompteur en pause pour enregistrer.</value>
+  </data>
+  <data name="EditOffline" xml:space="preserve">
+    <value>Impossible de joindre l'ordinateur. Vos modifications restent ici jusqu'à son retour.</value>
+  </data>
+  <data name="EditRefused" xml:space="preserve">
+    <value>Le prompteur s'est mis à défiler, le texte n'a donc pas été modifié. Mettez-le en pause et enregistrez à nouveau.</value>
+  </data>
+  <data name="EditFailed" xml:space="preserve">
+    <value>Enregistrement impossible. Vérifiez la connexion et réessayez.</value>
+  </data>
+  <data name="TooLong" xml:space="preserve">
+    <value>Ce texte est trop long pour être envoyé.</value>
   </data>
 </root>
