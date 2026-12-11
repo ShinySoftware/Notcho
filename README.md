@@ -10,6 +10,8 @@ A macOS app that turns the MacBook camera notch into a live panel. It's built wi
 
 Hover the notch to open it, and move away to let it fold back into the camera. Apple silicon only.
 
+> **New in 5.5: draw it, play it, edit it.** **Draw**: point at it while you present. Hold a key of your own and drag to draw an arrow, a freehand line, a circle or a rectangle over everything on the screen, a slide show too, or pick a tool on the new **Draw** tab; Shift keeps arrows straight, circles round and rectangles square. Make as many tools as you like, a red arrow and a blue one, each with its own colour, line and key, and drawings that go when you let go or stay until you clear them, with one **Clear** key. Drawings show in screen shares and the slide show keeps its keys; macOS and Windows. **Music page**: the Deck's phone app shows what the computer is playing, with the artwork, a scrubber, and previous, play/pause and next. **Edit the script** on the Prompter page, right on the phone. [Draw](#draw).
+
 > **New in 5.4: hide it, find it, dress it.** **Menu Bar**: a tidy menu bar, run from the notch. Notcho puts an arrow in the menu bar: ⌘-drag the icons you don't need left of it and they're hidden, past the faint line beyond it and they stay hidden. Click the arrow, tap a key of your own or press a Deck key to see them, and they tuck away again by themselves, never while a menu is open. The **Menu Bar** tab shows every item, hidden or not, as it looks up there, and a click opens it; on a MacBook, that's every icon the notch left no room for. **Menu bar looks**: wrap the menus and the status items in capsules of macOS's own Liquid Glass that follow the menus from app to app, or pick a colour, a gradient, a shape, a border and a shadow, or one of ten presets (Black makes the notch disappear). Plus the space between menu bar items. [Menu Bar](#menu-bar-macos).
 
 > **New in 5.3: present it, prompt it, pocket it.** **Present a deck**: Notcho shows a PowerPoint deck itself, no PowerPoint needed. Drop a .pptx or .ppsx on the notch, press **Start**, and the slides go full screen on one display while a presenter window on the other has the next slide, your notes, a timer and every slide to jump to, or present in a window to share in a call; the Deck's slide keys drive it, on macOS and Windows. **Prompter page**: the Deck's phone app scrolls the teleprompter's script in big type, in step with the notch, and during a show it turns to your slides, notes, timer and controls, with a **Decks** sheet to open a recent deck from your phone, or send one from it if you allow that. **Phone pages**: each feature now brings its own page to the phone app, Settings ▸ Deck ▸ Phone pages hides the ones you don't use, and the whole phone app wears Notcho's colours. Plus a **Share** invitation in every language Notcho speaks and placeholder rows while a shared folder loads, a phone that keeps its pairing when it scans the code again, and updates that install even when macOS runs Notcho from a temporary copy. [Present a deck](#present-a-deck) · [NotchoDeck](#notchodeck) · [Teleprompter](#teleprompter) · [Share](#share).
@@ -116,7 +118,7 @@ New in 2.0. The **NotchoDeck** tab is a deck of square keys (3 × 2, 5 × 3 or 8
 
 **Prompter page.** New in 5.3. Two modes: **Script**, the teleprompter's script in big type scrolling with the notch ([Teleprompter](#teleprompter)), and **Slides**, Notcho's own slide show in your hand, with your notes, the slides, the timer and the controls, and a **Decks** sheet to open or send a deck ([Present a deck](#present-a-deck)). The switch between them shows when both are on, and the page turns to Slides by itself when a show starts.
 
-**Music page.** What the computer is playing, on your phone: the artwork, the title, artist and album, a scrubber with the time gone and left, and previous, play/pause and next. It follows whichever player Notcho's Now Playing follows (Apple Music or Spotify on a Mac, any app with media controls on Windows, any MPRIS player on Linux), and keeps up when the song changes, is paused or is moved on the computer.
+**Music page.** New in 5.5. What the computer is playing, on your phone: the artwork, the title, artist and album, a scrubber with the time gone and left, and previous, play/pause and next. It follows whichever player Notcho's Now Playing follows (Apple Music or Spotify on a Mac, any app with media controls on Windows, any MPRIS player on Linux), and keeps up when the song changes, is paused or is moved on the computer.
 
 ### Presentation
 New in 4.0, on NotchoDeck. Getting the computer ready to present, and driving the talk from your phone. Since 5.1 it has a tab of its own, **Presentation**, with the switch, what it did, and every piece to pick (it was a page in Settings before).
@@ -148,7 +150,7 @@ New in 5.3, on the Presentation tab. Notcho shows a PowerPoint deck itself, no P
 - macOS and Windows. The Windows show is built but hasn't been tried on a PC yet. Not on Linux.
 
 ### Draw
-On the **Draw** tab. Draw on the screen while you present: arrows, freehand lines, circles and rectangles over everything, a slide show and full screen apps too.
+New in 5.5, on the **Draw** tab. Draw on the screen while you present: arrows, freehand lines, circles and rectangles over everything, a slide show and full screen apps too.
 
 - **Hold a key and drag.** Give a tool a key (right ⌥, right ⌘, right Ctrl, right ⇧, fn, F13 to F19 and so on, as Dictation's and Capture's are picked) in Settings ▸ Draw, hold it in any app and drag: an arrow from where you start to where you let go, a freehand line, or a circle or rectangle stretched out by the drag. Hold Shift for arrows kept to 45°, round circles and square rectangles.
 - **Or from the notch.** The Draw tab has a button for each tool that's on, in its colour and with its key. Click one and the notch folds away; drag to draw until you right-click, press Esc or click the tool again.
@@ -453,7 +455,7 @@ New in 5.0. Hold a key in any app, say what you want typed, and let go: the word
 ### Teleprompter
 Your script scrolls right under the camera, so you read while looking at the lens. There's play/pause, nudge, speed and text size, and the notch stays open while it runs. Edit the script in Settings, and make the teleprompter wider or taller there too. Turn on **Follow my voice** and it scrolls with you as you read, marking the word you're on, with the speech to text picked in Settings ▸ Speech to Text (Whisper moves a phrase at a time). That works on Linux too, with Whisper.
 
-**On your phone** (new in 5.3). The NotchoDeck phone app's **Prompter** page, in **Script** mode, shows the same script in big type and scrolls it in step with the notch, with the word you're on marked as the notch marks it. Drive it from the phone: play and pause, from the top, nudge back and forward, speed, the notch's text size and **Follow my voice**; drag the phone's script to move the notch there. The phone's own text size and **Mirror** (flipped for teleprompter glass) change only the phone, and its screen stays on while the script rolls.
+**On your phone** (new in 5.3). The NotchoDeck phone app's **Prompter** page, in **Script** mode, shows the same script in big type and scrolls it in step with the notch, with the word you're on marked as the notch marks it. Drive it from the phone: play and pause, from the top, nudge back and forward, speed, the notch's text size and **Follow my voice**; drag the phone's script to move the notch there. The phone's own text size and **Mirror** (flipped for teleprompter glass) change only the phone, and its screen stays on while the script rolls. New in 5.5, **Edit** (shown while the teleprompter is still) turns the phone's script into a text box with **Save** and **Cancel**: what you save is the script on the notch and every phone at once. It can't be saved while the script rolls or follows your voice, and your draft stays if it's refused or the connection drops.
 
 <img src="docs/screenshots/teleprompter.png" width="668" alt="Teleprompter tab" />
 
@@ -501,6 +503,12 @@ On a display without a camera notch you can move the notch along the top edge. T
 ## Release history
 
 What came in each version, newest first. Downloads for every one are on the [releases page](https://github.com/ShinySoftware/Notcho/releases).
+
+### 5.5: Draw it, play it, edit it
+- **Draw**: arrows, freehand lines, circles and rectangles over everything on the screen, a slide show too, while you hold a tool's key or from the new **Draw** tab's buttons; Shift keeps arrows to 45°, circles round and rectangles square; right-click or Esc stops; drawings show in screen shares and never take the slide show's keys; macOS and Windows
+- **Your own tools**: Draw, Circle, Arrow and Rectangle to start with, off until you turn them on, and as many more as you like, each with its own colour, line, key and whether its drawings go when you let go or stay until cleared; one **Clear** with a key of its own
+- **Music page**: the Deck's phone app shows what the computer is playing, with the artwork, the title, artist and album, a scrubber, and previous, play/pause and next, from whichever player Now Playing follows
+- **Edit the script** on the Prompter page: the teleprompter's script changes right on the phone while it's still
 
 ### 5.4: Hide it, find it, dress it
 - **Menu Bar**: an arrow in the menu bar hides the items ⌘-dragged left of it, and the items past a faint line beyond it stay hidden until everything is shown; click the arrow to show them, ⌥-click for everything, right-click for its menu; they hide again after a few seconds (5 to 60, or never), never while a menu is open

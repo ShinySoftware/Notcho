@@ -2135,3 +2135,58 @@ body.presenting .keys { opacity: 0; transform: translateY(20px); pointer-events:
 .wn-cards > .wn-card:nth-child(11)::after { transform: rotate(34deg); }
 .wnm-win { position: absolute; left: 22%; right: 22%; top: 68px; bottom: -12px; border-radius: 10px 10px 0 0; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); }
 .wnm-win::before { content: ""; position: absolute; left: 10px; top: 9px; width: 34px; height: 7px; border-radius: 4px; background: radial-gradient(circle at 3.5px 3.5px, #ff5f57 3px, transparent 3.5px), radial-gradient(circle at 15.5px 3.5px, #febc2e 3px, transparent 3.5px), radial-gradient(circle at 27.5px 3.5px, #28c840 3px, transparent 3.5px); }
+
+/* New in 5: 5.4's nachos joined them in 5.5, fifteen to the plate */
+.wn-cards > .wn-card:nth-child(12)::after { transform: rotate(-8deg); }
+.wn-cards > .wn-card:nth-child(13) { --tilt: -1.1deg; }
+.wn-cards > .wn-card:nth-child(14) { --tilt: 1deg; }
+.wn-cards > .wn-card:nth-child(15) { --tilt: -.8deg; }
+.wn-cards > .wn-card:nth-child(13)::after { transform: rotate(28deg); }
+.wn-cards > .wn-card:nth-child(14)::after { transform: rotate(-36deg); }
+.wn-cards > .wn-card:nth-child(15)::after { transform: rotate(12deg); }
+
+/* New in 5.5. Draw: a slide, an arrow drawn to its best bar and a ring round it */
+.wn-draw { background: radial-gradient(120% 100% at 30% 0%, #ff375f 0%, #8f1d36 50%, #2a0710 100%); }
+.wnd-slide { position: absolute; left: 50%; top: 50%; width: 240px; height: 140px; margin: -70px 0 0 -120px; border-radius: 8px; background: #fff7ec; box-shadow: 0 14px 28px rgba(0, 0, 0, .45); overflow: hidden; }
+.wnd-slide > b { position: absolute; left: 16px; top: 16px; width: 110px; height: 10px; border-radius: 5px; background: #3a1a06; }
+.wnd-slide > em { position: absolute; left: 16px; width: 84px; height: 6px; border-radius: 3px; background: rgba(58, 26, 6, .3); }
+.wnd-slide > em:nth-of-type(1) { top: 40px; }
+.wnd-slide > em:nth-of-type(2) { top: 54px; }
+.wnd-slide > em:nth-of-type(3) { top: 68px; width: 60px; }
+.wnd-chart { position: absolute; left: 140px; right: 14px; top: 34px; bottom: 20px; display: flex; align-items: flex-end; gap: 8px; }
+.wnd-chart i { flex: 1; height: var(--h); border-radius: 3px 3px 0 0; background: #ffc93c; }
+.wnd-chart i.hi { background: #ff9f0a; }
+.wnd-ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wnd-arrow { fill: none; stroke: #ff3b30; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 160; stroke-dashoffset: 160; animation: wnd-line 5s ease-in-out infinite; }
+.wnd-head { fill: #ff3b30; stroke: #ff3b30; stroke-width: 2; stroke-linejoin: round; opacity: 0; animation: wnd-head 5s ease-in-out infinite; }
+.wnd-ring { fill: none; stroke: #0a84ff; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 110; stroke-dashoffset: 110; animation: wnd-ring 5s ease-in-out infinite; }
+@keyframes wnd-line { 0%, 8% { stroke-dashoffset: 160; opacity: 1; } 30%, 80% { stroke-dashoffset: 0; opacity: 1; } 90%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes wnd-head { 0%, 29% { opacity: 0; } 31%, 80% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes wnd-ring { 0%, 38% { stroke-dashoffset: 110; opacity: 1; } 60%, 80% { stroke-dashoffset: 0; opacity: 1; } 90%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+/* Your own tools: the Draw tab's tiles, each in its colour with its key, the blue arrow drawing */
+.wn-tools { background: radial-gradient(120% 100% at 70% 0%, #0a84ff 0%, #12407a 50%, #06142a 100%); font: 700 9px/1 "Geist Mono", ui-monospace, monospace; }
+.wnk-notch { position: absolute; left: 50%; top: 0; width: 250px; margin-left: -125px; padding: 30px 12px 16px; border-radius: 0 0 22px 22px; background: #0c0c0e; box-shadow: 0 14px 28px rgba(0, 0, 0, .5); display: flex; gap: 6px; box-sizing: border-box; }
+.wnk-tile { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 11px 0 9px; border-radius: 9px; background: #2c2c2e; color: rgba(235, 235, 245, .4); }
+.wnk-tile i { display: inline-flex; width: 18px; height: 18px; color: var(--c); }
+.wnk-tile i svg { width: 18px; height: 18px; }
+.wnk-tile.on { animation: wnk-on 4s ease-in-out infinite; }
+.wnk-tile.on i { animation: wnk-ink 4s ease-in-out infinite; }
+@keyframes wnk-on { 0%, 35% { background: #2c2c2e; color: rgba(235, 235, 245, .4); } 45%, 85% { background: var(--c); color: #fff; } 95%, 100% { background: #2c2c2e; color: rgba(235, 235, 245, .4); } }
+@keyframes wnk-ink { 0%, 35% { color: var(--c); } 45%, 85% { color: #fff; } 95%, 100% { color: var(--c); } }
+
+/* Music page: the phone, with the artwork, the song and the controls */
+.wn-music { background: radial-gradient(120% 100% at 30% 0%, #bf5af2 0%, #5a1f86 50%, #1a0828 100%); }
+.wnu-phone { position: absolute; left: 50%; top: 14px; width: 106px; height: 190px; margin-left: -53px; padding: 12px 10px; box-sizing: border-box; border-radius: 18px; background: #2a1408; border: 3px solid #120804; box-shadow: 0 14px 28px rgba(0, 0, 0, .5); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wnu-art { width: 64px; height: 64px; border-radius: 8px; background: linear-gradient(135deg, #ffc93c, #ff375f 55%, #5e5ce6); box-shadow: 0 6px 12px rgba(0, 0, 0, .4); }
+.wnu-title { width: 60px; height: 6px; margin-top: 4px; border-radius: 3px; background: #fff5e1; }
+.wnu-artist { width: 42px; height: 5px; border-radius: 3px; background: rgba(255, 245, 225, .45); }
+.wnu-bar { width: 78px; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(255, 245, 225, .2); overflow: hidden; }
+.wnu-bar i { display: block; width: 30%; height: 100%; background: #ffc93c; animation: wnu-play 8s linear infinite; }
+.wnu-ctl { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: #fff5e1; }
+.wnu-ctl i { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; }
+.wnu-ctl i svg { width: 14px; height: 14px; }
+.wnu-ctl .wnu-play { width: 24px; height: 24px; border-radius: 50%; background: #ffc93c; color: #2a1408; }
+.wnu-ctl .wnu-play svg { width: 12px; height: 12px; }
+@keyframes wnu-play { from { width: 8%; } to { width: 92%; } }
+@media (prefers-reduced-motion: reduce) { .wnd-arrow, .wnd-head, .wnd-ring, .wnk-tile.on, .wnk-tile.on i, .wnu-bar i { animation: none; } .wnd-arrow, .wnd-ring { stroke-dashoffset: 0; } .wnd-head { opacity: 1; } }
