@@ -1,0 +1,123 @@
+# AGENTS.md
+
+How Notcho is put together, and the rules that keep one feature from quietly breaking another. For people and coding
+agents alike. The README's **How it works** has the detail of each feature; this is the shape and the rules.
+
+## The shape
+
+- **Heads.** `src/Notcho` (macOS, the AppKit head of maui-labs), `src/Notcho.Windows` (WinUI) and `src/Notcho.Linux`
+  (GTK). A head registers its platform services (`Platform/Mac*.cs`, `Windows*.cs`, `Linux*.cs`) and the chips.
+- **`Notcho.Core`** holds the notch, its controller, Settings, the chip registry and storage. It never references a chip.
+- **`Notcho.Sdk`** is what a chip builds on: the chip contract (`ChipBuilder`, `ChipSettings`, `TabOptions`), the shared
+  look (`Ui`, `SettingsKit`, `TabParts`) and the platform interfaces (`Platform/I*.cs`). Pure arithmetic both heads
+  share lives here too, so it can be tested (`DrawGeometry`, `CaptureGeometry`).
+- **Chips** (`src/Chips/Notcho.Chips.<Name>`) are the features: each brings its tab, settings, Settings page, deck keys,
+  lifecycle and strings. `src/Notcho.Chips` lists every default chip (`DefaultChips.cs`, and a `ProjectReference` in
+  its csproj). Shared services that several chips use are under `src/Libraries`.
+- **NotchoDeck**: `Notcho.Deck.Contracts`, `.Server`, `.Modules`, `.Web` (the phone app, Blazor WebAssembly) and
+  `src/DeckPages` (its pages).
+- **Platform services** are an interface in `Notcho.Sdk/Platform` and a `[Singleton]` class per head that can do it. A
+  chip takes `IEnumerable<IThing>` and uses the first, so a head without one (Linux, mostly) just hides the feature
+  (`IsSupported`, the tab's `IsAvailable`, the Settings page's `IsShown`).
+- **DI** is Shiny's generator: `[Singleton]` classes, registered per project by the generated
+  `Add<Chip>ChipServices()`.
+
+### Adding a chip
+
+1. `src/Chips/Notcho.Chips.<Name>/` with a one-line csproj (`<Project Sdk="Microsoft.NET.Sdk" />`; `src/Chips/Directory.Build.props` does the rest).
+2. `Chips/<Name>Chip.cs`: a `NotchoChip` whose `Configure` adds its services, strings, `Settings<T>()`, `Tab(...)`,
+   `SettingsPage<T>()`, `Lifecycle<T>()` and `DeckActions<T>()` as it needs.
+3. Add it to `Notcho.slnx`, `src/Notcho.Chips/Notcho.Chips.csproj` and `DefaultChips.cs`, and its tab id to
+   `ChipTabIdsTests`.
+4. Every string in a `.resx` beside its class, in English, French and Spanish (`Foo.resx`, `Foo.fr.resx`,
+   `Foo.es.resx`). A key with `{0}` becomes `FooFormat(...)`. `LocalizationTests` fails on a missing translation.
+5. A new SF Symbol name needs a Segoe glyph in `src/Notcho.Windows/Platform/SymbolGlyphs.cs`, or Windows draws nothing.
+
+## Names that share one space
+
+Most of Notcho looks things up **by name alone**, across every chip. Two things with the same name don't fail: one
+quietly wins, or both act at once. Before adding any of these, search the whole of `src/` for the name.
+
+| Name | Where it's used | Rule |
+|---|---|---|
+| Chip id (`NotchoChip.Id`) | Each chip's stored document (`<id>/settings`), `Requires` | Lower case, unique. Never renamed. |
+| Tab id (`TabOptions.Id`) | The strip, the last tab, hidden tabs, widgets, plate tiles, backups | Unique. Never renamed (saved in people's settings). |
+| Tab name | All tabs, the strip, search | Unique in every language. Don't reuse another tab's word ("Draw" isn't "Drawing", "Presentation" isn't "Present"). |
+| Setting names (`ChipSettings` property names) | Each chip's document, **and** first read from the one store Notcho had before chips, by name | Prefix with the chip: `DrawTools`, `MenuBarKey`, never `Key` or `Colour`. Never renamed (use a migration). |
+| Settings page id | Opening Settings on a page (`OpenSettings(id)`) | The chip's tab id when it has one. |
+| `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | Unique per feature (`"Dictation"`, `"Capture"`, `"MenuBar"`); a chip with several keys prefixes them (`"Draw.<tool>"`, `"Draw.Clear"`). Settings offers only keys no other owner has (`Watched`). |
+| Deck action id | Saved in deck layouts | `<chip>.<action>`, unique, never renamed. |
+| DevFlow action name | `[DevFlowAction("...")]` in `src/Notcho/DevFlowActions.cs` | Unique; prefix with the feature. |
+| Tour id, phone page id, hub module names | Stored or sent over the wire | Unique, never renamed. |
+| Generated strings classes | `<Class>Localized`, internal to each chip | Two classes of the same name in one chip clash; keep views, pages and services named for the feature. |
+
+`ChipNamesTests` checks chip ids, tab ids, setting names across chips and tab names in each language, and
+`ChipTabIdsTests` pins the full list of tab ids. Run them after adding a chip, a tab or a setting. The rest of the
+table is on you: search first.
+
+**A missing tab is usually something else.** Before suspecting a collision, check that the running build has the chip
+(`/Applications/Notcho.app` is the last release; a debug build is `dotnet build src/Notcho/Notcho.csproj -t:Run`).
+Also check its `IsAvailable` (the head has the platform service, a permission is granted), and that it may simply not
+be starred onto the strip: new tabs go in **All tabs** until starred.
+
+## Platform overlays
+
+Full-screen windows over every display (the edge light, capture, Draw) follow one pattern on each head:
+
+- **macOS**: a borderless window or `NSPanel` per `NSScreen`, `CanJoinAllSpaces | FullScreenAuxiliary | Stationary`.
+  The slide show's audience window is at `ScreenSaver`, so anything over it is `ScreenSaver + 1`. Anything that takes
+  the mouse without stealing the keyboard is a `NonactivatingPanel` that can't become key. The window server sends
+  clicks on fully clear pixels to the window below, so a window that must catch clicks is washed with a near-invisible
+  colour. Laid out again on `DidChangeScreenParametersNotification`.
+- **Windows**: plain Win32 layered windows (`WS_EX_LAYERED`) drawn with SkiaSharp into a DIB and `UpdateLayeredWindow`,
+  on a thread of their own with a message loop, per-monitor DPI aware. `WS_EX_TRANSPARENT` lets clicks through;
+  `WS_EX_NOACTIVATE` and `MA_NOACTIVATE` keep the app in front. `WDA_EXCLUDEFROMCAPTURE` only for what shouldn't be seen
+  in a share (the edge light), never for what should (Draw). `WM_DISPLAYCHANGE` lays them out again.
+- **Linux**: none under Wayland; say so in the README.
+- The Windows head can't be built on a Mac (its XAML compiler won't run there). Type-check a Windows-only file in a
+  scratch `net11.0` project that compiles it against `Notcho.Sdk` and SkiaSharp, and say it's untried on a PC.
+
+## Draw (presenter tools)
+
+The design, so it isn't redone:
+
+- `DrawService` (chip `draw`, tab `Draw`) over `IScreenDrawing` (`MacScreenDrawing`, `WindowsScreenDrawing`).
+- **Tools are the person's own list** (`DrawSettings.DrawTools`, one `DrawToolEntry` per line: id, kind, colour,
+  width, key, keep, on). The four defaults (`pen`, `circle`, `arrow`, `rectangle`) are always there, put back if
+  missing, start off, and can't be removed. Added tools get ids `<kind>-<n>` and a colour their kind doesn't have yet.
+- **Clear is not a tool**: there is exactly one, with one key (`DrawClearOn`, `DrawClearKey`).
+- Each tool's key is its own `IGlobalKey` owner, `Draw.<id>`, held to draw. Clear is `Draw.Clear`. A tool that's off
+  keeps its key in Settings but isn't watched.
+- **Keep is per tool**: until released or until cleared. The overlay marks where a drawing started and
+  `Stop(discard)` takes away only what was drawn since, so the two can be mixed.
+- Esc reaches Draw twice (the overlay's own watch, and `IGlobalKey` to every owner): it stops, and only a later
+  press clears.
+
+## Working rules
+
+- Commit on the current branch; don't create branches unless asked. Never push, open a pull request, or comment
+  anywhere without asking first. No AI attribution in commits or pull requests.
+- No `continue` in loops: filter first, or invert the condition and nest. Never construct an object inside an `if`
+  condition: assign it to a local first.
+- Doc comments are full sentences saying what a thing is for and why, as the rest of the code is written.
+- Tests: `dotnet test tests/Notcho.Core.Tests` (and `tests/Notcho.Deck.Tests` for the Deck). Build the Mac head with
+  `dotnet build src/Notcho/Notcho.csproj`; `-t:Run` launches the build already there, so build first.
+- Debug builds expose DevFlow actions (`maui_list_actions`) to drive the app: `open-notch-tab`, `open-settings`,
+  `draw` and more.
+
+## Releasing
+
+1. `release-notes/<version>.md` (see `release-notes/README.md`), committed on main.
+2. The README: a `> **New in X.Y: …**` block at the top and a `### X.Y: Title` entry at the top of
+   `## Release history`, same wording as the website's. Versions only, never dates; point releases are bullets
+   under their minor version.
+3. The website (`website/index.html`), changing words and versions only, not the design:
+   - The hero's sign: the `.v2-sticker` ("New! <b>Two words</b> in X.Y"), the `.neon-two` version and the
+     flip in `app.js` (`neonFlip`, previous version to this one), and the eyebrow "Version X.Y · …".
+   - A **New in X.Y** block of three `wn-card`s with their CSS mockups and a `wn-list`. The previous release's cards
+     move into **New in 5** and its list goes.
+   - "NEW IN X.Y" pills on the new feature cards, and the `#releases` entry (`rel-current` and "Latest" move to it).
+   - The nav link, the meta description and social tags, and the `?v=` on `styles.css`, `i18n.js` and `app.js`.
+   - Then `python3 scripts/website-i18n.py extract` and `check fr es`, and translate everything it lists.
+4. Push, then `gh workflow run release.yml --ref main -f version=X.Y.Z`. It tags, builds and publishes, then deploys
+   the website, so the site never announces a version that can't be downloaded yet.
