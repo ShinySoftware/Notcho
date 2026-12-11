@@ -28,8 +28,17 @@ public abstract class ChipSettingsPage
     /// </summary>
     public virtual string Keywords => "";
 
-    /// <summary>Its place among the chips' pages, after Settings' own (General, Notch, Tabs, Plate) and before About.</summary>
+    /// <summary>
+    /// Its place among the chips' pages where order matters (the search); Settings' Features grid lists them by name,
+    /// after Settings' own pages.
+    /// </summary>
     public virtual int Order => 100;
+
+    /// <summary>
+    /// Its SF Symbol in Settings' Features grid. Null takes its chip's tab's; a page whose chip has no tab names one
+    /// (with a Segoe glyph in the Windows head's SymbolGlyphs).
+    /// </summary>
+    public virtual string? Symbol => null;
 
     /// <summary>Whether the page is offered at all (Dictation only where the platform can dictate).</summary>
     public virtual bool IsShown => true;

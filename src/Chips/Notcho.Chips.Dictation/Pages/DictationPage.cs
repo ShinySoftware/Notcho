@@ -38,6 +38,7 @@ sealed class DictationPage : ChipSettingsPage
     public override string Title => this.l.CategoryDictation;
     public override string Keywords => this.l.Keywords;
     public override int Order => 140;
+    public override string? Symbol => "mic.fill";
     public override bool IsShown => this.dictation.IsSupported;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

@@ -521,4 +521,8 @@
     <value>version, release notes, license, credits, website, help, feedback, updates</value>
     <comment>Search keywords for the About page, comma separated</comment>
   </data>
+  <data name="Features" xml:space="preserve">
+    <value>Features</value>
+    <comment>Caption over every feature's Settings page</comment>
+  </data>
 </root>

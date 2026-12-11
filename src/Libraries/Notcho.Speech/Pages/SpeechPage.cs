@@ -45,6 +45,7 @@ sealed partial class SpeechPage : ChipSettingsPage
     public override string Keywords => this.l.Keywords;
 
     public override int Order => 130;
+    public override string? Symbol => "waveform";
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {

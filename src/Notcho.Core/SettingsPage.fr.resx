@@ -496,4 +496,7 @@
   <data name="AboutKeywords" xml:space="preserve">
     <value>version, notes de version, licence, crédits, site web, aide, commentaires, mises à jour</value>
   </data>
+  <data name="Features" xml:space="preserve">
+    <value>Fonctions</value>
+  </data>
 </root>

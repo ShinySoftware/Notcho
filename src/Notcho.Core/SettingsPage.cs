@@ -54,6 +54,8 @@ public sealed partial class SettingsPage : ContentPage
     readonly bool plateAvailable;
     /// <summary>Every running chip's page, in order, made fresh with this page.</summary>
     readonly IReadOnlyList<ChipSettingsPage> chipPages;
+    /// <summary>Each chip page's symbol in the Features grid, by page id: its chip's tab's.</summary>
+    readonly IReadOnlyDictionary<string, string> pageSymbols;
     /// <summary>The chip page showing, if a chip's page is: told when Settings shows and hides.</summary>
     readonly ChipSettingsPage? chipPage;
     readonly SettingsPageHost host;
@@ -71,6 +73,7 @@ public sealed partial class SettingsPage : ContentPage
         this.updates = updates;
         this.notches = notch;
         this.chipPages = chips.SettingsPages().Where(p => p.IsShown).ToList();
+        this.pageSymbols = this.chipPages.ToDictionary(p => p.Id, p => SymbolOf(chips, p));
         this.searchEntries = this.SearchEntries(chips, services);
         this.host = new SettingsPageHost(keep => this.Rebuild(keep), this.ShowCategory, this.Dispatcher, this);
         this.shownUpdate = updates.Available?.Version;
@@ -1074,22 +1077,20 @@ public sealed partial class SettingsPage : ContentPage
         // Settings' own pages on the first row, always in the same place; every feature's page under them, by name, as
         // many to a row as fit. Packed by width rather than a wrapping layout or a sideways scroller, which measured
         // short on the AppKit head (see below).
-        View Category((string Category, string Name) info)
+        var core = new HorizontalStackLayout { Spacing = 6 };
+        foreach (var info in this.CorePageInfo())
         {
             var next = info.Category;
             var name = next == CorePages.General && updatePending ? info.Name + " •" : info.Name;
             // Its AutomationId is its text (see Ui.Chip), which UI tests find it by.
-            var chip = Ui.Chip(name, () => this.ShowCategory(next), next == category);
-            chip.WidthRequest = Math.Ceiling(Ui.Platform.TextWidth(name, 12, bold: true)) + 24;
-            return chip;
+            core.Children.Add(Ui.Chip(name, () => this.ShowCategory(next), next == category));
         }
-        var core = new HorizontalStackLayout { Spacing = 6 };
-        foreach (var info in this.CorePageInfo())
-            core.Children.Add(Category(info));
+        var features = Ui.Caption(this.l.Features);
+        features.Margin = new Thickness(2, 4, 0, -2);
         var chips = new VerticalStackLayout
         {
-            Spacing = 10,
-            Children = { core, SettingsKit.ChipRows(this.FeaturePageInfo().Select(Category), WindowWidth - 40) }
+            Spacing = 8,
+            Children = { core, features, this.FeatureGrid() }
         };
 
         var header = new VerticalStackLayout
@@ -1225,6 +1226,61 @@ public sealed partial class SettingsPage : ContentPage
         category = entry.Page;
         this.Rebuild(keepScroll: false);
     }
+
+    /// <summary>Feature pages to a row in the Features grid.</summary>
+    const int FeatureColumns = 5;
+
+    /// <summary>
+    /// Every feature's page as a compact entry, its tab's symbol and its name, in an even grid: lighter than a pill each,
+    /// so two dozen features take a few short rows under Settings' own pages rather than a wall of buttons. The page
+    /// showing is lit; the others light up under the pointer.
+    /// </summary>
+    View FeatureGrid()
+    {
+        var pages = this.FeaturePageInfo().ToList();
+        var grid = new Grid { ColumnSpacing = 4, RowSpacing = 0 };
+        for (var c = 0; c < FeatureColumns; c++)
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        for (var r = 0; r < (pages.Count + FeatureColumns - 1) / FeatureColumns; r++)
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        for (var i = 0; i < pages.Count; i++)
+            grid.Children.Add(this.FeatureEntry(pages[i]).At(row: i / FeatureColumns, column: i % FeatureColumns));
+        return grid;
+    }
+
+    Border FeatureEntry((string Category, string Name) info)
+    {
+        var next = info.Category;
+        var selected = next == category;
+        var symbol = Ui.Symbol(this.pageSymbols.GetValueOrDefault(next, "gearshape.fill"), 12, selected ? Ui.Orange : Ui.Tertiary);
+        symbol.VerticalOptions = LayoutOptions.Center;
+        var name = Ui.Label(info.Name, 12, bold: selected, color: selected ? Ui.Text : Ui.Secondary);
+        name.LineBreakMode = LineBreakMode.TailTruncation;
+        name.MaxLines = 1;
+        name.VerticalOptions = LayoutOptions.Center;
+        var entry = new Border
+        {
+            // Its name, as the category chips' text is, which UI tests find it by.
+            AutomationId = info.Name,
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 7 },
+            BackgroundColor = selected ? Ui.Raised : Colors.Transparent,
+            Padding = new Thickness(7, 3),
+            Content = new HorizontalStackLayout { Spacing = 6, Children = { symbol, name } }
+        };
+        ToolTipProperties.SetText(entry, info.Name);
+        return entry.Pressable(() => this.ShowCategory(next));
+    }
+
+    /// <summary>
+    /// A chip page's symbol: its own, or the tab of the same id (a chip's page is named for its tab), or else its own
+    /// chip's first tab, or a gear.
+    /// </summary>
+    static string SymbolOf(ChipRegistry chips, ChipSettingsPage page)
+        => page.Symbol
+            ?? chips.Tab(page.Id)?.Options.Symbol
+            ?? chips.Running.FirstOrDefault(c => c.SettingsPages.Contains(page.GetType()))?.Tabs.FirstOrDefault()?.Options.Symbol
+            ?? "gearshape.fill";
 
     /// <summary>Every category: Settings' own pages, then each feature's.</summary>
     IEnumerable<(string Category, string Name)> CategoryInfo() => this.CorePageInfo().Concat(this.FeaturePageInfo());

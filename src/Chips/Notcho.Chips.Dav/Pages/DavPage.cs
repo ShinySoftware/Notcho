@@ -28,6 +28,7 @@ sealed class DavPage(DavService dav, DavSettings settings, Notcho.Pages.DavPageL
     public override string Title => l.Title;
     public override string Keywords => l.Keywords;
     public override int Order => 160;
+    public override string? Symbol => "arrow.triangle.2.circlepath";
     public override bool IsShown => dav.CanShareContacts || dav.CanShareCalendars;
 
     public override void Appearing(SettingsPageHost page)
