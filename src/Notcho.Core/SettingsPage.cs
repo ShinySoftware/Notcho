@@ -1,3 +1,4 @@
+using System.Globalization;
 using Shiny;
 using Notcho.Platform;
 using Notcho.Services;
@@ -1070,21 +1071,26 @@ public sealed partial class SettingsPage : ContentPage
 
         var (search, results) = this.SearchParts();
 
-        // Two rows of chips: fourteen words don't fit across the window, and a sideways scroller measured short
-        // on the AppKit head (see below).
-        var chips = new VerticalStackLayout { Spacing = 6 };
-        foreach (var line in this.CategoryInfo().Where(c => c.Category != CorePages.Plate || this.plateAvailable).Chunk(CategoriesPerRow))
+        // Settings' own pages on the first row, always in the same place; every feature's page under them, by name, as
+        // many to a row as fit. Packed by width rather than a wrapping layout or a sideways scroller, which measured
+        // short on the AppKit head (see below).
+        View Category((string Category, string Name) info)
         {
-            var row = new HorizontalStackLayout { Spacing = 6 };
-            foreach (var info in line)
-            {
-                var next = info.Category;
-                var name = next == CorePages.General && updatePending ? info.Name + " •" : info.Name;
-                // Its AutomationId is its text (see Ui.Chip), which UI tests find it by.
-                row.Children.Add(Ui.Chip(name, () => this.ShowCategory(next), next == category));
-            }
-            chips.Children.Add(row);
+            var next = info.Category;
+            var name = next == CorePages.General && updatePending ? info.Name + " •" : info.Name;
+            // Its AutomationId is its text (see Ui.Chip), which UI tests find it by.
+            var chip = Ui.Chip(name, () => this.ShowCategory(next), next == category);
+            chip.WidthRequest = Math.Ceiling(Ui.Platform.TextWidth(name, 12, bold: true)) + 24;
+            return chip;
         }
+        var core = new HorizontalStackLayout { Spacing = 6 };
+        foreach (var info in this.CorePageInfo())
+            core.Children.Add(Category(info));
+        var chips = new VerticalStackLayout
+        {
+            Spacing = 10,
+            Children = { core, SettingsKit.ChipRows(this.FeaturePageInfo().Select(Category), WindowWidth - 40) }
+        };
 
         var header = new VerticalStackLayout
         {
@@ -1139,7 +1145,6 @@ public sealed partial class SettingsPage : ContentPage
     IReadOnlyList<SettingsSearchEntry> SearchEntries(ChipRegistry chips, IServiceProvider services)
     {
         var pages = this.CategoryInfo()
-            .Where(c => c.Category != CorePages.Plate || this.plateAvailable)
             .Select(c => new SettingsSearchEntry(c.Name, c.Category, this.KeywordsOf(c.Category)));
         var tabs = chips.Tabs
             .Where(t => t.Options.IsAvailable(services))
@@ -1221,19 +1226,29 @@ public sealed partial class SettingsPage : ContentPage
         this.Rebuild(keepScroll: false);
     }
 
-    /// <summary>The category chips, in order: Settings' own, then each chip's page in its place, then About.</summary>
-    (string Category, string Name)[] CategoryInfo() =>
-    [
+    /// <summary>Every category: Settings' own pages, then each feature's.</summary>
+    IEnumerable<(string Category, string Name)> CategoryInfo() => this.CorePageInfo().Concat(this.FeaturePageInfo());
+
+    /// <summary>
+    /// Settings' own pages, always first and in this order: General, Notch, Tabs, the Plate where the head has one, and
+    /// About. They're Notcho's, not a feature's, so no chip can push them about.
+    /// </summary>
+    IEnumerable<(string Category, string Name)> CorePageInfo() => new (string Category, string Name)[]
+    {
         (CorePages.General, this.l.General),
         (CorePages.Notch, this.l.Notch),
         (CorePages.Tabs, this.l.Tabs),
         (CorePages.Plate, this.l.CategoryPlate),
-        .. this.chipPages.Select(p => (p.Id, p.Title)),
         (CorePages.About, this.l.About)
-    ];
+    }.Where(c => c.Category != CorePages.Plate || this.plateAvailable);
 
-    /// <summary>Category chips in a row under the header; the rest go on the row after.</summary>
-    const int CategoriesPerRow = 7;
+    /// <summary>
+    /// Each feature's page, by its name in the language Notcho shows, so one is found where the alphabet says rather
+    /// than where its chip happened to be added.
+    /// </summary>
+    IEnumerable<(string Category, string Name)> FeaturePageInfo() => this.chipPages
+        .Select(p => (Category: p.Id, Name: p.Title))
+        .OrderBy(p => p.Name, StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: true));
 
     /// <summary>How wide the Settings window opens.</summary>
     public const double WindowWidth = SettingsKit.WindowWidth;
