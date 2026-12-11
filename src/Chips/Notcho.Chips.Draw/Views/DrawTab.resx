@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Draw</value>
+    <comment>Shown when no tool is on</comment>
+  </data>
+  <data name="Arrow" xml:space="preserve">
+    <value>Arrow</value>
+    <comment>Tool name</comment>
+  </data>
+  <data name="Pen" xml:space="preserve">
+    <value>Draw</value>
+    <comment>Tool name: freehand drawing</comment>
+  </data>
+  <data name="Circle" xml:space="preserve">
+    <value>Circle</value>
+    <comment>Tool name</comment>
+  </data>
+  <data name="Rectangle" xml:space="preserve">
+    <value>Rectangle</value>
+    <comment>Tool name</comment>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Button: takes away everything drawn</comment>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Draw settings</value>
+    <comment>Button hint</comment>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Pick a tool, then drag on the screen. Right-click or Esc stops. Hold Shift for straight arrows, round circles and squares.</value>
+    <comment>Under the tools</comment>
+  </data>
+  <data name="DrawingHint" xml:space="preserve">
+    <value>Drawing: drag on the screen. Right-click or Esc stops.</value>
+    <comment>While a tool draws</comment>
+  </data>
+  <data name="StartHint" xml:space="preserve">
+    <value>Draw with this on the screen</value>
+    <comment>Tool button tooltip</comment>
+  </data>
+  <data name="ClearHint" xml:space="preserve">
+    <value>Take away everything drawn</value>
+    <comment>Clear button tooltip</comment>
+  </data>
+  <data name="NoTools" xml:space="preserve">
+    <value>No drawing tools are on yet. Turn on the ones you want in Settings.</value>
+    <comment>When no tool is turned on</comment>
+  </data>
+  <data name="ChooseTools" xml:space="preserve">
+    <value>Choose tools</value>
+    <comment>Button</comment>
+  </data>
+  <data name="StopHint" xml:space="preserve">
+    <value>Stop drawing</value>
+    <comment>Tool button tooltip while it draws</comment>
+  </data>
+</root>

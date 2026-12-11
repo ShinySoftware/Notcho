@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Dessin</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>dessiner, outils de présentation, annoter, stylo, flèche, cercle, rectangle, touches, couleur</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Couleur</value>
+  </data>
+  <data name="HexHint" xml:space="preserve">
+    <value>#FF3B30</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Trait</value>
+  </data>
+  <data name="Points" xml:space="preserve">
+    <value>pt</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Les dessins restent</value>
+  </data>
+  <data name="UntilReleased" xml:space="preserve">
+    <value>Jusqu'au relâchement de la touche</value>
+  </data>
+  <data name="UntilCleared" xml:space="preserve">
+    <value>Jusqu'à l'effacement</value>
+  </data>
+  <data name="ToolsTitle" xml:space="preserve">
+    <value>Outils</value>
+  </data>
+  <data name="AddTool" xml:space="preserve">
+    <value>Ajouter un outil</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Activé</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Touche</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Supprimer cet outil</value>
+  </data>
+  <data name="ClearTitle" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="ClearFooter" xml:space="preserve">
+    <value>Efface tout ce que les outils ont dessiné. Échap aussi, une fois le dessin arrêté.</value>
+  </data>
+  <data name="ToolsFooter" xml:space="preserve">
+    <value>Dessinez par-dessus tout l'écran, diaporama compris ; cela apparaît dans les partages d'écran. Ajoutez autant d'outils que vous voulez, une flèche rouge et une bleue chacune avec sa touche. Maintenez la touche d'un outil et faites glisser pour dessiner, dans n'importe quelle app. Les quatre premiers se désactivent mais ne se suppriment pas ; tous sont désactivés au départ.</value>
+  </data>
+  <data name="ArrowKey" xml:space="preserve">
+    <value>Flèche</value>
+  </data>
+  <data name="PenKey" xml:space="preserve">
+    <value>Dessiner</value>
+  </data>
+  <data name="CircleKey" xml:space="preserve">
+    <value>Cercle</value>
+  </data>
+  <data name="RectangleKey" xml:space="preserve">
+    <value>Rectangle</value>
+  </data>
+  <data name="ClearKey" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>{0} est la touche d'une autre fonction : elle ne fait rien ici</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Les touches demandent l'Accessibilité</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho a besoin de l'Accessibilité pour voir les touches pressées dans les autres apps. Les boutons de l'encoche marchent sans.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser l'Accessibilité…</value>
+  </data>
+</root>

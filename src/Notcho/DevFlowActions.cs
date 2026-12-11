@@ -498,5 +498,19 @@ public static class DevFlowActions
     [DevFlowAction("deck-edit", Description = "Puts the notch's Deck tab in or out of edit mode")]
     public static Task DeckEdit([Description("True for edit mode")] bool editing = true)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<DeckService>().SetNotchEditing(editing));
+
+    [DevFlowAction("draw", Description = "Draw on the screen as the Draw tab's buttons do: start a tool by id (arrow, arrow-2) or kind (the first of it that's on), stop, or clear; says what's drawing, whether anything's drawn, and the tools")]
+    public static Task<string> Draw([Description("A tool's id or kind (Arrow, Pen, Circle, Rectangle) to start drawing; stop; or clear")] string what = "Arrow")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var draw = Services.GetRequiredService<Services.DrawService>();
+            if (String.Equals(what, "stop", StringComparison.OrdinalIgnoreCase))
+                draw.Stop();
+            else if (String.Equals(what, "clear", StringComparison.OrdinalIgnoreCase))
+                draw.Clear();
+            else if ((draw.Find(what) ?? draw.ToolsOn.FirstOrDefault(t => String.Equals(t.Type.ToString(), what, StringComparison.OrdinalIgnoreCase))) is { } tool)
+                draw.Start(tool.Id);
+            return $"supported={draw.IsSupported} active={draw.Active ?? "none"} drawn={draw.HasDrawing} tools={String.Join(",", draw.Tools.Select(t => $"{t.Id}:{(t.On ? "on" : "off")}"))} clear={draw.ClearOn}";
+        });
 }
 #endif

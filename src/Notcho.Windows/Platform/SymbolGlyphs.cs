@@ -130,6 +130,12 @@ static class SymbolGlyphs
         ["checklist"] = "\uE9D5",
         ["circle"] = "\uEA3A",
 
+        // Draw: the inking pen, a plain square, and a line thickness
+        ["scribble.variable"] = "\uE76D",
+        ["scribble"] = "\uEDC6",
+        ["rectangle"] = "\uE739",
+        ["lineweight"] = "\uE8E9",
+
         // Clipboard
         ["doc.on.clipboard"] = "\uE77F",
 

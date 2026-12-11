@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Draw</value>
+    <comment>Settings page title</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>draw, presenter tools, annotate, pen, arrow, circle, rectangle, keys, colour, color</value>
+    <comment>Search words, comma separated</comment>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Colour</value>
+    <comment>Setting</comment>
+  </data>
+  <data name="HexHint" xml:space="preserve">
+    <value>#FF3B30</value>
+    <comment>Placeholder for a hex colour</comment>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Line</value>
+    <comment>Setting: line thickness</comment>
+  </data>
+  <data name="Points" xml:space="preserve">
+    <value>pt</value>
+    <comment>Unit: typographic points</comment>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Drawings stay</value>
+    <comment>Setting: how long this tool's drawings stay</comment>
+  </data>
+  <data name="UntilReleased" xml:space="preserve">
+    <value>Until the key is let go</value>
+    <comment>Choice</comment>
+  </data>
+  <data name="UntilCleared" xml:space="preserve">
+    <value>Until cleared</value>
+    <comment>Choice</comment>
+  </data>
+  <data name="ToolsTitle" xml:space="preserve">
+    <value>Tools</value>
+    <comment>Section title</comment>
+  </data>
+  <data name="AddTool" xml:space="preserve">
+    <value>Add a tool</value>
+    <comment>Caption over a chip per kind of tool</comment>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>On</value>
+    <comment>Switch: the tool is turned on</comment>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Key</value>
+    <comment>Caption over the key choices</comment>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove this tool</value>
+    <comment>Button: removes an added tool</comment>
+  </data>
+  <data name="ClearTitle" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Section title</comment>
+  </data>
+  <data name="ClearFooter" xml:space="preserve">
+    <value>Takes away everything every tool drew. Esc does too, once drawing has stopped.</value>
+    <comment>Section footer</comment>
+  </data>
+  <data name="ToolsFooter" xml:space="preserve">
+    <value>Draw over everything on the screen, a slide show too; it shows in screen shares. Add as many tools as you like, a red arrow and a blue one each with its own key. Hold a tool's key and drag to draw, in any app. The first four can be turned off but not removed; all start off.</value>
+    <comment>Section footer</comment>
+  </data>
+  <data name="ArrowKey" xml:space="preserve">
+    <value>Arrow</value>
+    <comment>Key caption</comment>
+  </data>
+  <data name="PenKey" xml:space="preserve">
+    <value>Draw</value>
+    <comment>Key caption and tool switch: freehand drawing</comment>
+  </data>
+  <data name="CircleKey" xml:space="preserve">
+    <value>Circle</value>
+    <comment>Key caption</comment>
+  </data>
+  <data name="RectangleKey" xml:space="preserve">
+    <value>Rectangle</value>
+    <comment>Key caption</comment>
+  </data>
+  <data name="ClearKey" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Key caption</comment>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>None</value>
+    <comment>No key chosen</comment>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>{0} is another feature's key: nothing happens with it here</value>
+    <comment>{0} is a key name like Right ⌥</comment>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Keys need Accessibility</value>
+    <comment>Warning title</comment>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho needs Accessibility to see keys pressed in other apps. The notch's buttons work without it.</value>
+    <comment>Warning text</comment>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow Accessibility…</value>
+    <comment>Button</comment>
+  </data>
+</root>

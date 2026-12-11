@@ -49,6 +49,7 @@
         <ProjectReference Include="../Chips/Notcho.Chips.Display/Notcho.Chips.Display.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Dictation/Notcho.Chips.Dictation.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Presentation/Notcho.Chips.Presentation.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.Draw/Notcho.Chips.Draw.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Dav/Notcho.Chips.Dav.csproj" />
     </ItemGroup>
 </Project>

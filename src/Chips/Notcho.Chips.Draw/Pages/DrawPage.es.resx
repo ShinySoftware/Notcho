@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Dibujo</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>dibujar, herramientas de presentación, anotar, lápiz, flecha, círculo, rectángulo, teclas, color</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Color</value>
+  </data>
+  <data name="HexHint" xml:space="preserve">
+    <value>#FF3B30</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Línea</value>
+  </data>
+  <data name="Points" xml:space="preserve">
+    <value>pt</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Los dibujos se quedan</value>
+  </data>
+  <data name="UntilReleased" xml:space="preserve">
+    <value>Hasta soltar la tecla</value>
+  </data>
+  <data name="UntilCleared" xml:space="preserve">
+    <value>Hasta borrarlos</value>
+  </data>
+  <data name="ToolsTitle" xml:space="preserve">
+    <value>Herramientas</value>
+  </data>
+  <data name="AddTool" xml:space="preserve">
+    <value>Añadir una herramienta</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Activada</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Tecla</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Quitar esta herramienta</value>
+  </data>
+  <data name="ClearTitle" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="ClearFooter" xml:space="preserve">
+    <value>Borra todo lo que han dibujado las herramientas. Esc también, cuando ya no se dibuja.</value>
+  </data>
+  <data name="ToolsFooter" xml:space="preserve">
+    <value>Dibuja sobre todo lo que hay en pantalla, también una presentación; se ve al compartir pantalla. Añade tantas herramientas como quieras, una flecha roja y otra azul cada una con su tecla. Mantén la tecla de una herramienta y arrastra para dibujar, en cualquier app. Las cuatro primeras se desactivan pero no se quitan; todas empiezan desactivadas.</value>
+  </data>
+  <data name="ArrowKey" xml:space="preserve">
+    <value>Flecha</value>
+  </data>
+  <data name="PenKey" xml:space="preserve">
+    <value>Dibujar</value>
+  </data>
+  <data name="CircleKey" xml:space="preserve">
+    <value>Círculo</value>
+  </data>
+  <data name="RectangleKey" xml:space="preserve">
+    <value>Rectángulo</value>
+  </data>
+  <data name="ClearKey" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>{0} es la tecla de otra función: aquí no hace nada</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Las teclas necesitan Accesibilidad</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho necesita Accesibilidad para ver las teclas pulsadas en otras apps. Los botones del notch funcionan sin ella.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Permitir Accesibilidad…</value>
+  </data>
+</root>

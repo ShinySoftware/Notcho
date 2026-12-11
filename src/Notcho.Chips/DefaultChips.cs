@@ -16,6 +16,7 @@ public static class DefaultChips
         builder.AddNotchoChip<ConvertLibrary>();
         builder.AddNotchoChip<CaptureLibrary>();
         builder.AddNotchoChip<PresentationChip>();
+        builder.AddNotchoChip<DrawChip>();
         builder.AddNotchoChip<MediaChip>();
         builder.AddNotchoChip<DeckChip>();
         builder.AddNotchoChip<WeatherChip>();

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Dessin</value>
+  </data>
+  <data name="Arrow" xml:space="preserve">
+    <value>Flèche</value>
+  </data>
+  <data name="Pen" xml:space="preserve">
+    <value>Dessiner</value>
+  </data>
+  <data name="Circle" xml:space="preserve">
+    <value>Cercle</value>
+  </data>
+  <data name="Rectangle" xml:space="preserve">
+    <value>Rectangle</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Réglages du dessin</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Choisissez un outil, puis faites glisser sur l'écran. Clic droit ou Échap pour arrêter. Maj pour des flèches droites, des cercles ronds et des carrés.</value>
+  </data>
+  <data name="DrawingHint" xml:space="preserve">
+    <value>Dessin en cours : faites glisser sur l'écran. Clic droit ou Échap pour arrêter.</value>
+  </data>
+  <data name="StartHint" xml:space="preserve">
+    <value>Dessiner avec cet outil sur l'écran</value>
+  </data>
+  <data name="ClearHint" xml:space="preserve">
+    <value>Effacer tout ce qui est dessiné</value>
+  </data>
+  <data name="NoTools" xml:space="preserve">
+    <value>Aucun outil de dessin n'est encore activé. Activez ceux que vous voulez dans les Réglages.</value>
+  </data>
+  <data name="ChooseTools" xml:space="preserve">
+    <value>Choisir les outils</value>
+  </data>
+  <data name="StopHint" xml:space="preserve">
+    <value>Arrêter de dessiner</value>
+  </data>
+</root>

@@ -1,0 +1,35 @@
+using Notcho.Pages;
+using Notcho.Services;
+using Notcho.Views;
+
+namespace Notcho.Chips;
+
+/// <summary>
+/// Draw: arrows, freehand lines, circles and rectangles drawn on the screen while presenting, with the person's own tools
+/// (several of a kind, each with its colour, line, key and how long its drawings stay) from their keys or the tab's
+/// buttons, and Clear. macOS and Windows.
+/// </summary>
+public sealed class DrawChip : NotchoChip
+{
+    public override string Id => "draw";
+
+    public override void Configure(ChipBuilder chip)
+    {
+        chip.Services.AddDrawChipServices();
+        chip.Services.AddStronglyTypedLocalizations();
+        chip.Settings<DrawSettings>();
+        chip.Tab((sp, host) => new DrawTab(sp.GetRequiredService<DrawService>(), host, sp.GetRequiredService<DrawTabLocalized>()), t =>
+        {
+            t.Id = DrawService.TabId;
+            t.Symbol = "scribble.variable";
+            t.Name = sp => sp.GetRequiredService<DrawChipLocalized>().Draw;
+            t.Keywords = sp => sp.GetRequiredService<DrawChipLocalized>().DrawKeywords;
+            t.Group = TabGroup.Now;
+            t.GroupOrder = 8;
+            t.IsAvailable = sp => sp.GetRequiredService<DrawService>().IsSupported;
+            t.RebuildOn<DrawService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+        });
+        chip.SettingsPage<DrawPage>();
+        chip.Lifecycle<DrawService>();
+    }
+}
