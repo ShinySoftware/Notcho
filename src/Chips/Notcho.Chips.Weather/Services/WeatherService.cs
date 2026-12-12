@@ -69,7 +69,10 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
     /// <summary>Read fresh each time, so a change made in system settings shows on the next look.</summary>
     AccessState LocationStatus => this.gps?.GetCurrentStatus(GpsRequest.Foreground) ?? AccessState.NotSupported;
 
-    /// <summary>Fahrenheit when chosen in Settings, or on Automatic where the region isn't metric.</summary>
+    /// <summary>
+    /// Fahrenheit when chosen in Settings, or on Automatic or Both where the region isn't metric: the unit forecasts are
+    /// fetched in, and the one shown first.
+    /// </summary>
     public bool UsesFahrenheit => this.settings.TemperatureUnit switch
     {
         "f" => true,
@@ -90,8 +93,37 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
         _ = this.RefreshAsync(force: true);
     }
 
-    /// <summary>Flips between °C and °F (from whichever is showing now).</summary>
-    public void ToggleUnit() => this.SetUnit(this.UsesFahrenheit ? "c" : "f");
+    /// <summary>Both units are shown: the region's first, the other beside it.</summary>
+    public bool ShowsBoth => this.settings.TemperatureUnit == "both";
+
+    /// <summary>
+    /// Flips between °C and °F (from whichever is showing now). Nothing to flip while both are shown, so tapping the
+    /// temperature then leaves it be.
+    /// </summary>
+    public void ToggleUnit()
+    {
+        if (!this.ShowsBoth)
+            this.SetUnit(this.UsesFahrenheit ? "c" : "f");
+    }
+
+    /// <summary>A temperature as Settings has them shown: "21°", or with Both "21°C · 70°F".</summary>
+    public string Temperature(double t) => this.ShowsBoth ? BothUnits(t, this.UsesFahrenheit) : Degrees(t);
+
+    /// <summary>
+    /// A temperature in its unit and the other, each marked with its unit so they're told apart: "21°C · 70°F" for 21 in
+    /// Celsius, "70°F · 21°C" for 70 in Fahrenheit.
+    /// </summary>
+    public static string BothUnits(double t, bool fahrenheit)
+    {
+        var other = fahrenheit ? (t - 32) * 5 / 9 : t * 9 / 5 + 32;
+        return fahrenheit
+            ? $"{Degrees(t)}F · {Degrees(other)}C"
+            : $"{Degrees(t)}C · {Degrees(other)}F";
+    }
+
+    /// <summary>The temperature in the unit that isn't fetched, marked with it ("70°F"): the second line under Both.</summary>
+    public string OtherUnit(double t)
+        => this.UsesFahrenheit ? $"{Degrees((t - 32) * 5 / 9)}C" : $"{Degrees(t * 9 / 5 + 32)}F";
 
     /// <summary>Restricted is reduced accuracy: still good to the city, which is all the weather needs.</summary>
     public bool IsLocationAuthorized => this.LocationStatus is AccessState.Available or AccessState.Restricted;
@@ -125,7 +157,21 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
         }
     }
 
-    public WeatherReport? Selected => this.SelectedPlace is { } p && this.reports.TryGetValue(p.Key, out var r) ? r : null;
+    public WeatherReport? Selected => this.SelectedPlace is { } p ? this.ReportFor(p) : null;
+
+    /// <summary>A place's forecast, once fetched: every place is kept up to date, not only the one showing.</summary>
+    public WeatherReport? ReportFor(WeatherPlace place) => this.reports.TryGetValue(place.Key, out var r) ? r : null;
+
+    /// <summary>Shows a place's forecast on the tab, from the list of every place.</summary>
+    public void Select(WeatherPlace place)
+    {
+        if (place.Key == this.SelectedPlace?.Key)
+            return;
+        this.settings.WeatherSelected = place.Key;
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        if (!this.reports.ContainsKey(place.Key))
+            _ = this.RefreshAsync(force: true);
+    }
 
     /// <summary>A report arrived or the selection moved.</summary>
     public event EventHandler? Changed;
@@ -265,12 +311,18 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
                 await this.UpdateCurrentPlaceAsync().ConfigureAwait(true);
         }
 
-        if (this.SelectedPlace is not { } place)
-            return;
+        // Every place, so the tab can list them all: the one showing first, so it's never kept waiting on the others.
+        var selected = this.SelectedPlace;
+        var due = this.Places
+            .OrderBy(p => p.Key == selected?.Key ? 0 : 1)
+            .Where(p => force || !this.IsFresh(p.Key))
+            .ToList();
+        foreach (var place in due)
+            await this.FetchOneAsync(place).ConfigureAwait(true);
+    }
 
-        if (!force && this.IsFresh(place.Key))
-            return;
-
+    async Task FetchOneAsync(WeatherPlace place)
+    {
         var unitVersion = this.unitVersion;
         if (await this.FetchAsync(place).ConfigureAwait(true) is not { } report)
             return;

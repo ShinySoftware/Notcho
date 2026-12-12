@@ -187,13 +187,26 @@ public sealed partial class SettingsPage : ContentPage
             ((IView)header).InvalidateMeasure();
             ((IView)table).InvalidateMeasure();
             ((IView)this).InvalidateMeasure();
-            // A page built again (see Rebuild) stays where the old one was, once its rows are in.
+            // A page built again (see Rebuild) stays where the old one was, once its rows are in, but never past its own
+            // end: a shorter page (Speech to Text going from Whisper's models to Apple's one row) left there showed nothing.
             if (keptScroll is { } y && table.Content is ScrollView scroller)
             {
                 keptScroll = null;
-                this.Dispatcher.Dispatch(() => _ = scroller.ScrollToAsync(0, y, false));
+                this.Dispatcher.Dispatch(() => _ = scroller.ScrollToAsync(0, Math.Min(y, FurthestScroll(scroller)), false));
             }
         });
+    }
+
+    /// <summary>
+    /// How far a scroller can scroll: its rows' height, measured now as they're laid out at its width, less its own. The
+    /// AppKit head scrolls to whatever it's asked, past the end too, so a kept position is held to this.
+    /// </summary>
+    static double FurthestScroll(ScrollView scroller)
+    {
+        if (scroller.Content is not IView rows || scroller.Width <= 0 || scroller.Height <= 0)
+            return 0;
+        var height = rows.Measure(scroller.Width, double.PositiveInfinity).Height;
+        return Math.Max(0, height - scroller.Height);
     }
 
     // ---------------------------------------------------------------------------------------------

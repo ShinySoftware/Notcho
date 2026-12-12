@@ -37,6 +37,10 @@ sealed class WeatherTab : VerticalStackLayout
         now.Children.Add(this.Hourly(report));
         this.Children.Add(Ui.Card(now, new Thickness(14, 12), wash: Sky(report.Code, report.IsDay).WithAlpha(0.85f)));
 
+        // Every place at a glance, with more than one: a click shows that one above.
+        if (weather.Places.Count > 1)
+            this.Children.Add(Ui.Card(this.AllPlaces(weather), new Thickness(14, 10)));
+
         // Week takes the week's range, which an empty forecast doesn't have.
         if (report.Days.Count > 0)
             this.Children.Add(Ui.Card(this.Week(report, weather.UsesFahrenheit), new Thickness(14, 10)));
@@ -111,16 +115,95 @@ sealed class WeatherTab : VerticalStackLayout
 
             var temperature = Ui.Label(WeatherService.Degrees(report.Temperature), 38);
             temperature.HorizontalTextAlignment = TextAlignment.End;
-            // Tap the temperature to flip °C / °F.
-            temperature.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(weather.ToggleUnit) });
-            SemanticProperties.SetDescription(temperature, weather.UsesFahrenheit ? this.l.ShowCelsius : this.l.ShowFahrenheit);
+            // Tap the temperature to flip °C / °F; with both shown there's nothing to flip.
+            if (!weather.ShowsBoth)
+            {
+                temperature.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(weather.ToggleUnit) });
+                SemanticProperties.SetDescription(temperature, weather.UsesFahrenheit ? this.l.ShowCelsius : this.l.ShowFahrenheit);
+            }
 
             var range = Ui.Label(this.l.HighLowFormat(WeatherService.Degrees(report.High), WeatherService.Degrees(report.Low)), 11, bold: true, color: Ui.Secondary);
             range.HorizontalTextAlignment = TextAlignment.End;
 
-            grid.Children.Add(new VerticalStackLayout { Spacing = -4, Children = { temperature, range } }.At(row: 0, column: 1, rowSpan: 2));
+            var column = new VerticalStackLayout { Spacing = -4, Children = { temperature } };
+            // Both: the other unit under the big one, before the high and low.
+            if (weather.ShowsBoth)
+            {
+                var other = Ui.Label(weather.OtherUnit(report.Temperature), 13, bold: true, color: Ui.Secondary);
+                other.HorizontalTextAlignment = TextAlignment.End;
+                column.Children.Add(other);
+            }
+            column.Children.Add(range);
+            grid.Children.Add(column.At(row: 0, column: 1, rowSpan: 2));
         }
         return grid;
+    }
+
+    /// <summary>
+    /// Every place, one line each: where it is, its conditions and temperature now, and today's high and low. The one
+    /// showing above is lit; clicking another shows it. A place still being fetched says so.
+    /// </summary>
+    View AllPlaces(WeatherService weather)
+    {
+        var list = new VerticalStackLayout { Spacing = 2 };
+        list.Children.Add(Ui.Caption(this.l.AllPlaces));
+        var selected = weather.SelectedPlace?.Key;
+        foreach (var place in weather.Places)
+            list.Children.Add(this.PlaceRow(weather, place, place.Key == selected));
+        return list;
+    }
+
+    View PlaceRow(WeatherService weather, WeatherPlace place, bool selected)
+    {
+        var report = weather.ReportFor(place);
+        var name = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
+        if (place.IsCurrent)
+            name.Children.Add(Ui.Symbol("location.fill", 9, Ui.Text));
+        var city = Ui.Label(place.Name.Split(',')[0].Trim(), 13, bold: true);
+        city.LineBreakMode = LineBreakMode.TailTruncation;
+        name.Children.Add(city);
+
+        var row = new Grid
+        {
+            ColumnSpacing = 8,
+            HeightRequest = 26,
+            Padding = new Thickness(6, 0),
+            ColumnDefinitions =
+            [
+                new ColumnDefinition(GridLength.Star), // place
+                new ColumnDefinition(22),              // symbol
+                new ColumnDefinition(GridLength.Auto), // now
+                new ColumnDefinition(GridLength.Auto)  // high and low
+            ],
+            Children = { name.At(column: 0) }
+        };
+        if (report == null)
+        {
+            row.Children.Add(Ui.Label(this.l.LoadingForecast, 11, color: Ui.Tertiary).At(column: 2, columnSpan: 2));
+        }
+        else
+        {
+            row.Children.Add(Centre(Ui.Symbol(WeatherService.Symbol(report.Code, report.IsDay), 14, multicolor: true)).At(column: 1));
+            var now = Ui.Label(weather.Temperature(report.Temperature), 13, bold: true);
+            now.HorizontalTextAlignment = TextAlignment.End;
+            row.Children.Add(now.At(column: 2));
+            var range = Ui.Label(this.l.HighLowFormat(WeatherService.Degrees(report.High), WeatherService.Degrees(report.Low)), 11, bold: true, color: Ui.Secondary);
+            range.VerticalOptions = LayoutOptions.Center;
+            row.Children.Add(range.At(column: 3));
+        }
+
+        var view = new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
+            BackgroundColor = selected ? Ui.Separator : Colors.Transparent,
+            Content = row
+        };
+        if (!selected)
+            view.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => weather.Select(place)) });
+        var description = report == null ? place.Name : $"{place.Name}, {WeatherService.Describe(report.Code)}, {weather.Temperature(report.Temperature)}";
+        SemanticProperties.SetDescription(view, description);
+        return view;
     }
 
     View Hourly(WeatherReport report)

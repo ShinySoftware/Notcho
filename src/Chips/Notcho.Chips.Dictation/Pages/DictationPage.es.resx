@@ -22,21 +22,6 @@
   <data name="DictationDoubleTapNote" xml:space="preserve">
     <value>Escucha hasta que vuelvas a pulsar la tecla, para algo más largo que una o dos frases.</value>
   </data>
-  <data name="DictationEngineFooter" xml:space="preserve">
-    <value>El Dictado usa el motor elegido en Voz a texto, compartido con las notas de voz, la traducción y el teleprompter.</value>
-  </data>
-  <data name="DictationEngineNeedsModel" xml:space="preserve">
-    <value>Su modelo aún no está en este ordenador: descárgalo en Voz a texto.</value>
-  </data>
-  <data name="DictationEngineOther" xml:space="preserve">
-    <value>Parakeet es más rápido: el texto aparece en cuanto sueltas.</value>
-  </data>
-  <data name="DictationEngineParakeet" xml:space="preserve">
-    <value>El más rápido: el texto aparece en cuanto sueltas.</value>
-  </data>
-  <data name="DictationEngineTitle" xml:space="preserve">
-    <value>Motor de voz</value>
-  </data>
   <data name="DictationFillers" xml:space="preserve">
     <value>Quitar los eh y em</value>
   </data>
@@ -66,9 +51,6 @@
   </data>
   <data name="DictationOn" xml:space="preserve">
     <value>Dictado</value>
-  </data>
-  <data name="DictationOpenSpeech" xml:space="preserve">
-    <value>Ajustes de Voz a texto</value>
   </data>
   <data name="DictationPaste" xml:space="preserve">
     <value>Pegar</value>
@@ -117,9 +99,6 @@
   </data>
   <data name="DictationTypingTitle" xml:space="preserve">
     <value>Escribir el texto</value>
-  </data>
-  <data name="DictationUseParakeet" xml:space="preserve">
-    <value>Usar Parakeet</value>
   </data>
   <data name="PlateAllowAccess" xml:space="preserve">
     <value>Permitir Accesibilidad</value>

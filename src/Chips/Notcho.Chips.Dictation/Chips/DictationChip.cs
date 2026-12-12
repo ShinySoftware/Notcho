@@ -21,6 +21,8 @@ public sealed class DictationChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<DictationSettings>();
         chip.SettingsPage<DictationPage>();
+        // Speech to Text's engine and models are at the top of Dictation's page wherever the head can dictate.
+        chip.Services.AddSingleton<ISpeechSettingsHome, DictationSpeechHome>();
         chip.Item<DictationItem>();
         chip.DeckActions<DictationDeckActions>();
         chip.Services.AddSingleton<DictationStart>();
@@ -221,4 +223,12 @@ sealed class DictationItem : NotchItem
         graph.Unloaded += (_, _) => Detach();
         return graph;
     }
+}
+
+/// <summary>Dictation's page takes Speech to Text's sections in, wherever the head can dictate.</summary>
+sealed class DictationSpeechHome(VoiceTypingService dictation) : ISpeechSettingsHome
+{
+    public bool HasSpeechSettings => dictation.IsSupported;
+
+    public string PageId => DictationPage.PageId;
 }

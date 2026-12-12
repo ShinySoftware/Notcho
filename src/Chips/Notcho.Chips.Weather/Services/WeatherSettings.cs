@@ -9,7 +9,7 @@ public sealed class WeatherSettings : ChipSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
-    /// <summary>"auto" (the region's units), "c" or "f".</summary>
+    /// <summary>"auto" (the region's units), "c", "f", or "both" (the region's first, the other beside it).</summary>
     public string TemperatureUnit
     {
         get => this.Text(nameof(this.TemperatureUnit)) ?? "auto";

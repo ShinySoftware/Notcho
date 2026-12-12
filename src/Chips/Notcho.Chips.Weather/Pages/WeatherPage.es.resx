@@ -38,7 +38,7 @@
     <value>Automático</value>
   </data>
   <data name="TemperatureFooter" xml:space="preserve">
-    <value>Automático sigue tu región. También puedes tocar la temperatura en la muesca para cambiar.</value>
+    <value>Automático sigue tu región. Ambas muestra primero la unidad de tu región y la otra al lado. Si no, puedes tocar la temperatura en la muesca para cambiar.</value>
   </data>
   <data name="TemperatureTitle" xml:space="preserve">
     <value>Temperatura</value>
@@ -57,5 +57,8 @@
   </data>
   <data name="Keywords" xml:space="preserve">
     <value>ciudad, ubicación, lugares, unidades, celsius, fahrenheit, temperatura, añadir ciudad, pronóstico</value>
+  </data>
+  <data name="TemperatureBoth" xml:space="preserve">
+    <value>Ambas</value>
   </data>
 </root>

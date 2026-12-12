@@ -72,13 +72,13 @@ sealed class WeatherItem : NotchItem
         get
         {
             var w = this.weather.Selected;
-            return $"{w?.Temperature:0}|{w?.Code}|{w?.High:0}|{w?.Low:0}|{w?.Hours.FirstOrDefault()?.Time.Hour}";
+            return $"{w?.Temperature:0}|{w?.Code}|{w?.High:0}|{w?.Low:0}|{w?.Hours.FirstOrDefault()?.Time.Hour}|{this.weather.ShowsBoth}";
         }
     }
 
     public override PeekPart? Peek(PeekKit kit)
         => this.weather.Selected is { } report
-            ? PeekKit.RightEnd(WeatherService.Symbol(report.Code, report.IsDay), true, WeatherService.Degrees(report.Temperature), Ui.Text, out _)
+            ? PeekKit.RightEnd(WeatherService.Symbol(report.Code, report.IsDay), true, this.weather.Temperature(report.Temperature), Ui.Text, out _)
             : null;
 
     public override View? Plate(PlateKit kit)
@@ -86,7 +86,8 @@ sealed class WeatherItem : NotchItem
         if (this.weather.Selected is not { } report)
             return null;
         var now = kit.Symbol(WeatherService.Symbol(report.Code, report.IsDay), Ui.Text, multicolor: true);
-        var temperature = kit.Main(WeatherService.Degrees(report.Temperature));
+        // Both units on the main line when asked for both; the high and low, and the hours, in the first only.
+        var temperature = kit.Main(this.weather.Temperature(report.Temperature));
         var range = kit.Sub(this.l.HighLowFormat(WeatherService.Degrees(report.High), WeatherService.Degrees(report.Low)));
         var body = new HorizontalStackLayout { Spacing = kit.M.Spacing, VerticalOptions = LayoutOptions.Center, Children = { now, kit.Lines(temperature, range) } };
 

@@ -22,21 +22,6 @@
   <data name="DictationDoubleTapNote" xml:space="preserve">
     <value>Écoute jusqu'au prochain appui, pour tout ce qui dépasse une phrase ou deux.</value>
   </data>
-  <data name="DictationEngineFooter" xml:space="preserve">
-    <value>La saisie vocale utilise le moteur choisi dans Dictée, partagé avec les notes vocales, la traduction et le téléprompteur.</value>
-  </data>
-  <data name="DictationEngineNeedsModel" xml:space="preserve">
-    <value>Son modèle n'est pas encore sur cet ordinateur : téléchargez-le dans Dictée.</value>
-  </data>
-  <data name="DictationEngineOther" xml:space="preserve">
-    <value>Parakeet est plus rapide : le texte apparaît dès que vous relâchez.</value>
-  </data>
-  <data name="DictationEngineParakeet" xml:space="preserve">
-    <value>Le plus rapide : le texte apparaît dès que vous relâchez.</value>
-  </data>
-  <data name="DictationEngineTitle" xml:space="preserve">
-    <value>Moteur vocal</value>
-  </data>
   <data name="DictationFillers" xml:space="preserve">
     <value>Retirer les euh et hum</value>
   </data>
@@ -66,9 +51,6 @@
   </data>
   <data name="DictationOn" xml:space="preserve">
     <value>Saisie vocale</value>
-  </data>
-  <data name="DictationOpenSpeech" xml:space="preserve">
-    <value>Réglages de Dictée</value>
   </data>
   <data name="DictationPaste" xml:space="preserve">
     <value>Coller</value>
@@ -117,9 +99,6 @@
   </data>
   <data name="DictationTypingTitle" xml:space="preserve">
     <value>Insertion du texte</value>
-  </data>
-  <data name="DictationUseParakeet" xml:space="preserve">
-    <value>Utiliser Parakeet</value>
   </data>
   <data name="PlateAllowAccess" xml:space="preserve">
     <value>Autoriser l'accessibilité</value>

@@ -81,7 +81,7 @@ sealed class WeatherPage : ChipSettingsPage
     TableSection TemperatureSection(WeatherSettings settings, WeatherService weather)
     {
         var section = Section(this.l.TemperatureTitle, this.l.TemperatureFooter);
-        foreach (var (key, text) in new[] { ("auto", this.l.TemperatureAuto), ("c", this.l.Celsius), ("f", this.l.Fahrenheit) })
+        foreach (var (key, text) in new[] { ("auto", this.l.TemperatureAuto), ("c", this.l.Celsius), ("f", this.l.Fahrenheit), ("both", this.l.TemperatureBoth) })
             section.Cells.Add(new RadioCell { Title = text, Value = key });
 
         RadioCell.SetSelectedValue(section, settings.TemperatureUnit);

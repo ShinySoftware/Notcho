@@ -23,21 +23,6 @@
   <data name="DictationDoubleTapNote" xml:space="preserve">
     <value>Listens until the key is pressed again, for anything longer than a sentence or two.</value>
   </data>
-  <data name="DictationEngineFooter" xml:space="preserve">
-    <value>Dictation uses the engine picked in Speech to Text, which voice notes, Translation and the Teleprompter share.</value>
-  </data>
-  <data name="DictationEngineNeedsModel" xml:space="preserve">
-    <value>Its model isn't on this computer yet: download it in Speech to Text.</value>
-  </data>
-  <data name="DictationEngineOther" xml:space="preserve">
-    <value>Parakeet is faster: the text appears as you let go.</value>
-  </data>
-  <data name="DictationEngineParakeet" xml:space="preserve">
-    <value>The fastest: the text appears as you let go.</value>
-  </data>
-  <data name="DictationEngineTitle" xml:space="preserve">
-    <value>Speech engine</value>
-  </data>
   <data name="DictationFillers" xml:space="preserve">
     <value>Take out um and uh</value>
   </data>
@@ -67,9 +52,6 @@
   </data>
   <data name="DictationOn" xml:space="preserve">
     <value>Dictation</value>
-  </data>
-  <data name="DictationOpenSpeech" xml:space="preserve">
-    <value>Speech to Text settings</value>
   </data>
   <data name="DictationPaste" xml:space="preserve">
     <value>Paste</value>
@@ -120,9 +102,6 @@
   </data>
   <data name="DictationTypingTitle" xml:space="preserve">
     <value>Typing it in</value>
-  </data>
-  <data name="DictationUseParakeet" xml:space="preserve">
-    <value>Use Parakeet</value>
   </data>
   <data name="PlateAllowAccess" xml:space="preserve">
     <value>Allow Accessibility</value>

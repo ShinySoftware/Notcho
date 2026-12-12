@@ -13,7 +13,8 @@ namespace Notcho.Pages;
 /// <summary>
 /// Settings ▸ Speech to Text: which engine turns speech into text, and with Whisper, its models: what each is
 /// good for, which is in use, and downloading, pausing, resuming, cancelling and deleting them. Nothing is ever
-/// downloaded but from here, by a click.
+/// downloaded but from here, by a click. Its own page only where the head can't dictate (Linux); elsewhere the same sections
+/// are at the top of Settings ▸ Dictation (see <see cref="SpeechSettingsSections"/>).
 /// </summary>
 sealed partial class SpeechPage : ChipSettingsPage
 {
@@ -32,8 +33,11 @@ sealed partial class SpeechPage : ChipSettingsPage
     int appeared;
     SettingsPageHost page = null!;
 
-    public SpeechPage(SpeechToText speech, SpeechSettings settings, Notcho.Pages.SpeechPageLocalized l)
+    readonly SpeechSettingsPlace place;
+
+    public SpeechPage(SpeechToText speech, SpeechSettings settings, SpeechSettingsPlace place, Notcho.Pages.SpeechPageLocalized l)
     {
+        this.place = place;
         this.speech = speech;
         this.settings = settings;
         this.l = l;
@@ -46,6 +50,9 @@ sealed partial class SpeechPage : ChipSettingsPage
 
     public override int Order => 130;
     public override string? Symbol => "waveform";
+
+    /// <summary>Only where no other page shows these sections (Dictation's, wherever the head can dictate).</summary>
+    public override bool IsShown => this.place.HasOwnPage;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {

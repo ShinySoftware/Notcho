@@ -38,7 +38,7 @@
     <value>Automatique</value>
   </data>
   <data name="TemperatureFooter" xml:space="preserve">
-    <value>Automatique suit votre région. Vous pouvez aussi toucher la température dans l'encoche pour changer.</value>
+    <value>Automatique suit votre région. Les deux affiche d'abord l'unité de votre région, puis l'autre à côté. Sinon, vous pouvez toucher la température dans l'encoche pour changer.</value>
   </data>
   <data name="TemperatureTitle" xml:space="preserve">
     <value>Température</value>
@@ -57,5 +57,8 @@
   </data>
   <data name="Keywords" xml:space="preserve">
     <value>ville, emplacement, lieux, unités, celsius, fahrenheit, température, ajouter une ville, prévisions</value>
+  </data>
+  <data name="TemperatureBoth" xml:space="preserve">
+    <value>Les deux</value>
   </data>
 </root>

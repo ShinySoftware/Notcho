@@ -19,9 +19,6 @@ public sealed class SpeechChip : NotchoChip
 {
     public const string ChipId = "speech";
 
-    /// <summary>Its page in Settings, for chips that send people there (Dictation, to pick an engine).</summary>
-    public const string PageId = SpeechPage.PageId;
-
     public override string Id => ChipId;
 
     public override void Configure(ChipBuilder chip)
@@ -39,18 +36,20 @@ public sealed class SpeechChip : NotchoChip
 
         chip.Settings<SpeechSettings>();
         chip.SettingsPage<SpeechPage>();
+        // The same sections for a page that takes them in (Dictation's).
+        chip.Services.AddTransient<SpeechSettingsSections>();
         chip.Item<ModelDownloadItem>();
         chip.Services.AddSingleton<SpeechNotes>();
         chip.Lifecycle<SpeechNotes>(StartPhase.Early);
     }
 }
 
-/// <summary>The notes that say Whisper needs a model open Settings at Speech to Text.</summary>
-sealed class SpeechNotes(INotches notches) : IChipLifecycle
+/// <summary>The notes that say Whisper needs a model open Settings where its models are (Dictation, or Speech to Text).</summary>
+sealed class SpeechNotes(INotches notches, SpeechSettingsPlace place) : IChipLifecycle
 {
     public Task StartAsync(CancellationToken ct)
     {
-        SpeechNote.OpenSettings = () => notches.OpenSettings(SpeechPage.PageId);
+        SpeechNote.OpenSettings = () => notches.OpenSettings(place.PageId);
         return Task.CompletedTask;
     }
 }

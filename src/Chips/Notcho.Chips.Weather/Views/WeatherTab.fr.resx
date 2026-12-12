@@ -52,4 +52,7 @@
   <data name="Percent" xml:space="preserve">
     <value>{0} %</value>
   </data>
+  <data name="AllPlaces" xml:space="preserve">
+    <value>Vos lieux</value>
+  </data>
 </root>

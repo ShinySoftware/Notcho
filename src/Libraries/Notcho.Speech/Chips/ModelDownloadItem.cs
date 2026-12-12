@@ -6,16 +6,18 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// A Whisper or Parakeet model coming down, on the closed notch and the plate whatever's turned on (like a Live
-/// Activity): how far, ticking each second. Clicking it goes to its row in Settings ▸ Speech to Text.
+/// Activity): how far, ticking each second. Clicking it goes to its row in Settings (Dictation, or Speech to Text where there's no Dictation).
 /// </summary>
 sealed class ModelDownloadItem : NotchItem
 {
     readonly SpeechModels models;
     readonly INotches notches;
+    readonly SpeechSettingsPlace place;
     readonly ModelDownloadItemLocalized l;
 
-    public ModelDownloadItem(SpeechModels models, INotches notches, Notcho.Chips.ModelDownloadItemLocalized l)
+    public ModelDownloadItem(SpeechModels models, INotches notches, SpeechSettingsPlace place, Notcho.Chips.ModelDownloadItemLocalized l)
     {
+        this.place = place;
         this.models = models;
         this.notches = notches;
         this.l = l;
@@ -46,10 +48,10 @@ sealed class ModelDownloadItem : NotchItem
         return part;
     }
 
-    /// <summary>Opens Settings at Speech to Text, however the notch opens.</summary>
+    /// <summary>Opens Settings where the models are, however the notch opens.</summary>
     public override bool PeekPressed()
     {
-        this.notches.OpenSettings(SpeechPage.PageId);
+        this.notches.OpenSettings(this.place.PageId);
         return true;
     }
 
@@ -61,7 +63,7 @@ sealed class ModelDownloadItem : NotchItem
         string Text() => this.Current is { } d ? $"{d.Fraction * 100:0}%" : "";
         var percent = kit.Main(Text(), width: kit.Widest("888%", kit.M.Title));
         kit.Tick(() => percent.Text = Text());
-        return kit.Tile(this.Id, this.l.Whisper, null, kit.Row(kit.Symbol(symbol, tint), kit.Lines(percent, kit.Sub(this.l.Whisper))), () => this.notches.OpenSettings(SpeechPage.PageId));
+        return kit.Tile(this.Id, this.l.Whisper, null, kit.Row(kit.Symbol(symbol, tint), kit.Lines(percent, kit.Sub(this.l.Whisper))), () => this.notches.OpenSettings(this.place.PageId));
     }
 
     /// <summary>The badge's symbol: coming down, waiting (paused, or for a connection), or being checked.</summary>

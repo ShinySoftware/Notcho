@@ -16,16 +16,24 @@ using Slider = Shiny.Maui.Controls.Slider;
 
 namespace Notcho.Pages;
 
+/// <summary>
+/// Settings ▸ Dictation: Speech to Text's engine and its models first (they're Dictation's as much as anything's, and
+/// voice notes, Translation and the Teleprompter use them too), then Dictation's own: on or off, the key, typing,
+/// replacements and recent dictations.
+/// </summary>
 sealed class DictationPage : ChipSettingsPage
 {
+    /// <summary>The page's id, which also holds Speech to Text's sections (see <see cref="DictationSpeechHome"/>).</summary>
+    public const string PageId = "Dictation";
+
     readonly DictationSettings settings;
     readonly VoiceTypingService dictation;
-    readonly SpeechToText speech;
+    readonly SpeechSettingsSections speech;
     readonly IEnumerable<IDictationOverlay> overlays;
     readonly DictationPageLocalized l;
     SettingsPageHost page = null!;
 
-    public DictationPage(DictationSettings settings, VoiceTypingService dictation, SpeechToText speech, IEnumerable<IDictationOverlay> overlays, Notcho.Pages.DictationPageLocalized l)
+    public DictationPage(DictationSettings settings, VoiceTypingService dictation, SpeechSettingsSections speech, IEnumerable<IDictationOverlay> overlays, Notcho.Pages.DictationPageLocalized l)
     {
         this.settings = settings;
         this.dictation = dictation;
@@ -34,9 +42,9 @@ sealed class DictationPage : ChipSettingsPage
         this.l = l;
     }
 
-    public override string Id => "Dictation";
+    public override string Id => PageId;
     public override string Title => this.l.CategoryDictation;
-    public override string Keywords => this.l.Keywords;
+    public override string Keywords => this.l.Keywords + ", " + this.speech.Keywords;
     public override int Order => 140;
     public override string? Symbol => "mic.fill";
     public override bool IsShown => this.dictation.IsSupported;
@@ -46,13 +54,18 @@ sealed class DictationPage : ChipSettingsPage
         this.page = page;
         // Accessibility may have been allowed since: watch for the key now if so.
         this.dictation.Follow();
+        this.speech.Build(sections, page);
         sections.Add(this.DictationSection(this.settings, this.dictation));
         sections.Add(this.DictationKeySection(this.settings, this.dictation));
-        sections.Add(this.DictationEngineSection(this.speech));
         sections.Add(this.DictationTypingSection(this.settings));
         sections.Add(this.DictationReplacementsSection(this.settings));
         sections.Add(this.DictationRecentSection(this.dictation));
     }
+
+    /// <summary>Speech to Text's rows follow its downloads while the page shows.</summary>
+    public override void Appearing(SettingsPageHost page) => this.speech.Appearing(page);
+
+    public override void Disappearing() => this.speech.Disappearing();
 
     TableSection DictationSection(DictationSettings settings, VoiceTypingService dictation)
     {
@@ -94,31 +107,6 @@ sealed class DictationPage : ChipSettingsPage
         var doubleTap = Switch(this.l.DictationDoubleTap, "hand.tap.fill", Ui.Orange, settings.VoiceTypingDoubleTap, on => settings.VoiceTypingDoubleTap = on);
         doubleTap.Description = this.l.DictationDoubleTapNote;
         section.Cells.Add(doubleTap);
-        return section;
-    }
-
-    /// <summary>The engine Dictation uses (Speech to Text's), whether it's ready, and Parakeet suggested where it isn't the one.</summary>
-    TableSection DictationEngineSection(SpeechToText speech)
-    {
-        var section = Section(this.l.DictationEngineTitle, this.l.DictationEngineFooter);
-        var name = speech.Engine switch { SpeechEngine.Parakeet => "Parakeet", SpeechEngine.Whisper => "Whisper", _ => SpeechToText.PlatformName };
-        var cell = new LabelCell
-        {
-            Title = name,
-            Description = speech.NeedsModel ? this.l.DictationEngineNeedsModel : speech.IsParakeet ? this.l.DictationEngineParakeet : this.l.DictationEngineOther,
-            IconSource = Ui.SymbolSource(speech.NeedsModel ? "exclamationmark.triangle.fill" : "waveform", 16, speech.NeedsModel ? Ui.Orange : Ui.Teal),
-            IsSelectable = false
-        };
-        section.Cells.Add(cell);
-        if (!speech.IsParakeet)
-        {
-            section.Cells.Add(Button(this.l.DictationUseParakeet, () =>
-            {
-                speech.Use(SpeechEngine.Parakeet);
-                this.page.ShowPage(SpeechChip.PageId);
-            }));
-        }
-        section.Cells.Add(Button(this.l.DictationOpenSpeech, () => this.page.ShowPage(SpeechChip.PageId)));
         return section;
     }
 

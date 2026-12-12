@@ -56,4 +56,7 @@
     <value>{0}%</value>
     <comment>Chance of rain</comment>
   </data>
+  <data name="AllPlaces" xml:space="preserve">
+    <value>Your places</value>
+  </data>
 </root>

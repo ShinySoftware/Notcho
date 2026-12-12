@@ -38,7 +38,7 @@
     <value>Automatic</value>
   </data>
   <data name="TemperatureFooter" xml:space="preserve">
-    <value>Automatic follows your region. You can also tap the temperature in the notch to switch.</value>
+    <value>Automatic follows your region. Both shows your region's unit first and the other beside it. Otherwise you can tap the temperature in the notch to switch.</value>
   </data>
   <data name="TemperatureTitle" xml:space="preserve">
     <value>Temperature</value>
@@ -60,5 +60,8 @@
   <data name="Keywords" xml:space="preserve">
     <value>city, location, places, units, celsius, fahrenheit, temperature, add city, forecast</value>
     <comment>Search keywords for the Weather page in Settings, comma separated</comment>
+  </data>
+  <data name="TemperatureBoth" xml:space="preserve">
+    <value>Both</value>
   </data>
 </root>
