@@ -120,6 +120,8 @@ New in 2.0. The **NotchoDeck** tab is a deck of square keys (3 × 2, 5 × 3 or 8
 
 **Music page.** New in 5.5. What the computer is playing, on your phone: the artwork, the title, artist and album, a scrubber with the time gone and left, and previous, play/pause and next. It follows whichever player Notcho's Now Playing follows (Apple Music or Spotify on a Mac, any app with media controls on Windows, any MPRIS player on Linux), and keeps up when the song changes, is paused or is moved on the computer.
 
+**Sound page.** New in 5.5.2. The computer's sound, from your phone: two big buttons mute the microphone and mute the sound, every speaker and microphone is listed with a slider for its level, and a tap makes one the default. It keeps up while it's open, so plugging in headphones or turning the volume down on the computer shows on the phone straight away. A device with no mute of its own is muted by turning it right down, and back up to where it was. CoreAudio on a Mac, the system's audio devices on Windows and `pactl` on Linux; the Windows and Linux sides haven't been tried on real hardware yet.
+
 ### Presentation
 New in 4.0, on NotchoDeck. Getting the computer ready to present, and driving the talk from your phone. Since 5.1 it has a tab of its own, **Presentation**, with the switch, what it did, and every piece to pick (it was a page in Settings before).
 
@@ -155,6 +157,8 @@ New in 5.5, on the **Draw** tab. Draw on the screen while you present: arrows, f
 - **Hold a key and drag.** Give a tool a key (right ⌥, right ⌘, right Ctrl, right ⇧, fn, F13 to F19 and so on, as Dictation's and Capture's are picked) in Settings ▸ Draw, hold it in any app and drag: an arrow from where you start to where you let go, a freehand line, or a circle or rectangle stretched out by the drag. Hold Shift for arrows kept to 45°, round circles and square rectangles.
 - **Or from the notch.** The Draw tab has a button for each tool that's on, in its colour and with its key. Click one and the notch folds away; drag to draw until you right-click, press Esc or click the tool again.
 - **Your own tools.** Draw, Circle, Arrow and Rectangle come first, all off until you turn them on in Settings ▸ Draw. Add as many more as you like, a red arrow and a blue one, each with its own colour, line, key and how long its drawings stay: **until the key is let go**, as a pointer, or **until cleared**. Letting go of one tool takes away only what it drew, so what another tool kept stays. Tools you add can be removed; the first four only turned off. What you turn on stays on.
+- **Spotlight, magnifier and laser** (new in 5.5.2). Three more kinds of tool, added in Settings ▸ Draw and held on keys of their own: the **spotlight** dims everything but a circle round the pointer, the **magnifier** enlarges what's under it, and the **laser** is a bright dot with a short trail. They show only while the key is held (or from the tab until Esc), clicks go through them, and nothing they show stays. The magnifier needs Screen Recording on a Mac.
+- **Show keys and clicks** (new in 5.5.2). One setting puts each shortcut you press (⇧ ⌘ 4, Ctrl + C) in a pill at the bottom of the screen, and a ring at each click, in screen shares and recordings too. Typing is never shown, only shortcuts and keys like Return, Esc and the arrows.
 - **Clear.** One Clear, with one key of its own and a button on the tab, takes away everything every tool drew. Esc does too, once drawing has stopped.
 - **Seen by everyone, in nobody's way.** Drawings show in screen shares and recordings, so the people on the call see them. Drawing never takes the keyboard or brings Notcho to the front, so the slide show keeps its clicker and arrow keys, and while you're not drawing every click goes through to the app below.
 - macOS and Windows. Keys need Accessibility on a Mac; the tab's buttons work without it. The Windows overlay is built but hasn't been tried on a PC yet. Not on Linux, where Wayland lets no app keep a window over the others.
@@ -205,7 +209,7 @@ Artwork, title, a scrubber and previous/play/next for Apple Music and Spotify, o
 <img src="docs/screenshots/media.png" width="668" alt="Now Playing tab" />
 
 ### Weather
-Like the iOS widget: the conditions now, the next twelve hours, and the week. Each day's low-to-high bar sits on the week's range, and today's bar has a dot at the current temperature. It works from where you are, or any cities you add in Settings; switch between them with ‹ ›. Temperatures are °C or °F, automatic by region: change it in Settings, or tap the temperature to flip it.
+Like the iOS widget: the conditions now, the next twelve hours, and the week. Each day's low-to-high bar sits on the week's range, and today's bar has a dot at the current temperature. It works from where you are, or any cities you add in Settings; switch between them with ‹ ›. With more than one place, **Your places** (new in 5.5.2) lists them all under the forecast, each with its conditions, the temperature now and today's high and low, kept up to date; click one to see its forecast. Temperatures are °C or °F, automatic by region: change it in Settings, or tap the temperature to flip it. **Both** (new in 5.5.2) shows your region's unit first and the other beside it, 21°C · 70°F, on the tab, the closed notch and the plate.
 
 <img src="docs/screenshots/weather.png" width="668" alt="Weather tab with hourly and 7-day forecast" />
 
@@ -302,6 +306,8 @@ Options sit under the tiles: the pointer in or out, the computer's sound and the
 
 **Screenshot key** (new in 5.2). Settings ▸ Capture picks a key that takes a screenshot from any app, the way Dictation's key works: right ⌥, ⌘, ⌃ or ⇧, fn, or F13 to F19 (right Alt, Windows, Ctrl or Shift, or F13 to F19 on Windows). Tap it for an area screenshot, or choose a window, the whole screen, or a recording of an area that the next tap stops. Holding it with another key (right ⌘ C) is a shortcut and takes nothing, and Dictation's key isn't offered. Off until you pick one; on a Mac it needs Accessibility, as Dictation does. macOS and Windows.
 
+**Text and Colour** (new in 5.5.2). Beside Screenshot and Record: **Text** reads the words in an area you drag out, in reading order (columns side by side become one line), copies them, and offers to **Translate** them on the Translation tab. **Colour** turns the pointer into a picker: click any pixel on any display and its colour is copied as hex, RGB or HSL (Settings ▸ Capture picks which), and kept with the last few as swatches on the tab, a click copying one again. Both need Screen Recording on a Mac, as screenshots do.
+
 Captures are saved where macOS saves its own screenshots (`defaults read com.apple.screencapture location`, else the Desktop), or a folder you choose on the tab, named as macOS names its own. The latest are listed with thumbnails: copy one (a screenshot as a picture, ready to paste), show it in Finder, open it, put it in the File Tray, or **Convert** it, which hands it to the Converter to shrink or turn into another format. The first capture asks for Screen Recording permission; until it's on, the tab says where to turn it on.
 
 <img src="docs/screenshots/capture.png" width="668" alt="Capture tab: Screenshot or Record, no delay, then Area, Window and Screen tiles, the Pointer option, Desktop as where captures go, and the recent captures" />
@@ -348,17 +354,30 @@ What you've copied lately, newest first, as a carousel of cards that scrolls sid
 
 **Clipboard sharing** (new in 5.1): text and pictures you copy go to the other Notchos you've paired with, and theirs come here, ready to paste, in the history with the name of the Notcho they came from. Pair two computers in Settings ▸ Clipboard Sharing: show a code on one and type it on the other (it works once, for five minutes). Both need sharing on and the same network; files aren't shared, and removing a pairing stops it on both.
 
+**Snippets** (new in 5.5.2). Text you paste often (a signature, an address, a canned reply), under **Snippets** on the Clipboard tab: click one to copy it, or paste it straight into the app in front. Write them in Settings ▸ Snippets, with placeholders filled in as they go in: `{date}` and `{time}` (or `{date:yyyy-MM-dd}`), `{clipboard}`, and `{cursor}` for where the caret ends up. Give one an abbreviation and turn on **text expansion**, and typing the abbreviation in any app swaps it for the snippet, straight away or after a space or punctuation. To spot one, Notcho keeps only the last few characters you type, in memory, never saved, logged or sent; on a Mac password fields are skipped, on Windows only classic password boxes are. Expansion needs Accessibility on a Mac. The Deck has a key to paste a snippet.
+
 <img src="docs/screenshots/clipboard.png" width="668" alt="Clipboard tab" />
 
 ### Calendar
 The rest of today and tomorrow, from every calendar you have.
+
+**Join** (new in 5.5.2). A meeting with a Zoom, Microsoft Teams, Google Meet, Webex, Slack huddle, Chime, GoTo, Jitsi, Whereby or Around link in its invite gets a **Join** button: on the Calendar tab's events, on the meeting about to start at the closed notch (where the notch opens on a click) and on the plate. The meeting stays there with its Join for five minutes after it starts, for whoever's late. Zoom meetings open straight in the Zoom app when it's installed. Turn it off in Settings ▸ Calendar.
+
+**Focus during meetings** (new in 5.5.2). Settings ▸ Calendar can turn Focus on while a meeting with a meeting link is on, and off when it ends. On a Mac it runs two shortcuts you make once in the Shortcuts app, "Notcho Focus On" and "Notcho Focus Off", the same two presentation mode and the Timer use; Settings has a button to make each. On Linux it's GNOME's Do Not Disturb. Whoever still needs Focus (a talk, a work session) keeps it on.
 
 <img src="docs/screenshots/calendar.png" width="668" alt="Calendar tab" />
 
 ### Timer
 A ring that drains as the countdown runs, presets from 1 to 45 minutes, plus +1 min, pause and cancel. The countdown shows in the peek, and the notch chimes and opens for a few seconds when it ends.
 
+**Focus sessions** (new in 5.5.2). Switch the tab from **Countdown** to **Focus** for work and breaks in turn: 25 minutes of work, a 5 minute break, and a 15 minute break after every 4, all changeable in Settings ▸ Timer, along with whether the next phase starts on its own. Focus (Do Not Disturb) can come on while you work, and the tab keeps today's sessions and minutes. The Deck has keys to start, skip and stop a session.
+
 <img src="docs/screenshots/timer.png" width="668" alt="Timer tab" />
+
+### World Clock
+New in 5.5.2, on the **World Clock** tab. Your own time first, then the cities you pick, each with its time, how far it is from yours, whether it's another day there, and the sun or the moon for whether it's day. Drag the slider to plan a meeting: every city's clock follows, green in working hours and orange outside them. The first cities are on the plate's World clock tile. Settings ▸ World Clock finds any of 335 cities, or any time zone by name, and moves them up and down the list; nothing is fetched, it's all the computer's own time zones.
+
+**Hear the time.** Click the speaker beside a city in Settings ▸ World Clock and its time is spoken aloud ("It's 9:00 PM in Tokyo"), on the hour, every half hour or every quarter hour, on that city's own clock, so a city half an hour off yours is announced on its own hour. One city at a time, as several would mostly talk over each other. Quiet at night (10 PM to 7 AM your time) unless you turn that off, and never over something already being read aloud. Mac and Windows, in the system's voice.
 
 ### Keep Awake
 Stops the computer going to sleep, or the screen going dark, while you're away from the keyboard, the way Amphetamine and Caffeine do. Keep it awake until you stop it, or for 15 minutes to 4 hours, with +15 min to stretch a session that's running. Click the ring to switch it on or off. The screen stays on too unless you turn that off, and changing it applies straight away. A cup shows on the closed notch while it's on. Settings can start it whenever Notcho opens. Closing the lid or choosing Sleep still sleeps the computer: only sleep from sitting idle is held off.
@@ -512,6 +531,7 @@ What came in each version, newest first. Downloads for every one are on the [rel
 - **Music page**: the Deck's phone app shows what the computer is playing, with the artwork, the title, artist and album, a scrubber, and previous, play/pause and next, from whichever player Now Playing follows
 - **Edit the script** on the Prompter page: the teleprompter's script changes right on the phone while it's still
 - 5.5.1: Settings' own pages (General, Notch, Tabs, the Plate and About) are always the first row of Settings' categories, and every feature's page is in a compact Features grid under them, with its icon, by name
+- 5.5.2: **World Clock**, with one city's time spoken aloud; **Join** for meetings with a link and Focus while they're on; the Timer's **focus sessions**; the Deck's **Sound page**; Capture's **Text** and **Colour**; Clipboard **snippets** and text expansion; Draw's **spotlight**, **magnifier**, **laser** and keys and clicks on screen; every weather place listed, and °C and °F together; CalendarDAV and ContactDAV in Settings ▸ Calendar and Contacts; Speech to Text in Settings ▸ Dictation; About in General
 
 ### 5.4: Hide it, find it, dress it
 - **Menu Bar**: an arrow in the menu bar hides the items ⌘-dragged left of it, and the items past a faint line beyond it stay hidden until everything is shown; click the arrow to show them, ⌥-click for everything, right-click for its menu; they hide again after a few seconds (5 to 60, or never), never while a menu is open
@@ -806,7 +826,9 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | Share | Incoming network connections | Only with the macOS firewall on, the first time sharing starts. Sharing is off until you start it, and stops when Notcho quits. |
 | Presentation's slide keys, Press keys, and a phone's mouse and keyboard | Accessibility (macOS) | The first time one is used. A phone also needs **Let paired phones use the mouse and keyboard** on, and its own permission, in Settings ▸ Deck. A new build of Notcho may need allowing again. |
 | Menu Bar | Accessibility (macOS), and Screen Recording for the items' pictures | Asked from the Menu Bar tab or Settings ▸ Menu Bar. Without Screen Recording each item shows its app's icon instead. |
-| Draw's keys | Accessibility (macOS) | Asked from Settings ▸ Draw. The Draw tab's buttons, and drawing itself, need nothing. |
+| Draw's keys | Accessibility (macOS), and Screen Recording for the magnifier | Asked from Settings ▸ Draw. The Draw tab's buttons, and drawing itself, need nothing; showing keys needs Accessibility, clicks don't. |
+| Capture's Text and Colour | Screen Recording (macOS) | As screenshots do. |
+| Snippets' text expansion | Accessibility (macOS) | Asked from Settings ▸ Snippets. Clicking a snippet on the tab needs nothing. |
 | Presentation mode | nothing | Hiding the desktop's icons relaunches Finder, and hiding the Dock relaunches the Dock, as changing them by hand does. Light or dark mode needs no permission on current macOS; where it falls back to System Events, it asks for Automation the first time. Focus runs your own two shortcuts with the `shortcuts` tool. |
 | NotchoDeck keys that run Shortcuts or scripts | nothing, but off by default | Turn on **Allow scripts and Shortcuts** in Settings ▸ Deck first. |
 | Everything else | nothing | |
