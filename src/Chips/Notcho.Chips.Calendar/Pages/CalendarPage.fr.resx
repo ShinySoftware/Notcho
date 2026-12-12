@@ -8,7 +8,7 @@
     <value>Calendrier</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>rejoindre, réunion, zoom, teams, google meet, webex, lien, appel vidéo, événements</value>
+    <value>rejoindre, réunion, zoom, teams, google meet, webex, lien, appel vidéo, événements, caldav, calendardav, synchro téléphone, synchroniser, iphone, android, serveur, appareils, autorisations, accès au calendrier</value>
   </data>
   <data name="JoinTitle" xml:space="preserve">
     <value>Réunions</value>
@@ -42,5 +42,20 @@
   </data>
   <data name="MakeShortcut" xml:space="preserve">
     <value>Créer « {0} » dans Raccourcis</value>
+  </data>
+  <data name="ShareCalendars" xml:space="preserve">
+    <value>Partager les calendriers (CalDAV)</value>
+  </data>
+  <data name="ShareCalendarsNote" xml:space="preserve">
+    <value>Tous les calendriers, de trois mois en arrière à un an à l'avance. Un événement récurrent apparaît jour par jour.</value>
+  </data>
+  <data name="CalendarsNotAllowed" xml:space="preserve">
+    <value>Notcho n'a pas accès à vos calendriers : autorisez-le dans Autorisations, plus haut.</value>
+  </data>
+  <data name="DavTitle" xml:space="preserve">
+    <value>CalendarDAV</value>
+  </data>
+  <data name="DavFooter" xml:space="preserve">
+    <value>L'app Calendrier de votre téléphone (et macOS, Thunderbird ou DAVx5 sur Android) se synchronise avec les calendriers de cet ordinateur via CalDAV, sur votre réseau local, en HTTPS. Chaque appareil se connecte avec son propre mot de passe, créé ci-dessous. Les contacts se synchronisent de la même façon depuis Réglages ▸ Contacts, avec le même serveur et les mêmes appareils.</value>
   </data>
 </root>

@@ -72,8 +72,9 @@ public interface IChipHost
 }
 
 /// <summary>
-/// Something a chip needs the system to allow (the calendar, contacts): a row in Settings ▸ General ▸ Permissions, saying
-/// whether it's allowed, with a button to ask. Registered with <see cref="ChipBuilder.Permission{T}"/>.
+/// Something a chip needs the system to allow (the calendar, contacts): a row under Permissions in Settings, saying
+/// whether it's allowed, with a button to ask (<see cref="SettingsKit.PermissionsSection"/>). On General, unless it asks
+/// for its chip's own page (<see cref="OnChipPage"/>). Registered with <see cref="ChipBuilder.Permission{T}"/>.
 /// </summary>
 public interface IChipPermission
 {
@@ -97,6 +98,12 @@ public interface IChipPermission
     string AskTitle { get; }
 
     Task RequestAsync();
+
+    /// <summary>
+    /// Shown at the top of its chip's own page in Settings rather than on General, beside what it's needed for (the
+    /// calendar's on Settings ▸ Calendar, with CalendarDAV). On General all the same while that page isn't showing.
+    /// </summary>
+    bool OnChipPage => false;
 }
 
 // ---------------------------------------------------------------------------------------------

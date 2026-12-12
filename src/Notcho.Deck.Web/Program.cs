@@ -6,6 +6,7 @@ using Notcho.Deck.Pages.Keys;
 using Notcho.Deck.Pages.Music;
 using Notcho.Deck.Pages.Prompter;
 using Notcho.Deck.Pages.Remote;
+using Notcho.Deck.Pages.Sound;
 using Notcho.Deck.Web;
 using Shiny.Blazor.Controls.Dialogs;
 using Shiny.Blazor.Controls.Splash;
@@ -25,6 +26,7 @@ builder.Services.AddDeckSession();
 // and a line here.
 builder.Services.AddKeysPage();
 builder.Services.AddMusicPage();
+builder.Services.AddSoundPage();
 builder.Services.AddRemotePage();
 builder.Services.AddGamepadPage();
 builder.Services.AddPrompterPage();

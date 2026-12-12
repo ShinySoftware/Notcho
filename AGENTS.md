@@ -21,6 +21,12 @@ agents alike. The README's **How it works** has the detail of each feature; this
   (`IsSupported`, the tab's `IsAvailable`, the Settings page's `IsShown`).
 - **DI** is Shiny's generator: `[Singleton]` classes, registered per project by the generated
   `Add<Chip>ChipServices()`.
+- **Permissions** a chip needs the system to allow (`IChipPermission`, `chip.Permission<T>()`) show under Settings ▸
+  General ▸ Permissions, or at the top of the chip's own Settings page when they say `OnChipPage` (the calendar's and
+  the contacts'). Both are drawn by `SettingsKit.PermissionsSection`.
+- **ContactDAV and CalendarDAV** are the Contacts and Calendar chips', each an `IDavShare` with its switch on its own
+  Settings page, served by the one server in `src/Libraries/Notcho.Dav` (chip `dav`, no tab or page), which keeps the
+  port, the devices and their passwords for both (`DavSections` draws them on both pages).
 
 ### Adding a chip
 

@@ -8,21 +8,27 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 namespace Notcho.Pages;
 
 /// <summary>
-/// The calendar in Settings: whether meetings with a link carry a Join button, and Focus (Do Not Disturb) while one is on
-/// where the system lets Notcho set it. Only where there's a calendar to read.
+/// The calendar in Settings: calendar access (above, from <see cref="Notcho.Chips.CalendarPermission"/>), whether meetings
+/// with a link carry a Join button, Focus (Do Not Disturb) while one is on where the system lets Notcho set it, and
+/// CalendarDAV: the calendars served to phones, with the server and devices it shares with ContactDAV. Only where there's
+/// a calendar to read.
 /// </summary>
 sealed class CalendarPage : ChipSettingsPage
 {
     readonly CalendarSettings settings;
     readonly CalendarService calendar;
     readonly FocusModeService focus;
+    readonly DavSettings dav;
+    readonly DavSections davSections;
     readonly CalendarPageLocalized l;
 
-    public CalendarPage(CalendarSettings settings, CalendarService calendar, FocusModeService focus, CalendarPageLocalized l)
+    public CalendarPage(CalendarSettings settings, CalendarService calendar, FocusModeService focus, DavSettings dav, DavSections davSections, CalendarPageLocalized l)
     {
         this.settings = settings;
         this.calendar = calendar;
         this.focus = focus;
+        this.dav = dav;
+        this.davSections = davSections;
         this.l = l;
     }
 
@@ -39,6 +45,22 @@ sealed class CalendarPage : ChipSettingsPage
         sections.Add(section);
         if (this.focus.IsSupported)
             sections.Add(this.FocusSection(page));
+        this.AddDavSections(sections, page);
+    }
+
+    public override void Appearing(SettingsPageHost page) => this.davSections.Appearing(page);
+
+    public override void Disappearing() => this.davSections.Disappearing();
+
+    /// <summary>CalendarDAV's switch, and while it's on, the server and the devices it shares with ContactDAV.</summary>
+    void AddDavSections(IList<TableSection> sections, SettingsPageHost page)
+    {
+        var on = this.dav.DavCalendars;
+        var share = Section(this.l.DavTitle, this.l.DavFooter);
+        var toggle = Switch(this.l.ShareCalendars, "calendar", Ui.Red, on, value => this.dav.DavCalendars = value);
+        toggle.Description = this.calendar.IsAuthorized ? this.l.ShareCalendarsNote : this.l.CalendarsNotAllowed;
+        share.Cells.Add(toggle);
+        this.davSections.Build(sections, page, share, on);
     }
 
     /// <summary>

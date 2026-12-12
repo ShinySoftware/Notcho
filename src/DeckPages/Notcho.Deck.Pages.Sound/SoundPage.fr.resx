@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Son</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Hors ligne</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Ce téléphone n'est plus jumelé. Ouvrez le deck pour le jumeler à nouveau.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Impossible de joindre l'ordinateur. Remote est-il toujours activé ?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Le son n'est plus proposé aux téléphones.</value>
+  </data>
+  <data name="Unsupported" xml:space="preserve">
+    <value>Cet ordinateur ne peut pas lister ses périphériques audio.</value>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Micro</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Son</value>
+  </data>
+  <data name="MuteMicrophone" xml:space="preserve">
+    <value>Couper le micro</value>
+  </data>
+  <data name="UnmuteMicrophone" xml:space="preserve">
+    <value>Réactiver le micro</value>
+  </data>
+  <data name="MuteSound" xml:space="preserve">
+    <value>Couper le son</value>
+  </data>
+  <data name="UnmuteSound" xml:space="preserve">
+    <value>Réactiver le son</value>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Coupé</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Activé</value>
+  </data>
+  <data name="NoDevice" xml:space="preserve">
+    <value>Aucun périphérique</value>
+  </data>
+  <data name="Output" xml:space="preserve">
+    <value>Sortie</value>
+  </data>
+  <data name="Input" xml:space="preserve">
+    <value>Entrée</value>
+  </data>
+  <data name="NoDevices" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>par défaut</value>
+  </data>
+  <data name="MakeDefault" xml:space="preserve">
+    <value>en faire le périphérique par défaut</value>
+  </data>
+  <data name="Mute" xml:space="preserve">
+    <value>Couper</value>
+  </data>
+  <data name="Unmute" xml:space="preserve">
+    <value>Réactiver</value>
+  </data>
+  <data name="Volume" xml:space="preserve">
+    <value>Niveau</value>
+  </data>
+  <data name="NoLevel" xml:space="preserve">
+    <value>Pas de réglage de niveau</value>
+  </data>
+</root>

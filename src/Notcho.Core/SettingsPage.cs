@@ -54,6 +54,9 @@ public sealed partial class SettingsPage : ContentPage
     readonly bool plateAvailable;
     /// <summary>Every running chip's page, in order, made fresh with this page.</summary>
     readonly IReadOnlyList<ChipSettingsPage> chipPages;
+
+    /// <summary>The ids of the chips' pages showing: where a permission that asks for its chip's page can go.</summary>
+    IReadOnlyCollection<string> ShownPageIds => this.chipPages.Select(p => p.Id).ToList();
     /// <summary>Each chip page's symbol in the Features grid, by page id: its chip's tab's.</summary>
     readonly IReadOnlyDictionary<string, string> pageSymbols;
     /// <summary>The chip page showing, if a chip's page is: told when Settings shows and hides.</summary>
@@ -117,17 +120,22 @@ public sealed partial class SettingsPage : ContentPage
         var sections = table.Root.Sections;
         switch (category)
         {
+            // About is part of General now (its version, links and credits at the end), so an unknown page (an old
+            // "About", or a feature page that's gone) shows General.
             case CorePages.General:
+            default:
                 // A pending update comes first.
                 if (this.UpdateSection(updates) is { } update)
                     sections.Add(update);
                 sections.Add(this.GeneralSection(startup, shell));
                 sections.Add(this.LanguageSection(settings));
-                if (chips.Permissions().Where(p => p.IsSupported).ToList() is { Count: > 0 } permissions)
-                    sections.Add(this.PermissionsSection(permissions));
+                // Those a chip shows on its own page (the calendar's, the contacts') are there instead.
+                if (chips.PermissionsOn(null, this.ShownPageIds).Where(p => p.IsSupported).ToList() is { Count: > 0 } permissions)
+                    sections.Add(PermissionsSection(permissions, this.l.PermissionsFooter, () => this.Rebuild()));
                 sections.Add(this.BackupSection(backup, dialogs, time));
                 if (tours.IsSupported && tours.All.Count > 0)
                     sections.Add(this.ToursSection(tours));
+                sections.Add(this.AboutSection(shell, updates));
                 break;
             case CorePages.Notch:
                 // Only with a choice to make: a second display connected.
@@ -150,10 +158,10 @@ public sealed partial class SettingsPage : ContentPage
                 break;
             case var id when this.chipPages.FirstOrDefault(p => p.Id == id) is { } page:
                 this.chipPage = page;
+                // What the chip needs the system to allow, first, when it asks to be shown with the chip.
+                if (chips.PermissionsOn(page.Id, this.ShownPageIds).Where(p => p.IsSupported).ToList() is { Count: > 0 } own)
+                    sections.Add(PermissionsSection(own, null, () => this.Rebuild()));
                 page.Build(sections, this.host);
-                break;
-            default:
-                sections.Add(this.AboutSection(shell, updates));
                 break;
         }
 
@@ -772,33 +780,6 @@ public sealed partial class SettingsPage : ContentPage
         }
     }
 
-    /// <summary>What chips need the system to allow (the calendar, contacts): whether it is, and a button to ask.</summary>
-    TableSection PermissionsSection(IReadOnlyList<IChipPermission> permissions)
-    {
-        var section = Section(this.l.PermissionsTitle, this.l.PermissionsFooter);
-        foreach (var permission in permissions)
-        {
-            section.Cells.Add(new LabelCell
-            {
-                Title = permission.Name,
-                IconSource = Ui.SymbolSource(permission.Symbol, 16, permission.Tint),
-                IsSelectable = false,
-                ValueText = permission.IsAuthorized ? this.l.Allowed : permission.IsDenied ? this.l.TurnedOff : this.l.NotAskedYet,
-                Description = permission.IsDenied ? this.l.AllowInPrivacy : ""
-            });
-
-            if (!permission.IsAuthorized && !permission.IsDenied)
-            {
-                section.Cells.Add(Button(permission.AskTitle, async () =>
-                {
-                    await permission.RequestAsync();
-                    this.Rebuild();
-                }));
-            }
-        }
-        return section;
-    }
-
     /// <summary>Every tour, Notcho's and the chips', each with Show to run it again.</summary>
     TableSection ToursSection(TourService tours)
     {
@@ -1027,8 +1008,8 @@ public sealed partial class SettingsPage : ContentPage
     }
 
     /// <summary>
-    /// Quitting, in General - the first thing Settings shows. With no Dock or menu-bar icon, Settings is
-    /// the only way out, so it shouldn't be hidden at the end of About.
+    /// Quitting, near the top of General - the first thing Settings shows. With no Dock or menu-bar icon, Settings is
+    /// the only way out, so it shouldn't be hidden at the end with the version and credits.
     /// </summary>
     ButtonCell QuitButton(IPlatformShell shell)
     {
@@ -1156,11 +1137,10 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>The words a Settings page is found by, besides its title.</summary>
     string KeywordsOf(string page) => page switch
     {
-        CorePages.General => this.l.GeneralKeywords,
+        CorePages.General => this.l.GeneralKeywords + ", " + this.l.AboutKeywords,
         CorePages.Notch => this.l.NotchKeywords,
         CorePages.Tabs => this.l.TabsKeywords,
         CorePages.Plate => this.l.PlateKeywords,
-        CorePages.About => this.l.AboutKeywords,
         _ => this.chipPages.FirstOrDefault(p => p.Id == page)?.Keywords ?? ""
     };
 
@@ -1223,7 +1203,7 @@ public sealed partial class SettingsPage : ContentPage
     void OpenResult(SettingsSearchEntry entry)
     {
         searchPicked = entry.Name;
-        category = entry.Page;
+        category = Page(entry.Page);
         this.Rebuild(keepScroll: false);
     }
 
@@ -1308,16 +1288,15 @@ public sealed partial class SettingsPage : ContentPage
     IEnumerable<(string Category, string Name)> CategoryInfo() => this.CorePageInfo().Concat(this.FeaturePageInfo());
 
     /// <summary>
-    /// Settings' own pages, always first and in this order: General, Notch, Tabs, the Plate where the head has one, and
-    /// About. They're Notcho's, not a feature's, so no chip can push them about.
+    /// Settings' own pages, always first and in this order: General (with what was About at its end), Notch, Tabs, and the
+    /// Plate where the head has one. They're Notcho's, not a feature's, so no chip can push them about.
     /// </summary>
     IEnumerable<(string Category, string Name)> CorePageInfo() => new (string Category, string Name)[]
     {
         (CorePages.General, this.l.General),
         (CorePages.Notch, this.l.Notch),
         (CorePages.Tabs, this.l.Tabs),
-        (CorePages.Plate, this.l.CategoryPlate),
-        (CorePages.About, this.l.About)
+        (CorePages.Plate, this.l.CategoryPlate)
     }.Where(c => c.Category != CorePages.Plate || this.plateAvailable);
 
     /// <summary>
@@ -1332,11 +1311,15 @@ public sealed partial class SettingsPage : ContentPage
     public const double WindowWidth = SettingsKit.WindowWidth;
 
     /// <summary>The next Settings page opens on a category: for automation in debug builds.</summary>
-    internal static void StartOn(string next) => category = next;
+    internal static void StartOn(string next) => category = Page(next);
+
+    /// <summary>The page to show for an id: General for About, which is part of General now; any other as it is.</summary>
+    static string Page(string id) => id == CorePages.About ? CorePages.General : id;
 
     /// <summary>Shows another category: a fresh page, from the top.</summary>
     void ShowCategory(string next)
     {
+        next = Page(next);
         if (next == category)
             return;
         category = next;
@@ -1363,5 +1346,6 @@ static class CorePages
     public const string Notch = "Notch";
     public const string Tabs = "Tabs";
     public const string Plate = "Plate";
+    /// <summary>No page of its own any more (it's the end of General), kept so an old link to it opens General.</summary>
     public const string About = "About";
 }

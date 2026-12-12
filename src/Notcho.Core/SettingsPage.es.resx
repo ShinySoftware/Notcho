@@ -235,23 +235,8 @@
   <data name="RestoreReadFailed" xml:space="preserve">
     <value>No se pudo leer {0}: {1}</value>
   </data>
-  <data name="PermissionsTitle" xml:space="preserve">
-    <value>Permisos</value>
-  </data>
   <data name="PermissionsFooter" xml:space="preserve">
     <value>Reproduciendo pide permiso una vez para hablar con Música y Spotify, la primera vez que alguno está abierto.</value>
-  </data>
-  <data name="Allowed" xml:space="preserve">
-    <value>Permitido</value>
-  </data>
-  <data name="TurnedOff" xml:space="preserve">
-    <value>Desactivado</value>
-  </data>
-  <data name="NotAskedYet" xml:space="preserve">
-    <value>Aún no se pidió</value>
-  </data>
-  <data name="AllowInPrivacy" xml:space="preserve">
-    <value>Permítelo en la configuración de privacidad del sistema.</value>
   </data>
   <data name="UpdateTitle" xml:space="preserve">
     <value>Actualización</value>
@@ -482,7 +467,7 @@
     <value>Nada en Ajustes se llama así.</value>
   </data>
   <data name="GeneralKeywords" xml:space="preserve">
-    <value>iniciar al arrancar, inicio, idioma, permisos, accesibilidad, copia de seguridad, restaurar, exportar, importar, contraseña, recorridos, guía, actualización</value>
+    <value>iniciar al arrancar, inicio, idioma, accesibilidad, copia de seguridad, restaurar, exportar, importar, contraseña, recorridos, guía, actualización</value>
   </data>
   <data name="NotchKeywords" xml:space="preserve">
     <value>pantalla, monitor, posición, tamaño, relleno, color, fondo, transparente, sustituto, vistazo, pasar el ratón, muesca cerrada</value>

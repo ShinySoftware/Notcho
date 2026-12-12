@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Sound</value>
+    <comment>Tab in the phone app: the computer's sound devices.</comment>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+    <comment>Status.</comment>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Offline</value>
+    <comment>Status.</comment>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connected</value>
+    <comment>Status: the page is live.</comment>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>This phone isn't paired any more. Open the deck to pair it again.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can't reach the computer. Is Remote still on?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Sound isn't offered to phones any more.</value>
+    <comment>Shown when the computer hid the page or turned the Sound chip off.</comment>
+  </data>
+  <data name="Unsupported" xml:space="preserve">
+    <value>This computer can't list its sound devices.</value>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Microphone</value>
+    <comment>The big button muting the default input.</comment>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Sound</value>
+    <comment>The big button muting the default output.</comment>
+  </data>
+  <data name="MuteMicrophone" xml:space="preserve">
+    <value>Mute the microphone</value>
+    <comment>Accessible name of the big microphone button.</comment>
+  </data>
+  <data name="UnmuteMicrophone" xml:space="preserve">
+    <value>Unmute the microphone</value>
+  </data>
+  <data name="MuteSound" xml:space="preserve">
+    <value>Mute the sound</value>
+  </data>
+  <data name="UnmuteSound" xml:space="preserve">
+    <value>Unmute the sound</value>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Muted</value>
+    <comment>Under a big button: its device is muted.</comment>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>On</value>
+    <comment>Under a big button: its device is not muted.</comment>
+  </data>
+  <data name="NoDevice" xml:space="preserve">
+    <value>No device</value>
+    <comment>Under a big button: there is no default device that way.</comment>
+  </data>
+  <data name="Output" xml:space="preserve">
+    <value>Output</value>
+    <comment>Heading over the speakers and headphones.</comment>
+  </data>
+  <data name="Input" xml:space="preserve">
+    <value>Input</value>
+    <comment>Heading over the microphones.</comment>
+  </data>
+  <data name="NoDevices" xml:space="preserve">
+    <value>None</value>
+    <comment>Under a heading with no devices.</comment>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>default</value>
+    <comment>Accessible name part: this device is the default.</comment>
+  </data>
+  <data name="MakeDefault" xml:space="preserve">
+    <value>make it the default</value>
+    <comment>Accessible name part: tapping the device's name makes it the default.</comment>
+  </data>
+  <data name="Mute" xml:space="preserve">
+    <value>Mute</value>
+    <comment>One device's mute button.</comment>
+  </data>
+  <data name="Unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="Volume" xml:space="preserve">
+    <value>Level</value>
+    <comment>A device's level slider's accessible name.</comment>
+  </data>
+  <data name="NoLevel" xml:space="preserve">
+    <value>No level control</value>
+    <comment>Where the slider would be, for a device with no level of its own (HDMI, some interfaces).</comment>
+  </data>
+</root>

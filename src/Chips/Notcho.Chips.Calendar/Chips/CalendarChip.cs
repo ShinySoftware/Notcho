@@ -7,7 +7,8 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// The calendar: its tab, a meeting about to start at the closed notch's right end (in the timer's place on the plate),
-/// and the access it needs. The head registers an <c>ICalendarStore</c>.
+/// the access it needs, and CalendarDAV (its calendars served to phones from the server it shares with ContactDAV). The
+/// head registers an <c>ICalendarStore</c>.
 /// </summary>
 public sealed class CalendarChip : NotchoChip
 {
@@ -17,6 +18,8 @@ public sealed class CalendarChip : NotchoChip
     {
         chip.Services.AddCalendarChipServices();
         chip.Services.AddStronglyTypedLocalizations();
+        // CalendarDAV's server, its devices and its switch are the DAV library's, shared with ContactDAV.
+        chip.Requires(DavLibrary.ChipId);
         chip.Settings<CalendarSettings>();
         chip.SettingsPage<CalendarPage>();
         chip.Tab((sp, host) => new CalendarTab(
@@ -185,9 +188,10 @@ sealed class MeetingItem : NotchItem
     }
 }
 
-/// <summary>Calendar access, in Settings ▸ General ▸ Permissions.</summary>
+/// <summary>Calendar access, at the top of Settings ▸ Calendar, beside the Join button and CalendarDAV that need it.</summary>
 sealed class CalendarPermission(CalendarService calendar, CalendarChipLocalized l) : IChipPermission
 {
+    public bool OnChipPage => true;
     public int Order => 0;
     public string Name => l.Calendar;
     public string Symbol => "calendar";

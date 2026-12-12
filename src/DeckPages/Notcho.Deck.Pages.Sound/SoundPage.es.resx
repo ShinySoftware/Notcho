@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Sonido</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Conectando…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Sin conexión</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Conectado</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Este teléfono ya no está vinculado. Abre el deck para vincularlo de nuevo.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>No se puede conectar con el ordenador. ¿Sigue activado Remote?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>El sonido ya no se ofrece a los teléfonos.</value>
+  </data>
+  <data name="Unsupported" xml:space="preserve">
+    <value>Este ordenador no puede mostrar sus dispositivos de sonido.</value>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Micrófono</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Sonido</value>
+  </data>
+  <data name="MuteMicrophone" xml:space="preserve">
+    <value>Silenciar el micrófono</value>
+  </data>
+  <data name="UnmuteMicrophone" xml:space="preserve">
+    <value>Activar el micrófono</value>
+  </data>
+  <data name="MuteSound" xml:space="preserve">
+    <value>Silenciar el sonido</value>
+  </data>
+  <data name="UnmuteSound" xml:space="preserve">
+    <value>Activar el sonido</value>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Silenciado</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Activado</value>
+  </data>
+  <data name="NoDevice" xml:space="preserve">
+    <value>Ningún dispositivo</value>
+  </data>
+  <data name="Output" xml:space="preserve">
+    <value>Salida</value>
+  </data>
+  <data name="Input" xml:space="preserve">
+    <value>Entrada</value>
+  </data>
+  <data name="NoDevices" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>predeterminado</value>
+  </data>
+  <data name="MakeDefault" xml:space="preserve">
+    <value>convertirlo en predeterminado</value>
+  </data>
+  <data name="Mute" xml:space="preserve">
+    <value>Silenciar</value>
+  </data>
+  <data name="Unmute" xml:space="preserve">
+    <value>Activar</value>
+  </data>
+  <data name="Volume" xml:space="preserve">
+    <value>Nivel</value>
+  </data>
+  <data name="NoLevel" xml:space="preserve">
+    <value>Sin control de nivel</value>
+  </data>
+</root>

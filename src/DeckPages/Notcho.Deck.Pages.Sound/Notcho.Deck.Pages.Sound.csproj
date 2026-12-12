@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    <!-- The Sound page: the computer's sound devices, the default output and input to pick, a level for each, and the quick
+         mutes for the microphone and the sound, over the Sound chip's module. -->
+</Project>

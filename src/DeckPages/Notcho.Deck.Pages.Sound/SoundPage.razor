@@ -1,0 +1,297 @@
+@implements IAsyncDisposable
+@inject SoundPageLocalized L
+@inject IUniversalHubClient<ISoundHub> Client
+@inject DeckSession Session
+@inject NavigationManager Navigation
+
+@* The Sound page: the two quick mutes first (the microphone and the sound, whichever devices are the defaults now), then
+   every output and every input, each with its level, its own mute, and a tap on its name to make it the default. This
+   holds the line to the sound hub (DeckHubLink) and draws what the computer last said; a press shows at once, and the
+   computer's next view confirms it. A slider a finger holds keeps the finger's level until a moment after it lets go, so
+   the computer's views don't pull it back mid-drag. Its look is SoundPage.razor.css, apart from the status pill it shares
+   with the other pages (app.css). *@
+<div class="sound-page">
+    <div class="sound-top">
+        <div class="remote-status @this.StatusClass">@this.StatusText</div>
+    </div>
+
+    @if (this.state != DeckLinkStatus.Live)
+    {
+        <div class="sound-note">@this.Blocked</div>
+    }
+    else if (!this.view.Supported)
+    {
+        <div class="sound-note">@L.Unsupported</div>
+    }
+    else
+    {
+        <div class="quick">
+            @this.Quick(SoundDirection.Input)
+            @this.Quick(SoundDirection.Output)
+        </div>
+
+        @this.Section(SoundDirection.Output)
+        @this.Section(SoundDirection.Input)
+    }
+</div>
+
+@code {
+    /// <summary>The page's id: on the wire, in localStorage and in <c>?page=</c>. Never renamed.</summary>
+    public const string PageId = "sound";
+
+    /// <summary>How long a slider keeps the finger's level after it lets go, for the computer's view of it to come.</summary>
+    static readonly TimeSpan HoldAfterRelease = TimeSpan.FromSeconds(1);
+
+    const string MicPath = "M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z";
+    const string MicOffPath = "M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3 3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z";
+    const string SpeakerPath = "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z";
+    const string SpeakerOffPath = "M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z";
+    const string CheckPath = "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+
+    DeckHubLink<ISoundHub>? link;
+    string state = DeckLinkStatus.Connecting;
+    SoundView view = SoundView.Unsupported;
+    /// <summary>The levels fingers hold, by device (<see cref="Key"/>), 0..100, until a moment after they let go.</summary>
+    readonly Dictionary<string, double> held = [];
+    /// <summary>Each slider's latest level not yet sent, by device: a drag sends as fast as the line takes it, never a queue.</summary>
+    readonly Dictionary<string, SoundCommand> unsent = [];
+    bool sending;
+
+    string StatusText => this.state switch
+    {
+        DeckLinkStatus.Live => L.Connected,
+        DeckLinkStatus.Offline or DeckLinkStatus.Unpaired or DeckLinkStatus.Gone => L.Offline,
+        _ => L.Connecting
+    };
+
+    string Blocked => this.state switch
+    {
+        DeckLinkStatus.Unpaired => L.NotPaired,
+        DeckLinkStatus.Offline => L.Unreachable,
+        DeckLinkStatus.Gone => L.Gone,
+        _ => L.Connecting
+    };
+
+    string StatusClass => this.state == DeckLinkStatus.Live ? "on" : this.state == DeckLinkStatus.Connecting ? "wait" : "off";
+
+    /// <summary>One of the two big buttons: the default device's mute, the way it goes.</summary>
+    RenderFragment Quick(SoundDirection direction)
+    {
+        var device = direction == SoundDirection.Input ? this.view.DefaultInput : this.view.DefaultOutput;
+        var muted = device?.IsMuted == true;
+        var input = direction == SoundDirection.Input;
+        var title = input ? L.Microphone : L.Sound;
+        var label = input ? (muted ? L.UnmuteMicrophone : L.MuteMicrophone) : (muted ? L.UnmuteSound : L.MuteSound);
+        var path = input ? (muted ? MicOffPath : MicPath) : (muted ? SpeakerOffPath : SpeakerPath);
+        return @<button class="quick-btn @(muted ? "muted" : "")" disabled="@(device is not { CanMute: true })" aria-pressed="@(muted ? "true" : "false")" aria-label="@label"
+                        @onclick="() => this.MuteDefaultAsync(direction, !muted)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@path" /></svg>
+                    <span class="quick-title">@title</span>
+                    <span class="quick-state">@(device == null ? L.NoDevice : muted ? L.Muted : L.On)</span>
+                    @if (device != null)
+                    {
+                        <span class="quick-device">@device.Name</span>
+                    }
+                </button>;
+    }
+
+    /// <summary>Every device one way: its name (a tap makes it the default), its mute and its level.</summary>
+    RenderFragment Section(SoundDirection direction)
+    {
+        var devices = this.view.For(direction);
+        var input = direction == SoundDirection.Input;
+        return @<section class="devices">
+                    <h2>@(input ? L.Input : L.Output)</h2>
+                    @if (devices.Length == 0)
+                    {
+                        <div class="devices-none">@L.NoDevices</div>
+                    }
+                    @foreach (var device in devices)
+                    {
+                        var muted = device.IsMuted;
+                        <div class="device @(device.IsDefault ? "default" : "")" @key="device.Id">
+                            <button class="pick" aria-pressed="@(device.IsDefault ? "true" : "false")" aria-label="@($"{device.Name}, {(device.IsDefault ? L.Default : L.MakeDefault)}")"
+                                    @onclick="() => this.MakeDefaultAsync(direction, device)">
+                                <span class="tick">
+                                    @if (device.IsDefault)
+                                    {
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@CheckPath" /></svg>
+                                    }
+                                </span>
+                                <span class="name">@device.Name</span>
+                            </button>
+                            <div class="level">
+                                <button class="mute @(muted ? "muted" : "")" disabled="@(!device.CanMute)" aria-pressed="@(muted ? "true" : "false")" aria-label="@(muted ? L.Unmute : L.Mute)"
+                                        @onclick="() => this.SetMutedAsync(direction, device, !muted)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@(input ? (muted ? MicOffPath : MicPath) : (muted ? SpeakerOffPath : SpeakerPath))" /></svg>
+                                </button>
+                                @if (device.Volume != null)
+                                {
+                                    var level = this.Level(direction, device);
+                                    <input type="range" min="0" max="100" step="1" value="@Number(level)" aria-label="@($"{L.Volume}, {device.Name}")"
+                                           @oninput="e => this.OnSlide(direction, device, e)" @onchange="e => this.OnSlid(direction, device, e)" />
+                                    <span class="pct">@Number(level)</span>
+                                }
+                                else
+                                {
+                                    <span class="no-level">@L.NoLevel</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </section>;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        var link = new DeckHubLink<ISoundHub>(Client, Session, new Uri(Navigation.BaseUri), hub => hub.Join());
+        link.Hub.Changed += this.OnChanged;
+        link.StatusChanged += this.OnStatus;
+        this.link = link;
+        link.Start();
+    }
+
+    /// <summary>Where the line stands: connecting, live, offline, unpaired, or gone (the module isn't shown any more).</summary>
+    void OnStatus()
+    {
+        if (this.link is not { } link)
+            return;
+        this.state = link.Status;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>The devices, as the computer last said.</summary>
+    void OnChanged(SoundView view)
+    {
+        _ = InvokeAsync(() =>
+        {
+            this.view = view;
+            StateHasChanged();
+        });
+    }
+
+    static string Key(SoundDirection direction, SoundDevice device) => $"{(int)direction}|{device.Id}";
+
+    /// <summary>The level a slider shows, 0..100: the finger's while it holds it, else the computer's.</summary>
+    double Level(SoundDirection direction, SoundDevice device)
+        => this.held.TryGetValue(Key(direction, device), out var level) ? level : Math.Round((device.Volume ?? 0) * 100);
+
+    void OnSlide(SoundDirection direction, SoundDevice device, ChangeEventArgs e)
+    {
+        if (Parse(e.Value) is not { } level)
+            return;
+        this.held[Key(direction, device)] = level;
+        this.Send(Key(direction, device), new SoundCommand(SoundAction.SetVolume, direction, device.Id, level / 100));
+    }
+
+    /// <summary>The finger let go: the last level goes, and the slider is the computer's again once its view has had time to come.</summary>
+    async Task OnSlid(SoundDirection direction, SoundDevice device, ChangeEventArgs e)
+    {
+        var key = Key(direction, device);
+        if (Parse(e.Value) is { } level)
+        {
+            this.held[key] = level;
+            this.Send(key, new SoundCommand(SoundAction.SetVolume, direction, device.Id, level / 100));
+        }
+        var releasedAt = this.held.GetValueOrDefault(key);
+        await Task.Delay(HoldAfterRelease);
+        // Not taken up again by a finger since (which would have moved it).
+        if (this.held.TryGetValue(key, out var now) && now == releasedAt)
+        {
+            this.held.Remove(key);
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>A slider's level, sent as soon as the one before it is done: only the latest of each waits.</summary>
+    void Send(string key, SoundCommand command)
+    {
+        this.unsent[key] = command;
+        if (!this.sending)
+            _ = this.PumpAsync();
+    }
+
+    async Task PumpAsync()
+    {
+        this.sending = true;
+        try
+        {
+            while (this.unsent.Count > 0)
+            {
+                var (key, command) = this.unsent.First();
+                this.unsent.Remove(key);
+                await this.SendAsync(command);
+            }
+        }
+        finally
+        {
+            this.sending = false;
+        }
+    }
+
+    /// <summary>A big button: the default device's mute, shown at once and confirmed by the computer's next view.</summary>
+    async Task MuteDefaultAsync(SoundDirection direction, bool muted)
+    {
+        var device = direction == SoundDirection.Input ? this.view.DefaultInput : this.view.DefaultOutput;
+        if (device == null)
+            return;
+        this.Show(direction, device, device with { IsMuted = muted });
+        await this.SendAsync(new SoundCommand(SoundAction.MuteDefault, direction, Muted: muted));
+    }
+
+    async Task SetMutedAsync(SoundDirection direction, SoundDevice device, bool muted)
+    {
+        this.Show(direction, device, device with { IsMuted = muted });
+        await this.SendAsync(new SoundCommand(SoundAction.SetMuted, direction, device.Id, Muted: muted));
+    }
+
+    async Task MakeDefaultAsync(SoundDirection direction, SoundDevice device)
+    {
+        if (device.IsDefault)
+            return;
+        var devices = this.view.For(direction).Select(d => d with { IsDefault = d.Id == device.Id }).ToArray();
+        this.view = direction == SoundDirection.Output ? this.view with { Outputs = devices } : this.view with { Inputs = devices };
+        await this.SendAsync(new SoundCommand(SoundAction.SetDefault, direction, device.Id));
+    }
+
+    /// <summary>One device drawn as a press left it, until the computer says how it really is.</summary>
+    void Show(SoundDirection direction, SoundDevice before, SoundDevice after)
+    {
+        var devices = this.view.For(direction).Select(d => d.Id == before.Id ? after : d).ToArray();
+        this.view = direction == SoundDirection.Output ? this.view with { Outputs = devices } : this.view with { Inputs = devices };
+    }
+
+    async Task SendAsync(SoundCommand command)
+    {
+        // Nothing to send to until the line is up.
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
+        try
+        {
+            await link.Hub.Do(command);
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the status says so, and the next press goes on the line that comes back.
+        }
+    }
+
+    static double? Parse(object? value)
+        => Double.TryParse(value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? Math.Clamp(d, 0, 100) : null;
+
+    /// <summary>A number as the range input reads it, whatever the phone's language.</summary>
+    static string Number(double value) => Math.Round(value).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (this.link is { } link)
+        {
+            this.link = null;
+            link.Hub.Changed -= this.OnChanged;
+            link.StatusChanged -= this.OnStatus;
+            await link.DisposeAsync();
+        }
+    }
+}

@@ -247,23 +247,8 @@
   <data name="RestoreReadFailed" xml:space="preserve">
     <value>Couldn't read {0}: {1}</value>
   </data>
-  <data name="PermissionsTitle" xml:space="preserve">
-    <value>Permissions</value>
-  </data>
   <data name="PermissionsFooter" xml:space="preserve">
     <value>Now Playing asks once for permission to talk to Music and Spotify, the first time either is open.</value>
-  </data>
-  <data name="Allowed" xml:space="preserve">
-    <value>Allowed</value>
-  </data>
-  <data name="TurnedOff" xml:space="preserve">
-    <value>Turned off</value>
-  </data>
-  <data name="NotAskedYet" xml:space="preserve">
-    <value>Not asked yet</value>
-  </data>
-  <data name="AllowInPrivacy" xml:space="preserve">
-    <value>Allow it in your system's privacy settings.</value>
   </data>
   <data name="UpdateTitle" xml:space="preserve">
     <value>Update</value>
@@ -502,7 +487,7 @@
     <comment>Under the search field when nothing matches</comment>
   </data>
   <data name="GeneralKeywords" xml:space="preserve">
-    <value>launch at login, startup, language, permissions, accessibility, backup, restore, export, import, password, tours, walkthrough, update</value>
+    <value>launch at login, startup, language, accessibility, backup, restore, export, import, password, tours, walkthrough, update</value>
     <comment>Search keywords for the General page, comma separated</comment>
   </data>
   <data name="NotchKeywords" xml:space="preserve">

@@ -367,7 +367,7 @@ public static class DevFlowActions
             Services.GetRequiredService<Notcho.Chips.INotches>().OpenSettings("Post");
         });
 
-    [DevFlowAction("open-settings", Description = "Opens Settings on a page by its id (General, About, Deck, Post...)")]
+    [DevFlowAction("open-settings", Description = "Opens Settings on a page by its id (General, Notch, Deck, Post...)")]
     public static Task OpenSettings([Description("The page's id, e.g. About")] string category = "General")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Chips.INotches>().OpenSettings(category));
 

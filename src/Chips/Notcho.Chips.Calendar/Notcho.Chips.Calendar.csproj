@@ -2,4 +2,9 @@
     <ItemGroup>
         <PackageReference Include="Shiny.Calendar" />
     </ItemGroup>
+
+    <ItemGroup>
+        <!-- CalendarDAV: the calendars served to phones from the server ContactDAV shares. -->
+        <ProjectReference Include="../../Libraries/Notcho.Dav/Notcho.Dav.csproj" />
+    </ItemGroup>
 </Project>

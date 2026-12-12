@@ -1,9 +1,14 @@
+using Notcho.Pages;
 using Notcho.Services;
 using Notcho.Views;
 
 namespace Notcho.Chips;
 
-/// <summary>Contacts: its tab, a search in the quick entry popup, and the access it needs. Only where the head registers a contact store.</summary>
+/// <summary>
+/// Contacts: its tab, a search in the quick entry popup, the access it needs, and ContactDAV (its contacts served to
+/// phones from the server it shares with CalendarDAV), on its page in Settings. Only where the head registers a contact
+/// store.
+/// </summary>
 public sealed class ContactsChip : NotchoChip
 {
     public override string Id => "contacts";
@@ -12,7 +17,10 @@ public sealed class ContactsChip : NotchoChip
     {
         chip.Services.AddContactsChipServices();
         chip.Services.AddStronglyTypedLocalizations();
+        // ContactDAV's server, its devices and its switch are the DAV library's, shared with CalendarDAV.
+        chip.Requires(DavLibrary.ChipId);
         chip.Settings<ContactsSettings>();
+        chip.SettingsPage<ContactsPage>();
         chip.Tab((sp, _) => new ContactsTab(sp.GetRequiredService<ContactsService>(), sp.GetRequiredService<ContactSearch>().Show, sp.GetRequiredService<ContactsTabLocalized>()), t =>
         {
             t.Id = "Contacts";
@@ -35,9 +43,10 @@ public sealed class ContactsChip : NotchoChip
     }
 }
 
-/// <summary>Contacts access, in Settings ▸ General ▸ Permissions.</summary>
+/// <summary>Contacts access, at the top of Settings ▸ Contacts, above ContactDAV that needs it.</summary>
 sealed class ContactsPermission(ContactsService contacts, ContactsChipLocalized l) : IChipPermission
 {
+    public bool OnChipPage => true;
     public int Order => 1;
     public string Name => l.Contacts;
     public string Symbol => "person.crop.circle";

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ShareContacts" xml:space="preserve">
+    <value>Compartir contactos (CardDAV)</value>
+  </data>
+  <data name="ShareContactsNote" xml:space="preserve">
+    <value>Todos los contactos, en una sola libreta.</value>
+  </data>
+  <data name="ContactsNotAllowed" xml:space="preserve">
+    <value>Notcho no tiene acceso a tus contactos: permítelo en Permisos, más arriba.</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>carddav, contactdav, sincronizar teléfono, sincronizar, iphone, android, servidor, dispositivos, agenda, permisos, acceso a los contactos</value>
+  </data>
+  <data name="DavTitle" xml:space="preserve">
+    <value>ContactDAV</value>
+  </data>
+  <data name="DavFooter" xml:space="preserve">
+    <value>La app Contactos de tu teléfono (y macOS, Thunderbird o DAVx5 en Android) se sincroniza con los contactos de este ordenador mediante CardDAV, en tu red local, por HTTPS. Cada dispositivo inicia sesión con su propia contraseña, creada abajo. Los calendarios se sincronizan igual desde Ajustes ▸ Calendario, con el mismo servidor y los mismos dispositivos.</value>
+  </data>
+</root>

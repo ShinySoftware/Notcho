@@ -105,6 +105,25 @@ public sealed class ChipRegistry : IChipHost
     /// <summary>Every running chip's permissions, in order.</summary>
     public IReadOnlyList<IChipPermission> Permissions() => this.Resolve<IChipPermission>(c => c.Permissions).OrderBy(p => p.Order).ToList();
 
+    /// <summary>
+    /// The permissions Settings shows on one page, in order: on its chip's own page (<paramref name="pageId"/>) those that
+    /// ask for it (<see cref="IChipPermission.OnChipPage"/>), and on General (a null page) every other, along with any whose
+    /// chip's page isn't among <paramref name="shownPages"/>, so none goes missing.
+    /// </summary>
+    public IReadOnlyList<IChipPermission> PermissionsOn(string? pageId, IReadOnlyCollection<string> shownPages)
+        => this.running
+            .SelectMany(c => c.Permissions.Select(t => (Permission: (IChipPermission)this.services.GetRequiredService(t), Chip: c)))
+            .Where(p => this.PermissionPage(p.Permission, p.Chip, shownPages) == pageId)
+            .Select(p => p.Permission)
+            .OrderBy(p => p.Order)
+            .ToList();
+
+    /// <summary>The page a permission shows on: its chip's first page showing, when it asks for it; else null, for General.</summary>
+    string? PermissionPage(IChipPermission permission, ChipDescriptor chip, IReadOnlyCollection<string> shownPages)
+        => permission.OnChipPage
+            ? chip.SettingsPages.Select(t => ((ChipSettingsPage)this.services.GetRequiredService(t)).Id).FirstOrDefault(shownPages.Contains)
+            : null;
+
     /// <summary>A notch's behaviours from every running chip: made for it, to be disposed with it.</summary>
     public IReadOnlyList<NotchBehaviour> NotchBehaviours()
         => this.running.SelectMany(c => c.Notches).Select(t => (NotchBehaviour)ActivatorUtilities.CreateInstance(this.services, t)).ToList();

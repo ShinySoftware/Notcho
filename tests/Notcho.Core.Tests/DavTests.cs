@@ -16,6 +16,24 @@ namespace Notcho.Core.Tests;
 /// <summary>ContactDAV and CalendarDAV: the vCard and iCalendar both ways, the names objects go by, and a phone's sync end to end.</summary>
 public class DavTests
 {
+    /// <summary>
+    /// ContactDAV and CalendarDAV are each their own chip's, served through the one server the DAV library runs: the
+    /// Calendar chip and the Contacts chip each register what they share, and both need the library running.
+    /// </summary>
+    [Fact]
+    public void CalendarAndContactsEachShareThroughTheOneServer()
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.AddNotchoDefaultChips();
+
+        Assert.Equal(2, builder.Services.Count(d => d.ServiceType == typeof(IDavShare)));
+        using var provider = builder.Services.BuildServiceProvider();
+        var chips = provider.GetServices<ChipDescriptor>().ToList();
+        Assert.Contains(DavLibrary.ChipId, chips.Single(c => c.Id == "calendar").Requires);
+        Assert.Contains(DavLibrary.ChipId, chips.Single(c => c.Id == "contacts").Requires);
+        Assert.Empty(chips.Single(c => c.Id == DavLibrary.ChipId).SettingsPages);
+    }
+
     [Fact]
     public void ContactRoundTripsThroughAVCard()
     {

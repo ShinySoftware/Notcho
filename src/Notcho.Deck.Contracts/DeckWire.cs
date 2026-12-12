@@ -130,6 +130,7 @@ public static class DeckHubs
         Shiny.Json.AddContext(TeleprompterJson.Default);
         Shiny.Json.AddContext(PresenterJson.Default);
         Shiny.Json.AddContext(MusicJson.Default);
+        Shiny.Json.AddContext(SoundJson.Default);
     }
 
     static int registered;

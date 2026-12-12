@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ShareContacts" xml:space="preserve">
+    <value>Share contacts (CardDAV)</value>
+    <comment>Switch.</comment>
+  </data>
+  <data name="ShareContactsNote" xml:space="preserve">
+    <value>Every contact, in one address book.</value>
+  </data>
+  <data name="ContactsNotAllowed" xml:space="preserve">
+    <value>Notcho isn't allowed to read your contacts: allow it under Permissions above.</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>carddav, contactdav, phone sync, sync, iphone, android, server, devices, address book, permissions, contacts access</value>
+    <comment>Search keywords for the Contacts page in Settings, comma separated</comment>
+  </data>
+  <data name="DavTitle" xml:space="preserve">
+    <value>ContactDAV</value>
+    <comment>Section title: this computer's contacts served to phones over CardDAV.</comment>
+  </data>
+  <data name="DavFooter" xml:space="preserve">
+    <value>Your phone's own Contacts app (and macOS, Thunderbird or DAVx5 on Android) syncs with this computer's contacts over CardDAV, on your local network, over HTTPS. Each device signs in with a password of its own, made below. Calendars sync the same way from Settings ▸ Calendar, with the same server and devices.</value>
+    <comment>Section footer under the ContactDAV switch.</comment>
+  </data>
+</root>

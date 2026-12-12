@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The one HTTPS server ContactDAV (the Contacts chip) and CalendarDAV (the Calendar chip) are served from, the devices
+         let in to it with a password each, and the Settings sections both pages share. A library, with a chip of its own
+         (no tab, no page) for its settings and the server's start and stop. -->
+    <PropertyGroup>
+        <ShinyDIExtensionMethodName>AddDavServices</ShinyDIExtensionMethodName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Shiny.Net.HttpServer" />
+        <PackageReference Include="Shiny.Net.HttpServer.CalDav" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The computer's network addresses (DeckNetwork), shared with the deck's Remote and the Share tab. -->
+        <ProjectReference Include="../../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
+    </ItemGroup>
+</Project>

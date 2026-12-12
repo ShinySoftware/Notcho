@@ -235,23 +235,8 @@
   <data name="RestoreReadFailed" xml:space="preserve">
     <value>Impossible de lire {0} : {1}</value>
   </data>
-  <data name="PermissionsTitle" xml:space="preserve">
-    <value>Autorisations</value>
-  </data>
   <data name="PermissionsFooter" xml:space="preserve">
     <value>À l'écoute demande une fois l'autorisation de communiquer avec Musique et Spotify, la première fois que l'un d'eux est ouvert.</value>
-  </data>
-  <data name="Allowed" xml:space="preserve">
-    <value>Autorisé</value>
-  </data>
-  <data name="TurnedOff" xml:space="preserve">
-    <value>Désactivé</value>
-  </data>
-  <data name="NotAskedYet" xml:space="preserve">
-    <value>Pas encore demandé</value>
-  </data>
-  <data name="AllowInPrivacy" xml:space="preserve">
-    <value>Autorisez-le dans les réglages de confidentialité du système.</value>
   </data>
   <data name="UpdateTitle" xml:space="preserve">
     <value>Mise à jour</value>
@@ -482,7 +467,7 @@
     <value>Rien dans les paramètres ne porte ce nom.</value>
   </data>
   <data name="GeneralKeywords" xml:space="preserve">
-    <value>ouvrir à la connexion, démarrage, langue, autorisations, accessibilité, sauvegarde, restaurer, exporter, importer, mot de passe, visites, guide, mise à jour</value>
+    <value>ouvrir à la connexion, démarrage, langue, accessibilité, sauvegarde, restaurer, exporter, importer, mot de passe, visites, guide, mise à jour</value>
   </data>
   <data name="NotchKeywords" xml:space="preserve">
     <value>écran, moniteur, position, taille, remplissage, couleur, fond, transparent, remplaçant, aperçu, survol, encoche fermée</value>

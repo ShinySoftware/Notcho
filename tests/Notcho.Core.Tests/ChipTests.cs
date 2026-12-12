@@ -37,8 +37,9 @@ public sealed class ChipTests : IDisposable
         foreach (var chip in chips)
             services.AddNotchoChip(chip);
         var provider = services.BuildServiceProvider();
-        // The weather's start fetches a forecast: tests keep off the network, so only its settings are exercised here.
-        var descriptors = provider.GetServices<ChipDescriptor>().Select(d => d.Id == "weather" ? d with { Lifecycles = [] } : d);
+        // The weather's start fetches a forecast and the DAV library's starts a server: tests keep off the network, so only
+        // their settings are exercised here.
+        var descriptors = provider.GetServices<ChipDescriptor>().Select(d => d.Id is "weather" or DavLibrary.ChipId ? d with { Lifecycles = [] } : d);
         var registry = new ChipRegistry(provider, descriptors, storage, this.shell, NullLogger<ChipRegistry>.Instance, new ChipRegistryLocalized(Strings.For<ChipRegistry>()));
         var secrets = new Secrets(storage, new FakeSecureStore());
         var backup = new SettingsBackup(storage, registry, secrets, new SettingsBackupLocalized(Strings.For<SettingsBackup>()));
@@ -162,6 +163,60 @@ public sealed class ChipTests : IDisposable
         // A chip without a page, or whose page isn't shown here, leaves Settings as it was left.
         Assert.Null(host.Registry.SettingsPageOf("counter"));
         Assert.Null(host.Registry.SettingsPageOf("hidden-page"));
+    }
+
+    /// <summary>
+    /// Phone Sync's settings, as 5.5 stored them under the <c>dav</c> chip, are read as they were by the DAV library that
+    /// ContactDAV and CalendarDAV now share: the same document, the same names, so nothing needs migrating and a phone
+    /// already syncing keeps its port, its device and its password.
+    /// </summary>
+    [Fact]
+    public async Task PhoneSyncsSettingsAreReadAsTheyWereByTheDavLibrary()
+    {
+        var device = new DavDevice("d1", "Allan's iPhone", "allan-s-iphone", DateTimeOffset.FromUnixTimeSeconds(1_700_000_000), DateTimeOffset.FromUnixTimeSeconds(1_700_000_600)).Encode();
+        using (var before = await this.StartedAsync(this.Db(), new PhoneSyncChip()))
+            before.Services.GetRequiredService<PhoneSyncSettings>().Write(device);
+
+        using var after = await this.StartedAsync(this.Db(), new DavLibrary());
+        Assert.Empty(after.Registry.Failures);
+        var settings = after.Services.GetRequiredService<DavSettings>();
+        Assert.True(settings.DavContacts);
+        Assert.True(settings.DavCalendars);
+        Assert.False(settings.DavAllowChanges);
+        Assert.Equal(47999, settings.DavPort);
+        Assert.Equal([device], settings.DavDevices);
+        Assert.Equal(["card\tphone.vcf\tC1\tphone-uid"], settings.DavNames);
+        // The passwords' hashes are found under the same names in the secure store.
+        Assert.Equal("dav.device.", DavService.SecretPrefix);
+    }
+
+    /// <summary>
+    /// A permission that asks for its chip's page is shown there and not on General; every other is on General, and so is
+    /// one whose chip's page isn't showing here, so none goes missing.
+    /// </summary>
+    [Fact]
+    public async Task APermissionShowsOnItsChipsPageWhenItAsksAndThatPageIsShowing()
+    {
+        using var host = await this.StartedAsync(this.Db(),
+            new PermittedChip<OwnPagePermission, ShownPage>("paged"),
+            new PermittedChip<HiddenPagePermission, HiddenPage>("hidden-page"),
+            new PermittedChip<GeneralPermission, HiddenPage>("general"));
+        var shown = host.Registry.SettingsPages().Where(p => p.IsShown).Select(p => p.Id).ToList();
+
+        Assert.Equal(["own page"], host.Registry.PermissionsOn("Paged", shown).Select(p => p.Name));
+        Assert.Equal(["general", "hidden page"], host.Registry.PermissionsOn(null, shown).Select(p => p.Name));
+        Assert.Empty(host.Registry.PermissionsOn("Hidden", shown));
+    }
+
+    /// <summary>Calendar and contacts access are shown on Settings ▸ Calendar and Settings ▸ Contacts, beside what needs them.</summary>
+    [Fact]
+    public void CalendarAndContactsAccessShowOnTheirOwnPages()
+    {
+        static bool OnChipPage(Type type) => ((IChipPermission)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type)).OnChipPage;
+
+        Assert.True(OnChipPage(typeof(CalendarPermission)));
+        Assert.True(OnChipPage(typeof(ContactsPermission)));
+        Assert.Equal("Contacts", Notcho.Pages.ContactsPage.PageId);
     }
 
     [Fact]
@@ -423,6 +478,58 @@ public sealed class ChipTests : IDisposable
         public override bool IsShown => false;
         public override void Build(IList<Shiny.Maui.Controls.Sections.TableSection> sections, SettingsPageHost page) { }
     }
+
+    /// <summary>The Phone Sync chip of 5.5, as far as its stored settings go: its id, and what it wrote by name.</summary>
+    sealed class PhoneSyncChip : NotchoChip
+    {
+        public override string Id => "dav";
+
+        public override void Configure(ChipBuilder chip) => chip.Settings<PhoneSyncSettings>();
+    }
+
+    public sealed class PhoneSyncSettings : ChipSettings
+    {
+        public void Write(string device)
+        {
+            this.Set("DavContacts", true);
+            this.Set("DavCalendars", true);
+            this.Set("DavAllowChanges", false);
+            this.Set("DavPort", 47999d);
+            this.Set("DavDevices", new[] { device });
+            this.Set("DavNames", new[] { "card\tphone.vcf\tC1\tphone-uid" });
+        }
+    }
+
+    sealed class PermittedChip<TPermission, TPage>(string id) : NotchoChip where TPermission : class, IChipPermission where TPage : ChipSettingsPage
+    {
+        public override string Id => id;
+
+        public override void Configure(ChipBuilder chip)
+        {
+            chip.SettingsPage<TPage>();
+            chip.Permission<TPermission>();
+        }
+    }
+
+    public abstract class FakePermission(string name, int order, bool onChipPage) : IChipPermission
+    {
+        public int Order => order;
+        public string Name => name;
+        public string Symbol => "lock";
+        public Color Tint => Colors.Red;
+        public bool IsSupported => true;
+        public bool IsAuthorized => false;
+        public bool IsDenied => false;
+        public string AskTitle => "Allow";
+        public Task RequestAsync() => Task.CompletedTask;
+        public bool OnChipPage => onChipPage;
+    }
+
+    public sealed class OwnPagePermission() : FakePermission("own page", 0, true);
+
+    public sealed class HiddenPagePermission() : FakePermission("hidden page", 2, true);
+
+    public sealed class GeneralPermission() : FakePermission("general", 1, false);
 
     sealed class NeedsCounterChip : NotchoChip
     {

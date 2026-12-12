@@ -3,6 +3,7 @@ using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
 using CellBase = Shiny.Maui.Controls.Cells.CellBase;
 using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
 using EntryCell = Shiny.Maui.Controls.Cells.EntryCell;
+using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
 using SwitchCell = Shiny.Maui.Controls.Cells.SwitchCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 using Slider = Shiny.Maui.Controls.Slider;
@@ -71,6 +72,9 @@ public sealed record SettingsPageHost(Action<bool> Rebuild, Action<string> ShowP
 /// </summary>
 public static class SettingsKit
 {
+    /// <summary>The kit's own words (a permission's rows), looked up by <see cref="ChipSettingsPage"/>, as a static class can't be.</summary>
+    static readonly ChipSettingsPageLocalized L = new(Strings.For<ChipSettingsPage>());
+
     /// <summary>How wide the Settings window opens.</summary>
     public const double WindowWidth = 720;
 
@@ -366,6 +370,42 @@ public static class SettingsKit
     }
 
     public static bool Same(Color a, Color b) => a.ToArgbHex() == b.ToArgbHex();
+
+    /// <summary>
+    /// What chips need the system to allow, under Permissions: a row each saying whether it is, and a button to ask where
+    /// it hasn't been asked yet. The same on General as at the top of a chip's own page (see
+    /// <see cref="IChipPermission.OnChipPage"/>). Only permissions the platform has (<see cref="IChipPermission.IsSupported"/>).
+    /// </summary>
+    /// <param name="asked">Once the system has answered: the page is built again to show it.</param>
+    public static TableSection PermissionsSection(IEnumerable<IChipPermission> permissions, string? footer, Action asked)
+    {
+        var section = Section(L.PermissionsTitle, footer);
+        foreach (var permission in permissions.Where(p => p.IsSupported))
+            AddPermission(section, permission, asked);
+        return section;
+    }
+
+    /// <summary>One permission's row, and its button to ask while it hasn't been asked.</summary>
+    static void AddPermission(TableSection section, IChipPermission permission, Action asked)
+    {
+        section.Cells.Add(new LabelCell
+        {
+            Title = permission.Name,
+            IconSource = Ui.SymbolSource(permission.Symbol, 16, permission.Tint),
+            IsSelectable = false,
+            ValueText = permission.IsAuthorized ? L.Allowed : permission.IsDenied ? L.TurnedOff : L.NotAskedYet,
+            Description = permission.IsDenied ? L.AllowInPrivacy : ""
+        });
+
+        if (!permission.IsAuthorized && !permission.IsDenied)
+        {
+            section.Cells.Add(Button(permission.AskTitle, async () =>
+            {
+                await permission.RequestAsync();
+                asked();
+            }));
+        }
+    }
 
     /// <summary>A text box that saves a moment after typing stops (and when Return is pressed), without rebuilding the page.</summary>
     public static EntryCell DebouncedEntry(string title, string value, string placeholder, Action<string> save)
