@@ -60,4 +60,44 @@
     <value>Stop drawing</value>
     <comment>Tool button tooltip while it draws</comment>
   </data>
+  <data name="Spotlight" xml:space="preserve">
+    <value>Spotlight</value>
+    <comment>Tool name: dims the screen except around the pointer</comment>
+  </data>
+  <data name="Magnifier" xml:space="preserve">
+    <value>Magnifier</value>
+    <comment>Tool name: a loupe that enlarges what's under the pointer</comment>
+  </data>
+  <data name="Laser" xml:space="preserve">
+    <value>Laser</value>
+    <comment>Tool name: a laser pointer dot</comment>
+  </data>
+  <data name="ShowInput" xml:space="preserve">
+    <value>Keys</value>
+    <comment>Tile, one short word: shows keys pressed and clicks on the screen</comment>
+  </data>
+  <data name="ShowInputHint" xml:space="preserve">
+    <value>Show the keys pressed and the clicks on the screen</value>
+    <comment>Tooltip</comment>
+  </data>
+  <data name="HideInputHint" xml:space="preserve">
+    <value>Stop showing keys and clicks</value>
+    <comment>Tooltip while keys are shown</comment>
+  </data>
+  <data name="PointingHint" xml:space="preserve">
+    <value>Pointing: move the pointer, clicks go through. Esc or the button again stops.</value>
+    <comment>While a spotlight, magnifier or laser is on</comment>
+  </data>
+  <data name="MagnifierAccess" xml:space="preserve">
+    <value>The magnifier needs Screen Recording to see what's under it.</value>
+    <comment>Warning</comment>
+  </data>
+  <data name="KeysNeedAccess" xml:space="preserve">
+    <value>Clicks are shown; keys will be once Notcho has Accessibility.</value>
+    <comment>Warning</comment>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Allow…</value>
+    <comment>Button: allow a permission</comment>
+  </data>
 </root>

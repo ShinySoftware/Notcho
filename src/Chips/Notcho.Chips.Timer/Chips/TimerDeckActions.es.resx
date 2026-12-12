@@ -34,4 +34,25 @@
   <data name="PausedFormat" xml:space="preserve">
     <value>{0} en pausa</value>
   </data>
+  <data name="GroupFocus" xml:space="preserve">
+    <value>Concentración</value>
+  </data>
+  <data name="StartFocus" xml:space="preserve">
+    <value>Empezar, pausar o reanudar la concentración</value>
+  </data>
+  <data name="SkipFocus" xml:space="preserve">
+    <value>Saltar a la siguiente fase de concentración</value>
+  </data>
+  <data name="StopFocus" xml:space="preserve">
+    <value>Detener la concentración</value>
+  </data>
+  <data name="Focus" xml:space="preserve">
+    <value>Concentración</value>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Saltar</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Detener</value>
+  </data>
 </root>

@@ -27,4 +27,8 @@
     <value>events, meetings, schedule, agenda, appointments, day, week, upcoming, date, caldav</value>
     <comment>Search keywords for the Calendar tab, comma separated</comment>
   </data>
+  <data name="JoinOnFormat" xml:space="preserve">
+    <value>Join on {0}</value>
+    <comment>Tooltip on the meeting's Join button, on the notch and the plate. {0} is the meeting service (Zoom, Microsoft Teams, Google Meet)</comment>
+  </data>
 </root>

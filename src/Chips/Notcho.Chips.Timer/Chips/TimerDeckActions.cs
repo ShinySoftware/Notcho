@@ -5,12 +5,13 @@ using static Notcho.Services.Deck.DeckKit;
 
 namespace Notcho.Chips;
 
-/// <summary>The timer's keys and dial. Ids are saved in deck layouts: never renamed.</summary>
+/// <summary>The timer's keys and dial, and the focus session's keys. Ids are saved in deck layouts: never renamed.</summary>
 sealed class TimerDeckActions : IDeckActionSource
 {
     public int Order => 35;
 
     readonly CountdownService countdown;
+    readonly FocusSessionService focus;
     readonly TimerDeckActionsLocalized l;
     readonly IReadOnlyList<DeckAction> actions;
     readonly IReadOnlyList<DeckDialAction> dials;
@@ -18,13 +19,15 @@ sealed class TimerDeckActions : IDeckActionSource
     /// <summary>What the dial sets while nothing is running; a press starts it.</summary>
     double nextMinutes = 5;
 
-    public TimerDeckActions(CountdownService countdown, TimerDeckActionsLocalized l)
+    public TimerDeckActions(CountdownService countdown, FocusSessionService focus, TimerDeckActionsLocalized l)
     {
         this.countdown = countdown;
+        this.focus = focus;
         this.l = l;
         this.actions = this.BuildActions().ToList();
         this.dials = this.BuildDials().ToList();
         countdown.StateChanged += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+        focus.StateChanged += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
     public event EventHandler? Changed;
@@ -75,7 +78,29 @@ sealed class TimerDeckActions : IDeckActionSource
             Run = (_, _) => Done(this.countdown.Cancel),
             Describe = _ => this.l.Cancel
         };
+        yield return new DeckAction
+        {
+            Id = "timer.focus", Name = this.l.StartFocus, Group = this.l.GroupFocus, Look = Look("brain", "pause", Red, stateful: true),
+            Run = (_, _) => Done(this.focus.TogglePause),
+            State = _ => new DeckActionState(this.focus.IsRunning, this.FocusLabel()),
+            Describe = _ => this.l.Focus
+        };
+        yield return new DeckAction
+        {
+            Id = "timer.focusskip", Name = this.l.SkipFocus, Group = this.l.GroupFocus, Look = Look("skip-forward"),
+            Run = (_, _) => Done(this.focus.Skip),
+            Describe = _ => this.l.Skip
+        };
+        yield return new DeckAction
+        {
+            Id = "timer.focusstop", Name = this.l.StopFocus, Group = this.l.GroupFocus, Look = Look("square", null, Red),
+            Run = (_, _) => Done(this.focus.Stop),
+            Describe = _ => this.l.Stop
+        };
     }
+
+    /// <summary>The focus phase's time left on its key, while a session is under way.</summary>
+    string? FocusLabel() => this.focus.IsActive ? Durations.Format(this.focus.Remaining) : null;
 
     IEnumerable<DeckDialAction> BuildDials()
     {

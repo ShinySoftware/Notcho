@@ -47,6 +47,9 @@ static class SymbolGlyphs
         ["cpu"] = Gauge,
         ["memorychip"] = Gauge,
         ["list.bullet.rectangle"] = "\uE8FD",
+        // Capture's Text (Font) and Colour (Eyedropper).
+        ["text.viewfinder"] = "\uE8D2",
+        ["eyedropper"] = "\uEF3C",
         ["camera.viewfinder"] = "",
         ["calendar"] = "",
         ["calendar.badge.plus"] = "",
@@ -78,6 +81,8 @@ static class SymbolGlyphs
         ["xmark.circle.fill"] = "\uEA39",
         ["arrow.triangle.2.circlepath"] = "\uE895",
         ["clock"] = "\uE823",
+        // World Clock (and Settings' Language row, which used it without one).
+        ["globe"] = "\uE774",
         ["minus.circle"] = "\uECC9",
         ["questionmark.circle"] = "\uE9CE",
         ["externaldrive.fill"] = "\uEDA2",
@@ -135,6 +140,10 @@ static class SymbolGlyphs
         ["scribble"] = "\uEDC6",
         ["rectangle"] = "\uE739",
         ["lineweight"] = "\uE8E9",
+        // The pointer tools: a light bulb for the spotlight, Zoom In for the magnifier, the touch pointer for the laser
+        ["flashlight.on.fill"] = "\uE82F",
+        ["plus.magnifyingglass"] = "\uE8A3",
+        ["laser.burst"] = "\uE7C9",
 
         // Clipboard
         ["doc.on.clipboard"] = "\uE77F",
@@ -264,6 +273,7 @@ static class SymbolGlyphs
         ["line.3.horizontal"] = "\uE700",
         ["mic.circle.fill"] = "\uE720",
         ["mic.slash.fill"] = "\uEC54",
+        ["video.fill"] = "\uE714",
         ["plus.rectangle.on.rectangle"] = "\uE8C8",
         ["slider.horizontal.3"] = "\uE9E9",
         ["text.bubble"] = "\uE8BD"

@@ -19,7 +19,4 @@
   <data name="ColourSchemeNotChanged" xml:space="preserve">
     <value>Impossible de modifier le jeu de couleurs.</value>
   </data>
-  <data name="DoNotDisturbNotChanged" xml:space="preserve">
-    <value>Le mode Ne pas déranger de GNOME n'a pas pu être modifié.</value>
-  </data>
 </root>

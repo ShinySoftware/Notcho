@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WorldClock" xml:space="preserve">
+    <value>World Clock</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>cities, time zones, add city, utc, gmt, meeting planner</value>
+    <comment>Search keywords for the World Clock page in Settings, comma separated</comment>
+  </data>
+  <data name="Cities" xml:space="preserve">
+    <value>Cities</value>
+  </data>
+  <data name="CitiesFooter" xml:space="preserve">
+    <value>The World Clock tab shows your own time first, then these in this order; the first ones are on the plate's World clock tile.</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="NoCities" xml:space="preserve">
+    <value>No cities yet: find one below.</value>
+  </data>
+  <data name="FindCity" xml:space="preserve">
+    <value>Find a city</value>
+  </data>
+  <data name="FindCityPlaceholder" xml:space="preserve">
+    <value>City, country or time zone</value>
+  </data>
+  <data name="FindCityNote" xml:space="preserve">
+    <value>Press Return to search, then click a result to add it.</value>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>No city or time zone matches that.</value>
+  </data>
+  <data name="TimeZone" xml:space="preserve">
+    <value>Time zone</value>
+    <comment>A search result that is a time zone rather than a city</comment>
+  </data>
+  <data name="Announce" xml:space="preserve">
+    <value>Announce the time</value>
+  </data>
+  <data name="AnnounceFooter" xml:space="preserve">
+    <value>One city at a time, in the system's voice: several would mostly fall due together and talk over each other.</value>
+  </data>
+  <data name="AnnounceHere" xml:space="preserve">
+    <value>Announce the time here</value>
+  </data>
+  <data name="StopAnnouncing" xml:space="preserve">
+    <value>Stop announcing the time here</value>
+  </data>
+  <data name="NoneAnnounced" xml:space="preserve">
+    <value>Click the speaker beside a city to have its time announced.</value>
+  </data>
+  <data name="Announcing" xml:space="preserve">
+    <value>Announcing the time in {0}</value>
+  </data>
+  <data name="AnnounceEvery" xml:space="preserve">
+    <value>How often</value>
+  </data>
+  <data name="Hourly" xml:space="preserve">
+    <value>Hourly</value>
+  </data>
+  <data name="HalfHourly" xml:space="preserve">
+    <value>Half hour</value>
+  </data>
+  <data name="QuarterHourly" xml:space="preserve">
+    <value>Quarter hour</value>
+  </data>
+  <data name="AnnounceEveryNote" xml:space="preserve">
+    <value>On that city's clock, so a city half an hour off yours is announced on its own hour.</value>
+  </data>
+  <data name="QuietAtNight" xml:space="preserve">
+    <value>Quiet at night</value>
+  </data>
+  <data name="QuietAtNightNote" xml:space="preserve">
+    <value>Nothing from 10 PM to 7 AM your time.</value>
+  </data>
+  <data name="HearNow" xml:space="preserve">
+    <value>Hear it now</value>
+  </data>
+</root>

@@ -162,4 +162,53 @@
   <data name="Convert" xml:space="preserve">
     <value>Convert</value>
   </data>
+  <data name="Text" xml:space="preserve">
+    <value>Text</value>
+    <comment>The Capture tab's choice that reads the text on screen and copies it</comment>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Colour</value>
+    <comment>The Capture tab's colour picker</comment>
+  </data>
+  <data name="ReadingText" xml:space="preserve">
+    <value>Reading the text…</value>
+  </data>
+  <data name="PickingColour" xml:space="preserve">
+    <value>Click a colour · Esc cancels</value>
+  </data>
+  <data name="TextCopied" xml:space="preserve">
+    <value>Text copied</value>
+  </data>
+  <data name="CopyAgain" xml:space="preserve">
+    <value>Copy again</value>
+  </data>
+  <data name="Translate" xml:space="preserve">
+    <value>Translate</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="PickColour" xml:space="preserve">
+    <value>Pick a colour</value>
+  </data>
+  <data name="ClickAnywhere" xml:space="preserve">
+    <value>Click anywhere on screen</value>
+  </data>
+  <data name="ColoursEmpty" xml:space="preserve">
+    <value>Colours you pick show up here</value>
+  </data>
+  <data name="Colours" xml:space="preserve">
+    <value>Colours</value>
+    <comment>Caption over the swatches of colours picked lately</comment>
+  </data>
+  <data name="CopyColour" xml:space="preserve">
+    <value>Copy {0}</value>
+    <comment>{0} is a colour as it's copied, e.g. #1E90FF</comment>
+  </data>
+  <data name="ClearColours" xml:space="preserve">
+    <value>Clear the colours</value>
+  </data>
+  <data name="DragOverText" xml:space="preserve">
+    <value>Drag over text</value>
+  </data>
 </root>

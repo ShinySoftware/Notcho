@@ -44,4 +44,32 @@
     <value>{0} paused</value>
     <comment>{0} is the time left, like 4:32.</comment>
   </data>
+  <data name="GroupFocus" xml:space="preserve">
+    <value>Focus</value>
+    <comment>A group of deck actions: the Timer's focus sessions</comment>
+  </data>
+  <data name="StartFocus" xml:space="preserve">
+    <value>Start, pause or resume focus</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="SkipFocus" xml:space="preserve">
+    <value>Skip to the next focus phase</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="StopFocus" xml:space="preserve">
+    <value>Stop focus</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Focus" xml:space="preserve">
+    <value>Focus</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Skip</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
 </root>

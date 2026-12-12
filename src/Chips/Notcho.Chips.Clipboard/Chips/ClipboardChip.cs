@@ -8,7 +8,8 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Clipboard: what you've copied, as cards to copy again or pin, and shared with paired Notchos nearby (text and
-/// images, with its page in Settings).
+/// images, with its page in Settings); and the person's snippets, copied or pasted from the tab or a deck key, and
+/// swapped in for their abbreviations as they're typed where the head can watch typing (macOS, Windows).
 /// </summary>
 public sealed class ClipboardChip : NotchoChip
 {
@@ -25,6 +26,8 @@ public sealed class ClipboardChip : NotchoChip
             chip.Services.AddMdns();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<ClipShareSettings>();
+        // Snippets' page first: it's the one the tab's Edit opens (the chip's first page shown).
+        chip.SettingsPage<SnippetsPage>();
         chip.SettingsPage<ClipSharePage>();
         chip.Tour("clipboard", 1, t =>
         {
@@ -47,6 +50,9 @@ public sealed class ClipboardChip : NotchoChip
         });
         chip.Services.AddSingleton<ClipShareStart>();
         chip.Lifecycle<ClipShareStart>();
+        // Snippets: text expansion from launch, and a deck key.
+        chip.Lifecycle<SnippetService>();
+        chip.DeckActions<SnippetDeckActions>();
         chip.Tab<ClipboardTab>(t =>
         {
             t.Id = "Clipboard";
@@ -56,6 +62,7 @@ public sealed class ClipboardChip : NotchoChip
             t.Group = TabGroup.Files;
             t.GroupOrder = 2;
             t.RebuildOn<ClipboardService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            t.RebuildOn<SnippetService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
     }
 }

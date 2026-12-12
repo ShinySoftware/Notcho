@@ -5,9 +5,10 @@ using Notcho.Views;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Capture: screenshots and screen recordings (as movies or GIFs). The countdown and recording show on the closed notch,
-/// where clicking the red dot stops it; a new capture opens the tab for a moment with what can be done with it. A key
-/// chosen in Settings takes a screenshot from any app.
+/// Capture: screenshots and screen recordings (as movies or GIFs), text read off the screen, and a colour picker. The
+/// countdown and recording show on the closed notch, where clicking the red dot stops it; a new capture (or text or a
+/// colour copied) opens the tab for a moment with what can be done with it. A key chosen in Settings takes a screenshot
+/// (or reads text, or picks a colour) from any app.
 /// </summary>
 public sealed class CaptureChip : NotchoChip
 {
@@ -53,6 +54,12 @@ sealed class CaptureNotch(CaptureService capture) : NotchBehaviour
             notch.Tick();
         });
         this.On<CaptureFile>(h => capture.Captured += h, h => capture.Captured -= h, _ =>
+        {
+            if (!notch.IsOpen)
+                notch.PopOpen("Capture", CapturedHold);
+        });
+        // Text read or a colour picked: the panel shows what went on the clipboard, with Translate for text.
+        this.On(h => capture.Copied += h, h => capture.Copied -= h, () =>
         {
             if (!notch.IsOpen)
                 notch.PopOpen("Capture", CapturedHold);

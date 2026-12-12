@@ -9,7 +9,7 @@
     <comment>Settings page title</comment>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>draw, presenter tools, annotate, pen, arrow, circle, rectangle, keys, colour, color</value>
+    <value>draw, presenter tools, annotate, pen, arrow, circle, rectangle, keys, colour, color, spotlight, magnifier, zoom, laser pointer, show keys, keystrokes, clicks</value>
     <comment>Search words, comma separated</comment>
   </data>
   <data name="Colour" xml:space="preserve">
@@ -69,7 +69,7 @@
     <comment>Section footer</comment>
   </data>
   <data name="ToolsFooter" xml:space="preserve">
-    <value>Draw over everything on the screen, a slide show too; it shows in screen shares. Add as many tools as you like, a red arrow and a blue one each with its own key. Hold a tool's key and drag to draw, in any app. The first four can be turned off but not removed; all start off.</value>
+    <value>Draw over everything on the screen, a slide show too; it shows in screen shares. Add as many tools as you like, a red arrow and a blue one each with its own key. Hold a tool's key and drag to draw, in any app. The first four can be turned off but not removed; all start off. A spotlight, magnifier or laser follows the pointer while its key is held: add one here.</value>
     <comment>Section footer</comment>
   </data>
   <data name="ArrowKey" xml:space="preserve">
@@ -111,5 +111,57 @@
   <data name="AllowAccess" xml:space="preserve">
     <value>Allow Accessibility…</value>
     <comment>Button</comment>
+  </data>
+  <data name="SpotlightKey" xml:space="preserve">
+    <value>Spotlight</value>
+    <comment>Tool name: dims the screen except around the pointer</comment>
+  </data>
+  <data name="MagnifierKey" xml:space="preserve">
+    <value>Magnifier</value>
+    <comment>Tool name: a loupe that enlarges what's under the pointer</comment>
+  </data>
+  <data name="LaserKey" xml:space="preserve">
+    <value>Laser</value>
+    <comment>Tool name: a laser pointer dot</comment>
+  </data>
+  <data name="Radius" xml:space="preserve">
+    <value>Size</value>
+    <comment>Setting: how big the spotlight's circle is</comment>
+  </data>
+  <data name="Zoom" xml:space="preserve">
+    <value>Zoom</value>
+    <comment>Setting: how much the magnifier enlarges</comment>
+  </data>
+  <data name="Dot" xml:space="preserve">
+    <value>Dot</value>
+    <comment>Setting: how big the laser's dot is</comment>
+  </data>
+  <data name="PointerNote" xml:space="preserve">
+    <value>Shows only while its key is held, or from the notch until Esc, and clicks go through it. Nothing it shows stays, so there's nothing to keep or clear.</value>
+    <comment>Section footer for a spotlight, magnifier or laser</comment>
+  </data>
+  <data name="MagnifierAccessTitle" xml:space="preserve">
+    <value>The magnifier needs Screen Recording</value>
+    <comment>Warning title</comment>
+  </data>
+  <data name="MagnifierAccess" xml:space="preserve">
+    <value>To enlarge what's under the pointer, Notcho has to see the screen. Until that's allowed the magnifier doesn't start. macOS may ask to reopen Notcho.</value>
+    <comment>Warning text</comment>
+  </data>
+  <data name="AllowScreen" xml:space="preserve">
+    <value>Allow Screen Recording…</value>
+    <comment>Button</comment>
+  </data>
+  <data name="ShowInputTitle" xml:space="preserve">
+    <value>Show keys and clicks</value>
+    <comment>Section title</comment>
+  </data>
+  <data name="ShowInputFooter" xml:space="preserve">
+    <value>Shows each shortcut pressed (⇧ ⌘ 4, Ctrl + C) in a pill at the bottom of the screen, and a ring at each click, in screen shares and recordings too. Typing isn't shown, only shortcuts and keys like Return, Esc and the arrows.</value>
+    <comment>Section footer</comment>
+  </data>
+  <data name="KeysNotShown" xml:space="preserve">
+    <value>Clicks are shown; keys will be once Notcho has Accessibility</value>
+    <comment>Warning</comment>
   </data>
 </root>

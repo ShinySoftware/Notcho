@@ -22,11 +22,15 @@ sealed class CalendarTab : VerticalStackLayout
     View? eventShown;
     View? headingShown;
     readonly CalendarTabLocalized l;
+    /// <summary>Joins a meeting by its link; null when Settings has turned Join off.</summary>
+    readonly Action<MeetingLink>? join;
 
     /// <param name="addEvent">Opens the new event form on a day.</param>
-    public CalendarTab(CalendarService calendar, TimeProvider time, IPlatformShell shell, Action rebuild, Action<DateTime> addEvent, CalendarTabLocalized l)
+    /// <param name="join">Joins a meeting by its link; null when Settings has turned Join off.</param>
+    public CalendarTab(CalendarService calendar, TimeProvider time, IPlatformShell shell, Action rebuild, Action<DateTime> addEvent, Action<MeetingLink>? join, CalendarTabLocalized l)
     {
         this.l = l;
+        this.join = join;
         this.Spacing = Gap;
         var now = time.GetLocalNow().DateTime;
 
@@ -268,10 +272,12 @@ sealed class CalendarTab : VerticalStackLayout
             }
         };
 
-        if (!e.AllDay && (happening || (e.Start > now && e.Start - now <= TimeSpan.FromHours(1))))
+        var soon = !e.AllDay && (happening || (e.Start > now && e.Start - now <= TimeSpan.FromHours(1)));
+        var end = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
+        if (soon)
         {
             var text = happening ? this.l.Now : this.l.InMinutesFormat(Math.Max(1, (int)Math.Ceiling((e.Start - now).TotalMinutes)));
-            row.Children.Add(new Border
+            end.Children.Add(new Border
             {
                 StrokeThickness = 0,
                 StrokeShape = new RoundRectangle { CornerRadius = 9 },
@@ -280,9 +286,27 @@ sealed class CalendarTab : VerticalStackLayout
                 HeightRequest = 18,
                 VerticalOptions = LayoutOptions.Center,
                 Content = Ui.Label(text, 10, bold: true, color: e.Color)
-            }.At(column: 2));
+            });
         }
+        if (this.join is { } join && e.Join is { } link && e.End > now)
+            end.Children.Add(this.JoinButton(link, join, soon));
+        if (end.Children.Count > 0)
+            row.Children.Add(end.At(column: 2));
 
         return Ui.Card(row, new Thickness(10, 8));
+    }
+
+    /// <summary>
+    /// Join, for an event with a meeting link that hasn't ended: a green Join for one happening or within the hour, a
+    /// smaller camera for one later on, so a day of meetings isn't a column of buttons.
+    /// </summary>
+    View JoinButton(MeetingLink link, Action<MeetingLink> join, bool soon)
+    {
+        var hint = this.l.JoinOnFormat(link.ServiceName);
+        if (!soon)
+            return Ui.SymbolButton("video.fill", () => join(link), 12, Ui.Green, hint, padding: new Thickness(4));
+        var chip = Ui.Chip(this.l.Join, () => join(link), selected: true, tint: Ui.Green, symbol: "video.fill");
+        ToolTipProperties.SetText(chip, hint);
+        return chip;
     }
 }

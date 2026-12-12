@@ -20,7 +20,8 @@ namespace Notcho.Windows;
 /// </summary>
 /// <remarks>
 /// An area is dragged out on an overlay of Notcho's own (<see cref="WindowsCaptureOverlay"/>) and, for a screenshot,
-/// held there until it's clicked. Windows are picked from a list in the tab: there's no overlay for pointing at one.
+/// held there until it's clicked; the same overlay is the colour picker. Windows are picked from a list in the tab:
+/// there's no overlay for pointing at one.
 /// Windows.Graphics.Capture can't record part of a display, so an area's recording is of its whole display, cropped
 /// to the area when it stops. It has no sound, so neither is a recording's.
 /// </remarks>
@@ -32,8 +33,12 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
 
     bool Records => recorder.Capabilities.HasFlag(ScreenRecorderCapabilities.Recording);
 
+    /// <summary>
+    /// A screenshot or the text in anything (the text is Windows' own OCR, which says when it has no language to read
+    /// in); a recording where Shiny.ScreenRecorder can make one.
+    /// </summary>
     public bool Supports(CaptureMode mode, CaptureScope scope)
-        => mode == CaptureMode.Screenshot || this.Records;
+        => mode != CaptureMode.Record || this.Records;
 
     public CaptureExtras Extras(CaptureMode mode)
         => mode == CaptureMode.Screenshot || recorder.Capabilities.HasFlag(ScreenRecorderCapabilities.CursorToggle) ? CaptureExtras.Cursor : CaptureExtras.None;
@@ -104,17 +109,63 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
             ? WindowsCaptureOverlay.ConfirmAsync(monitor, area, cancellationToken)
             : Task.FromResult(CaptureConfirm.Take);
 
-    public Task ScreenshotAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken) => Task.Run(() =>
+    public Task ScreenshotAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)
+        => Task.Run(() => File.WriteAllBytes(path, Picture(target, settings.ShowCursor)), cancellationToken);
+
+    /// <summary>The target as a PNG in memory, with Notcho's own windows left out.</summary>
+    static byte[] Picture(CaptureTarget target, bool cursor)
     {
         using var hidden = new HiddenFromCapture();
-        var png = target.Scope switch
+        return target.Scope switch
         {
-            CaptureScope.Window => Window(Handle(target.WindowId) ?? throw new InvalidOperationException(L.WindowClosed), settings.ShowCursor),
-            CaptureScope.Area => Screen(AreaBounds(target), settings.ShowCursor),
-            _ => Screen(MonitorBounds(Handle(target.DisplayId)), settings.ShowCursor)
+            CaptureScope.Window => Window(Handle(target.WindowId) ?? throw new InvalidOperationException(L.WindowClosed), cursor),
+            CaptureScope.Area => Screen(AreaBounds(target), cursor),
+            _ => Screen(MonitorBounds(Handle(target.DisplayId)), cursor)
         };
-        File.WriteAllBytes(path, png);
-    }, cancellationToken);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Text and colours
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Windows' own OCR (Windows.Media.Ocr) in the languages of the user's profile, on a picture of the target taken in
+    /// memory without the pointer, never saved. It gives lines already in reading order.
+    /// </summary>
+    public async Task<string> RecogniseTextAsync(CaptureTarget target, CancellationToken cancellationToken)
+    {
+        var engine = global::Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages()
+            ?? throw new InvalidOperationException(L.NoTextRecognition);
+        var png = await Task.Run(() => Picture(target, cursor: false), cancellationToken);
+        using var bitmap = OcrBitmap(png);
+        cancellationToken.ThrowIfCancellationRequested();
+        var result = await engine.RecognizeAsync(bitmap);
+        return String.Join("\n", result.Lines.Select(l => l.Text).Where(t => !String.IsNullOrWhiteSpace(t)));
+    }
+
+    /// <summary>
+    /// A picture as OCR takes it: BGRA, and no bigger than its largest side (a whole 8K display is shrunk to fit, which
+    /// still reads ordinary text).
+    /// </summary>
+    static global::Windows.Graphics.Imaging.SoftwareBitmap OcrBitmap(byte[] png)
+    {
+        using var decoded = SKBitmap.Decode(png) ?? throw new IOException(L.ScreenNotRead);
+        var max = (double)global::Windows.Media.Ocr.OcrEngine.MaxImageDimension;
+        var shrink = Math.Min(1, max / Math.Max(decoded.Width, decoded.Height));
+        var width = Math.Max(1, (int)(decoded.Width * shrink));
+        var height = Math.Max(1, (int)(decoded.Height * shrink));
+        using var bgra = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
+        if (!decoded.ScalePixels(bgra, new SKSamplingOptions(SKCubicResampler.Mitchell)))
+            throw new IOException(L.ScreenNotRead);
+        var buffer = global::Windows.Security.Cryptography.CryptographicBuffer.CreateFromByteArray(bgra.Bytes);
+        return global::Windows.Graphics.Imaging.SoftwareBitmap.CreateCopyFromBuffer(
+            buffer, global::Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, width, height, global::Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied);
+    }
+
+    public bool CanPickColour => true;
+
+    /// <summary>The picker over every monitor (<see cref="WindowsCaptureOverlay.PickColourAsync"/>), reading what was on screen as it opened.</summary>
+    public Task<ScreenColour?> PickColourAsync(CancellationToken cancellationToken) => WindowsCaptureOverlay.PickColourAsync(cancellationToken);
 
     public async Task<ICaptureRecording> RecordAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)
     {

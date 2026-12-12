@@ -1,6 +1,8 @@
+using System.Runtime.InteropServices;
 using AppKit;
 using CoreGraphics;
 using Foundation;
+using ObjCRuntime;
 using Notcho.Platform;
 
 namespace Notcho.MacOS;
@@ -12,21 +14,52 @@ namespace Notcho.MacOS;
 /// on top. It never becomes the key window, so the app in front keeps the keyboard and stays in front.
 /// </summary>
 /// <remarks>
-/// The panels are made the first time drawing starts and let go once nothing's drawn and drawing has stopped: each has a
-/// screen-sized backing store. A display plugged in, taken away or changed lays them out again, and what was drawn goes,
-/// as it was drawn over a picture that's moved.
+/// <para>
+/// The panels are made the first time drawing starts (or keys and clicks are shown) and let go once nothing's drawn,
+/// drawing has stopped and nothing's shown: each has a screen-sized backing store. A display plugged in, taken away or
+/// changed lays them out again, and what was drawn goes, as it was drawn over a picture that's moved.
+/// </para>
+/// <para>
+/// The pointer tools, a click's ring and the keys' pill move, so while any is there a timer looks where the pointer is
+/// about once a frame and redraws only the part of each display that changed. The magnifier's loupe is a picture of the
+/// screen under the panels (<c>CGWindowListCreateImage</c> of the windows below this one, so the loupe never shows
+/// itself), which needs Screen Recording; the service doesn't start it without.
+/// </para>
 /// </remarks>
 [Singleton]
 sealed class MacScreenDrawing : IScreenDrawing
 {
     const ushort EscapeKey = 53;
+    const string CoreGraphicsLib = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
+    /// <summary>kCGWindowListOptionOnScreenBelowWindow: every window on screen under the one named.</summary>
+    const uint BelowWindow = 4;
+    /// <summary>kCGWindowImageBestResolution: the display's pixels, so the loupe is sharp on a Retina display.</summary>
+    const uint BestResolution = 8;
+
+    // Deprecated since macOS 14 but still there (the menu bar's pictures use it too): ScreenCaptureKit's screenshot is
+    // asynchronous and far too slow to follow the pointer every frame.
+    [DllImport(CoreGraphicsLib)]
+    static extern IntPtr CGWindowListCreateImage(CGRect bounds, uint listOption, uint windowId, uint imageOption);
 
     readonly List<DrawPanel> panels = [];
+    readonly LaserTrail trail = new();
+    /// <summary>Clicks still rippling: where (in Cocoa's screen coordinates) and when.</summary>
+    readonly List<(CGPoint At, DateTimeOffset When)> ripples = [];
     NSObject? screensObserver;
     /// <summary>Esc pressed in whichever app is in front, while drawing: the panels never take the keyboard to hear it. Needs Accessibility.</summary>
     NSObject? escapeMonitor;
+    /// <summary>Clicks in other apps, and in Notcho's own windows, while keys and clicks are shown.</summary>
+    NSObject? clickMonitor;
+    NSObject? localClickMonitor;
+    /// <summary>About once a frame while something moves or fades: a pointer tool, a ripple, the pill.</summary>
+    NSTimer? ticker;
     DrawTool? tool;
     DrawStyle style = DrawStyle.Default;
+    bool showInput;
+    /// <summary>The keys' pill: its text and when it was last shown.</summary>
+    (string Text, DateTimeOffset When)? pill;
+    /// <summary>The panel the laser's trail is on.</summary>
+    DrawPanel? trailOn;
 
     public event EventHandler? Drawn;
 
@@ -35,8 +68,9 @@ sealed class MacScreenDrawing : IScreenDrawing
     public void Start(DrawTool tool, DrawStyle style) => OnMain(() =>
     {
         var starting = this.tool == null;
+        var pointer = tool.FollowsPointer();
         this.tool = tool;
-        this.style = style.Clamped();
+        this.style = style.Clamped(tool);
         if (this.panels.Count == 0)
             this.Layout();
         foreach (var panel in this.panels)
@@ -44,7 +78,8 @@ sealed class MacScreenDrawing : IScreenDrawing
             // What's drawn from here on is this drawing's, to go when it stops if the tool says.
             if (starting)
                 panel.Canvas.Mark();
-            panel.Take(true);
+            // A pointer tool lets every click through to the app below.
+            panel.Take(!pointer);
             panel.OrderFrontRegardless();
         }
         this.escapeMonitor ??= NSEvent.AddGlobalMonitorForEventsMatchingMask(NSEventMask.KeyDown, e =>
@@ -52,12 +87,21 @@ sealed class MacScreenDrawing : IScreenDrawing
             if (e.KeyCode == EscapeKey)
                 this.RaiseStop();
         });
-        NSCursor.CrosshairCursor.Set();
+        if (pointer)
+        {
+            this.trail.Clear();
+            this.Tick();
+        }
+        else
+        {
+            NSCursor.CrosshairCursor.Set();
+        }
     });
 
     public void Stop(bool discard) => OnMain(() =>
     {
         this.tool = null;
+        this.trail.Clear();
         if (discard)
             foreach (var panel in this.panels)
                 panel.Canvas.Discard();
@@ -67,24 +111,139 @@ sealed class MacScreenDrawing : IScreenDrawing
         foreach (var panel in this.panels)
             panel.Take(false);
         NSCursor.ArrowCursor.Set();
-        if (this.panels.All(p => p.Canvas.IsEmpty))
-            this.Drop();
+        this.Tick();
+        this.DropIfIdle();
     });
 
     public void Clear() => OnMain(() =>
     {
         foreach (var panel in this.panels)
             panel.Canvas.Clear();
-        if (this.tool == null)
-            this.Drop();
+        this.DropIfIdle();
     });
 
-    /// <summary>What a drag draws with now, read by the views as each drag starts.</summary>
-    internal (DrawTool Tool, DrawStyle Style)? Pen => this.tool is { } t ? (t, this.style) : null;
+    public void ShowInput(bool on) => OnMain(() =>
+    {
+        if (on == this.showInput)
+            return;
+        this.showInput = on;
+        if (on)
+        {
+            if (this.panels.Count == 0)
+                this.Layout();
+            var mask = NSEventMask.LeftMouseDown | NSEventMask.RightMouseDown | NSEventMask.OtherMouseDown;
+            this.clickMonitor = NSEvent.AddGlobalMonitorForEventsMatchingMask(mask, _ => this.Clicked());
+            this.localClickMonitor = NSEvent.AddLocalMonitorForEventsMatchingMask(mask, e =>
+            {
+                this.Clicked();
+                return e;
+            });
+            return;
+        }
+        if (this.clickMonitor is { } global)
+            NSEvent.RemoveMonitor(global);
+        if (this.localClickMonitor is { } local)
+            NSEvent.RemoveMonitor(local);
+        this.clickMonitor = null;
+        this.localClickMonitor = null;
+        this.ripples.Clear();
+        this.pill = null;
+        this.Tick();
+        this.DropIfIdle();
+    });
+
+    public void ShowKeys(string text) => OnMain(() =>
+    {
+        if (!this.showInput)
+            return;
+        if (this.panels.Count == 0)
+            this.Layout();
+        this.pill = (text, DateTimeOffset.UtcNow);
+        this.Tick();
+    });
+
+    /// <summary>What a drag draws with now, read by the views as each drag starts; never a pointer tool, which doesn't drag.</summary>
+    internal (DrawTool Tool, DrawStyle Style)? Pen => this.tool is { } t && !t.FollowsPointer() ? (t, this.style) : null;
 
     internal void RaiseDrawn() => this.Drawn?.Invoke(this, EventArgs.Empty);
 
     internal void RaiseStop() => this.StopRequested?.Invoke(this, EventArgs.Empty);
+
+    void Clicked()
+    {
+        this.ripples.Add((NSEvent.CurrentMouseLocation, DateTimeOffset.UtcNow));
+        this.Tick();
+    }
+
+    /// <summary>
+    /// Follows the pointer and lets what's faded go: each panel is told what it shows now and redraws what changed. Keeps
+    /// the timer going while anything still moves or fades, and stops it once nothing does.
+    /// </summary>
+    void Tick()
+    {
+        var now = DateTimeOffset.UtcNow;
+        this.ripples.RemoveAll(r => InputEcho.Ripple(now - r.When) == null);
+        if (this.pill is { } p && InputEcho.PillAlpha(now - p.When) <= 0)
+            this.pill = null;
+
+        var mouse = NSEvent.CurrentMouseLocation;
+        var pointerTool = this.tool is { } t && t.FollowsPointer() ? t : (DrawTool?)null;
+        var under = this.panels.FirstOrDefault(panel => Contains(panel.Frame, mouse));
+        // The trail is in its display's points: it starts again on another display.
+        if (under != this.trailOn)
+            this.trail.Clear();
+        this.trailOn = under;
+        if (pointerTool == DrawTool.Laser && under != null)
+            this.trail.Add(Local(under.Frame, mouse), now);
+        var trail = this.trail.Visible(now);
+        var loupe = pointerTool == DrawTool.Magnifier && under != null ? this.Loupe(under, mouse) : null;
+
+        foreach (var panel in this.panels)
+        {
+            var frame = panel.Frame;
+            var here = panel == under;
+            panel.Canvas.Show(new Live(
+                here ? pointerTool : null,
+                this.style,
+                here ? Local(frame, mouse) : null,
+                here ? trail : [],
+                here ? loupe : null,
+                [.. this.ripples.Where(r => Contains(frame, r.At)).Select(r => (Local(frame, r.At), InputEcho.Ripple(now - r.When)!.Value))],
+                here && this.pill is { } shown ? (shown.Text, InputEcho.PillAlpha(now - shown.When)) : null));
+        }
+
+        var moving = pointerTool != null || this.ripples.Count > 0 || this.pill != null || !this.trail.IsEmpty;
+        if (moving && this.ticker == null)
+        {
+            this.ticker = NSTimer.CreateRepeatingTimer(PointerTools.Frame, _ => this.Tick());
+            // Common modes, so it keeps going while a menu is open or something's dragged.
+            NSRunLoop.Main.AddTimer(this.ticker, NSRunLoopMode.Common);
+        }
+        else if (!moving && this.ticker != null)
+        {
+            this.ticker.Invalidate();
+            this.ticker.Dispose();
+            this.ticker = null;
+        }
+    }
+
+    /// <summary>The screen under the loupe on a panel's display, from the windows below the panel, so never the loupe itself.</summary>
+    CGImage? Loupe(DrawPanel panel, CGPoint mouse)
+    {
+        // Core Graphics measures from the top-left of the main display, Cocoa from its bottom-left.
+        var main = NSScreen.Screens[0].Frame;
+        var at = new DrawPoint(mouse.X, main.Height - mouse.Y);
+        var source = PointerTools.LoupeSource(at, PointerTools.LoupeRadius, this.style.Width);
+        var handle = CGWindowListCreateImage(new CGRect(source.X, source.Y, source.Width, source.Height), BelowWindow, (uint)panel.WindowNumber, BestResolution);
+        return handle == IntPtr.Zero ? null : Runtime.GetINativeObject<CGImage>(handle, true);
+    }
+
+    /// <summary>Lets the panels go once there's nothing on them and nothing to show.</summary>
+    void DropIfIdle()
+    {
+        if (this.tool == null && !this.showInput && this.panels.All(p => p.Canvas.IsEmpty))
+            this.Drop();
+    }
 
     /// <summary>A panel over each display, drawing or not as now.</summary>
     void Layout()
@@ -96,7 +255,7 @@ sealed class MacScreenDrawing : IScreenDrawing
                 return;
             this.Layout();
             foreach (var panel in this.panels)
-                panel.Take(this.tool != null);
+                panel.Take(this.tool is { } t && !t.FollowsPointer());
         });
         foreach (var screen in NSScreen.Screens)
         {
@@ -116,12 +275,18 @@ sealed class MacScreenDrawing : IScreenDrawing
             panel.Dispose();
         }
         this.panels.Clear();
-        if (this.screensObserver is { } observer && this.tool == null)
+        if (this.screensObserver is { } observer && this.tool == null && !this.showInput)
         {
             NSNotificationCenter.DefaultCenter.RemoveObserver(observer);
             this.screensObserver = null;
         }
     }
+
+    /// <summary>A point in Cocoa's screen coordinates is on a display (its top edge too, where the menu bar is).</summary>
+    static bool Contains(CGRect frame, CGPoint p) => p.X >= frame.X && p.X < frame.Right && p.Y >= frame.Y && p.Y <= frame.Bottom;
+
+    /// <summary>A point in Cocoa's screen coordinates on a panel, measured from its top-left as <see cref="DrawPoint"/> is.</summary>
+    static DrawPoint Local(CGRect frame, CGPoint p) => new(p.X - frame.X, frame.Bottom - p.Y);
 
     static void OnMain(Action action)
     {
@@ -129,6 +294,22 @@ sealed class MacScreenDrawing : IScreenDrawing
             action();
         else
             NSApplication.SharedApplication.BeginInvokeOnMainThread(action);
+    }
+
+    /// <summary>
+    /// What moves on one display now, in its points: the pointer tool on it (null when the pointer's elsewhere) and where
+    /// the pointer is, the laser's trail, the loupe's picture, the clicks rippling, and the keys' pill with its alpha.
+    /// </summary>
+    sealed record Live(
+        DrawTool? Tool,
+        DrawStyle Style,
+        DrawPoint? Pointer,
+        IReadOnlyList<(DrawPoint Point, double Fade)> Trail,
+        CGImage? Loupe,
+        IReadOnlyList<(DrawPoint At, (double Radius, double Alpha) Ring)> Ripples,
+        (string Text, double Alpha)? Pill)
+    {
+        public static readonly Live None = new(null, DrawStyle.Default, null, [], null, [], null);
     }
 
     /// <summary>A see-through panel covering one display that never becomes key, so it never takes the keyboard.</summary>
@@ -166,7 +347,7 @@ sealed class MacScreenDrawing : IScreenDrawing
         public override bool CanBecomeMainWindow => false;
     }
 
-    /// <summary>What's drawn on one display, the shape being dragged out, and the pointer turned into shapes.</summary>
+    /// <summary>What's drawn on one display, the shape being dragged out, the pointer turned into shapes, and what moves.</summary>
     sealed class DrawView : NSView
     {
         readonly MacScreenDrawing owner;
@@ -174,6 +355,9 @@ sealed class MacScreenDrawing : IScreenDrawing
         /// <summary>The drag in progress: its tool and style as it started, and its points (two for anything but the pen).</summary>
         (DrawTool Tool, DrawStyle Style, List<DrawPoint> Points)? dragging;
         bool drawing;
+        Live live = Live.None;
+        /// <summary>The part of the view what moves covered when last drawn, to be drawn over again once it's moved.</summary>
+        CGRect? liveArea;
 
         public DrawView(MacScreenDrawing owner, CGRect frame) : base(frame)
         {
@@ -202,6 +386,59 @@ sealed class MacScreenDrawing : IScreenDrawing
                 this.NeedsDisplay = true;
             }
         }
+
+        /// <summary>
+        /// What moves on this display now. Only the part that changed is drawn again: where it was and where it is, or the
+        /// whole display when the spotlight comes or goes, as it dims all of it.
+        /// </summary>
+        public void Show(Live next)
+        {
+            var wasDimmed = this.live.Tool == DrawTool.Spotlight;
+            var dimmed = next.Tool == DrawTool.Spotlight;
+            var oldLoupe = this.live.Loupe;
+            this.live = next;
+            if (!ReferenceEquals(oldLoupe, next.Loupe))
+                oldLoupe?.Dispose();
+            var area = this.LiveArea();
+            if (wasDimmed != dimmed)
+                this.NeedsDisplay = true;
+            else if (Union(this.liveArea, area) is { } dirty)
+                this.SetNeedsDisplayInRect(dirty);
+            this.liveArea = area;
+        }
+
+        /// <summary>The part of the view what moves covers now, or null when nothing does.</summary>
+        CGRect? LiveArea()
+        {
+            var l = this.live;
+            CGRect? area = null;
+            if (l.Pointer is { } p)
+            {
+                var reach = l.Tool switch
+                {
+                    DrawTool.Spotlight => l.Style.Width,
+                    DrawTool.Magnifier => PointerTools.LoupeRadius + 8,
+                    // The dot's glow.
+                    _ => l.Style.Width * 2
+                };
+                area = Union(area, Around(p, reach));
+            }
+            foreach (var (point, _) in l.Trail)
+                area = Union(area, Around(point, l.Style.Width * 2));
+            foreach (var (at, ring) in l.Ripples)
+                area = Union(area, Around(at, ring.Radius + 6));
+            if (l.Pill is { } pill)
+            {
+                var (label, frame) = this.PillFrame(pill.Text, pill.Alpha);
+                label.Dispose();
+                area = Union(area, frame.Inset(-8, -8));
+            }
+            return area;
+        }
+
+        static CGRect Around(DrawPoint p, double r) => new(p.X - r - 4, p.Y - r - 4, (r + 4) * 2, (r + 4) * 2);
+
+        static CGRect? Union(CGRect? a, CGRect? b) => a is { } x ? (b is { } y ? x.UnionWith(y) : x) : b;
 
         /// <summary>Where this drawing's shapes start: those before it were kept by earlier tools.</summary>
         int mark;
@@ -300,6 +537,152 @@ sealed class MacScreenDrawing : IScreenDrawing
                 Draw(context, shape);
             if (this.dragging is { } drag)
                 Draw(context, new DrawShape(drag.Tool, drag.Style, drag.Points));
+            this.DrawLive(context);
+        }
+
+        /// <summary>What moves: the spotlight over everything else, the loupe or the laser, then the clicks and the keys.</summary>
+        void DrawLive(CGContext context)
+        {
+            var l = this.live;
+            if (l.Pointer is { } p)
+            {
+                switch (l.Tool)
+                {
+                    case DrawTool.Spotlight:
+                        Spotlight(context, p, l.Style.Width, this.Bounds);
+                        break;
+                    case DrawTool.Magnifier:
+                        Loupe(context, p, l.Loupe);
+                        break;
+                }
+            }
+            if (l.Trail.Count > 0 || l.Tool == DrawTool.Laser)
+                Laser(context, l.Trail, l.Tool == DrawTool.Laser ? l.Pointer : null, l.Style);
+            foreach (var (at, ring) in l.Ripples)
+                Ripple(context, at, ring.Radius, ring.Alpha);
+            if (l.Pill is { } pill)
+                this.Pill(context, pill.Text, pill.Alpha);
+        }
+
+        /// <summary>The display dimmed but for a soft circle on the pointer: clear inside, fading to the dim at its edge.</summary>
+        static void Spotlight(CGContext context, DrawPoint at, double radius, CGRect bounds)
+        {
+            var dim = (nfloat)PointerTools.SpotlightDim;
+            using var space = CGColorSpace.CreateDeviceRGB();
+            using var gradient = new CGGradient(space, [0, 0, 0, 0, 0, 0, 0, dim], [0, 1]);
+            var centre = new CGPoint(at.X, at.Y);
+            context.SaveState();
+            context.ClipToRect(bounds);
+            // Past its end the dim goes on to the display's edges; inside its start nothing's drawn.
+            context.DrawRadialGradient(gradient, centre, (nfloat)(radius * (1 - PointerTools.SpotlightFeather)), centre, (nfloat)radius, CGGradientDrawingOptions.DrawsAfterEndLocation);
+            context.RestoreState();
+        }
+
+        /// <summary>The loupe: the screen under the pointer enlarged in a circle, with a white rim and a shadow.</summary>
+        static void Loupe(CGContext context, DrawPoint at, CGImage? image)
+        {
+            var r = PointerTools.LoupeRadius;
+            var circle = new CGRect(at.X - r, at.Y - r, r * 2, r * 2);
+            using var shadow = new CGColor(0, 0, 0, (nfloat)0.45);
+            context.SaveState();
+            context.SetShadow(new CGSize(0, 3), 10, shadow);
+            context.SetFillColor(new CGColor((nfloat)0.12, (nfloat)0.12, (nfloat)0.12, 1));
+            context.FillEllipseInRect(circle);
+            context.RestoreState();
+            if (image != null)
+            {
+                context.SaveState();
+                context.AddEllipseInRect(circle);
+                context.Clip();
+                // The view is flipped and a CGImage draws bottom up: turned over within the circle.
+                context.TranslateCTM(circle.X, circle.Bottom);
+                context.ScaleCTM(1, -1);
+                context.InterpolationQuality = CGInterpolationQuality.Medium;
+                context.DrawImage(new CGRect(0, 0, circle.Width, circle.Height), image);
+                context.RestoreState();
+            }
+            context.SaveState();
+            context.SetStrokeColor(new CGColor(1, 1, 1, (nfloat)0.95));
+            context.SetLineWidth(3);
+            context.StrokeEllipseInRect(circle.Inset((nfloat)1.5, (nfloat)1.5));
+            context.RestoreState();
+        }
+
+        /// <summary>The laser: its trail thinning and fading behind it, then the dot itself, glowing in its colour.</summary>
+        static void Laser(CGContext context, IReadOnlyList<(DrawPoint Point, double Fade)> trail, DrawPoint? at, DrawStyle style)
+        {
+            var c = style.Colour;
+            var dot = style.Width;
+            context.SaveState();
+            context.SetLineCap(CGLineCap.Round);
+            for (var i = 1; i < trail.Count; i++)
+            {
+                var (from, _) = trail[i - 1];
+                var (to, fade) = trail[i];
+                context.SetStrokeColor(new CGColor((nfloat)c.Red, (nfloat)c.Green, (nfloat)c.Blue, (nfloat)(0.8 * fade)));
+                context.SetLineWidth((nfloat)(dot * 0.6 * fade + 1));
+                context.MoveTo((nfloat)from.X, (nfloat)from.Y);
+                context.AddLineToPoint((nfloat)to.X, (nfloat)to.Y);
+                context.StrokePath();
+            }
+            if (at is { } p)
+            {
+                using var glow = new CGColor((nfloat)c.Red, (nfloat)c.Green, (nfloat)c.Blue, 1);
+                context.SetShadow(CGSize.Empty, (nfloat)(dot * 1.2), glow);
+                context.SetFillColor(glow);
+                context.FillEllipseInRect(new CGRect(p.X - dot / 2, p.Y - dot / 2, dot, dot));
+                context.SetShadow(CGSize.Empty, 0, null);
+                context.SetFillColor(new CGColor(1, 1, 1, (nfloat)0.85));
+                context.FillEllipseInRect(new CGRect(p.X - dot / 6, p.Y - dot / 6, dot / 3, dot / 3));
+            }
+            context.RestoreState();
+        }
+
+        /// <summary>A click's ring: white with a dark edge, so it reads on a light slide and a dark one.</summary>
+        static void Ripple(CGContext context, DrawPoint at, double radius, double alpha)
+        {
+            var ring = new CGRect(at.X - radius, at.Y - radius, radius * 2, radius * 2);
+            context.SaveState();
+            context.SetStrokeColor(new CGColor(0, 0, 0, (nfloat)(0.35 * alpha)));
+            context.SetLineWidth(5);
+            context.StrokeEllipseInRect(ring);
+            context.SetStrokeColor(new CGColor(1, 1, 1, (nfloat)(0.95 * alpha)));
+            context.SetLineWidth(3);
+            context.StrokeEllipseInRect(ring);
+            context.RestoreState();
+        }
+
+        /// <summary>The keys' pill, centred near the bottom of the display: its text and where it goes.</summary>
+        (NSAttributedString Label, CGRect Frame) PillFrame(string text, double alpha)
+        {
+            var attributes = new NSStringAttributes
+            {
+                Font = NSFont.SystemFontOfSize(26, NSFontWeight.Semibold),
+                ForegroundColor = NSColor.White.ColorWithAlphaComponent((nfloat)alpha)
+            };
+            var label = new NSAttributedString(text, attributes);
+            var size = label.Size;
+            var width = (double)size.Width + 40;
+            var height = (double)size.Height + 18;
+            var frame = new CGRect((this.Bounds.Width - width) / 2, this.Bounds.Height - InputEcho.PillBottom - height, width, height);
+            return (label, frame);
+        }
+
+        void Pill(CGContext context, string text, double alpha)
+        {
+            var (label, frame) = this.PillFrame(text, alpha);
+            using (label)
+            {
+                context.SaveState();
+                context.SetFillColor(new CGColor(0, 0, 0, (nfloat)(0.78 * alpha)));
+                using (var path = CGPath.FromRoundedRect(frame, (nfloat)(frame.Height / 2), (nfloat)(frame.Height / 2)))
+                {
+                    context.AddPath(path);
+                    context.FillPath();
+                }
+                context.RestoreState();
+                label.DrawAtPoint(new CGPoint(frame.X + 20, frame.Y + 9));
+            }
         }
 
         /// <summary>One shape, with a soft shadow under it so it reads on a light slide and a dark one.</summary>

@@ -46,6 +46,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Setting names (`ChipSettings` property names) | Each chip's document, **and** first read from the one store Notcho had before chips, by name | Prefix with the chip: `DrawTools`, `MenuBarKey`, never `Key` or `Colour`. Never renamed (use a migration). |
 | Settings page id | Opening Settings on a page (`OpenSettings(id)`) | The chip's tab id when it has one. |
 | `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | Unique per feature (`"Dictation"`, `"Capture"`, `"MenuBar"`); a chip with several keys prefixes them (`"Draw.<tool>"`, `"Draw.Clear"`). Settings offers only keys no other owner has (`Watched`). |
+| Focus holder (`FocusModeService.HoldAsync(owner)`) | Who wants Focus / Do Not Disturb on; the last to let go turns it off | Unique per feature (`"Presentation"`, `"Timer"`, `"Meeting"`). Never turn Focus on through `IFocusMode` directly: hold it, and keep a restore flag in the chip's settings for `PutBackLeftoverAsync`. |
 | Deck action id | Saved in deck layouts | `<chip>.<action>`, unique, never renamed. |
 | DevFlow action name | `[DevFlowAction("...")]` in `src/Notcho/DevFlowActions.cs` | Unique; prefix with the feature. |
 | Tour id, phone page id, hub module names | Stored or sent over the wire | Unique, never renamed. |
@@ -92,6 +93,17 @@ The design, so it isn't redone:
   `Stop(discard)` takes away only what was drawn since, so the two can be mixed.
 - Esc reaches Draw twice (the overlay's own watch, and `IGlobalKey` to every owner): it stops, and only a later
   press clears.
+- **Pointer tools** (`Spotlight`, `Magnifier`, `Laser`; `PointerTools.FollowsPointer`) are kinds in the same list,
+  held on their own `Draw.<id>` keys, but never in it to start with: they're added, with ids `<kind>-<n>` from 1. They
+  never take the mouse and leave nothing behind, so Keep doesn't apply (stored `UntilReleased`), and `Width` is the
+  kind's one size (`PointerTools.Size`: the spotlight's radius, the magnifier's zoom, the laser's dot). The
+  magnifier's loupe is a capture of the screen under the overlay (macOS `CGWindowListCreateImage` below the panel,
+  Windows `BitBlt` without `CAPTUREBLT`); on a Mac it needs Screen Recording, so `DrawService` won't start one
+  without it (`CanMagnify`, asked through `IScreenCapture`).
+- **Show keys and clicks** is one setting (`DrawShowInput`), not a tool. Keys come from the same tap or hook as the
+  watched keys (`IGlobalKey.WatchAll`/`Typed`, owner `Draw.ShowInput`), never a second one; only shortcuts and keys
+  that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself
+  (a global mouse monitor on macOS, a low-level mouse hook on Windows). Both show in shares and recordings.
 
 ## Working rules
 

@@ -42,4 +42,26 @@ public interface IGlobalKey
     IReadOnlyDictionary<string, string> Watched { get; }
 
     event EventHandler<GlobalKeyEventArgs>? Changed;
+
+    /// <summary>
+    /// Starts handing every key pressed anywhere to <see cref="Typed"/> for an owner (Draw's showing keys), through the same
+    /// tap or hook as the watched keys rather than one of its own. False when it can't (not allowed yet, or a head that
+    /// can't): a head without it says so by leaving this as it is.
+    /// </summary>
+    bool WatchAll(string owner) => false;
+
+    /// <summary>Stops handing keys on for the owner; the tap or hook goes once nobody watches anything.</summary>
+    void StopAll(string owner)
+    {
+    }
+
+    /// <summary>
+    /// A key went down anywhere (not a repeat, not a modifier on its own, not one of the watched keys), while some owner
+    /// has <see cref="WatchAll"/>. On the main thread.
+    /// </summary>
+    event EventHandler<KeyStroke>? Typed
+    {
+        add { }
+        remove { }
+    }
 }

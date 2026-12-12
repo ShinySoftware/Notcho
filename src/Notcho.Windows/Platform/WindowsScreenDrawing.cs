@@ -16,8 +16,14 @@ namespace Notcho.Windows;
 /// <c>UpdateLayeredWindow</c>, on a thread of their own with its own message loop, per-monitor DPI aware so each covers
 /// its monitor in pixels (shapes are kept in points and drawn at the monitor's scale). A layered window lets clicks on fully
 /// clear pixels through, so while drawing it's washed with a colour too faint to see. The windows are made the first time
-/// drawing starts and let go once nothing's drawn and drawing has stopped. A monitor plugged in or taken away
-/// (<c>WM_DISPLAYCHANGE</c>) lays them out again, and what was drawn goes.
+/// drawing starts (or keys and clicks are shown) and let go once nothing's drawn, drawing has stopped and nothing's
+/// shown. A monitor plugged in or taken away (<c>WM_DISPLAYCHANGE</c>) lays them out again, and what was drawn goes.
+/// <para>
+/// The pointer tools, a click's ring and the keys' pill move, so while any is there a timer looks where the pointer is
+/// about once a frame and draws the monitors again. Clicks are heard by a low-level mouse hook on the same thread. The
+/// magnifier's loupe is a <c>BitBlt</c> of the screen without <c>CAPTUREBLT</c>, which leaves layered windows (these,
+/// and so the loupe itself) out of the copy; Windows needs nothing allowed for it.
+/// </para>
 /// </remarks>
 [Singleton]
 sealed class WindowsScreenDrawing : IScreenDrawing
@@ -33,7 +39,21 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     bool relayoutQueued;
     /// <summary>Esc was down at the last look, so holding it asks to stop once.</summary>
     bool escapeDown;
+    readonly LaserTrail trail = new();
+    /// <summary>Clicks still rippling: where on the desktop, in pixels, and when.</summary>
+    readonly List<(int X, int Y, DateTimeOffset When)> ripples = [];
+    /// <summary>The keys' pill: its text and when it was last shown.</summary>
+    (string Text, DateTimeOffset When)? pill;
+    /// <summary>The window the laser's trail is on.</summary>
+    Sheet? trailOn;
+    bool showInput;
+    /// <summary>The frame timer is running: something moves or fades.</summary>
+    bool ticking;
+    IntPtr mouseHook;
     static readonly WindowProc Procedure = Dispatch;
+    static readonly HookProc MouseProcedure = OnMouse;
+    /// <summary>The drawing whose mouse hook is in, for the hook's static callback.</summary>
+    static WindowsScreenDrawing? hooked;
     static readonly ConcurrentDictionary<IntPtr, WindowsScreenDrawing> Owners = new();
     static readonly ConcurrentDictionary<IntPtr, Sheet> Live = new();
     static readonly Lazy<string> ClassName = new(Register);
@@ -45,8 +65,9 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     public void Start(DrawTool tool, DrawStyle style) => this.Post(() =>
     {
         var starting = this.tool == null;
+        var pointer = tool.FollowsPointer();
         this.tool = tool;
-        this.style = style.Clamped();
+        this.style = style.Clamped(tool);
         if (this.sheets.Count == 0)
             this.Layout();
         foreach (var sheet in this.sheets)
@@ -54,15 +75,19 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             // What's drawn from here on is this drawing's, to go when it stops if the tool says.
             if (starting)
                 sheet.Mark();
-            sheet.Take(true);
+            // A pointer tool lets every click through to the app below.
+            sheet.Take(!pointer);
         }
         // The windows never take the keyboard to hear Esc: it's read off the keyboard while drawing instead.
         SetTimer(this.waker, EscapeTimer, 40, IntPtr.Zero);
+        this.trail.Clear();
+        this.Tick();
     });
 
     public void Stop(bool discard) => this.Post(() =>
     {
         this.tool = null;
+        this.trail.Clear();
         KillTimer(this.waker, EscapeTimer);
         this.escapeDown = false;
         foreach (var sheet in this.sheets)
@@ -71,17 +96,150 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 sheet.Discard();
             sheet.Take(false);
         }
-        if (this.sheets.All(s => s.IsEmpty))
-            this.Drop();
+        this.Tick();
+        this.DropIfIdle();
     });
 
     public void Clear() => this.Post(() =>
     {
         foreach (var sheet in this.sheets)
             sheet.Clear();
-        if (this.tool == null)
-            this.Drop();
+        this.DropIfIdle();
     });
+
+    public void ShowInput(bool on) => this.Post(() =>
+    {
+        if (on == this.showInput)
+            return;
+        this.showInput = on;
+        if (on)
+        {
+            if (this.sheets.Count == 0)
+            {
+                this.Layout();
+                foreach (var sheet in this.sheets)
+                    sheet.Take(false);
+            }
+            hooked = this;
+            this.mouseHook = SetWindowsHookEx(MouseLowLevel, MouseProcedure, GetModuleHandle(null), 0);
+            return;
+        }
+        if (this.mouseHook != IntPtr.Zero)
+            UnhookWindowsHookEx(this.mouseHook);
+        this.mouseHook = IntPtr.Zero;
+        if (hooked == this)
+            hooked = null;
+        this.ripples.Clear();
+        this.pill = null;
+        this.Tick();
+        this.DropIfIdle();
+    });
+
+    public void ShowKeys(string text) => this.Post(() =>
+    {
+        if (!this.showInput)
+            return;
+        this.pill = (text, DateTimeOffset.UtcNow);
+        this.Tick();
+    });
+
+    /// <summary>Lets the windows go once there's nothing on them and nothing to show.</summary>
+    void DropIfIdle()
+    {
+        if (this.tool == null && !this.showInput && this.sheets.All(s => s.IsEmpty))
+            this.Drop();
+    }
+
+    /// <summary>
+    /// Follows the pointer and lets what's faded go: each window is told what it shows now and drawn again if that's
+    /// changed. Keeps the frame timer going while anything still moves or fades, and stops it once nothing does.
+    /// </summary>
+    void Tick()
+    {
+        var now = DateTimeOffset.UtcNow;
+        this.ripples.RemoveAll(r => InputEcho.Ripple(now - r.When) == null);
+        if (this.pill is { } p && InputEcho.PillAlpha(now - p.When) <= 0)
+            this.pill = null;
+
+        GetCursorPos(out var cursor);
+        var pointerTool = this.tool is { } t && t.FollowsPointer() ? t : (DrawTool?)null;
+        var under = this.sheets.FirstOrDefault(s => s.Contains(cursor.X, cursor.Y));
+        // The trail is in its monitor's points: it starts again on another monitor.
+        if (under != this.trailOn)
+            this.trail.Clear();
+        this.trailOn = under;
+        if (pointerTool == DrawTool.Laser && under != null)
+            this.trail.Add(under.Local(cursor.X, cursor.Y), now);
+        var trail = this.trail.Visible(now);
+
+        foreach (var sheet in this.sheets)
+        {
+            var here = sheet == under;
+            var loupe = here && pointerTool == DrawTool.Magnifier ? this.Capture(sheet, cursor) : null;
+            sheet.Show(new Moving(
+                here ? pointerTool : null,
+                this.style,
+                here ? sheet.Local(cursor.X, cursor.Y) : null,
+                here ? trail : [],
+                loupe,
+                [.. this.ripples.Where(r => sheet.Contains(r.X, r.Y)).Select(r => (sheet.Local(r.X, r.Y), InputEcho.Ripple(now - r.When)!.Value))],
+                here && this.pill is { } shown ? (shown.Text, InputEcho.PillAlpha(now - shown.When)) : null));
+        }
+
+        var moving = pointerTool != null || this.ripples.Count > 0 || this.pill != null || !this.trail.IsEmpty;
+        if (moving && !this.ticking)
+            SetTimer(this.waker, FrameTimer, (uint)PointerTools.Frame.TotalMilliseconds, IntPtr.Zero);
+        else if (!moving && this.ticking)
+            KillTimer(this.waker, FrameTimer);
+        this.ticking = moving;
+    }
+
+    /// <summary>
+    /// The screen under the loupe, in the monitor's pixels: a <c>BitBlt</c> without <c>CAPTUREBLT</c>, so the layered
+    /// windows (these sheets, and the loupe on them) are left out of it.
+    /// </summary>
+    SKImage? Capture(Sheet sheet, Point cursor)
+    {
+        var source = PointerTools.LoupeSource(new DrawPoint(cursor.X, cursor.Y), PointerTools.LoupeRadius * sheet.Scale, this.style.Width);
+        var x = (int)Math.Floor(source.X);
+        var y = (int)Math.Floor(source.Y);
+        var width = Math.Max(1, (int)Math.Ceiling(source.Width));
+        var height = Math.Max(1, (int)Math.Ceiling(source.Height));
+        var header = new BitmapInfoHeader { Size = Marshal.SizeOf<BitmapInfoHeader>(), Width = width, Height = -height, Planes = 1, BitCount = 32 };
+        var screen = GetDC(IntPtr.Zero);
+        var memory = CreateCompatibleDC(screen);
+        var bitmap = CreateDIBSection(screen, ref header, 0, out var bits, IntPtr.Zero, 0);
+        var old = SelectObject(memory, bitmap);
+        var copied = BitBlt(memory, 0, 0, width, height, screen, x, y, SrcCopy);
+        ReleaseDC(IntPtr.Zero, screen);
+        // BitBlt leaves the alpha empty: the picture is opaque.
+        var image = copied ? SKImage.FromPixelCopy(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque), bits, width * 4) : null;
+        SelectObject(memory, old);
+        DeleteObject(bitmap);
+        DeleteDC(memory);
+        return image;
+    }
+
+    /// <summary>
+    /// A click anywhere, while keys and clicks are shown: its ring is added on the next turn of the loop, so the hook
+    /// hands the click on at once.
+    /// </summary>
+    static IntPtr OnMouse(int code, IntPtr wParam, IntPtr lParam)
+    {
+        var message = (uint)wParam.ToInt64();
+        if (code >= 0 && hooked is { } owner && message is WmLButtonDown or WmRButtonDown or WmMButtonDown)
+        {
+            var info = Marshal.PtrToStructure<MouseHookInfo>(lParam);
+            var when = DateTimeOffset.UtcNow;
+            owner.work.Enqueue(() =>
+            {
+                owner.ripples.Add((info.Point.X, info.Point.Y, when));
+                owner.Tick();
+            });
+            PostMessage(owner.waker, WmApp, IntPtr.Zero, IntPtr.Zero);
+        }
+        return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+    }
 
     /// <summary>Runs on the drawing's thread, starting it the first time.</summary>
     void Post(Action action)
@@ -169,6 +327,9 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                         owner.StopRequested?.Invoke(owner, EventArgs.Empty);
                     owner.escapeDown = down;
                     return IntPtr.Zero;
+                case WmTimer when wParam == FrameTimer:
+                    owner.Tick();
+                    return IntPtr.Zero;
                 case WmDisplayChange:
                     // Every window hears it: laid out again once, on the next turn of the loop, however many heard it.
                     if (!owner.relayoutQueued && owner.sheets.Count > 0)
@@ -179,7 +340,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                             owner.relayoutQueued = false;
                             owner.Layout();
                             foreach (var s in owner.sheets)
-                                s.Take(owner.tool != null);
+                                s.Take(owner.tool is { } t && !t.FollowsPointer());
                         });
                         PostMessage(owner.waker, WmApp, IntPtr.Zero, IntPtr.Zero);
                     }
@@ -217,9 +378,30 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         return monitors;
     }
 
+    /// <summary>
+    /// What moves on one monitor now, in its points: the pointer tool on it (null when the pointer's elsewhere) and where
+    /// the pointer is, the laser's trail, the loupe's picture, the clicks rippling, and the keys' pill with its alpha.
+    /// </summary>
+    sealed record Moving(
+        DrawTool? Tool,
+        DrawStyle Style,
+        DrawPoint? Pointer,
+        IReadOnlyList<(DrawPoint Point, double Fade)> Trail,
+        SKImage? Loupe,
+        IReadOnlyList<(DrawPoint At, (double Radius, double Alpha) Ring)> Ripples,
+        (string Text, double Alpha)? Pill)
+    {
+        public static readonly Moving None = new(null, DrawStyle.Default, null, [], null, [], null);
+
+        /// <summary>Anything to draw at all.</summary>
+        public bool IsShowing => this.Tool != null || this.Trail.Count > 0 || this.Ripples.Count > 0 || this.Pill != null;
+    }
+
     /// <summary>A layered window covering one monitor, its bitmap, what's drawn on it and the drag in progress.</summary>
     sealed class Sheet : IDisposable
     {
+        static readonly Lazy<SKTypeface> PillTypeface = new(() => SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.SemiBold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright));
+        Moving live = Moving.None;
         readonly WindowsScreenDrawing owner;
         readonly Rect bounds;
         readonly int width;
@@ -279,6 +461,26 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         public IntPtr Window { get; }
 
         public bool IsEmpty => this.shapes.Count == 0;
+
+        /// <summary>Pixels to a point on this monitor.</summary>
+        public float Scale => this.scale;
+
+        /// <summary>A point on the desktop, in pixels, is on this monitor.</summary>
+        public bool Contains(int x, int y) => x >= this.bounds.Left && x < this.bounds.Right && y >= this.bounds.Top && y < this.bounds.Bottom;
+
+        /// <summary>A point on the desktop, in pixels, on this monitor in points from its top-left.</summary>
+        public DrawPoint Local(int x, int y) => new((x - this.bounds.Left) / this.scale, (y - this.bounds.Top) / this.scale);
+
+        /// <summary>What moves on this monitor now; drawn again when there's something, or was.</summary>
+        public void Show(Moving next)
+        {
+            var was = this.live;
+            this.live = next;
+            if (!ReferenceEquals(was.Loupe, next.Loupe))
+                was.Loupe?.Dispose();
+            if (was.IsShowing || next.IsShowing)
+                this.Render();
+        }
 
         /// <summary>Takes the mouse to draw, or lets every click through; on top of everything either way, a slide show too.</summary>
         public void Take(bool drawing)
@@ -403,6 +605,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 Draw(canvas, shape);
             if (this.dragging is { } drag)
                 Draw(canvas, new DrawShape(drag.Tool, drag.Style, drag.Points));
+            this.DrawLive(canvas);
             canvas.Restore();
             canvas.Flush();
 
@@ -413,6 +616,111 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             var blend = new BlendFunction { Operation = AcSrcOver, Alpha = 255, Format = AcSrcAlpha };
             UpdateLayeredWindow(this.Window, screen, ref position, ref size, this.memory, ref origin, 0, ref blend, UlwAlpha);
             ReleaseDC(IntPtr.Zero, screen);
+        }
+
+        /// <summary>What moves, in points: the spotlight over everything else, the loupe or the laser, then the clicks and the keys.</summary>
+        void DrawLive(SKCanvas canvas)
+        {
+            var l = this.live;
+            if (l.Pointer is { } p)
+            {
+                switch (l.Tool)
+                {
+                    case DrawTool.Spotlight:
+                        this.Spotlight(canvas, p, (float)l.Style.Width);
+                        break;
+                    case DrawTool.Magnifier:
+                        Loupe(canvas, p, l.Loupe);
+                        break;
+                }
+            }
+            if (l.Trail.Count > 0 || l.Tool == DrawTool.Laser)
+                Laser(canvas, l.Trail, l.Tool == DrawTool.Laser ? l.Pointer : null, l.Style);
+            foreach (var (at, ring) in l.Ripples)
+                Ripple(canvas, at, ring.Radius, ring.Alpha);
+            if (l.Pill is { } pill)
+                this.Pill(canvas, pill.Text, pill.Alpha);
+        }
+
+        static SKColor Ink(Color c, double alpha) => new((byte)(c.Red * 255), (byte)(c.Green * 255), (byte)(c.Blue * 255), (byte)Math.Clamp(alpha * 255, 0, 255));
+
+        /// <summary>The monitor dimmed but for a soft circle on the pointer: clear inside, fading to the dim at its edge and beyond.</summary>
+        void Spotlight(SKCanvas canvas, DrawPoint at, float radius)
+        {
+            var dim = new SKColor(0, 0, 0, (byte)(PointerTools.SpotlightDim * 255));
+            var inner = (float)(1 - PointerTools.SpotlightFeather);
+            // Clamp carries the last colour, the dim, on past the circle to the monitor's edges.
+            using var shader = SKShader.CreateRadialGradient(new SKPoint((float)at.X, (float)at.Y), radius, [SKColors.Transparent, SKColors.Transparent, dim], [0, inner, 1], SKShaderTileMode.Clamp);
+            using var paint = new SKPaint { Shader = shader, IsAntialias = true };
+            canvas.DrawRect(SKRect.Create(0, 0, this.width / this.scale, this.height / this.scale), paint);
+        }
+
+        /// <summary>The loupe: the screen under the pointer enlarged in a circle, with a white rim and a shadow.</summary>
+        static void Loupe(SKCanvas canvas, DrawPoint at, SKImage? image)
+        {
+            var r = (float)PointerTools.LoupeRadius;
+            var centre = new SKPoint((float)at.X, (float)at.Y);
+            using var shadow = SKImageFilter.CreateDropShadow(0, 3, 8, 8, new SKColor(0, 0, 0, 115));
+            using var back = new SKPaint { Color = new SKColor(31, 31, 31), IsAntialias = true, ImageFilter = shadow };
+            canvas.DrawCircle(centre, r, back);
+            if (image != null)
+            {
+                using var clip = new SKPathBuilder();
+                clip.AddCircle(centre.X, centre.Y, r);
+                using var path = clip.Detach();
+                canvas.Save();
+                canvas.ClipPath(path, antialias: true);
+                canvas.DrawImage(image, SKRect.Create(centre.X - r, centre.Y - r, r * 2, r * 2), new SKSamplingOptions(SKFilterMode.Linear));
+                canvas.Restore();
+            }
+            using var rim = new SKPaint { Color = new SKColor(255, 255, 255, 242), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3 };
+            canvas.DrawCircle(centre, r - 1.5f, rim);
+        }
+
+        /// <summary>The laser: its trail thinning and fading behind it, then the dot itself, glowing in its colour.</summary>
+        static void Laser(SKCanvas canvas, IReadOnlyList<(DrawPoint Point, double Fade)> trail, DrawPoint? at, DrawStyle style)
+        {
+            var dot = (float)style.Width;
+            using var line = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round };
+            for (var i = 1; i < trail.Count; i++)
+            {
+                var (from, _) = trail[i - 1];
+                var (to, fade) = trail[i];
+                line.Color = Ink(style.Colour, 0.8 * fade);
+                line.StrokeWidth = (float)(dot * 0.6 * fade + 1);
+                canvas.DrawLine((float)from.X, (float)from.Y, (float)to.X, (float)to.Y, line);
+            }
+            if (at is not { } p)
+                return;
+            using var glow = SKImageFilter.CreateDropShadow(0, 0, dot * 0.6f, dot * 0.6f, Ink(style.Colour, 1));
+            using var fill = new SKPaint { Color = Ink(style.Colour, 1), IsAntialias = true, ImageFilter = glow };
+            canvas.DrawCircle((float)p.X, (float)p.Y, dot / 2, fill);
+            using var core = new SKPaint { Color = new SKColor(255, 255, 255, 217), IsAntialias = true };
+            canvas.DrawCircle((float)p.X, (float)p.Y, dot / 6, core);
+        }
+
+        /// <summary>A click's ring: white with a dark edge, so it reads on a light slide and a dark one.</summary>
+        static void Ripple(SKCanvas canvas, DrawPoint at, double radius, double alpha)
+        {
+            using var edge = new SKPaint { Color = new SKColor(0, 0, 0, (byte)(89 * alpha)), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 5 };
+            canvas.DrawCircle((float)at.X, (float)at.Y, (float)radius, edge);
+            using var ring = new SKPaint { Color = new SKColor(255, 255, 255, (byte)(242 * alpha)), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3 };
+            canvas.DrawCircle((float)at.X, (float)at.Y, (float)radius, ring);
+        }
+
+        /// <summary>The keys' pill: white text on a dark pill, centred near the bottom of the monitor.</summary>
+        void Pill(SKCanvas canvas, string text, double alpha)
+        {
+            using var font = new SKFont(PillTypeface.Value, 26);
+            var metrics = font.Metrics;
+            var width = font.MeasureText(text) + 40;
+            var height = metrics.Descent - metrics.Ascent + 18;
+            var x = (this.width / this.scale - width) / 2;
+            var y = (float)(this.height / this.scale - InputEcho.PillBottom - height);
+            using var background = new SKPaint { Color = new SKColor(0, 0, 0, (byte)(199 * alpha)), IsAntialias = true };
+            canvas.DrawRoundRect(SKRect.Create(x, y, width, height), height / 2, height / 2, background);
+            using var ink = new SKPaint { Color = new SKColor(255, 255, 255, (byte)(255 * alpha)), IsAntialias = true };
+            canvas.DrawText(text, x + 20, y + 9 - metrics.Ascent, SKTextAlign.Left, font, ink);
         }
 
         /// <summary>One shape, in points, with a soft shadow under it so it reads on a light slide and a dark one.</summary>
@@ -505,6 +813,9 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     const uint WmLButtonDown = 0x0201;
     const uint WmLButtonUp = 0x0202;
     const uint WmRButtonDown = 0x0204;
+    const uint WmMButtonDown = 0x0207;
+    const int MouseLowLevel = 14;
+    const uint SrcCopy = 0x00CC0020;
     const int MaNoActivate = 3;
     const long MkShift = 0x0004;
     const uint Popup = 0x80000000;
@@ -526,6 +837,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     const int EffectiveDpi = 0;
     static readonly IntPtr RenderTimer = 1;
     static readonly IntPtr EscapeTimer = 2;
+    static readonly IntPtr FrameTimer = 3;
     static readonly IntPtr VkEscape = 0x1B;
     static readonly IntPtr HwndTopmost = -1;
     static readonly IntPtr PerMonitorAwareV2 = -4;
@@ -617,7 +929,34 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         public uint Private;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct MouseHookInfo
+    {
+        public Point Point;
+        public uint MouseData;
+        public uint Flags;
+        public uint Time;
+        public IntPtr Extra;
+    }
+
     delegate IntPtr WindowProc(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern IntPtr SetWindowsHookEx(int hook, HookProc procedure, IntPtr module, uint threadId);
+
+    [DllImport("user32.dll")]
+    static extern bool UnhookWindowsHookEx(IntPtr hook);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    static extern bool GetCursorPos(out Point point);
+
+    [DllImport("gdi32.dll")]
+    static extern bool BitBlt(IntPtr destination, int x, int y, int width, int height, IntPtr source, int sourceX, int sourceY, uint operation);
 
     delegate bool MonitorEnumProc(IntPtr monitor, IntPtr dc, IntPtr rect, IntPtr data);
 

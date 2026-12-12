@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WorldClock" xml:space="preserve">
+    <value>World Clock</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Add the cities you work with to see their time at a glance, and slide to a time that suits everyone.</value>
+  </data>
+  <data name="AddCitiesInSettings" xml:space="preserve">
+    <value>Add cities in Settings</value>
+  </data>
+  <data name="ChooseInSettings" xml:space="preserve">
+    <value>Choose in Settings</value>
+  </data>
+  <data name="Here" xml:space="preserve">
+    <value>Here</value>
+    <comment>The row for this computer's own time zone</comment>
+  </data>
+  <data name="Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="SameTime" xml:space="preserve">
+    <value>Same time</value>
+    <comment>A city whose clock reads the same as here</comment>
+  </data>
+  <data name="WhenHereFormat" xml:space="preserve">
+    <value>When it's {0} here</value>
+    <comment>{0} is a time of day, from the meeting slider</comment>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>Now</value>
+    <comment>Puts the meeting slider back to the time now</comment>
+  </data>
+  <data name="WorkingHoursNote" xml:space="preserve">
+    <value>Slide to plan a meeting: green is 9:00 to 18:00 there, orange is outside working hours.</value>
+  </data>
+  <data name="WorkingHours" xml:space="preserve">
+    <value>Working hours</value>
+  </data>
+  <data name="OutsideWorkingHours" xml:space="preserve">
+    <value>Outside working hours</value>
+  </data>
+  <data name="SunriseAtFormat" xml:space="preserve">
+    <value>Sunrise at {0}</value>
+    <comment>{0} is a time of day</comment>
+  </data>
+  <data name="SunsetAtFormat" xml:space="preserve">
+    <value>Sunset at {0}</value>
+    <comment>{0} is a time of day</comment>
+  </data>
+  <data name="SunUpAllDay" xml:space="preserve">
+    <value>The sun doesn't set today</value>
+  </data>
+  <data name="SunDownAllDay" xml:space="preserve">
+    <value>The sun doesn't rise today</value>
+  </data>
+  <data name="RowDescriptionFormat" xml:space="preserve">
+    <value>{0}: {1}, {2}</value>
+    <comment>Read aloud for a row: {0} the city, {1} its time, {2} its day and offset</comment>
+  </data>
+</root>

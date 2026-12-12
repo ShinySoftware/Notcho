@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WorldClock" xml:space="preserve">
+    <value>Horloge mondiale</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>villes, fuseaux horaires, ajouter une ville, utc, gmt, planifier une réunion</value>
+  </data>
+  <data name="Cities" xml:space="preserve">
+    <value>Villes</value>
+  </data>
+  <data name="CitiesFooter" xml:space="preserve">
+    <value>L'onglet Horloge mondiale montre d'abord votre heure, puis celles-ci dans cet ordre ; les premières sont sur la tuile Horloge mondiale du plateau.</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Monter</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Descendre</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="NoCities" xml:space="preserve">
+    <value>Aucune ville pour l'instant : cherchez-en une ci-dessous.</value>
+  </data>
+  <data name="FindCity" xml:space="preserve">
+    <value>Chercher une ville</value>
+  </data>
+  <data name="FindCityPlaceholder" xml:space="preserve">
+    <value>Ville, pays ou fuseau horaire</value>
+  </data>
+  <data name="FindCityNote" xml:space="preserve">
+    <value>Appuyez sur Retour pour chercher, puis cliquez sur un résultat pour l'ajouter.</value>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>Aucune ville ni aucun fuseau horaire ne correspond.</value>
+  </data>
+  <data name="TimeZone" xml:space="preserve">
+    <value>Fuseau horaire</value>
+  </data>
+  <data name="Announce" xml:space="preserve">
+    <value>Annoncer l'heure</value>
+  </data>
+  <data name="AnnounceFooter" xml:space="preserve">
+    <value>Une ville à la fois, avec la voix du système : plusieurs tomberaient souvent en même temps et parleraient en même temps.</value>
+  </data>
+  <data name="AnnounceHere" xml:space="preserve">
+    <value>Annoncer l'heure ici</value>
+  </data>
+  <data name="StopAnnouncing" xml:space="preserve">
+    <value>Ne plus annoncer l'heure ici</value>
+  </data>
+  <data name="NoneAnnounced" xml:space="preserve">
+    <value>Cliquez sur le haut-parleur à côté d'une ville pour que son heure soit annoncée.</value>
+  </data>
+  <data name="Announcing" xml:space="preserve">
+    <value>Annonce de l'heure à {0}</value>
+  </data>
+  <data name="AnnounceEvery" xml:space="preserve">
+    <value>Fréquence</value>
+  </data>
+  <data name="Hourly" xml:space="preserve">
+    <value>Toutes les heures</value>
+  </data>
+  <data name="HalfHourly" xml:space="preserve">
+    <value>Demi-heure</value>
+  </data>
+  <data name="QuarterHourly" xml:space="preserve">
+    <value>Quart d'heure</value>
+  </data>
+  <data name="AnnounceEveryNote" xml:space="preserve">
+    <value>Selon l'horloge de cette ville : une ville décalée d'une demi-heure est annoncée à sa propre heure.</value>
+  </data>
+  <data name="QuietAtNight" xml:space="preserve">
+    <value>Silence la nuit</value>
+  </data>
+  <data name="QuietAtNightNote" xml:space="preserve">
+    <value>Rien entre 22 h et 7 h, à votre heure.</value>
+  </data>
+  <data name="HearNow" xml:space="preserve">
+    <value>Écouter maintenant</value>
+  </data>
+</root>

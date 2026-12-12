@@ -157,4 +157,49 @@
   <data name="Convert" xml:space="preserve">
     <value>Convertir</value>
   </data>
+  <data name="Text" xml:space="preserve">
+    <value>Texto</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Color</value>
+  </data>
+  <data name="ReadingText" xml:space="preserve">
+    <value>Leyendo el texto…</value>
+  </data>
+  <data name="PickingColour" xml:space="preserve">
+    <value>Haz clic en un color · Esc cancela</value>
+  </data>
+  <data name="TextCopied" xml:space="preserve">
+    <value>Texto copiado</value>
+  </data>
+  <data name="CopyAgain" xml:space="preserve">
+    <value>Copiar de nuevo</value>
+  </data>
+  <data name="Translate" xml:space="preserve">
+    <value>Traducir</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
+  <data name="PickColour" xml:space="preserve">
+    <value>Elegir un color</value>
+  </data>
+  <data name="ClickAnywhere" xml:space="preserve">
+    <value>Haz clic en cualquier parte de la pantalla</value>
+  </data>
+  <data name="ColoursEmpty" xml:space="preserve">
+    <value>Los colores que elijas aparecen aquí</value>
+  </data>
+  <data name="Colours" xml:space="preserve">
+    <value>Colores</value>
+  </data>
+  <data name="CopyColour" xml:space="preserve">
+    <value>Copiar {0}</value>
+  </data>
+  <data name="ClearColours" xml:space="preserve">
+    <value>Borrar los colores</value>
+  </data>
+  <data name="DragOverText" xml:space="preserve">
+    <value>Arrastra sobre el texto</value>
+  </data>
 </root>

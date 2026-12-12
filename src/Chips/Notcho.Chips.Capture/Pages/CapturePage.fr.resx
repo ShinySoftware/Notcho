@@ -8,7 +8,7 @@
     <value>Capture</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>raccourci, touche de raccourci, touche, capture d'écran, enregistrement de l'écran, touche de capture, enregistrer, impression écran</value>
+    <value>raccourci, touche de raccourci, touche, capture d'écran, enregistrement de l'écran, touche de capture, enregistrer, impression écran, pipette, format de couleur, hex, ocr</value>
   </data>
   <data name="KeyTitle" xml:space="preserve">
     <value>Touche de capture</value>
@@ -51,5 +51,41 @@
   </data>
   <data name="TakenFormat" xml:space="preserve">
     <value>{0} est la touche de la saisie vocale : choisissez-en une autre</value>
+  </data>
+  <data name="ActionText" xml:space="preserve">
+    <value>Texte d'une zone</value>
+  </data>
+  <data name="ActionColour" xml:space="preserve">
+    <value>Choisir une couleur</value>
+  </data>
+  <data name="ColourTitle" xml:space="preserve">
+    <value>Pipette</value>
+  </data>
+  <data name="ColourFooter" xml:space="preserve">
+    <value>La façon dont une couleur choisie est copiée. L'onglet Capture garde les dernières en pastilles : cliquez sur l'une pour la recopier.</value>
+  </data>
+  <data name="ColourFormat" xml:space="preserve">
+    <value>Copiée sous la forme</value>
+  </data>
+  <data name="FormatHex" xml:space="preserve">
+    <value>Hex</value>
+  </data>
+  <data name="FormatRgb" xml:space="preserve">
+    <value>RVB</value>
+  </data>
+  <data name="FormatHsl" xml:space="preserve">
+    <value>TSL</value>
+  </data>
+  <data name="FormatSwiftUI" xml:space="preserve">
+    <value>SwiftUI</value>
+  </data>
+  <data name="FormatXaml" xml:space="preserve">
+    <value>XAML / MAUI</value>
+  </data>
+  <data name="FormatDotNet" xml:space="preserve">
+    <value>.NET</value>
+  </data>
+  <data name="Example" xml:space="preserve">
+    <value>Un bleu est copié sous la forme {0}</value>
   </data>
 </root>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Meetings</value>
+    <comment>Settings page name: meeting controls (muting the microphone)</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>mute, microphone, mic, unmute, meeting, call, zoom, teams, meet, hotkey, shortcut, key</value>
+    <comment>Search keywords for the Meetings page in Settings, comma separated</comment>
+  </data>
+  <data name="MuteTitle" xml:space="preserve">
+    <value>Microphone</value>
+    <comment>Section title: muting the microphone</comment>
+  </data>
+  <data name="MuteFooter" xml:space="preserve">
+    <value>Muted here, every app hears silence, as with the microphone's own mute. A red crossed-out microphone shows on the notch while it's muted: click it to unmute.</value>
+    <comment>Section footer under the microphone's mute</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>No microphone to mute</value>
+    <comment>Row: there's no microphone, or it can't be muted</comment>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Microphone muted</value>
+    <comment>Row: the microphone is muted now</comment>
+  </data>
+  <data name="Unmuted" xml:space="preserve">
+    <value>Microphone on</value>
+    <comment>Row: the microphone is on now</comment>
+  </data>
+  <data name="MuteNow" xml:space="preserve">
+    <value>Mute Microphone</value>
+    <comment>Button: mutes the microphone now</comment>
+  </data>
+  <data name="UnmuteNow" xml:space="preserve">
+    <value>Unmute Microphone</value>
+    <comment>Button: unmutes the microphone now</comment>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Sound when muted or unmuted</value>
+    <comment>Switch: a short sound when the microphone is muted or unmuted</comment>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Mute key</value>
+    <comment>Section title: a key that mutes the microphone from any app</comment>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Tap the key in any app to mute the microphone, and again to unmute it. Pressing another key while holding it (⌘C) is a shortcut and mutes nothing.</value>
+    <comment>Section footer under the mute key</comment>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Key</value>
+    <comment>Heading over the keys to choose from</comment>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>Choice: no mute key</comment>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Needs Accessibility</value>
+    <comment>Row title: the macOS Accessibility permission is needed</comment>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>To see the key in other apps, Notcho needs Accessibility (the same one Dictation and the slide keys use).</value>
+    <comment>Row description under Needs Accessibility</comment>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow Accessibility</value>
+    <comment>Button: asks macOS for Accessibility</comment>
+  </data>
+  <data name="ReadyFormat" xml:space="preserve">
+    <value>Tap {0} in any app to mute or unmute</value>
+    <comment>{0} is the key's name (Right ⌘, F13)</comment>
+  </data>
+  <data name="TakenFormat" xml:space="preserve">
+    <value>{0} is another feature's key: pick another one</value>
+    <comment>{0} is the key's name (Right ⌥). Another feature (Dictation, Capture, Draw) keeps the key.</comment>
+  </data>
+</root>

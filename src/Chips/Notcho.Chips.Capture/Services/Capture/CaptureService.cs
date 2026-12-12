@@ -26,6 +26,10 @@ public enum CaptureState
     CountingDown,
     /// <summary>A screenshot being taken and saved.</summary>
     Capturing,
+    /// <summary>The text in what was picked being read.</summary>
+    Reading,
+    /// <summary>The colour picker on screen.</summary>
+    PickingColour,
     Recording,
     /// <summary>A recording stopped, its file being finished (and made into a GIF).</summary>
     Finishing
@@ -55,6 +59,8 @@ public sealed class CaptureService
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly ILogger<CaptureService> logger;
+    /// <summary>For Translation (<see cref="ITextTranslation"/>), looked up when it's wanted: it's another chip's, and may not be running.</summary>
+    readonly IServiceProvider services;
     readonly CaptureServiceLocalized l;
     readonly IMovieConverter movies = new MovieConverter();
     readonly Dictionary<string, byte[]?> thumbnails = new();
@@ -80,9 +86,11 @@ public sealed class CaptureService
         IDispatcher dispatcher,
         TimeProvider time,
         ILogger<CaptureService> logger,
+        IServiceProvider services,
         Notcho.Services.CaptureServiceLocalized l)
     {
         this.l = l;
+        this.services = services;
         this.capture = captures.FirstOrDefault();
         this.settings = settings;
         this.shelf = shelf;
@@ -113,6 +121,12 @@ public sealed class CaptureService
 
     /// <summary>A capture was saved: the panel opens on it for a moment.</summary>
     public event EventHandler<CaptureFile>? Captured;
+
+    /// <summary>
+    /// Text was read off the screen, or a colour picked, and copied: the panel opens on it for a moment, as the
+    /// confirmation of what's on the clipboard.
+    /// </summary>
+    public event EventHandler? Copied;
 
     public CaptureState State { get; private set; }
 
@@ -149,6 +163,12 @@ public sealed class CaptureService
     // ---------------------------------------------------------------------------------------------
 
     public bool Supports(CaptureMode mode, CaptureScope scope) => this.capture?.Supports(mode, scope) == true;
+
+    /// <summary>Text can be read off the screen here: the Text choice is offered.</summary>
+    public bool CanReadText => Enum.GetValues<CaptureScope>().Any(s => this.Supports(CaptureMode.Text, s));
+
+    /// <summary>The head has a colour picker: the Colour choice is offered.</summary>
+    public bool CanPickColour => this.capture?.CanPickColour == true;
 
     public CaptureExtras Extras(CaptureMode mode) => this.capture?.Extras(mode) ?? CaptureExtras.None;
 
@@ -208,11 +228,21 @@ public sealed class CaptureService
     // Choices, kept as last left
     // ---------------------------------------------------------------------------------------------
 
+    /// <summary>The tab's choice as stored for the colour picker, which isn't a <see cref="CaptureMode"/>: nothing is captured.</summary>
+    const string ColourChoice = "Colour";
+
+    /// <summary>Screenshot, Record or Text, as last chosen; a screenshot where the choice can't be made here (Text on Linux).</summary>
     public CaptureMode Mode
     {
-        get => Enum.TryParse<CaptureMode>(this.settings.CaptureMode, out var mode) ? mode : CaptureMode.Screenshot;
+        get => Enum.TryParse<CaptureMode>(this.settings.CaptureMode, out var mode) && (mode != CaptureMode.Text || this.CanReadText) ? mode : CaptureMode.Screenshot;
         set => this.Choose(() => this.settings.CaptureMode = value.ToString());
     }
+
+    /// <summary>The colour picker is the tab's choice, rather than a <see cref="Mode"/>.</summary>
+    public bool ColourChosen => this.CanPickColour && this.settings.CaptureMode == ColourChoice;
+
+    /// <summary>Chooses the colour picker on the tab: its swatches, and Pick.</summary>
+    public void ChooseColour() => this.Choose(() => this.settings.CaptureMode = ColourChoice);
 
     /// <summary>What a recording is saved as. Always a movie where a GIF can't be made.</summary>
     public CaptureOutput Output
@@ -314,21 +344,7 @@ public sealed class CaptureService
         if (this.capture is not { } platform || this.IsBusy)
             return;
 
-        this.Message = null;
-        this.WindowList = null;
-        // Busy from here, before the permission prompt can wait: a second click meanwhile doesn't start a second capture.
-        this.Set(CaptureState.Choosing);
-        var granted = false;
-        try
-        {
-            granted = await this.EnsurePermissionAsync(platform);
-        }
-        finally
-        {
-            if (!granted)
-                this.Set(CaptureState.Idle);
-        }
-        if (!granted)
+        if (!await this.BeginAsync(platform, CaptureState.Choosing))
             return;
 
         var taking = mode ?? this.Mode;
@@ -359,6 +375,12 @@ public sealed class CaptureService
                 await this.CountDownAsync(cancel.Token);
                 await this.ScreenshotAsync(platform, target, cancel.Token);
             }
+            else if (taking == CaptureMode.Text)
+            {
+                // Read as soon as it's let go: nothing is saved, so there's no pick to hold up and click to confirm.
+                await this.CountDownAsync(cancel.Token);
+                await this.ReadTextAsync(platform, target, cancel.Token);
+            }
             else if (platform.ShowRecordingControls(target) is { } controls)
             {
                 await this.ArmAsync(platform, target, controls, cancel.Token);
@@ -381,13 +403,35 @@ public sealed class CaptureService
         }
     }
 
-    /// <summary>Stops the recording, or calls off a capture still being picked or counted down.</summary>
+    /// <summary>Stops the recording, or calls off a capture (or a colour) still being picked or counted down.</summary>
     public async Task StopAsync()
     {
-        if (this.State is CaptureState.Choosing or CaptureState.Ready or CaptureState.CountingDown)
+        if (this.State is CaptureState.Choosing or CaptureState.Ready or CaptureState.CountingDown or CaptureState.PickingColour)
             this.cancel?.Cancel();
         else if (this.State == CaptureState.Recording)
             await this.FinishAsync(null);
+    }
+
+    /// <summary>
+    /// Busy from here, before the permission prompt can wait, so a second click meanwhile doesn't start a second capture;
+    /// then the permission, granted or asked for. False, and idle again, when it isn't.
+    /// </summary>
+    async Task<bool> BeginAsync(IScreenCapture platform, CaptureState state)
+    {
+        this.Message = null;
+        this.WindowList = null;
+        this.Set(state);
+        var granted = false;
+        try
+        {
+            granted = await this.EnsurePermissionAsync(platform);
+        }
+        finally
+        {
+            if (!granted)
+                this.Set(CaptureState.Idle);
+        }
+        return granted;
     }
 
     /// <summary>
@@ -471,6 +515,27 @@ public sealed class CaptureService
         var path = this.shelf.NewPath(CaptureFiles.ScreenshotName(this.time.GetLocalNow().DateTime));
         await platform.ScreenshotAsync(target, this.Settings(CaptureMode.Screenshot, sound: false), path, cancellationToken);
         this.Saved(path);
+    }
+
+    /// <summary>
+    /// The text in the target, read in memory and put on the clipboard; the tab is left on Text, where it shows what was
+    /// read, and the panel opens on it for a moment. Nothing found says so instead, and the clipboard is left alone.
+    /// </summary>
+    async Task ReadTextAsync(IScreenCapture platform, CaptureTarget target, CancellationToken cancellationToken)
+    {
+        this.Set(CaptureState.Reading);
+        var text = (await platform.RecogniseTextAsync(target, cancellationToken)).Trim();
+        if (text.Length == 0)
+        {
+            this.Message = this.l.NoTextFound;
+            this.Set(CaptureState.Idle);
+            return;
+        }
+        this.clipboard.SetText(text);
+        this.LastText = text;
+        this.settings.CaptureMode = nameof(CaptureMode.Text);
+        this.Set(CaptureState.Idle);
+        this.RaiseCopied();
     }
 
     async Task RecordAsync(IScreenCapture platform, CaptureTarget target, CancellationToken cancellationToken)
@@ -575,6 +640,14 @@ public sealed class CaptureService
         this.OnChanged();
     }
 
+    void RaiseCopied()
+    {
+        if (this.dispatcher.IsDispatchRequired)
+            this.dispatcher.Dispatch(() => this.Copied?.Invoke(this, EventArgs.Empty));
+        else
+            this.Copied?.Invoke(this, EventArgs.Empty);
+    }
+
     void OnChanged()
     {
         if (this.dispatcher.IsDispatchRequired)
@@ -593,6 +666,120 @@ public sealed class CaptureService
         {
             // A temporary file: the system clears its temporary folder in time.
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Text and colours
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>The text last read off the screen, until it's put away; only for this run, never stored.</summary>
+    public string? LastText { get; private set; }
+
+    /// <summary>Puts the text read away from the tab (it stays on the clipboard).</summary>
+    public void ForgetText()
+    {
+        this.LastText = null;
+        this.OnChanged();
+    }
+
+    /// <summary>Copies text again: the text read, once something else has been copied since.</summary>
+    public void CopyText(string text) => this.clipboard.SetText(text);
+
+    /// <summary>
+    /// Translation, when its chip runs here. Looked up each time, so Capture never depends on it, and a Translation
+    /// that failed to start just means no Translate button.
+    /// </summary>
+    ITextTranslation? Translation
+    {
+        get
+        {
+            try
+            {
+                return this.services.GetService<ITextTranslation>();
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+    }
+
+    /// <summary>Text read off the screen can be handed to Translation.</summary>
+    public bool CanTranslate => this.Translation != null;
+
+    /// <summary>Hands the text to Translation, which translates it at once; the tab to open for it, or null where there's no Translation.</summary>
+    public string? Translate(string text)
+    {
+        if (this.Translation is not { } translation)
+            return null;
+        translation.Translate(text);
+        return translation.TabId;
+    }
+
+    /// <summary>
+    /// Picks a colour off the screen: folds the panel away, shows the head's picker over every display, and copies the
+    /// colour clicked in the chosen format, keeping it among the swatches. The tab is left on Colour, and the panel opens
+    /// on it for a moment. Needs the same permission as a screenshot: the picker reads the screen.
+    /// </summary>
+    public async Task PickColourAsync(Action foldAway)
+    {
+        if (this.capture is not { CanPickColour: true } platform || this.IsBusy)
+            return;
+        if (!await this.BeginAsync(platform, CaptureState.PickingColour))
+            return;
+
+        var cancel = this.cancel = new CancellationTokenSource();
+        foldAway();
+        try
+        {
+            await Task.Delay(FoldDelay, cancel.Token);
+            var picked = await platform.PickColourAsync(cancel.Token);
+            this.Set(CaptureState.Idle);
+            if (picked is not { } colour)
+                return;
+            this.settings.CaptureMode = ColourChoice;
+            this.CopyColour(colour);
+            this.RaiseCopied();
+        }
+        catch (OperationCanceledException)
+        {
+            this.Set(CaptureState.Idle);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Picking a colour failed");
+            this.Message = ex.Message;
+            this.Set(CaptureState.Idle);
+        }
+    }
+
+    /// <summary>The colour last picked, or copied again from its swatch; null until one is, this run.</summary>
+    public ScreenColour? LastColour { get; private set; }
+
+    /// <summary>The colours picked lately, newest first: the tab's swatches.</summary>
+    public IReadOnlyList<ScreenColour> Colours => ColourFormats.ReadSwatches(this.settings.CaptureColours);
+
+    /// <summary>How a colour is written when it's copied, from Settings ▸ Capture.</summary>
+    public ColourFormat ColourFormat => ColourFormats.Parse(this.settings.CaptureColourFormat);
+
+    /// <summary>A colour as it's copied, in the chosen format.</summary>
+    public string Format(ScreenColour colour) => ColourFormats.Format(colour, this.ColourFormat);
+
+    /// <summary>Puts a colour on the clipboard in the chosen format, and at the front of the swatches.</summary>
+    public void CopyColour(ScreenColour colour)
+    {
+        this.clipboard.SetText(this.Format(colour));
+        this.settings.CaptureColours = ColourFormats.Remember(this.settings.CaptureColours, colour);
+        this.LastColour = colour;
+        this.OnChanged();
+    }
+
+    /// <summary>Clears the swatches.</summary>
+    public void ForgetColours()
+    {
+        this.settings.CaptureColours = "";
+        this.LastColour = null;
+        this.OnChanged();
     }
 
     // ---------------------------------------------------------------------------------------------

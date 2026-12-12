@@ -29,10 +29,15 @@ sealed class LinuxScreenCapture(IScreenRecorder recorder) : IScreenCapture
 
     /// <summary>
     /// A screenshot of anything (the portal's own dialog picks); a recording of a screen or a window (the portal's
-    /// picker offers both), not an area, which the ScreenCast portal doesn't crop to.
+    /// picker offers both), not an area, which the ScreenCast portal doesn't crop to. No text: there's no recogniser
+    /// to count on here (tesseract is seldom installed), so the Text choice isn't offered.
     /// </summary>
-    public bool Supports(CaptureMode mode, CaptureScope scope)
-        => mode == CaptureMode.Screenshot || (this.Records && scope != CaptureScope.Area);
+    public bool Supports(CaptureMode mode, CaptureScope scope) => mode switch
+    {
+        CaptureMode.Screenshot => true,
+        CaptureMode.Record => this.Records && scope != CaptureScope.Area,
+        _ => false
+    };
 
     public CaptureExtras Extras(CaptureMode mode)
     {

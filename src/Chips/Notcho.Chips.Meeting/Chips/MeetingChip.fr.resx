@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="MicrophoneMuted" xml:space="preserve">
+    <value>Micro coupé</value>
+  </data>
+  <data name="ClickToUnmute" xml:space="preserve">
+    <value>Cliquez pour réactiver</value>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Coupé</value>
+  </data>
+  <data name="ToggleMute" xml:space="preserve">
+    <value>Couper le micro</value>
+  </data>
+  <data name="GroupMeeting" xml:space="preserve">
+    <value>Réunions</value>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Micro</value>
+  </data>
+</root>

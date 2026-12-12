@@ -39,14 +39,18 @@ sealed class ClipboardTab : Grid
     static readonly TimeSpan RebuildWithin = TimeSpan.FromSeconds(1);
 
     readonly ClipboardService clipboard;
+    readonly SnippetService snippets;
+    readonly ChipTabHost host;
     readonly ClipboardTabLocalized l;
     readonly TimeProvider time;
     /// <summary>Labels whose line count follows the tile height, with the lines the rest of their tile takes.</summary>
     readonly List<(Label Label, double Taken)> fitted = [];
 
-    public ClipboardTab(ClipboardService clipboard, TimeProvider time, ClipboardTabLocalized l)
+    public ClipboardTab(ClipboardService clipboard, SnippetService snippets, ChipTabHost host, TimeProvider time, ClipboardTabLocalized l)
     {
         this.clipboard = clipboard;
+        this.snippets = snippets;
+        this.host = host;
         this.l = l;
         Tours.SetName(this, "clipboard.tab");
         this.time = time;
@@ -55,15 +59,22 @@ sealed class ClipboardTab : Grid
         var all = clipboard.Items;
         var filter = clipboard.Filter;
         var list = clipboard.Shown;
+        var showingSnippets = snippets.ShowingSnippets;
 
         var right = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
         var header = new Grid
         {
             ColumnSpacing = 8,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children = { (all.Count == 0 ? Ui.Caption(l.Clipboard).CenteredVertically() : this.Filters(clipboard, filter)).At(column: 0), right.At(column: 1) }
+            Children = { this.Filters(clipboard, filter, showingSnippets).At(column: 0), right.At(column: 1) }
         };
         this.Children.Add(header.At(row: 0));
+        if (showingSnippets)
+        {
+            right.Children.Add(Ui.Chip(l.EditSnippets, host.OpenSettings, symbol: "square.and.pencil"));
+            this.Children.Add(this.SnippetsBody(right).At(row: 1));
+            return;
+        }
         if (all.Any(i => !i.Pinned))
             right.Children.Add(Ui.Chip(l.Clear, clipboard.Clear, symbol: "trash"));
 
@@ -207,16 +218,132 @@ sealed class ClipboardTab : Grid
         });
     }
 
-    /// <summary>The chips that pick what shows: All, Images, Files, Text.</summary>
-    View Filters(ClipboardService clipboard, ClipboardFilter selected)
+    /// <summary>The chips that pick what shows: All, Images, Files, Text, and the snippets after them.</summary>
+    View Filters(ClipboardService clipboard, ClipboardFilter selected, bool showingSnippets)
     {
         var row = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
         foreach (var filter in Enum.GetValues<ClipboardFilter>())
         {
             var f = filter;
-            row.Children.Add(Ui.Chip(this.FilterName(f), () => clipboard.SetFilter(f), f == selected));
+            row.Children.Add(Ui.Chip(this.FilterName(f), () =>
+            {
+                clipboard.SetFilter(f);
+                this.snippets.ShowSnippets(false);
+            }, f == selected && !showingSnippets));
         }
+        row.Children.Add(Ui.Chip(this.l.FilterSnippets, () => this.snippets.ShowSnippets(true), showingSnippets, symbol: "doc.text"));
         return row;
+    }
+
+    /// <summary>
+    /// The snippets, as cards in the history's carousel: a click copies one (placeholders filled in), the button pastes
+    /// it into the app in front where the head can, and the menu has both and Edit. With none yet, a way to Settings.
+    /// </summary>
+    View SnippetsBody(HorizontalStackLayout right)
+    {
+        var all = this.snippets.Snippets;
+        if (all.Count == 0)
+            return TabParts.Empty("doc.text", Ui.Teal, this.l.NoSnippetsTitle, this.l.NoSnippets, this.l.AddSnippets, this.host.OpenSettings);
+
+        var carousel = new TileCarousel
+        {
+            TileWidth = TileWidth,
+            Spacing = Gap,
+            ColumnsShown = ColumnsShown,
+            DefaultRows = 2,
+            DefaultTileHeight = 100,
+            MinTileHeight = 76,
+            MaxTileHeight = 150,
+            MaxRows = 3
+        };
+        var scroll = new ScrollView
+        {
+            Orientation = ScrollOrientation.Horizontal,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Never,
+            VerticalOptions = LayoutOptions.Fill,
+            Content = carousel
+        };
+        carousel.Fitted += (_, _) => this.FitLines(carousel.TileHeight);
+        Grows(this, scroll, carousel, all.Count);
+        foreach (var snippet in all)
+            carousel.Children.Add(this.SnippetTile(snippet));
+
+        var back = Ui.SymbolButton("chevron.left", () => Page(scroll, carousel, -1), 11, Ui.Secondary, this.l.Newer, padding: new Thickness(6, 4));
+        var forward = Ui.SymbolButton("chevron.right", () => Page(scroll, carousel, 1), 11, Ui.Secondary, this.l.Older, padding: new Thickness(6, 4));
+        var paging = new HorizontalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { back, forward } };
+        paging.IsVisible = false;
+        carousel.Fitted += (_, _) => paging.IsVisible = all.Count > ColumnsShown * Math.Max(1, carousel.Rows);
+        right.Children.Insert(0, paging);
+        return scroll;
+    }
+
+    View SnippetTile(Snippet snippet)
+    {
+        var name = Ui.Label(snippet.Title, 12, bold: true);
+        name.MaxLines = 1;
+        name.LineBreakMode = LineBreakMode.TailTruncation;
+        var text = Ui.Label(SnippetText.Preview(snippet.Text, 200), 11, color: Ui.Secondary);
+        text.VerticalOptions = LayoutOptions.Start;
+        text.VerticalTextAlignment = TextAlignment.Start;
+        text.LineBreakMode = LineBreakMode.WordWrap;
+        text.MaxLines = 3;
+        this.fitted.Add((text, 17));
+
+        var footer = new HorizontalStackLayout { Spacing = 4, HeightRequest = FooterHeight, VerticalOptions = LayoutOptions.End, Children = { Ui.Symbol("doc.text", 9, Ui.Teal) } };
+        if (snippet.Abbreviation.Length > 0)
+        {
+            var abbreviation = Ui.Label(snippet.Abbreviation, 10, color: Ui.Tertiary);
+            abbreviation.FontFamily = Monospace;
+            footer.Children.Add(abbreviation);
+        }
+
+        var content = new Grid
+        {
+            Padding = new Thickness(TilePadding, TilePadding - 1, TilePadding, TilePadding - 3),
+            RowSpacing = 4,
+            RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)],
+            Children = { new VerticalStackLayout { Spacing = 2, Children = { name, text } }.At(row: 0), footer.At(row: 1) }
+        };
+        var pick = new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 12 },
+            BackgroundColor = Ui.Surface,
+            Padding = 0,
+            Content = content
+        }.Pressable(() => this.snippets.Copy(snippet));
+        SemanticProperties.SetDescription(pick, this.l.CopyItemFormat(snippet.Title));
+        FlyoutBase.SetContextFlyout(pick, this.SnippetMenu(snippet));
+        if (!this.snippets.CanPaste)
+            return pick;
+
+        // Paste sits over the card's corner rather than inside it, so a click on it never also copies.
+        var paste = Ui.SymbolButton("arrow.up.forward.app", () => this.Paste(snippet), 10, Ui.Tertiary, this.l.PasteSnippetHint, padding: new Thickness(5, 4));
+        paste.HorizontalOptions = LayoutOptions.End;
+        paste.VerticalOptions = LayoutOptions.End;
+        paste.Margin = new Thickness(0, 0, 3, 2);
+        return new Grid { Children = { pick, paste } };
+    }
+
+    /// <summary>The notch folds away, so the paste goes to the app that was in front.</summary>
+    void Paste(Snippet snippet)
+    {
+        this.host.FoldAway();
+        _ = this.snippets.PasteFromNotchAsync(snippet);
+    }
+
+    MenuFlyout SnippetMenu(Snippet snippet)
+    {
+        static MenuFlyoutItem Item(string text, Action clicked)
+            => new() { Text = text, Command = new Command(clicked) };
+
+        var menu = new MenuFlyout { Item(this.l.Copy, () => this.snippets.Copy(snippet)) };
+        if (this.snippets.CanPaste)
+            menu.Add(Item(this.l.PasteSnippet, () => this.Paste(snippet)));
+        menu.Add(new MenuFlyoutSeparator());
+        menu.Add(Item(this.l.EditSnippets, this.host.OpenSettings));
+        return menu;
     }
 
     string FilterName(ClipboardFilter filter) => filter switch

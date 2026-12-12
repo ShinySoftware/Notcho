@@ -15,7 +15,11 @@ public enum CaptureKeyAction
     /// <summary>A screenshot of the whole display.</summary>
     Screen,
     /// <summary>A recording of an area dragged out; tapped again, it stops.</summary>
-    Record
+    Record,
+    /// <summary>The text in an area dragged out, copied.</summary>
+    Text,
+    /// <summary>The colour picker: the colour clicked, copied.</summary>
+    Colour
 }
 
 /// <summary>
@@ -107,7 +111,9 @@ public sealed class CaptureKeyService : IChipLifecycle
         CaptureKeyAction.Window => this.capture.Supports(CaptureMode.Screenshot, CaptureScope.Window) && this.capture.ChoosesWindowsOnScreen,
         CaptureKeyAction.Screen => this.capture.Supports(CaptureMode.Screenshot, CaptureScope.Screen),
         CaptureKeyAction.Record => this.capture.Supports(CaptureMode.Record, CaptureScope.Area),
-        _ => this.capture.Supports(CaptureMode.Screenshot, CaptureScope.Area)
+        CaptureKeyAction.Text => this.capture.Supports(CaptureMode.Text, CaptureScope.Area),
+        CaptureKeyAction.Colour => this.capture.CanPickColour,
+        _ =>this.capture.Supports(CaptureMode.Screenshot, CaptureScope.Area)
     };
 
     public Task StartAsync(CancellationToken ct)
@@ -181,11 +187,17 @@ public sealed class CaptureKeyService : IChipLifecycle
         if (this.capture.IsBusy)
             return;
         this.logger.LogDebug("Capture key: {Action}", action);
+        if (action == CaptureKeyAction.Colour)
+        {
+            _ = this.capture.PickColourAsync(this.notches.FoldAway);
+            return;
+        }
         var (mode, scope) = action switch
         {
             CaptureKeyAction.Window => (CaptureMode.Screenshot, CaptureScope.Window),
             CaptureKeyAction.Screen => (CaptureMode.Screenshot, CaptureScope.Screen),
             CaptureKeyAction.Record => (CaptureMode.Record, CaptureScope.Area),
+            CaptureKeyAction.Text => (CaptureMode.Text, CaptureScope.Area),
             _ => (CaptureMode.Screenshot, CaptureScope.Area)
         };
         _ = this.capture.StartAsync(scope, this.notches.FoldAway, mode: mode);

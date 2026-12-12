@@ -11,6 +11,8 @@ namespace Notcho.Windows;
 /// desktop's context menu sends to the desktop window, which also saves it), and the taskbar's auto-hide.
 /// Neither needs Explorer to restart. Light and dark mode are Settings ▸ Personalization ▸ Colors' own two
 /// values (apps, and Windows itself), followed by the broadcast Settings sends so open windows repaint.
+/// Windows' Do Not Disturb has no setting an app may change, so this head registers no <see cref="IFocusMode"/> and
+/// every feature that would turn it on hides the option.
 /// </summary>
 [Singleton]
 sealed partial class WindowsPresentationDesktop : IPresentationDesktop
@@ -124,19 +126,6 @@ sealed partial class WindowsPresentationDesktop : IPresentationDesktop
         key.SetValue("SystemUsesLightTheme", light, RegistryValueKind.DWord);
         SendMessageTimeout(Broadcast, SettingChange, 0, "ImmersiveColorSet", AbortIfHung, 1000, out _);
     }
-
-    // Windows' Do Not Disturb has no setting an app may change.
-    public DesktopFocus FocusKind => DesktopFocus.None;
-
-    public bool? FocusOn => null;
-
-    public IReadOnlyList<string> FocusShortcutsMissing => [];
-
-    public void MakeFocusShortcut(string name)
-    {
-    }
-
-    public void SetFocus(bool on) => throw new PlatformNotSupportedException();
 
     static AppBarData Taskbar() => new() { Size = (uint)Marshal.SizeOf<AppBarData>(), Window = FindWindow("Shell_TrayWnd", null) };
 

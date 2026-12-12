@@ -3,7 +3,10 @@ using Shiny.Calendar;
 
 namespace Notcho.Services;
 
-public sealed record CalendarItem(string Title, DateTime Start, DateTime End, bool AllDay, Color Color, string? Location);
+/// <summary>An event as the calendar shows it.</summary>
+/// <param name="Location">Where it is, tidied: a bare meeting link reads as its service's name (see <see cref="MeetingLinks.Tidy"/>).</param>
+/// <param name="Join">The link to join it by, from its URL, where it is or its notes; null when it has none.</param>
+public sealed record CalendarItem(string Title, DateTime Start, DateTime End, bool AllDay, Color Color, string? Location, MeetingLink? Join = null);
 
 /// <summary>A calendar a new event can go in.</summary>
 public sealed record WritableCalendar(string Id, string Name, Color Color);
@@ -184,14 +187,19 @@ public sealed class CalendarService
             .ToDictionary(c => c.Id!, c => ToColor(c.Color));
     }
 
-    CalendarItem ToItem(CalendarEvent e, Dictionary<string, Color> colors) => new(
-        String.IsNullOrWhiteSpace(e.Title) ? this.l.NoTitle : e.Title,
-        e.Start.LocalDateTime,
-        e.End.LocalDateTime,
-        e.IsAllDay,
-        e.CalendarId is not null && colors.TryGetValue(e.CalendarId, out var color) ? color : DefaultColor,
-        String.IsNullOrWhiteSpace(e.Location) ? null : e.Location
-    );
+    CalendarItem ToItem(CalendarEvent e, Dictionary<string, Color> colors)
+    {
+        var join = MeetingLinks.Find(e.Url?.ToString(), e.Location, e.Description);
+        return new(
+            String.IsNullOrWhiteSpace(e.Title) ? this.l.NoTitle : e.Title,
+            e.Start.LocalDateTime,
+            e.End.LocalDateTime,
+            e.IsAllDay,
+            e.CalendarId is not null && colors.TryGetValue(e.CalendarId, out var color) ? color : DefaultColor,
+            MeetingLinks.Tidy(e.Location, join),
+            join
+        );
+    }
 
     /// <summary>The rest of today and all of tomorrow.</summary>
     public async Task RefreshAsync()
@@ -242,6 +250,16 @@ public sealed class CalendarService
     {
         var now = this.time.GetLocalNow().DateTime;
         return this.fetched.FirstOrDefault(e => !e.AllDay && e.Start > now && e.Start - now <= window);
+    }
+
+    /// <summary>
+    /// A timed meeting with a link to join it by that started no longer than <paramref name="grace"/> ago and hasn't ended:
+    /// still worth a Join for whoever's late.
+    /// </summary>
+    public CalendarItem? JoinableNow(TimeSpan grace)
+    {
+        var now = this.time.GetLocalNow().DateTime;
+        return this.fetched.FirstOrDefault(e => !e.AllDay && e.Join != null && e.Start <= now && now - e.Start <= grace && e.End > now);
     }
 
     static Color ToColor(string? hex)

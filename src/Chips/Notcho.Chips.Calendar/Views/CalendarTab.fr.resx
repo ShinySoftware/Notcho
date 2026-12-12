@@ -61,4 +61,10 @@
   <data name="InMinutes" xml:space="preserve">
     <value>dans {0} min</value>
   </data>
+  <data name="Join" xml:space="preserve">
+    <value>Rejoindre</value>
+  </data>
+  <data name="JoinOnFormat" xml:space="preserve">
+    <value>Rejoindre sur {0}</value>
+  </data>
 </root>

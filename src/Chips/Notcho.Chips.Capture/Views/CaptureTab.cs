@@ -6,10 +6,11 @@ using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>
-/// Screenshots and screen recordings. Along the top, what to take (a screenshot, or a recording as a movie or a GIF)
-/// and the delay; then one tile for each thing it can be of (an area, a window, a screen), which takes it at once; then
-/// the options; and the latest captures, with what can be done with the one picked. Built again whenever anything
-/// changes; the recording's length ticks in place.
+/// Screenshots, screen recordings, text and colours. Along the top, what to take (a screenshot, a recording as a movie
+/// or a GIF, the text in something, or a colour) and the delay; then one tile for each thing it can be of (an area, a
+/// window, a screen), which takes it at once, or for a colour the picker and the colours picked lately; then the
+/// options, the text last read with Translate, and the latest captures, with what can be done with the one picked.
+/// Built again whenever anything changes; the recording's length ticks in place.
 /// </summary>
 sealed class CaptureTab : VerticalStackLayout, ILiveView
 {
@@ -37,18 +38,25 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
         this.Spacing = 10;
 
         var mode = capture.Mode;
-        this.Children.Add(this.Header(mode));
+        var colour = capture.ColourChosen;
+        this.Children.Add(this.Header(mode, colour, foldAway));
 
         if (capture.IsBusy)
             this.Children.Add(this.Busy());
+        else if (colour)
+            this.Children.Add(this.ColourPicker(foldAway));
         else if (capture.WindowList is { } windows)
             this.Children.Add(this.WindowList(windows, foldAway));
         else
             this.Children.Add(this.Tiles(mode, foldAway));
 
+        if (!capture.IsBusy && !colour && mode == CaptureMode.Text && capture.LastText is { } text)
+            this.Children.Add(this.TextRead(text, openTab));
+
         if (!capture.IsBusy)
         {
-            this.Children.Add(this.Options(mode));
+            if (!colour)
+                this.Children.Add(this.Options(mode));
             if (capture.Permission == CapturePermission.Denied)
                 this.Children.Add(this.PermissionCard());
             var note = capture.Message ?? capture.Note;
@@ -69,13 +77,23 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     // What to take
     // ---------------------------------------------------------------------------------------------
 
-    View Header(CaptureMode mode)
+    /// <param name="colour">The colour picker is chosen, rather than <paramref name="mode"/>.</param>
+    View Header(CaptureMode mode, bool colour, Action foldAway)
     {
         var busy = this.capture.IsBusy;
         var left = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
-        left.Children.Add(this.ModeChip(this.l.Screenshot, "camera.fill", mode == CaptureMode.Screenshot, busy, () => this.capture.Mode = CaptureMode.Screenshot));
-        left.Children.Add(this.ModeChip(this.l.Record, "record.circle", mode == CaptureMode.Record, busy, () => this.capture.Mode = CaptureMode.Record));
-        if (mode == CaptureMode.Record && this.capture.CanMakeGif)
+        left.Children.Add(this.ModeChip(this.l.Screenshot, "camera.fill", !colour && mode == CaptureMode.Screenshot, busy, () => this.capture.Mode = CaptureMode.Screenshot));
+        left.Children.Add(this.ModeChip(this.l.Record, "record.circle", !colour && mode == CaptureMode.Record, busy, () => this.capture.Mode = CaptureMode.Record));
+        if (this.capture.CanReadText)
+            left.Children.Add(this.ModeChip(this.l.Text, "text.viewfinder", !colour && mode == CaptureMode.Text, busy, () => this.capture.Mode = CaptureMode.Text));
+        // Colour picks at once: there's nothing else to choose before the picker is on screen.
+        if (this.capture.CanPickColour)
+            left.Children.Add(this.ModeChip(this.l.Colour, "eyedropper", colour, busy, () =>
+            {
+                this.capture.ChooseColour();
+                _ = this.capture.PickColourAsync(foldAway);
+            }));
+        if (!colour && mode == CaptureMode.Record && this.capture.CanMakeGif)
         {
             var output = this.capture.Output;
             left.Children.Add(new BoxView { WidthRequest = 1, HeightRequest = 16, Color = Ui.Separator, VerticalOptions = LayoutOptions.Center, Margin = new Thickness(2, 0) });
@@ -83,20 +101,28 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
             left.Children.Add(this.ModeChip(this.l.Gif, "photo.stack", output == CaptureOutput.Gif, busy, () => this.capture.Output = CaptureOutput.Gif));
         }
 
-        var delay = this.capture.Delay;
-        var delayChip = Ui.Chip(delay == 0 ? this.l.NoDelay : this.l.DelayFormat(delay), this.capture.NextDelay, selected: delay > 0, tint: Ui.Orange, symbol: "timer");
-        delayChip.IsEnabled = !busy;
-
-        return new Grid
+        // Four choices and a recording's two outputs can be wider than the panel: they scroll rather than clip.
+        var choices = new ScrollView
+        {
+            Orientation = ScrollOrientation.Horizontal,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
+            Content = left
+        };
+        var header = new Grid
         {
             ColumnSpacing = 8,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children =
-            {
-                left.At(column: 0),
-                delayChip.At(column: 1)
-            }
+            Children = { choices.At(column: 0) }
         };
+        // A colour is picked when it's clicked: no delay to wait out.
+        if (colour)
+            return header;
+
+        var delay = this.capture.Delay;
+        var delayChip = Ui.Chip(delay == 0 ? this.l.NoDelay : this.l.DelayFormat(delay), this.capture.NextDelay, selected: delay > 0, tint: Ui.Orange, symbol: "timer");
+        delayChip.IsEnabled = !busy;
+        header.Children.Add(delayChip.At(column: 1));
+        return header;
     }
 
     View ModeChip(string name, string symbol, bool selected, bool busy, Action tapped)
@@ -110,7 +136,12 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     View Tiles(CaptureMode mode, Action foldAway)
     {
         var grid = new Grid { ColumnSpacing = 8 };
-        var tint = mode == CaptureMode.Screenshot ? Ui.Blue : Ui.Red;
+        var tint = mode switch
+        {
+            CaptureMode.Record => Ui.Red,
+            CaptureMode.Text => Ui.Green,
+            _ => Ui.Blue
+        };
         for (var i = 0; i < Scopes.Length; i++)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
@@ -124,7 +155,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
 
     string TileDetail(CaptureMode mode, CaptureScope scope) => scope switch
     {
-        CaptureScope.Area => this.l.DragRectangle,
+        CaptureScope.Area => mode == CaptureMode.Text ? this.l.DragOverText : this.l.DragRectangle,
         CaptureScope.Window => this.capture.ChoosesWindowsOnScreen ? this.l.ClickWindow : this.l.PickFromList,
         _ => this.capture.Displays.Count > 1 && this.capture.Display is { } display ? display.Name : mode == CaptureMode.Screenshot ? this.l.WholeScreen : this.l.EverythingOnIt
     };
@@ -146,9 +177,23 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
             CaptureScope.Window => (this.l.Window, this.l.CaptureWindow),
             _ => (this.l.Screen, this.l.CaptureScreen)
         };
+        var tile = TileCard(symbol, name, detail, tint, enabled);
+        tile.AutomationId = $"Capture {id}";
+        SemanticProperties.SetDescription(tile, hint);
+        if (!enabled)
+        {
+            tile.Opacity = 0.6;
+            return tile;
+        }
+        return tile.Pressable(tapped);
+    }
+
+    /// <summary>A tile's card: its symbol over its name and a line on what it does, dimmed when it can't be used here.</summary>
+    static Border TileCard(string symbol, string name, string detail, Color tint, bool enabled)
+    {
         var icon = Ui.Symbol(symbol, 22, enabled ? tint : Ui.Tertiary);
         icon.HorizontalOptions = LayoutOptions.Center;
-        var tile = Ui.Card(new VerticalStackLayout
+        return Ui.Card(new VerticalStackLayout
         {
             Spacing = 3,
             Children =
@@ -158,14 +203,6 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
                 Ui.Label(detail, 10, color: Ui.Tertiary).Centered()
             }
         }, new Thickness(4, 12, 4, 10), radius: 12);
-        tile.AutomationId = $"Capture {id}";
-        SemanticProperties.SetDescription(tile, hint);
-        if (!enabled)
-        {
-            tile.Opacity = 0.6;
-            return tile;
-        }
-        return tile.Pressable(tapped);
     }
 
     /// <summary>The windows to pick from, on a head that lists them rather than picking on screen.</summary>
@@ -196,9 +233,14 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
     // Options
     // ---------------------------------------------------------------------------------------------
 
+    /// <summary>
+    /// The pointer, the sound, the display and the folder, as the mode has them. Text has only the display: the pointer is
+    /// never read as text, and nothing is saved.
+    /// </summary>
     View Options(CaptureMode mode)
     {
-        var extras = this.capture.Extras(mode);
+        var text = mode == CaptureMode.Text;
+        var extras = text ? CaptureExtras.None : this.capture.Extras(mode);
         var left = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         if (extras.HasFlag(CaptureExtras.Cursor))
             left.Children.Add(Toggle(this.l.Pointer, "cursorarrow", this.capture.ShowCursor, v => this.capture.ShowCursor = v));
@@ -212,13 +254,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
         if (this.capture.Displays.Count > 1 && this.capture.Display is { } display)
             left.Children.Add(Ui.Chip(display.Name, this.capture.NextDisplay, symbol: "display"));
 
-        var folder = Ui.Chip(CaptureFiles.FolderName(this.capture.Folder), () => _ = this.capture.ChooseFolderAsync(), symbol: "folder.fill");
-        SemanticProperties.SetDescription(folder, this.l.SavingToFormat(this.capture.Folder));
-        var right = new HorizontalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { folder } };
-        if (this.capture.HasChosenFolder)
-            right.Children.Add(Ui.SymbolButton("arrow.uturn.backward", this.capture.UseSystemFolder, 11, Ui.Secondary, this.l.UseSystemFolder));
-
-        return new Grid
+        var options = new Grid
         {
             ColumnSpacing = 8,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
@@ -229,11 +265,154 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
                     Orientation = ScrollOrientation.Horizontal,
                     HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
                     Content = left
-                }.At(column: 0),
-                right.At(column: 1)
+                }.At(column: 0)
             }
         };
+        if (text)
+            return options;
+
+        var folder = Ui.Chip(CaptureFiles.FolderName(this.capture.Folder), () => _ = this.capture.ChooseFolderAsync(), symbol: "folder.fill");
+        SemanticProperties.SetDescription(folder, this.l.SavingToFormat(this.capture.Folder));
+        var right = new HorizontalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { folder } };
+        if (this.capture.HasChosenFolder)
+            right.Children.Add(Ui.SymbolButton("arrow.uturn.backward", this.capture.UseSystemFolder, 11, Ui.Secondary, this.l.UseSystemFolder));
+        options.Children.Add(right.At(column: 1));
+        return options;
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Text and colours
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The text last read: on the clipboard already, so this is the confirmation (its first line), with Copy again for
+    /// when something else has been copied since, and Translate where the Translation chip runs.
+    /// </summary>
+    View TextRead(string text, Action<string> openTab)
+    {
+        var first = Ui.Label(RecognisedText.FirstLine(text), 12, color: Ui.Secondary);
+        first.LineBreakMode = LineBreakMode.TailTruncation;
+        first.MaxLines = 1;
+        var lines = new VerticalStackLayout
+        {
+            Spacing = 2,
+            VerticalOptions = LayoutOptions.Center,
+            Children = { Ui.Label(this.l.TextCopied, 13, bold: true), first }
+        };
+
+        var buttons = new HorizontalStackLayout
+        {
+            Spacing = 2,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                Ui.SymbolButton("doc.on.doc", () => this.capture.CopyText(text), 13, Ui.Secondary, this.l.CopyAgain),
+                Ui.SymbolButton("xmark", this.capture.ForgetText, 11, Ui.Tertiary, this.l.Dismiss)
+            }
+        };
+        if (this.capture.CanTranslate)
+            buttons.Children.Add(Ui.Chip(this.l.Translate, () =>
+            {
+                if (this.capture.Translate(text) is { } tab)
+                    openTab(tab);
+            }, selected: true, tint: Ui.Green, symbol: "translate"));
+
+        return Ui.Card(new Grid
+        {
+            ColumnSpacing = 10,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                Ui.Symbol("text.viewfinder", 18, Ui.Green).At(column: 0),
+                lines.At(column: 1),
+                buttons.At(column: 2)
+            }
+        }, new Thickness(12, 10));
+    }
+
+    /// <summary>
+    /// The colour picker: a tile that picks again, the colour last picked with its value as it was copied, and the
+    /// colours picked lately as swatches, each a click from being copied again.
+    /// </summary>
+    View ColourPicker(Action foldAway)
+    {
+        var pick = TileCard("eyedropper", this.l.PickColour, this.l.ClickAnywhere, Ui.Pink, enabled: true);
+        pick.AutomationId = "Capture Colour";
+        SemanticProperties.SetDescription(pick, this.l.PickColour);
+        pick.Pressable(() => _ = this.capture.PickColourAsync(foldAway));
+
+        var colours = this.capture.Colours;
+        var shown = this.capture.LastColour ?? (colours.Count > 0 ? colours[0] : null);
+        View last;
+        if (shown is { } colour)
+        {
+            var value = Ui.Label(this.capture.Format(colour), 12, bold: true);
+            value.LineBreakMode = LineBreakMode.MiddleTruncation;
+            last = Ui.Card(new Grid
+            {
+                ColumnSpacing = 10,
+                ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+                Children =
+                {
+                    Swatch(colour, 34, 10).At(column: 0),
+                    new VerticalStackLayout
+                    {
+                        Spacing = 2,
+                        VerticalOptions = LayoutOptions.Center,
+                        // The colour another way too: its hex, or its rgb() when hex is what's copied.
+                        Children = { value, Ui.Label(ColourFormats.Format(colour, this.capture.ColourFormat == ColourFormat.Hex ? ColourFormat.Rgb : ColourFormat.Hex), 10, color: Ui.Tertiary) }
+                    }.At(column: 1),
+                    Ui.SymbolButton("doc.on.doc", () => this.capture.CopyColour(colour), 13, Ui.Secondary, this.l.CopyColourFormat(this.capture.Format(colour))).At(column: 2)
+                }
+            }, new Thickness(12, 10), radius: 12);
+        }
+        else
+        {
+            last = Ui.Card(Ui.Label(this.l.ColoursEmpty, 12, color: Ui.Secondary).Centered(), new Thickness(12, 18), radius: 12);
+        }
+
+        var top = new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(2, GridUnitType.Star))],
+            Children = { pick.At(column: 0), last.At(column: 1) }
+        };
+        if (colours.Count == 0)
+            return top;
+
+        var strip = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center };
+        foreach (var swatch in colours)
+        {
+            var button = Swatch(swatch, 24, 7);
+            SemanticProperties.SetDescription(button, this.l.CopyColourFormat(this.capture.Format(swatch)));
+            ToolTipProperties.SetText(button, this.capture.Format(swatch));
+            strip.Children.Add(button.Pressable(() => this.capture.CopyColour(swatch)));
+        }
+        var swatches = new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                Ui.Caption(this.l.Colours).At(column: 0),
+                strip.At(column: 1),
+                Ui.SymbolButton("xmark", this.capture.ForgetColours, 11, Ui.Tertiary, this.l.ClearColours).At(column: 2)
+            }
+        };
+        return new VerticalStackLayout { Spacing = 8, Children = { top, swatches } };
+    }
+
+    /// <summary>A square of a colour, rounded, with a hairline so a black or very dark one still shows on the panel.</summary>
+    static Border Swatch(ScreenColour colour, double side, double radius) => new()
+    {
+        WidthRequest = side,
+        HeightRequest = side,
+        VerticalOptions = LayoutOptions.Center,
+        StrokeThickness = 1,
+        Stroke = Ui.Separator,
+        StrokeShape = new RoundRectangle { CornerRadius = radius },
+        BackgroundColor = Color.FromRgb(colour.Red, colour.Green, colour.Blue)
+    };
 
     static View Toggle(string name, string symbol, bool on, Action<bool> set)
         => Ui.Chip(name, () => set(!on), selected: on, tint: Ui.Teal, symbol: symbol);
@@ -275,6 +454,8 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
             CaptureState.Ready => ("record.circle", Ui.Red, this.l.Ready),
             CaptureState.CountingDown => ("timer", Ui.Orange, this.l.CapturingInFormat(this.capture.CountdownLeft)),
             CaptureState.Capturing => ("camera.fill", Ui.Blue, this.l.SavingScreenshot),
+            CaptureState.Reading => ("text.viewfinder", Ui.Green, this.l.ReadingText),
+            CaptureState.PickingColour => ("eyedropper", Ui.Pink, this.l.PickingColour),
             CaptureState.Recording => ("record.circle.fill", Ui.Red, this.l.RecordingElapsedFormat(Durations.Elapsed(this.capture.Elapsed))),
             _ => ("hourglass", Ui.Purple, this.capture.Progress is { } p ? this.l.MakingGifFormat((p * 100).ToString("0")) : this.l.Finishing)
         };
@@ -295,7 +476,7 @@ sealed class CaptureTab : VerticalStackLayout, ILiveView
         };
         if (state == CaptureState.Recording)
             row.Children.Add(Ui.Chip(this.l.Stop, () => _ = this.capture.StopAsync(), selected: true, tint: Ui.Red, symbol: "stop.fill").At(column: 2));
-        else if (state is CaptureState.Choosing or CaptureState.Ready or CaptureState.CountingDown)
+        else if (state is CaptureState.Choosing or CaptureState.Ready or CaptureState.CountingDown or CaptureState.PickingColour)
             row.Children.Add(Ui.Chip(this.l.Cancel, () => _ = this.capture.StopAsync(), symbol: "xmark").At(column: 2));
 
         var content = new VerticalStackLayout { Spacing = 8, Children = { row } };

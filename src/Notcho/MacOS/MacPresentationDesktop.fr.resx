@@ -19,7 +19,4 @@
   <data name="ToolFailed" xml:space="preserve">
     <value>Échec de {0} : {1}</value>
   </data>
-  <data name="MakeShortcut" xml:space="preserve">
-    <value>Créez le raccourci « {0} » dans Raccourcis, avec une action Définir le mode de concentration. L’onglet Présentation a un bouton pour cela.</value>
-  </data>
 </root>

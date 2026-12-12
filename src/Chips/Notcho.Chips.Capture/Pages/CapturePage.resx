@@ -9,7 +9,7 @@
     <comment>Settings page name: the Capture tab's name (screenshots and screen recordings)</comment>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>hotkey, shortcut, key, screenshot, screen shot, screen recording, capture key, record, print screen</value>
+    <value>hotkey, shortcut, key, screenshot, screen shot, screen recording, capture key, record, print screen, colour picker, color picker, colour format, hex, ocr</value>
     <comment>Search keywords for the Capture page in Settings, comma separated</comment>
   </data>
   <data name="KeyTitle" xml:space="preserve">
@@ -67,5 +67,43 @@
   <data name="TakenFormat" xml:space="preserve">
     <value>{0} is Dictation's key: pick another one</value>
     <comment>{0} is the key's name (Right ⌥). Dictation is the push-to-talk feature, which keeps the key.</comment>
+  </data>
+  <data name="ActionText" xml:space="preserve">
+    <value>Text from an area</value>
+  </data>
+  <data name="ActionColour" xml:space="preserve">
+    <value>Pick a colour</value>
+  </data>
+  <data name="ColourTitle" xml:space="preserve">
+    <value>Colour picker</value>
+  </data>
+  <data name="ColourFooter" xml:space="preserve">
+    <value>How a colour you pick is copied. The Capture tab keeps the last few as swatches: click one to copy it again.</value>
+  </data>
+  <data name="ColourFormat" xml:space="preserve">
+    <value>Copied as</value>
+  </data>
+  <data name="FormatHex" xml:space="preserve">
+    <value>Hex</value>
+    <comment>Colour format names: code terms, usually left as they are</comment>
+  </data>
+  <data name="FormatRgb" xml:space="preserve">
+    <value>RGB</value>
+  </data>
+  <data name="FormatHsl" xml:space="preserve">
+    <value>HSL</value>
+  </data>
+  <data name="FormatSwiftUI" xml:space="preserve">
+    <value>SwiftUI</value>
+  </data>
+  <data name="FormatXaml" xml:space="preserve">
+    <value>XAML / MAUI</value>
+  </data>
+  <data name="FormatDotNet" xml:space="preserve">
+    <value>.NET</value>
+  </data>
+  <data name="Example" xml:space="preserve">
+    <value>A blue is copied as {0}</value>
+    <comment>{0} is an example colour in the chosen format, e.g. rgb(10, 132, 255)</comment>
   </data>
 </root>

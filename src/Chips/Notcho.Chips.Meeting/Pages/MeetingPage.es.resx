@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Reuniones</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>silenciar, micrófono, micro, activar, reunión, llamada, zoom, teams, meet, atajo, tecla</value>
+  </data>
+  <data name="MuteTitle" xml:space="preserve">
+    <value>Micrófono</value>
+  </data>
+  <data name="MuteFooter" xml:space="preserve">
+    <value>Silenciado aquí, todas las apps oyen silencio, como con el botón del propio micrófono. Un micrófono tachado en rojo aparece en la muesca mientras está silenciado: haz clic en él para activarlo.</value>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>No hay micrófono que silenciar</value>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Micrófono silenciado</value>
+  </data>
+  <data name="Unmuted" xml:space="preserve">
+    <value>Micrófono activado</value>
+  </data>
+  <data name="MuteNow" xml:space="preserve">
+    <value>Silenciar micrófono</value>
+  </data>
+  <data name="UnmuteNow" xml:space="preserve">
+    <value>Activar micrófono</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Sonido al silenciar o activar</value>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Tecla para silenciar</value>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Toca la tecla en cualquier app para silenciar el micrófono, y otra vez para activarlo. Pulsar otra tecla mientras la mantienes (⌘C) es un atajo y no silencia nada.</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Tecla</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Desactivada</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Necesita Accesibilidad</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Para ver la tecla en otras apps, Notcho necesita Accesibilidad (la misma que usan el Dictado y las teclas de diapositivas).</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Permitir Accesibilidad</value>
+  </data>
+  <data name="ReadyFormat" xml:space="preserve">
+    <value>Toca {0} en cualquier app para silenciar o activar el micrófono</value>
+  </data>
+  <data name="TakenFormat" xml:space="preserve">
+    <value>{0} es la tecla de otra función: elige otra</value>
+  </data>
+</root>

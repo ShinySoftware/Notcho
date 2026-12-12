@@ -1,10 +1,12 @@
 namespace Notcho.Platform;
 
-/// <summary>A still picture of the screen, or a recording of it.</summary>
+/// <summary>A still picture of the screen, a recording of it, or the text in it.</summary>
 public enum CaptureMode
 {
     Screenshot,
-    Record
+    Record,
+    /// <summary>The words in a picture of it, recognised and copied: the picture itself is never saved.</summary>
+    Text
 }
 
 /// <summary>What's captured: an area dragged out on a display, one window, or a whole display.</summary>
@@ -194,4 +196,19 @@ public interface IScreenCapture
 
     /// <summary>A small PNG of a capture (a movie's first frame), or null to leave it to Notcho, which reads pictures itself.</summary>
     Task<byte[]?> ThumbnailAsync(string path) => Task.FromResult<byte[]?>(null);
+
+    /// <summary>
+    /// The text in a picture of the target, taken in memory and never saved, in reading order with a line break between
+    /// lines; empty when there's none. Only where <see cref="Supports"/> says so for <see cref="CaptureMode.Text"/>.
+    /// </summary>
+    Task<string> RecogniseTextAsync(CaptureTarget target, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    /// <summary>The head has a colour picker (<see cref="PickColourAsync"/>).</summary>
+    bool CanPickColour => false;
+
+    /// <summary>
+    /// A colour picked off any display: an overlay over every display shows a magnified loupe of the pixels round the
+    /// pointer and the colour's value, a click picks the one under it and Esc (or a right click) calls it off (null).
+    /// </summary>
+    Task<ScreenColour?> PickColourAsync(CancellationToken cancellationToken) => Task.FromResult<ScreenColour?>(null);
 }

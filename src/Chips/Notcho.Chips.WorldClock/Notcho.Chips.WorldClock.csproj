@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The system's voice, for announcing the time in one city (Shiny.Speech comes with the speech library). -->
+    <ItemGroup>
+        <ProjectReference Include="../../Libraries/Notcho.Speech/Notcho.Speech.csproj" />
+    </ItemGroup>
+</Project>

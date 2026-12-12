@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WorldClock" xml:space="preserve">
+    <value>World Clock</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="WorldClockKeywords" xml:space="preserve">
+    <value>time zones, cities, time abroad, meeting planner, converter, travel, utc, gmt</value>
+    <comment>Search keywords for the World Clock tab, comma separated</comment>
+  </data>
+  <data name="ItemWorldClock" xml:space="preserve">
+    <value>World clock</value>
+    <comment>Plate tile in Settings</comment>
+  </data>
+  <data name="PlateWorldClockNote" xml:space="preserve">
+    <value>The first cities on the World Clock tab, and the time there.</value>
+  </data>
+</root>

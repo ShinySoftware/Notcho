@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Timer</value>
+    <comment>Settings page title: the Timer tab's name</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>focus, pomodoro, work, break, long break, do not disturb, sessions, countdown</value>
+    <comment>Search keywords for the Timer's Settings page, comma separated</comment>
+  </data>
+  <data name="SessionsTitle" xml:space="preserve">
+    <value>Focus sessions</value>
+    <comment>Section title</comment>
+  </data>
+  <data name="SessionsFooter" xml:space="preserve">
+    <value>Work and breaks in turn, from Focus in the Timer tab, with a long break after a few work sessions. Today's sessions and minutes start again at midnight.</value>
+    <comment>Section footer</comment>
+  </data>
+  <data name="Work" xml:space="preserve">
+    <value>Work</value>
+    <comment>Stepper: a work phase's length</comment>
+  </data>
+  <data name="ShortBreak" xml:space="preserve">
+    <value>Short break</value>
+    <comment>Stepper: a short break's length</comment>
+  </data>
+  <data name="LongBreak" xml:space="preserve">
+    <value>Long break</value>
+    <comment>Stepper: a long break's length</comment>
+  </data>
+  <data name="LongEvery" xml:space="preserve">
+    <value>Long break after</value>
+    <comment>Stepper: how many work sessions come before a long break, e.g. Long break after 4 sessions</comment>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>min</value>
+    <comment>Unit beside a stepper: minutes</comment>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>sessions</value>
+    <comment>Unit beside a stepper: work sessions</comment>
+  </data>
+  <data name="AutoStart" xml:space="preserve">
+    <value>Start the next phase on its own</value>
+    <comment>Switch</comment>
+  </data>
+  <data name="AutoStartNote" xml:space="preserve">
+    <value>Off, each break and each work session waits for a click. Either way, a chime sounds and the notch opens when one ends.</value>
+    <comment>Description under the switch</comment>
+  </data>
+  <data name="FocusTitle" xml:space="preserve">
+    <value>Focus</value>
+    <comment>Section title: macOS's Focus</comment>
+  </data>
+  <data name="DoNotDisturbTitle" xml:space="preserve">
+    <value>Do Not Disturb</value>
+    <comment>Section title: GNOME's Do Not Disturb</comment>
+  </data>
+  <data name="Focus" xml:space="preserve">
+    <value>Turn on Focus during work</value>
+    <comment>Switch</comment>
+  </data>
+  <data name="DoNotDisturb" xml:space="preserve">
+    <value>Turn on Do Not Disturb during work</value>
+    <comment>Switch</comment>
+  </data>
+  <data name="DoNotDisturbNote" xml:space="preserve">
+    <value>Notifications stay quiet while you work and come through in the breaks. If Do Not Disturb was already on, it stays on.</value>
+    <comment>Description under the switch</comment>
+  </data>
+  <data name="FocusSetUp" xml:space="preserve">
+    <value>macOS only lets Shortcuts set a Focus. Make two shortcuts in the Shortcuts app: "Notcho Focus On", with a Set Focus action turning on the Focus you want, and "Notcho Focus Off", turning it off. Presentation mode uses the same two.</value>
+    <comment>Description under the switch, until both shortcuts are made. The shortcut names stay in English</comment>
+  </data>
+  <data name="FocusReady" xml:space="preserve">
+    <value>Runs your "Notcho Focus On" shortcut when a work session starts and "Notcho Focus Off" when it ends, unless a talk still needs it. macOS doesn't let Notcho see whether a Focus is on, so one that was on before is turned off too.</value>
+    <comment>Description under the switch, once both shortcuts are made</comment>
+  </data>
+  <data name="MakeShortcut" xml:space="preserve">
+    <value>Make "{0}" in Shortcuts</value>
+    <comment>{0} is the shortcut's name, e.g. Notcho Focus On</comment>
+  </data>
+</root>

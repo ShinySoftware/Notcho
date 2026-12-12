@@ -414,7 +414,26 @@ public static class DevFlowActions
             return $"from={t.From.Code} detected={t.Detected?.Code} to={t.To.Code} engine={t.EngineName} translating={t.IsTranslating} speak={t.CanSpeak} speaking={t.Speaking} text={t.Text} translation={t.Translation} problem={t.Problem}";
         });
 
-    [DevFlowAction("voice-note-test", Description = "Records a voice note for a few seconds, with or without listening alongside, and returns how loud the recording came out (a peak of 0 is no sound at all)")]
+    [DevFlowAction("capture-state", Description = "The Capture tab: its choice (Screenshot, Record, Text or Colour), whether it can read text and pick colours, the text last read, the colour format and the swatches")]
+    public static Task<string> CaptureTabState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var c = Services.GetRequiredService<Services.CaptureService>();
+            var choice = c.ColourChosen ? "Colour" : c.Mode.ToString();
+            var swatches = String.Join(",", c.Colours.Select(s => s.Hex));
+            return $"state={c.State} choice={choice} text={c.CanReadText} colour={c.CanPickColour} translate={c.CanTranslate} format={c.ColourFormat} swatches={swatches} message={c.Message} lastText={c.LastText}";
+        });
+
+    [DevFlowAction("capture-pick-colour", Description = "Opens Capture's colour picker over every display, as the Colour choice does; the colour clicked is copied and kept as a swatch")]
+    public static Task CapturePickColour()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var capture = Services.GetRequiredService<Services.CaptureService>();
+            capture.ChooseColour();
+            _ = capture.PickColourAsync(Services.GetRequiredService<Notcho.Chips.INotches>().FoldAway);
+        });
+
+    [DevFlowAction("voice-note-test", Description ="Records a voice note for a few seconds, with or without listening alongside, and returns how loud the recording came out (a peak of 0 is no sound at all)")]
     public static async Task<string> VoiceNoteTest(
         [Description("Seconds to record")] int seconds = 3,
         [Description("Whether the speech recognizer listens alongside the recorder")] bool transcribe = false)
@@ -499,8 +518,8 @@ public static class DevFlowActions
     public static Task DeckEdit([Description("True for edit mode")] bool editing = true)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<DeckService>().SetNotchEditing(editing));
 
-    [DevFlowAction("draw", Description = "Draw on the screen as the Draw tab's buttons do: start a tool by id (arrow, arrow-2) or kind (the first of it that's on), stop, or clear; says what's drawing, whether anything's drawn, and the tools")]
-    public static Task<string> Draw([Description("A tool's id or kind (Arrow, Pen, Circle, Rectangle) to start drawing; stop; or clear")] string what = "Arrow")
+    [DevFlowAction("draw", Description = "Draw on the screen as the Draw tab's buttons do: start a tool by id (arrow, arrow-2, laser-1) or kind (the first of it that's on, pointer tools too), stop, clear, or turn showing keys and clicks on (keys) or off (keys-off); says what's drawing, whether anything's drawn, the tools, and whether keys are shown")]
+    public static Task<string> Draw([Description("A tool's id or kind (Arrow, Pen, Circle, Rectangle, Spotlight, Magnifier, Laser) to start drawing; stop; clear; keys; or keys-off")] string what = "Arrow")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
             var draw = Services.GetRequiredService<Services.DrawService>();
@@ -508,9 +527,14 @@ public static class DevFlowActions
                 draw.Stop();
             else if (String.Equals(what, "clear", StringComparison.OrdinalIgnoreCase))
                 draw.Clear();
+            else if (String.Equals(what, "keys", StringComparison.OrdinalIgnoreCase))
+                draw.SetShowInput(true);
+            else if (String.Equals(what, "keys-off", StringComparison.OrdinalIgnoreCase))
+                draw.SetShowInput(false);
             else if ((draw.Find(what) ?? draw.ToolsOn.FirstOrDefault(t => String.Equals(t.Type.ToString(), what, StringComparison.OrdinalIgnoreCase))) is { } tool)
                 draw.Start(tool.Id);
-            return $"supported={draw.IsSupported} active={draw.Active ?? "none"} drawn={draw.HasDrawing} tools={String.Join(",", draw.Tools.Select(t => $"{t.Id}:{(t.On ? "on" : "off")}"))} clear={draw.ClearOn}";
+            return $"supported={draw.IsSupported} active={draw.Active ?? "none"} drawn={draw.HasDrawing} tools={String.Join(",", draw.Tools.Select(t => $"{t.Id}:{(t.On ? "on" : "off")}"))} clear={draw.ClearOn} " +
+                $"showInput={draw.ShowInputOn} keysShown={draw.IsShowingKeys} canMagnify={draw.CanMagnify}";
         });
 }
 #endif

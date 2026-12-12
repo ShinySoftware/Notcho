@@ -13,4 +13,13 @@
   <data name="PlayPause" xml:space="preserve">
     <value>Reproducir o pausar</value>
   </data>
+  <data name="PhaseWork" xml:space="preserve">
+    <value>Concentración: trabajo</value>
+  </data>
+  <data name="PhaseShortBreak" xml:space="preserve">
+    <value>Concentración: descanso</value>
+  </data>
+  <data name="PhaseLongBreak" xml:space="preserve">
+    <value>Concentración: descanso largo</value>
+  </data>
 </root>

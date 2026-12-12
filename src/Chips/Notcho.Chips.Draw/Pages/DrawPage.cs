@@ -3,6 +3,7 @@ using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
 using static Notcho.Chips.SettingsKit;
+using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
 using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 
@@ -10,7 +11,8 @@ namespace Notcho.Pages;
 
 /// <summary>
 /// Draw in Settings: tools added, a section for each (on or off, its colour, line, how long its drawings stay, its key,
-/// and Remove for one that was added), and Clear with its one key.
+/// and Remove for one that was added; a pointer tool's size instead of its line, and nothing to keep), Clear with its one
+/// key, and showing keys and clicks.
 /// </summary>
 sealed class DrawPage : ChipSettingsPage
 {
@@ -40,6 +42,7 @@ sealed class DrawPage : ChipSettingsPage
         foreach (var tool in this.draw.Tools)
             sections.Add(this.ToolSection(tool));
         sections.Add(this.ClearSection());
+        sections.Add(this.ShowInputSection());
     }
 
     /// <summary>What tools are, Accessibility when keys need it, and a chip to add each kind.</summary>
@@ -66,25 +69,81 @@ sealed class DrawPage : ChipSettingsPage
         return section;
     }
 
+    /// <summary>
+    /// A tool: on or off, then while on its colour (where what it shows has one), its size, how long its drawings stay (a
+    /// drawing tool's; a pointer tool leaves nothing, and its footer says so), its key, and Remove.
+    /// </summary>
     TableSection ToolSection(DrawToolEntry tool)
     {
         var id = tool.Id;
-        var section = Section(this.draw.NameOf(tool, this.KindName), null);
-        section.Cells.Add(Switch(this.l.On, DrawTab.Symbol(tool.Type), tool.Colour, tool.On, on => this.Changed(() => this.draw.Update(id, t => t with { On = on }))));
+        var section = Section(this.draw.NameOf(tool, this.KindName), tool.FollowsPointer ? this.l.PointerNote : null);
+        section.Cells.Add(Switch(this.l.On, DrawTab.Symbol(tool.Type), tool.Type.HasColour() ? tool.Colour : Ui.Blue, tool.On, on => this.Changed(() => this.draw.Update(id, t => t with { On = on }))));
         if (!tool.On)
         {
             this.AddRemove(section, tool);
             return section;
         }
-        var (colour, _) = ColorCell(this.l.Colour, tool.Colour, c => this.Changed(() => this.draw.Update(id, t => t with { Colour = c })), this.l.HexHint, DrawTab.Swatches);
-        section.Cells.Add(colour);
-        section.Cells.Add(StepperCell(this.l.Width, "lineweight", Ui.Blue, tool.Style.Width, DrawStyle.MinWidth, DrawStyle.MaxWidth, 1, this.l.Points, v => this.draw.Update(id, t => t with { Width = v })));
-        section.Cells.Add(ChoiceCell(this.l.Keep, "pin.fill", Ui.Orange,
-            [(DrawKeep.UntilReleased, this.l.UntilReleased), (DrawKeep.UntilCleared, this.l.UntilCleared)], tool.Keep,
-            v => this.Changed(() => this.draw.Update(id, t => t with { Keep = v }))));
+        if (tool.Type.HasColour())
+        {
+            var (colour, _) = ColorCell(this.l.Colour, tool.Colour, c => this.Changed(() => this.draw.Update(id, t => t with { Colour = c })), this.l.HexHint, DrawTab.Swatches);
+            section.Cells.Add(colour);
+        }
+        section.Cells.Add(this.SizeCell(tool));
+        if (!tool.FollowsPointer)
+        {
+            section.Cells.Add(ChoiceCell(this.l.Keep, "pin.fill", Ui.Orange,
+                [(DrawKeep.UntilReleased, this.l.UntilReleased), (DrawKeep.UntilCleared, this.l.UntilCleared)], tool.Keep,
+                v => this.Changed(() => this.draw.Update(id, t => t with { Keep = v }))));
+        }
+        if (tool.Type == DrawTool.Magnifier && !this.draw.CanMagnify)
+            this.AddMagnifierAccess(section);
         if (this.draw.HasKeys)
             this.AddKey(section, DrawService.KeyOwner(id));
         this.AddRemove(section, tool);
+        return section;
+    }
+
+    /// <summary>The zooms the magnifier offers: a few steps, rather than a stepper that shows only whole numbers.</summary>
+    static readonly double[] Zooms = [1.5, 2, 3, 4, 5];
+
+    /// <summary>A tool's one size: a drawing tool's line, the spotlight's radius, the magnifier's zoom, the laser's dot.</summary>
+    CustomCell SizeCell(DrawToolEntry tool)
+    {
+        var id = tool.Id;
+        var size = PointerTools.Size(tool.Type);
+        var value = tool.Style.Width;
+        void Set(double v) => this.draw.Update(id, t => t with { Width = v });
+        return tool.Type switch
+        {
+            DrawTool.Magnifier => ChoiceCell(this.l.Zoom, "plus.magnifyingglass", Ui.Blue,
+                Zooms.Select(z => (z, $"{z:0.#}×")).ToList(), Zooms.MinBy(z => Math.Abs(z - value)), Set),
+            DrawTool.Spotlight => StepperCell(this.l.Radius, "circle", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
+            DrawTool.Laser => StepperCell(this.l.Dot, "circle", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
+            _ => StepperCell(this.l.Width, "lineweight", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set)
+        };
+    }
+
+    /// <summary>The magnifier can't see the screen yet: why, and the way to allow it.</summary>
+    void AddMagnifierAccess(TableSection section)
+    {
+        section.Cells.Add(new LabelCell { Title = this.l.MagnifierAccessTitle, Description = this.l.MagnifierAccess, IconSource = Ui.SymbolSource("lock.fill", 16, Ui.Orange), IsSelectable = false });
+        section.Cells.Add(Button(this.l.AllowScreen, () => _ = this.AllowScreenAsync()));
+    }
+
+    async Task AllowScreenAsync()
+    {
+        await this.draw.RequestMagnifierAccessAsync();
+        // The system says nothing when it's allowed: look again in a moment.
+        this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), this.page.RebuildPage);
+    }
+
+    /// <summary>Showing keys and clicks: one switch, not a tool, so no key; and why keys aren't shown yet when they aren't.</summary>
+    TableSection ShowInputSection()
+    {
+        var section = Section(this.l.ShowInputTitle, this.l.ShowInputFooter);
+        section.Cells.Add(Switch(this.l.On, "keyboard", Ui.Pink, this.draw.ShowInputOn, on => this.Changed(() => this.draw.SetShowInput(on))));
+        if (this.draw.ShowInputOn && this.draw.HasKeys && !this.draw.IsShowingKeys)
+            section.Cells.Add(new LabelCell { Title = this.l.KeysNotShown, IconSource = Ui.SymbolSource("lock.fill", 16, Ui.Orange), IsSelectable = false });
         return section;
     }
 
@@ -133,6 +192,9 @@ sealed class DrawPage : ChipSettingsPage
         DrawTool.Arrow => this.l.ArrowKey,
         DrawTool.Pen => this.l.PenKey,
         DrawTool.Circle => this.l.CircleKey,
+        DrawTool.Spotlight => this.l.SpotlightKey,
+        DrawTool.Magnifier => this.l.MagnifierKey,
+        DrawTool.Laser => this.l.LaserKey,
         _ => this.l.RectangleKey
     };
 }

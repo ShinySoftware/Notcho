@@ -1227,8 +1227,29 @@ public sealed partial class SettingsPage : ContentPage
         this.Rebuild(keepScroll: false);
     }
 
-    /// <summary>Feature pages to a row in the Features grid.</summary>
-    const int FeatureColumns = 5;
+    /// <summary>The most feature pages to a row in the Features grid, when every name fits that narrow.</summary>
+    const int MaxFeatureColumns = 5;
+
+    /// <summary>The fewest to a row, however long a name is: a name longer than that is cut short, with its tooltip.</summary>
+    const int MinFeatureColumns = 3;
+
+    /// <summary>What an entry takes besides its name: its padding either side, the symbol and the gap after it.</summary>
+    const double FeatureEntryChrome = 7 + 12 + 6 + 7;
+
+    const double FeatureColumnSpacing = 4;
+
+    /// <summary>
+    /// As many columns as fit the widest name in the language shown, measured bold as the page showing is, up to
+    /// <see cref="MaxFeatureColumns"/>: five to a row in English, fewer where the names run longer (French, Spanish), so
+    /// none is cut short.
+    /// </summary>
+    static int FeatureColumns(IEnumerable<string> names)
+    {
+        var widest = names.Select(n => Math.Ceiling(Ui.Platform.TextWidth(n, 12, bold: true))).DefaultIfEmpty(0).Max();
+        var column = widest + FeatureEntryChrome + FeatureColumnSpacing;
+        var fit = (int)Math.Floor((WindowWidth - 40 + FeatureColumnSpacing) / column);
+        return Math.Clamp(fit, MinFeatureColumns, MaxFeatureColumns);
+    }
 
     /// <summary>
     /// Every feature's page as a compact entry, its tab's symbol and its name, in an even grid: lighter than a pill each,
@@ -1238,13 +1259,14 @@ public sealed partial class SettingsPage : ContentPage
     View FeatureGrid()
     {
         var pages = this.FeaturePageInfo().ToList();
-        var grid = new Grid { ColumnSpacing = 4, RowSpacing = 0 };
-        for (var c = 0; c < FeatureColumns; c++)
+        var columns = FeatureColumns(pages.Select(p => p.Name));
+        var grid = new Grid { ColumnSpacing = FeatureColumnSpacing, RowSpacing = 0 };
+        for (var c = 0; c < columns; c++)
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        for (var r = 0; r < (pages.Count + FeatureColumns - 1) / FeatureColumns; r++)
+        for (var r = 0; r < (pages.Count + columns - 1) / columns; r++)
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         for (var i = 0; i < pages.Count; i++)
-            grid.Children.Add(this.FeatureEntry(pages[i]).At(row: i / FeatureColumns, column: i % FeatureColumns));
+            grid.Children.Add(this.FeatureEntry(pages[i]).At(row: i / columns, column: i % columns));
         return grid;
     }
 

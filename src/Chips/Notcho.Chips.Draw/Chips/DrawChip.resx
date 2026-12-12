@@ -9,7 +9,7 @@
     <comment>Tab name</comment>
   </data>
   <data name="DrawKeywords" xml:space="preserve">
-    <value>draw, presenter tools, annotate, pen, arrow, circle, rectangle, highlight, markup, screen</value>
+    <value>draw, presenter tools, annotate, pen, arrow, circle, rectangle, highlight, markup, screen, spotlight, magnifier, laser pointer, show keys, clicks</value>
     <comment>Search words, comma separated</comment>
   </data>
 </root>

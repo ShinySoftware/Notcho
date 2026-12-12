@@ -14,4 +14,16 @@
   <data name="PlayPause" xml:space="preserve">
     <value>Play or pause</value>
   </data>
+  <data name="PhaseWork" xml:space="preserve">
+    <value>Focus: work</value>
+    <comment>Under the time left on the plate, during a focus session's work phase</comment>
+  </data>
+  <data name="PhaseShortBreak" xml:space="preserve">
+    <value>Focus: break</value>
+    <comment>Under the time left on the plate, during a short break</comment>
+  </data>
+  <data name="PhaseLongBreak" xml:space="preserve">
+    <value>Focus: long break</value>
+    <comment>Under the time left on the plate, during a long break</comment>
+  </data>
 </root>

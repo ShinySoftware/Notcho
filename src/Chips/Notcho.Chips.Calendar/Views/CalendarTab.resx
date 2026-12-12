@@ -66,4 +66,12 @@
     <value>in {0}m</value>
     <comment>Badge on an event starting soon: in {0} minutes; short</comment>
   </data>
+  <data name="Join" xml:space="preserve">
+    <value>Join</value>
+    <comment>Button on an event: joins its online meeting</comment>
+  </data>
+  <data name="JoinOnFormat" xml:space="preserve">
+    <value>Join on {0}</value>
+    <comment>Tooltip on the Join button. {0} is the meeting service (Zoom, Microsoft Teams, Google Meet)</comment>
+  </data>
 </root>

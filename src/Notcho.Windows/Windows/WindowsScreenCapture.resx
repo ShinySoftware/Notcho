@@ -37,4 +37,11 @@
   <data name="AreaOffDisplay" xml:space="preserve">
     <value>That area is off the display</value>
   </data>
+  <data name="ColourHint" xml:space="preserve">
+    <value>Click to copy · Esc cancels</value>
+    <comment>Hint under the colour picker's loupe</comment>
+  </data>
+  <data name="NoTextRecognition" xml:space="preserve">
+    <value>Windows can't read text in your languages. Add one with optical character recognition in Settings ▸ Time &amp; language ▸ Language &amp; region.</value>
+  </data>
 </root>

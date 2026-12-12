@@ -37,10 +37,10 @@ public static class PresentationPlan
         => was is { } original && now != original ? original : null;
 
     /// <summary>Focus is turned on unless it's known to be on already (macOS can't say, so it's turned on regardless).</summary>
-    public static bool TurnOnFocus(bool? before) => before != true;
+    public static bool TurnOnFocus(bool? before) => FocusHolds.TurnOn(before);
 
     /// <summary>Focus it turned on is turned off again, unless it's known to be off already.</summary>
-    public static bool TurnOffFocus(bool? now) => now != false;
+    public static bool TurnOffFocus(bool? now) => FocusHolds.TurnOff(now);
 
     /// <summary>
     /// What starting the mode does, as a sentence, from each step's phrase in order: "Turns on Remote, hides the desktop

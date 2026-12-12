@@ -15,7 +15,7 @@ public sealed class ChipTabIdsTests
         "Capture", "Mirror", "Notes", "Tasks", "Clipboard", "Calendar", "Contacts", "Timer", "Awake", "Calculator", "Units",
         "Converter", "Passwords", "Share", "Prompter", "Translation", "Post", "Display", "AirPlay",
         // Since chips.
-        "Presentation", "MenuBar", "Draw"
+        "Presentation", "MenuBar", "Draw", "WorldClock"
     ];
 
     [Fact]

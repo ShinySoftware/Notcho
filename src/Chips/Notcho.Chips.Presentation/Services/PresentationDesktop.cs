@@ -5,8 +5,8 @@ namespace Notcho.Services;
 
 /// <summary>
 /// The desktop as presentation mode and its keys see it: the icons and the Dock (hidden by the mode, or a key, and shown
-/// again by their records), the appearance and Focus. The system is asked what's hidden at most every few seconds: the
-/// deck reads its keys' states every second while it's shown.
+/// again by their records) and the appearance. Focus is <see cref="FocusModeService"/>'s, shared with other features. The
+/// system is asked what's hidden at most every few seconds: the deck reads its keys' states every second while it's shown.
 /// </summary>
 [Singleton]
 public sealed class PresentationDesktop
@@ -41,17 +41,6 @@ public sealed class PresentationDesktop
     public bool CanHideDock => this.desktop.CanHideDock;
 
     public bool CanSetAppearance => this.desktop.CanSetAppearance;
-
-    /// <summary>What silencing notifications is called here; <see cref="DesktopFocus.None"/> where it can't be set.</summary>
-    public DesktopFocus FocusKind => this.desktop.FocusKind;
-
-    public bool CanSetFocus => this.FocusKind != DesktopFocus.None;
-
-    /// <summary>The shortcuts Focus needs that aren't made yet (macOS); empty when it's ready.</summary>
-    public IReadOnlyList<string> FocusShortcutsMissing => this.CanSetFocus ? this.desktop.FocusShortcutsMissing : [];
-
-    /// <summary>Opens Shortcuts on a new shortcut with this name.</summary>
-    public void MakeFocusShortcut(string name) => this.desktop.MakeFocusShortcut(name);
 
     /// <summary>"Dock", "taskbar" or "dock".</summary>
     public string DockName => this.desktop.DockName;
@@ -147,20 +136,6 @@ public sealed class PresentationDesktop
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "Couldn't read the appearance");
-            return null;
-        }
-    }
-
-    /// <summary>Whether Focus is on; null where the system doesn't say, or reading it failed.</summary>
-    public bool? ReadFocus()
-    {
-        try
-        {
-            return this.desktop.FocusOn;
-        }
-        catch (Exception ex)
-        {
-            this.logger.LogWarning(ex, "Couldn't read Focus");
             return null;
         }
     }

@@ -8,7 +8,7 @@
     <value>Dessin</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>dessiner, outils de présentation, annoter, stylo, flèche, cercle, rectangle, touches, couleur</value>
+    <value>dessiner, outils de présentation, annoter, stylo, flèche, cercle, rectangle, touches, couleur, projecteur, loupe, zoom, pointeur laser, afficher les touches, clics</value>
   </data>
   <data name="Colour" xml:space="preserve">
     <value>Couleur</value>
@@ -53,7 +53,7 @@
     <value>Efface tout ce que les outils ont dessiné. Échap aussi, une fois le dessin arrêté.</value>
   </data>
   <data name="ToolsFooter" xml:space="preserve">
-    <value>Dessinez par-dessus tout l'écran, diaporama compris ; cela apparaît dans les partages d'écran. Ajoutez autant d'outils que vous voulez, une flèche rouge et une bleue chacune avec sa touche. Maintenez la touche d'un outil et faites glisser pour dessiner, dans n'importe quelle app. Les quatre premiers se désactivent mais ne se suppriment pas ; tous sont désactivés au départ.</value>
+    <value>Dessinez par-dessus tout l'écran, diaporama compris ; cela apparaît dans les partages d'écran. Ajoutez autant d'outils que vous voulez, une flèche rouge et une bleue chacune avec sa touche. Maintenez la touche d'un outil et faites glisser pour dessiner, dans n'importe quelle app. Les quatre premiers se désactivent mais ne se suppriment pas ; tous sont désactivés au départ. Un projecteur, une loupe ou un laser suit le pointeur tant que sa touche est maintenue : ajoutez-en un ici.</value>
   </data>
   <data name="ArrowKey" xml:space="preserve">
     <value>Flèche</value>
@@ -84,5 +84,44 @@
   </data>
   <data name="AllowAccess" xml:space="preserve">
     <value>Autoriser l'Accessibilité…</value>
+  </data>
+  <data name="SpotlightKey" xml:space="preserve">
+    <value>Projecteur</value>
+  </data>
+  <data name="MagnifierKey" xml:space="preserve">
+    <value>Loupe</value>
+  </data>
+  <data name="LaserKey" xml:space="preserve">
+    <value>Laser</value>
+  </data>
+  <data name="Radius" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="Zoom" xml:space="preserve">
+    <value>Grossissement</value>
+  </data>
+  <data name="Dot" xml:space="preserve">
+    <value>Point</value>
+  </data>
+  <data name="PointerNote" xml:space="preserve">
+    <value>Ne s'affiche que tant que sa touche est maintenue, ou depuis l'encoche jusqu'à Échap, et les clics passent au travers. Rien de ce qu'il montre ne reste, il n'y a donc rien à garder ni à effacer.</value>
+  </data>
+  <data name="MagnifierAccessTitle" xml:space="preserve">
+    <value>La loupe demande l'enregistrement de l'écran</value>
+  </data>
+  <data name="MagnifierAccess" xml:space="preserve">
+    <value>Pour agrandir ce qu'il y a sous le pointeur, Notcho doit voir l'écran. Tant que ce n'est pas autorisé, la loupe ne démarre pas. macOS peut demander de rouvrir Notcho.</value>
+  </data>
+  <data name="AllowScreen" xml:space="preserve">
+    <value>Autoriser l'enregistrement de l'écran…</value>
+  </data>
+  <data name="ShowInputTitle" xml:space="preserve">
+    <value>Afficher touches et clics</value>
+  </data>
+  <data name="ShowInputFooter" xml:space="preserve">
+    <value>Affiche chaque raccourci pressé (⇧ ⌘ 4, Ctrl + C) dans une pastille en bas de l'écran, et un anneau à chaque clic, y compris dans les partages et les enregistrements d'écran. La saisie n'est pas affichée, seulement les raccourcis et les touches comme Retour, Échap et les flèches.</value>
+  </data>
+  <data name="KeysNotShown" xml:space="preserve">
+    <value>Les clics s'affichent ; les touches s'afficheront quand Notcho aura l'Accessibilité</value>
   </data>
 </root>

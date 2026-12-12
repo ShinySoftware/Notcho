@@ -34,4 +34,10 @@
   <data name="AreaOffDisplay" xml:space="preserve">
     <value>Esa área está fuera de la pantalla</value>
   </data>
+  <data name="ColourHint" xml:space="preserve">
+    <value>Haz clic para copiar · Esc cancela</value>
+  </data>
+  <data name="NoTextRecognition" xml:space="preserve">
+    <value>Windows no puede leer texto en tus idiomas. Agrega uno con reconocimiento óptico de caracteres en Configuración ▸ Hora e idioma ▸ Idioma y región.</value>
+  </data>
 </root>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Calendario</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>unirse, reunión, zoom, teams, google meet, webex, enlace, videollamada, eventos</value>
+  </data>
+  <data name="JoinTitle" xml:space="preserve">
+    <value>Reuniones</value>
+  </data>
+  <data name="ShowJoin" xml:space="preserve">
+    <value>Botón Unirse</value>
+  </data>
+  <data name="JoinFooter" xml:space="preserve">
+    <value>Una reunión con un enlace de Zoom, Microsoft Teams, Google Meet, Webex u otro en su invitación tiene un botón Unirse: en la reunión que está por empezar (en la muesca cuando se abre con un clic, y en el plato) y en los eventos de la pestaña Calendario. Las reuniones de Zoom se abren directamente en la app de Zoom cuando está instalada.</value>
+  </data>
+  <data name="FocusTitle" xml:space="preserve">
+    <value>Concentración</value>
+  </data>
+  <data name="DoNotDisturbTitle" xml:space="preserve">
+    <value>No molestar</value>
+  </data>
+  <data name="MeetingFocus" xml:space="preserve">
+    <value>Activar el modo Concentración durante las reuniones</value>
+  </data>
+  <data name="MeetingDoNotDisturb" xml:space="preserve">
+    <value>Activar No molestar durante las reuniones</value>
+  </data>
+  <data name="DoNotDisturbNote" xml:space="preserve">
+    <value>Las notificaciones guardan silencio durante una reunión con un enlace de Zoom, Teams, Meet u otro, y llegan al terminar. Si No molestar ya estaba activado, sigue activado.</value>
+  </data>
+  <data name="FocusSetUp" xml:space="preserve">
+    <value>macOS solo deja que Atajos ajuste un modo de concentración. Crea dos atajos en la app Atajos: «Notcho Focus On», con una acción Ajustar modo de concentración que active el que quieras, y «Notcho Focus Off», que lo desactive. El modo presentación y el temporizador usan los mismos dos.</value>
+  </data>
+  <data name="FocusReady" xml:space="preserve">
+    <value>Ejecuta tu atajo «Notcho Focus On» al empezar una reunión con un enlace de reunión y «Notcho Focus Off» al terminar, salvo que una presentación o una sesión de trabajo aún lo necesite. macOS no deja que Notcho sepa si hay un modo de concentración activado, así que uno que ya lo estuviera también se desactiva.</value>
+  </data>
+  <data name="MakeShortcut" xml:space="preserve">
+    <value>Crear «{0}» en Atajos</value>
+  </data>
+</root>

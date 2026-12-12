@@ -10,10 +10,16 @@ namespace Notcho.MacOS;
 /// thread and run loop of its own, so every key pressed anywhere never waits on Notcho's main thread. A
 /// modifier held alone (right ⌥) is read from its flags-changed events and passed through untouched; an F13 to F19 key
 /// is kept from the app in front, so it never types. Needs Accessibility. The tap does nothing itself but hand the
-/// press on, and turns itself back on when macOS turns it off for being slow.
+/// press on, and turns itself back on when macOS turns it off for being slow. The same tap hands every key-down on to
+/// <see cref="Typed"/> while an owner wants them all (Draw's showing keys), rather than a second tap for it.
 /// </summary>
+/// <remarks>
+/// The same tap serves <see cref="ITypingWatcher"/> (Clipboard's text expansion), so there's only ever one: it also sees
+/// mouse-downs then, which only reset what was typed. Each key typed is read down to what it typed and handed on at once;
+/// nothing typed is kept here. Keys Notcho posts itself (its own paste and backspaces) are told apart by their process.
+/// </remarks>
 [Singleton]
-sealed class MacGlobalKey : IGlobalKey
+sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
 {
     const string CoreGraphicsLib = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
     const string CoreFoundationLib = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
@@ -21,6 +27,9 @@ sealed class MacGlobalKey : IGlobalKey
     const int SessionEventTap = 1;
     const int HeadInsertEventTap = 0;
     const int TapOptionDefault = 0;
+    const uint LeftMouseDown = 1;
+    const uint RightMouseDown = 3;
+    const uint OtherMouseDown = 25;
     const uint KeyDown = 10;
     const uint KeyUp = 11;
     const uint FlagsChanged = 12;
@@ -29,6 +38,27 @@ sealed class MacGlobalKey : IGlobalKey
     const int KeycodeField = 9;
     const int AutorepeatField = 8;
     const long EscapeKey = 53;
+    const long BackspaceKey = 51;
+    const long ReturnKey = 36;
+    const long EnterKey = 76;
+    const long TabKey = 48;
+    const int SourceProcessField = 41;
+    const int TargetProcessField = 40;
+    const ulong CommandFlag = 0x100000;
+    const ulong ControlFlag = 0x40000;
+
+    /// <summary>
+    /// Keys that type nothing but move the cursor or take text away somewhere it can't be followed (Esc, forward delete,
+    /// Home, End, Page Up and Down, the arrows): what was typed lately no longer leads up to the cursor.
+    /// </summary>
+    static readonly HashSet<long> MovingKeys = [EscapeKey, 117, 115, 119, 116, 121, 123, 124, 125, 126];
+
+    [DllImport(CoreGraphicsLib)]
+    static extern void CGEventKeyboardGetUnicodeString(IntPtr evt, nuint maxLength, out nuint actualLength, [Out] char[] buffer);
+
+    [DllImport("/System/Library/Frameworks/Carbon.framework/Carbon")]
+    [return: MarshalAs(UnmanagedType.I1)]
+    static extern bool IsSecureEventInputEnabled();
 
     [DllImport(CoreGraphicsLib)]
     static extern unsafe IntPtr CGEventTapCreate(int tap, int place, int options, ulong eventsOfInterest, delegate* unmanaged<IntPtr, uint, IntPtr, IntPtr, IntPtr> callback, IntPtr userInfo);
@@ -41,6 +71,9 @@ sealed class MacGlobalKey : IGlobalKey
 
     [DllImport(CoreGraphicsLib)]
     static extern ulong CGEventGetFlags(IntPtr evt);
+
+    [DllImport(CoreGraphicsLib)]
+    static extern unsafe void CGEventKeyboardGetUnicodeString(IntPtr evt, nuint maxLength, out nuint length, char* text);
 
     [DllImport(CoreFoundationLib)]
     static extern IntPtr CFMachPortCreateRunLoopSource(IntPtr allocator, IntPtr port, nint order);
@@ -104,14 +137,22 @@ sealed class MacGlobalKey : IGlobalKey
     readonly object gate = new();
     /// <summary>Each owner's key, by owner.</summary>
     readonly Dictionary<string, Watcher> watchers = new();
+    /// <summary>The owners every key pressed is handed on to (<see cref="Typed"/>).</summary>
+    readonly HashSet<string> listeners = [];
     IntPtr tap;
     IntPtr loop;
     Thread? thread;
     volatile bool stopping;
+    /// <summary>Where typed keys go while text expansion is on; read on the tap's thread.</summary>
+    volatile Func<TypedKey, bool>? typing;
+    /// <summary>The process the last key typed went to, on the tap's thread: a key for another app starts afresh.</summary>
+    long typedInto;
 
     public MacGlobalKey(IRemoteInput input) => this.input = input;
 
     public event EventHandler<GlobalKeyEventArgs>? Changed;
+
+    public event EventHandler<KeyStroke>? Typed;
 
     public IReadOnlyList<string> Bindings { get; } = ["RightOption", "RightCommand", "RightControl", "RightShift", "Fn", "F13", "F14", "F15", "F16", "F17", "F18", "F19"];
 
@@ -131,11 +172,49 @@ sealed class MacGlobalKey : IGlobalKey
     public bool Watch(string owner, string binding)
     {
         var name = Keys.ContainsKey(binding) ? binding : "RightOption";
+        if (!this.EnsureTap())
+            return false;
+        this.Keep(owner, name);
+        return true;
+    }
+
+    bool ITypingWatcher.Start(Func<TypedKey, bool> typed)
+    {
+        if (!this.EnsureTap())
+            return false;
+        this.typedInto = 0;
+        this.typing = typed;
+        return true;
+    }
+
+    void ITypingWatcher.Stop()
+    {
+        this.typing = null;
+        this.StopIfIdle();
+    }
+
+    /// <summary>Every key from now handed on to <see cref="Typed"/>, through the same tap as the watched keys.</summary>
+    public bool WatchAll(string owner)
+    {
+        if (!this.EnsureTap())
+            return false;
+        lock (this.gate)
+            this.listeners.Add(owner);
+        return true;
+    }
+
+    public void StopAll(string owner)
+    {
+        lock (this.gate)
+            this.listeners.Remove(owner);
+        this.StopIfIdle();
+    }
+
+    /// <summary>The tap, made on a thread of its own when there's none yet. False when macOS won't allow it (Accessibility).</summary>
+    bool EnsureTap()
+    {
         if (this.tap != IntPtr.Zero)
-        {
-            this.Keep(owner, name);
             return true;
-        }
         if (!this.IsTrusted)
             return false;
 
@@ -151,7 +230,6 @@ sealed class MacGlobalKey : IGlobalKey
             return false;
         }
         this.thread = worker;
-        this.Keep(owner, name);
         return true;
     }
 
@@ -165,7 +243,9 @@ sealed class MacGlobalKey : IGlobalKey
     /// <summary>The tap's thread: makes the tap, runs its run loop until stopped, then takes the tap down.</summary>
     unsafe void Run(ManualResetEventSlim ready)
     {
-        var mask = (1UL << (int)KeyDown) | (1UL << (int)KeyUp) | (1UL << (int)FlagsChanged);
+        // Mouse-downs too, for text expansion: a click puts the cursor somewhere else. Moves and drags are never asked for.
+        var mask = (1UL << (int)KeyDown) | (1UL << (int)KeyUp) | (1UL << (int)FlagsChanged)
+            | (1UL << (int)LeftMouseDown) | (1UL << (int)RightMouseDown) | (1UL << (int)OtherMouseDown);
         var port = CGEventTapCreate(SessionEventTap, HeadInsertEventTap, TapOptionDefault, mask, &OnEvent, IntPtr.Zero);
         if (port == IntPtr.Zero)
         {
@@ -198,10 +278,17 @@ sealed class MacGlobalKey : IGlobalKey
     public void Stop(string owner)
     {
         lock (this.gate)
-        {
             this.watchers.Remove(owner);
-            // Another owner still watching keeps the tap.
-            if (this.watchers.Count > 0)
+        this.StopIfIdle();
+    }
+
+    /// <summary>Takes the tap down once no owner watches a key or every key, and text expansion isn't watching typing.</summary>
+    void StopIfIdle()
+    {
+        lock (this.gate)
+        {
+            // Anyone still watching keeps the tap.
+            if (this.watchers.Count > 0 || this.listeners.Count > 0 || this.typing != null)
                 return;
         }
         if (this.tap == IntPtr.Zero)
@@ -240,6 +327,59 @@ sealed class MacGlobalKey : IGlobalKey
             return evt;
         }
 
+        if (type is LeftMouseDown or RightMouseDown or OtherMouseDown)
+        {
+            this.typing?.Invoke(TypedKey.Reset);
+            return evt;
+        }
+
+        var passed = this.HandleWatched(type, evt);
+        // An owner's key (kept from the app or not) is never typing; any other key-down passed on may be.
+        var typed = this.typing;
+        if (typed == null || type != KeyDown || passed == IntPtr.Zero || this.IsWatchedKey(evt))
+            return passed;
+        return typed(this.Read(evt)) ? IntPtr.Zero : passed;
+    }
+
+    bool IsWatchedKey(IntPtr evt)
+    {
+        var code = CGEventGetIntegerValueField(evt, KeycodeField);
+        lock (this.gate)
+            return this.watchers.Values.Any(w => w.Key.Code == code);
+    }
+
+    /// <summary>
+    /// What a key-down typed: its text, a backspace, or a reset for anything that moves the cursor, a shortcut, a key for
+    /// another app than the last, Secure Keyboard Entry, or a key Notcho posted itself.
+    /// </summary>
+    TypedKey Read(IntPtr evt)
+    {
+        if (CGEventGetIntegerValueField(evt, SourceProcessField) == Environment.ProcessId)
+            return TypedKey.Reset;
+        var target = CGEventGetIntegerValueField(evt, TargetProcessField);
+        var otherApp = target != this.typedInto;
+        this.typedInto = target;
+        var code = CGEventGetIntegerValueField(evt, KeycodeField);
+        var flags = CGEventGetFlags(evt);
+        if (otherApp || (flags & (CommandFlag | ControlFlag)) != 0 || MovingKeys.Contains(code) || IsSecureEventInputEnabled())
+            return TypedKey.Reset;
+        if (code == BackspaceKey)
+            return TypedKey.Backspace;
+        if (code is ReturnKey or EnterKey)
+            return new TypedKey(TypedKind.Text, "\n");
+        if (code == TabKey)
+            return new TypedKey(TypedKind.Text, "\t");
+
+        var buffer = new char[8];
+        CGEventKeyboardGetUnicodeString(evt, (nuint)buffer.Length, out var length, buffer);
+        var text = new string(buffer, 0, (int)Math.Min(length, (nuint)buffer.Length));
+        // A dead key (⌥E) types nothing yet; anything else that isn't printable is a key that can't be followed.
+        return text.Length == 0 || text.Any(Char.IsControl) ? TypedKey.Reset : new TypedKey(TypedKind.Text, text);
+    }
+
+    /// <summary>The watched owners' part of an event: the event to pass on, or zero to keep it from the app in front.</summary>
+    IntPtr HandleWatched(uint type, IntPtr evt)
+    {
         var code = CGEventGetIntegerValueField(evt, KeycodeField);
         lock (this.gate)
         {
@@ -275,6 +415,14 @@ sealed class MacGlobalKey : IGlobalKey
                     this.Raise(owner, GlobalKeyEvent.OtherKey);
             }
 
+            // Every key for those showing them: not a repeat, and not a watched key, which is Notcho's own.
+            var typed = type == KeyDown && this.listeners.Count > 0 && mine.Count == 0 && CGEventGetIntegerValueField(evt, AutorepeatField) == 0;
+            if (typed)
+            {
+                var stroke = Stroke(evt, code);
+                NSApplication.SharedApplication.BeginInvokeOnMainThread(() => this.Typed?.Invoke(this, stroke));
+            }
+
             // An F13 to F19 key is kept from the app in front, so it never types; a modifier goes through.
             return plain.Count > 0 ? IntPtr.Zero : evt;
         }
@@ -282,4 +430,70 @@ sealed class MacGlobalKey : IGlobalKey
 
     /// <summary>Handed to the main thread, so the tap itself stays quick and every listener runs where it expects.</summary>
     void Raise(string owner, GlobalKeyEvent e) => NSApplication.SharedApplication.BeginInvokeOnMainThread(() => this.Changed?.Invoke(this, new GlobalKeyEventArgs(owner, e)));
+
+    // ---------------------------------------------------------------------------------------------
+    // Every key, for showing them
+    // ---------------------------------------------------------------------------------------------
+
+    const ulong ShiftFlag = 0x20000;
+    const ulong OptionFlag = 0x80000;
+
+    /// <summary>Keys that type nothing, by virtual key code, named as <see cref="KeyStrokes"/> knows them.</summary>
+    static readonly Dictionary<long, string> NamedKeys = new()
+    {
+        [36] = "Return", [76] = "Return", [48] = "Tab", [49] = "Space", [51] = "Delete", [53] = "Escape", [117] = "ForwardDelete",
+        [123] = "Left", [124] = "Right", [125] = "Down", [126] = "Up", [115] = "Home", [119] = "End", [116] = "PageUp", [121] = "PageDown",
+        [114] = "Insert",
+        [122] = "F1", [120] = "F2", [99] = "F3", [118] = "F4", [96] = "F5", [97] = "F6", [98] = "F7", [100] = "F8", [101] = "F9",
+        [109] = "F10", [103] = "F11", [111] = "F12", [105] = "F13", [107] = "F14", [113] = "F15", [106] = "F16", [64] = "F17",
+        [79] = "F18", [80] = "F19", [90] = "F20"
+    };
+
+    /// <summary>
+    /// The character on each key of a US keyboard, by virtual key code: what's shown when ⇧, ⌥ or ⌃ is held, as the
+    /// character the key types then (⇧4 types $, ⌥S types ß, ⌃C a control code) isn't what's on its cap.
+    /// </summary>
+    static readonly Dictionary<long, string> Caps = new()
+    {
+        [0] = "A", [11] = "B", [8] = "C", [2] = "D", [14] = "E", [3] = "F", [5] = "G", [4] = "H", [34] = "I", [38] = "J",
+        [40] = "K", [37] = "L", [46] = "M", [45] = "N", [31] = "O", [35] = "P", [12] = "Q", [15] = "R", [1] = "S", [17] = "T",
+        [32] = "U", [9] = "V", [13] = "W", [7] = "X", [16] = "Y", [6] = "Z",
+        [29] = "0", [18] = "1", [19] = "2", [20] = "3", [21] = "4", [23] = "5", [22] = "6", [26] = "7", [28] = "8", [25] = "9",
+        [27] = "-", [24] = "=", [33] = "[", [30] = "]", [42] = "\\", [41] = ";", [39] = "'", [43] = ",", [47] = ".", [44] = "/", [50] = "`"
+    };
+
+    /// <summary>
+    /// A key-down as it's shown: its modifiers, and the key by name or by the character on it. With nothing held but ⌘
+    /// that's the character it types in the keyboard's own layout; with ⇧, ⌥ or ⌃ held, its cap on a US keyboard.
+    /// </summary>
+    static KeyStroke Stroke(IntPtr evt, long code)
+    {
+        var flags = CGEventGetFlags(evt);
+        var modifiers = KeyStrokeModifiers.None;
+        if ((flags & ControlFlag) != 0)
+            modifiers |= KeyStrokeModifiers.Control;
+        if ((flags & OptionFlag) != 0)
+            modifiers |= KeyStrokeModifiers.Option;
+        if ((flags & ShiftFlag) != 0)
+            modifiers |= KeyStrokeModifiers.Shift;
+        if ((flags & CommandFlag) != 0)
+            modifiers |= KeyStrokeModifiers.Command;
+
+        if (NamedKeys.TryGetValue(code, out var named))
+            return new KeyStroke(modifiers, named);
+        var changed = (modifiers & (KeyStrokeModifiers.Control | KeyStrokeModifiers.Option | KeyStrokeModifiers.Shift)) != 0;
+        var typed = changed ? null : TypedText(evt);
+        return new KeyStroke(modifiers, typed ?? (Caps.TryGetValue(code, out var cap) ? cap : "?"));
+    }
+
+    /// <summary>The character a key-down types, or null when it's none worth showing (a control code, or nothing).</summary>
+    static unsafe string? TypedText(IntPtr evt)
+    {
+        var buffer = stackalloc char[4];
+        CGEventKeyboardGetUnicodeString(evt, 4, out var length, buffer);
+        if (length == 0)
+            return null;
+        var text = new string(buffer, 0, (int)length);
+        return text.Any(Char.IsControl) || String.IsNullOrWhiteSpace(text) ? null : text;
+    }
 }

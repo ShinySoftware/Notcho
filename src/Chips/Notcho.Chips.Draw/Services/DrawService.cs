@@ -8,7 +8,9 @@ namespace Notcho.Services;
 /// Drawing on the screen while presenting: the head's <see cref="IScreenDrawing"/> started with one of the tools and
 /// stopped again, from a tool's key (drawing while it's held), from the notch's buttons (drawing until a right click or
 /// Esc), what it drew taken away when it stops or kept until it's cleared, as that tool says; and Clear, from its one key
-/// or the notch. Tools are the person's own list: several of a kind, each with its own colour, line, key and keep.
+/// or the notch. Tools are the person's own list: several of a kind, each with its own colour, line, key and keep. The
+/// pointer tools (spotlight, magnifier, laser) start and stop the same way but leave nothing behind. And showing keys and
+/// clicks: while it's on, every shortcut pressed is shown in a pill and every click with a ring, for demos and recordings.
 /// </summary>
 [Singleton]
 public sealed class DrawService : IChipLifecycle
@@ -17,10 +19,16 @@ public sealed class DrawService : IChipLifecycle
     public const string TabId = "Draw";
     /// <summary>Clear's key owner with <see cref="IGlobalKey"/>; each tool's is <see cref="KeyOwner(string)"/>.</summary>
     public const string ClearOwner = "Draw.Clear";
+    /// <summary>Showing keys' owner with <see cref="IGlobalKey.WatchAll"/>: it has no key of its own, it sees them all.</summary>
+    public const string InputOwner = "Draw.ShowInput";
     const string OwnerPrefix = "Draw.";
 
-    /// <summary>The kinds of tool there are, in the order Settings offers to add them.</summary>
-    public static readonly IReadOnlyList<DrawTool> Kinds = [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle];
+    /// <summary>
+    /// The kinds of tool there are, in the order Settings offers to add them: the four drawing ones every Notcho starts
+    /// with, then the pointer tools, which are only there once they're added.
+    /// </summary>
+    public static readonly IReadOnlyList<DrawTool> Kinds =
+        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser];
 
     /// <summary>Esc heard by the overlay and by the keys within this is one press.</summary>
     static readonly TimeSpan SamePress = TimeSpan.FromMilliseconds(400);
@@ -30,12 +38,15 @@ public sealed class DrawService : IChipLifecycle
 
     readonly IScreenDrawing? drawing;
     readonly IGlobalKey? key;
+    readonly IScreenCapture? capture;
     readonly DrawSettings settings;
     readonly IDispatcher dispatcher;
     readonly ILogger logger;
     readonly TimeProvider time;
     /// <summary>The owners watched now, so a tool turned off or removed has its key let go.</summary>
     readonly HashSet<string> watching = [];
+    /// <summary>The pill's text as shortcuts come, counting one pressed again.</summary>
+    readonly KeyPill pill = new();
     DateTimeOffset stoppedAt = DateTimeOffset.MinValue;
     /// <summary>Something was drawn since the tool drawing now started: it goes or stays when that tool stops.</summary>
     bool drewSinceStart;
@@ -43,10 +54,12 @@ public sealed class DrawService : IChipLifecycle
     bool kept;
     bool started;
 
-    public DrawService(IEnumerable<IScreenDrawing> drawings, IEnumerable<IGlobalKey> keys, DrawSettings settings, IDispatcher dispatcher, ILogger<DrawService> logger, TimeProvider? time = null)
+    public DrawService(IEnumerable<IScreenDrawing> drawings, IEnumerable<IGlobalKey> keys, IEnumerable<IScreenCapture> captures, DrawSettings settings, IDispatcher dispatcher, ILogger<DrawService> logger, TimeProvider? time = null)
     {
         this.drawing = drawings.FirstOrDefault();
         this.key = keys.FirstOrDefault();
+        // Only asked whether the screen may be seen, for the magnifier: the head's overlay does its own looking.
+        this.capture = captures.FirstOrDefault();
         this.settings = settings;
         this.dispatcher = dispatcher;
         this.logger = logger;
@@ -97,6 +110,7 @@ public sealed class DrawService : IChipLifecycle
         this.drawing.Drawn += (_, _) => this.dispatcher.Dispatch(this.OnDrawn);
         this.drawing.StopRequested += (_, _) => this.dispatcher.Dispatch(this.Stop);
         this.key?.Changed += (_, e) => this.OnKey(e);
+        this.key?.Typed += (_, stroke) => this.OnTyped(stroke);
         this.settings.Changed += (_, name) => this.SettingChanged(name);
         this.FollowKeys();
         return Task.CompletedTask;
@@ -107,6 +121,9 @@ public sealed class DrawService : IChipLifecycle
         foreach (var owner in this.watching)
             this.key?.Stop(owner);
         this.watching.Clear();
+        this.key?.StopAll(InputOwner);
+        this.IsShowingKeys = false;
+        this.drawing?.ShowInput(false);
         this.drawing?.Stop(discard: false);
         this.drawing?.Clear();
         return Task.CompletedTask;
@@ -160,6 +177,12 @@ public sealed class DrawService : IChipLifecycle
     {
         if (this.drawing == null || this.Find(id) is not { On: true } tool)
             return;
+        // A loupe that can't see the screen would show only the desktop's picture: the tab and Settings say what it needs.
+        if (tool.Type == DrawTool.Magnifier && !this.CanMagnify)
+        {
+            this.logger.LogInformation("Draw: the magnifier needs Screen Recording");
+            return;
+        }
         // Another tool drawing ends first, what it drew kept or taken away as it says.
         if (this.Active is { } other && other != id)
             this.drawing.Stop(this.End(other));
@@ -181,16 +204,21 @@ public sealed class DrawService : IChipLifecycle
     // The tools
     // ---------------------------------------------------------------------------------------------
 
-    /// <summary>Adds a tool of a kind, on, in a colour that kind doesn't have yet. Its id is never one another tool has.</summary>
+    /// <summary>
+    /// Adds a tool of a kind, on, in a colour that kind doesn't have yet and at its kind's own size. Its id is
+    /// <c>&lt;kind&gt;-&lt;n&gt;</c>, never one another tool has: from 2 for a kind every Notcho starts with (its first is
+    /// plain <c>arrow</c>), from 1 for a pointer tool, which has none to start with.
+    /// </summary>
     public DrawToolEntry Add(DrawTool kind)
     {
         var tools = this.Tools;
         var prefix = kind.ToString().ToLowerInvariant();
         var ids = tools.Select(t => t.Id).ToHashSet();
-        var id = Enumerable.Range(2, tools.Count + 1).Select(n => $"{prefix}-{n}").First(i => !ids.Contains(i));
+        var first = DrawToolEntry.Defaults.Any(d => d.Type == kind) ? 2 : 1;
+        var id = Enumerable.Range(first, tools.Count + 1).Select(n => $"{prefix}-{n}").First(i => !ids.Contains(i));
         var used = tools.Where(t => t.Type == kind).Select(t => t.Colour.ToArgbHex()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var colour = NewColours.Select(Color.FromArgb).FirstOrDefault(c => !used.Contains(c.ToArgbHex())) ?? DrawStyle.Default.Colour;
-        var tool = new DrawToolEntry(id, kind, colour, DrawStyle.Default.Width, "", DrawKeep.UntilReleased, true);
+        var tool = new DrawToolEntry(id, kind, colour, PointerTools.Size(kind).Default, "", DrawKeep.UntilReleased, true);
         this.settings.Tools = [.. tools, tool];
         return tool;
     }
@@ -225,10 +253,76 @@ public sealed class DrawService : IChipLifecycle
                 break;
             case nameof(DrawSettings.DrawClearOn):
             case nameof(DrawSettings.DrawClearKey):
+            case nameof(DrawSettings.DrawShowInput):
                 this.FollowKeys();
                 this.Changed?.Invoke(this, EventArgs.Empty);
                 break;
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The magnifier, and showing keys and clicks
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The magnifier can see the screen under it: the system lets Notcho see other apps' windows (Screen Recording on a
+    /// Mac; nothing to allow on Windows).
+    /// </summary>
+    public bool CanMagnify => this.capture == null || this.capture.Permission == CapturePermission.Granted;
+
+    /// <summary>A magnifier is on but can't see the screen yet: the tab and Settings say so, with a way to allow it.</summary>
+    public bool MagnifierNeedsAccess => !this.CanMagnify && this.ToolsOn.Any(t => t.Type == DrawTool.Magnifier);
+
+    /// <summary>What the system calls the setting that lets the magnifier see the screen, where it has one.</summary>
+    public string? MagnifierAccessName => this.capture?.PermissionSettingsName;
+
+    /// <summary>Asks for Screen Recording: the system's prompt the first time, its settings once it's been refused.</summary>
+    public async Task RequestMagnifierAccessAsync()
+    {
+        if (this.capture == null)
+            return;
+        if (this.capture.Permission == CapturePermission.Denied)
+            this.capture.OpenPermissionSettings();
+        else
+            await this.capture.RequestPermissionAsync();
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Keys and clicks are shown on the screen, as Settings has it.</summary>
+    public bool ShowInputOn => this.settings.DrawShowInput;
+
+    /// <summary>Keys pressed anywhere are being handed on to be shown (on a Mac, once Accessibility allows it).</summary>
+    public bool IsShowingKeys { get; private set; }
+
+    /// <summary>Turns showing keys and clicks on or off; it stays so across restarts.</summary>
+    public void SetShowInput(bool on) => this.settings.DrawShowInput = on;
+
+    /// <summary>The overlay shows clicks and the keys are handed on while it's on, and neither while it's off.</summary>
+    void FollowInput()
+    {
+        if (this.drawing == null || !this.started)
+            return;
+        var on = this.ShowInputOn;
+        this.drawing.ShowInput(on);
+        if (on && !this.IsShowingKeys)
+        {
+            this.IsShowingKeys = this.key?.WatchAll(InputOwner) == true;
+            if (!this.IsShowingKeys)
+                this.logger.LogInformation("Draw: keys can't be shown yet");
+        }
+        else if (!on && this.IsShowingKeys)
+        {
+            this.key?.StopAll(InputOwner);
+            this.IsShowingKeys = false;
+        }
+    }
+
+    /// <summary>A key pressed anywhere: shown in the pill when it's a shortcut or a key that types nothing, never typing.</summary>
+    void OnTyped(KeyStroke stroke)
+    {
+        if (this.drawing == null || !this.ShowInputOn || !KeyStrokes.IsWorthShowing(stroke))
+            return;
+        this.drawing.ShowKeys(this.pill.Press(KeyStrokes.Label(stroke, OperatingSystem.IsMacOS()), this.time.GetUtcNow()));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -285,10 +379,12 @@ public sealed class DrawService : IChipLifecycle
 
     /// <summary>
     /// The key of each owner that's on watched as Settings has it, and any other let go (a tool off or removed keeps its key
-    /// in Settings for when it's back). Public so Settings can try again once Accessibility may have been allowed.
+    /// in Settings for when it's back), and showing keys and clicks as Settings has it. Public so Settings can try again
+    /// once Accessibility may have been allowed.
     /// </summary>
     public void FollowKeys()
     {
+        this.FollowInput();
         if (this.key == null || !this.started)
             return;
         var wanted = this.Owners

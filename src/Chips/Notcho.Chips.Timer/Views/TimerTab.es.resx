@@ -34,4 +34,61 @@
   <data name="TimerKeywords" xml:space="preserve">
     <value>cuenta atrás, cuenta regresiva, cronómetro, alarma, minutos, reloj, pomodoro, cocina, recordatorio, tiempo</value>
   </data>
+  <data name="Countdown" xml:space="preserve">
+    <value>Cuenta atrás</value>
+  </data>
+  <data name="Focus" xml:space="preserve">
+    <value>Concentración</value>
+  </data>
+  <data name="StartFocus" xml:space="preserve">
+    <value>Empezar a concentrarse</value>
+  </data>
+  <data name="FocusPlan" xml:space="preserve">
+    <value>{0} min de trabajo, descansos de {1} min</value>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Saltar</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Detener</value>
+  </data>
+  <data name="StartBreak" xml:space="preserve">
+    <value>Empezar el descanso</value>
+  </data>
+  <data name="StartWork" xml:space="preserve">
+    <value>Volver al trabajo</value>
+  </data>
+  <data name="PhaseWork" xml:space="preserve">
+    <value>TRABAJO</value>
+  </data>
+  <data name="PhaseShortBreak" xml:space="preserve">
+    <value>DESCANSO</value>
+  </data>
+  <data name="PhaseLongBreak" xml:space="preserve">
+    <value>DESCANSO LARGO</value>
+  </data>
+  <data name="UpNext" xml:space="preserve">
+    <value>LUEGO: {0}</value>
+  </data>
+  <data name="TodayNone" xml:space="preserve">
+    <value>Ninguna sesión de concentración hoy</value>
+  </data>
+  <data name="TodayOne" xml:space="preserve">
+    <value>Hoy: 1 sesión, {0} min</value>
+  </data>
+  <data name="TodayMany" xml:space="preserve">
+    <value>Hoy: {0} sesiones, {1} min</value>
+  </data>
+  <data name="TodayMinutes" xml:space="preserve">
+    <value>Hoy: {0} min</value>
+  </data>
+  <data name="Cycle" xml:space="preserve">
+    <value>{0} de {1} antes de un descanso largo</value>
+  </data>
+  <data name="FocusProblem" xml:space="preserve">
+    <value>El modo Concentración no se activó: {0}</value>
+  </data>
+  <data name="FocusSettings" xml:space="preserve">
+    <value>Duraciones y Concentración en Ajustes</value>
+  </data>
 </root>

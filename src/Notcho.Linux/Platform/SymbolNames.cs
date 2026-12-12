@@ -158,6 +158,8 @@ static class SymbolNames
         ["waveform"] = ["audio-input-microphone-symbolic"],
         ["mic"] = ["audio-input-microphone-symbolic"],
         ["mic.fill"] = ["audio-input-microphone-symbolic"],
+        ["mic.slash.fill"] = ["microphone-disabled-symbolic", "audio-input-microphone-muted-symbolic"],
+        ["video.fill"] = ["camera-web-symbolic", "camera-video-symbolic"],
         ["stop.fill"] = ["media-playback-stop-symbolic"],
         ["person.crop.square.fill"] = ["avatar-default-symbolic", "camera-web-symbolic"],
         ["camera.fill"] = ["camera-photo-symbolic"],

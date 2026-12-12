@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Calendrier</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>rejoindre, réunion, zoom, teams, google meet, webex, lien, appel vidéo, événements</value>
+  </data>
+  <data name="JoinTitle" xml:space="preserve">
+    <value>Réunions</value>
+  </data>
+  <data name="ShowJoin" xml:space="preserve">
+    <value>Bouton Rejoindre</value>
+  </data>
+  <data name="JoinFooter" xml:space="preserve">
+    <value>Une réunion dont l'invitation contient un lien Zoom, Microsoft Teams, Google Meet, Webex ou autre reçoit un bouton Rejoindre : sur la réunion qui va commencer (sur l'encoche quand elle s'ouvre d'un clic, et sur l'assiette) et sur les événements de l'onglet Calendrier. Les réunions Zoom s'ouvrent directement dans l'app Zoom quand elle est installée.</value>
+  </data>
+  <data name="FocusTitle" xml:space="preserve">
+    <value>Concentration</value>
+  </data>
+  <data name="DoNotDisturbTitle" xml:space="preserve">
+    <value>Ne pas déranger</value>
+  </data>
+  <data name="MeetingFocus" xml:space="preserve">
+    <value>Activer le mode Concentration pendant les réunions</value>
+  </data>
+  <data name="MeetingDoNotDisturb" xml:space="preserve">
+    <value>Activer Ne pas déranger pendant les réunions</value>
+  </data>
+  <data name="DoNotDisturbNote" xml:space="preserve">
+    <value>Les notifications restent silencieuses pendant une réunion avec un lien Zoom, Teams, Meet ou autre, et arrivent à la fin. Si Ne pas déranger était déjà activé, il le reste.</value>
+  </data>
+  <data name="FocusSetUp" xml:space="preserve">
+    <value>macOS ne laisse que Raccourcis définir un mode de concentration. Créez deux raccourcis dans l'app Raccourcis : « Notcho Focus On », avec une action Définir le mode de concentration qui active celui que vous voulez, et « Notcho Focus Off », qui le désactive. Le mode présentation et le minuteur utilisent les deux mêmes.</value>
+  </data>
+  <data name="FocusReady" xml:space="preserve">
+    <value>Exécute votre raccourci « Notcho Focus On » au début d'une réunion avec un lien de réunion et « Notcho Focus Off » à la fin, sauf si une présentation ou une session de travail en a encore besoin. macOS ne laisse pas Notcho savoir si un mode de concentration est actif : celui qui l'était avant est donc désactivé aussi.</value>
+  </data>
+  <data name="MakeShortcut" xml:space="preserve">
+    <value>Créer « {0} » dans Raccourcis</value>
+  </data>
+</root>

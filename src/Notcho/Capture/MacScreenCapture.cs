@@ -6,6 +6,7 @@ using CoreMedia;
 using Foundation;
 using ImageIO;
 using ScreenCaptureKit;
+using Vision;
 using Shiny;
 using Notcho.Platform;
 using Notcho.Services;
@@ -187,11 +188,18 @@ sealed class MacScreenCapture : IScreenCapture
 
     public async Task ScreenshotAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)
     {
+        using var image = await this.PictureAsync(target, settings.ShowCursor, cancellationToken);
+        this.SavePng(image, path);
+    }
+
+    /// <summary>A picture of the target in memory, at its pixels, without Notcho's own windows.</summary>
+    async Task<CGImage> PictureAsync(CaptureTarget target, bool cursor, CancellationToken cancellationToken)
+    {
         var (filter, source, pixels) = await this.FilterAsync(target, video: false);
         using (filter)
         using (var config = new SCStreamConfiguration
         {
-            ShowsCursor = settings.ShowCursor,
+            ShowsCursor = cursor,
             Width = (nuint)pixels.Width,
             Height = (nuint)pixels.Height,
             CaptureResolution = SCCaptureResolutionType.Best
@@ -200,9 +208,114 @@ sealed class MacScreenCapture : IScreenCapture
             if (source is { } rect)
                 config.SourceRect = rect;
             cancellationToken.ThrowIfCancellationRequested();
-            using var image = await SCScreenshotManager.CaptureImageAsync(filter, config);
-            this.SavePng(image, path);
+            return await SCScreenshotManager.CaptureImageAsync(filter, config);
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Text and colours
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Vision's text recognition on a picture of the target taken in memory (never saved, without the pointer): the
+    /// accurate recogniser, with its language correction, finding the language itself. Its runs come back in no
+    /// promised order, so they're put into lines by <see cref="RecognisedText"/>.
+    /// </summary>
+    public async Task<string> RecogniseTextAsync(CaptureTarget target, CancellationToken cancellationToken)
+    {
+        using var image = await this.PictureAsync(target, cursor: false, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        // Vision does its work on the calling thread, for as long as it takes: not the main thread's.
+        return await Task.Run(() => Recognise(image), cancellationToken);
+    }
+
+    static string Recognise(CGImage image)
+    {
+        using var request = new VNRecognizeTextRequest((VNRequestCompletionHandler?)null)
+        {
+            RecognitionLevel = VNRequestTextRecognitionLevel.Accurate,
+            UsesLanguageCorrection = true,
+            AutomaticallyDetectsLanguage = true
+        };
+        using var handler = new VNImageRequestHandler(image, new NSDictionary());
+        if (!handler.Perform([request], out var error))
+            throw new InvalidOperationException(error?.LocalizedDescription);
+
+        var width = (double)image.Width;
+        var height = (double)image.Height;
+        // Vision's boxes are 0 to 1 from the bottom-left: in pixels from the top-left, as the runs are.
+        var runs = (request.Results ?? [])
+            .Select(o => (Box: o.BoundingBox, Text: o.TopCandidates(1).FirstOrDefault()?.String))
+            .Where(o => !String.IsNullOrWhiteSpace(o.Text))
+            .Select(o => new TextRun(o.Text!, o.Box.X * width, (1 - o.Box.Bottom) * height, o.Box.Width * width, o.Box.Height * height));
+        return RecognisedText.Join(runs);
+    }
+
+    public bool CanPickColour => true;
+
+    /// <summary>
+    /// A picture of every display first, at its own pixels and without Notcho's windows, then the picker over them all
+    /// (<see cref="ColourPicker"/>), on the main thread.
+    /// </summary>
+    public async Task<ScreenColour?> PickColourAsync(CancellationToken cancellationToken)
+    {
+        var displays = await DisplayPicturesAsync(cancellationToken);
+        try
+        {
+            var picked = new TaskCompletionSource<ScreenColour?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Run() => _ = PickOnMain(displays, picked, cancellationToken);
+            if (NSThread.IsMain)
+                Run();
+            else
+                NSApplication.SharedApplication.BeginInvokeOnMainThread(Run);
+            return await picked.Task;
+        }
+        finally
+        {
+            foreach (var display in displays)
+                display.Image.Dispose();
+        }
+    }
+
+    static async Task PickOnMain(IReadOnlyList<ColourPicker.Display> displays, TaskCompletionSource<ScreenColour?> picked, CancellationToken cancellationToken)
+    {
+        try
+        {
+            picked.TrySetResult(await ColourPicker.PickAsync(displays, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            picked.TrySetCanceled(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            picked.TrySetException(ex);
+        }
+    }
+
+    /// <summary>Every display's picture, at its pixels (2 a point on a Retina display), without Notcho's windows or the pointer.</summary>
+    static async Task<IReadOnlyList<ColourPicker.Display>> DisplayPicturesAsync(CancellationToken cancellationToken)
+    {
+        using var content = await SCShareableContent.GetShareableContentAsync(false, true);
+        var mine = content.Applications.Where(a => a.ProcessId == Environment.ProcessId).ToArray();
+        var pictures = new List<ColourPicker.Display>();
+        foreach (var display in content.Displays)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            using var filter = new SCContentFilter(display, mine, [], SCContentFilterOption.Exclude);
+            using var shown = SCShareableContent.GetInfo(filter);
+            var pixels = CaptureGeometry.Pixels(new CaptureRect(0, 0, display.Frame.Width, display.Frame.Height), shown.PointPixelScale);
+            using var config = new SCStreamConfiguration
+            {
+                ShowsCursor = false,
+                Width = (nuint)pixels.Width,
+                Height = (nuint)pixels.Height,
+                CaptureResolution = SCCaptureResolutionType.Best
+            };
+            var image = await SCScreenshotManager.CaptureImageAsync(filter, config);
+            pictures.Add(new ColourPicker.Display(display.DisplayId, image));
+        }
+        return pictures;
     }
 
     public async Task<ICaptureRecording> RecordAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)

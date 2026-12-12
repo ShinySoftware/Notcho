@@ -36,4 +36,8 @@
     <value>Click a window · Esc cancels</value>
     <comment>Hint beside the pointer while picking a window</comment>
   </data>
+  <data name="ColourHint" xml:space="preserve">
+    <value>Click to copy · Esc cancels</value>
+    <comment>Hint under the colour picker's loupe</comment>
+  </data>
 </root>

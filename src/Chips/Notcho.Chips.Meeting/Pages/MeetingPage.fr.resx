@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Réunions</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>couper, micro, microphone, réactiver, réunion, appel, zoom, teams, meet, raccourci, touche</value>
+  </data>
+  <data name="MuteTitle" xml:space="preserve">
+    <value>Micro</value>
+  </data>
+  <data name="MuteFooter" xml:space="preserve">
+    <value>Coupé ici, toutes les apps n'entendent que le silence, comme avec le bouton du micro. Un micro barré rouge s'affiche sur l'encoche tant qu'il est coupé : cliquez dessus pour le réactiver.</value>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>Aucun micro à couper</value>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Micro coupé</value>
+  </data>
+  <data name="Unmuted" xml:space="preserve">
+    <value>Micro activé</value>
+  </data>
+  <data name="MuteNow" xml:space="preserve">
+    <value>Couper le micro</value>
+  </data>
+  <data name="UnmuteNow" xml:space="preserve">
+    <value>Réactiver le micro</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Son en coupant ou réactivant</value>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Touche pour couper le micro</value>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Touchez la touche dans n'importe quelle app pour couper le micro, et encore pour le réactiver. Appuyer sur une autre touche en la maintenant (⌘C) est un raccourci et ne coupe rien.</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Touche</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Désactivée</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Accessibilité requise</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Pour voir la touche dans les autres apps, Notcho a besoin de l'accessibilité (la même que pour la saisie vocale et les touches de diapositives).</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser l'accessibilité</value>
+  </data>
+  <data name="ReadyFormat" xml:space="preserve">
+    <value>Touchez {0} dans n'importe quelle app pour couper ou réactiver le micro</value>
+  </data>
+  <data name="TakenFormat" xml:space="preserve">
+    <value>{0} est la touche d'une autre fonction : choisissez-en une autre</value>
+  </data>
+</root>

@@ -24,4 +24,7 @@
     <value>Couldn't copy it: {0}</value>
     <comment>{0} is the system's error message. "it" is a capture (fr: la capture).</comment>
   </data>
+  <data name="NoTextFound" xml:space="preserve">
+    <value>No text found there</value>
+  </data>
 </root>

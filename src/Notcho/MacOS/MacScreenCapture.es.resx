@@ -31,4 +31,7 @@
   <data name="WindowHint" xml:space="preserve">
     <value>Haz clic en una ventana · Esc cancela</value>
   </data>
+  <data name="ColourHint" xml:space="preserve">
+    <value>Haz clic para copiar · Esc cancela</value>
+  </data>
 </root>

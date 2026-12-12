@@ -17,6 +17,6 @@
     <value>Arrêter</value>
   </data>
   <data name="CaptureKeywords" xml:space="preserve">
-    <value>capture d'écran, enregistrement d'écran, enregistrer, gif, découpe, vidéo, film, clip, impression écran</value>
+    <value>capture d'écran, enregistrement d'écran, enregistrer, gif, découpe, vidéo, film, clip, impression écran, texte, ocr, copier le texte, pipette, couleur, sélecteur de couleur, hex</value>
   </data>
 </root>

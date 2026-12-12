@@ -8,7 +8,7 @@
     <value>Captura</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>atajo, tecla rápida, tecla, captura de pantalla, grabación de pantalla, tecla de captura, grabar, imprimir pantalla</value>
+    <value>atajo, tecla rápida, tecla, captura de pantalla, grabación de pantalla, tecla de captura, grabar, imprimir pantalla, cuentagotas, formato de color, hex, ocr</value>
   </data>
   <data name="KeyTitle" xml:space="preserve">
     <value>Tecla de captura</value>
@@ -51,5 +51,41 @@
   </data>
   <data name="TakenFormat" xml:space="preserve">
     <value>{0} es la tecla del Dictado: elige otra</value>
+  </data>
+  <data name="ActionText" xml:space="preserve">
+    <value>Texto de un área</value>
+  </data>
+  <data name="ActionColour" xml:space="preserve">
+    <value>Elegir un color</value>
+  </data>
+  <data name="ColourTitle" xml:space="preserve">
+    <value>Cuentagotas</value>
+  </data>
+  <data name="ColourFooter" xml:space="preserve">
+    <value>Cómo se copia un color elegido. La pestaña Captura guarda los últimos como muestras: haz clic en uno para copiarlo de nuevo.</value>
+  </data>
+  <data name="ColourFormat" xml:space="preserve">
+    <value>Se copia como</value>
+  </data>
+  <data name="FormatHex" xml:space="preserve">
+    <value>Hex</value>
+  </data>
+  <data name="FormatRgb" xml:space="preserve">
+    <value>RGB</value>
+  </data>
+  <data name="FormatHsl" xml:space="preserve">
+    <value>HSL</value>
+  </data>
+  <data name="FormatSwiftUI" xml:space="preserve">
+    <value>SwiftUI</value>
+  </data>
+  <data name="FormatXaml" xml:space="preserve">
+    <value>XAML / MAUI</value>
+  </data>
+  <data name="FormatDotNet" xml:space="preserve">
+    <value>.NET</value>
+  </data>
+  <data name="Example" xml:space="preserve">
+    <value>Un azul se copia como {0}</value>
   </data>
 </root>

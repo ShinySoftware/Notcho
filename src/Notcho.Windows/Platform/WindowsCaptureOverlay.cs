@@ -10,6 +10,8 @@ namespace Notcho.Windows;
 /// Picking an area to capture, on screen: a borderless, topmost window over each monitor that dims it and turns the
 /// pointer into a crosshair. A rectangle is dragged out, its size beside it; Esc or a right click calls it off. For a
 /// screenshot the pick is then held, lit through the dimming, until it's clicked to take it (or outside to pick again).
+/// The same windows are the colour picker: undimmed, with a loupe of the pixels round the pointer, and a click picks
+/// the colour under it.
 /// </summary>
 /// <remarks>
 /// Plain Win32 rather than WinUI: layered windows (<c>WS_EX_LAYERED</c>) drawn with SkiaSharp into a DIB and handed
@@ -42,12 +44,23 @@ static class WindowsCaptureOverlay
         return session.Confirmation;
     }
 
+    /// <summary>
+    /// The colour picker: each monitor's pixels are read as the windows open (before they're shown, so none of them is
+    /// in another's), a loupe follows the pointer, and a click gives the colour under it; Esc or a right click, null.
+    /// </summary>
+    public static async Task<ScreenColour?> PickColourAsync(CancellationToken cancellationToken)
+    {
+        var session = new Session(held: null, colour: true);
+        await session.RunAsync(cancellationToken);
+        return session.Colour;
+    }
+
     /// <summary>A monitor's scale: its effective DPI over 96 (1.5 at 150%).</summary>
     public static double Scale(IntPtr monitor)
         => GetDpiForMonitor(monitor, EffectiveDpi, out var dpi, out _) == 0 && dpi > 0 ? dpi / 96.0 : 1;
 
     /// <summary>One picking: the overlays on every monitor, on their own thread, and what's been picked.</summary>
-    sealed class Session(AreaPick? held)
+    sealed class Session(AreaPick? held, bool colour = false)
     {
         readonly List<Overlay> overlays = [];
         readonly TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -57,7 +70,19 @@ static class WindowsCaptureOverlay
         /// <summary>The pick held on screen to be clicked; null while picking.</summary>
         public AreaPick? Held { get; } = held;
 
+        /// <summary>Picking a colour rather than an area.</summary>
+        public bool PicksColour { get; } = colour;
+
         public AreaPick? Area { get; private set; }
+
+        /// <summary>The colour clicked, while picking one.</summary>
+        public ScreenColour? Colour { get; private set; }
+
+        public void PickColour(ScreenColour picked)
+        {
+            this.Colour = picked;
+            this.Finish();
+        }
 
         /// <summary>What was done with the held pick; Esc leaves it at Cancel.</summary>
         public CaptureConfirm Confirmation { get; private set; } = CaptureConfirm.Cancel;
@@ -176,6 +201,9 @@ static class WindowsCaptureOverlay
         readonly IntPtr bitmap;
         readonly IntPtr old;
         readonly SKSurface surface;
+        /// <summary>The monitor's pixels as the colour picker opened, which it reads and magnifies; null for an area.</summary>
+        readonly SKBitmap? frozen;
+        readonly SKImage? frozenImage;
         (int X, int Y)? anchor;
         CaptureRect? dragged;
         (int X, int Y)? pointer;
@@ -217,6 +245,20 @@ static class WindowsCaptureOverlay
                 DeleteObject(this.bitmap);
                 DeleteDC(this.memory);
                 throw;
+            }
+
+            if (session.PicksColour)
+            {
+                // Read now, into the window's own bitmap, before any picker window is on screen.
+                var source = GetDC(IntPtr.Zero);
+                BitBlt(this.memory, 0, 0, this.width, this.height, source, bounds.Left, bounds.Top, SourceCopy | CaptureBlt);
+                ReleaseDC(IntPtr.Zero, source);
+                this.frozen = new SKBitmap(new SKImageInfo(this.width, this.height, SKColorType.Bgra8888, SKAlphaType.Opaque));
+                unsafe
+                {
+                    Buffer.MemoryCopy((void*)bits, (void*)this.frozen.GetPixels(), (long)this.width * this.height * 4, (long)this.width * this.height * 4);
+                }
+                this.frozenImage = SKImage.FromBitmap(this.frozen);
             }
 
             this.Window = CreateWindowEx(ExLayered | ExTopmost | ExToolWindow, ClassName.Value, "Notcho", Popup,
@@ -261,6 +303,8 @@ static class WindowsCaptureOverlay
             Live.TryRemove(this.Window, out _);
             DestroyWindow(this.Window);
             this.surface.Dispose();
+            this.frozenImage?.Dispose();
+            this.frozen?.Dispose();
             SelectObject(this.memory, this.old);
             DeleteObject(this.bitmap);
             DeleteDC(this.memory);
@@ -317,6 +361,11 @@ static class WindowsCaptureOverlay
                     this.Pointer(x, y);
                     return IntPtr.Zero;
 
+                case WmLButtonDown when this.session.PicksColour:
+                    if (this.ColourAt(x, y) is { } colour)
+                        this.session.PickColour(colour);
+                    return IntPtr.Zero;
+
                 case WmLButtonDown:
                     if (this.session.Held is { } held)
                     {
@@ -368,7 +417,9 @@ static class WindowsCaptureOverlay
         {
             var canvas = this.surface.Canvas;
             canvas.Clear(SKColors.Transparent);
-            if (this.session.Held is { } held)
+            if (this.session.PicksColour)
+                this.DrawColour(canvas);
+            else if (this.session.Held is { } held)
                 this.DrawHeld(canvas, held);
             else
                 this.DrawArea(canvas);
@@ -422,6 +473,61 @@ static class WindowsCaptureOverlay
             this.Pill(canvas, CaptureGeometry.SizeLabel(points), cut.Right + this.Points(8), cut.Bottom + this.Points(8));
         }
 
+        /// <summary>The colour of a pixel of this monitor as the picker opened; null off it.</summary>
+        ScreenColour? ColourAt(int x, int y)
+        {
+            if (this.frozen is not { } pixels)
+                return null;
+            var (px, py) = ColourLoupe.Pixel(x, y, 1, pixels.Width, pixels.Height);
+            var colour = pixels.GetPixel(px, py);
+            return new ScreenColour(colour.Red, colour.Green, colour.Blue);
+        }
+
+        /// <summary>
+        /// The colour picker: a near-invisible wash (clear pixels would let the clicks through), and beside the pointer
+        /// the loupe, its pixels magnified with the one under the pointer outlined, and the colour's hex under it.
+        /// </summary>
+        void DrawColour(SKCanvas canvas)
+        {
+            Fill(canvas, SKRect.Create(this.width, this.height), new SKColor(0, 0, 0, 3));
+            if (this.pointer is not { } at || this.frozenImage is not { } image || this.ColourAt(at.X, at.Y) is not { } colour)
+                return;
+
+            var (px, py) = ColourLoupe.Pixel(at.X, at.Y, 1, this.width, this.height);
+            var zoom = this.Points(ColourLoupe.Zoom);
+            var side = this.Points(ColourLoupe.Side);
+            var bounds = new CaptureRect(0, 0, this.width / this.scale, this.height / this.scale);
+            var (lx, ly) = ColourLoupe.Place(at.X / this.scale, at.Y / this.scale, ColourLoupe.Side, ColourLoupe.Side + 56, bounds);
+            var loupe = SKRect.Create(this.Points(lx), this.Points(ly), side, side);
+            var radius = this.Points(12);
+
+            canvas.Save();
+            using (var round = new SKRoundRect(loupe, radius))
+                canvas.ClipRoundRect(round, antialias: true);
+            Fill(canvas, loupe, new SKColor(26, 26, 26));
+            var (left, top, right, bottom) = ColourLoupe.Square(px, py, this.width, this.height);
+            // Each pixel at its place from the one under the pointer, so that one stays in the middle at the edges too.
+            var into = SKRect.Create(
+                loupe.Left + (left - (px - ColourLoupe.Reach)) * zoom,
+                loupe.Top + (top - (py - ColourLoupe.Reach)) * zoom,
+                (right - left) * zoom,
+                (bottom - top) * zoom);
+            canvas.DrawImage(image, new SKRect(left, top, right, bottom), into, new SKSamplingOptions(SKFilterMode.Nearest));
+            canvas.Restore();
+
+            var centre = SKRect.Create(loupe.Left + ColourLoupe.Reach * zoom, loupe.Top + ColourLoupe.Reach * zoom, zoom, zoom);
+            var line = (float)Math.Max(1, Math.Round(this.scale));
+            using (var dark = new SKPaint { Color = new SKColor(0, 0, 0, 230), Style = SKPaintStyle.Stroke, StrokeWidth = line })
+                canvas.DrawRect(SKRect.Inflate(centre, line * 1.5f, line * 1.5f), dark);
+            using (var light = new SKPaint { Color = new SKColor(255, 255, 255, 242), Style = SKPaintStyle.Stroke, StrokeWidth = line })
+                canvas.DrawRect(SKRect.Inflate(centre, line / 2, line / 2), light);
+            using (var outline = new SKPaint { Color = new SKColor(255, 255, 255, 217), Style = SKPaintStyle.Stroke, StrokeWidth = line * 2, IsAntialias = true })
+                canvas.DrawRoundRect(SKRect.Inflate(loupe, -line, -line), radius - line, radius - line, outline);
+
+            var hex = this.Pill(canvas, colour.Hex, loupe.Left, loupe.Bottom + this.Points(8), new SKColor(colour.Red, colour.Green, colour.Blue));
+            this.Pill(canvas, L.ColourHint, loupe.Left, hex.Bottom + this.Points(4));
+        }
+
         float Points(double points) => (float)(points * this.scale);
 
         /// <summary>The dimming everywhere but <paramref name="hole"/>.</summary>
@@ -439,22 +545,34 @@ static class WindowsCaptureOverlay
             canvas.DrawRect(rect, paint);
         }
 
-        /// <summary>White text on a dark pill, kept on the monitor.</summary>
-        void Pill(SKCanvas canvas, string text, float x, float y)
+        /// <summary>White text on a dark pill, kept on the monitor, with a dot of <paramref name="dot"/> before it when given. Where it went.</summary>
+        SKRect Pill(SKCanvas canvas, string text, float x, float y, SKColor? dot = null)
         {
             using var font = new SKFont(HintTypeface.Value, this.Points(12));
             var metrics = font.Metrics;
             var textWidth = font.MeasureText(text);
-            var width = textWidth + this.Points(16);
-            var height = metrics.Descent - metrics.Ascent + this.Points(8);
+            var textHeight = metrics.Descent - metrics.Ascent;
+            var dotWidth = dot != null ? textHeight + this.Points(6) : 0;
+            var width = textWidth + dotWidth + this.Points(16);
+            var height = textHeight + this.Points(8);
             var margin = this.Points(4);
             x = Math.Clamp(x, margin, Math.Max(margin, this.width - width - margin));
             y = Math.Clamp(y, margin, Math.Max(margin, this.height - height - margin));
 
             using var background = new SKPaint { Color = new SKColor(0, 0, 0, 191), IsAntialias = true };
-            canvas.DrawRoundRect(SKRect.Create(x, y, width, height), height / 2, height / 2, background);
+            var pill = SKRect.Create(x, y, width, height);
+            canvas.DrawRoundRect(pill, height / 2, height / 2, background);
+            if (dot is { } colour)
+            {
+                var r = textHeight / 2;
+                using var fill = new SKPaint { Color = colour, IsAntialias = true };
+                canvas.DrawCircle(x + this.Points(8) + r, y + this.Points(4) + r, r, fill);
+                using var ring = new SKPaint { Color = new SKColor(255, 255, 255, 153), Style = SKPaintStyle.Stroke, StrokeWidth = this.Points(1), IsAntialias = true };
+                canvas.DrawCircle(x + this.Points(8) + r, y + this.Points(4) + r, r, ring);
+            }
             using var ink = new SKPaint { Color = SKColors.White, IsAntialias = true };
-            canvas.DrawText(text, x + this.Points(8), y + this.Points(4) - metrics.Ascent, SKTextAlign.Left, font, ink);
+            canvas.DrawText(text, x + this.Points(8) + dotWidth, y + this.Points(4) - metrics.Ascent, SKTextAlign.Left, font, ink);
+            return pill;
         }
     }
 
@@ -499,6 +617,8 @@ static class WindowsCaptureOverlay
     const byte AcSrcOver = 0;
     const byte AcSrcAlpha = 1;
     const uint UlwAlpha = 2;
+    const uint SourceCopy = 0x00CC0020;
+    const uint CaptureBlt = 0x40000000;
     const int EffectiveDpi = 0;
     static readonly IntPtr PerMonitorAwareV2 = -4;
 
@@ -681,6 +801,9 @@ static class WindowsCaptureOverlay
 
     [DllImport("gdi32.dll")]
     static extern bool DeleteDC(IntPtr dc);
+
+    [DllImport("gdi32.dll")]
+    static extern bool BitBlt(IntPtr destination, int x, int y, int width, int height, IntPtr source, int sourceX, int sourceY, uint operation);
 
     [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode)]
     static extern IntPtr GetModuleHandle(string? name);

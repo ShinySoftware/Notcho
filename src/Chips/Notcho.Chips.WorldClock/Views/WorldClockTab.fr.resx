@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WorldClock" xml:space="preserve">
+    <value>Horloge mondiale</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Ajoutez les villes avec lesquelles vous travaillez pour voir leur heure d'un coup d'œil, et faites glisser jusqu'à une heure qui convient à tous.</value>
+  </data>
+  <data name="AddCitiesInSettings" xml:space="preserve">
+    <value>Ajouter des villes dans Paramètres</value>
+  </data>
+  <data name="ChooseInSettings" xml:space="preserve">
+    <value>Choisir dans Paramètres</value>
+  </data>
+  <data name="Here" xml:space="preserve">
+    <value>Ici</value>
+  </data>
+  <data name="Tomorrow" xml:space="preserve">
+    <value>Demain</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Hier</value>
+  </data>
+  <data name="SameTime" xml:space="preserve">
+    <value>Même heure</value>
+  </data>
+  <data name="WhenHereFormat" xml:space="preserve">
+    <value>Quand il est {0} ici</value>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>Maintenant</value>
+  </data>
+  <data name="WorkingHoursNote" xml:space="preserve">
+    <value>Faites glisser pour planifier une réunion : en vert de 9 h à 18 h sur place, en orange hors des heures de bureau.</value>
+  </data>
+  <data name="WorkingHours" xml:space="preserve">
+    <value>Heures de bureau</value>
+  </data>
+  <data name="OutsideWorkingHours" xml:space="preserve">
+    <value>Hors des heures de bureau</value>
+  </data>
+  <data name="SunriseAtFormat" xml:space="preserve">
+    <value>Lever du soleil à {0}</value>
+  </data>
+  <data name="SunsetAtFormat" xml:space="preserve">
+    <value>Coucher du soleil à {0}</value>
+  </data>
+  <data name="SunUpAllDay" xml:space="preserve">
+    <value>Le soleil ne se couche pas aujourd'hui</value>
+  </data>
+  <data name="SunDownAllDay" xml:space="preserve">
+    <value>Le soleil ne se lève pas aujourd'hui</value>
+  </data>
+  <data name="RowDescriptionFormat" xml:space="preserve">
+    <value>{0} : {1}, {2}</value>
+  </data>
+</root>

@@ -1,4 +1,5 @@
 using Notcho.Chips;
+using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
 using static Notcho.Chips.SettingsKit;
@@ -7,18 +8,26 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 
 namespace Notcho.Pages;
 
-/// <summary>Capture's key: the key that takes a screenshot from any app, and what it takes. Only where the head can watch a key.</summary>
+/// <summary>
+/// Capture's key (the key that takes a screenshot from any app, and what it takes), where the head can watch a key; and
+/// how the colour picker copies a colour, where the head has one.
+/// </summary>
 sealed class CapturePage : ChipSettingsPage
 {
+    /// <summary>The colour the format's example is written with: the notch's own blue.</summary>
+    static readonly ScreenColour Sample = new(10, 132, 255);
+
     readonly CaptureChoices settings;
     readonly CaptureKeyService keys;
+    readonly CaptureService capture;
     readonly CapturePageLocalized l;
     SettingsPageHost page = null!;
 
-    public CapturePage(CaptureChoices settings, CaptureKeyService keys, Notcho.Pages.CapturePageLocalized l)
+    public CapturePage(CaptureChoices settings, CaptureKeyService keys, CaptureService capture, Notcho.Pages.CapturePageLocalized l)
     {
         this.settings = settings;
         this.keys = keys;
+        this.capture = capture;
         this.l = l;
     }
 
@@ -26,15 +35,48 @@ sealed class CapturePage : ChipSettingsPage
     public override string Title => this.l.Capture;
     public override string Keywords => this.l.Keywords;
     public override int Order => 145;
-    public override bool IsShown => this.keys.IsSupported;
+    public override bool IsShown => this.keys.IsSupported || this.capture.CanPickColour;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         this.page = page;
-        // Accessibility may have been allowed since: watch for the key now if so.
-        this.keys.Follow();
-        sections.Add(this.KeySection());
+        if (this.keys.IsSupported)
+        {
+            // Accessibility may have been allowed since: watch for the key now if so.
+            this.keys.Follow();
+            sections.Add(this.KeySection());
+        }
+        if (this.capture.CanPickColour)
+            sections.Add(this.ColourSection());
     }
+
+    /// <summary>The format a picked colour is copied in, each chip a format's name, with an example of the one chosen.</summary>
+    TableSection ColourSection()
+    {
+        var section = Section(this.l.ColourTitle, this.l.ColourFooter);
+        var chosen = this.capture.ColourFormat;
+        var chips = Enum.GetValues<ColourFormat>()
+            .Select(f => Chip(this.Name(f), () => this.Use(f), f == chosen, Ui.Blue))
+            .ToList();
+        section.Cells.Add(Captioned(this.l.ColourFormat, ChipRows(chips), this.l.ExampleFormat(ColourFormats.Format(Sample, chosen))));
+        return section;
+    }
+
+    void Use(ColourFormat format)
+    {
+        this.settings.CaptureColourFormat = format.ToString();
+        this.page.RebuildPage();
+    }
+
+    string Name(ColourFormat format) => format switch
+    {
+        ColourFormat.Rgb => this.l.FormatRgb,
+        ColourFormat.Hsl => this.l.FormatHsl,
+        ColourFormat.SwiftUI => this.l.FormatSwiftUI,
+        ColourFormat.Xaml => this.l.FormatXaml,
+        ColourFormat.DotNet => this.l.FormatDotNet,
+        _ => this.l.FormatHex
+    };
 
     TableSection KeySection()
     {
@@ -97,6 +139,8 @@ sealed class CapturePage : ChipSettingsPage
         CaptureKeyAction.Window => this.l.ActionWindow,
         CaptureKeyAction.Screen => this.l.ActionScreen,
         CaptureKeyAction.Record => this.l.ActionRecord,
+        CaptureKeyAction.Text => this.l.ActionText,
+        CaptureKeyAction.Colour => this.l.ActionColour,
         _ => this.l.ActionArea
     };
 }

@@ -190,23 +190,27 @@ sealed class HidePresentationStep(PresentationDesktop desktop, DesktopSettings s
 }
 
 /// <summary>
-/// Presentation mode turning on Focus (Do Not Disturb on GNOME). On a Mac it's the user's own two shortcuts, "Notcho Focus
-/// On" and "Notcho Focus Off": macOS has no way for an app to set a Focus, nor to say whether one is on, so a Focus already
-/// on is still turned off afterwards. A shortcut takes a few seconds, so Focus is set off the main thread.
+/// Presentation mode turning on Focus (Do Not Disturb on GNOME), held through <see cref="FocusModeService"/> as
+/// <see cref="Owner"/> so a Timer work phase running alongside never turns it off mid-talk. On a Mac it's the user's own
+/// two shortcuts, "Notcho Focus On" and "Notcho Focus Off": macOS has no way for an app to set a Focus, nor to say whether
+/// one is on, so a Focus already on is still turned off afterwards. A shortcut takes a few seconds, so Focus is set off
+/// the main thread.
 /// </summary>
-sealed class FocusPresentationStep(PresentationDesktop desktop, DesktopSettings settings, PresentationServiceLocalized l, DesktopPresentationStepsLocalized s) : IPresentationStep
+sealed class FocusPresentationStep(FocusModeService focus, DesktopSettings settings, PresentationServiceLocalized l, DesktopPresentationStepsLocalized s) : IPresentationStep
 {
+    /// <summary>Presentation mode's name among Focus's holders.</summary>
+    public const string Owner = "Presentation";
+
     Task running = Task.CompletedTask;
-    bool turnedOn;
 
     public string Id => "desktop.focus";
     public int Order => 50;
     public int SettingsOrder => 90;
-    public bool CanDo => desktop.CanSetFocus;
+    public bool CanDo => focus.IsSupported;
 
-    public bool IsIncluded(string profileId) => settings.PresentFocus && desktop.CanSetFocus;
+    public bool IsIncluded(string profileId) => settings.PresentFocus && focus.IsSupported;
 
-    public string? Describe(string profileId) => this.IsIncluded(profileId) ? PresentationPlan.Focus(desktop.FocusKind) : null;
+    public string? Describe(string profileId) => this.IsIncluded(profileId) ? PresentationPlan.Focus(focus.Kind) : null;
 
     /// <summary>
     /// On a Mac it's two shortcuts the user makes in Shortcuts: until both are there, it says so, and once it's switched on
@@ -214,24 +218,24 @@ sealed class FocusPresentationStep(PresentationDesktop desktop, DesktopSettings 
     /// </summary>
     public void BuildSettings(PresentationSettings page)
     {
-        var dnd = desktop.FocusKind == DesktopFocus.DoNotDisturb;
-        var missing = desktop.FocusShortcutsMissing;
-        var focus = Switch(dnd ? s.PresentDoNotDisturb : s.PresentFocus, "moon.fill", Ui.Purple, settings.PresentFocus, on =>
+        var dnd = focus.Kind == DesktopFocus.DoNotDisturb;
+        var missing = focus.ShortcutsMissing;
+        var cell = Switch(dnd ? s.PresentDoNotDisturb : s.PresentFocus, "moon.fill", Ui.Purple, settings.PresentFocus, on =>
         {
             settings.PresentFocus = on;
             page.Rebuild();
         });
-        focus.Description = dnd
+        cell.Description = dnd
             ? s.PresentDoNotDisturbNote
             : missing.Count > 0 ? s.PresentFocusSetUp : s.PresentFocusReady;
-        page.WhenItStarts.Cells.Add(focus);
+        page.WhenItStarts.Cells.Add(cell);
 
         var buttons = settings.PresentFocus ? missing : [];
         foreach (var name in buttons)
         {
             page.WhenItStarts.Cells.Add(Button(s.PresentMakeShortcutFormat(name), () =>
             {
-                desktop.MakeFocusShortcut(name);
+                focus.MakeShortcut(name);
                 page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), page.Rebuild);
             }));
         }
@@ -239,9 +243,6 @@ sealed class FocusPresentationStep(PresentationDesktop desktop, DesktopSettings 
 
     public Task StartAsync(string profileId, PresentationReport report, CancellationToken ct)
     {
-        this.turnedOn = false;
-        if (!PresentationPlan.TurnOnFocus(desktop.ReadFocus()))
-            return Task.CompletedTask;
         this.running = this.TurnOnAsync(report);
         return Task.CompletedTask;
     }
@@ -250,45 +251,33 @@ sealed class FocusPresentationStep(PresentationDesktop desktop, DesktopSettings 
     {
         // Written first: a crash between the change and the record would leave nothing to turn it off by.
         settings.PresentRestoreFocus = true;
-        string? failure = null;
-        try
-        {
-            await Task.Run(() => desktop.System.SetFocus(true));
-        }
-        catch (Exception ex)
-        {
-            failure = ex.Message;
-        }
-
-        if (failure == null)
-            this.turnedOn = true;
-        else
-            settings.PresentRestoreFocus = false;
-        if (failure == null)
-            report.Did(desktop.FocusKind == DesktopFocus.DoNotDisturb ? l.DoNotDisturbOn : l.FocusOn);
-        else
-            report.Problem(desktop.FocusKind == DesktopFocus.DoNotDisturb ? l.CouldntTurnOnDoNotDisturbFormat(failure) : l.CouldntTurnOnFocusFormat(failure));
+        var result = await focus.HoldAsync(Owner);
+        settings.PresentRestoreFocus = result.Ours;
+        var dnd = focus.Kind == DesktopFocus.DoNotDisturb;
+        if (result.Ours)
+            report.Did(dnd ? l.DoNotDisturbOn : l.FocusOn);
+        else if (result.Outcome == FocusHold.Failed)
+            report.Problem(dnd ? l.CouldntTurnOnDoNotDisturbFormat(result.Problem ?? "") : l.CouldntTurnOnFocusFormat(result.Problem ?? ""));
     }
 
-    /// <summary>Once Focus is on (its shortcut may still be running when the talk stops), turns it off again.</summary>
+    /// <summary>
+    /// Once Focus is on (its shortcut may still be running when the talk stops), lets it go: off again, unless another
+    /// feature still holds it, or it was the person's own.
+    /// </summary>
     public async Task StopAsync(CancellationToken ct)
     {
         await this.running;
-        if (!this.turnedOn)
+        if (!focus.IsHeldBy(Owner))
             return;
-        this.turnedOn = false;
-        var now = await Task.Run(desktop.ReadFocus);
-        if (PresentationPlan.TurnOffFocus(now))
-            await Task.Run(() => desktop.Try("turn off Focus", () => desktop.System.SetFocus(false)));
+        await focus.ReleaseAsync(Owner);
         settings.PresentRestoreFocus = false;
     }
 
     public void PutBackNow()
     {
-        if (!settings.PresentRestoreFocus || !desktop.CanSetFocus)
+        if (!settings.PresentRestoreFocus || !focus.IsSupported)
             return;
-        if (desktop.ReadFocus() != false)
-            desktop.Try("turn off Focus", () => desktop.System.SetFocus(false));
+        focus.PutBackNow(Owner);
         settings.PresentRestoreFocus = false;
     }
 
@@ -296,8 +285,7 @@ sealed class FocusPresentationStep(PresentationDesktop desktop, DesktopSettings 
     {
         if (!settings.PresentRestoreFocus)
             return;
-        if (desktop.CanSetFocus && await Task.Run(desktop.ReadFocus) != false)
-            await Task.Run(() => desktop.Try("turn off Focus", () => desktop.System.SetFocus(false)));
+        await focus.PutBackLeftoverAsync(Owner);
         settings.PresentRestoreFocus = false;
     }
 }

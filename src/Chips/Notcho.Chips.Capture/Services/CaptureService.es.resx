@@ -19,4 +19,7 @@
   <data name="CouldntCopyFormat" xml:space="preserve">
     <value>No se pudo copiar: {0}</value>
   </data>
+  <data name="NoTextFound" xml:space="preserve">
+    <value>No se encontró texto ahí</value>
+  </data>
 </root>

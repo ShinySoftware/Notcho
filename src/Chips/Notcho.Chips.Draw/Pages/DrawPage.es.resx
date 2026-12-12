@@ -8,7 +8,7 @@
     <value>Dibujo</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>dibujar, herramientas de presentación, anotar, lápiz, flecha, círculo, rectángulo, teclas, color</value>
+    <value>dibujar, herramientas de presentación, anotar, lápiz, flecha, círculo, rectángulo, teclas, color, foco, lupa, zoom, puntero láser, mostrar teclas, clics</value>
   </data>
   <data name="Colour" xml:space="preserve">
     <value>Color</value>
@@ -53,7 +53,7 @@
     <value>Borra todo lo que han dibujado las herramientas. Esc también, cuando ya no se dibuja.</value>
   </data>
   <data name="ToolsFooter" xml:space="preserve">
-    <value>Dibuja sobre todo lo que hay en pantalla, también una presentación; se ve al compartir pantalla. Añade tantas herramientas como quieras, una flecha roja y otra azul cada una con su tecla. Mantén la tecla de una herramienta y arrastra para dibujar, en cualquier app. Las cuatro primeras se desactivan pero no se quitan; todas empiezan desactivadas.</value>
+    <value>Dibuja sobre todo lo que hay en pantalla, también una presentación; se ve al compartir pantalla. Añade tantas herramientas como quieras, una flecha roja y otra azul cada una con su tecla. Mantén la tecla de una herramienta y arrastra para dibujar, en cualquier app. Las cuatro primeras se desactivan pero no se quitan; todas empiezan desactivadas. Un foco, una lupa o un láser sigue al puntero mientras se mantiene su tecla: añade uno aquí.</value>
   </data>
   <data name="ArrowKey" xml:space="preserve">
     <value>Flecha</value>
@@ -84,5 +84,44 @@
   </data>
   <data name="AllowAccess" xml:space="preserve">
     <value>Permitir Accesibilidad…</value>
+  </data>
+  <data name="SpotlightKey" xml:space="preserve">
+    <value>Foco</value>
+  </data>
+  <data name="MagnifierKey" xml:space="preserve">
+    <value>Lupa</value>
+  </data>
+  <data name="LaserKey" xml:space="preserve">
+    <value>Láser</value>
+  </data>
+  <data name="Radius" xml:space="preserve">
+    <value>Tamaño</value>
+  </data>
+  <data name="Zoom" xml:space="preserve">
+    <value>Aumento</value>
+  </data>
+  <data name="Dot" xml:space="preserve">
+    <value>Punto</value>
+  </data>
+  <data name="PointerNote" xml:space="preserve">
+    <value>Solo se muestra mientras se mantiene su tecla, o desde el notch hasta Esc, y los clics pasan a través. Nada de lo que muestra se queda, así que no hay nada que conservar ni borrar.</value>
+  </data>
+  <data name="MagnifierAccessTitle" xml:space="preserve">
+    <value>La lupa necesita la grabación de pantalla</value>
+  </data>
+  <data name="MagnifierAccess" xml:space="preserve">
+    <value>Para ampliar lo que hay bajo el puntero, Notcho tiene que ver la pantalla. Hasta que se permita, la lupa no se inicia. macOS puede pedir que vuelvas a abrir Notcho.</value>
+  </data>
+  <data name="AllowScreen" xml:space="preserve">
+    <value>Permitir la grabación de pantalla…</value>
+  </data>
+  <data name="ShowInputTitle" xml:space="preserve">
+    <value>Mostrar teclas y clics</value>
+  </data>
+  <data name="ShowInputFooter" xml:space="preserve">
+    <value>Muestra cada atajo pulsado (⇧ ⌘ 4, Ctrl + C) en una píldora en la parte inferior de la pantalla, y un anillo en cada clic, también al compartir y grabar la pantalla. Lo que escribes no se muestra, solo los atajos y teclas como Intro, Esc y las flechas.</value>
+  </data>
+  <data name="KeysNotShown" xml:space="preserve">
+    <value>Los clics ya se muestran; las teclas, cuando Notcho tenga Accesibilidad</value>
   </data>
 </root>

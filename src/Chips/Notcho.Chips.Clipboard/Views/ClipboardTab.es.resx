@@ -76,4 +76,25 @@
   <data name="AgeDays" xml:space="preserve">
     <value>{0} d</value>
   </data>
+  <data name="FilterSnippets" xml:space="preserve">
+    <value>Fragmentos</value>
+  </data>
+  <data name="NoSnippetsTitle" xml:space="preserve">
+    <value>Aún no hay fragmentos</value>
+  </data>
+  <data name="NoSnippets" xml:space="preserve">
+    <value>Guarda el texto que pegas a menudo (una firma, una dirección, una respuesta) y pégalo con un clic, o escribiendo su abreviatura.</value>
+  </data>
+  <data name="AddSnippets" xml:space="preserve">
+    <value>Añadir fragmentos</value>
+  </data>
+  <data name="EditSnippets" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="PasteSnippet" xml:space="preserve">
+    <value>Pegar</value>
+  </data>
+  <data name="PasteSnippetHint" xml:space="preserve">
+    <value>Pegar en la app que está delante</value>
+  </data>
 </root>

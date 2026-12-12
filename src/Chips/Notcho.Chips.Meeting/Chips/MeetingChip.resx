@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="MicrophoneMuted" xml:space="preserve">
+    <value>Microphone muted</value>
+    <comment>The closed notch's crossed-out microphone, in Settings' lists and as its tooltip's title</comment>
+  </data>
+  <data name="ClickToUnmute" xml:space="preserve">
+    <value>Click to unmute</value>
+    <comment>Tooltip and plate line under the crossed-out microphone: a click turns the microphone back on</comment>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Muted</value>
+    <comment>Short state: the microphone is muted (plate tile, deck key label)</comment>
+  </data>
+  <data name="ToggleMute" xml:space="preserve">
+    <value>Mute microphone</value>
+    <comment>Deck action name: mutes or unmutes the microphone for every app</comment>
+  </data>
+  <data name="GroupMeeting" xml:space="preserve">
+    <value>Meetings</value>
+    <comment>Deck action group: meeting controls</comment>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Microphone</value>
+    <comment>Deck key description: the microphone it mutes</comment>
+  </data>
+</root>

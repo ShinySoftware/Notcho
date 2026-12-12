@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Temporizador</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>concentración, pomodoro, trabajo, descanso, descanso largo, no molestar, sesiones, cuenta atrás</value>
+  </data>
+  <data name="SessionsTitle" xml:space="preserve">
+    <value>Sesiones de concentración</value>
+  </data>
+  <data name="SessionsFooter" xml:space="preserve">
+    <value>Trabajo y descansos por turnos, desde Concentración en la pestaña Temporizador, con un descanso largo tras unas cuantas sesiones de trabajo. Las sesiones y los minutos de hoy vuelven a cero a medianoche.</value>
+  </data>
+  <data name="Work" xml:space="preserve">
+    <value>Trabajo</value>
+  </data>
+  <data name="ShortBreak" xml:space="preserve">
+    <value>Descanso corto</value>
+  </data>
+  <data name="LongBreak" xml:space="preserve">
+    <value>Descanso largo</value>
+  </data>
+  <data name="LongEvery" xml:space="preserve">
+    <value>Descanso largo tras</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>sesiones</value>
+  </data>
+  <data name="AutoStart" xml:space="preserve">
+    <value>Empezar la siguiente fase sola</value>
+  </data>
+  <data name="AutoStartNote" xml:space="preserve">
+    <value>Desactivado, cada descanso y cada sesión de trabajo espera un clic. En cualquier caso, suena un aviso y la muesca se abre cuando termina cada una.</value>
+  </data>
+  <data name="FocusTitle" xml:space="preserve">
+    <value>Concentración</value>
+  </data>
+  <data name="DoNotDisturbTitle" xml:space="preserve">
+    <value>No molestar</value>
+  </data>
+  <data name="Focus" xml:space="preserve">
+    <value>Activar el modo Concentración durante el trabajo</value>
+  </data>
+  <data name="DoNotDisturb" xml:space="preserve">
+    <value>Activar No molestar durante el trabajo</value>
+  </data>
+  <data name="DoNotDisturbNote" xml:space="preserve">
+    <value>Las notificaciones guardan silencio mientras trabajas y llegan en los descansos. Si No molestar ya estaba activado, sigue activado.</value>
+  </data>
+  <data name="FocusSetUp" xml:space="preserve">
+    <value>macOS solo deja que Atajos ajuste un modo de concentración. Crea dos atajos en la app Atajos: «Notcho Focus On», con una acción Ajustar modo de concentración que active el que quieras, y «Notcho Focus Off», que lo desactive. El modo presentación usa los mismos dos.</value>
+  </data>
+  <data name="FocusReady" xml:space="preserve">
+    <value>Ejecuta tu atajo «Notcho Focus On» al empezar una sesión de trabajo y «Notcho Focus Off» al terminar, salvo que una presentación aún lo necesite. macOS no deja que Notcho sepa si hay un modo de concentración activado, así que uno que ya lo estuviera también se desactiva.</value>
+  </data>
+  <data name="MakeShortcut" xml:space="preserve">
+    <value>Crear «{0}» en Atajos</value>
+  </data>
+</root>

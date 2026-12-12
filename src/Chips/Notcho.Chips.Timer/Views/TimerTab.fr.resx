@@ -34,4 +34,61 @@
   <data name="TimerKeywords" xml:space="preserve">
     <value>compte à rebours, chronomètre, alarme, minutes, horloge, pomodoro, cuisine, rappel, temps</value>
   </data>
+  <data name="Countdown" xml:space="preserve">
+    <value>Compte à rebours</value>
+  </data>
+  <data name="Focus" xml:space="preserve">
+    <value>Concentration</value>
+  </data>
+  <data name="StartFocus" xml:space="preserve">
+    <value>Lancer la concentration</value>
+  </data>
+  <data name="FocusPlan" xml:space="preserve">
+    <value>{0} min de travail, pauses de {1} min</value>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Passer</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="StartBreak" xml:space="preserve">
+    <value>Commencer la pause</value>
+  </data>
+  <data name="StartWork" xml:space="preserve">
+    <value>Reprendre le travail</value>
+  </data>
+  <data name="PhaseWork" xml:space="preserve">
+    <value>TRAVAIL</value>
+  </data>
+  <data name="PhaseShortBreak" xml:space="preserve">
+    <value>PAUSE</value>
+  </data>
+  <data name="PhaseLongBreak" xml:space="preserve">
+    <value>LONGUE PAUSE</value>
+  </data>
+  <data name="UpNext" xml:space="preserve">
+    <value>ENSUITE : {0}</value>
+  </data>
+  <data name="TodayNone" xml:space="preserve">
+    <value>Aucune session de concentration aujourd'hui</value>
+  </data>
+  <data name="TodayOne" xml:space="preserve">
+    <value>Aujourd'hui : 1 session, {0} min</value>
+  </data>
+  <data name="TodayMany" xml:space="preserve">
+    <value>Aujourd'hui : {0} sessions, {1} min</value>
+  </data>
+  <data name="TodayMinutes" xml:space="preserve">
+    <value>Aujourd'hui : {0} min</value>
+  </data>
+  <data name="Cycle" xml:space="preserve">
+    <value>{0} sur {1} avant une longue pause</value>
+  </data>
+  <data name="FocusProblem" xml:space="preserve">
+    <value>Le mode Concentration ne s'est pas activé : {0}</value>
+  </data>
+  <data name="FocusSettings" xml:space="preserve">
+    <value>Durées et Concentration dans les Réglages</value>
+  </data>
 </root>

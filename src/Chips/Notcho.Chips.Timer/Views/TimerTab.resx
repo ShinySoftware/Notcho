@@ -40,4 +40,79 @@
     <value>countdown, stopwatch, alarm, minutes, clock, pomodoro, kitchen, reminder, time</value>
     <comment>Search keywords for the Timer tab, comma separated</comment>
   </data>
+  <data name="Countdown" xml:space="preserve">
+    <value>Countdown</value>
+    <comment>Switches the Timer tab to the plain countdown</comment>
+  </data>
+  <data name="Focus" xml:space="preserve">
+    <value>Focus</value>
+    <comment>Switches the Timer tab to focus sessions: work and breaks in turn</comment>
+  </data>
+  <data name="StartFocus" xml:space="preserve">
+    <value>Start focus</value>
+    <comment>Button: starts a focus session's first work phase</comment>
+  </data>
+  <data name="FocusPlan" xml:space="preserve">
+    <value>{0} min work, {1} min breaks</value>
+    <comment>{0} is the work phase's minutes, {1} the short break's</comment>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Skip</value>
+    <comment>Button: ends the work or break phase now and starts the next</comment>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>Button: ends the focus session</comment>
+  </data>
+  <data name="StartBreak" xml:space="preserve">
+    <value>Start break</value>
+    <comment>Button: starts the break waiting for a click</comment>
+  </data>
+  <data name="StartWork" xml:space="preserve">
+    <value>Start work</value>
+    <comment>Button: starts the work phase waiting for a click</comment>
+  </data>
+  <data name="PhaseWork" xml:space="preserve">
+    <value>WORK</value>
+    <comment>Caption in the ring during a work phase, in capitals</comment>
+  </data>
+  <data name="PhaseShortBreak" xml:space="preserve">
+    <value>BREAK</value>
+    <comment>Caption in the ring during a short break, in capitals</comment>
+  </data>
+  <data name="PhaseLongBreak" xml:space="preserve">
+    <value>LONG BREAK</value>
+    <comment>Caption in the ring during a long break, in capitals</comment>
+  </data>
+  <data name="UpNext" xml:space="preserve">
+    <value>NEXT: {0}</value>
+    <comment>Caption in the ring while the next phase waits for a click; {0} is the phase, e.g. BREAK</comment>
+  </data>
+  <data name="TodayNone" xml:space="preserve">
+    <value>No focus sessions yet today</value>
+  </data>
+  <data name="TodayOne" xml:space="preserve">
+    <value>Today: 1 session, {0} min</value>
+    <comment>{0} is the minutes worked today</comment>
+  </data>
+  <data name="TodayMany" xml:space="preserve">
+    <value>Today: {0} sessions, {1} min</value>
+    <comment>{0} is the work sessions finished today, {1} the minutes worked</comment>
+  </data>
+  <data name="TodayMinutes" xml:space="preserve">
+    <value>Today: {0} min</value>
+    <comment>Minutes worked today, with no work session finished yet</comment>
+  </data>
+  <data name="Cycle" xml:space="preserve">
+    <value>{0} of {1} before a long break</value>
+    <comment>{0} is the work phases finished since the last long break, {1} how many earn one</comment>
+  </data>
+  <data name="FocusProblem" xml:space="preserve">
+    <value>Focus didn't turn on: {0}</value>
+    <comment>{0} is the system's reason</comment>
+  </data>
+  <data name="FocusSettings" xml:space="preserve">
+    <value>Lengths and Focus in Settings</value>
+    <comment>Button: opens the Timer's page in Settings</comment>
+  </data>
 </root>

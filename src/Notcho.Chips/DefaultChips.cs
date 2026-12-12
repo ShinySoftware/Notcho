@@ -23,6 +23,7 @@ public static class DefaultChips
         builder.AddNotchoChip<CalendarChip>();
         builder.AddNotchoChip<SportsChip>();
         builder.AddNotchoChip<TimerChip>();
+        builder.AddNotchoChip<WorldClockChip>();
         builder.AddNotchoChip<AwakeChip>();
         builder.AddNotchoChip<StocksChip>();
         builder.AddNotchoChip<NewsChip>();
@@ -48,6 +49,7 @@ public static class DefaultChips
         builder.AddNotchoChip<CaptureChip>();
         builder.AddNotchoChip<DisplayChip>();
         builder.AddNotchoChip<DictationChip>();
+        builder.AddNotchoChip<MeetingChip>();
         return builder;
     }
 }

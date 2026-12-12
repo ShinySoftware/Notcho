@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Fragmentos</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>fragmentos, expansión de texto, abreviaturas, firma, plantillas, respuestas predefinidas, autotexto, pegar, portapapeles</value>
+  </data>
+  <data name="SnippetsTitle" xml:space="preserve">
+    <value>Fragmentos</value>
+  </data>
+  <data name="Placeholders" xml:space="preserve">
+    <value>El texto que pegas a menudo, a un clic en la pestaña Portapapeles: haz clic para copiarlo, o pégalo en la app que está delante. Se completa al pegarlo: {0} y {1}, {2} (el texto del portapapeles) y {3} (donde queda el cursor).</value>
+  </data>
+  <data name="AddSnippet" xml:space="preserve">
+    <value>Añadir fragmento</value>
+  </data>
+  <data name="NewSnippet" xml:space="preserve">
+    <value>Fragmento nuevo</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>Firma</value>
+  </data>
+  <data name="Abbreviation" xml:space="preserve">
+    <value>Abreviatura</value>
+  </data>
+  <data name="AbbreviationPlaceholder" xml:space="preserve">
+    <value>;fir</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Texto</value>
+  </data>
+  <data name="TextPlaceholder" xml:space="preserve">
+    <value>Lo que se pega</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Subir</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Bajar</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="SameAbbreviation" xml:space="preserve">
+    <value>{0} también tiene esta abreviatura: gana el primero de la lista.</value>
+  </data>
+  <data name="ExpansionTitle" xml:space="preserve">
+    <value>Expansión de texto</value>
+  </data>
+  <data name="ExpansionFooter" xml:space="preserve">
+    <value>Escribe la abreviatura de un fragmento en cualquier app y se cambia por el fragmento. Para detectarla, Notcho solo guarda los últimos caracteres que escribes, en memoria: nunca se guardan, registran ni envían. En un Mac se omiten los campos de contraseña; en Windows solo los cuadros de contraseña clásicos, no los de los navegadores.</value>
+  </data>
+  <data name="ExpandAsYouType" xml:space="preserve">
+    <value>Expandir abreviaturas</value>
+  </data>
+  <data name="Trigger" xml:space="preserve">
+    <value>Expandir</value>
+  </data>
+  <data name="TriggerDelimiter" xml:space="preserve">
+    <value>Tras un espacio o puntuación</value>
+  </data>
+  <data name="TriggerImmediately" xml:space="preserve">
+    <value>En cuanto se escribe</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Necesita Accesibilidad</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho necesita Accesibilidad para ver las abreviaturas escritas en otras apps y pegar sus fragmentos.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Permitir acceso</value>
+  </data>
+</root>

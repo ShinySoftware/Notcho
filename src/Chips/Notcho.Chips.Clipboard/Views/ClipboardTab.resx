@@ -76,4 +76,25 @@
   <data name="AgeDays" xml:space="preserve">
     <value>{0}d</value>
   </data>
+  <data name="FilterSnippets" xml:space="preserve">
+    <value>Snippets</value>
+  </data>
+  <data name="NoSnippetsTitle" xml:space="preserve">
+    <value>No snippets yet</value>
+  </data>
+  <data name="NoSnippets" xml:space="preserve">
+    <value>Keep text you paste often (a signature, an address, a reply) and paste it with a click, or by typing its abbreviation.</value>
+  </data>
+  <data name="AddSnippets" xml:space="preserve">
+    <value>Add Snippets</value>
+  </data>
+  <data name="EditSnippets" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="PasteSnippet" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="PasteSnippetHint" xml:space="preserve">
+    <value>Paste into the app in front</value>
+  </data>
 </root>

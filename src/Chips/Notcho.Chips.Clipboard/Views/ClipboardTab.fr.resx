@@ -76,4 +76,25 @@
   <data name="AgeDays" xml:space="preserve">
     <value>{0} j</value>
   </data>
+  <data name="FilterSnippets" xml:space="preserve">
+    <value>Extraits</value>
+  </data>
+  <data name="NoSnippetsTitle" xml:space="preserve">
+    <value>Aucun extrait pour l'instant</value>
+  </data>
+  <data name="NoSnippets" xml:space="preserve">
+    <value>Gardez le texte que vous collez souvent (une signature, une adresse, une réponse) et collez-le d'un clic, ou en tapant son abréviation.</value>
+  </data>
+  <data name="AddSnippets" xml:space="preserve">
+    <value>Ajouter des extraits</value>
+  </data>
+  <data name="EditSnippets" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="PasteSnippet" xml:space="preserve">
+    <value>Coller</value>
+  </data>
+  <data name="PasteSnippetHint" xml:space="preserve">
+    <value>Coller dans l'app au premier plan</value>
+  </data>
 </root>

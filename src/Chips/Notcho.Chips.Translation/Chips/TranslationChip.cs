@@ -14,6 +14,8 @@ public sealed class TranslationChip : NotchoChip
         chip.Requires(SpeechChip.ChipId);
         chip.Requires(ClipboardLibrary.ChipId);
         chip.Services.AddTranslationChipServices();
+        // Other chips' text (Capture's, off the screen) handed over to translate, without their knowing this chip.
+        chip.Services.AddSingleton<ITextTranslation>(sp => new TranslationHandoff(sp.GetRequiredService<TranslationService>()));
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<TranslationSettings>();
         chip.Tab((sp, host) => new TranslationTab(sp.GetRequiredService<TranslationService>(), sp.GetRequiredService<TranslationEntry>().Show, sp.GetRequiredService<TranslationTabLocalized>()), t =>

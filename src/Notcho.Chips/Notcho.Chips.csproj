@@ -24,6 +24,7 @@
         <ProjectReference Include="../Chips/Notcho.Chips.Calendar/Notcho.Chips.Calendar.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Sports/Notcho.Chips.Sports.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Timer/Notcho.Chips.Timer.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.WorldClock/Notcho.Chips.WorldClock.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Awake/Notcho.Chips.Awake.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Stocks/Notcho.Chips.Stocks.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.News/Notcho.Chips.News.csproj" />
@@ -50,6 +51,7 @@
         <ProjectReference Include="../Chips/Notcho.Chips.Dictation/Notcho.Chips.Dictation.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Presentation/Notcho.Chips.Presentation.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Draw/Notcho.Chips.Draw.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.Meeting/Notcho.Chips.Meeting.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Dav/Notcho.Chips.Dav.csproj" />
     </ItemGroup>
 </Project>

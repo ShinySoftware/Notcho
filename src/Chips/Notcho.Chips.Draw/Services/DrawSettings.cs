@@ -31,7 +31,14 @@ public sealed record DrawToolEntry(string Id, DrawTool Type, Color Colour, doubl
     /// <summary>One of the four first tools, which can be turned off but not removed.</summary>
     public bool IsDefault => Defaults.Any(d => d.Id == this.Id);
 
-    public DrawStyle Style => new DrawStyle(this.Colour, this.Width).Clamped();
+    /// <summary>
+    /// A spotlight, magnifier or laser: it follows the pointer while it's on and leaves nothing behind, so how long its
+    /// drawings stay doesn't apply (it's stored as <see cref="DrawKeep.UntilReleased"/>), and <see cref="Width"/> is its
+    /// one size (<see cref="PointerTools.Size"/>).
+    /// </summary>
+    public bool FollowsPointer => this.Type.FollowsPointer();
+
+    public DrawStyle Style => new DrawStyle(this.Colour, this.Width).Clamped(this.Type);
 
     /// <summary>As stored: id, kind, colour, width, key, how long it stays and on, between bars (none of them ever holds one).</summary>
     public string Format() => String.Join('|', this.Id, this.Type, this.Colour.ToArgbHex(), this.Width.ToString(CultureInfo.InvariantCulture), this.Key, this.Keep, this.On ? "1" : "0");
@@ -69,6 +76,16 @@ public sealed class DrawSettings : ChipSettings
     {
         get => this.Text(nameof(this.DrawClearKey)) ?? "";
         set => this.Set(nameof(this.DrawClearKey), value);
+    }
+
+    /// <summary>
+    /// Keys and clicks are shown on the screen (a pill with each shortcut pressed, a ring at each click), for demos and
+    /// recordings. Off until it's turned on; not a tool, so it has no key.
+    /// </summary>
+    public bool DrawShowInput
+    {
+        get => this.Bool(nameof(this.DrawShowInput), false);
+        set => this.Set(nameof(this.DrawShowInput), value);
     }
 
     /// <summary>

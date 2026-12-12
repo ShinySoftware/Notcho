@@ -46,4 +46,34 @@
   <data name="StopHint" xml:space="preserve">
     <value>Arrêter de dessiner</value>
   </data>
+  <data name="Spotlight" xml:space="preserve">
+    <value>Projecteur</value>
+  </data>
+  <data name="Magnifier" xml:space="preserve">
+    <value>Loupe</value>
+  </data>
+  <data name="Laser" xml:space="preserve">
+    <value>Laser</value>
+  </data>
+  <data name="ShowInput" xml:space="preserve">
+    <value>Touches</value>
+  </data>
+  <data name="ShowInputHint" xml:space="preserve">
+    <value>Afficher à l'écran les touches pressées et les clics</value>
+  </data>
+  <data name="HideInputHint" xml:space="preserve">
+    <value>Ne plus afficher les touches et les clics</value>
+  </data>
+  <data name="PointingHint" xml:space="preserve">
+    <value>Pointage : bougez le pointeur, les clics passent. Échap ou le bouton à nouveau arrête.</value>
+  </data>
+  <data name="MagnifierAccess" xml:space="preserve">
+    <value>La loupe a besoin de l'enregistrement de l'écran pour voir ce qu'il y a dessous.</value>
+  </data>
+  <data name="KeysNeedAccess" xml:space="preserve">
+    <value>Les clics s'affichent ; les touches s'afficheront quand Notcho aura l'Accessibilité.</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Autoriser…</value>
+  </data>
 </root>

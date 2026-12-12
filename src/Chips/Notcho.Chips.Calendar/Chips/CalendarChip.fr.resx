@@ -22,4 +22,7 @@
   <data name="CalendarKeywords" xml:space="preserve">
     <value>événements, réunions, agenda, rendez-vous, planning, jour, semaine, à venir, date, caldav</value>
   </data>
+  <data name="JoinOnFormat" xml:space="preserve">
+    <value>Rejoindre sur {0}</value>
+  </data>
 </root>

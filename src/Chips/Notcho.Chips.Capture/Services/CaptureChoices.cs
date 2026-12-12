@@ -7,14 +7,14 @@ namespace Notcho.Services;
 public sealed class CaptureChoices : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(CaptureDisplay)];
+    static readonly HashSet<string> NotBackedUp = [nameof(CaptureDisplay), nameof(CaptureColours)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     // The Capture tab's choices, as last left. Bookkeeping the tab writes itself: the tab hears of changes from
     // CaptureService, so none of them notify.
 
-    /// <summary>Screenshot or Record (<see cref="Platform.CaptureMode"/>).</summary>
+    /// <summary>Screenshot, Record or Text (<see cref="Platform.CaptureMode"/>), or Colour for the colour picker.</summary>
     public string CaptureMode
     {
         get => this.Text(nameof(this.CaptureMode)) ?? "Screenshot";
@@ -58,6 +58,20 @@ public sealed class CaptureChoices : ChipSettings
     {
         get => this.Double(nameof(this.CaptureDelay), 0);
         set => this.Set(nameof(this.CaptureDelay), Math.Clamp(value, 0, 10), notify: false);
+    }
+
+    /// <summary>The colours picked lately, newest first, as hex and comma separated (<see cref="Platform.ColourFormats.Remember"/>).</summary>
+    public string CaptureColours
+    {
+        get => this.Text(nameof(this.CaptureColours)) ?? "";
+        set => this.Set(nameof(this.CaptureColours), value, notify: false);
+    }
+
+    /// <summary>How a picked colour is written when it's copied: a <see cref="Platform.ColourFormat"/> name, hex unless changed in Settings.</summary>
+    public string CaptureColourFormat
+    {
+        get => this.Text(nameof(this.CaptureColourFormat)) ?? nameof(Platform.ColourFormat.Hex);
+        set => this.Set(nameof(this.CaptureColourFormat), value);
     }
 
     // Capture's key, from its page in Settings: these notify, so the key is watched again at once.

@@ -101,7 +101,7 @@ public sealed class DrawTests
     [Theory]
     [InlineData("")]
     [InlineData("arrow|Arrow|#FF0000|5|F13|1")]
-    [InlineData("arrow|Laser|#FF0000|5|F13|UntilReleased|1")]
+    [InlineData("arrow|Lasso|#FF0000|5|F13|UntilReleased|1")]
     [InlineData("|Arrow|#FF0000|5||UntilReleased|1")]
     public void AToolThatCantBeRead_IsLeftOut(string text) => Assert.Null(DrawToolEntry.Parse(text));
 
@@ -417,7 +417,7 @@ public sealed class DrawTests
     {
         var settings = new DrawSettings();
         settings.Bind(new MemorySettings());
-        var service = new DrawService([], [], settings, new Inline(), NullLogger<DrawService>.Instance);
+        var service = new DrawService([], [], [], settings, new Inline(), NullLogger<DrawService>.Instance);
 
         service.Start("arrow");
 
@@ -425,7 +425,256 @@ public sealed class DrawTests
         Assert.Null(service.Active);
     }
 
-    static async Task<(DrawService Service, FakeDrawing Drawing, FakeKeys Keys, DrawSettings Settings)> Make(TimeProvider? time = null, bool allOn = true, MemorySettings? stored = null)
+    // ---------------------------------------------------------------------------------------------
+    // The pointer tools, and showing keys and clicks: the arithmetic
+    // ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void OnlyTheSpotlightMagnifierAndLaser_FollowThePointer()
+    {
+        Assert.All([DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser], t => Assert.True(t.FollowsPointer()));
+        Assert.All([DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle], t => Assert.False(t.FollowsPointer()));
+        Assert.False(DrawTool.Spotlight.HasColour());
+        Assert.False(DrawTool.Magnifier.HasColour());
+        Assert.True(DrawTool.Laser.HasColour());
+    }
+
+    [Fact]
+    public void EachKind_KeepsItsSizeToItsOwnRange()
+    {
+        var red = Colors.Red;
+        Assert.Equal(400, new DrawStyle(red, 1000).Clamped(DrawTool.Spotlight).Width);
+        Assert.Equal(1.5, new DrawStyle(red, 1).Clamped(DrawTool.Magnifier).Width);
+        Assert.Equal(6, new DrawStyle(red, 2).Clamped(DrawTool.Laser).Width);
+        Assert.Equal(DrawStyle.MaxWidth, new DrawStyle(red, 100).Clamped(DrawTool.Arrow).Width);
+        Assert.Equal(2, PointerTools.Size(DrawTool.Magnifier).Default);
+    }
+
+    [Fact]
+    public void TheLoupe_ShowsTheSquareAroundThePointer_ThatItsZoomFillsItWith()
+    {
+        Assert.Equal((445.0, 245.0, 110.0, 110.0), PointerTools.LoupeSource(new DrawPoint(500, 300), 110, 2));
+        Assert.Equal((390.0, 190.0, 220.0, 220.0), PointerTools.LoupeSource(new DrawPoint(500, 300), 110, 0.5));
+    }
+
+    [Fact]
+    public void Dirty_CoversWhereItWasAndWhereItIs()
+        => Assert.Equal((0.0, 0.0, 60.0, 30.0), PointerTools.Dirty(new DrawPoint(10, 10), new DrawPoint(50, 20), 6));
+
+    [Fact]
+    public void TheLasersTrail_FadesAndIsGoneWithinHalfASecond()
+    {
+        var start = new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
+        var trail = new LaserTrail();
+        trail.Add(new DrawPoint(0, 0), start);
+        trail.Add(new DrawPoint(10, 0), start.AddMilliseconds(200));
+
+        var later = trail.Visible(start.AddMilliseconds(600));
+
+        var (point, fade) = Assert.Single(later);
+        Assert.Equal(new DrawPoint(10, 0), point);
+        Assert.Equal(0.2, fade, 6);
+        Assert.Empty(trail.Visible(start.AddMilliseconds(700)));
+        Assert.True(trail.IsEmpty);
+    }
+
+    [Fact]
+    public void ThePointerStandingStill_KeepsOnePointFresh()
+    {
+        var start = new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
+        var trail = new LaserTrail();
+        trail.Add(new DrawPoint(5, 5), start);
+        trail.Add(new DrawPoint(5.2, 5), start.AddMilliseconds(400));
+
+        var (_, fade) = Assert.Single(trail.Visible(start.AddMilliseconds(450)));
+        Assert.Equal(0.9, fade, 6);
+    }
+
+    [Fact]
+    public void AClicksRing_GrowsAndFades_ThenIsGone()
+    {
+        var first = InputEcho.Ripple(TimeSpan.Zero)!.Value;
+        var middle = InputEcho.Ripple(InputEcho.RippleLife / 2)!.Value;
+
+        Assert.Equal(1, first.Alpha);
+        Assert.True(middle.Radius > first.Radius);
+        Assert.Equal(0.5, middle.Alpha, 6);
+        Assert.Null(InputEcho.Ripple(InputEcho.RippleLife));
+    }
+
+    [Fact]
+    public void ThePill_StaysWhole_ThenFades()
+    {
+        Assert.Equal(1, InputEcho.PillAlpha(TimeSpan.Zero));
+        Assert.Equal(1, InputEcho.PillAlpha(InputEcho.PillLife - InputEcho.PillFade));
+        // A third of the fade left, a third of the pill left.
+        Assert.Equal(1 / 3.0, InputEcho.PillAlpha(InputEcho.PillLife - InputEcho.PillFade / 3), 6);
+        Assert.Equal(0, InputEcho.PillAlpha(InputEcho.PillLife));
+    }
+
+    [Theory]
+    [InlineData(KeyStrokeModifiers.None, "a", false)]
+    [InlineData(KeyStrokeModifiers.Shift, "A", false)]
+    [InlineData(KeyStrokeModifiers.None, "Space", false)]
+    [InlineData(KeyStrokeModifiers.None, "Delete", false)]
+    [InlineData(KeyStrokeModifiers.Shift, "Tab", false)]
+    [InlineData(KeyStrokeModifiers.Command, "4", true)]
+    [InlineData(KeyStrokeModifiers.Control, "c", true)]
+    [InlineData(KeyStrokeModifiers.Option, "Space", true)]
+    [InlineData(KeyStrokeModifiers.None, "Return", true)]
+    [InlineData(KeyStrokeModifiers.None, "Escape", true)]
+    [InlineData(KeyStrokeModifiers.None, "Left", true)]
+    [InlineData(KeyStrokeModifiers.None, "F5", true)]
+    public void OnlyShortcutsAndKeysThatTypeNothing_AreShown_NeverTyping(KeyStrokeModifiers modifiers, string key, bool shown)
+        => Assert.Equal(shown, KeyStrokes.IsWorthShowing(new KeyStroke(modifiers, key)));
+
+    [Theory]
+    [InlineData(KeyStrokeModifiers.Shift | KeyStrokeModifiers.Command, "4", true, "⇧ ⌘ 4")]
+    [InlineData(KeyStrokeModifiers.Shift | KeyStrokeModifiers.Command, "4", false, "Shift + Win + 4")]
+    [InlineData(KeyStrokeModifiers.Command | KeyStrokeModifiers.Option | KeyStrokeModifiers.Control, "Escape", true, "⌃ ⌥ ⌘ ⎋")]
+    [InlineData(KeyStrokeModifiers.Control, "c", false, "Ctrl + C")]
+    [InlineData(KeyStrokeModifiers.None, "PageDown", false, "Page Down")]
+    [InlineData(KeyStrokeModifiers.None, "f5", true, "F5")]
+    [InlineData(KeyStrokeModifiers.Command, "Return", true, "⌘ ↩")]
+    public void AKey_IsShownAsThePlatformWritesIt(KeyStrokeModifiers modifiers, string key, bool mac, string expected)
+        => Assert.Equal(expected, KeyStrokes.Label(new KeyStroke(modifiers, key), mac));
+
+    [Fact]
+    public void TheSameShortcutAgain_IsCounted_UntilThePillHasGone()
+    {
+        var start = new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
+        var pill = new KeyPill();
+
+        Assert.Equal("⌘ Z", pill.Press("⌘ Z", start));
+        Assert.Equal("⌘ Z ×2", pill.Press("⌘ Z", start.AddMilliseconds(300)));
+        Assert.Equal("⌘ Z ×3", pill.Press("⌘ Z", start.AddMilliseconds(600)));
+        Assert.Equal("⇧ ⌘ Z", pill.Press("⇧ ⌘ Z", start.AddMilliseconds(700)));
+        Assert.Equal("⇧ ⌘ Z", pill.Press("⇧ ⌘ Z", start.AddSeconds(5)));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The pointer tools, and showing keys and clicks: the service
+    // ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task APointerTool_IsAdded_NotThereToStartWith_NumberedFromOne_AtItsOwnSize()
+    {
+        var (service, _, _, _) = await Make();
+
+        Assert.DoesNotContain(service.Tools, t => t.FollowsPointer);
+        var laser = service.Add(DrawTool.Laser);
+        var second = service.Add(DrawTool.Laser);
+        var spotlight = service.Add(DrawTool.Spotlight);
+
+        Assert.Equal("laser-1", laser.Id);
+        Assert.Equal("laser-2", second.Id);
+        Assert.Equal("spotlight-1", spotlight.Id);
+        Assert.Equal(PointerTools.Size(DrawTool.Laser).Default, laser.Width);
+        Assert.Equal(PointerTools.Size(DrawTool.Spotlight).Default, spotlight.Width);
+        Assert.Equal(DrawKeep.UntilReleased, laser.Keep);
+        Assert.Equal("Laser", service.NameOf(laser, k => k.ToString()));
+        Assert.Equal("Laser 2", service.NameOf(second, k => k.ToString()));
+        Assert.Equal(laser, DrawToolEntry.Parse(laser.Format()));
+    }
+
+    [Fact]
+    public async Task APointerToolsKey_ShowsItWhileHeld_AndNothingStays()
+    {
+        var (service, drawing, keys, _) = await Make();
+        var laser = service.Add(DrawTool.Laser);
+        service.SetKey(DrawService.KeyOwner(laser.Id), "F13");
+
+        keys.Raise(DrawService.KeyOwner(laser.Id), GlobalKeyEvent.Down);
+        Assert.Equal(laser.Id, service.Active);
+        Assert.Equal(DrawTool.Laser, drawing.Tool);
+        Assert.Equal(laser.Width, drawing.Style!.Width);
+
+        keys.Raise(DrawService.KeyOwner(laser.Id), GlobalKeyEvent.Up);
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+        Assert.False(service.HasDrawing);
+    }
+
+    [Fact]
+    public async Task TheMagnifier_DoesntStart_UntilTheScreenCanBeSeen()
+    {
+        var capture = new FakeCapture(CapturePermission.NotDetermined);
+        var (service, drawing, _, _) = await Make(capture: capture);
+        var magnifier = service.Add(DrawTool.Magnifier);
+
+        service.Start(magnifier.Id);
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+        Assert.True(service.MagnifierNeedsAccess);
+
+        await service.RequestMagnifierAccessAsync();
+        Assert.Equal(1, capture.Requests);
+
+        capture.Permission = CapturePermission.Granted;
+        service.Start(magnifier.Id);
+        Assert.Equal(magnifier.Id, service.Active);
+        Assert.Equal(DrawTool.Magnifier, drawing.Tool);
+        Assert.False(service.MagnifierNeedsAccess);
+    }
+
+    [Fact]
+    public async Task ShowingKeys_ShowsShortcutsInThePill_NeverTyping_AndStopsWhenTurnedOff()
+    {
+        var (service, drawing, keys, _) = await Make(allOn: false);
+        var mac = OperatingSystem.IsMacOS();
+        keys.Type(KeyStrokeModifiers.Command, "c");
+        Assert.Empty(drawing.Pills);
+
+        service.SetShowInput(true);
+        Assert.True(drawing.ShowingInput);
+        Assert.True(service.IsShowingKeys);
+        Assert.Contains(DrawService.InputOwner, keys.All);
+
+        keys.Type(KeyStrokeModifiers.Shift | KeyStrokeModifiers.Command, "4");
+        keys.Type(KeyStrokeModifiers.None, "p");
+        keys.Type(KeyStrokeModifiers.Shift, "W");
+        keys.Type(KeyStrokeModifiers.Shift | KeyStrokeModifiers.Command, "4");
+        var label = KeyStrokes.Label(new KeyStroke(KeyStrokeModifiers.Shift | KeyStrokeModifiers.Command, "4"), mac);
+        Assert.Equal([label, $"{label} ×2"], drawing.Pills);
+
+        service.SetShowInput(false);
+        Assert.False(drawing.ShowingInput);
+        Assert.False(service.IsShowingKeys);
+        Assert.Empty(keys.All);
+    }
+
+    [Fact]
+    public async Task ShowingKeys_WithoutAccessibility_StillShowsClicks_AndKeysOnceAllowed()
+    {
+        var (service, drawing, keys, _) = await Make(allOn: false);
+        keys.CanWatchAll = false;
+
+        service.SetShowInput(true);
+        Assert.True(drawing.ShowingInput);
+        Assert.False(service.IsShowingKeys);
+
+        keys.CanWatchAll = true;
+        service.FollowKeys();
+        Assert.True(service.IsShowingKeys);
+    }
+
+    [Fact]
+    public async Task ShowingKeys_StaysOnAcrossARestart_AndStoppingLetsItGo()
+    {
+        var stored = new MemorySettings();
+        var (first, _, _, _) = await Make(allOn: false, stored: stored);
+        first.SetShowInput(true);
+
+        var (again, drawing, keys, _) = await Make(allOn: false, stored: stored);
+        Assert.True(again.ShowInputOn);
+        Assert.True(drawing.ShowingInput);
+
+        await again.StopAsync(CancellationToken.None);
+        Assert.False(drawing.ShowingInput);
+        Assert.Empty(keys.All);
+    }
+
+    static async Task<(DrawService Service, FakeDrawing Drawing, FakeKeys Keys, DrawSettings Settings)> Make(TimeProvider? time = null, bool allOn = true, MemorySettings? stored = null, FakeCapture? capture = null)
     {
         var settings = new DrawSettings();
         settings.Bind(stored ?? new MemorySettings());
@@ -436,7 +685,8 @@ public sealed class DrawTests
         }
         var drawing = new FakeDrawing();
         var keys = new FakeKeys();
-        var service = new DrawService([drawing], [keys], settings, new Inline(), NullLogger<DrawService>.Instance, time);
+        IScreenCapture[] captures = capture == null ? [] : [capture];
+        var service = new DrawService([drawing], [keys], captures, settings, new Inline(), NullLogger<DrawService>.Instance, time);
         await service.StartAsync(CancellationToken.None);
         return (service, drawing, keys, settings);
     }
@@ -475,14 +725,73 @@ public sealed class DrawTests
 
         public void Clear() => this.Clears++;
 
+        /// <summary>Keys and clicks are shown.</summary>
+        public bool ShowingInput { get; private set; }
+
+        /// <summary>Every pill shown, in order.</summary>
+        public List<string> Pills { get; } = [];
+
+        public void ShowInput(bool on) => this.ShowingInput = on;
+
+        public void ShowKeys(string text) => this.Pills.Add(text);
+
         public void FinishShape() => this.Drawn?.Invoke(this, EventArgs.Empty);
 
         public void RightClick() => this.StopRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Only whether the screen may be seen, as the magnifier asks.</summary>
+    internal sealed class FakeCapture(CapturePermission permission) : IScreenCapture
+    {
+        public CapturePermission Permission { get; set; } = permission;
+        public int Requests { get; private set; }
+        public bool Supports(CaptureMode mode, CaptureScope scope) => true;
+        public CaptureExtras Extras(CaptureMode mode) => CaptureExtras.None;
+        public string? Note => null;
+        public bool ChoosesWindowsOnScreen => false;
+        public Task<bool> RequestPermissionAsync()
+        {
+            this.Requests++;
+            return Task.FromResult(false);
+        }
+        public string? PermissionSettingsName => "Screen Recording";
+        public bool OpenPermissionSettings() => true;
+        public IReadOnlyList<CaptureDisplay> Displays => [];
+        public string? SystemFolder => null;
+        public string MovieExtension => ".mov";
+        public Task<CaptureTarget?> ChooseAsync(CaptureScope scope, string? displayId, CancellationToken cancellationToken) => Task.FromResult<CaptureTarget?>(null);
+        public Task ScreenshotAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<ICaptureRecording> RecordAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
     sealed class FakeKeys : IGlobalKey
     {
         readonly Dictionary<string, string> watched = [];
+
+        /// <summary>Whether every key can be handed on (on a Mac, Accessibility allowed).</summary>
+        public bool CanWatchAll { get; set; } = true;
+
+        /// <summary>The owners every key is handed on to.</summary>
+        public HashSet<string> All { get; } = [];
+
+        public bool WatchAll(string owner)
+        {
+            if (!this.CanWatchAll)
+                return false;
+            this.All.Add(owner);
+            return true;
+        }
+
+        public void StopAll(string owner) => this.All.Remove(owner);
+
+        public event EventHandler<KeyStroke>? Typed;
+
+        /// <summary>A key pressed anywhere, handed on only while some owner watches them all, as the heads do.</summary>
+        public void Type(KeyStrokeModifiers modifiers, string key)
+        {
+            if (this.All.Count > 0)
+                this.Typed?.Invoke(this, new KeyStroke(modifiers, key));
+        }
 
         public IReadOnlyList<string> Bindings { get; } = ["RightOption", "RightCommand", "F13", "F14", "F15"];
 

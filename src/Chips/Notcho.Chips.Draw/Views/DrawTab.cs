@@ -6,8 +6,9 @@ namespace Notcho.Views;
 
 /// <summary>
 /// The Draw tab: a button for each tool turned on in Settings, in its own colour (the notch folds away and the next drag
-/// draws with it, until a right click or Esc), then Clear, each with its key beneath it. With nothing turned on, a way to
-/// Settings to turn some on.
+/// draws with it, or a pointer tool follows the pointer, until a right click or Esc), then Clear, each with its key beneath
+/// it, and showing keys and clicks. With no tool turned on, the hint beneath says to turn some on in Settings; anything a
+/// tool needs allowed (the magnifier's Screen Recording, Accessibility for keys) is said above it, with a way to allow it.
 /// </summary>
 /// <remarks>Built again whole whenever the tool drawing, what's drawn or the tools change.</remarks>
 sealed class DrawTab : VerticalStackLayout
@@ -42,14 +43,15 @@ sealed class DrawTab : VerticalStackLayout
         var tiles = draw.ToolsOn.Select(this.ToolButton).ToList();
         if (draw.ClearOn)
             tiles.Add(this.ClearButton());
-        if (tiles.Count == 0)
-        {
-            this.Children.Add(TabParts.Empty("scribble.variable", Ui.Pink, l.Title, l.NoTools, l.ChooseTools, host.OpenSettings));
-            return;
-        }
+        // Showing keys and clicks is always there to turn on; with no tool on, the hint beneath says where they are.
+        tiles.Add(this.ShowInputButton());
 
         this.Children.Add(Grid(tiles));
-        this.Children.Add(this.Footer());
+        if (draw.MagnifierNeedsAccess)
+            this.Children.Add(this.Warning(l.MagnifierAccess, l.Allow, () => _ = draw.RequestMagnifierAccessAsync()));
+        if (draw.ShowInputOn && draw.HasKeys && !draw.IsShowingKeys)
+            this.Children.Add(this.Warning(l.KeysNeedAccess, l.Allow, draw.RequestTrust));
+        this.Children.Add(this.Footer(tiles.Count == 1));
     }
 
     static Grid Grid(IReadOnlyList<Border> tiles)
@@ -67,17 +69,52 @@ sealed class DrawTab : VerticalStackLayout
     Border ToolButton(DrawToolEntry tool)
     {
         var active = this.draw.Active == tool.Id;
-        var ink = active ? Contrast(tool.Colour) : Ui.Text;
+        // A spotlight or magnifier shows no colour of its own: it's lit in the tab's blue.
+        var colour = tool.Type.HasColour() ? tool.Colour : Ui.Blue;
+        var ink = active ? Contrast(colour) : Ui.Text;
         var name = this.draw.NameOf(tool, this.KindName);
-        var button = this.Tile($"Draw {tool.Id}", Symbol(tool.Type), name, DrawService.KeyOwner(tool.Id), active ? tool.Colour : Ui.Raised, ink, active ? ink : tool.Colour, active ? ink : Ui.Tertiary);
+        var button = this.Tile($"Draw {tool.Id}", Symbol(tool.Type), name, DrawService.KeyOwner(tool.Id), active ? colour : Ui.Raised, ink, active ? ink : colour, active ? ink : Ui.Tertiary);
         ToolTipProperties.SetText(button, active ? this.l.StopHint : this.l.StartHint);
         return button.Pressable(() =>
         {
+            // A magnifier that can't see the screen asks to, rather than folding the notch away for nothing.
+            if (tool.Type == DrawTool.Magnifier && !this.draw.CanMagnify)
+            {
+                _ = this.draw.RequestMagnifierAccessAsync();
+                return;
+            }
             // The notch would sit under the overlay: it folds away so the drag starts on whatever's being shown.
             if (this.draw.Active != tool.Id)
                 this.host.FoldAway();
             this.draw.Toggle(tool.Id);
         });
+    }
+
+    /// <summary>Showing keys and clicks: lit while it's on. Not a tool, so it has no key beneath.</summary>
+    Border ShowInputButton()
+    {
+        var on = this.draw.ShowInputOn;
+        var ink = on ? Contrast(Ui.Pink) : Ui.Text;
+        var button = this.Tile("Draw ShowInput", "keyboard", this.l.ShowInput, null, on ? Ui.Pink : Ui.Raised, ink, on ? ink : Ui.Pink, Ui.Tertiary);
+        ToolTipProperties.SetText(button, on ? this.l.HideInputHint : this.l.ShowInputHint);
+        return button.Pressable(() => this.draw.SetShowInput(!this.draw.ShowInputOn));
+    }
+
+    /// <summary>Something a tool needs that isn't allowed yet, with the way to allow it.</summary>
+    View Warning(string text, string action, Action tapped)
+    {
+        var label = Ui.Label(text, 11, color: Ui.Secondary);
+        label.LineBreakMode = LineBreakMode.WordWrap;
+        label.MaxLines = 3;
+        label.VerticalOptions = LayoutOptions.Center;
+        var icon = Ui.Symbol("lock.fill", 12, Ui.Orange);
+        icon.VerticalOptions = LayoutOptions.Center;
+        return new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { icon.At(column: 0), label.At(column: 1), Ui.Chip(action, tapped, selected: true).At(column: 2) }
+        };
     }
 
     /// <summary>Clear, red while there's something to take away.</summary>
@@ -90,9 +127,9 @@ sealed class DrawTab : VerticalStackLayout
     }
 
     /// <summary>A tile: a symbol over a name, and the owner's key beneath (blank when it has none, so the tiles line up).</summary>
-    Border Tile(string id, string symbolName, string text, string owner, Color background, Color ink, Color symbolColour, Color keyColour)
+    Border Tile(string id, string symbolName, string text, string? owner, Color background, Color ink, Color symbolColour, Color keyColour)
     {
-        var binding = KeyBinding.Find(this.draw.KeyFor(owner));
+        var binding = owner == null ? null : KeyBinding.Find(this.draw.KeyFor(owner));
         var name = Ui.Label(text, 12, bold: true, color: ink).Centered();
         name.LineBreakMode = LineBreakMode.TailTruncation;
         name.MaxLines = 1;
@@ -112,10 +149,19 @@ sealed class DrawTab : VerticalStackLayout
         return tile;
     }
 
-    View Footer()
+    /// <summary>What to do now (or, with no tool on, where to turn some on), and the way to Settings.</summary>
+    View Footer(bool noTools)
     {
+        var active = this.draw.Active is { } id ? this.draw.Find(id) : null;
+        var text = active switch
+        {
+            { FollowsPointer: true } => this.l.PointingHint,
+            not null => this.l.DrawingHint,
+            _ when noTools => this.l.NoTools,
+            _ => this.l.Hint
+        };
         // Plain text, wrapped: a caption is one upper case line, and the hint is a sentence or two.
-        var hint = Ui.Label(this.draw.Active != null ? this.l.DrawingHint : this.l.Hint, 11, color: Ui.Secondary);
+        var hint = Ui.Label(text, 11, color: Ui.Secondary);
         hint.LineBreakMode = LineBreakMode.WordWrap;
         hint.MaxLines = 3;
         hint.VerticalOptions = LayoutOptions.Center;
@@ -133,6 +179,9 @@ sealed class DrawTab : VerticalStackLayout
         DrawTool.Arrow => this.l.Arrow,
         DrawTool.Pen => this.l.Pen,
         DrawTool.Circle => this.l.Circle,
+        DrawTool.Spotlight => this.l.Spotlight,
+        DrawTool.Magnifier => this.l.Magnifier,
+        DrawTool.Laser => this.l.Laser,
         _ => this.l.Rectangle
     };
 
@@ -141,6 +190,9 @@ sealed class DrawTab : VerticalStackLayout
         DrawTool.Arrow => "arrow.up.right",
         DrawTool.Pen => "scribble",
         DrawTool.Circle => "circle",
+        DrawTool.Spotlight => "flashlight.on.fill",
+        DrawTool.Magnifier => "plus.magnifyingglass",
+        DrawTool.Laser => "laser.burst",
         _ => "rectangle"
     };
 

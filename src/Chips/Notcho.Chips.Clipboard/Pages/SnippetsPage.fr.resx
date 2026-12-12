@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Extraits</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>extraits, expansion de texte, abréviations, signature, modèles, réponses toutes faites, texte automatique, coller, presse-papiers</value>
+  </data>
+  <data name="SnippetsTitle" xml:space="preserve">
+    <value>Extraits</value>
+  </data>
+  <data name="Placeholders" xml:space="preserve">
+    <value>Le texte que vous collez souvent, à un clic dans l'onglet Presse-papiers : cliquez pour le copier, ou collez-le dans l'app au premier plan. Rempli au moment de le coller : {0} et {1}, {2} (le texte du presse-papiers) et {3} (où finit le curseur).</value>
+  </data>
+  <data name="AddSnippet" xml:space="preserve">
+    <value>Ajouter un extrait</value>
+  </data>
+  <data name="NewSnippet" xml:space="preserve">
+    <value>Nouvel extrait</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>Signature</value>
+  </data>
+  <data name="Abbreviation" xml:space="preserve">
+    <value>Abréviation</value>
+  </data>
+  <data name="AbbreviationPlaceholder" xml:space="preserve">
+    <value>;sig</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Texte</value>
+  </data>
+  <data name="TextPlaceholder" xml:space="preserve">
+    <value>Ce qui est collé</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Monter</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Descendre</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="SameAbbreviation" xml:space="preserve">
+    <value>{0} a aussi cette abréviation : le premier de la liste l'emporte.</value>
+  </data>
+  <data name="ExpansionTitle" xml:space="preserve">
+    <value>Expansion de texte</value>
+  </data>
+  <data name="ExpansionFooter" xml:space="preserve">
+    <value>Tapez l'abréviation d'un extrait dans n'importe quelle app et elle est remplacée par l'extrait. Pour la repérer, Notcho ne garde que les derniers caractères tapés, en mémoire : jamais enregistrés, journalisés ni envoyés. Sur un Mac, les champs de mot de passe sont ignorés ; sous Windows, seuls les champs de mot de passe classiques le sont, pas ceux des navigateurs.</value>
+  </data>
+  <data name="ExpandAsYouType" xml:space="preserve">
+    <value>Développer les abréviations</value>
+  </data>
+  <data name="Trigger" xml:space="preserve">
+    <value>Développer</value>
+  </data>
+  <data name="TriggerDelimiter" xml:space="preserve">
+    <value>Après une espace ou une ponctuation</value>
+  </data>
+  <data name="TriggerImmediately" xml:space="preserve">
+    <value>Dès qu'elle est tapée</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Accessibilité requise</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho a besoin de l'accessibilité pour voir les abréviations tapées dans d'autres apps et coller leurs extraits.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser l'accès</value>
+  </data>
+</root>
