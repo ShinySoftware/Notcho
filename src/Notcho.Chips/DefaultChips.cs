@@ -49,7 +49,6 @@ public static class DefaultChips
         builder.AddNotchoChip<CaptureChip>();
         builder.AddNotchoChip<DisplayChip>();
         builder.AddNotchoChip<DictationChip>();
-        builder.AddNotchoChip<MeetingChip>();
         return builder;
     }
 }
