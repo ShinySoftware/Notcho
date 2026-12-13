@@ -58,6 +58,19 @@ sealed class MacFileDialogs : IFileDialogs
         return Task.FromResult(Run(panel) ? panel.Url?.Path : null);
     }
 
+    /// <summary>Any number of files, picked together with Command or Shift held.</summary>
+    public Task<IReadOnlyList<string>> PickFilesAsync(string title)
+    {
+        var panel = NSOpenPanel.OpenPanel;
+        panel.Title = title;
+        panel.CanChooseFiles = true;
+        panel.CanChooseDirectories = false;
+        panel.AllowsMultipleSelection = true;
+        panel.TreatsFilePackagesAsDirectories = false;
+        IReadOnlyList<string> chosen = Run(panel) ? panel.Urls.Select(u => u.Path).OfType<string>().ToList() : [];
+        return Task.FromResult(chosen);
+    }
+
     public Task<string?> PickFolderAsync(string title)
     {
         var panel = NSOpenPanel.OpenPanel;
@@ -72,10 +85,12 @@ sealed class MacFileDialogs : IFileDialogs
 
     /// <summary>
     /// Runs the panel modally. Notcho is an agent app with no Dock icon, so it's brought forward first, or
-    /// the panel would open behind whatever app was in front.
+    /// the panel would open behind whatever app was in front; and it's put over the notch (Status), so a panel kept open
+    /// stays open without covering the dialog.
     /// </summary>
     static bool Run(NSSavePanel panel)
     {
+        panel.Level = NSWindowLevel.Status + 1;
         NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
         return panel.RunModal() == (nint)(long)NSModalResponse.OK;
     }

@@ -229,4 +229,52 @@
   <data name="PublicLinkEnded" xml:space="preserve">
     <value>Se acabó la hora del enlace público: desactívalo y vuelve a activarlo para tener uno nuevo.</value>
   </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Carpeta</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>Archivos</value>
+  </data>
+  <data name="FolderHint" xml:space="preserve">
+    <value>Compartir una carpeta: explorar, descargar, y subir en lectura y escritura</value>
+  </data>
+  <data name="FilesHint" xml:space="preserve">
+    <value>Compartir en su lugar archivos elegidos: los de la bandeja, o elegidos aquí</value>
+  </data>
+  <data name="AddFiles" xml:space="preserve">
+    <value>Añadir…</value>
+  </data>
+  <data name="NoFiles" xml:space="preserve">
+    <value>Ningún archivo</value>
+  </data>
+  <data name="NoFilesHint" xml:space="preserve">
+    <value>Añade archivos aquí, o elige algunos en la bandeja y pulsa Compartir.</value>
+  </data>
+  <data name="FilesReadOnly" xml:space="preserve">
+    <value>Solo lectura: cada archivo, o todos en un zip</value>
+  </data>
+  <data name="SharedFiles" xml:space="preserve">
+    <value>Archivos compartidos · {0}</value>
+  </data>
+  <data name="SharedFileOne" xml:space="preserve">
+    <value>Archivo compartido · 1</value>
+  </data>
+  <data name="RemoveFile" xml:space="preserve">
+    <value>Quitar del uso compartido</value>
+  </data>
+  <data name="AsZip" xml:space="preserve">
+    <value>en zip</value>
+  </data>
+  <data name="ShowCodeHint" xml:space="preserve">
+    <value>Mostrar la dirección como código QR, para escanear con un teléfono</value>
+  </data>
+  <data name="HideCodeHint" xml:space="preserve">
+    <value>Volver a la actividad</value>
+  </data>
+  <data name="ScanLocal" xml:space="preserve">
+    <value>Escanea en esta red para abrir lo compartido</value>
+  </data>
+  <data name="ScanPublic" xml:space="preserve">
+    <value>Escanea para abrir lo compartido con el enlace público</value>
+  </data>
 </root>

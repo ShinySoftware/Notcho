@@ -15,7 +15,7 @@ public enum NotchFillKind
     Glass,
     /// <summary>
     /// Liquid Glass: the system's own glass (macOS 26 and later), lensing what's behind the notch under a light tint of
-    /// <see cref="NotchFill.From"/>. Only the closed notch offers it, and only where the head has it
+    /// <see cref="NotchFill.From"/>. The notch offers it, closed and open, only where the head has it
     /// (<see cref="Platform.IPlatformUi.CanLiquidGlass"/>); elsewhere it's painted black.
     /// </summary>
     LiquidGlass

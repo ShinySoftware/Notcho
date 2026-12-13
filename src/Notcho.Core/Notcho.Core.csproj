@@ -43,6 +43,12 @@
         <!-- For the top of Settings on every head: a 256 px copy of src/Notcho/Resources/AppIcon/appicon.png
              (sips -z 256 256 ... after the icon changes). -->
         <EmbeddedResource Include="Resources/AppIcon.png" LogicalName="Notcho.AppIcon.png" />
+        <EmbeddedResource Include="Resources/NotchOpen.wav" LogicalName="Notcho.NotchOpen.wav" />
+        <EmbeddedResource Include="Resources/NotchClose.wav" LogicalName="Notcho.NotchClose.wav" />
+        <!-- The top of Settings ▸ General ▸ Open source licenses, both for dark backgrounds: the Shiny Platform's logo
+             (1200 × 383) leading, and ShinySoft Technologies' (800 × 272) smaller under it. -->
+        <EmbeddedResource Include="../../docs/brand/shiny-platform-dark.png" LogicalName="Notcho.ShinyPlatformLogo.png" />
+        <EmbeddedResource Include="../../docs/brand/shinysoft-logo-dark.png" LogicalName="Notcho.ShinyLogo.png" />
     </ItemGroup>
 
     <ItemGroup>

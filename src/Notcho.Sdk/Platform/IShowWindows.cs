@@ -12,7 +12,13 @@ public enum ShowWindowRole
     Audience,
 
     /// <summary>The presenter's own view: notes, next slide, timer and controls.</summary>
-    Presenter
+    Presenter,
+
+    /// <summary>
+    /// The audience view's invite: its code and address covering a display, with or without a show. Above a show's slides
+    /// (it takes their place on that display while it's up), and its keys are its own (<see cref="IShowWindows.BeginInvite"/>).
+    /// </summary>
+    Invite
 }
 
 /// <summary>
@@ -47,4 +53,22 @@ public interface IShowWindows
     /// typed, lower case), which says whether it used them; the display doesn't sleep. Dispose to stop.
     /// </summary>
     IDisposable BeginShow(Func<string, bool> key);
+
+    /// <summary>
+    /// For as long as invite windows (<see cref="ShowWindowRole.Invite"/>) are up: keys pressed in one go to
+    /// <paramref name="key"/>, named as <see cref="BeginShow"/> names them (Esc puts the invite away), and never to the
+    /// show. A head that can't says so by leaving this as it is: its invite is put away from the notch, the Deck or the
+    /// phone. Dispose to stop.
+    /// </summary>
+    IDisposable BeginInvite(Func<string, bool> key) => NoKeys.Instance;
+
+    /// <summary>What <see cref="BeginInvite"/> gives back where keys can't be had: nothing to stop.</summary>
+    private sealed class NoKeys : IDisposable
+    {
+        public static readonly NoKeys Instance = new();
+
+        public void Dispose()
+        {
+        }
+    }
 }

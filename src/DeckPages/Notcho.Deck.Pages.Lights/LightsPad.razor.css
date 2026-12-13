@@ -1,0 +1,363 @@
+/* The Lights page: every light, then each room's, as cards that glow with what the light is showing. A card is its name
+   (a tap opens it), a big switch, and a brightness strip under a thumb; open, its colour and white strips and swatches.
+   One column upright, as many as fit on its side. Scrolls when there are more lights than fit. The colours are app.css's
+   (:root). */
+.lights-page {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px var(--pad) var(--pad);
+    box-sizing: border-box;
+    -webkit-overflow-scrolling: touch;
+}
+
+.lights-top {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 34px;
+}
+
+.lights-note {
+    margin: auto 0;
+    padding: 0 24px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--secondary);
+}
+
+.room {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.room h2 {
+    margin: 4px 2px 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: var(--gap);
+    align-items: start;
+}
+
+.card {
+    --glow: #5a4636;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 12px 12px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: box-shadow var(--press);
+}
+
+.card.lit {
+    box-shadow: inset 0 0 0 1px var(--line), inset 4px 0 0 var(--glow);
+}
+
+.card.group {
+    background: var(--raised);
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.card-name {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.card-name:disabled {
+    opacity: 1;
+}
+
+.bulb {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--glow);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.card.lit .bulb {
+    box-shadow: 0 0 14px 2px var(--glow), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.names {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.name {
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sub {
+    font-size: 12px;
+    color: var(--secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chevron {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    fill: var(--faint);
+    transition: transform var(--press);
+}
+
+.card.open .chevron {
+    transform: rotate(180deg);
+}
+
+/* The switch: a big round button, lit in cheese while on. */
+.power {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    color: var(--secondary);
+    background: var(--well);
+    box-shadow: var(--edge), var(--lip);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--press), background-color var(--press);
+}
+
+.power svg {
+    width: 26px;
+    height: 26px;
+    fill: currentColor;
+}
+
+.power.on {
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: var(--lip-cheese);
+}
+
+.power:active {
+    transform: translateY(2px);
+    box-shadow: none;
+}
+
+.strip-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.strip-icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    fill: var(--faint);
+}
+
+.pct {
+    flex: none;
+    width: 42px;
+    text-align: end;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--secondary);
+}
+
+/* A strip: a range input drawn as a rounded bar with the gradient it chooses from, and a big white thumb to drag. */
+.strip {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 34px;
+    margin: 0;
+    border-radius: 17px;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+    outline: none;
+    touch-action: pan-y;
+}
+
+.strip::-webkit-slider-runnable-track {
+    height: 34px;
+    background: transparent;
+    border-radius: 17px;
+}
+
+.strip::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 30px;
+    height: 30px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: #fff;
+    border: 0;
+    box-shadow: 0 0 0 3px rgba(20, 10, 5, 0.55), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.strip::-moz-range-thumb {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #fff;
+    border: 0;
+    box-shadow: 0 0 0 3px rgba(20, 10, 5, 0.55), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.strip.hue {
+    background: linear-gradient(90deg, #ff0000, #ffff00 16.7%, #00ff00 33.3%, #00ffff 50%, #0000ff 66.7%, #ff00ff 83.3%, #ff0000);
+}
+
+.more {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 2px;
+}
+
+.label {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+.label .kelvin {
+    margin-inline-start: 6px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.swatch {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* The eight colours in one row, however wide the card. */
+.swatches.colours {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 44px));
+    justify-content: space-between;
+}
+
+.swatches.colours .swatch {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+}
+
+.swatch.white {
+    width: auto;
+    min-width: 64px;
+    padding: 0 10px;
+    border-radius: 20px;
+    color: #2a1206;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.swatch.chosen {
+    box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--cheese);
+}
+
+.swatch:active {
+    transform: scale(0.94);
+}
+
+.scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.scene {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 22px;
+    color: var(--text);
+    background: var(--raised-hi);
+    box-shadow: var(--edge), var(--lip);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.card.group .scene {
+    background: var(--surface);
+}
+
+.scene:active {
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: none;
+    transform: translateY(2px);
+}
+
+/* On its side, the bar already says whether it's connected: the page's own pill gives its room to the lights. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .lights-top {
+        display: none;
+    }
+}

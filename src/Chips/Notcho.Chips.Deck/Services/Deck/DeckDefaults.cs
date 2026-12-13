@@ -2,30 +2,119 @@ using Notcho.Deck;
 
 namespace Notcho.Services.Deck;
 
-/// <summary>The deck Notcho starts with: the controls people reach for most, 5 × 3, no dials.</summary>
+/// <summary>
+/// The deck Notcho starts with, 8 × 4 with a volume and a brightness dial: media, sound and brightness; the timer, focus,
+/// voice and the teleprompter; live keys, lights and the menu bar; window snapping; then a Presentation folder and a More
+/// folder of the next keys along.
+/// </summary>
 public static class DeckDefaults
 {
+    /// <summary>
+    /// Raised when the starting deck gains keys, so a deck someone has already changed is topped up once (see
+    /// <see cref="TopUp"/>). 3: the More folder filled and the Presentation folder's audience and poll keys.
+    /// </summary>
+    public const int Version = 3;
+
     public static DeckLayout Create(DeckCatalog catalog)
     {
-        var layout = DeckLayoutEditor.Empty(DeckGridSize.Standard, 0);
+        var layout = DeckLayoutEditor.Empty(DeckGridSize.Large, 2);
         var root = DeckLayoutEditor.RootId;
 
+        // A row each: media, sound and brightness; time, focus and voice; what's going on; windows, then the folders. A
+        // key this computer can't do leaves its place empty, so the rows stay in line.
         (string Action, Dictionary<string, string>? Parameters)?[] keys =
         [
-            ("media.previous", null), ("media.playpause", null), ("media.next", null), ("sound.down", null), ("sound.up", null),
-            ("sound.mute", null), ("awake.toggle", null), ("timer.start", new() { ["minutes"] = "5" }), ("timer.cancel", null), ("notes.record", null),
-            ("prompter.toggle", null), ("display.down", null), ("display.up", null), null, null
+            ("media.previous", null), ("media.playpause", null), ("media.next", null), ("sound.down", null), ("sound.up", null), ("sound.mute", null), ("display.down", null), ("display.up", null),
+            ("awake.toggle", null), ("timer.start", new() { ["minutes"] = "5" }), ("timer.cancel", null), ("timer.focus", null), ("notes.record", null), ("dictation.toggle", null), ("prompter.toggle", null), ("clean.screen", null),
+            ("weather.now", null), ("worldclock.time", null), ("calendar.next", null), ("stats.cpu", null), ("stats.battery", null), ("lights.toggle", null), ("menubar.toggle", null), ("snap.layout", new() { ["layout"] = "Maximise" }),
+            ("snap.layout", new() { ["layout"] = "LeftHalf" }), ("snap.layout", new() { ["layout"] = "RightHalf" }), null, null, null, null, null, null
         ];
 
         var placed = keys
             .Select((spec, slot) => (Slot: slot, Parameters: spec?.Parameters, Action: spec is { } s ? catalog.Action(s.Action) : null))
-            .Where(k => k.Action != null);
+            .Where(k => k.Action is { IsAvailable: true });
         foreach (var (slot, parameters, action) in placed)
             layout = DeckLayoutEditor.SetKey(layout, new DeckSlot(root, slot), Dressed(NewKey(action!, parameters)));
 
-        layout = AddPresentationFolder(layout, catalog, new DeckSlot(root, 13));
-        layout = DeckLayoutEditor.AddFolder(layout, new DeckSlot(root, 14), catalog.Localized.MoreFolder, out _);
-        layout = DressFolderKey(layout, new DeckSlot(root, 14), MoreFolderFace);
+        layout = AddPresentationFolder(layout, catalog, new DeckSlot(root, 30));
+        layout = DeckLayoutEditor.AddFolder(layout, new DeckSlot(root, 31), catalog.Localized.MoreFolder, out var moreId);
+        layout = DressFolderKey(layout, new DeckSlot(root, 31), MoreFolderFace);
+        layout = Fill(layout, catalog, moreId, MoreKeysBeyond(layout));
+
+        // The dials: the volume, and the display's brightness beside it.
+        var dials = StartingDials.Select(catalog.Dial).Where(d => d is { IsAvailable: true }).ToList();
+        for (var i = 0; i < Math.Min(dials.Count, layout.DialCount); i++)
+            layout = DeckLayoutEditor.SetDial(layout, new DeckSlot(root, i, IsDial: true), NewDial(dials[i]!));
+        return layout;
+    }
+
+    /// <summary>The starting deck's dials, in order.</summary>
+    static readonly string[] StartingDials = ["dial.volume", "dial.brightness"];
+
+    /// <summary>
+    /// What the More folder holds, in order after its Back key: on a deck of today, the next keys along from the first page
+    /// (the timer's and focus's others, Dictation's paste, the teleprompter's voice and restart, Clean's others, more
+    /// window layouts, the edge light, every menu bar item); on a deck from before (5 × 3), which has no room for them on
+    /// its first page, the live keys and the rest that page now carries come first. One this computer can't do is left
+    /// out, as is one already in the folder.
+    /// </summary>
+    static readonly (string Action, Dictionary<string, string>? Parameters)[] MoreKeys =
+    [
+        ("weather.now", null), ("worldclock.time", null), ("calendar.next", null), ("stats.cpu", null), ("stats.battery", null),
+        ("dictation.toggle", null), ("timer.focus", null), ("lights.toggle", null), ("clean.screen", null), ("menubar.toggle", null),
+        ("snap.layout", new() { ["layout"] = "LeftHalf" }), ("snap.layout", new() { ["layout"] = "RightHalf" }), ("snap.layout", new() { ["layout"] = "Maximise" }),
+        ("timer.add", null), ("timer.pause", null), ("timer.focusstop", null), ("dictation.pastelast", null), ("prompter.listen", null), ("prompter.restart", null),
+        ("clean.keyboard", null), ("clean.everything", null),
+        ("snap.layout", new() { ["layout"] = "LeftThird" }), ("snap.layout", new() { ["layout"] = "CentreThird" }), ("snap.layout", new() { ["layout"] = "RightThird" }),
+        ("snap.layout", new() { ["layout"] = "TopHalf" }), ("snap.layout", new() { ["layout"] = "BottomHalf" }), ("snap.layout", new() { ["layout"] = "NextDisplay" }),
+        ("edgelight.brighter", null), ("edgelight.dimmer", null), ("menubar.all", null)
+    ];
+
+    /// <summary>The More folder's keys for a deck whose first page already has the live keys and the rest (today's).</summary>
+    static IEnumerable<(string Action, Dictionary<string, string>? Parameters)> MoreKeysBeyond(DeckLayout layout)
+        => MoreKeys.Where(k => !layout.Root.Keys.Any(r => r != null && r.ActionId == k.Action && (k.Parameters == null || k.Parameters.All(p => r.Parameter(p.Key) == p.Value))));
+
+    /// <summary>
+    /// Puts keys for these actions in the folder's empty slots, in order, skipping any this computer can't do and any the
+    /// folder already has (the same action with the same settings); nothing already there is moved or replaced.
+    /// </summary>
+    static DeckLayout Fill(DeckLayout layout, DeckCatalog catalog, string folderId, IEnumerable<(string Action, Dictionary<string, string>? Parameters)> wanted)
+    {
+        var folder = layout.Folder(folderId);
+        if (folder == null)
+            return layout;
+        bool Has(DeckFolder f, string action, Dictionary<string, string>? parameters)
+            => f.Keys.Any(k => k != null && k.ActionId == action && (parameters == null || parameters.All(p => k.Parameter(p.Key) == p.Value)));
+
+        var fresh = wanted
+            .Where(w => catalog.Action(w.Action) is { IsAvailable: true })
+            .Where(w => !Has(folder, w.Action, w.Parameters));
+        foreach (var (action, parameters) in fresh)
+        {
+            var current = layout.Folder(folderId)!;
+            var empty = DeckLayoutEditor.FirstEmptySlot(current);
+            if (empty is { } slot && slot >= DeckLayoutEditor.FirstKeySlot(current))
+                layout = DeckLayoutEditor.SetKey(layout, new DeckSlot(folderId, slot), Dressed(NewKey(catalog.Action(action)!, parameters)));
+        }
+        return layout;
+    }
+
+    /// <summary>
+    /// A deck someone has changed, given what the starting deck has gained since: its More folder (the one Notcho made,
+    /// known by its face) and Presentation folder get the new keys in their empty slots. Nothing is moved, replaced or
+    /// added anywhere else, and a folder that's been taken away isn't put back.
+    /// </summary>
+    public static DeckLayout TopUp(DeckLayout layout, DeckCatalog catalog)
+    {
+        // Known by its face, or, on a deck from before the starting deck had colours, by its name in Notcho's language.
+        bool IsMore(DeckKey? k) => k is { ActionId: DeckActionIds.Folder, FolderId: { } id }
+            && layout.Folder(id) is { } folder
+            && (k.Inactive.Icon == MoreFolderFace.Icon || folder.Name == catalog.Localized.MoreFolder);
+        var more = layout.Folders.SelectMany(f => f.Keys).FirstOrDefault(IsMore)?.FolderId;
+        if (more != null)
+            layout = Fill(layout, catalog, more, MoreKeysBeyond(layout));
+        if (PresentationFolderId(layout) is { } presentation)
+            layout = Fill(layout, catalog, presentation, PresentationKeys.Select(a => (a, (Dictionary<string, string>?)null)));
         return layout;
     }
 
@@ -62,7 +151,22 @@ public static class DeckDefaults
         ["present.icons"] = new(IconColor: "#C9A7FF", BackgroundColor: "#2A1F3D"),
         ["present.dock"] = new(IconColor: "#C9A7FF", BackgroundColor: "#2A1F3D"),
         ["slides.black"] = new(IconColor: "#EDEDED", BackgroundColor: "#141414"),
-        ["slides.end"] = new(IconColor: "#FF6B5E", BackgroundColor: "#4A1512")
+        ["slides.end"] = new(IconColor: "#FF6B5E", BackgroundColor: "#4A1512"),
+        ["presentation.audience"] = new(IconColor: "#8AC926", BackgroundColor: "#1E3310"),
+        ["presentation.invite"] = new(IconColor: "#FFC93C", BackgroundColor: "#3B2610"),
+        ["presentation.pollnext"] = new(IconColor: "#FF5C8A", BackgroundColor: "#4A0F22"),
+        ["presentation.pollresults"] = new(IconColor: "#FF9F1C", BackgroundColor: "#4A2A08"),
+        ["weather.now"] = new(IconColor: "#5AB8FF", BackgroundColor: "#10304D"),
+        ["worldclock.time"] = new(IconColor: "#64D2FF", BackgroundColor: "#0D2B3A"),
+        ["calendar.next"] = new(IconColor: "#FF6B5E", BackgroundColor: "#3A1512"),
+        ["stats.cpu"] = new(IconColor: "#30D158", BackgroundColor: "#143D24"),
+        ["stats.battery"] = new(IconColor: "#8AC926", BackgroundColor: "#1E3310"),
+        ["dictation.toggle"] = new(IconColor: "#FF5C8A", BackgroundColor: "#4A0F22"),
+        ["timer.focus"] = new(IconColor: "#FF9F1C", BackgroundColor: "#4A2A08"),
+        ["lights.toggle"] = new(IconColor: "#FFD60A", BackgroundColor: "#3D3405"),
+        ["clean.screen"] = new(IconColor: "#64D2FF", BackgroundColor: "#0D2B3A"),
+        ["menubar.toggle"] = new(IconColor: "#EDEDED", BackgroundColor: "#2B2118"),
+        ["snap.layout"] = new(IconColor: "#5AB8FF", BackgroundColor: "#10304D")
     };
 
     /// <summary>The Presentation folder's key: guacamole green, with a rocket (it takes off into the talk).</summary>
@@ -92,7 +196,8 @@ public static class DeckDefaults
     static readonly string[] PresentationKeys =
     [
         "present.mode", "slides.start", "slides.previous", "slides.next",
-        "present.icons", "present.dock", "slides.black", "slides.end", "awake.toggle"
+        "present.icons", "present.dock", "slides.black", "slides.end", "awake.toggle",
+        "presentation.audience", "presentation.invite", "presentation.pollnext", "presentation.pollresults"
     ];
 
     /// <summary>

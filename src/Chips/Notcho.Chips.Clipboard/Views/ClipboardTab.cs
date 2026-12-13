@@ -100,7 +100,7 @@ sealed class ClipboardTab : Grid
             DefaultTileHeight = 100,
             MinTileHeight = 76,
             MaxTileHeight = 150,
-            MaxRows = 3
+            MaxRows = MostRows
         };
         var scroll = new ScrollView
         {
@@ -200,9 +200,13 @@ sealed class ClipboardTab : Grid
         this.Loaded += OnLoaded;
     }
 
+    /// <summary>The most rows the carousel shows, the panel dragged as tall as it goes: past them, the tiles only get taller.</summary>
+    const int MostRows = 6;
+
     /// <summary>
-    /// When the panel is dragged taller the carousel is given the height: past its own two rows that's a third
-    /// row, then taller tiles that show more of what's on them, as far as there are tiles to fill the rows.
+    /// When the panel is dragged taller the carousel is given the height: past its own two rows that's more rows
+    /// (up to <see cref="MostRows"/>), with tiles stretched to fill the height and showing more of what's on them,
+    /// as far as there are tiles to fill the rows.
     /// At its own size it's given none, and fits itself as it always has.
     /// </summary>
     static void Grows(View tab, ScrollView scroll, TileCarousel carousel, int count)
@@ -254,7 +258,7 @@ sealed class ClipboardTab : Grid
             DefaultTileHeight = 100,
             MinTileHeight = 76,
             MaxTileHeight = 150,
-            MaxRows = 3
+            MaxRows = MostRows
         };
         var scroll = new ScrollView
         {

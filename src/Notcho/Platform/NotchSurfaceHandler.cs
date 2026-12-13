@@ -185,6 +185,12 @@ sealed class NotchSurfaceHandler : BorderHandler
             // The holder is flipped, so above it is a negative y.
             glass.Frame = new CGRect(0, -radius, bounds.Width, bounds.Height + radius);
         }
+        // Cut to the Border's own outline as well: the open panel's pieces have top corners of their own (the card) or
+        // aren't rectangles at all (the curves either side of the neck), which the glass's one radius can't make.
+        var outline = bounds.Width > 0 && bounds.Height > 0
+            ? this.VirtualView?.Shape?.PathForBounds(new Rect(0, 0, bounds.Width, bounds.Height))?.GetFlattenedPath()
+            : null;
+        this.liquid.Layer.Mask = outline == null ? null : new CAShapeLayer { Path = ToCGPath(outline), Frame = new CGRect(0, 0, bounds.Width, bounds.Height) };
         CATransaction.Commit();
     }
 

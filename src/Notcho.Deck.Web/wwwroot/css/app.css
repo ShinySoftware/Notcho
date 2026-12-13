@@ -766,11 +766,16 @@ button {
         order: 3;
         flex: 1 0 100%;
         box-sizing: border-box;
+        scroll-snap-type: x proximity;
+        scroll-padding: 0 12px;
     }
 
+    /* A few pages share the row out; more than fit keep their whole names and scroll sideways, never squeezed into
+       each other. */
     .bar-tabs button {
-        flex: 1;
-        padding: 0 6px;
+        flex: 1 0 auto;
+        padding: 0 11px;
+        scroll-snap-align: center;
     }
 }
 

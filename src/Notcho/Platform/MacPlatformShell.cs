@@ -29,9 +29,45 @@ sealed class MacPlatformShell : IPlatformShell
         NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
         if (window.Handler?.PlatformView is NSWindow native)
         {
+            this.KeepAboveNotchWhileKey(native);
             native.Center();
             native.MakeKeyAndOrderFront(null);
         }
+    }
+
+    public bool PresentsAboveNotch => true;
+
+    /// <summary>The windows already watched (see <see cref="KeepAboveNotchWhileKey"/>), by handle, with their two watches.</summary>
+    readonly Dictionary<IntPtr, (NSObject Key, NSObject Resign)> aboveNotch = [];
+
+    /// <summary>
+    /// Over the notch (Status) while the window is the one in use, so a panel kept open doesn't cover Settings or the
+    /// update window; a normal window again once another app is in front, so it doesn't float over everything.
+    /// </summary>
+    void KeepAboveNotchWhileKey(NSWindow native)
+    {
+        native.Level = NSWindowLevel.Status + 1;
+        var handle = native.Handle.Handle;
+        if (this.aboveNotch.ContainsKey(handle))
+            return;
+        var key = NSWindow.Notifications.ObserveDidBecomeKey(native, (_, _) => native.Level = NSWindowLevel.Status + 1);
+        var resign = NSWindow.Notifications.ObserveDidResignKey(native, (_, _) =>
+        {
+            // Still ours in front (a sheet, the colour panel): it stays over the notch; another app: a normal window.
+            if (!NSApplication.SharedApplication.Active)
+                native.Level = NSWindowLevel.Normal;
+        });
+        this.aboveNotch[handle] = (key, resign);
+        NSObject? closing = null;
+        closing = NSWindow.Notifications.ObserveWillClose(native, (_, _) =>
+        {
+            if (this.aboveNotch.Remove(handle, out var watches))
+            {
+                watches.Key.Dispose();
+                watches.Resign.Dispose();
+            }
+            closing?.Dispose();
+        });
     }
 
     public void Quit() => NSApplication.SharedApplication.Terminate(null);
@@ -50,6 +86,23 @@ sealed class MacPlatformShell : IPlatformShell
     }
 
     public void PlayAlert() => NSSound.FromName("Glass")?.Play();
+
+    /// <summary>The interface sounds, each made once and kept: an NSSound has to stay alive while it plays.</summary>
+    readonly Dictionary<string, NSSound> interfaceSounds = [];
+
+    public void PlayInterfaceSound(string name, byte[] wav)
+    {
+        if (!this.interfaceSounds.TryGetValue(name, out var sound))
+        {
+            var made = new NSSound(NSData.FromArray(wav));
+            this.interfaceSounds[name] = made;
+            sound = made;
+        }
+        // Opened and folded quickly: the last one starts again rather than queueing behind itself.
+        if (sound.IsPlaying())
+            sound.Stop();
+        sound.Play();
+    }
 
     public bool OpenCalendarPrivacySettings()
         => NSWorkspace.SharedWorkspace.OpenUrl(new NSUrl("x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"));

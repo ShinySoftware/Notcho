@@ -44,4 +44,8 @@
     <value>Keep the question under {0} characters and each option under {1}.</value>
     <comment>Question or option too long.</comment>
   </data>
+  <data name="SaveForLater" xml:space="preserve">
+    <value>Save for later</value>
+    <comment>Toggle in the new poll form: also keeps the poll with the saved polls (Settings ▸ Polls).</comment>
+  </data>
 </root>

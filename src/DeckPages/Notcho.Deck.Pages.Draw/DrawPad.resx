@@ -56,4 +56,10 @@
   <data name="NotAllowed" xml:space="preserve">
     <value>This phone isn't allowed to draw. Allow it in Settings ▸ Paired Devices on the computer.</value>
   </data>
+  <data name="DidntStart" xml:space="preserve">
+    <value>This page didn't start. Reload it to get the computer's latest version.</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
 </root>

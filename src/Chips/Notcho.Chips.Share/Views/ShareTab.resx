@@ -247,4 +247,55 @@
     <value>The public link's hour is up: turn it off and on again for a new one.</value>
     <comment>Activity notice once the public link's 60 minutes have passed</comment>
   </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Folder</value>
+    <comment>Shares the chosen folder.</comment>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>Files</value>
+    <comment>Shares a chosen set of files instead of the folder.</comment>
+  </data>
+  <data name="FolderHint" xml:space="preserve">
+    <value>Share a folder: browse, download, and upload when it's read &amp; write</value>
+  </data>
+  <data name="FilesHint" xml:space="preserve">
+    <value>Share chosen files instead: the tray's, or picked here</value>
+  </data>
+  <data name="AddFiles" xml:space="preserve">
+    <value>Add files…</value>
+  </data>
+  <data name="NoFiles" xml:space="preserve">
+    <value>No files yet</value>
+  </data>
+  <data name="NoFilesHint" xml:space="preserve">
+    <value>Add files here, or pick some in the tray and choose Share.</value>
+  </data>
+  <data name="FilesReadOnly" xml:space="preserve">
+    <value>Read only: each file, or all as a zip</value>
+  </data>
+  <data name="SharedFiles" xml:space="preserve">
+    <value>Shared files · {0}</value>
+  </data>
+  <data name="SharedFileOne" xml:space="preserve">
+    <value>Shared file · 1</value>
+  </data>
+  <data name="RemoveFile" xml:space="preserve">
+    <value>Take off the share</value>
+  </data>
+  <data name="AsZip" xml:space="preserve">
+    <value>as a zip</value>
+    <comment>A folder among the shared files downloads as a zip.</comment>
+  </data>
+  <data name="ShowCodeHint" xml:space="preserve">
+    <value>Show the address as a QR code, for a phone to scan</value>
+  </data>
+  <data name="HideCodeHint" xml:space="preserve">
+    <value>Back to the activity</value>
+  </data>
+  <data name="ScanLocal" xml:space="preserve">
+    <value>Scan on this network to open the share</value>
+  </data>
+  <data name="ScanPublic" xml:space="preserve">
+    <value>Scan to open the share through the public link</value>
+  </data>
 </root>

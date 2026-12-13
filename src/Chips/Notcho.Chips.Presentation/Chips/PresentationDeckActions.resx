@@ -64,4 +64,28 @@
     <value>Mode</value>
     <comment>Which presentation mode a deck key starts</comment>
   </data>
+  <data name="OpenPoll" xml:space="preserve">
+    <value>Open a saved poll</value>
+    <comment>Deck action name: loads a saved poll into the audience view and opens it for votes.</comment>
+  </data>
+  <data name="Poll" xml:space="preserve">
+    <value>Poll</value>
+    <comment>Deck key parameter: which saved poll it opens; also its short label when none is picked.</comment>
+  </data>
+  <data name="NextPoll" xml:space="preserve">
+    <value>Next poll</value>
+    <comment>Deck action name and short label: opens the saved poll after the last one used.</comment>
+  </data>
+  <data name="NoMorePolls" xml:space="preserve">
+    <value>No more polls</value>
+    <comment>Live label on the Next poll key once the last saved poll has been used.</comment>
+  </data>
+  <data name="PollResults" xml:space="preserve">
+    <value>Poll results on the slides</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Results" xml:space="preserve">
+    <value>Results</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
 </root>

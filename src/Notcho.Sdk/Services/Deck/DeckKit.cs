@@ -14,7 +14,7 @@ public static class DeckKit
     public const string Blue = "#0A84FF";
 
     /// <summary>A Motion Icons name that exists, falling back to <paramref name="fallback"/>.</summary>
-    public static string Icon(string name, string fallback = "circle")
+    public static string Icon(string name, string fallback = "help")
         => MotionIconLibrary.TryGet(name, out _) ? name : MotionIconLibrary.TryGet(fallback, out _) ? fallback : MotionIconLibrary.Names.First();
 
     public static ActionLook Look(string icon, string? activeIcon = null, string accent = Blue, bool stateful = false)

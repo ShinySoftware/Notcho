@@ -7,7 +7,7 @@ namespace Notcho.Services;
 public sealed class ShareSettings : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(ShareFolder), nameof(ShareCode)];
+    static readonly HashSet<string> NotBackedUp = [nameof(ShareFolder), nameof(ShareCode), nameof(ShareFiles), nameof(ShareFilesOn)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
@@ -16,6 +16,24 @@ public sealed class ShareSettings : ChipSettings
     {
         get => this.Text(nameof(this.ShareFolder)) ?? "";
         set => this.Set(nameof(this.ShareFolder), value, notify: false);
+    }
+
+    /// <summary>
+    /// The set of files shared in place of the folder (from the tray, or picked on the tab), in the order added: paths on
+    /// this computer, so not backed up. Kept until changed, so the set is still there after a restart; sharing itself
+    /// never starts on its own.
+    /// </summary>
+    public IReadOnlyList<string> ShareFiles
+    {
+        get => this.List(nameof(this.ShareFiles)) ?? [];
+        set => this.Set(nameof(this.ShareFiles), value.ToArray(), notify: false);
+    }
+
+    /// <summary>The set of files is what's shared, rather than the folder.</summary>
+    public bool ShareFilesOn
+    {
+        get => this.Bool(nameof(this.ShareFilesOn), false);
+        set => this.Set(nameof(this.ShareFilesOn), value, notify: false);
     }
 
     /// <summary>People the folder is shared with can upload, make folders and delete, not only download.</summary>

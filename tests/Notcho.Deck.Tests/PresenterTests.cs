@@ -279,6 +279,22 @@ public sealed class PresenterModuleTests : IDisposable
     }
 
     [Fact]
+    public void TheScreensMustBeOnesTheComputerListed()
+    {
+        this.Command(PresenterAction.Slides, display: "9", on: true);
+        this.Command(PresenterAction.Slides, display: "2", on: true);
+        this.Command(PresenterAction.Slides, display: "");
+        this.Command(PresenterAction.Presenter, display: "9");
+        this.Command(PresenterAction.Presenter, display: "1");
+        this.Command(PresenterAction.Presenter, display: PresenterScreenChoices.None);
+        this.Command(PresenterAction.Presenter, display: PresenterScreenChoices.Automatic);
+
+        var got = this.presenter.Commands;
+        Assert.Equal([(PresenterAction.Slides, "2", true), (PresenterAction.Slides, "", false), (PresenterAction.Presenter, "1", false),
+            (PresenterAction.Presenter, "none", false), (PresenterAction.Presenter, "", false)], got.Select(c => (c.Action, c.Display, c.On)));
+    }
+
+    [Fact]
     public void CloseIsRefusedDuringAShow()
     {
         this.presenter.State = this.presenter.State with { Show = FakePresenter.Showing };
@@ -396,6 +412,35 @@ public sealed class PresenterWireTests
         Assert.Null(new PresenterCommand(PresenterAction.Display, Display: new string('x', 300)).Checked());
         Assert.Equal("ab12", new PresenterCommand(PresenterAction.OpenRecent, Recent: "ab12").Checked()?.Recent);
         Assert.True(new PresenterCommand(PresenterAction.FullScreen, On: true).Checked()?.On);
+        Assert.Null(new PresenterCommand(PresenterAction.Slides).Checked());
+        Assert.Null(new PresenterCommand(PresenterAction.Presenter, Display: new string('x', 300)).Checked());
+        Assert.Equal(new PresenterCommand(PresenterAction.Slides, Display: "2", On: true), new PresenterCommand(PresenterAction.Slides, Slide: 4, Display: "2", On: true).Checked());
+        // Only a display: whatever else came is dropped.
+        Assert.Equal(new PresenterCommand(PresenterAction.Presenter, Display: "none"), new PresenterCommand(PresenterAction.Presenter, Display: "none", On: true).Checked());
+        Assert.Equal(new PresenterCommand(PresenterAction.Invite, On: true), new PresenterCommand(PresenterAction.Invite, Display: "2", On: true).Checked());
+    }
+
+    [Fact]
+    public void AComputerAndAPhoneFromBeforeStillReadEachOther()
+    {
+        // What a computer from before sent: no Slides, no sizes. A new phone reads it as such (and shows the old choice).
+        var old = System.Text.Json.JsonSerializer.Deserialize("{\"fullScreen\":true,\"display\":\"2\",\"displays\":[{\"id\":\"2\",\"name\":\"Projector\",\"builtIn\":false}]}", PresenterJson.Default.PresenterScreenView)!;
+        Assert.Null(old.Slides);
+        Assert.Null(old.Presenter);
+        Assert.Equal(0, old.Displays[0].Width);
+
+        // What a new computer sends: the old fields still there for a phone from before, the new ones beside them.
+        var view = new PresenterScreenView(true, "2", [new("1", "Built-in", true, 1512, 982), new("2", "Projector", false, 1920, 1080)], ["2", "1"], "none", ["2", "1"], null);
+        var json = System.Text.Json.JsonSerializer.Serialize(view, PresenterJson.Default.PresenterScreenView);
+        Assert.Contains("\"display\":\"2\"", json);
+        var back = System.Text.Json.JsonSerializer.Deserialize(json, PresenterJson.Default.PresenterScreenView)!;
+        Assert.Equal(["2", "1"], back.Slides);
+        Assert.Equal("none", back.Presenter);
+        Assert.Equal(1920, back.Displays[1].Width);
+        Assert.Null(back.PresenterShowing);
+        // No invite screen said: a computer without one (or from before), and the phone shows no switch for it.
+        Assert.Null(back.Invite);
+        Assert.True(System.Text.Json.JsonSerializer.Deserialize(System.Text.Json.JsonSerializer.Serialize(view with { Invite = false }, PresenterJson.Default.PresenterScreenView), PresenterJson.Default.PresenterScreenView)!.Invite is false);
     }
 
     [Fact]
@@ -1123,6 +1168,32 @@ public sealed class PresenterServerTests : IAsyncLifetime
         // A display picked once and gone since shows as automatic.
         this.shows.DisplayId = "7";
         Assert.Equal("", presenter.Snapshot().Screen.Display);
+    }
+
+    [Fact]
+    public void TheScreensAreWhatThePhoneSeesAndSets()
+    {
+        var presenter = new DeckPresenter(this.shows, new Inline(), new DeckPresenterLocalized(Strings.For<DeckPresenter>()));
+        var screen = presenter.Snapshot().Screen;
+        Assert.Equal([], screen.Slides);
+        Assert.Equal("", screen.Presenter);
+        // Automatic worked out: one display, the slides alone on it.
+        Assert.Equal(["1"], screen.Showing);
+        Assert.Null(screen.PresenterShowing);
+        Assert.Equal((1440, 900), (screen.Displays[0].Width, screen.Displays[0].Height));
+
+        presenter.Do(new PresenterCommand(PresenterAction.Slides, Display: "1", On: true));
+        Assert.Equal(["1"], presenter.Snapshot().Screen.Slides);
+        Assert.Equal("1", presenter.Snapshot().Screen.Display);
+        // Said twice, it stays on: the phone says which, not "toggle".
+        presenter.Do(new PresenterCommand(PresenterAction.Slides, Display: "1", On: true));
+        Assert.Equal(["1"], presenter.Snapshot().Screen.Slides);
+
+        presenter.Do(new PresenterCommand(PresenterAction.Presenter, Display: PresenterScreenChoices.None));
+        Assert.Equal("none", presenter.Snapshot().Screen.Presenter);
+        presenter.Do(new PresenterCommand(PresenterAction.Slides, Display: ""));
+        Assert.Equal([], presenter.Snapshot().Screen.Slides);
+        Assert.Equal("none", presenter.Snapshot().Screen.Presenter);
     }
 
     sealed class MemorySettings : IChipSettingsBackend

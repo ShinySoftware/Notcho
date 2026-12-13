@@ -79,6 +79,13 @@
 })();
 
 window.notchoDeck = {
+    /** Scrolls the bar's selected page tab into view, when there are more tabs than fit across the phone. */
+    showSelectedTab: function () {
+        var tab = document.querySelector('.bar-tabs button.on');
+        if (tab)
+            tab.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    },
+
     /** Calls back into .NET whenever the page becomes visible again: the phone woke, or the tab came back. */
     watchVisibility: function (dotnet) {
         document.addEventListener('visibilitychange', function () {

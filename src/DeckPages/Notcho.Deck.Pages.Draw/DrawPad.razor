@@ -19,7 +19,13 @@
             <canvas class="drawpad-ink"></canvas>
             @if (this.state != "ready")
             {
-                <div class="drawpad-blocked">@this.Blocked</div>
+                <div class="drawpad-blocked">
+                    @this.Blocked
+                    @if (this.state == "failed")
+                    {
+                        <button class="drawpad-reload" @onclick="this.ReloadAsync">@L.Reload</button>
+                    }
+                </div>
             }
         </div>
     </div>
@@ -47,7 +53,7 @@
     {
         "ready" => L.StatusReady,
         "denied" => L.StatusDenied,
-        "offline" or "unpaired" => L.StatusOffline,
+        "offline" or "unpaired" or "failed" => L.StatusOffline,
         _ => L.Connecting
     };
 
@@ -56,6 +62,7 @@
     {
         "unpaired" => L.NotPaired,
         "offline" => L.Unreachable,
+        "failed" => L.DidntStart,
         _ => L.Connecting
     };
 
@@ -66,16 +73,30 @@
         if (!firstRender)
             return;
         this.self = DotNetObjectReference.Create(this);
-        var module = await JS.InvokeAsync<IJSObjectReference>("import", Script);
-        // Left before the script came: nothing to start, and nothing to leave running.
-        if (this.disposed)
+        try
         {
-            await module.DisposeAsync();
-            return;
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", Script);
+            // Left before the script came: nothing to start, and nothing to leave running.
+            if (this.disposed)
+            {
+                await module.DisposeAsync();
+                return;
+            }
+            this.module = module;
+            await module.InvokeVoidAsync("start", this.root, this.self, new { mainDisplay = L.MainDisplay, notAllowed = L.NotAllowed });
         }
-        this.module = module;
-        await module.InvokeVoidAsync("start", this.root, this.self, new { mainDisplay = L.MainDisplay, notAllowed = L.NotAllowed });
+        catch (JSException)
+        {
+            // The script didn't load or start (an app kept open across an update holding old files): said so, with a
+            // reload, rather than Connecting for ever.
+            this.state = "failed";
+            this.message = null;
+            StateHasChanged();
+        }
     }
+
+    /// <summary>Loads the whole app again, with the computer's current files.</summary>
+    async Task ReloadAsync() => await JS.InvokeVoidAsync("location.reload");
 
     [JSInvokable]
     public void OnStatus(string state, string? message)

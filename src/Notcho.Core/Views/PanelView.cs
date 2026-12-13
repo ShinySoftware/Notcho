@@ -357,7 +357,11 @@ sealed class PanelView : Grid, ILiveView, IDisposable
                 if (height != this.height)
                 {
                     if (this.IsExact)
+                    {
                         this.SetHeight(height);
+                        // The tab's content follows the edge as it moves (the Teleprompter's script), rather than at the end.
+                        SizedTab.Of(this.Body)?.Invoke(height - drag.From);
+                    }
                     else
                     {
                         this.height = height;

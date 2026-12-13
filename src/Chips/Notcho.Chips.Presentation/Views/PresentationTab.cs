@@ -16,14 +16,19 @@ namespace Notcho.Views;
 sealed class PresentationTab : Grid
 {
     /// <summary>
-    /// How tall the rows are, scrolling past it. Set rather than measured: a table built again in place of one on screen
-    /// measures as nothing on the AppKit head (its scroller has no size yet), and the rows vanished. There are always
-    /// more rows than fit.
+    /// How tall the rows are until the panel is dragged taller, scrolling past it. Set rather than measured: a table built
+    /// again in place of one on screen measures as nothing on the AppKit head (its scroller has no size yet), and the rows
+    /// vanished. There are always more rows than fit. Shorter under the slide show and audience cards, so the whole tab
+    /// fits the panel on a smaller display rather than running off its bottom.
     /// </summary>
     const double RowsHeight = 420;
+    const double RowsHeightUnderCards = 260;
+
+    /// <summary>The most the rows grow by when they can't be measured yet: past it they scroll.</summary>
+    const double MostExtra = 900;
 
     public PresentationTab(PresentationService presentation, PresenterShowService shows, IDispatcher dispatcher, Action rebuild, PresentationTabLocalized l, SlideShowCardLocalized cardStrings,
-        AudienceService audience, PollEntry polls, AudienceCardLocalized audienceStrings)
+        AudienceService audience, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized audienceStrings, InviteScreens? invite = null)
     {
         this.RowSpacing = 10;
         this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
@@ -66,7 +71,7 @@ sealed class PresentationTab : Grid
             this.Children.Add(new VerticalStackLayout
             {
                 Spacing = 10,
-                Children = { SlideShowCard.Build(shows, cardStrings), AudienceCard.Build(audience, polls, audienceStrings) }
+                Children = { SlideShowCard.Build(shows, cardStrings), AudienceCard.Build(audience, polls, library, editPolls, audienceStrings, invite) }
             }.At(row: 2));
         }
 
@@ -89,9 +94,16 @@ sealed class PresentationTab : Grid
             FooterFontSize = 11,
             SeparatorColor = Ui.Separator,
             SectionSeparatorHeight = 14,
-            SectionSeparatorColor = Colors.Transparent,
-            HeightRequest = RowsHeight
+            SectionSeparatorColor = Colors.Transparent
         };
+        var rowsHeight = shows.CanPresent ? RowsHeightUnderCards : RowsHeight;
+        table.HeightRequest = rowsHeight;
+        // Dragging the panel's handle shows more of the rows, up to all of them, as the list tabs do.
+        GrowingList.Attach(this, () => RowsExtra(table, rowsHeight), extra =>
+        {
+            table.HeightRequest = rowsHeight + extra;
+            return extra;
+        });
         var sections = table.Root.Sections;
         sections.Add(PresentModesSection.Build(presentation, l, rebuild));
         var whenItStarts = Section(l.PresentWhenItStarts, on ? l.PresentNextTime : null);
@@ -115,6 +127,15 @@ sealed class PresentationTab : Grid
             ((IView)this).InvalidateMeasure();
         });
         this.Children.Add(table.At(row: 3));
+    }
+
+    /// <summary>How much of the rows doesn't show at their own height; a guess until they've been laid out.</summary>
+    static double RowsExtra(TableView table, double rowsHeight)
+    {
+        var content = table.Content is ScrollView { Content: View rows } ? rows : null;
+        var width = table.Width > 0 ? table.Width : Ui.ContentWidth;
+        var full = content?.Measure(width, Double.PositiveInfinity).Height ?? 0;
+        return full > 0 ? Math.Ceiling(full - rowsHeight) : MostExtra;
     }
 
     static Label Line(string text, Color color)

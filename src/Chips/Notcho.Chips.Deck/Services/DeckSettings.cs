@@ -28,6 +28,26 @@ public sealed class DeckSettings : ChipSettings
     }
 
     /// <summary>
+    /// The deck as it was before the last reset to the starting deck, as JSON, for Undo the reset; null when there's
+    /// nothing to undo. Cleared once the deck is changed again.
+    /// </summary>
+    public string? DeckLayoutBeforeReset
+    {
+        get => this.Text(nameof(this.DeckLayoutBeforeReset));
+        set => this.Set(nameof(this.DeckLayoutBeforeReset), value);
+    }
+
+    /// <summary>
+    /// The starting deck's version a changed deck was last topped up to (<c>DeckDefaults.Version</c>), so new starting
+    /// keys reach it once and a key taken away afterwards stays away.
+    /// </summary>
+    public double DeckDefaultsVersion
+    {
+        get => this.Double(nameof(this.DeckDefaultsVersion), 0);
+        set => this.Set(nameof(this.DeckDefaultsVersion), value, notify: false);
+    }
+
+    /// <summary>
     /// Keys may run scripts and Shortcuts. Off unless turned on, and never restored from a backup: a backup
     /// opened on another computer shouldn't arm scripts there.
     /// </summary>

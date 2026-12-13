@@ -41,4 +41,28 @@
   <data name="InviteCertificate" xml:space="preserve">
     <value>Your browser may say the connection isn't private the first time. That's this computer's own certificate, so it's fine to continue.</value>
   </data>
+  <data name="FilesCount" xml:space="preserve">
+    <value>{0} files</value>
+    <comment>What's shared, in a few words, when it's a set of files.</comment>
+  </data>
+  <data name="ChooseFiles" xml:space="preserve">
+    <value>Choose files to share</value>
+  </data>
+  <data name="InviteSharingFile" xml:space="preserve">
+    <value>I'm sharing a file with you: "{0}".</value>
+  </data>
+  <data name="InviteSharingFiles" xml:space="preserve">
+    <value>I'm sharing {0} files with you: {1}.</value>
+    <comment>{0} is how many, {1} their names.</comment>
+  </data>
+  <data name="InviteSharingFilesMore" xml:space="preserve">
+    <value>I'm sharing {0} files with you: {1} and {2} more.</value>
+    <comment>{0} is how many, {1} the first few names, {2} how many more.</comment>
+  </data>
+  <data name="InviteDownloadFiles" xml:space="preserve">
+    <value>You can download each one, or all of them at once as a zip. If a big download stops part way, your browser can resume it.</value>
+  </data>
+  <data name="InvitePublicFiles" xml:space="preserve">
+    <value>The link works from anywhere for 60 minutes, while I'm sharing. Your browser first shows a warning page from the tunnel service: choose to continue to reach the files.</value>
+  </data>
 </root>

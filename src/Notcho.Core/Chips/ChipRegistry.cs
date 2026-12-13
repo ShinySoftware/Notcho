@@ -203,8 +203,11 @@ public sealed class ChipRegistry : IChipHost
         this.storage.Started = true;
         if (this.failures.Count > 0)
             this.shell.ShowAlert(this.l.ChipsFailedTitle, String.Join("\n", this.failures.Select(f => $"{f.ChipId}: {f.Error.Message}")));
+        this.IsStarted = true;
         this.Started?.Invoke(this, EventArgs.Empty);
     }
+
+    public bool IsStarted { get; private set; }
 
     readonly Dictionary<(string Chip, Type Service), DateTimeOffset> nextRefresh = [];
 

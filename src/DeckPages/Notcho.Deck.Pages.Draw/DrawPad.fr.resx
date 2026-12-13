@@ -52,4 +52,10 @@
   <data name="NotAllowed" xml:space="preserve">
     <value>Ce téléphone n'est pas autorisé à dessiner. Autorisez-le dans Réglages ▸ Appareils jumelés sur l'ordinateur.</value>
   </data>
+  <data name="DidntStart" xml:space="preserve">
+    <value>Cette page n'a pas démarré. Rechargez-la pour obtenir la dernière version de l'ordinateur.</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Recharger</value>
+  </data>
 </root>

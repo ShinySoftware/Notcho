@@ -28,7 +28,7 @@ public interface IPresenterHub
     /// <summary>The recent decks, and whether the computer takes decks from phones.</summary>
     event Action<PresenterRecents> RecentsChanged;
 
-    /// <summary>Full screen, the display, and the displays.</summary>
+    /// <summary>Full screen, the slides' displays and the presenter's, and the displays.</summary>
     event Action<PresenterScreenView> ScreenChanged;
 
     /// <summary>What became of one of this phone's uploads.</summary>
@@ -94,11 +94,39 @@ public sealed record PresenterDeckView(string Deck, string Title, int Count, int
 public sealed record PresenterRecent(string Id, string Title, int Count, bool FromPhone, bool Open);
 
 /// <summary>A display the show can go on.</summary>
-public sealed record PresenterDisplay(string Id, string Name, bool BuiltIn);
+/// <param name="Name">As the system names it.</param>
+/// <param name="Width">Its size in points (what the system calls "looks like"), for telling two of a kind apart; 0 from a computer from before.</param>
+public sealed record PresenterDisplay(string Id, string Name, bool BuiltIn, int Width = 0, int Height = 0);
 
-/// <summary>Where the show goes: full screen or in a window, and on which display.</summary>
-/// <param name="Display">The display picked, by id; empty for automatic.</param>
-public sealed record PresenterScreenView(bool FullScreen, string Display, IReadOnlyList<PresenterDisplay> Displays);
+/// <summary>
+/// Where the show goes: full screen or in a window, the displays the slides play on and the presenter window's. A
+/// computer from before there could be several sends only <see cref="Display"/>, and a phone from before reads only it.
+/// </summary>
+/// <param name="Display">The main display picked for the slides, by id; empty for automatic.</param>
+/// <param name="Slides">Every display picked for the slides, by id, the main one first; empty for automatic. Null from a computer from before.</param>
+/// <param name="Presenter">The presenter window's display, by id; empty for automatic, <see cref="PresenterScreenChoices.None"/> for none.</param>
+/// <param name="Showing">Where the slides are (or would go) now, Automatic worked out, by id; the main one first.</param>
+/// <param name="PresenterShowing">Where the presenter window is (or would go) now, by id; null for none.</param>
+/// <param name="Invite">The audience view's invite screen is up; null where the computer has none (or is from before).</param>
+public sealed record PresenterScreenView(
+    bool FullScreen,
+    string Display,
+    IReadOnlyList<PresenterDisplay> Displays,
+    IReadOnlyList<string>? Slides = null,
+    string? Presenter = null,
+    IReadOnlyList<string>? Showing = null,
+    string? PresenterShowing = null,
+    bool? Invite = null);
+
+/// <summary>The presenter window's choices besides a display.</summary>
+public static class PresenterScreenChoices
+{
+    /// <summary>Where Notcho picks: the built-in display, or another one not showing slides.</summary>
+    public const string Automatic = "";
+
+    /// <summary>No presenter window.</summary>
+    public const string None = "none";
+}
 
 /// <summary>What became of one upload, by its tus id (the last part of its address).</summary>
 /// <param name="State">One of <see cref="PresenterUploadStates"/>.</param>
@@ -211,14 +239,21 @@ public enum PresenterAction
     OpenRecent,
     Close,
     FullScreen,
-    Display
+    Display,
+    /// <summary>A display added to the slides' displays (<c>On</c>) or taken off them; an empty display is automatic again.</summary>
+    Slides,
+    /// <summary>The presenter window's display: a display's id, or one of <see cref="PresenterScreenChoices"/>.</summary>
+    Presenter,
+    /// <summary>The audience view's invite screen up (<c>On</c>, turning the audience view on first) or away.</summary>
+    Invite
 }
 
 /// <summary>One command from a phone.</summary>
 /// <param name="Slide">The deck index, for <see cref="PresenterAction.GoTo"/> (kept to the deck).</param>
 /// <param name="Recent">A recent deck's id, for <see cref="PresenterAction.OpenRecent"/>: its card, not the show.</param>
-/// <param name="On">Full screen or not, for <see cref="PresenterAction.FullScreen"/>.</param>
-/// <param name="Display">A display's id (empty for automatic), for <see cref="PresenterAction.Display"/>.</param>
+/// <param name="Display">A display's id (empty for automatic), for <see cref="PresenterAction.Display"/> and
+/// <see cref="PresenterAction.Slides"/>; or <see cref="PresenterScreenChoices.None"/> too, for <see cref="PresenterAction.Presenter"/>.</param>
+/// <param name="On">Full screen or not, for <see cref="PresenterAction.FullScreen"/>; on the slides or off, for <see cref="PresenterAction.Slides"/>.</param>
 public sealed record PresenterCommand(PresenterAction Action, int Slide = 0, string? Recent = null, bool On = false, string? Display = null)
 {
     /// <summary>The longest display id taken: the computer's are a few dozen characters.</summary>
@@ -232,8 +267,9 @@ public sealed record PresenterCommand(PresenterAction Action, int Slide = 0, str
     {
         PresenterAction.GoTo => this.Slide >= 0 ? new(this.Action, Slide: this.Slide) : null,
         PresenterAction.OpenRecent => this.Recent is { } recent && PresenterFiles.IsId(recent) ? new(this.Action, Recent: recent) : null,
-        PresenterAction.FullScreen => new(this.Action, On: this.On),
-        PresenterAction.Display => this.Display is { Length: <= MaxDisplay } display ? new(this.Action, Display: display) : null,
+        PresenterAction.FullScreen or PresenterAction.Invite => new(this.Action, On: this.On),
+        PresenterAction.Display or PresenterAction.Presenter => this.Display is { Length: <= MaxDisplay } display ? new(this.Action, Display: display) : null,
+        PresenterAction.Slides => this.Display is { Length: <= MaxDisplay } display ? new(this.Action, Display: display, On: this.On) : null,
         _ when Enum.IsDefined(this.Action) => new(this.Action),
         _ => null
     };

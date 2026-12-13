@@ -38,7 +38,11 @@ sealed class DeckKeyView : Border
     bool armed;
     int armToken;
 
-    public DeckKeyView(DeckService deck, DeckKey? key, DeckSlot slot, double size)
+    /// <param name="automationId">
+    /// Its automation id when it isn't the key's label (the back key's, the same in every language). Given here because an
+    /// automation id can be set only once: setting it again after this constructor threw, and the notch couldn't draw a folder.
+    /// </param>
+    public DeckKeyView(DeckService deck, DeckKey? key, DeckSlot slot, double size, string? automationId = null)
     {
         this.deck = deck;
         this.Key = key;
@@ -50,7 +54,7 @@ sealed class DeckKeyView : Border
         this.StrokeThickness = 0;
         this.Stroke = Colors.Transparent;
         this.Padding = 0;
-        this.AutomationId = key?.Label ?? key?.ActionId ?? $"Slot{slot.Index}";
+        this.AutomationId = automationId ?? key?.Label ?? key?.ActionId ?? $"Slot{slot.Index}";
 
         this.icon = new MotionIconView
         {
@@ -139,6 +143,21 @@ sealed class DeckKeyView : Border
     }
 
     /// <summary>Draws the key as it is now: its face for the state it's in.</summary>
+    /// <summary>
+    /// The label's size: the key's own, or smaller until its longest word fits across the key, so a long word
+    /// ("Presentation" on a small key) shrinks a little rather than breaking in the middle. Never under a readable size.
+    /// </summary>
+    double LabelFontSize(string? text)
+    {
+        var size = Math.Max(9, this.size / 72 * DeckStyle.LabelSize);
+        if (String.IsNullOrEmpty(text))
+            return size;
+        // Inside the face's padding (5 a side), less a margin: the label wraps a little before the text measures full.
+        var room = (this.size - 10) * 0.8;
+        var widest = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Max(w => Ui.Platform.TextWidth(w, size, true));
+        return widest <= room ? size : Math.Max(6, Math.Floor(size * room / widest * 2) / 2);
+    }
+
     public void Show()
     {
         if (this.Key == null)
@@ -158,6 +177,7 @@ sealed class DeckKeyView : Border
         var text = this.message ?? (this.armed ? L.TapAgain : status.LabelOverride ?? face.Label);
         this.label.Text = text;
         this.label.IsVisible = !String.IsNullOrEmpty(text);
+        this.label.FontSize = this.LabelFontSize(text);
         var iconSize = this.size * (this.label.IsVisible ? DeckStyle.IconWithLabelRatio : DeckStyle.IconRatio);
 
         // A live value takes the icon's place; a long one is drawn smaller so it fits across the key.
@@ -515,10 +535,9 @@ sealed class DeckGridView : Border, IDisposable
             var key = i == 0 && !folder.IsRoot
                 ? new DeckKey { Id = $"back.{folder.Id}", ActionId = DeckActionIds.Back, Label = L.Back }
                 : folder.Keys[i];
-            var view = new DeckKeyView(deck, key, slot, this.keySize) { IsSelected = selected == slot };
             // The back key's automation id stays the same in every language.
-            if (i == 0 && !folder.IsRoot)
-                view.AutomationId = "Back";
+            var back = i == 0 && !folder.IsRoot;
+            var view = new DeckKeyView(deck, key, slot, this.keySize, back ? "Back" : null) { IsSelected = selected == slot };
 
             this.Wire(view);
             this.slots.Add(view);

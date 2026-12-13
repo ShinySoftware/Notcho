@@ -6,14 +6,27 @@ namespace Notcho.Views;
 
 /// <summary>The shelf: a drop target when empty, otherwise the files as tiles with their actions.</summary>
 /// <remarks>
+/// <para>
+/// Select picks files: a click on a tile then picks it or puts it back (rather than opening it), and the actions below
+/// (copy, send, AirDrop, share a link, reveal, remove) take only the files picked. Without it they take every file, and
+/// each tile keeps its own buttons and menu for that file alone.
+/// </para>
+/// <para>
 /// While files are being dragged in, the other targets that want them slide in beside the tray's: Convert (the
 /// Converter tab) and, for an app, one to trust it. The drop lands on the window as a whole, so the notch asks
 /// <see cref="TargetAt"/> where it fell.
+/// </para>
 /// </remarks>
 sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
 {
     const int Columns = 6;
-    const int MaxShown = 12;
+    /// <summary>Rows of tiles at the tab's own size; dragging the panel taller shows more, a row at a time.</summary>
+    const int RowsShown = 2;
+    /// <summary>Tiles drawn at most (ten rows): past that, they're counted rather than each made with its icon.</summary>
+    const int MaxShown = 60;
+    /// <summary>Every tile is this tall, picked or not, so rows line up and the tab grows a row at a time.</summary>
+    const double TileHeight = 86;
+    const double TileSpacing = 8;
     const double DropHeight = 112;
     const int PeerColumns = 3;
 
@@ -21,11 +34,19 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
     /// <summary>Each transfer's row, which moves in place every second (see <see cref="Tick"/>).</summary>
     readonly List<Action> transferLines = [];
     readonly TrayTabLocalized l;
+    readonly TraySelection selection;
+    /// <summary>Share's set of files, to share a link to some; null without the Share chip, and the offer's left out.</summary>
+    readonly IFileShare? fileShare;
+    readonly Action<string> openTab;
 
+    /// <param name="openTab">Opens another tab: Share's, once files are shared from here.</param>
     /// <param name="offered">Files are being dragged over the notch: every target that wants them, the tray's first.</param>
-    public TrayTab(FileTrayService tray, DropService drop, TrayTabLocalized l, IReadOnlyList<IFileDropTarget>? offered = null)
+    public TrayTab(FileTrayService tray, DropService drop, TraySelection selection, IFileShare? fileShare, Action<string> openTab, TrayTabLocalized l, IReadOnlyList<IFileDropTarget>? offered = null)
     {
         this.l = l;
+        this.selection = selection;
+        this.fileShare = fileShare;
+        this.openTab = openTab;
         this.Spacing = 10;
         var files = tray.Files;
 
@@ -98,7 +119,13 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
             return;
         }
 
-        var grid = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
+        // Over the tiles: how many, and Select; while selecting, how many are picked, with All, None and Done.
+        var selecting = selection.IsSelecting;
+        this.Children.Add(selecting ? this.SelectBar(tray) : this.CountBar(files.Count));
+
+        // The columns share the panel's width, however wide it is; the rows past what shows scroll, or show as the
+        // panel's dragged taller.
+        var grid = new Grid { ColumnSpacing = TileSpacing, RowSpacing = TileSpacing };
         for (var c = 0; c < Columns; c++)
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 
@@ -106,35 +133,123 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
         for (var i = 0; i < shown.Count; i++)
         {
             if (i % Columns == 0)
-                grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            grid.Children.Add(this.Tile(tray, drop, shown[i]).At(row: i / Columns, column: i % Columns));
+                grid.RowDefinitions.Add(new RowDefinition(TileHeight));
+            grid.Children.Add((selecting ? this.PickTile(shown[i]) : this.Tile(tray, drop, shown[i])).At(row: i / Columns, column: i % Columns));
         }
-        this.Children.Add(grid);
+        this.Children.Add(this.Grows(grid, grid.RowDefinitions.Count));
 
+        // While selecting, each takes the files picked (read when clicked), and waits while none are.
+        IReadOnlyList<string> Targets() => selection.Targets(tray.Files);
+        var none = selecting && selection.Of(files).Count == 0;
         var buttons = new HorizontalStackLayout { Spacing = 6 };
-        buttons.Children.Add(Ui.Chip(l.Copy, () => tray.Actions.Copy(tray.Files), selected: true, symbol: "doc.on.doc.fill"));
+        buttons.Children.Add(Waiting(Ui.Chip(l.Copy, () => tray.Actions.Copy(Targets()), selected: true, symbol: "doc.on.doc.fill"), none));
         if (drop.IsSupported)
         {
-            var send = Ui.Chip(l.SendTo, () => drop.Pick(tray.Files), symbol: "paperplane.fill").Tour("tray.send-to");
+            var send = Ui.Chip(l.SendTo, () => drop.Pick(Targets()), symbol: "paperplane.fill").Tour("tray.send-to");
             ToolTipProperties.SetText(send, l.SendToHint);
-            buttons.Children.Add(send);
+            buttons.Children.Add(Waiting(send, none));
         }
         if (tray.Actions.ShareName is { } shareName)
-            buttons.Children.Add(Ui.Chip(shareName, () => tray.Actions.Share(tray.Files), symbol: tray.Actions.ShareSymbol));
-        buttons.Children.Add(Ui.Chip(l.Reveal, () => tray.Actions.Reveal(tray.Files), symbol: "folder.fill"));
-        buttons.Children.Add(Ui.Chip(l.Clear, tray.Clear, tint: Ui.Red, symbol: "trash.fill"));
-
-        var count = files.Count == 1 ? l.OneFile : l.FilesFormat(files.Count);
-        var actions = new Grid
+            buttons.Children.Add(Waiting(Ui.Chip(shareName, () => tray.Actions.Share(Targets()), symbol: tray.Actions.ShareSymbol), none));
+        if (fileShare != null)
         {
+            var link = Ui.Chip(l.ShareLink, () => this.ShareLink(Targets()), symbol: "link", id: "TrayShareLink");
+            ToolTipProperties.SetText(link, l.ShareLinkHint);
+            buttons.Children.Add(Waiting(link, none));
+        }
+        buttons.Children.Add(Waiting(Ui.Chip(l.Reveal, () => tray.Actions.Reveal(Targets()), symbol: "folder.fill"), none));
+        if (selecting)
+            buttons.Children.Add(Waiting(Ui.Chip(l.Remove, () => this.RemovePicked(tray), tint: Ui.Red, symbol: "xmark"), none));
+        else
+            buttons.Children.Add(Ui.Chip(l.Clear, tray.Clear, tint: Ui.Red, symbol: "trash.fill"));
+
+        buttons.HorizontalOptions = LayoutOptions.End;
+        this.Children.Add(buttons);
+    }
+
+    /// <summary>"5 files", and Select to pick some of them.</summary>
+    View CountBar(int files)
+    {
+        var count = files == 1 ? this.l.OneFile : this.l.FilesFormat(files);
+        var label = Ui.Label(files > MaxShown ? this.l.NotShownFormat(count, files - MaxShown) : count, 11, color: Ui.Secondary).CenteredVertically();
+        label.LineBreakMode = LineBreakMode.TailTruncation;
+        var select = Ui.Chip(this.l.Select, this.selection.Start, symbol: "checkmark.circle", id: "TraySelect");
+        ToolTipProperties.SetText(select, this.l.SelectHint);
+        return new Grid
+        {
+            ColumnSpacing = 6,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            Children =
-            {
-                Ui.Label(files.Count > MaxShown ? l.NotShownFormat(count, files.Count - MaxShown) : count, 11, color: Ui.Secondary).At(column: 0),
-                buttons.At(column: 1)
-            }
+            Children = { label.At(column: 0), select.At(column: 1) }
         };
-        this.Children.Add(actions);
+    }
+
+    /// <summary>
+    /// The tiles, <see cref="RowsShown"/> rows tall at the tab's own size and scrolling past that; dragging the panel's
+    /// handle grows them a whole row at a time, up to every row, so the handle only shows while some don't.
+    /// </summary>
+    ScrollView Grows(Grid grid, int rows)
+    {
+        static double Height(int rows) => rows <= 0 ? 0 : rows * TileHeight + (rows - 1) * TileSpacing;
+        var natural = Height(Math.Min(rows, RowsShown));
+        var scroll = new ScrollView { Content = grid, HeightRequest = natural };
+        var row = TileHeight + TileSpacing;
+        GrowingList.Attach(this, () => Height(rows) - natural, extra =>
+        {
+            var grown = Math.Round(extra / row) * row;
+            scroll.HeightRequest = natural + grown;
+            return grown;
+        });
+        return scroll;
+    }
+
+    /// <summary>A button that waits, dimmed, while there's nothing for it to take.</summary>
+    static View Waiting(View button, bool waiting)
+    {
+        if (waiting)
+        {
+            button.Opacity = 0.4;
+            button.InputTransparent = true;
+        }
+        return button;
+    }
+
+    /// <summary>"2 of 5 picked", with Select all, None and Done, over the tiles while selecting.</summary>
+    View SelectBar(FileTrayService tray)
+    {
+        var picked = this.selection.Of(tray.Files).Count;
+        var text = Ui.Label(picked == 0 ? this.l.PickFiles : this.l.PickedFormat(picked, tray.Files.Count), 12, bold: picked > 0, color: picked > 0 ? Ui.Text : Ui.Secondary).CenteredVertically();
+        text.LineBreakMode = LineBreakMode.TailTruncation;
+        var all = Ui.Chip(this.l.SelectAll, () => this.selection.SelectAll(tray.Files), symbol: "checkmark.circle.fill", id: "TraySelectAll");
+        var none = Waiting(Ui.Chip(this.l.SelectNone, this.selection.SelectNone, symbol: "circle", id: "TraySelectNone"), picked == 0);
+        var done = Ui.Chip(this.l.Done, this.selection.Stop, selected: true, id: "TraySelectDone");
+        return new Grid
+        {
+            ColumnSpacing = 6,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
+            Children = { text.At(column: 0), all.At(column: 1), none.At(column: 2), done.At(column: 3) }
+        };
+    }
+
+    /// <summary>Takes the picked files off the tray (the files themselves stay where they are), and stops selecting.</summary>
+    void RemovePicked(FileTrayService tray)
+    {
+        foreach (var path in this.selection.Of(tray.Files))
+            tray.Remove(path);
+        this.selection.Stop();
+    }
+
+    /// <summary>
+    /// Shares these files with a link (Share's set of files, in place of what it shared), stops selecting, and opens the
+    /// Share tab on the link and its QR code.
+    /// </summary>
+    void ShareLink(IReadOnlyList<string> paths)
+    {
+        if (this.fileShare is not { } share || paths.Count == 0)
+            return;
+        _ = share.ShareAsync(paths.ToList());
+        if (this.selection.IsSelecting)
+            this.selection.Stop();
+        this.openTab(share.Tab);
     }
 
     /// <summary>The target at <paramref name="point"/> in the window: the tray's (the first) when it's over none.</summary>
@@ -252,10 +367,53 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
                 Ui.SymbolButton("xmark", () => tray.Remove(path), 10, Ui.Tertiary, this.l.Remove, padding: new Thickness(3))
             }
         };
+        if (this.fileShare != null)
+            actions.Children.Insert(2, Ui.SymbolButton("link", () => this.ShareLink([path]), 10, Ui.Secondary, this.l.ShareLinkHint, padding: new Thickness(3)));
 
         var tile = Ui.Card(new VerticalStackLayout { Spacing = 3, Children = { image, name, actions } }, new Thickness(4, 8, 4, 4), radius: 12);
+        tile.HeightRequest = TileHeight;
         FlyoutBase.SetContextFlyout(tile, this.Menu(tray, drop, path));
         return tile;
+    }
+
+    /// <summary>
+    /// A tile while selecting: a click picks it or puts it back, rather than opening it, and a tick in its corner says
+    /// which. Its own buttons wait until selecting's done.
+    /// </summary>
+    View PickTile(string path)
+    {
+        var picked = this.selection.IsSelected(path);
+        var icon = Ui.Platform.FileIcon(path, 64);
+        var image = new Image
+        {
+            Source = icon == null ? null : ImageSource.FromStream(() => new MemoryStream(icon)),
+            WidthRequest = 40,
+            HeightRequest = 40,
+            Aspect = Aspect.AspectFit,
+            HorizontalOptions = LayoutOptions.Center,
+            Opacity = picked ? 1 : 0.7
+        };
+        var name = Ui.Label(System.IO.Path.GetFileName(path), 10, color: picked ? Ui.Text : Ui.Secondary, width: 60);
+        name.HorizontalOptions = LayoutOptions.Center;
+        name.HorizontalTextAlignment = TextAlignment.Center;
+        name.LineBreakMode = LineBreakMode.MiddleTruncation;
+        var tick = Ui.Symbol(picked ? "checkmark.circle.fill" : "circle", 14, picked ? Ui.Blue : Ui.Tertiary);
+        tick.HorizontalOptions = LayoutOptions.End;
+        tick.VerticalOptions = LayoutOptions.Start;
+        var content = new Grid
+        {
+            Children =
+            {
+                new VerticalStackLayout { Spacing = 3, Padding = new Thickness(0, 4, 0, 0), Children = { image, name } },
+                tick
+            }
+        };
+        var tile = Ui.Card(content, new Thickness(4, 4, 4, 4), background: picked ? Ui.Blue.WithAlpha(0.18f) : null, radius: 12);
+        tile.HeightRequest = TileHeight;
+        tile.Stroke = picked ? Ui.Blue : Colors.Transparent;
+        tile.StrokeThickness = 1.5;
+        tile.AutomationId = $"tray-pick-{System.IO.Path.GetFileName(path)}";
+        return tile.Pressable(() => this.selection.Toggle(path));
     }
 
     /// <summary>The tile's right-click menu: its buttons, and more that have no room on it.</summary>
@@ -275,6 +433,13 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
             menu.Add(Item(this.l.SendTo, () => drop.Pick([path])));
         if (actions.ShareName is { } share)
             menu.Add(Item(share, () => actions.Share([path])));
+        if (this.fileShare != null)
+            menu.Add(Item(this.l.ShareLink, () => this.ShareLink([path])));
+        menu.Add(Item(this.l.Select, () =>
+        {
+            this.selection.Start();
+            this.selection.Toggle(path);
+        }));
         if (actions.CanRemoveQuarantine(path))
         {
             menu.Add(new MenuFlyoutSeparator());

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="docs.css?v=1">
+<link rel="stylesheet" href="docs.css?v=2">
 </head>
 <body data-page="deck">
 <header class="d-top">
@@ -42,7 +42,7 @@
       <h2>Getting started</h2>
       <ol class="steps">
         <li>Open the notch and pick the <strong>Deck</strong> tab (it may be under <strong>All tabs</strong> until you star it onto the strip).</li>
-        <li>Click a key to run it. A new deck already has keys for music, volume, brightness, keep awake, a timer, a voice note and the teleprompter, and folders for presenting and more.</li>
+        <li>Click a key to run it. A new deck already has keys for music, volume, brightness, keep awake, a timer, focus, a voice note, Dictation, the teleprompter, live readings and window snapping, a volume and a brightness dial, and folders for presenting and more (see <a href="#starting-deck">The starting deck</a>).</li>
         <li>To change what a key does, click the settings button on the tab, or go to <strong>Settings ▸ Deck</strong>. Click a key there to set it up.</li>
         <li>To use the deck on your phone, click <strong>Remote</strong> and scan the code with the phone's camera. See <a href="phones.html">Paired devices</a>.</li>
       </ol>
@@ -82,6 +82,22 @@
       <h3>Multi actions</h3>
       <p>A <strong>Multi action</strong> key runs several actions in order. Choose <strong>Add the first step</strong>, then <strong>Add a step</strong> for each one after, and set <strong>Then wait (ms)</strong> on any step to pause before the next. Every step is checked before anything runs, so a step that can't run never leaves the others half done.</p>
 
+      <h2 id="starting-deck">The starting deck</h2>
+      <p>A new deck is 8 × 4, with two dials under it: the volume and the display's brightness. Its rows go:</p>
+      <ul>
+        <li>Previous, play/pause and next, quieter, louder and mute, dimmer and brighter.</li>
+        <li>Keep awake, a 5 minute timer and cancel, a focus session, record a voice note, Dictation, the teleprompter and Clean the screen.</li>
+        <li>The live keys (the weather, a city's time, your next meeting, CPU and the battery), lights on or off, show the menu bar's hidden items, and full size.</li>
+        <li>Window snapping to the left and right halves, then two folders:</li>
+      </ul>
+      <table>
+        <tr><th>Folder</th><th>What's in it</th></tr>
+        <tr><td>Presentation</td><td>Presentation mode, start the slide show, previous and next slide, hide the desktop icons, hide the Dock, black screen, end the show and keep awake, then the <a href="audience.html">audience view</a>, the invite screen, the next saved poll and the poll's results on the slides.</td></tr>
+        <tr><td>More</td><td>The next keys along: more time and pause for the timer, stop focus, paste the last dictation, the teleprompter's follow my voice and restart, Clean's keyboard and everything, thirds, the top and bottom halves and the next display for windows, the edge light brighter and dimmer, and show every menu bar item.</td></tr>
+      </table>
+      <p>Each key comes dressed in colours of its own. A key this computer can't use (no lights set up, no window snapping on Linux) leaves its place empty on the first page and is left out of the folders.</p>
+      <p>Already changed your deck? The first time a new Notcho adds keys to the starting deck, they go into the empty slots of your Presentation and More folders. Nothing you placed is moved or replaced, and a folder you took away isn't put back.</p>
+
       <h2>Three faces</h2>
       <p>Every key and dial has three looks, each with its own icon (an animated icon, a picture, or an app's icon), icon colour, background and label:</p>
       <table>
@@ -93,7 +109,7 @@
       <p><strong>Use this look for every state</strong> copies one face to the others. A deck looks right before you touch a colour.</p>
 
       <h2>Dials</h2>
-      <p>Pick <strong>2 dials</strong>, <strong>3 dials</strong> or <strong>4 dials</strong> above the grid in Settings ▸ Deck and they sit under the keys. A dial turns a value up and down, and runs something when it's pressed: volume (press to mute), brightness, a track's position (press to play or pause), a timer's length (press to start it), how long to keep awake, the teleprompter's speed and text size, and a brightness and a warmth dial for each of your lights, rooms or all of them.</p>
+      <p>Pick <strong>2 dials</strong>, <strong>3 dials</strong> or <strong>4 dials</strong> above the grid in Settings ▸ Deck and they sit under the keys. A dial turns a value up and down, and runs something when it's pressed: volume (press to mute), brightness, a track's position (press to play or pause), a timer's length (press to start it), how long to keep awake, the teleprompter's speed and text size, and a brightness, a warmth and a colour dial for each of your lights, rooms or all of them.</p>
       <p>Drag a dial's slider, or swipe across it on a phone. A dial follows the computer: change the volume with the keyboard and the dial moves too.</p>
 
       <h2>Arranging</h2>
@@ -103,8 +119,9 @@
         <li>The grid's size, <strong>3 × 2</strong>, <strong>5 × 3</strong> or <strong>8 × 4</strong>, and the number of dials.</li>
         <li>Every key's action and its settings, the icon picker, and colours and labels for each face.</li>
         <li><strong>Move</strong>, <strong>←</strong> and <strong>→</strong>, <strong>Into folder</strong> and <strong>Up a level</strong>, for arranging without dragging.</li>
-        <li><strong>Reset the deck</strong>, which puts back the deck Notcho started with.</li>
+        <li><strong>Reset the deck</strong>, which puts back <a href="#starting-deck">the starting deck</a>. It replaces every key, so it asks first: click <strong>Reset every key to the starting deck</strong> to go ahead, or <strong>Keep my deck</strong>.</li>
       </ul>
+      <p>Reset by mistake? <strong>Undo the reset</strong>, under the button, puts back the deck you had, folders and all. It's there until you change the deck again.</p>
 
       <figure class="shot">
         <img src="../assets/docs/settings-deck.png" alt="Settings, Deck: grid sizes 3 by 2, 5 by 3 and 8 by 4, no dials to 4 dials, the deck's keys, and Reset the deck" loading="lazy">
@@ -144,6 +161,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=1"></script>
+<script src="docs.js?v=2"></script>
 </body>
 </html>

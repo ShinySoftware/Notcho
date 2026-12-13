@@ -147,9 +147,10 @@ public sealed class App : Application
 
     public void ShowSettings()
     {
-        // The open panel sits over the top of the screen, where Settings would be read; it folds away,
-        // pinned or not, and opens again on hover.
-        this.notch.FoldAway();
+        // The open panel sits over the top of the screen, where Settings would be read. Where Settings can be put over it
+        // (macOS) the panel stays as it is, kept open or not; elsewhere it folds away, pinned or not, and opens again on hover.
+        if (!this.shell.PresentsAboveNotch)
+            this.notch.FoldAway();
 
         // Closing Settings destroys its window; the next open makes a fresh one.
         if (this.settingsWindow == null)
@@ -186,7 +187,8 @@ public sealed class App : Application
     /// </summary>
     public void ShowUpdate(Services.AppRelease release)
     {
-        this.notch.FoldAway();
+        if (!this.shell.PresentsAboveNotch)
+            this.notch.FoldAway();
         if (this.updateWindow != null)
             this.CloseWindow(this.updateWindow);
 

@@ -61,8 +61,14 @@ sealed class DeckPresenter : IDeckPresenter
     readonly IDispatcher dispatcher;
     readonly DeckPresenterLocalized l;
 
-    public DeckPresenter(PresenterShowService shows, IDispatcher dispatcher, Notcho.Services.DeckPresenterLocalized l)
+    readonly InviteScreens? invite;
+
+    /// <param name="invite">The audience view's invite screen, for its switch on the phone; null where there's none.</param>
+    public DeckPresenter(PresenterShowService shows, IDispatcher dispatcher, Notcho.Services.DeckPresenterLocalized l, InviteScreens? invite = null)
     {
+        this.invite = invite;
+        if (invite != null)
+            invite.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         this.shows = shows;
         this.dispatcher = dispatcher;
         this.l = l;
@@ -93,10 +99,22 @@ sealed class DeckPresenter : IDeckPresenter
         var recents = this.shows.Recents
             .Select(p => new PresenterRecent(PresenterShowService.RecentId(p), this.shows.RecentTitle(p), this.shows.KnownCount(p), this.shows.IsFromPhone(p), String.Equals(p, loaded?.Path, StringComparison.OrdinalIgnoreCase)))
             .ToList();
-        var displays = this.shows.Displays.Select(d => new PresenterDisplay(d.Id, d.Name, d.IsBuiltIn)).ToList();
-        // A display picked once and unplugged since shows as automatic, which is where the show goes.
-        var display = displays.Any(d => d.Id == this.shows.DisplayId) ? this.shows.DisplayId : "";
-        return new PresenterState(show, deck, this.shows.ProblemCode, recents, new PresenterScreenView(this.shows.FullScreen, display, displays));
+        return new PresenterState(show, deck, this.shows.ProblemCode, recents, ScreenView(this.shows.FullScreen, this.shows.Displays, this.shows.Screens,
+            this.invite is { IsAvailable: true } invite ? invite.IsOn : null));
+    }
+
+    /// <summary>
+    /// Where the show goes, as a phone shows it: the choices, and where they put the windows now. A display picked once and
+    /// unplugged since isn't listed as picked; what's left of the choice is where the show goes (automatic, if nothing is).
+    /// </summary>
+    internal static PresenterScreenView ScreenView(bool fullScreen, IReadOnlyList<Platform.ShowDisplay> connected, ShowScreens screens, bool? invite = null)
+    {
+        var displays = connected.Select(d => new PresenterDisplay(d.Id, d.Name, d.IsBuiltIn, (int)Math.Round(d.Frame.Width), (int)Math.Round(d.Frame.Height))).ToList();
+        var slides = screens.Slides.Where(id => displays.Any(d => d.Id == id)).ToList();
+        var presenter = screens.PresenterNone || displays.Any(d => d.Id == screens.Presenter) ? screens.Presenter : PresenterScreenChoices.Automatic;
+        var layout = connected.Count > 0 ? ShowPlacement.Place(connected, screens) : null;
+        return new PresenterScreenView(fullScreen, slides.FirstOrDefault() ?? "", displays, slides, presenter,
+            layout?.Slides.Select(d => d.Id).ToList() ?? [], layout?.Presenter?.Id, invite);
     }
 
     static PresenterShowView View(PresenterShow show, IReadOnlyList<int> order, int total) => new(
@@ -203,6 +221,18 @@ sealed class DeckPresenter : IDeckPresenter
                 break;
             case PresenterAction.Display:
                 this.shows.DisplayId = command.Display ?? "";
+                break;
+            case PresenterAction.Slides when String.IsNullOrEmpty(command.Display):
+                this.shows.SlidesAutomatic();
+                break;
+            case PresenterAction.Slides:
+                this.shows.Screens = this.shows.Screens.WithSlidesOn(command.Display!, command.On);
+                break;
+            case PresenterAction.Presenter:
+                this.shows.PresenterOn(command.Display ?? "");
+                break;
+            case PresenterAction.Invite when this.invite != null:
+                _ = this.invite.SetAsync(command.On);
                 break;
         }
     }

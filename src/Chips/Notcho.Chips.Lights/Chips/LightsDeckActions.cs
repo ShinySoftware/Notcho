@@ -1,4 +1,5 @@
 using System.Globalization;
+using Notcho.Deck;
 using Notcho.Lighting;
 using Notcho.Services;
 using Notcho.Services.Deck;
@@ -7,16 +8,29 @@ using static Notcho.Services.Deck.DeckKit;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Hue, Govee, Elgato and Litra lights on the deck. Keys turn a light, a room or every light on, off or over, brighter, dimmer, a colour
-/// or a white, each key naming its lights; and there's a brightness dial and a warmth dial for every target, since a dial
-/// has no settings of its own. Ids are saved in deck layouts: never renamed (a dial's carries its target's key).
+/// Hue, Govee, Elgato and Litra lights on the deck. Keys turn a light, a room or every light on, off or over, brighter, dimmer, any
+/// colour or any white, set a light scene (a look of its own: a colour or a white at a brightness, or off, faded to), or
+/// recall a scene from the Hue app, each key naming its lights; and there's a brightness, a warmth and a colour dial for
+/// every target, since a dial has no settings of its own. Ids are saved in deck layouts: never renamed (a dial's carries
+/// its target's key). Keys saved before any colour or white could be typed ("#FF8000", "4000") are the same values now.
 /// </summary>
 sealed class LightsDeckActions : IDeckActionSource
 {
     const string DialPrefix = "dial.lights.";
     const string WarmthPrefix = "dial.lightswarmth.";
+    const string HuePrefix = "dial.lightshue.";
     const int WarmthMinimum = 2200;
     const int WarmthMaximum = 6500;
+    internal const string DefaultColour = "#FF8000";
+    internal const string DefaultKelvin = "4000";
+    internal const int KelvinMinimum = 2000;
+    internal const int KelvinMaximum = 6500;
+
+    /// <summary>What a light scene key sets: one of these, stored in its <c>look</c>.</summary>
+    internal const string LookWhite = "white";
+    internal const string LookColour = "color";
+    internal const string LookBrightness = "dim";
+    internal const string LookOff = "off";
 
     readonly LightsService lights;
     readonly LightsDeckActionsLocalized l;
@@ -24,6 +38,8 @@ sealed class LightsDeckActions : IDeckActionSource
     (IReadOnlyList<Light> For, IReadOnlyList<DeckDialAction> Dials) dials = ([], []);
     /// <summary>The white each warmth dial last set, for when its lights are on a colour (or off) and don't say.</summary>
     readonly Dictionary<string, double> warmthSet = [];
+    /// <summary>The hue each colour dial last set, for when its lights are on a white (or off) and don't say.</summary>
+    readonly Dictionary<string, double> hueSet = [];
 
     public LightsDeckActions(LightsService lights, LightsDeckActionsLocalized l)
     {
@@ -40,7 +56,7 @@ sealed class LightsDeckActions : IDeckActionSource
 
     public IEnumerable<DeckAction> Actions => this.actions;
 
-    /// <summary>A brightness and a warmth dial per target, built again only when the lights found change.</summary>
+    /// <summary>A brightness, a warmth and a colour dial per target, built again only when the lights found change.</summary>
     public IEnumerable<DeckDialAction> Dials
     {
         get
@@ -91,45 +107,101 @@ sealed class LightsDeckActions : IDeckActionSource
             Run = (k, _) => this.lights.SetAsync(this.TargetOf(k), LightCommand.Off()),
             Describe = k => this.l.OffFormat(this.Describe(k))
         };
-        DeckParameter color = new("color", this.l.Colour, DeckParameterKind.Choice, "#FF8000") { Choices = this.Colours };
         yield return new DeckAction
         {
-            Id = "lights.color", Name = this.l.LightsColour, Group = group, Look = Look("palette", null, Orange),
-            Parameters = [this.Target(), color, this.BrightnessParameter()], Available = this.HasLights,
-            Run = (k, _) =>
-            {
-                var rgb = RgbColor.TryFromHex(k.Parameter("color") ?? "#FF8000", out var c) ? c : RgbColor.White;
-                return this.lights.SetAsync(this.TargetOf(k), LightCommand.Rgb(rgb, this.Percent(k, "lights.color")));
-            },
-            Describe = k => this.Colours().FirstOrDefault(c => c.Value == (k.Parameter("color") ?? "#FF8000"))?.Title ?? this.l.Colour
+            Id = "lights.color", Name = this.l.LightsColour, Group = group, Look = Look("droplet", null, Orange),
+            Parameters = [this.Target(), this.ColourParameter(), this.BrightnessParameter()], Available = this.HasLights,
+            Run = (k, _) => this.lights.SetAsync(this.TargetOf(k), LightCommand.Rgb(ColourOf(k), this.Percent(k, "lights.color"))),
+            Describe = this.DescribeColour
         };
-        DeckParameter warmth = new("kelvin", this.l.White, DeckParameterKind.Choice, "4000") { Choices = this.Whites };
         yield return new DeckAction
         {
             Id = "lights.white", Name = this.l.LightsWhite, Group = group, Look = Look("sun", null, Yellow),
-            Parameters = [this.Target(), warmth, this.BrightnessParameter()], Available = this.HasLights,
-            Run = (k, _) =>
-            {
-                var kelvin = Int32.TryParse(k.Parameter("kelvin"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 4000;
-                return this.lights.SetAsync(this.TargetOf(k), LightCommand.White(kelvin, this.Percent(k, "lights.white")));
-            },
-            Describe = k => this.Whites().FirstOrDefault(c => c.Value == (k.Parameter("kelvin") ?? "4000"))?.Title ?? this.l.White
+            Parameters = [this.Target(), this.KelvinParameter(), this.BrightnessParameter()], Available = this.HasLights,
+            Run = (k, _) => this.lights.SetAsync(this.TargetOf(k), LightCommand.White(KelvinOf(k), this.Percent(k, "lights.white"))),
+            Describe = this.DescribeWhite
+        };
+        DeckParameter look = new("look", this.l.SetTo, DeckParameterKind.Choice, LookWhite)
+        {
+            Choices = () => [new(LookWhite, this.l.AWhite), new(LookColour, this.l.AColour), new(LookBrightness, this.l.BrightnessOnly), new(LookOff, this.l.Off)]
+        };
+        DeckParameter fade = new("fade", this.l.Fade, DeckParameterKind.Number, "0", "s", 0, 60);
+        yield return new DeckAction
+        {
+            Id = "lights.scene", Name = this.l.LightScene, Group = group, Look = Look("star", "lightbulb", Yellow),
+            Parameters = [this.Target(), look, this.ColourParameter(), this.KelvinParameter(), this.BrightnessParameter(), fade], Available = this.HasLights,
+            Run = (k, _) => this.lights.SetAsync(this.TargetOf(k), this.SceneCommand(k)),
+            Describe = this.Describe
+        };
+        DeckParameter scene = new("scene", this.l.Scene, DeckParameterKind.Choice)
+        {
+            Choices = () => this.lights.Scenes.Select(s => new DeckChoice(s.Key, s.Room is { } room ? $"{room} · {s.Name}" : s.Name)).ToList()
+        };
+        yield return new DeckAction
+        {
+            Id = "lights.huescene", Name = this.l.HueScene, Group = group, Look = Look("star", null, Orange),
+            Parameters = [scene], Available = () => this.lights.Scenes.Count > 0 || this.lights.HueBridge != null,
+            Run = (k, _) => k.Parameter("scene") is { Length: > 0 } chosen ? this.lights.RecallSceneAsync(chosen) : Task.CompletedTask,
+            Describe = k => this.lights.Scenes.FirstOrDefault(s => s.Key == k.Parameter("scene"))?.Name ?? this.l.HueScene
         };
         DeckParameter step = new("step", this.l.Step, DeckParameterKind.Number, "20", "%", 1, 100);
         yield return new DeckAction
         {
-            Id = "lights.brighter", Name = this.l.LightsBrighter, Group = group, Look = Look("plus"),
+            Id = "lights.brighter", Name = this.l.LightsBrighter, Group = group, Look = Look("sun"),
             Parameters = [this.Target(), step], Available = this.HasLights,
             Run = (k, _) => this.lights.StepAsync(this.TargetOf(k), this.Number(k, "lights.brighter", "step") / 100),
             Describe = _ => this.l.Brighter
         };
         yield return new DeckAction
         {
-            Id = "lights.dimmer", Name = this.l.LightsDimmer, Group = group, Look = Look("minus"),
+            Id = "lights.dimmer", Name = this.l.LightsDimmer, Group = group, Look = Look("moon"),
             Parameters = [this.Target(), step], Available = this.HasLights,
             Run = (k, _) => this.lights.StepAsync(this.TargetOf(k), -this.Number(k, "lights.dimmer", "step") / 100),
             Describe = _ => this.l.Dimmer
         };
+    }
+
+    /// <summary>Any colour, with the eight named ones as swatches; keys saved with one of them before keep it.</summary>
+    DeckParameter ColourParameter() => new("color", this.l.Colour, DeckParameterKind.Colour, DefaultColour) { Choices = this.Colours };
+
+    /// <summary>Any white from 2000 K to 6500 K, with the four named ones to pick; keys saved with one of them before keep it.</summary>
+    DeckParameter KelvinParameter() => new("kelvin", this.l.White, DeckParameterKind.Number, DefaultKelvin, "K", KelvinMinimum, KelvinMaximum) { Choices = this.Whites };
+
+    /// <summary>A key's colour: what it stores (#RRGGBB, or the three-digit kind), else the default orange.</summary>
+    internal static RgbColor ColourOf(Deck.DeckKey key)
+        => RgbColor.TryFromHex(Notcho.Deck.KeyFaces.NormalizeColor(key.Parameter("color")), out var colour) ? colour : RgbColor.FromHex(DefaultColour);
+
+    /// <summary>A key's white, in kelvin: what it stores, kept to the range and to the nearest 100 K, else 4000 K.</summary>
+    internal static int KelvinOf(Deck.DeckKey key)
+    {
+        var kelvin = Double.TryParse(key.Parameter("kelvin"), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && Double.IsFinite(n) ? n : Int32.Parse(DefaultKelvin, CultureInfo.InvariantCulture);
+        return (int)Math.Round(Math.Clamp(kelvin, KelvinMinimum, KelvinMaximum) / 100, MidpointRounding.AwayFromZero) * 100;
+    }
+
+    /// <summary>What a light scene key sets: a white or a colour at its brightness, the brightness alone, or off, faded to.</summary>
+    internal LightCommand SceneCommand(Deck.DeckKey key)
+    {
+        var fade = TimeSpan.FromSeconds(this.Number(key, "lights.scene", "fade"));
+        var brightness = this.Percent(key, "lights.scene");
+        return (key.Parameter("look") ?? LookWhite) switch
+        {
+            LookColour => LightCommand.Rgb(ColourOf(key), brightness, fade),
+            LookBrightness => LightCommand.Dim(brightness, fade),
+            LookOff => LightCommand.Off(fade),
+            _ => LightCommand.White(KelvinOf(key), brightness, fade)
+        };
+    }
+
+    string DescribeColour(Deck.DeckKey key)
+    {
+        var hex = ColourOf(key).ToHex();
+        return this.Colours().FirstOrDefault(c => String.Equals(c.Value, hex, StringComparison.OrdinalIgnoreCase))?.Title ?? hex;
+    }
+
+    string DescribeWhite(Deck.DeckKey key)
+    {
+        var kelvin = KelvinOf(key).ToString(CultureInfo.InvariantCulture);
+        return this.Whites().FirstOrDefault(c => c.Value == kelvin)?.Title ?? $"{kelvin} K";
     }
 
     double Number(Deck.DeckKey key, string actionId, string name) => this.actions.First(a => a.Id == actionId).Number(key, name);
@@ -180,6 +252,29 @@ sealed class LightsDeckActions : IDeckActionSource
                     {
                         this.warmthSet[key] = v;
                         return this.lights.SetAsync(key, LightCommand.White((int)v, this.lights.Brightness(key) ?? 1));
+                    },
+                    IsActive = () => this.lights.IsOn(key) == true,
+                    Press = () => this.lights.ToggleAsync(key)
+                };
+            }
+
+            // A colour, round the wheel at full saturation, only where a light takes one.
+            var coloured = this.lights.Resolve(key).Any(x => x.Supports(LightCapabilities.Color));
+            if (coloured)
+            {
+                yield return new DeckDialAction
+                {
+                    Id = HuePrefix + key, Name = this.l.ColourFormat(target.Name), Look = Look("droplet", "droplet", Orange, stateful: true),
+                    Available = () => this.lights.Resolve(key).Count > 0,
+                    Minimum = () => 0, Maximum = () => 359, DefaultStep = 10,
+                    Value = () => this.lights.Colour(key) is { } colour && LightColours.HueSaturation(colour.ToHex()) is { Saturation: > 0 } read
+                        ? Math.Round(read.Hue)
+                        : this.hueSet.GetValueOrDefault(key, 30),
+                    Format = v => $"{v:0}°",
+                    Set = v =>
+                    {
+                        this.hueSet[key] = v;
+                        return this.lights.SetAsync(key, LightCommand.Rgb(RgbColor.FromHex(LightColours.FromHueSaturation(v, 1)), this.lights.Brightness(key) ?? 1));
                     },
                     IsActive = () => this.lights.IsOn(key) == true,
                     Press = () => this.lights.ToggleAsync(key)

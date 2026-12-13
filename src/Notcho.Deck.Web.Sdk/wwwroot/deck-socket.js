@@ -10,6 +10,9 @@ export const GoneCode = 4404;
 /** Not allowed this page: the phone hasn't been given its grant in Settings ▸ Paired Devices (DeckSockets.DeniedCode). Tried again, as it may be. */
 export const DeniedCode = 4403;
 
+/** How long a socket may take to open before it's given up on and tried again, in milliseconds. */
+const OpenTimeout = 8000;
+
 export class DeckSocket {
     /**
      * @param {string} path the module's socket route, /api/p/{module id} (like /api/p/remote)
@@ -56,7 +59,16 @@ export class DeckSocket {
         var self = this;
         this.socket = socket;
         this.call('connecting');
+        // A socket can sit opening for ever (a network that drops it without a word, a certificate the phone won't take
+        // for a socket): given up on after a while and tried again, rather than Connecting until the page is left.
+        clearTimeout(this.opening);
+        this.opening = setTimeout(function () {
+            if (self.socket === socket && socket.readyState === 0) {
+                try { socket.close(); } catch (e) { }
+            }
+        }, OpenTimeout);
         socket.onopen = function () {
+            clearTimeout(self.opening);
             self.call('open');
             socket.send(JSON.stringify({ t: 'auth', token: token }));
         };
@@ -96,6 +108,7 @@ export class DeckSocket {
     close() {
         this.stopped = true;
         clearTimeout(this.retry);
+        clearTimeout(this.opening);
         if (this.socket) {
             try { this.socket.close(1000); } catch (e) { }
         }

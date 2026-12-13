@@ -34,4 +34,7 @@
   <data name="TooLongFormat" xml:space="preserve">
     <value>La pregunta debe tener menos de {0} caracteres y cada opción menos de {1}.</value>
   </data>
+  <data name="SaveForLater" xml:space="preserve">
+    <value>Guardar para después</value>
+  </data>
 </root>

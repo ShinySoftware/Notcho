@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatique</value>
+  </data>
+  <data name="DisplayFormat" xml:space="preserve">
+    <value>{0} · {1}×{2}</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Le code et l'adresse de la vue du public, en grand, en plein écran sur les écrans choisis (Automatique : un écran externe s'il y en a un), avec ou sans diaporama : sur un écran qui montre les diapositives, elle prend leur place jusqu'à ce qu'on la retire. L'afficher active la vue du public ; elle disparaît quand la vue du public s'arrête, avec Échap, ou d'ici, du Deck ou du téléphone. Elle donne le lien public tant qu'il est ouvert.</value>
+  </data>
+  <data name="InviteOnScreens" xml:space="preserve">
+    <value>Invitation sur les écrans</value>
+  </data>
+  <data name="InviteScreen" xml:space="preserve">
+    <value>Écran d'invitation</value>
+  </data>
+  <data name="InviteUp" xml:space="preserve">
+    <value>Invitation affichée</value>
+  </data>
+  <data name="ShowInvite" xml:space="preserve">
+    <value>Afficher l'invitation</value>
+  </data>
+  <data name="UpOnFormat" xml:space="preserve">
+    <value>Affichée sur {0}. Échap dedans la retire.</value>
+  </data>
+  <data name="WouldGoFormat" xml:space="preserve">
+    <value>Le code et l'adresse, en plein écran sur {0} : un écran d'accueil, ou le projecteur avant l'exposé.</value>
+  </data>
+</root>

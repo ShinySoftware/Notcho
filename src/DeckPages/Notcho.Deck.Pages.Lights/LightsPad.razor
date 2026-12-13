@@ -1,0 +1,438 @@
+@implements IAsyncDisposable
+@inject LightsPadLocalized L
+@inject IUniversalHubClient<ILightsHub> Client
+@inject DeckSession Session
+@inject NavigationManager Navigation
+
+@* The Lights page: every light first as one card, then each room (its card for the whole room, then its lights), then the
+   lights in no room. Each card has its switch and its brightness; a tap on its name opens its colour (a hue strip and a
+   saturation strip, and swatches), its white (a strip across the light's own range, and the usual whites) and, for a
+   room, the Hue app's scenes for it. This holds the line to the lights hub (DeckHubLink) and draws what the computer last
+   said; a finger on a strip keeps its own value until a moment after it lets go, so the computer's views don't pull the
+   thumb back mid-drag, and a drag is sent at most every SendEvery, the last value always. Its look is LightsPad.razor.css,
+   apart from the status pill it shares with the other pages (app.css). *@
+<div class="lights-page">
+    <div class="lights-top">
+        <div class="remote-status @this.StatusClass">@this.StatusText</div>
+    </div>
+
+    @if (this.state != DeckLinkStatus.Live)
+    {
+        <div class="lights-note">@this.Blocked</div>
+    }
+    else if (this.view.Lights.Length == 0)
+    {
+        <div class="lights-note">@L.NoLights</div>
+    }
+    else
+    {
+        @if (this.view.Groups.FirstOrDefault() is { } all)
+        {
+            <section class="room">
+                <div class="cards">@this.Card(all, true)</div>
+            </section>
+        }
+        @foreach (var room in this.view.Groups.Skip(1))
+        {
+            <section class="room" @key="room.Key">
+                <h2>@room.Name</h2>
+                <div class="cards">
+                    @this.Card(room, true)
+                    @foreach (var light in this.view.Lights.Where(l => String.Equals(l.Room, room.Room, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        @this.Card(light, false)
+                    }
+                </div>
+            </section>
+        }
+        @if (this.view.Lights.Any(l => l.Room == null))
+        {
+            <section class="room">
+                <h2>@L.OtherLights</h2>
+                <div class="cards">
+                    @foreach (var light in this.view.Lights.Where(l => l.Room == null))
+                    {
+                        @this.Card(light, false)
+                    }
+                </div>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>The page's id: on the wire, in localStorage and in <c>?page=</c>. Never renamed.</summary>
+    public const string PageId = "lights";
+
+    /// <summary>How long a strip keeps the finger's value after it lets go, for the computer's view of it to come.</summary>
+    static readonly TimeSpan HoldAfterRelease = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>The least time between two commands sent while dragging: about eight a second, the last always sent.</summary>
+    static readonly TimeSpan SendEvery = TimeSpan.FromMilliseconds(120);
+
+    /// <summary>The colours to pick at a tap, as the Deck's colour key has them.</summary>
+    static readonly string[] Swatches = ["#FF0000", "#FF8000", "#FFD000", "#00FF40", "#00E0FF", "#0040FF", "#8000FF", "#FF40A0"];
+
+    /// <summary>The whites to pick at a tap, kept to each light's own range.</summary>
+    static readonly int[] Whites = [2700, 4000, 5000, 6500];
+
+    const string PowerPath = "M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z";
+    const string SunPath = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2a1 1 0 0 0 0-2H2a1 1 0 0 0 0 2zm18 0h2a1 1 0 0 0 0-2h-2a1 1 0 0 0 0 2zM11 2v2a1 1 0 0 0 2 0V2a1 1 0 0 0-2 0zm0 18v2a1 1 0 0 0 2 0v-2a1 1 0 0 0-2 0zM5.99 4.58a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41L5.99 4.58zm12.37 12.37a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41l-1.06-1.06zm1.06-10.96a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06zM7.05 18.36a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06z";
+    const string ChevronPath = "M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z";
+
+    DeckHubLink<ILightsHub>? link;
+    string state = DeckLinkStatus.Connecting;
+    LightsView view = LightsView.Empty;
+    /// <summary>The cards opened to their colour and white, by key.</summary>
+    readonly HashSet<string> open = [];
+    /// <summary>The values fingers hold, by <c>key|aspect</c>, until a moment after they let go.</summary>
+    readonly Dictionary<string, double> held = [];
+    /// <summary>Each strip's latest command not yet sent, by <c>key|aspect</c>: a drag sends its latest, never a queue.</summary>
+    readonly Dictionary<string, LightsCommand> unsent = [];
+    bool sending;
+
+    string StatusText => this.state switch
+    {
+        DeckLinkStatus.Live => L.Connected,
+        DeckLinkStatus.Offline or DeckLinkStatus.Unpaired or DeckLinkStatus.Gone or DeckLinkStatus.Denied => L.Offline,
+        _ => L.Connecting
+    };
+
+    string Blocked => this.state switch
+    {
+        DeckLinkStatus.Unpaired => L.NotPaired,
+        DeckLinkStatus.Offline => L.Unreachable,
+        DeckLinkStatus.Gone => L.Gone,
+        DeckLinkStatus.Denied => L.Denied,
+        _ => L.Connecting
+    };
+
+    string StatusClass => this.state == DeckLinkStatus.Live ? "on" : this.state == DeckLinkStatus.Connecting ? "wait" : "off";
+
+    /// <summary>A light, a room or every light: its name (a tap opens it), its switch, its brightness, and when open, its colour and white.</summary>
+    RenderFragment Card(LightView light, bool group)
+    {
+        var expanded = this.open.Contains(light.Key);
+        var canOpen = light.Colours || light.Whites || this.ScenesFor(light).Any();
+        var name = group && light.Room == null ? L.AllLights : group ? L.WholeRoom : light.Name;
+        var glow = Glow(light);
+        return @<div class="card @(light.On ? "lit" : "") @(group ? "group" : "") @(expanded ? "open" : "")" style="--glow: @glow" @key="light.Key">
+                    <div class="card-head">
+                        <button class="card-name" aria-expanded="@(expanded ? "true" : "false")" disabled="@(!canOpen)" @onclick="() => this.Toggle(light.Key)">
+                            <span class="bulb" aria-hidden="true"></span>
+                            <span class="names">
+                                <span class="name">@name</span>
+                                <span class="sub">@this.Subtitle(light, group)</span>
+                            </span>
+                            @if (canOpen)
+                            {
+                                <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="@ChevronPath" /></svg>
+                            }
+                        </button>
+                        <button class="power @(light.On ? "on" : "")" aria-pressed="@(light.On ? "true" : "false")" aria-label="@($"{name}, {(light.On ? L.TurnOff : L.TurnOn)}")"
+                                @onclick="() => this.PowerAsync(light, !light.On)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@PowerPath" /></svg>
+                        </button>
+                    </div>
+                    @if (light.Dims)
+                    {
+                        var level = this.Value(light.Key, "bright", Math.Round(light.Brightness * 100));
+                        <div class="strip-row">
+                            <svg class="strip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@SunPath" /></svg>
+                            <input type="range" class="strip bright" min="1" max="100" step="1" value="@Number(level)" aria-label="@($"{L.Brightness}, {name}")"
+                                   style="background: linear-gradient(90deg, #2a1a10, @glow)"
+                                   @oninput="e => this.OnSlide(light, Aspect.Brightness, e)" @onchange="e => this.OnSlid(light, Aspect.Brightness, e)" />
+                            <span class="pct">@Number(level)%</span>
+                        </div>
+                    }
+                    @if (expanded)
+                    {
+                        <div class="more">
+                            @if (light.Colours)
+                            {
+                                var (hue, saturation) = this.HueSaturation(light);
+                                <div class="label">@L.Colour</div>
+                                <input type="range" class="strip hue" min="0" max="359" step="1" value="@Number(hue)" aria-label="@($"{L.Hue}, {name}")"
+                                       @oninput="e => this.OnSlide(light, Aspect.Hue, e)" @onchange="e => this.OnSlid(light, Aspect.Hue, e)" />
+                                <input type="range" class="strip" min="0" max="100" step="1" value="@Number(saturation * 100)" aria-label="@($"{L.Saturation}, {name}")"
+                                       style="background: linear-gradient(90deg, #ffffff, @LightColours.FromHueSaturation(hue, 1))"
+                                       @oninput="e => this.OnSlide(light, Aspect.Saturation, e)" @onchange="e => this.OnSlid(light, Aspect.Saturation, e)" />
+                                <div class="swatches colours">
+                                    @foreach (var swatch in Swatches)
+                                    {
+                                        <button class="swatch @(String.Equals(swatch, light.Colour, StringComparison.OrdinalIgnoreCase) ? "chosen" : "")" style="background: @swatch" aria-label="@swatch"
+                                                @onclick="() => this.ColourAsync(light, swatch)"></button>
+                                    }
+                                </div>
+                            }
+                            @if (light.Whites)
+                            {
+                                var kelvin = this.Value(light.Key, "white", light.Kelvin ?? (light.KelvinMinimum + light.KelvinMaximum) / 2);
+                                <div class="label">@L.White <span class="kelvin">@($"{Number(kelvin)} K")</span></div>
+                                <input type="range" class="strip" min="@light.KelvinMinimum" max="@light.KelvinMaximum" step="50" value="@Number(kelvin)" aria-label="@($"{L.White}, {name}")"
+                                       style="background: linear-gradient(90deg, @LightColours.FromKelvin(light.KelvinMinimum), @LightColours.FromKelvin((light.KelvinMinimum + light.KelvinMaximum) / 2), @LightColours.FromKelvin(light.KelvinMaximum))"
+                                       @oninput="e => this.OnSlide(light, Aspect.White, e)" @onchange="e => this.OnSlid(light, Aspect.White, e)" />
+                                <div class="swatches">
+                                    @foreach (var white in Whites.Select(w => Math.Clamp(w, light.KelvinMinimum, light.KelvinMaximum)).Distinct())
+                                    {
+                                        <button class="swatch white @(light.Colour == null && light.Kelvin is { } k && Math.Abs(k - white) < 100 ? "chosen" : "")" style="background: @LightColours.FromKelvin(white)"
+                                                aria-label="@($"{white} K")" @onclick="() => this.WhiteAsync(light, white)">
+                                            <span>@($"{white} K")</span>
+                                        </button>
+                                    }
+                                </div>
+                            }
+                            @if (this.ScenesFor(light).ToList() is { Count: > 0 } scenes)
+                            {
+                                <div class="label">@L.Scenes</div>
+                                <div class="scenes">
+                                    @foreach (var scene in scenes)
+                                    {
+                                        <button class="scene" @key="scene.Key" @onclick="() => this.SceneAsync(scene)">@scene.Name</button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>;
+    }
+
+    /// <summary>Under a card's name: how many lights (a group) or whose light it is, then whether it's off or unreachable.</summary>
+    string Subtitle(LightView light, bool group)
+    {
+        var what = !group ? light.Kind ?? "" : light.Count == 1 ? L.OneLight : L.LightsCountFormat(light.Count);
+        var how = !light.Reachable ? L.NotReachable : !light.Known ? "" : !light.On ? L.Off : light.Colour == null && light.Kelvin is { } kelvin ? $"{kelvin} K" : L.On;
+        var told = !light.Reports && !group ? L.LastSet : "";
+        return String.Join(" · ", new[] { what, how, told }.Where(s => s.Length > 0));
+    }
+
+    /// <summary>The scenes on a card: a room's own; every light's card has the ones for rooms or zones with no card of their own.</summary>
+    IEnumerable<LightSceneView> ScenesFor(LightView light)
+    {
+        if (light.Key == LightsRoutes.All)
+            return this.view.Scenes.Where(s => s.Room == null || this.view.Groups.Skip(1).All(g => !String.Equals(g.Room, s.Room, StringComparison.OrdinalIgnoreCase)));
+        return light.Key.StartsWith(LightsRoutes.RoomPrefix, StringComparison.Ordinal)
+            ? this.view.Scenes.Where(s => String.Equals(s.Room, light.Room, StringComparison.OrdinalIgnoreCase))
+            : [];
+    }
+
+    /// <summary>What a card glows with: its colour, its white, a warm white while on and unsaid, or nothing when off.</summary>
+    static string Glow(LightView light)
+    {
+        if (!light.On)
+            return "#5a4636";
+        if (light.Colour is { } colour)
+            return colour;
+        return light.Kelvin is { } kelvin ? LightColours.FromKelvin(kelvin) : "#ffe3b0";
+    }
+
+    /// <summary>The colour strips' hue and saturation: the finger's while it holds them, else the light's colour's.</summary>
+    (double Hue, double Saturation) HueSaturation(LightView light)
+    {
+        var (hue, saturation) = light.Colour is { } colour ? LightColours.HueSaturation(colour) : (30d, 1d);
+        return (this.Value(light.Key, "hue", Math.Round(hue)), this.Value(light.Key, "sat", Math.Round(saturation * 100)) / 100);
+    }
+
+    double Value(string key, string aspect, double fallback) => this.held.TryGetValue($"{key}|{aspect}", out var value) ? value : fallback;
+
+    enum Aspect
+    {
+        Brightness,
+        Hue,
+        Saturation,
+        White
+    }
+
+    static string Held(Aspect aspect) => aspect switch
+    {
+        Aspect.Brightness => "bright",
+        Aspect.Hue => "hue",
+        Aspect.Saturation => "sat",
+        _ => "white"
+    };
+
+    /// <summary>The command a strip at a value means; a colour's two strips make one colour, and share one slot with the white.</summary>
+    (string Slot, LightsCommand Command) CommandFor(LightView light, Aspect aspect, double value)
+    {
+        switch (aspect)
+        {
+            case Aspect.Brightness:
+                return ($"{light.Key}|bright", new LightsCommand(LightsAction.Brightness, light.Key, Brightness: value / 100));
+            case Aspect.White:
+                return ($"{light.Key}|tint", new LightsCommand(LightsAction.White, light.Key, Kelvin: (int)value));
+            default:
+                var (hue, saturation) = this.HueSaturation(light);
+                return ($"{light.Key}|tint", new LightsCommand(LightsAction.Colour, light.Key, Colour: LightColours.FromHueSaturation(hue, saturation)));
+        }
+    }
+
+    void OnSlide(LightView light, Aspect aspect, ChangeEventArgs e)
+    {
+        if (Parse(e.Value) is not { } value)
+            return;
+        this.held[$"{light.Key}|{Held(aspect)}"] = value;
+        var (slot, command) = this.CommandFor(light, aspect, value);
+        this.Send(slot, command);
+    }
+
+    /// <summary>The finger let go: the last value goes, and the strip is the computer's again once its view has had time to come.</summary>
+    async Task OnSlid(LightView light, Aspect aspect, ChangeEventArgs e)
+    {
+        var key = $"{light.Key}|{Held(aspect)}";
+        if (Parse(e.Value) is { } value)
+        {
+            this.held[key] = value;
+            var (slot, command) = this.CommandFor(light, aspect, value);
+            this.Send(slot, command);
+        }
+        var releasedAt = this.held.GetValueOrDefault(key);
+        await Task.Delay(HoldAfterRelease);
+        // Not taken up again by a finger since (which would have moved it).
+        if (this.held.TryGetValue(key, out var now) && now == releasedAt)
+        {
+            this.held.Remove(key);
+            // A colour's other strip lets go with it, so both follow the computer again.
+            if (aspect is Aspect.Hue or Aspect.Saturation)
+                this.held.Remove($"{light.Key}|{(aspect == Aspect.Hue ? "sat" : "hue")}");
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>A strip's command, sent once the one before has gone and <see cref="SendEvery"/> has passed: only the latest of each waits.</summary>
+    void Send(string slot, LightsCommand command)
+    {
+        this.unsent[slot] = command;
+        if (!this.sending)
+            _ = this.PumpAsync();
+    }
+
+    async Task PumpAsync()
+    {
+        this.sending = true;
+        try
+        {
+            while (this.unsent.Count > 0)
+            {
+                var (slot, command) = this.unsent.First();
+                this.unsent.Remove(slot);
+                var started = DateTime.UtcNow;
+                await this.SendAsync(command);
+                var left = SendEvery - (DateTime.UtcNow - started);
+                if (left > TimeSpan.Zero)
+                    await Task.Delay(left);
+            }
+        }
+        finally
+        {
+            this.sending = false;
+        }
+    }
+
+    void Toggle(string key)
+    {
+        if (!this.open.Remove(key))
+            this.open.Add(key);
+    }
+
+    /// <summary>A switch: shown at once (the light and, for a group, its lights), and confirmed by the computer's next view.</summary>
+    async Task PowerAsync(LightView light, bool on)
+    {
+        this.Show(light, l => l with { On = on });
+        await this.SendAsync(new LightsCommand(LightsAction.Power, light.Key, On: on));
+    }
+
+    async Task ColourAsync(LightView light, string colour)
+    {
+        this.held.Remove($"{light.Key}|hue");
+        this.held.Remove($"{light.Key}|sat");
+        this.Show(light, l => l.Colours ? l with { On = true, Colour = colour, Kelvin = null } : l with { On = true });
+        await this.SendAsync(new LightsCommand(LightsAction.Colour, light.Key, Colour: colour));
+    }
+
+    async Task WhiteAsync(LightView light, int kelvin)
+    {
+        this.held.Remove($"{light.Key}|white");
+        this.Show(light, l => l.Whites ? l with { On = true, Colour = null, Kelvin = Math.Clamp(kelvin, l.KelvinMinimum, l.KelvinMaximum) } : l with { On = true });
+        await this.SendAsync(new LightsCommand(LightsAction.White, light.Key, Kelvin: kelvin));
+    }
+
+    async Task SceneAsync(LightSceneView scene) => await this.SendAsync(new LightsCommand(LightsAction.Scene, scene.Key));
+
+    /// <summary>
+    /// A press drawn as it left things until the computer says how they really are: the card itself and, for a room or
+    /// every light, the lights in it.
+    /// </summary>
+    void Show(LightView target, Func<LightView, LightView> change)
+    {
+        bool Covers(LightView light) => target.Key == LightsRoutes.All
+            || light.Key == target.Key
+            || (target.Key.StartsWith(LightsRoutes.RoomPrefix, StringComparison.Ordinal) && String.Equals(light.Room, target.Room, StringComparison.OrdinalIgnoreCase));
+        this.view = this.view with
+        {
+            Groups = this.view.Groups.Select(g => g.Key == target.Key ? change(g) : g).ToArray(),
+            Lights = this.view.Lights.Select(l => Covers(l) ? change(l) : l).ToArray()
+        };
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        var link = new DeckHubLink<ILightsHub>(Client, Session, new Uri(Navigation.BaseUri), hub => hub.Join());
+        link.Hub.Changed += this.OnChanged;
+        link.StatusChanged += this.OnStatus;
+        this.link = link;
+        link.Start();
+    }
+
+    /// <summary>Where the line stands: connecting, live, offline, unpaired, denied, or gone (the module isn't shown any more).</summary>
+    void OnStatus()
+    {
+        if (this.link is not { } link)
+            return;
+        this.state = link.Status;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>The lights, as the computer last said.</summary>
+    void OnChanged(LightsView view)
+    {
+        _ = InvokeAsync(() =>
+        {
+            this.view = view;
+            StateHasChanged();
+        });
+    }
+
+    async Task SendAsync(LightsCommand command)
+    {
+        // Nothing to send to until the line is up.
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
+        try
+        {
+            await link.Hub.Do(command);
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the status says so, and the next press goes on the line that comes back.
+        }
+    }
+
+    static double? Parse(object? value)
+        => Double.TryParse(value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) && Double.IsFinite(d) ? d : null;
+
+    /// <summary>A number as the range input reads it, whatever the phone's language.</summary>
+    static string Number(double value) => Math.Round(value).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (this.link is { } link)
+        {
+            this.link = null;
+            link.Hub.Changed -= this.OnChanged;
+            link.StatusChanged -= this.OnStatus;
+            await link.DisposeAsync();
+        }
+    }
+}

@@ -10,13 +10,17 @@ sealed class PrompterTab : VerticalStackLayout, IShownView
 {
     const double FadeHeight = 18;
 
+    /// <summary>The shortest the script's window gets while the panel's edge is dragged: a line or so.</summary>
+    const double MinViewport = 40;
+
     readonly TeleprompterService prompter;
     readonly PrompterTabLocalized l;
     readonly ScrollView scroller;
     readonly VerticalStackLayout script;
     /// <summary>One label per line of the script, so the line a word is on can be found and redrawn alone.</summary>
     readonly Label[] lines;
-    readonly double viewportHeight;
+    /// <summary>The script's window: the teleprompter's height, or what the panel's edge is being dragged to.</summary>
+    double viewportHeight;
     /// <summary>The words drawn read and highlighted: up to this one.</summary>
     int shownWord = -1;
 
@@ -45,7 +49,8 @@ sealed class PrompterTab : VerticalStackLayout, IShownView
         foreach (var line in this.lines)
             this.script.Children.Add(line);
         // Room after the last line for it to scroll up under the camera.
-        this.script.Children.Add(new BoxView { HeightRequest = this.viewportHeight, Color = Colors.Transparent, InputTransparent = true });
+        var tail = new BoxView { HeightRequest = this.viewportHeight, Color = Colors.Transparent, InputTransparent = true };
+        this.script.Children.Add(tail);
 
         this.scroller = new ScrollView
         {
@@ -72,6 +77,18 @@ sealed class PrompterTab : VerticalStackLayout, IShownView
                 new Point(0, top ? 1 : 0))
         };
         this.Children.Add(new Grid { Children = { this.scroller, Fade(true), Fade(false) } });
+
+        // Dragging the panel's edge resizes the script's window as it goes; letting go keeps the new height, and the tab
+        // is built again at it.
+        var ownHeight = this.viewportHeight;
+        SizedTab.Attach(this, by =>
+        {
+            var height = Math.Max(MinViewport, ownHeight + by);
+            this.viewportHeight = height;
+            this.scroller.HeightRequest = height;
+            tail.HeightRequest = height;
+            this.Scroll();
+        });
 
         var speed = Ui.Label(this.SpeedText(prompter.Speed), 10, bold: true, color: Ui.Secondary, width: 54);
         speed.HorizontalTextAlignment = TextAlignment.Center;

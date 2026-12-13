@@ -175,4 +175,31 @@
   <data name="LinkShiny" xml:space="preserve">
     <value>Fait avec Shiny</value>
   </data>
+  <data name="SharedFiles" xml:space="preserve">
+    <value>Fichiers partagés</value>
+  </data>
+  <data name="SharedFilesWithCode" xml:space="preserve">
+    <value>Ces fichiers sont partagés avec un code. Demandez-le à la personne qui les a partagés.</value>
+  </data>
+  <data name="OpenFiles" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="DownloadAll" xml:space="preserve">
+    <value>Tout télécharger</value>
+  </data>
+  <data name="FileCount" xml:space="preserve">
+    <value>{0} fichiers</value>
+  </data>
+  <data name="OneFile" xml:space="preserve">
+    <value>1 fichier</value>
+  </data>
+  <data name="NothingShared" xml:space="preserve">
+    <value>Rien n'est partagé pour l'instant</value>
+  </data>
+  <data name="NothingSharedDetail" xml:space="preserve">
+    <value>Les fichiers partagés ici ont été déplacés, supprimés ou retirés du partage.</value>
+  </data>
+  <data name="DownloadZip" xml:space="preserve">
+    <value>Télécharger en zip</value>
+  </data>
 </root>

@@ -40,7 +40,7 @@ public sealed class DeckService : IDeckHost
     string? savedJson;
     long revision;
 
-    public DeckService(DeckSettings settings, DeckCatalog catalog, IDispatcher dispatcher, ILogger<DeckService> logger, Notcho.Services.Deck.DeckServiceLocalized l)
+    public DeckService(DeckSettings settings, DeckCatalog catalog, IChipHost chips, IDispatcher dispatcher, ILogger<DeckService> logger, Notcho.Services.Deck.DeckServiceLocalized l)
     {
         this.l = l;
         this.settings = settings;
@@ -52,6 +52,12 @@ public sealed class DeckService : IDeckHost
         this.Refresh();
 
         catalog.Changed += (_, _) => this.Refresh();
+        // The starting deck's newer keys come from the other chips, which may still be starting: it's finished (or a
+        // changed deck topped up) once they all have.
+        if (chips.IsStarted)
+            this.CatchUpWithChips();
+        else
+            chips.Started += (_, _) => dispatcher.Dispatch(this.CatchUpWithChips);
         settings.Changed += (_, key) =>
         {
             // A restored backup (or another window) changed it: read it again.
@@ -103,17 +109,70 @@ public sealed class DeckService : IDeckHost
         }
     }
 
+    /// <summary>
+    /// Once every chip has started, so their keys are known: a deck never changed is made again with all of them (it was
+    /// made before they were in); a changed one, once per new starting deck, gets the keys the starting deck has gained in
+    /// its More and Presentation folders' empty slots (see <see cref="DeckDefaults.TopUp"/>), saved if any went in.
+    /// </summary>
+    void CatchUpWithChips()
+    {
+        if (this.settings.DeckLayout == null)
+        {
+            this.Layout = DeckDefaults.Create(this.catalog);
+            this.LayoutReplaced();
+            return;
+        }
+        if (this.settings.DeckDefaultsVersion >= DeckDefaults.Version)
+            return;
+        var topped = DeckDefaults.TopUp(this.Layout, this.catalog);
+        if (ReferenceEquals(topped, this.Layout))
+            this.settings.DeckDefaultsVersion = DeckDefaults.Version;
+        else
+            this.Save(topped);
+    }
+
     /// <summary>Saves a changed layout, and tells the notch and the phones.</summary>
     public void Save(DeckLayout layout)
     {
         this.Layout = DeckLayoutEditor.Normalize(layout);
         this.savedJson = JsonSerializer.Serialize(this.Layout, DeckJson.Default.DeckLayout);
         this.settings.DeckLayout = this.savedJson;
+        // Made from today's starting deck, or by hand since: a key taken away now isn't put back by a top-up.
+        this.settings.DeckDefaultsVersion = DeckDefaults.Version;
+        // Changed again since a reset: there's no going back to before it (a reset sets it again after this).
+        this.settings.DeckLayoutBeforeReset = null;
         this.LayoutReplaced();
     }
 
-    /// <summary>Back to the deck Notcho starts with.</summary>
-    public void Reset() => this.Save(DeckDefaults.Create(this.catalog));
+    /// <summary>Back to the deck Notcho starts with, keeping the deck it replaces for <see cref="UndoReset"/>.</summary>
+    public void Reset()
+    {
+        // Reset again before changing anything: Undo still goes back to the deck from before the first reset.
+        var before = this.settings.DeckLayoutBeforeReset ?? this.savedJson;
+        this.Save(DeckDefaults.Create(this.catalog));
+        this.settings.DeckLayoutBeforeReset = before;
+    }
+
+    /// <summary>Whether there's a deck from before a reset to go back to.</summary>
+    public bool CanUndoReset => this.settings.DeckLayoutBeforeReset != null;
+
+    /// <summary>The deck from before the last reset, back as it was.</summary>
+    public void UndoReset()
+    {
+        if (this.settings.DeckLayoutBeforeReset is not { } before)
+            return;
+        try
+        {
+            var layout = JsonSerializer.Deserialize(before, DeckJson.Default.DeckLayout);
+            if (layout != null)
+                this.Save(layout);
+        }
+        catch (JsonException ex)
+        {
+            this.logger.LogError(ex, "The deck from before the reset couldn't be read");
+        }
+        this.settings.DeckLayoutBeforeReset = null;
+    }
 
     void LayoutReplaced()
     {

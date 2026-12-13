@@ -163,4 +163,31 @@
   <data name="ReasonFailed" xml:space="preserve">
     <value>N'a pas abouti</value>
   </data>
+  <data name="ShareLink" xml:space="preserve">
+    <value>Lien</value>
+  </data>
+  <data name="ShareLinkHint" xml:space="preserve">
+    <value>Partager avec un lien et un QR code, sur ce réseau ou par un lien public (l'onglet Partage)</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>Choisir</value>
+  </data>
+  <data name="SelectHint" xml:space="preserve">
+    <value>Choisir certains fichiers, pour ne copier, envoyer ou partager que ceux-là</value>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Tous</value>
+  </data>
+  <data name="SelectNone" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="PickFiles" xml:space="preserve">
+    <value>Cliquez sur des fichiers pour les choisir</value>
+  </data>
+  <data name="Picked" xml:space="preserve">
+    <value>{0} sur {1} choisis</value>
+  </data>
 </root>

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="docs.css?v=1">
+<link rel="stylesheet" href="docs.css?v=2">
 </head>
 <body data-page="file-tray">
 <header class="d-top">
@@ -48,13 +48,24 @@
       <h2>On the tab</h2>
       <table>
         <tr><th>Button</th><th>What it does</th></tr>
+        <tr><td>Select</td><td>Lets you pick some of the files: see <a href="#select">Picking files</a>.</td></tr>
         <tr><td>Copy</td><td>Puts every file in the tray on the clipboard, to paste in a folder or an app.</td></tr>
         <tr><td>Send to…</td><td>Sends the files to another Notcho on your network. See <a href="notcho-drop.html">Notcho Drop</a>.</td></tr>
         <tr><td>AirDrop (Mac) or Share (Windows)</td><td>Opens the system's own sharing for the files.</td></tr>
+        <tr><td>Share link</td><td>Shares the files with a link and a QR code, on your network or through a public link, with <a href="share.html">Share</a>. Share starts if it wasn't on, and opens on the QR code.</td></tr>
         <tr><td>Reveal</td><td>Shows the files where they are, in Finder or File Explorer.</td></tr>
         <tr><td>Clear</td><td>Empties the tray. The files themselves stay where they are.</td></tr>
       </table>
-      <p>Each file in the tray has its own copy, reveal and remove buttons. Right-click a file for <b>Open</b>, <b>Copy</b>, <b>Reveal</b>, <b>Send to…</b> and <b>Remove from Tray</b>.</p>
+      <p>Each file in the tray has its own copy, reveal, share link and remove buttons. Right-click a file for <b>Open</b>, <b>Copy</b>, <b>Reveal</b>, <b>Send to…</b>, <b>Share link</b>, <b>Select</b> and <b>Remove from Tray</b>.</p>
+      <p>Two rows of files show at the tray's own size, and the rest scroll. With more than that, the panel's handle appears at the bottom: drag it down and the tray shows more rows, a whole row at a time, up to every file.</p>
+
+      <h2 id="select">Picking files</h2>
+      <ol class="steps">
+        <li>Click <b>Select</b> above the files.</li>
+        <li>Click the files you want. Each one picked gets a tick; click it again to put it back. <b>All</b> picks every file, <b>None</b> none.</li>
+        <li>Use <b>Copy</b>, <b>Send to…</b>, <b>AirDrop</b>, <b>Share link</b> or <b>Reveal</b>: they take only the files picked. <b>Remove</b> takes them off the tray (the files themselves stay where they are).</li>
+        <li>Click <b>Done</b> to go back to opening files with a click.</li>
+      </ol>
       <p>The tray only points at your files; it doesn't move or copy them. A file that's moved or deleted drops off on its own.</p>
 
       <h2>Remove Quarantine (Mac)</h2>
@@ -73,6 +84,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=1"></script>
+<script src="docs.js?v=2"></script>
 </body>
 </html>

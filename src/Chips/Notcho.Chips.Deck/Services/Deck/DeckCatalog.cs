@@ -167,7 +167,7 @@ public sealed class DeckCatalog : IDisposable
         };
         yield return new DeckAction
         {
-            Id = "sound.play", Name = c.l.PlaySound, Group = c.l.GroupSound, Look = Look("music", "square", Green, stateful: true),
+            Id = "sound.play", Name = c.l.PlaySound, Group = c.l.GroupSound, Look = Look("music", "stop", Green, stateful: true),
             Parameters = [new DeckParameter("path", c.l.Sound, DeckParameterKind.Sound)],
             Available = () => c.Player != null,
             Run = (k, _) => c.ToggleSoundAsync(k),
@@ -303,15 +303,15 @@ public sealed class DeckCatalog : IDisposable
         yield return this.KeysAction("slides.next", c.l.NextSlide, c.l.GroupPresent, Look("arrow-right"), "Right", _ => c.l.Next);
         yield return this.KeysAction("slides.previous", c.l.PreviousSlide, c.l.GroupPresent, Look("arrow-left"), "Left", _ => c.l.Back);
         yield return this.KeysAction("slides.start", c.l.StartShow, c.l.GroupPresent, Look("play", null, Green), StartShowKeys, _ => c.l.Start);
-        yield return this.KeysAction("slides.black", c.l.BlackScreen, c.l.GroupPresent, Look("square"), "B", _ => c.l.Black);
+        yield return this.KeysAction("slides.black", c.l.BlackScreen, c.l.GroupPresent, Look("moon"), "B", _ => c.l.Black);
         yield return this.KeysAction("slides.end", c.l.EndShow, c.l.GroupPresent, Look("x-circle", null, Red), "Esc", _ => c.l.End);
-        yield return this.KeysAction("keys.press", c.l.PressKeys, c.l.GroupRun, Look("keys", "edit"), "", k => KeyCombo.Parse(k.Parameter("keys"))?.Format(OperatingSystem.IsMacOS()) ?? c.l.Keys);
+        yield return this.KeysAction("keys.press", c.l.PressKeys, c.l.GroupRun, Look("edit", "edit"), "", k => KeyCombo.Parse(k.Parameter("keys"))?.Format(OperatingSystem.IsMacOS()) ?? c.l.Keys);
 
 
         // Several at once
         yield return new DeckAction
         {
-            Id = DeckActionIds.Multi, Name = c.l.MultiAction, Group = c.l.GroupDeck, Look = Look("box", "loader", Blue, stateful: true),
+            Id = DeckActionIds.Multi, Name = c.l.MultiAction, Group = c.l.GroupDeck, Look = Look("copy", "loader", Blue, stateful: true),
             Run = (k, ct) => c.Tracked(k, () => c.RunStepsAsync(k, ct)),
             State = k => new DeckActionState(c.runningScripts.Contains(k.Id)),
             Describe = k => k.Steps.Count switch { 0 => c.l.Multi, 1 => c.l.OneStep, var n => c.l.StepsFormat(n) }
@@ -346,7 +346,7 @@ public sealed class DeckCatalog : IDisposable
         };
         yield return new DeckAction
         {
-            Id = "run.shortcut", Name = c.l.RunShortcut, Group = c.l.GroupRun, Look = Look("bolt", "bolt", Yellow, stateful: true), NeedsScripts = true,
+            Id = "run.shortcut", Name = c.l.RunShortcut, Group = c.l.GroupRun, Look = Look("lightning", "lightning", Yellow, stateful: true), NeedsScripts = true,
             Available = () => c.launcher.HasShortcuts,
             Parameters = [new DeckParameter("name", c.l.ShortcutName, DeckParameterKind.Text)],
             Run = (k, ct) => c.Tracked(k, () => c.launcher.RunShortcutAsync(k.Parameter("name") ?? throw new InvalidOperationException(c.l.NoShortcut), ct)),
@@ -355,7 +355,7 @@ public sealed class DeckCatalog : IDisposable
         };
         yield return new DeckAction
         {
-            Id = "run.script", Name = c.l.RunScript, Group = c.l.GroupRun, Look = Look("cog", "loader", Orange, stateful: true), NeedsScripts = true,
+            Id = "run.script", Name = c.l.RunScript, Group = c.l.GroupRun, Look = Look("settings", "loader", Orange, stateful: true), NeedsScripts = true,
             Parameters =
             [
                 new DeckParameter("path", c.l.Script, DeckParameterKind.Script),

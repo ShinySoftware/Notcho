@@ -2,6 +2,7 @@
 @inject IServiceProvider Services
 @inject DeckBarLocalized L
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 @implements IDisposable
 
 @* The bar over every page: the title (the computer's name, unless the page puts something of its own there), a tab for
@@ -53,6 +54,19 @@
     string StatusClass => Session.IsConnected ? "on" : "off";
 
     Task SelectAsync(DeckPageInfo page) => this.Select.InvokeAsync(page);
+
+    /// <summary>The page whose tab was last scrolled into view, so it's only done when the page changes.</summary>
+    DeckPageInfo? shownTab;
+
+    /// <summary>The selected tab is kept in view: with more pages than fit across a phone, the row scrolls sideways.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (this.Pages.Count > 1 && this.shownTab != this.Current)
+        {
+            this.shownTab = this.Current;
+            await JS.InvokeVoidAsync("notchoDeck.showSelectedTab");
+        }
+    }
 
     /// <summary>How often the list of other computers is asked for again while the bar shows.</summary>
     static readonly TimeSpan ComputersEvery = TimeSpan.FromSeconds(30);

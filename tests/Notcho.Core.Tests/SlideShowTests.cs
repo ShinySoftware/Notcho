@@ -226,12 +226,131 @@ public class SlideShowTests : IDisposable
     {
         var laptop = Display("laptop", true);
         var projector = Display("projector", false);
-        Assert.Equal((projector, laptop), ShowPlacement.Place([laptop, projector], null));
+        Assert.Equal((projector, laptop), ShowPlacement.Place([laptop, projector], (string?)null));
         // Picked by hand, and remembered while it's connected.
         Assert.Equal((laptop, projector), ShowPlacement.Place([laptop, projector], "laptop"));
         Assert.Equal((projector, laptop), ShowPlacement.Place([laptop, projector], "unplugged"));
         // One display: the slides alone.
         Assert.Equal((laptop, (ShowDisplay?)null), ShowPlacement.Place([laptop], "projector"));
+    }
+
+    static ShowScreens Screens(string presenter = "", params string[] slides) => new(slides, presenter);
+
+    /// <summary>The slides' display ids joined with commas, and the presenter's: compared as text, as a tuple's arrays aren't.</summary>
+    static (string Slides, string? Presenter) Ids(ShowLayout layout) => (String.Join(",", layout.Slides.Select(d => d.Id)), layout.Presenter?.Id);
+
+    [Fact]
+    public void NothingChosenIsWhatTheShowAlwaysDid()
+    {
+        var laptop = Display("laptop", true);
+        var projector = Display("projector", false);
+        Assert.Equal(("projector", "laptop"), Ids(ShowPlacement.Place([laptop, projector], ShowScreens.Automatic)));
+        Assert.Equal(("laptop", null), Ids(ShowPlacement.Place([laptop], ShowScreens.Automatic)));
+        // Two external displays and no laptop: the first external one, the presenter window on the other.
+        Assert.Equal(("a", "b"), Ids(ShowPlacement.Place([Display("a", false), Display("b", false)], ShowScreens.Automatic)));
+    }
+
+    [Fact]
+    public void TheSlidesPlayOnEveryDisplayChosenTheFirstChosenFirst()
+    {
+        var laptop = Display("laptop", true);
+        var projector = Display("projector", false);
+        var monitor = Display("monitor", false);
+        IReadOnlyList<ShowDisplay> all = [laptop, projector, monitor];
+
+        var layout = ShowPlacement.Place(all, Screens("", "monitor", "projector"));
+        Assert.Equal(("monitor,projector", "laptop"), Ids(layout));
+        // What follows the show (Draw from the phone) follows the first chosen.
+        Assert.Equal("monitor", layout.Main.Id);
+        // Every display showing slides: no presenter window.
+        Assert.Equal(("laptop,projector,monitor", null), Ids(ShowPlacement.Place(all, Screens("", "laptop", "projector", "monitor"))));
+        // Named twice, shown once.
+        Assert.Equal(("projector", "laptop"), Ids(ShowPlacement.Place(all, Screens("", "projector", "projector"))));
+    }
+
+    [Fact]
+    public void ThePresenterWindowGoesWhereItIsToldOrNowhere()
+    {
+        var laptop = Display("laptop", true);
+        var projector = Display("projector", false);
+        var monitor = Display("monitor", false);
+        IReadOnlyList<ShowDisplay> all = [laptop, projector, monitor];
+
+        Assert.Equal(("projector", "monitor"), Ids(ShowPlacement.Place(all, Screens("monitor", "projector"))));
+        Assert.Equal(("projector", null), Ids(ShowPlacement.Place(all, Screens(ShowScreens.NoPresenter, "projector"))));
+        Assert.Equal(("projector", null), Ids(ShowPlacement.Place(all, Screens(ShowScreens.NoPresenter))));
+        // The slides picked automatically keep off the presenter's chosen display: here the laptop gets the slides.
+        Assert.Equal(("laptop", "projector"), Ids(ShowPlacement.Place([laptop, projector], Screens("projector"))));
+        // A display chosen for both shows the slides; the presenter window goes where it can.
+        Assert.Equal(("projector", "laptop"), Ids(ShowPlacement.Place(all, Screens("projector", "projector"))));
+    }
+
+    [Fact]
+    public void AChoiceUnpluggedFallsBackToAutomaticForThatRoleAlone()
+    {
+        var laptop = Display("laptop", true);
+        var projector = Display("projector", false);
+        var monitor = Display("monitor", false);
+
+        // The slides' displays gone: picked again; the presenter's choice still holds.
+        Assert.Equal(("projector", "monitor"), Ids(ShowPlacement.Place([laptop, projector, monitor], Screens("monitor", "tv"))));
+        // One of two slides displays gone: the other alone.
+        Assert.Equal(("monitor", "laptop"), Ids(ShowPlacement.Place([laptop, monitor], Screens("", "projector", "monitor"))));
+        // The presenter's display gone: automatic for it.
+        Assert.Equal(("projector", "laptop"), Ids(ShowPlacement.Place([laptop, projector], Screens("monitor", "projector"))));
+        // Down to one display, whatever was chosen: the slides alone, never nothing.
+        Assert.Equal(("laptop", null), Ids(ShowPlacement.Place([laptop], Screens("laptop", "projector"))));
+        Assert.Equal(("laptop", null), Ids(ShowPlacement.Place([laptop], Screens("laptop"))));
+        Assert.Throws<ArgumentException>(() => ShowPlacement.Place([], ShowScreens.Automatic));
+    }
+
+    [Fact]
+    public void ADisplayShowsTheSlidesOrThePresenterWindowNotBoth()
+    {
+        var screens = ShowScreens.Automatic.ToggleSlides("projector").ToggleSlides("monitor");
+        Assert.Equal(["projector", "monitor"], screens.Slides);
+        // Made the presenter's: off the slides.
+        screens = screens.WithPresenter("monitor");
+        Assert.Equal(["projector"], screens.Slides);
+        Assert.Equal("monitor", screens.Presenter);
+        // Back on the slides: the presenter window back to automatic.
+        screens = screens.ToggleSlides("monitor");
+        Assert.Equal(["projector", "monitor"], screens.Slides);
+        Assert.True(screens.PresenterAutomatic);
+        // All taken off: automatic again.
+        screens = screens.ToggleSlides("projector").ToggleSlides("monitor");
+        Assert.True(screens.SlidesAutomatic);
+        Assert.True(screens.WithPresenter(ShowScreens.NoPresenter).PresenterNone);
+        Assert.True(screens.WithSlidesOn("tv", on: false).SameAs(screens));
+        Assert.Equal(["tv"], screens.WithSlidesOn("tv", on: true).Slides);
+    }
+
+    [Fact]
+    public void TheScreensAreKeptAndTheOneDisplayFromBeforeIsRead()
+    {
+        var settings = new DesktopSettings();
+        settings.Bind(new DrawTests.MemorySettings());
+        Assert.True(settings.SlideShowScreens.SameAs(ShowScreens.Automatic));
+
+        // Someone who chose one display before there could be several: it's the slides' display.
+        settings.SlideShowDisplay = "projector";
+        Assert.Equal(["projector"], settings.SlideShowScreens.Slides);
+
+        settings.SlideShowScreens = new ShowScreens(["monitor", "projector"], "laptop");
+        Assert.Equal(["monitor", "projector"], settings.SlideShowDisplays);
+        // The older setting keeps the main one, for a Notcho from before.
+        Assert.Equal("monitor", settings.SlideShowDisplay);
+        Assert.Equal("laptop", settings.SlideShowPresenterDisplay);
+        Assert.True(settings.SlideShowScreens.SameAs(new ShowScreens(["monitor", "projector"], "laptop")));
+
+        // Back to automatic: neither setting brings the old display back.
+        settings.SlideShowScreens = ShowScreens.Automatic;
+        Assert.Equal("", settings.SlideShowDisplay);
+        Assert.True(settings.SlideShowScreens.SlidesAutomatic);
+
+        // The displays are this computer's: backed up, never synced.
+        Assert.Contains(nameof(DesktopSettings.SlideShowDisplays), settings.MachineKeys);
+        Assert.Contains(nameof(DesktopSettings.SlideShowPresenterDisplay), settings.MachineKeys);
     }
 
     // ---------------------------------------------------------------------------------------------

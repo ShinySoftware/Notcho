@@ -276,6 +276,9 @@ static class SymbolGlyphs
         // Drawn by the views but missing until now, so they showed nothing on Windows.
         ["arrow.down.circle"] = Download,
         ["doc.text"] = "\uE8A5",
+        // The tray's Select (Completed) and a shared file on the Share tab (Document).
+        ["checkmark.circle"] = "\uE930",
+        ["doc.fill"] = "\uE8A5",
         ["dot.radiowaves.left.and.right"] = "\uE701",
         ["exclamationmark.triangle.fill"] = "\uE7BA",
         ["info.circle"] = "\uE946",

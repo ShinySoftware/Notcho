@@ -113,4 +113,36 @@
   <data name="Yellow" xml:space="preserve">
     <value>Yellow</value>
   </data>
+  <data name="SetTo" xml:space="preserve">
+    <value>Set to</value>
+    <comment>What a light scene key sets its lights to: a white, a colour, brightness only or off</comment>
+  </data>
+  <data name="AWhite" xml:space="preserve">
+    <value>A white</value>
+  </data>
+  <data name="AColour" xml:space="preserve">
+    <value>A colour</value>
+  </data>
+  <data name="BrightnessOnly" xml:space="preserve">
+    <value>Brightness only</value>
+  </data>
+  <data name="Fade" xml:space="preserve">
+    <value>Fade</value>
+    <comment>How long the lights take to get there, in seconds</comment>
+  </data>
+  <data name="LightScene" xml:space="preserve">
+    <value>Light scene</value>
+    <comment>A key that sets lights to a saved look: a colour or a white at a brightness, or off</comment>
+  </data>
+  <data name="Scene" xml:space="preserve">
+    <value>Scene</value>
+  </data>
+  <data name="HueScene" xml:space="preserve">
+    <value>Hue scene</value>
+    <comment>A scene set up in the Philips Hue app</comment>
+  </data>
+  <data name="ColourFormat" xml:space="preserve">
+    <value>Colour: {0}</value>
+    <comment>A dial's name; {0} is a light, a room or All lights</comment>
+  </data>
 </root>

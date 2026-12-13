@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AllLights" xml:space="preserve">
+    <value>All lights</value>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Brightness</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="Denied" xml:space="preserve">
+    <value>This phone isn't allowed to control the lights. Allow it on the computer, in Settings ▸ Paired Devices.</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Lights aren't offered to phones any more.</value>
+  </data>
+  <data name="Hue" xml:space="preserve">
+    <value>Hue</value>
+    <comment>The colour's position on the colour wheel</comment>
+  </data>
+  <data name="LastSet" xml:space="preserve">
+    <value>shows what Notcho last set</value>
+    <comment>For a light that can't say what it's doing</comment>
+  </data>
+  <data name="LightsCountFormat" xml:space="preserve">
+    <value>{0} lights</value>
+    <comment>{0} is how many lights a room has</comment>
+  </data>
+  <data name="NoLights" xml:space="preserve">
+    <value>No lights yet. Pair the Hue bridge or find your lights on the computer, in Settings ▸ Lights.</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>This phone isn't paired any more. Open the deck to pair it again.</value>
+  </data>
+  <data name="NotReachable" xml:space="preserve">
+    <value>not reachable</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="OtherLights" xml:space="preserve">
+    <value>Other lights</value>
+    <comment>Lights in no room</comment>
+  </data>
+  <data name="Saturation" xml:space="preserve">
+    <value>Saturation</value>
+  </data>
+  <data name="Scenes" xml:space="preserve">
+    <value>Scenes</value>
+    <comment>Scenes set up in the Hue app</comment>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Lights</value>
+    <comment>The page's name in the phone's bar</comment>
+  </data>
+  <data name="TurnOff" xml:space="preserve">
+    <value>turn off</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>turn on</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can't reach the computer. Is Remote still on?</value>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>White</value>
+    <comment>A light's white, warm to cool</comment>
+  </data>
+  <data name="WholeRoom" xml:space="preserve">
+    <value>Whole room</value>
+    <comment>A card that sets every light in a room at once</comment>
+  </data>
+  <data name="OneLight" xml:space="preserve">
+    <value>1 light</value>
+  </data>
+</root>

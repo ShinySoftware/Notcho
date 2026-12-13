@@ -24,7 +24,8 @@ public sealed class PresentationChip : NotchoChip
         chip.Services.AddSingleton<ISlideShows>(sp => sp.GetRequiredService<PresenterShowService>());
         chip.Tab((sp, host) => new PresentationTab(sp.GetRequiredService<PresentationService>(), sp.GetRequiredService<PresenterShowService>(), sp.GetRequiredService<IDispatcher>(), host.Rebuild,
             sp.GetRequiredService<PresentationTabLocalized>(), sp.GetRequiredService<SlideShowCardLocalized>(),
-            sp.GetRequiredService<AudienceService>(), sp.GetRequiredService<PollEntry>(), sp.GetRequiredService<AudienceCardLocalized>()), t =>
+            sp.GetRequiredService<AudienceService>(), sp.GetRequiredService<PollEntry>(), sp.GetRequiredService<PollLibrary>(),
+            () => sp.GetRequiredService<INotches>().OpenSettings(PollsPage.PageId), sp.GetRequiredService<AudienceCardLocalized>(), sp.GetRequiredService<InviteScreens>()), t =>
         {
             t.Id = "Presentation";
             t.Symbol = "play.rectangle.fill";
@@ -40,10 +41,17 @@ public sealed class PresentationChip : NotchoChip
             t.RebuildOn<PresenterShowService>((s, h) => s.DeckChanged += h, (s, h) => s.DeckChanged -= h);
             // The audience card: on or off, the public link, questions and votes (a few times a second at most).
             t.RebuildOn<AudienceService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            // The saved polls on the audience card: written in Settings, or kept from the new poll form.
+            t.RebuildOn<PollLibrary>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            // The invite screen: up or away, its displays.
+            t.RebuildOn<InviteScreens>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
         // Presentation mode's steps in the Settings window too, where people look for them; the slide show's display and
         // what paired phones may do with it go in Settings ▸ Deck, with the phone pages.
         chip.SettingsPage<PresentationPage>();
+        // The audience view's polls, written before the talk: a page of their own, as each is a section.
+        chip.SettingsPage<PollsPage>();
+        chip.Services.AddSingleton<IAudienceSwitch>(sp => sp.GetRequiredService<AudienceService>());
         chip.Services.AddSingleton<IDeckSettingsSource, SlideShowDeckSettings>();
         chip.PresentationStep<AppearancePresentationStep>();
         chip.PresentationStep<HidePresentationStep>();
@@ -55,6 +63,8 @@ public sealed class PresentationChip : NotchoChip
         chip.Lifecycle<EdgeLightLifecycle>();
         chip.Lifecycle<AudienceLifecycle>();
         chip.DeckActions<PresentationDeckActions>();
+        chip.DeckActions<PollDeckActions>();
+        chip.DeckActions<InviteDeckActions>();
         // The phone's Prompter page, Slides mode: the show's notes and slides on the phone, its controls, and decks loaded
         // from the phone. The notch opens to the deck card when a phone loads one.
         chip.DeckPage<PresenterModule>();
@@ -117,7 +127,7 @@ sealed class AudienceLifecycle(AudienceService audience) : IChipLifecycle
     }
 }
 
-/// <summary>Settings ▸ Deck: the slide show's display, and notes and decks on paired phones.</summary>
+/// <summary>Settings ▸ Deck: the slide show's screens, and notes and decks on paired phones.</summary>
 sealed class SlideShowDeckSettings(PresenterShowService shows, SlideShowCardLocalized l) : IDeckSettingsSource
 {
     public int Order => 10;
@@ -127,7 +137,7 @@ sealed class SlideShowDeckSettings(PresenterShowService shows, SlideShowCardLoca
 
     public void Build(IList<Shiny.Maui.Controls.Sections.TableSection> sections, SettingsPageHost page)
     {
-        foreach (var section in SlideShowCard.Settings(shows, l))
+        foreach (var section in SlideShowCard.Settings(shows, l, () => page.Dispatcher.Dispatch(page.RebuildPage)))
             sections.Add(section);
     }
 }

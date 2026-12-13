@@ -69,6 +69,9 @@ public interface IChipHost
     /// stays. Raised once, at launch.
     /// </summary>
     event EventHandler? Started;
+
+    /// <summary>Whether <see cref="Started"/> has been raised already, for a service made after it.</summary>
+    bool IsStarted => false;
 }
 
 /// <summary>

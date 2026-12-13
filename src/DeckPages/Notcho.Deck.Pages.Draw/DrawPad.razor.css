@@ -144,6 +144,7 @@
     position: absolute;
     inset: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: 20px;
@@ -151,6 +152,19 @@
     color: var(--secondary);
     font-size: 15px;
     line-height: 1.5;
+}
+
+/* Under the words when the page's script didn't start: the whole app again, with the computer's files. */
+.drawpad-reload {
+    margin-top: 14px;
+    min-height: 44px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--cheese);
+    color: #2a1a05;
+    font-size: 15px;
+    font-weight: 700;
 }
 
 .drawpad[data-state="denied"] .drawpad-pad,

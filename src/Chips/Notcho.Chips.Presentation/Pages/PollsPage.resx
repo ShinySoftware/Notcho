@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Button: asks to delete the poll.</comment>
+  </data>
+  <data name="DeleteConfirm" xml:space="preserve">
+    <value>Delete this poll</value>
+    <comment>Button: the second tap that deletes the poll.</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Polls for the audience view, written before the talk and kept.</value>
+    <comment>One line under the page's title.</comment>
+  </data>
+  <data name="Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+    <comment>Button: copies the poll.</comment>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep</value>
+    <comment>Button: cancels the delete.</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>poll, polls, vote, voting, audience, questions, survey, quiz, talk</value>
+    <comment>Comma separated words Settings' search finds the page by.</comment>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Down</value>
+    <comment>Button: moves the poll later.</comment>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Up</value>
+    <comment>Button: moves the poll earlier.</comment>
+  </data>
+  <data name="NeedsOptions" xml:space="preserve">
+    <value>A poll needs at least two options.</value>
+    <comment>Status: fewer than two options.</comment>
+  </data>
+  <data name="NeedsQuestion" xml:space="preserve">
+    <value>Give the poll a question.</value>
+    <comment>Status: no question typed.</comment>
+  </data>
+  <data name="NewPoll" xml:space="preserve">
+    <value>New poll</value>
+    <comment>Button: adds an empty saved poll.</comment>
+  </data>
+  <data name="NoPolls" xml:space="preserve">
+    <value>Write polls here before a talk, then put them to the room from the audience card on the Presentation tab, or from a deck key. A poll made during the talk can be kept too, with Save for later.</value>
+    <comment>Footer when there are no saved polls yet.</comment>
+  </data>
+  <data name="NumberedFormat" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>Heading of a saved poll: its place in the order, then its question.</comment>
+  </data>
+  <data name="OptionFormat" xml:space="preserve">
+    <value>Option {0}</value>
+    <comment>Placeholder of each option box: Option 1, Option 2…</comment>
+  </data>
+  <data name="Options" xml:space="preserve">
+    <value>Options</value>
+    <comment>Heading over the six option boxes.</comment>
+  </data>
+  <data name="PollsFooter" xml:space="preserve">
+    <value>In the order they're asked. During the talk, the audience card on the Presentation tab lists them, and Next poll asks the one after the last; each starts with no votes, every time.</value>
+    <comment>Footer of the section listing saved polls.</comment>
+  </data>
+  <data name="PollsTitle" xml:space="preserve">
+    <value>Your polls</value>
+    <comment>Section heading.</comment>
+  </data>
+  <data name="Question" xml:space="preserve">
+    <value>Question</value>
+    <comment>Row title: the poll's question.</comment>
+  </data>
+  <data name="QuestionPlaceholder" xml:space="preserve">
+    <value>What do you want to ask the room?</value>
+    <comment>Placeholder of the poll's question.</comment>
+  </data>
+  <data name="ReadyFormat" xml:space="preserve">
+    <value>Ready to ask, with {0} options</value>
+    <comment>Status of a saved poll that can be used.</comment>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Polls</value>
+    <comment>Settings page title, in the sidebar under Presenting.</comment>
+  </data>
+  <data name="TooLongFormat" xml:space="preserve">
+    <value>Keep the question under {0} characters and each option under {1}.</value>
+    <comment>Status: question or an option too long.</comment>
+  </data>
+  <data name="Untitled" xml:space="preserve">
+    <value>No question yet</value>
+    <comment>Heading of a saved poll without a question.</comment>
+  </data>
+</root>

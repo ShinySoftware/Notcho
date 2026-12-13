@@ -8,8 +8,9 @@ namespace Notcho.Views;
 
 /// <summary>
 /// The Presentation tab's audience card: the audience view's switch, the address and its code with the code on the slides
-/// and the public link, the poll (made, opened, closed, its results on screen) and the questions as they come (each to
-/// put on screen, mark answered or dismiss). The presenter window has the same questions and poll during a show.
+/// and the public link, the poll (made, opened, closed, its results on screen; or one of the polls saved before the talk
+/// loaded, or the next of them) and the questions as they come (each to put on screen, mark answered or dismiss). The
+/// presenter window has the same questions and poll during a show.
 /// </summary>
 /// <remarks>Built again whole with the tab when <see cref="AudienceService.Changed"/> says so (a few times a second at most).</remarks>
 sealed class AudienceCard
@@ -19,21 +20,30 @@ sealed class AudienceCard
     /// <summary>The questions listed at most; the rest are counted.</summary>
     const int ListedQuestions = 8;
 
+    /// <summary>How much of a saved poll's question its chip shows.</summary>
+    const int SavedLength = 32;
+
     // Not static only because its strings are looked up by this type.
     AudienceCard()
     {
     }
 
-    public static View Build(AudienceService audience, PollEntry polls, AudienceCardLocalized l)
+    /// <param name="library">The polls saved before the talk, to load one.</param>
+    /// <param name="editPolls">Opens Settings ▸ Polls, where they're written.</param>
+    /// <param name="invite">The invite screen, its switch and displays under the rest; null where there's none.</param>
+    public static View Build(AudienceService audience, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized l, InviteScreens? invite = null)
     {
         var body = new VerticalStackLayout { Spacing = 10 };
         body.Children.Add(Header(audience, l));
         if (audience.IsRunning)
         {
             body.Children.Add(Joining(audience, l));
-            body.Children.Add(Poll(audience.Room, polls, l));
+            body.Children.Add(Poll(audience.Room, polls, library, editPolls, l));
             body.Children.Add(Questions(audience.Room, l));
         }
+        // The invite screen: the code and address big on displays of their own, show or no show.
+        if (invite is { IsAvailable: true })
+            body.Children.Add(InviteRow.Build(invite, SettingsKit.WindowWidth - 60));
         return Ui.Card(body, background: Ui.Raised);
     }
 
@@ -104,14 +114,18 @@ sealed class AudienceCard
         };
     }
 
-    /// <summary>The poll: New poll… when there's none; else its question, each option's votes, and what can be done with it.</summary>
-    static View Poll(AudienceRoom room, PollEntry polls, AudienceCardLocalized l)
+    /// <summary>
+    /// The poll: New poll… when there's none; else its question, each option's votes, and what can be done with it. Under
+    /// it, the saved polls to load in its place.
+    /// </summary>
+    static View Poll(AudienceRoom room, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized l)
     {
         var section = new VerticalStackLayout { Spacing = 4 };
         section.Children.Add(Ui.Caption(l.Poll));
         if (room.Poll is not { } poll)
         {
             section.Children.Add(ChipRows([Ui.Chip(l.NewPoll, polls.Show, symbol: "chart.bar.fill", id: "AudienceNewPoll")]));
+            section.Children.Add(Saved(room, library, editPolls, l));
             return section;
         }
 
@@ -136,8 +150,35 @@ sealed class AudienceCard
             Ui.Chip(l.ClearPoll, room.ClearPoll, symbol: "trash")
         };
         section.Children.Add(ChipRows(chips));
+        section.Children.Add(Saved(room, library, editPolls, l));
         return section;
     }
+
+    /// <summary>
+    /// The polls saved before the talk, a chip each (the one in the room picked), to load in place of the poll there is,
+    /// ready to open and with no votes; Next poll, the one after the last loaded; and Edit polls, in Settings.
+    /// </summary>
+    static View Saved(AudienceRoom room, PollLibrary library, Action editPolls, AudienceCardLocalized l)
+    {
+        var section = new VerticalStackLayout { Spacing = 4, Padding = new Thickness(0, 6, 0, 0) };
+        var ready = library.Ready;
+        section.Children.Add(Ui.Caption(l.SavedPolls));
+        var loaded = room.Poll?.SavedId;
+        var chips = ready.Select((p, i) => Ui.Chip($"{i + 1}. {Short(p.Title)}", () => library.Use(p.Id), selected: p.Id == loaded, tint: Ui.Green)).ToList();
+        if (ready.Count > 0)
+        {
+            chips.Add(library.Next != null
+                ? Ui.Chip(l.NextPoll, () => library.UseNext(), symbol: "forward.fill", id: "AudienceNextPoll")
+                : Ui.Chip(l.NoMorePolls, () => { }, symbol: "checkmark"));
+        }
+        chips.Add(Ui.Chip(ready.Count > 0 ? l.EditPolls : l.MakePolls, editPolls, symbol: "list.number"));
+        section.Children.Add(ChipRows(chips));
+        if (ready.Count == 0)
+            section.Children.Add(Wrapped(l.NoSavedPolls, Ui.Tertiary));
+        return section;
+    }
+
+    static string Short(string text) => text.Length > SavedLength ? text[..(SavedLength - 1)].TrimEnd() + "…" : text;
 
     static string OptionLine(string option, int count, int total, AudienceCardLocalized l)
     {

@@ -15,6 +15,12 @@ public interface IPlatformShell
     /// <summary>Brings a window to the front, centred, and the app forward with it.</summary>
     void Present(Window window);
 
+    /// <summary>
+    /// Whether <see cref="Present"/> puts a window over the notch's open panel while it's in use, so the panel can stay
+    /// open (pinned) under Settings or the update window rather than folding away for them.
+    /// </summary>
+    bool PresentsAboveNotch => false;
+
     void Quit();
 
     /// <summary>Displays were plugged in, removed or rescaled. May be raised in a burst.</summary>
@@ -22,6 +28,13 @@ public interface IPlatformShell
 
     /// <summary>A short sound for a countdown ending.</summary>
     void PlayAlert();
+
+    /// <summary>
+    /// Plays a short interface sound (the notch opening or folding) from a WAV file's bytes, without waiting for it. The
+    /// same <paramref name="name"/> is the same sound, so a head can keep it ready; one playing is cut off by itself again.
+    /// Nothing where the head has no way to play one.
+    /// </summary>
+    void PlayInterfaceSound(string name, byte[] wav) { }
 
     /// <summary>Opens the system's calendar privacy settings, or false when it has none to open.</summary>
     bool OpenCalendarPrivacySettings();

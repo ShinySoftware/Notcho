@@ -37,4 +37,25 @@
   <data name="InviteCertificate" xml:space="preserve">
     <value>La première fois, votre navigateur peut indiquer que la connexion n'est pas privée. C'est le certificat propre à cet ordinateur : vous pouvez continuer.</value>
   </data>
+  <data name="FilesCount" xml:space="preserve">
+    <value>{0} fichiers</value>
+  </data>
+  <data name="ChooseFiles" xml:space="preserve">
+    <value>Choisir des fichiers à partager</value>
+  </data>
+  <data name="InviteSharingFile" xml:space="preserve">
+    <value>Je partage un fichier avec vous : « {0} ».</value>
+  </data>
+  <data name="InviteSharingFiles" xml:space="preserve">
+    <value>Je partage {0} fichiers avec vous : {1}.</value>
+  </data>
+  <data name="InviteSharingFilesMore" xml:space="preserve">
+    <value>Je partage {0} fichiers avec vous : {1} et {2} de plus.</value>
+  </data>
+  <data name="InviteDownloadFiles" xml:space="preserve">
+    <value>Vous pouvez les télécharger un par un, ou tous à la fois dans un zip. Si un gros téléchargement s'arrête en route, votre navigateur peut le reprendre.</value>
+  </data>
+  <data name="InvitePublicFiles" xml:space="preserve">
+    <value>Le lien fonctionne de partout pendant 60 minutes, tant que je partage. Votre navigateur affiche d'abord une page d'avertissement du service de tunnel : choisissez de continuer pour accéder aux fichiers.</value>
+  </data>
 </root>

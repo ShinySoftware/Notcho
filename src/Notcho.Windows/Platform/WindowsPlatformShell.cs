@@ -67,6 +67,31 @@ sealed partial class WindowsPlatformShell : IPlatformShell
 
     public void PlayAlert() => MessageBeep(MB_ICONASTERISK);
 
+    /// <summary>
+    /// The interface sounds, copied once into memory that never moves: PlaySound reads an asynchronous sound from the
+    /// buffer it's given while it plays.
+    /// </summary>
+    readonly Dictionary<string, IntPtr> interfaceSounds = [];
+
+    const uint SndAsync = 0x0001;
+    const uint SndNoDefault = 0x0002;
+    const uint SndMemory = 0x0004;
+
+    public void PlayInterfaceSound(string name, byte[] wav)
+    {
+        if (!this.interfaceSounds.TryGetValue(name, out var buffer))
+        {
+            buffer = Marshal.AllocHGlobal(wav.Length);
+            Marshal.Copy(wav, 0, buffer, wav.Length);
+            this.interfaceSounds[name] = buffer;
+        }
+        PlaySound(buffer, IntPtr.Zero, SndMemory | SndAsync | SndNoDefault);
+    }
+
+    [LibraryImport("winmm.dll", EntryPoint = "PlaySoundW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PlaySound(IntPtr sound, IntPtr module, uint flags);
+
     public bool OpenCalendarPrivacySettings()
     {
         _ = Launcher.LaunchUriAsync(new Uri("ms-settings:privacy-calendar"));

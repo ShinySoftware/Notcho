@@ -103,4 +103,31 @@
   <data name="Yellow" xml:space="preserve">
     <value>Jaune</value>
   </data>
+  <data name="SetTo" xml:space="preserve">
+    <value>Mettre en</value>
+  </data>
+  <data name="AWhite" xml:space="preserve">
+    <value>Un blanc</value>
+  </data>
+  <data name="AColour" xml:space="preserve">
+    <value>Une couleur</value>
+  </data>
+  <data name="BrightnessOnly" xml:space="preserve">
+    <value>Luminosité seule</value>
+  </data>
+  <data name="Fade" xml:space="preserve">
+    <value>Fondu</value>
+  </data>
+  <data name="LightScene" xml:space="preserve">
+    <value>Ambiance lumineuse</value>
+  </data>
+  <data name="Scene" xml:space="preserve">
+    <value>Scène</value>
+  </data>
+  <data name="HueScene" xml:space="preserve">
+    <value>Scène Hue</value>
+  </data>
+  <data name="ColourFormat" xml:space="preserve">
+    <value>Couleur : {0}</value>
+  </data>
 </root>

@@ -17,6 +17,9 @@ sealed class PhonesPage : ChipSettingsPage
 {
     public const string PageId = "Phones";
 
+    /// <summary>The pairing QR code's side: big enough for a phone's camera to catch from across the desk.</summary>
+    const int QrSize = 220;
+
     readonly IWebPairing pairing;
     readonly PhonesPageLocalized l;
     SettingsPageHost page = null!;
@@ -107,7 +110,7 @@ sealed class PhonesPage : ChipSettingsPage
             // As wide as a cell's content, so it starts under the titles rather than being pushed to the cell's end.
             var row = new HorizontalStackLayout { Spacing = 20, Padding = new Thickness(0, 8), WidthRequest = SettingsKit.CellContentWidth, Children = { words } };
             if (this.pairing.PairingUrl is { } url)
-                row.Children.Insert(0, new QRCodeView { Value = url, Size = 140, WidthRequest = 140, HeightRequest = 140, BackgroundColor = Colors.White });
+                row.Children.Insert(0, new QRCodeView { Value = url, Size = QrSize, WidthRequest = QrSize, HeightRequest = QrSize, BackgroundColor = Colors.White });
             section.Cells.Add(new CustomCell { CustomContent = row, IsSelectable = false });
             section.Cells.Add(Button(this.l.NewCode, this.pairing.NewCode));
         }

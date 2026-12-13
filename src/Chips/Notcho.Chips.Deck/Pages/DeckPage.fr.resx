@@ -409,4 +409,13 @@
   <data name="Description" xml:space="preserve">
     <value>Les touches et molettes de l'onglet Deck et de vos téléphones, et Remote.</value>
   </data>
+  <data name="DeckResetConfirm" xml:space="preserve">
+    <value>Remettre toutes les touches du deck de départ</value>
+  </data>
+  <data name="DeckResetKeep" xml:space="preserve">
+    <value>Garder mon deck</value>
+  </data>
+  <data name="DeckUndoReset" xml:space="preserve">
+    <value>Annuler la réinitialisation</value>
+  </data>
 </root>

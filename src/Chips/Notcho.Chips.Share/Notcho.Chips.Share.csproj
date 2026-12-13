@@ -4,4 +4,8 @@
         <!-- The computer's network addresses (DeckNetwork), shared with the deck's Remote. -->
         <ProjectReference Include="../../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- The address as a QR code, for a phone to scan. -->
+        <PackageReference Include="Shiny.Maui.Controls.Barcodes" />
+    </ItemGroup>
 </Project>

@@ -24,4 +24,11 @@ public interface IFileDialogs
     /// cancelled. A head that can't filter by kind offers any file.
     /// </summary>
     Task<string?> PickFileAsync(string title, IReadOnlyList<string> extensions) => this.PickAnyAsync(title);
+
+    /// <summary>
+    /// Asks for files, as many as wanted, for the Share tab's set of files. The chosen paths, or none when cancelled. A
+    /// head whose dialog picks one at a time offers one.
+    /// </summary>
+    async Task<IReadOnlyList<string>> PickFilesAsync(string title)
+        => await this.PickAnyAsync(title) is { Length: > 0 } path ? [path] : [];
 }

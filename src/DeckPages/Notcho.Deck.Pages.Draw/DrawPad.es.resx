@@ -52,4 +52,10 @@
   <data name="NotAllowed" xml:space="preserve">
     <value>Este teléfono no tiene permiso para dibujar. Permítelo en Ajustes ▸ Dispositivos vinculados en el ordenador.</value>
   </data>
+  <data name="DidntStart" xml:space="preserve">
+    <value>Esta página no se inició. Recárgala para obtener la última versión del ordenador.</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Recargar</value>
+  </data>
 </root>

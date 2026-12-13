@@ -81,7 +81,7 @@ sealed class TimerDeckActions : IDeckActionSource
         };
         yield return new DeckAction
         {
-            Id = "timer.focus", Name = this.l.StartFocus, Group = this.l.GroupFocus, Look = Look("brain", "pause", Red, stateful: true),
+            Id = "timer.focus", Name = this.l.StartFocus, Group = this.l.GroupFocus, Look = Look("headphones", "pause", Red, stateful: true),
             Run = (_, _) => Done(this.focus.TogglePause),
             State = _ => new DeckActionState(this.focus.IsRunning, Value: this.FocusLabel()),
             Describe = _ => this.l.Focus
@@ -94,7 +94,7 @@ sealed class TimerDeckActions : IDeckActionSource
         };
         yield return new DeckAction
         {
-            Id = "timer.focusstop", Name = this.l.StopFocus, Group = this.l.GroupFocus, Look = Look("square", null, Red),
+            Id = "timer.focusstop", Name = this.l.StopFocus, Group = this.l.GroupFocus, Look = Look("stop", null, Red),
             Run = (_, _) => Done(this.focus.Stop),
             Describe = _ => this.l.Stop
         };

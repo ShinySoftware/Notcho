@@ -32,8 +32,15 @@ public sealed class ShareServerOptions
     /// <summary>The folder shared. Read on every request, so it can change while the share is up.</summary>
     public string Folder { get; set; } = "";
 
-    /// <summary>Uploading, making folders and deleting are allowed. Read on every request.</summary>
+    /// <summary>Uploading, making folders and deleting are allowed. Read on every request. Never while a set of files is shared.</summary>
     public bool AllowWrite { get; set; }
+
+    /// <summary>
+    /// A set of files shared in place of the folder, or null to share the folder. Read on every request, so the share
+    /// can move between the two while it's up. While it's set, nothing in the folder can be reached and nothing can be
+    /// written: the page lists the set, downloads each file by its id, and all of them as one zip.
+    /// </summary>
+    public ShareFileSet? Files { get; set; }
 
     /// <summary>Where unfinished uploads are kept until they're whole and moved into the folder. Not inside it.</summary>
     public string UploadsDirectory { get; set; } = Path.Combine(Path.GetTempPath(), "Notcho Share Uploads");
@@ -445,7 +452,7 @@ public sealed class ShareServer : IAsyncDisposable
             case "/":
             case "/index.html":
                 this.Activity.Log(client, ShareRequestKind.Opened, "", 200);
-                await ctx.Response.WriteBytesAsync(SharePage.Render(ShareWeb.Page), ShareWeb.Page.ContentType, ctx.RequestAborted);
+                await ctx.Response.WriteBytesAsync(SharePage.Render(ShareWeb.Page, this.options.Files != null), ShareWeb.Page.ContentType, ctx.RequestAborted);
                 return;
 
             case "/_/leave" when HttpMethods.IsPost(method):
@@ -454,11 +461,22 @@ public sealed class ShareServer : IAsyncDisposable
                 return;
 
             case "/_/api/list" when HttpMethods.IsGet(method):
-                await this.ListAsync(ctx, client);
+                if (this.options.Files is { } listed)
+                    await this.ListSetAsync(ctx, client, listed);
+                else
+                    await this.ListAsync(ctx, client);
                 return;
 
             case "/_/dl" when HttpMethods.IsGet(method) || HttpMethods.IsHead(method):
                 await this.DownloadAsync(ctx, client);
+                return;
+
+            case "/_/get" when HttpMethods.IsGet(method) || HttpMethods.IsHead(method):
+                await this.GetFromSetAsync(ctx, client);
+                return;
+
+            case "/_/zip" when HttpMethods.IsGet(method) || HttpMethods.IsHead(method):
+                await this.ZipSetAsync(ctx, client);
                 return;
 
             case "/_/api/folder" when HttpMethods.IsPost(method):
@@ -472,7 +490,7 @@ public sealed class ShareServer : IAsyncDisposable
 
         if (path.StartsWith(TusPath, StringComparison.Ordinal))
         {
-            if (changes && !this.options.AllowWrite)
+            if (changes && !this.CanWrite)
             {
                 this.Activity.Log(client, ShareRequestKind.Refused, "Upload to a read-only share", 403);
                 await WriteErrorAsync(ctx, 403, L.ReadOnly);
@@ -526,7 +544,7 @@ public sealed class ShareServer : IAsyncDisposable
         if (navigation)
         {
             ctx.Response.Headers.Set("Cache-Control", "no-store");
-            await ctx.Response.WriteBytesAsync(SharePage.Render(ShareWeb.Entry), ShareWeb.Entry.ContentType, ctx.RequestAborted);
+            await ctx.Response.WriteBytesAsync(SharePage.Render(ShareWeb.Entry, this.options.Files != null), ShareWeb.Entry.ContentType, ctx.RequestAborted);
             return;
         }
         if (!HttpMethods.IsOptions(ctx.Request.Method))
@@ -628,6 +646,9 @@ public sealed class ShareServer : IAsyncDisposable
 
     string Root => this.options.Folder;
 
+    /// <summary>Uploading, making folders and deleting: only in a folder shared read and write, never in a set of files.</summary>
+    bool CanWrite => this.options.AllowWrite && this.options.Files == null;
+
     async Task ListAsync(HttpContext ctx, string client)
     {
         var relative = ctx.Request.Query["path"].ToString();
@@ -652,7 +673,7 @@ public sealed class ShareServer : IAsyncDisposable
 
         var shown = SharePaths.Relative(this.Root, full);
         this.Activity.Log(client, ShareRequestKind.Browsed, "/" + shown, 200);
-        var listing = new ShareListing(shown, Path.GetFileName(Path.GetFullPath(this.Root).TrimEnd(Path.DirectorySeparatorChar)), this.options.AllowWrite, this.HasCode, entries);
+        var listing = new ShareListing(shown, Path.GetFileName(Path.GetFullPath(this.Root).TrimEnd(Path.DirectorySeparatorChar)), this.CanWrite, this.HasCode, entries);
         ctx.Response.Headers.Set("Cache-Control", "no-store");
         // How long the folder took to read here, for the browser's network tools: a slow listing is either this, or the way there.
         var took = timer.Elapsed;
@@ -665,7 +686,8 @@ public sealed class ShareServer : IAsyncDisposable
     async Task DownloadAsync(HttpContext ctx, string client)
     {
         var relative = ctx.Request.Query["path"].ToString();
-        var full = SharePaths.Resolve(this.Root, relative);
+        // While a set of files is shared, nothing in the folder can be reached.
+        var full = this.options.Files == null ? SharePaths.Resolve(this.Root, relative) : null;
         var file = full == null ? null : new FileInfo(full);
         if (file == null || !file.Exists || SharePaths.IsHidden(file))
         {
@@ -674,7 +696,15 @@ public sealed class ShareServer : IAsyncDisposable
             return;
         }
 
-        var shown = SharePaths.Relative(this.Root, file.FullName);
+        await this.SendFileAsync(ctx, client, file, SharePaths.Relative(this.Root, file.FullName));
+    }
+
+    /// <summary>
+    /// One file, ranged so a browser can resume it, with its progress on the notch when it's big. <paramref name="shown"/>
+    /// is how the activity names it.
+    /// </summary>
+    async Task SendFileAsync(HttpContext ctx, string client, FileInfo file, string shown)
+    {
         var length = file.Length;
         var start = RangeStart(ctx.Request.Headers.GetFirst("Range"), length);
         var head = HttpMethods.IsHead(ctx.Request.Method);
@@ -717,9 +747,107 @@ public sealed class ShareServer : IAsyncDisposable
         }
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // A set of files
+    // ---------------------------------------------------------------------------------------------
+
+    async Task ListSetAsync(HttpContext ctx, string client, ShareFileSet set)
+    {
+        var entries = set.List();
+        this.Activity.Log(client, ShareRequestKind.Browsed, "/", 200);
+        var listing = new ShareListing("", L.SharedFiles, false, this.HasCode, entries, IsSet: true);
+        ctx.Response.Headers.Set("Cache-Control", "no-store");
+        await WriteJsonAsync(ctx, 200, listing, ShareJson.Default.ShareListing);
+    }
+
+    /// <summary>
+    /// A file in the set, by the id the listing gave it; a folder in it, as a zip of what's in it. An id that isn't in
+    /// the set, or whose file has gone, is a plain 404: there's no path to try, so nothing else can be reached.
+    /// </summary>
+    async Task GetFromSetAsync(HttpContext ctx, string client)
+    {
+        var id = ctx.Request.Query["id"].ToString();
+        var item = this.options.Files?.Find(id);
+        if (item == null)
+        {
+            this.Activity.Log(client, ShareRequestKind.Refused, "Not in the shared files", 404);
+            await WriteErrorAsync(ctx, 404, L.NoFile);
+            return;
+        }
+        if (item.IsFolder)
+            await this.ZipAsync(ctx, client, [item], item.Name + ".zip");
+        else
+            await this.SendFileAsync(ctx, client, new FileInfo(item.Path), item.Name);
+    }
+
+    /// <summary>Every file in the set as one zip, streamed as it's written.</summary>
+    async Task ZipSetAsync(HttpContext ctx, string client)
+    {
+        var present = this.options.Files?.Present() ?? [];
+        if (present.Count == 0)
+        {
+            this.Activity.Log(client, ShareRequestKind.Refused, "No shared files to zip", 404);
+            await WriteErrorAsync(ctx, 404, L.NoFile);
+            return;
+        }
+        await this.ZipAsync(ctx, client, present, L.SharedFiles + ".zip");
+    }
+
+    /// <summary>
+    /// A zip of <paramref name="items"/>, written straight to the response (chunked: its length isn't known until it's
+    /// done). Not ranged, so a dropped zip starts again; each file alone resumes. Its progress on the notch counts the
+    /// files' bytes as they're read.
+    /// </summary>
+    async Task ZipAsync(HttpContext ctx, string client, IReadOnlyList<ShareSetItem> items, string name)
+    {
+        var entries = ShareZip.Entries(items);
+        ctx.Response.StatusCode = 200;
+        ctx.Response.Headers.Set("Content-Type", "application/zip");
+        ctx.Response.Headers.Set("Content-Disposition", Attachment(name));
+        ctx.Response.Headers.Set("Cache-Control", "no-store");
+        if (HttpMethods.IsHead(ctx.Request.Method))
+            return;
+
+        this.Activity.Log(client, ShareRequestKind.Downloaded, name, 200);
+        var total = entries.Sum(e => e.Size);
+        var transfer = total >= LargeDownload
+            ? this.Activity.Begin(Guid.NewGuid().ToString("N"), ShareTransferDirection.Download, name, client, total, 0)
+            : null;
+        Func<Stream, Stream>? counting = transfer == null ? null : source => new CountingStream(source, bytes => transfer.Add(bytes, this.Activity.Now));
+        try
+        {
+            await ShareZip.WriteAsync(ctx.Response.Body, entries, counting, ctx.RequestAborted);
+            if (transfer != null)
+                this.Activity.Finish(transfer, ShareTransferState.Done);
+        }
+        catch (Exception ex) when (transfer != null && ex is IOException or OperationCanceledException)
+        {
+            this.Activity.Finish(transfer, ShareTransferState.Interrupted);
+        }
+        catch (Exception) when (transfer != null)
+        {
+            this.Activity.Finish(transfer, ShareTransferState.Failed);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// "attachment" with the name twice: plain for old browsers (anything outside ASCII, and quotes, made "_"), and
+    /// UTF-8 for the rest.
+    /// </summary>
+    static string Attachment(string name)
+    {
+        var plain = new string(name.Select(c => c is < ' ' or > '~' or '"' or '\\' ? '_' : c).ToArray());
+        return $"attachment; filename=\"{plain}\"; filename*=UTF-8''{Uri.EscapeDataString(name)}";
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Changing the folder
+    // ---------------------------------------------------------------------------------------------
+
     async Task MakeFolderAsync(HttpContext ctx, string client)
     {
-        if (!this.options.AllowWrite)
+        if (!this.CanWrite)
         {
             this.Activity.Log(client, ShareRequestKind.Refused, "New folder in a read-only share", 403);
             await WriteErrorAsync(ctx, 403, L.ReadOnly);
@@ -741,7 +869,7 @@ public sealed class ShareServer : IAsyncDisposable
 
     async Task DeleteAsync(HttpContext ctx, string client)
     {
-        if (!this.options.AllowWrite)
+        if (!this.CanWrite)
         {
             this.Activity.Log(client, ShareRequestKind.Refused, "Delete in a read-only share", 403);
             await WriteErrorAsync(ctx, 403, L.ReadOnly);
@@ -788,7 +916,7 @@ public sealed class ShareServer : IAsyncDisposable
         var client = ctx.HttpContext.Items.TryGetValue("client", out var c) ? c as string ?? "Unknown" : "Unknown";
         var name = SharePaths.SafeName(Meta.Get(ctx.Metadata, "filename"));
         var folder = SharePaths.Resolve(this.Root, Meta.Get(ctx.Metadata, "dir"));
-        if (!this.options.AllowWrite)
+        if (!this.CanWrite)
             ctx.Reject(403, L.ReadOnly);
         else if (name == null)
             ctx.Reject(400, L.NeedsFileName);

@@ -26,7 +26,8 @@ public enum PollProblem { None, NoQuestion, TooFewOptions, TooManyOptions, TooLo
 public sealed record AudienceQuestion(int Id, string? Name, string Text, DateTimeOffset Asked, QuestionState State);
 
 /// <summary>The poll as it stands: its options and the votes for each.</summary>
-public sealed record AudiencePollView(string Id, string Question, IReadOnlyList<string> Options, IReadOnlyList<int> Counts, PollState State)
+/// <param name="SavedId">The saved poll it was loaded from (see <see cref="PollLibrary"/>), or null for one made on the spot.</param>
+public sealed record AudiencePollView(string Id, string Question, IReadOnlyList<string> Options, IReadOnlyList<int> Counts, PollState State, string? SavedId = null)
 {
     public int Total => this.Counts.Sum();
 }
@@ -89,6 +90,7 @@ public sealed class AudienceRoom
     readonly Limiter phoneGap = new(1, QuestionGap);
     readonly Limiter addressSends = new(SendsPerAddressPerMinute, TimeSpan.FromMinutes(1));
     Ballot? poll;
+    string? lastSaved;
     int nextQuestion = 1;
     int nextPoll = 1;
     AudienceScreen screen;
@@ -184,6 +186,19 @@ public sealed class AudienceRoom
         }
     }
 
+    /// <summary>
+    /// The saved poll loaded last for this audience, even once it's been cleared or another made on the spot, so Next poll
+    /// carries on from it; null until one is, and again in a fresh room.
+    /// </summary>
+    public string? LastSavedPoll
+    {
+        get
+        {
+            lock (this.gate)
+                return this.lastSaved;
+        }
+    }
+
     // ---------------------------------------------------------------------------------------------
     // The audience view itself
     // ---------------------------------------------------------------------------------------------
@@ -209,6 +224,7 @@ public sealed class AudienceRoom
         {
             this.questions.Clear();
             this.poll = null;
+            this.lastSaved = null;
             this.screen = AudienceScreen.None;
             this.shownQuestion = null;
             this.phoneQuestions.Clear();
@@ -391,7 +407,8 @@ public sealed class AudienceRoom
     /// A new poll, ready but not open, in place of any there was (its votes go with it). Empty options are left out. Its
     /// results come off the screen if they were on it.
     /// </summary>
-    public PollProblem CreatePoll(string? question, IEnumerable<string?> options)
+    /// <param name="savedId">The saved poll it's loaded from, which becomes <see cref="LastSavedPoll"/>; null for one made on the spot.</param>
+    public PollProblem CreatePoll(string? question, IEnumerable<string?> options, string? savedId = null)
     {
         var list = options.ToList();
         var problem = Check(question, list);
@@ -399,7 +416,9 @@ public sealed class AudienceRoom
             return problem;
         lock (this.gate)
         {
-            this.poll = new Ballot($"p{this.nextPoll++}", Tidy(question), list.Select(Tidy).Where(o => o.Length > 0).ToArray());
+            this.poll = new Ballot($"p{this.nextPoll++}", Tidy(question), list.Select(Tidy).Where(o => o.Length > 0).ToArray(), savedId);
+            if (savedId != null)
+                this.lastSaved = savedId;
             if (this.screen == AudienceScreen.Poll)
                 this.screen = AudienceScreen.None;
         }
@@ -505,9 +524,11 @@ public sealed class AudienceRoom
     void Raise() => this.Changed?.Invoke(this, EventArgs.Empty);
 
     /// <summary>The poll and who voted in it, kept under the room's lock.</summary>
-    sealed class Ballot(string id, string question, string[] options)
+    sealed class Ballot(string id, string question, string[] options, string? savedId)
     {
         public string Id { get; } = id;
+
+        public string? SavedId { get; } = savedId;
 
         public string Question { get; } = question;
 
@@ -523,7 +544,7 @@ public sealed class AudienceRoom
         /// <summary>How many votes came from each address.</summary>
         public Dictionary<string, int> ByAddress { get; } = new(StringComparer.Ordinal);
 
-        public AudiencePollView View() => new(this.Id, this.Question, this.Options, this.Counts.ToArray(), this.State);
+        public AudiencePollView View() => new(this.Id, this.Question, this.Options, this.Counts.ToArray(), this.State, this.SavedId);
     }
 
     /// <summary>

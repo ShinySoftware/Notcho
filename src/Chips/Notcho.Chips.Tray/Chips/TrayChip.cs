@@ -32,7 +32,9 @@ public sealed class TrayChip : NotchoChip
         {
             var tray = sp.GetRequiredService<FileTrayService>();
             tray.Prune();
-            return new TrayTab(tray, sp.GetRequiredService<DropService>(), sp.GetRequiredService<TrayTabLocalized>(), host.DropTargets).Tour("tray.tab");
+            // Share's set of files, when the Share chip runs: the tray shares a link to files through it.
+            var fileShare = sp.GetServices<IFileShare>().FirstOrDefault();
+            return new TrayTab(tray, sp.GetRequiredService<DropService>(), sp.GetRequiredService<TraySelection>(), fileShare, host.OpenTab, sp.GetRequiredService<TrayTabLocalized>(), host.DropTargets).Tour("tray.tab");
         }, t =>
         {
             t.Id = "Tray";
@@ -46,6 +48,7 @@ public sealed class TrayChip : NotchoChip
             t.CanBeWidget = false;
             t.IsDropTab = true;
             t.RebuildOn<FileTrayService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            t.RebuildOn<TraySelection>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
         chip.DropTarget<TrayDropTarget>();
         chip.DropTarget<TrustDropTarget>();

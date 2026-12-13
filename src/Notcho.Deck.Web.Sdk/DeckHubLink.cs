@@ -13,6 +13,11 @@ public static class DeckLinkStatus
     public const string Unpaired = "unpaired";
     /// <summary>The module is hidden from phones, or its chip went: tried again only when the phone wakes.</summary>
     public const string Gone = "gone";
+    /// <summary>
+    /// This phone isn't allowed the page (its grant is off in Settings ▸ Paired Devices on the computer): tried again
+    /// after a while, as it may be allowed meanwhile.
+    /// </summary>
+    public const string Denied = "denied";
 }
 
 /// <summary>
@@ -138,13 +143,15 @@ public sealed class DeckHubLink<T>(IUniversalHubClient<T> client, DeckSession se
         }
     }
 
-    /// <summary>The computer's reason, refusing or disconnecting: unpaired, gone, or (anything else) just offline.</summary>
+    /// <summary>The computer's reason, refusing or disconnecting: unpaired, gone, denied, or (anything else) just offline.</summary>
     static string Why(string? message)
     {
         if (message == null)
             return DeckLinkStatus.Offline;
         if (message.EndsWith(DeckHubs.Unpaired, StringComparison.Ordinal))
             return DeckLinkStatus.Unpaired;
+        if (message.EndsWith(DeckHubs.Denied, StringComparison.Ordinal))
+            return DeckLinkStatus.Denied;
         return message.EndsWith(DeckHubs.Gone, StringComparison.Ordinal) ? DeckLinkStatus.Gone : DeckLinkStatus.Offline;
     }
 

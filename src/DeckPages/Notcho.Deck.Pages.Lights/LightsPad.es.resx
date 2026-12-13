@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AllLights" xml:space="preserve">
+    <value>Todas las luces</value>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Brillo</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Color</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Conectado</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Conectando…</value>
+  </data>
+  <data name="Denied" xml:space="preserve">
+    <value>Este teléfono no tiene permiso para controlar las luces. Permíteselo en el ordenador, en Ajustes ▸ Dispositivos emparejados.</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Las luces ya no se ofrecen a los teléfonos.</value>
+  </data>
+  <data name="Hue" xml:space="preserve">
+    <value>Tono</value>
+  </data>
+  <data name="LastSet" xml:space="preserve">
+    <value>muestra lo último que ajustó Notcho</value>
+  </data>
+  <data name="LightsCountFormat" xml:space="preserve">
+    <value>{0} luces</value>
+  </data>
+  <data name="NoLights" xml:space="preserve">
+    <value>Aún no hay luces. Empareja el puente de Hue o busca tus luces en el ordenador, en Ajustes ▸ Luces.</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Este teléfono ya no está emparejado. Abre el deck para emparejarlo de nuevo.</value>
+  </data>
+  <data name="NotReachable" xml:space="preserve">
+    <value>inalcanzable</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>apagada</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Sin conexión</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>encendida</value>
+  </data>
+  <data name="OtherLights" xml:space="preserve">
+    <value>Otras luces</value>
+  </data>
+  <data name="Saturation" xml:space="preserve">
+    <value>Saturación</value>
+  </data>
+  <data name="Scenes" xml:space="preserve">
+    <value>Escenas</value>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Luces</value>
+  </data>
+  <data name="TurnOff" xml:space="preserve">
+    <value>apagar</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>encender</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>No se puede conectar con el ordenador. ¿Sigue activado Remote?</value>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>Blanco</value>
+  </data>
+  <data name="WholeRoom" xml:space="preserve">
+    <value>Toda la habitación</value>
+  </data>
+  <data name="OneLight" xml:space="preserve">
+    <value>1 luz</value>
+  </data>
+</root>

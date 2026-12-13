@@ -44,7 +44,7 @@ sealed class SnapDeckActions : IDeckActionSource
         };
         yield return new DeckAction
         {
-            Id = "snap.layout", Name = this.l.SnapWindow, Group = this.l.Snap, Look = Look("window", null, Blue), Parameters = [layout],
+            Id = "snap.layout", Name = this.l.SnapWindow, Group = this.l.Snap, Look = Look("expand", null, Blue), Parameters = [layout],
             Available = () => this.snap.IsSupported,
             Run = (k, _) => Done(() => this.snap.Snap(LayoutOf(k))),
             Describe = k => SnapNames.Of(LayoutOf(k), this.names)

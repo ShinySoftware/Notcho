@@ -49,10 +49,6 @@
     <value>Forget</value>
     <comment>Takes a deck off the recent list.</comment>
   </data>
-  <data name="SettingsFooter" xml:space="preserve">
-    <value>The slides go on the display picked here (Automatic: an external display when there is one), and the presenter window, with the notes, timer and next slide, on another. In a show: → or Space for the next click, ← back, B black, W white, a slide number then Return to go there, Esc to end.</value>
-    <comment>Section footer.</comment>
-  </data>
   <data name="Automatic" xml:space="preserve">
     <value>Automatic</value>
     <comment>Display choice.</comment>
@@ -88,5 +84,29 @@
   <data name="PhonesFooterFormat" xml:space="preserve">
     <value>The Prompter page on a paired phone follows the show: the notes, the slides, the timer and the controls. With decks from phones on, it can upload a .pptx or .ppsx (up to {0} MB), checked like any deck before it opens; Notcho keeps it only while it's one of the recent decks.</value>
     <comment>Footer of the Paired phones section. {0} is the upload limit in megabytes.</comment>
+  </data>
+  <data name="Screens" xml:space="preserve">
+    <value>Screens</value>
+  </data>
+  <data name="PresenterWindow" xml:space="preserve">
+    <value>Presenter window</value>
+  </data>
+  <data name="NoPresenter" xml:space="preserve">
+    <value>None</value>
+    <comment>The presenter window's choice that keeps it closed.</comment>
+  </data>
+  <data name="DisplayFormat" xml:space="preserve">
+    <value>{0} · {1}×{2}</value>
+    <comment>A display's name as the system gives it, then its size in points.</comment>
+  </data>
+  <data name="NowFormat" xml:space="preserve">
+    <value>Now: the slides on {0}, the presenter window on {1}.</value>
+    <comment>Where the choices put the windows on the displays connected now. {0} is one or more display names.</comment>
+  </data>
+  <data name="NowNoPresenterFormat" xml:space="preserve">
+    <value>Now: the slides on {0}, no presenter window.</value>
+  </data>
+  <data name="SettingsFooter" xml:space="preserve">
+    <value>The slides play on every display picked (Automatic: an external display when there is one); the presenter window, with the notes, timer and next slide, goes on its own display (Automatic: the built-in one, or another not showing slides), or nowhere with None. Changed during a show, the windows move at once; Draw from a phone follows the first slides display. In a show: → or Space for the next click, ← back, B black, W white, a slide number then Return to go there, Esc to end.</value>
   </data>
 </root>

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lights · Notcho user guide</title>
-<meta name="description" content="Philips Hue, Govee and Elgato lights on your network and Logitech Litra lights on USB, set up in Settings ▸ Lights and controlled from NotchoDeck's keys and dials.">
+<meta name="description" content="Philips Hue, Govee and Elgato lights on your network and Logitech Litra lights on USB, set up in Settings ▸ Lights and controlled from NotchoDeck's keys and dials and its Lights page on your phone.">
 <meta name="theme-color" content="#140a05">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="docs.css?v=1">
+<link rel="stylesheet" href="docs.css?v=2">
 </head>
 <body data-page="lights">
 <header class="d-top">
@@ -26,7 +26,7 @@
     <article class="doc">
       <p class="crumb">Presenting</p>
       <h1>Lights</h1>
-      <p class="lede">Your Philips Hue, Govee and Elgato lights and your Logitech Litra, on NotchoDeck and in presentation mode: a key to turn the office lights on, a dial to dim them for a call, the key light on by itself when a talk starts, a warm white for the evening. Notcho talks to the lights directly, on your network or over USB, never through any company's cloud.</p>
+      <p class="lede">Your Philips Hue, Govee and Elgato lights and your Logitech Litra, on NotchoDeck and in presentation mode: a key to turn the office lights on, a dial to dim them for a call, the key light on by itself when a talk starts, a warm white for the evening, any colour from your phone. Notcho talks to the lights directly, on your network or over USB, never through any company's cloud.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
@@ -90,17 +90,31 @@
         <tr><td>Lights on or off</td><td>Turns them on if they're off and off if they're on. The key shows when they're on.</td></tr>
         <tr><td>Turn lights on / Turn lights off</td><td>Turns them on, or off, whatever they were.</td></tr>
         <tr><td>Lights brighter / Lights dimmer</td><td>One step brighter or dimmer, by a step you choose.</td></tr>
-        <tr><td>Lights to a colour</td><td>Red, orange, yellow, green, cyan, blue, purple or pink, at a brightness. A white light (an Elgato Key Light, a Litra, a white Hue bulb) is turned on at that brightness and keeps its white.</td></tr>
-        <tr><td>Lights to a white</td><td>Warm white, neutral white, daylight or cool white, at a brightness.</td></tr>
+        <tr><td>Lights to a colour</td><td>Any colour at a brightness: pick one of eight swatches (red, orange, yellow, green, cyan, blue, purple, pink) or type any #RRGGBB. A white light (an Elgato Key Light, a Litra, a white Hue bulb) is turned on at that brightness and keeps its white.</td></tr>
+        <tr><td>Lights to a white</td><td>Any white from 2000 K to 6500 K at a brightness: warm white, neutral white, daylight or cool white with a click, or type the kelvin. A light that can't go that far shows the nearest white it can.</td></tr>
+        <tr><td>Light scene</td><td>A look you save in the key: a colour or a white at a brightness, the brightness alone, or off, with a fade of up to a minute. Say, the office warm and dim over ten seconds at the end of the day.</td></tr>
+        <tr><td>Hue scene</td><td>Recalls a scene you made in the Hue app, for its room or zone. Offered once a Hue bridge is paired.</td></tr>
         <tr><td>Brightness dial</td><td>One for each light, each room and every light. Drag to set the brightness; press it to turn them on or off.</td></tr>
         <tr><td>Warmth dial</td><td>From warm to cool white, for each light, room and every light that have colour or a white.</td></tr>
+        <tr><td>Colour dial</td><td>Round the colour wheel, for each light, room and every light that have colour. Press it to turn them on or off.</td></tr>
       </table>
+      <p>Keys you set up before keep their colour or white.</p>
+
+      <h2 id="on-your-phone">On your phone</h2>
+      <p>The Deck's <b>Lights</b> page, on a <a href="phones.html">paired phone</a>, sets every light by hand. <b>All lights</b> comes first, then each room, with a card for the whole room and one for each of its lights. Each card has a big switch and a brightness strip. Tap a card's name to open it:</p>
+      <ul>
+        <li><b>Colour</b>, where the light takes one: a strip round the colour wheel, a strip from white to that colour, and eight colours to tap.</li>
+        <li><b>White</b>: a strip across that light's own whites (2700 K to 6500 K on a Litra, about 2900 K to 7000 K on an Elgato, up to 9000 K on a Govee), and the usual four to tap.</li>
+        <li><b>Scenes</b>, on a room's card: the scenes you made for it in the Hue app.</li>
+      </ul>
+      <p>The lights follow your finger as you drag, and the page keeps up with them while it's open: a key, a dial, presentation mode, or a change in the light's own app shows within a few seconds. A Litra can't say what it's doing, so its card shows what Notcho last set. Any paired phone may use the page until you turn <b>Control the lights</b> off for it in Settings ▸ Paired Devices.</p>
+      <p>Govee's LAN Control doesn't list a light's scenes or effects, so only Hue's are offered.</p>
       <p>See <a href="deck.html">NotchoDeck</a> for putting keys and dials on the deck, and <a href="phone-pages.html">Phone pages</a> for using them from your phone.</p>
     </article>
     <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=1"></script>
+<script src="docs.js?v=2"></script>
 </body>
 </html>

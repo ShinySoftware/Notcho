@@ -40,9 +40,6 @@
   <data name="Forget" xml:space="preserve">
     <value>Olvidar</value>
   </data>
-  <data name="SettingsFooter" xml:space="preserve">
-    <value>Las diapositivas van a la pantalla elegida aquí (Automática: una pantalla externa si la hay), y la ventana del presentador, con las notas, el tiempo y la siguiente diapositiva, a otra. Durante la presentación: → o Espacio para avanzar, ← para volver, B negro, W blanco, un número y Retorno para ir a esa diapositiva, Esc para terminar.</value>
-  </data>
   <data name="Automatic" xml:space="preserve">
     <value>Automática</value>
   </data>
@@ -69,5 +66,26 @@
   </data>
   <data name="PhonesFooterFormat" xml:space="preserve">
     <value>La página Prompter de un teléfono vinculado sigue la presentación: las notas, las diapositivas, el temporizador y los controles. Con las presentaciones desde teléfonos activadas, puede subir un .pptx o un .ppsx (hasta {0} MB), comprobado como cualquier presentación antes de abrirse; Notcho solo lo guarda mientras sea una de las presentaciones recientes.</value>
+  </data>
+  <data name="Screens" xml:space="preserve">
+    <value>Pantallas</value>
+  </data>
+  <data name="PresenterWindow" xml:space="preserve">
+    <value>Ventana del presentador</value>
+  </data>
+  <data name="NoPresenter" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="DisplayFormat" xml:space="preserve">
+    <value>{0} · {1}×{2}</value>
+  </data>
+  <data name="NowFormat" xml:space="preserve">
+    <value>Ahora: las diapositivas en {0}, la ventana del presentador en {1}.</value>
+  </data>
+  <data name="NowNoPresenterFormat" xml:space="preserve">
+    <value>Ahora: las diapositivas en {0}, sin ventana del presentador.</value>
+  </data>
+  <data name="SettingsFooter" xml:space="preserve">
+    <value>Las diapositivas se ven en cada pantalla elegida (Automática: una pantalla externa si la hay); la ventana del presentador, con las notas, el tiempo y la siguiente diapositiva, va a su propia pantalla (Automática: la integrada, u otra sin diapositivas), o a ninguna con Ninguna. Si se cambian durante la presentación, las ventanas se mueven al instante; Dibujar desde un teléfono sigue la primera pantalla de diapositivas. Durante la presentación: → o Espacio para avanzar, ← para volver, B negro, W blanco, un número y Retorno para ir a esa diapositiva, Esc para terminar.</value>
   </data>
 </root>

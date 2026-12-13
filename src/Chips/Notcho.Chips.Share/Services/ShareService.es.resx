@@ -37,4 +37,25 @@
   <data name="InviteCertificate" xml:space="preserve">
     <value>La primera vez, tu navegador puede decir que la conexión no es privada. Es el certificado propio de esta computadora, así que puedes continuar.</value>
   </data>
+  <data name="FilesCount" xml:space="preserve">
+    <value>{0} archivos</value>
+  </data>
+  <data name="ChooseFiles" xml:space="preserve">
+    <value>Elige archivos para compartir</value>
+  </data>
+  <data name="InviteSharingFile" xml:space="preserve">
+    <value>Estoy compartiendo un archivo contigo: "{0}".</value>
+  </data>
+  <data name="InviteSharingFiles" xml:space="preserve">
+    <value>Estoy compartiendo {0} archivos contigo: {1}.</value>
+  </data>
+  <data name="InviteSharingFilesMore" xml:space="preserve">
+    <value>Estoy compartiendo {0} archivos contigo: {1} y {2} más.</value>
+  </data>
+  <data name="InviteDownloadFiles" xml:space="preserve">
+    <value>Puedes descargarlos uno a uno, o todos a la vez en un zip. Si una descarga grande se detiene a medias, tu navegador puede reanudarla.</value>
+  </data>
+  <data name="InvitePublicFiles" xml:space="preserve">
+    <value>El enlace funciona desde cualquier lugar durante 60 minutos, mientras yo esté compartiendo. Tu navegador mostrará primero una página de aviso del servicio de túnel: elige continuar para llegar a los archivos.</value>
+  </data>
 </root>

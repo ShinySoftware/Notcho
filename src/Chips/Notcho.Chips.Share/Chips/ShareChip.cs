@@ -4,7 +4,10 @@ using Notcho.Share.Server;
 
 namespace Notcho.Chips;
 
-/// <summary>Share: a folder shared over the network (and a tunnel); who's on it on the closed notch and the plate.</summary>
+/// <summary>
+/// Share: a folder, or a set of files (the tray's, dropped on the notch, or picked), shared over the network (and a
+/// tunnel); who's on it on the closed notch and the plate. Other chips share files through it as <see cref="IFileShare"/>.
+/// </summary>
 public sealed class ShareChip : NotchoChip
 {
     public override string Id => "share";
@@ -25,10 +28,30 @@ public sealed class ShareChip : NotchoChip
             t.StripByDefault = 8;
             t.RebuildOn<ShareService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
+        // Files dragged over the notch can be shared as they are, with a link and a QR code.
+        chip.DropTarget<ShareDropTarget>();
         chip.Notch<ShareNotch>();
         chip.Item<ShareItem>();
         // Told when a backup is restored, so a running share follows the restored options.
         chip.Lifecycle<ShareService>();
+    }
+}
+
+/// <summary>Sharing the files dropped on it, in place of what was shared, and the Share tab opened on their link and QR code.</summary>
+sealed class ShareDropTarget(ShareService share, ShareChipLocalized l) : IFileDropTarget
+{
+    public string Id => "share";
+    public int Order => 20;
+    public string Symbol => "folder.badge.person.crop";
+    public Color Tint => Ui.Blue;
+    public string Title => l.ShareDrop;
+    public string Detail => l.ShareDropDetail;
+    public bool Offers(IReadOnlyList<string> paths) => paths.Count > 0;
+
+    public void Drop(IReadOnlyList<string> paths, INotch notch)
+    {
+        _ = share.ShareAsync(paths);
+        notch.Open(share.Tab);
     }
 }
 

@@ -409,4 +409,13 @@
   <data name="Description" xml:space="preserve">
     <value>Las teclas y los diales de la pestaña Deck y de tus teléfonos, y Remote.</value>
   </data>
+  <data name="DeckResetConfirm" xml:space="preserve">
+    <value>Restablecer todas las teclas al deck inicial</value>
+  </data>
+  <data name="DeckResetKeep" xml:space="preserve">
+    <value>Mantener mi deck</value>
+  </data>
+  <data name="DeckUndoReset" xml:space="preserve">
+    <value>Deshacer el restablecimiento</value>
+  </data>
 </root>

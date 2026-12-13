@@ -219,6 +219,13 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.PeekItems), value.Distinct().ToArray());
     }
 
+    /// <summary>A soft sound as the notch opens and folds away. On unless turned off.</summary>
+    public bool NotchSounds
+    {
+        get => this.Bool(nameof(this.NotchSounds), true);
+        set => this.Set(nameof(this.NotchSounds), value);
+    }
+
     /// <summary>The notch opens on a click instead of on hover. It still folds away when the pointer leaves.</summary>
     public bool ClickToOpen
     {

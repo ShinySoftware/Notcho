@@ -143,6 +143,9 @@ public sealed partial class SettingsPage : ContentPage
                 case CorePages.Plate when plate.IsSupported:
                     this.AddPlateSections(sections, settings, plate, notch, chips.Items());
                     break;
+                case CorePages.Licenses:
+                    this.AddLicenseSections(sections);
+                    break;
                 case var id when this.chipPages.FirstOrDefault(p => p.Id == id) is { } page:
                     this.chipPage = page;
                     // What the chip needs the system to allow, first, when it asks to be shown with the chip.
@@ -424,6 +427,7 @@ public sealed partial class SettingsPage : ContentPage
                 }));
             }
         }
+        section.Cells.Add(Switch(this.l.NotchSounds, "speaker.wave.2.fill", Ui.Purple, settings.NotchSounds, v => settings.NotchSounds = v));
         section.Cells.Add(Switch(this.l.ShowNewSong, "music.note", Ui.Red, settings.ShowTrackChanges, v => settings.ShowTrackChanges = v));
         section.Cells.Add(Switch(this.l.ShowVolumeChanges, "speaker.wave.2.fill", Ui.Pink, settings.ShowVolumeHud, v => settings.ShowVolumeHud = v));
         section.Cells.Add(Switch(this.l.ShowBrightnessChanges, "sun.max.fill", Ui.Yellow, settings.ShowBrightnessHud, v => settings.ShowBrightnessHud = v));
@@ -449,12 +453,11 @@ public sealed partial class SettingsPage : ContentPage
                 else
                     settings.OpenNotchFill = fill;
             },
-            liquid: closed);
+            liquid: true);
 
     /// <summary>
     /// A fill's section (see the one above), for any surface: the notch closed or open, or the plate. Liquid Glass is
-    /// offered only where <paramref name="liquid"/> says (the closed notch: the open panel is built of pieces, and the
-    /// glass would draw its rim round each) and the head has it.
+    /// offered only where <paramref name="liquid"/> says (the notch, closed and open; not yet the plate) and the head has it.
     /// </summary>
     TableSection FillSection(string title, string footer, Func<NotchFill> current, Action<NotchFill> save, bool liquid = false)
     {
@@ -1108,6 +1111,14 @@ public sealed partial class SettingsPage : ContentPage
             IconSource = Ui.SymbolSource("shippingbox.fill", 16, Ui.Purple),
             Command = new Command(() => _ = Launcher.OpenAsync("https://www.shinylib.net"))
         });
+        section.Cells.Add(new CommandCell
+        {
+            Title = this.l.Licenses,
+            Description = this.l.LicensesRowNote,
+            IconSource = Ui.SymbolSource("doc.text", 16, Ui.Green),
+            AutomationId = "OpenSourceLicenses",
+            Command = new Command(() => this.ShowCategory(CorePages.Licenses))
+        });
         return section;
     }
 
@@ -1134,6 +1145,7 @@ public sealed partial class SettingsPage : ContentPage
     IReadOnlyList<SettingsSearchEntry> SearchEntries(ChipRegistry chips, IServiceProvider services)
     {
         var pages = this.CategoryInfo()
+            .Append((Category: CorePages.Licenses, Name: this.l.Licenses))
             .Select(c => new SettingsSearchEntry(c.Name, c.Category, this.KeywordsOf(c.Category)));
         var tabs = chips.Tabs
             .Where(t => t.Options.IsAvailable(services))
@@ -1148,6 +1160,7 @@ public sealed partial class SettingsPage : ContentPage
         CorePages.Notch => this.l.NotchKeywords,
         CorePages.Tabs => this.l.TabsKeywords,
         CorePages.Plate => this.l.PlateKeywords,
+        CorePages.Licenses => this.l.LicensesKeywords,
         _ => this.chipPages.FirstOrDefault(p => p.Id == page)?.Keywords ?? ""
     };
 
@@ -1203,7 +1216,7 @@ public sealed partial class SettingsPage : ContentPage
     internal static void StartOn(string next) => category = Page(next);
 
     /// <summary>The page to show for an id: General for About, which is part of General now; any other as it is.</summary>
-    static string Page(string id) => id == CorePages.About ? CorePages.General : id;
+    internal static string Page(string id) => id == CorePages.About ? CorePages.General : id;
 
     /// <summary>Shows another category: a fresh page, from the top.</summary>
     void ShowCategory(string next)
@@ -1238,4 +1251,9 @@ static class CorePages
     public const string Plate = "Plate";
     /// <summary>No page of its own any more (it's the end of General), kept so an old link to it opens General.</summary>
     public const string About = "About";
+    /// <summary>
+    /// Open source licenses: opened from the end of General rather than listed in the sidebar, which marks General while
+    /// it shows (see <see cref="SettingsPage.SidebarPage"/>).
+    /// </summary>
+    public const string Licenses = "Licenses";
 }

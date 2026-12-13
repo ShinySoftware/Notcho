@@ -12,15 +12,23 @@ namespace Notcho.Services;
 /// <summary>
 /// The Share tab: a folder on this computer shared over the local network (HTTPS, with the same certificate
 /// as the deck's Remote) and, on request, through a public link. Read only, or read and write; with an access
-/// code typed into the share's own page, or open to anyone with the address.
+/// code typed into the share's own page, or open to anyone with the address. Or, in place of the folder, a set of
+/// files (the tray's, or picked on the tab), read only, each served from where it is.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Never on at launch: sharing starts when it's asked for and stops when Notcho quits. The folder, the
 /// read/write choice and the code apply at once while it's on - nobody has to reconnect - and a new code
 /// signs out everyone who entered the old one.
+/// </para>
+/// <para>
+/// One thing is shared at a time, the folder or the set, and moving between them is a tap that applies at once. Not
+/// both together: the folder may be open to writing while a set never is, the page and the invitation name one thing,
+/// and handing out a few files shouldn't also hand out whatever folder was shared last week.
+/// </para>
 /// </remarks>
 [Singleton]
-public sealed class ShareService : IChipLifecycle, IDisposable
+public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
 {
     /// <summary>No 0/O or 1/I/L: read off a notch and typed on a phone.</summary>
     const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -38,6 +46,8 @@ public sealed class ShareService : IChipLifecycle, IDisposable
     readonly ShareServiceLocalized l;
     readonly ShareServerOptions options;
     readonly ShareServer server;
+    /// <summary>The set of files, kept whether or not it's what's shared, so going back to it is one tap.</summary>
+    readonly ShareFileSet files;
     CancellationTokenSource? tunnelCancel;
     bool busy;
 
@@ -53,11 +63,15 @@ public sealed class ShareService : IChipLifecycle, IDisposable
         this.time = time;
         if (String.IsNullOrEmpty(settings.ShareCode))
             settings.ShareCode = NewCodeText();
+        // Files moved or deleted since are left out.
+        this.files = new ShareFileSet(settings.ShareFiles);
+        this.files.Changed += (_, _) => settings.ShareFiles = this.files.Paths;
 
         this.options = new ShareServerOptions
         {
             Folder = settings.ShareFolder,
             AllowWrite = settings.ShareAllowWrite,
+            Files = settings.ShareFilesOn ? this.files : null,
             // Unfinished uploads wait here, out of the shared folder, until they're whole.
             UploadsDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho", "Share Uploads"),
             Logger = this.logger,
@@ -101,6 +115,23 @@ public sealed class ShareService : IChipLifecycle, IDisposable
 
     public bool AllowWrite => this.settings.ShareAllowWrite;
 
+    /// <summary>The set of files is what's shared (or would be, once sharing starts), rather than the folder.</summary>
+    public bool SharesFiles => this.settings.ShareFilesOn;
+
+    /// <summary>The set of files, in the order added, leaving out any that have been moved or deleted.</summary>
+    public IReadOnlyList<ShareSetItem> Files => this.files.Items.Where(i => i.Exists).ToList();
+
+    /// <summary>
+    /// The tab shows the address as a QR code, for a phone to scan, in place of the activity. Not kept: it's on after
+    /// files are shared from the tray, and the tab's button turns it on and off.
+    /// </summary>
+    public bool ShowingCode { get; private set; }
+
+    /// <summary>What's shared, in a few words: the folder's name, or "3 files".</summary>
+    public string SharedName => this.SharesFiles
+        ? (this.Files.Count == 1 ? this.Files[0].Name : this.l.FilesCountFormat(this.Files.Count))
+        : this.FolderName;
+
     public bool UseCode => this.settings.ShareUseCode;
 
     /// <summary>The access code, as shown: "K7QM-3XPA".</summary>
@@ -138,7 +169,10 @@ public sealed class ShareService : IChipLifecycle, IDisposable
         this.RaiseChanged();
         try
         {
-            if (!Directory.Exists(this.Folder) && !await this.PickFolderAsync())
+            this.files.Prune();
+            if (this.SharesFiles && this.files.Count == 0 && !await this.PickFilesAsync())
+                return;
+            if (!this.SharesFiles && !Directory.Exists(this.Folder) && !await this.PickFolderAsync())
                 return;
             this.options.Folder = this.Folder;
             this.options.AllowWrite = this.AllowWrite;
@@ -200,6 +234,97 @@ public sealed class ShareService : IChipLifecycle, IDisposable
         this.options.Folder = chosen;
         return true;
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // The set of files
+    // ---------------------------------------------------------------------------------------------
+
+    /// <inheritdoc/>
+    public string Tab => "Share";
+
+    /// <summary>
+    /// Shares these files in place of whatever was shared, starting sharing if it wasn't on, with the address shown as a
+    /// QR code for a phone to scan. Nothing that's gone is added; with nothing left, nothing changes.
+    /// </summary>
+    public async Task ShareAsync(IReadOnlyList<string> paths)
+    {
+        var wanted = paths.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+        if (wanted.Count == 0)
+            return;
+        this.files.Replace(wanted);
+        this.ShowingCode = true;
+        this.UseFiles(true);
+        if (!this.IsRunning)
+            await this.StartAsync();
+    }
+
+    /// <summary>Asks for files to add to the set (several at once where the system's dialog allows), and shares the set.</summary>
+    public async Task AddFilesAsync()
+    {
+        if (this.busy)
+            return;
+        this.busy = true;
+        this.RaiseChanged();
+        try
+        {
+            if (await this.PickFilesAsync())
+                this.UseFiles(true);
+        }
+        finally
+        {
+            this.busy = false;
+            this.RaiseChanged();
+        }
+    }
+
+    async Task<bool> PickFilesAsync()
+    {
+        var chosen = await this.dialogs.PickFilesAsync(this.l.ChooseFiles);
+        this.files.Add(chosen);
+        return this.files.Count > 0;
+    }
+
+    /// <summary>Takes a file off the set; anyone asking for it after gets a 404.</summary>
+    public void RemoveFile(string path)
+    {
+        this.files.Remove(path);
+        this.RaiseChanged();
+    }
+
+    /// <summary>Shares the set of files rather than the folder; with no files in it yet, asks for some first.</summary>
+    public async Task ShareFilesAsync()
+    {
+        this.files.Prune();
+        if (this.files.Count == 0)
+            await this.AddFilesAsync();
+        else
+            this.UseFiles(true);
+    }
+
+    /// <summary>Shares the folder rather than the set of files; with no folder chosen yet, asks for one first.</summary>
+    public async Task ShareFolderAsync()
+    {
+        if (!Directory.Exists(this.Folder) && !await this.ChooseFolderAsync())
+            return;
+        this.UseFiles(false);
+    }
+
+    /// <summary>The set or the folder, at once: the next request sees the other.</summary>
+    void UseFiles(bool on)
+    {
+        this.settings.ShareFilesOn = on;
+        this.options.Files = on ? this.files : null;
+        this.RaiseChanged();
+    }
+
+    /// <summary>The address as a QR code on the tab, or the activity again.</summary>
+    public void ToggleCodeShown()
+    {
+        this.ShowingCode = !this.ShowingCode;
+        this.RaiseChanged();
+    }
+
+    // ---------------------------------------------------------------------------------------------
 
     public void SetAllowWrite(bool allow)
     {
@@ -361,17 +486,17 @@ public sealed class ShareService : IChipLifecycle, IDisposable
     {
         var lines = new List<string>
         {
-            this.l.InviteSharingFormat(this.FolderName),
+            this.InviteWhat(),
             "",
             this.l.InviteOpenFormat(url)
         };
         lines.Add(this.UseCode ? this.l.InviteCodeFormat(this.Code) : this.l.InviteNoCode);
         lines.Add("");
-        lines.Add(this.AllowWrite
-            ? this.l.InviteUpload
+        lines.Add(this.SharesFiles ? this.l.InviteDownloadFiles
+            : this.AllowWrite ? this.l.InviteUpload
             : this.l.InviteDownload);
         if (isPublic)
-            lines.Add(this.l.InvitePublic);
+            lines.Add(this.SharesFiles ? this.l.InvitePublicFiles : this.l.InvitePublic);
         else
         {
             lines.Add(this.l.InviteLocal);
@@ -379,6 +504,21 @@ public sealed class ShareService : IChipLifecycle, IDisposable
                 lines.Add(this.l.InviteCertificate);
         }
         return String.Join(Environment.NewLine, lines);
+    }
+
+    /// <summary>The invitation's first line: the folder, or the files by name (the first few, and how many more).</summary>
+    string InviteWhat()
+    {
+        if (!this.SharesFiles)
+            return this.l.InviteSharingFormat(this.FolderName);
+        var shared = this.Files;
+        if (shared.Count == 1)
+            return this.l.InviteSharingFileFormat(shared[0].Name);
+        const int Named = 4;
+        var names = String.Join(", ", shared.Take(Named).Select(f => f.Name));
+        return shared.Count > Named
+            ? this.l.InviteSharingFilesMoreFormat(shared.Count, names, shared.Count - Named)
+            : this.l.InviteSharingFilesFormat(shared.Count, names);
     }
 
     void RaiseChanged() => this.Changed?.Invoke(this, EventArgs.Empty);

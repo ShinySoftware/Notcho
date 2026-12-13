@@ -171,6 +171,45 @@ public sealed class HueLightProvider : ILightProvider, IDisposable
         return lights.ToDictionary(kv => kv.Key, kv => StateOf(kv.Value.State ?? new HueLightStateDto()));
     }
 
+    /// <summary>
+    /// The scenes set up in the Hue app, each with its room's or zone's name, by room then name: the ones the Hue app
+    /// shows (a room's or zone's), never one an app made for itself.
+    /// </summary>
+    public async Task<IReadOnlyList<HueScene>> GetScenesAsync(CancellationToken ct = default)
+    {
+        var scenes = await GetAsync("scenes", HueJsonContext.Default.DictionaryStringHueSceneDto, ct).ConfigureAwait(false);
+        var groups = await GetAsync("groups", HueJsonContext.Default.DictionaryStringHueGroupDto, ct).ConfigureAwait(false);
+        return Scenes(scenes, groups);
+    }
+
+    /// <summary>The scenes worth offering, from what the bridge lists (internal for tests).</summary>
+    internal static IReadOnlyList<HueScene> Scenes(Dictionary<string, HueSceneDto> scenes, Dictionary<string, HueGroupDto> groups)
+        => scenes
+            .Where(kv => kv.Value is { Recycle: false, Type: "GroupScene", Name.Length: > 0, Group: not null })
+            .Select(kv => (Id: kv.Key, Scene: kv.Value, Group: groups.GetValueOrDefault(kv.Value.Group!)))
+            .Where(s => s.Group is { Name.Length: > 0, Type: "Room" or "Zone" })
+            .Select(s => new HueScene(s.Id, s.Scene.Name!, s.Group!.Name!))
+            .OrderBy(s => s.Room, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    /// <summary>
+    /// Recalls a scene: the bridge sets each of its lights as the scene has it, in one request (group 0 holds every
+    /// light, so the scene's own lights are the ones that change). What was last sent to its lights is forgotten.
+    /// </summary>
+    public async Task RecallSceneAsync(string sceneId, CancellationToken ct = default)
+    {
+        var conn = RequireConnection();
+        lock (sentLock)
+            sent.Clear();
+        await ThrottleAsync(ct).ConfigureAwait(false);
+        using var resp = await http.PutAsync($"http://{conn.BridgeIp}/api/{conn.Username}/groups/0/action", Json(new JsonObject { ["scene"] = sceneId }), ct).ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        var results = await resp.Content.ReadFromJsonAsync(HueJsonContext.Default.ListHueResult, ct).ConfigureAwait(false);
+        if (results?.FirstOrDefault(r => r.Error is not null)?.Error is { } error)
+            throw new HueException(error.Description ?? "Hue scene failed", error.Type);
+    }
+
     /// <summary>A light's state as the bridge reports it, normalised.</summary>
     internal static LightState StateOf(HueLightStateDto s)
     {

@@ -1,3 +1,4 @@
+using Notcho.Platform;
 using Notcho.Services;
 using static Notcho.Chips.SettingsKit;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
@@ -6,8 +7,9 @@ namespace Notcho.Views;
 
 /// <summary>
 /// The Presentation tab's slide show card: the open deck (its first slide, name, slide count and what the renderer can't
-/// draw) with Start, Full screen and Close, or the running show with End and Full screen; Open deck… and the recent five.
-/// Opening isn't starting: Start is always its own press. Full screen is the same switch as the phone's.
+/// draw) with Start, Full screen and Close, or the running show with End and Full screen; the screens it goes on; Open
+/// deck… and the recent five. Opening isn't starting: Start is always its own press. Full screen and the screens are the
+/// same choices as the phone's and Settings ▸ Deck's.
 /// </summary>
 /// <remarks>Built again whole with the tab when <see cref="PresenterShowService.DeckChanged"/> says so.</remarks>
 sealed class SlideShowCard
@@ -30,7 +32,12 @@ sealed class SlideShowCard
             body.Children.Add(Wrapped(problem, Ui.Orange));
 
         if (shows.Loaded is { } deck)
+        {
             body.Children.Add(DeckRow(shows, deck, l));
+            // Where it goes, before Start and while it runs (the windows move at once).
+            if (shows.Displays.Count > 0)
+                body.Children.Add(ScreensRows(shows, l, SettingsKit.ChipAreaWidth - 70));
+        }
         else if (shows.Opening == null)
             body.Children.Add(Wrapped(l.NoDeckYet, Ui.Secondary));
 
@@ -102,16 +109,67 @@ sealed class SlideShowCard
     }
 
     /// <summary>
-    /// The Slide show section of the tab's settings: which display the slides go on; then the phones' section: the notes
-    /// on paired phones (on), decks from paired phones (off), and deleting the decks phones uploaded.
+    /// The Screens rows: the displays the slides play on (Automatic, or any of the connected displays, toggled), the
+    /// presenter window's display (Automatic, one of them, or None), and where that puts the windows now. The notch's card
+    /// and Settings ▸ Deck both show these.
     /// </summary>
-    public static IEnumerable<TableSection> Settings(PresenterShowService shows, SlideShowCardLocalized l)
+    /// <param name="width">The room across for the chips.</param>
+    /// <param name="changed">After a choice, for a page that isn't built again on <see cref="PresenterShowService.DeckChanged"/>.</param>
+    static View ScreensRows(PresenterShowService shows, SlideShowCardLocalized l, double width, Action? changed = null)
+    {
+        View Chip(string text, Action tapped, bool selected, string? symbol = null) => SettingsKit.Chip(text, () =>
+        {
+            tapped();
+            changed?.Invoke();
+        }, selected, Ui.Blue, symbol);
+
+        var displays = shows.Displays;
+        var screens = shows.Screens;
+        // A display picked and unplugged since isn't shown as picked; with none left picked, Automatic is.
+        var slidesAutomatic = !screens.Slides.Any(id => displays.Any(d => d.Id == id));
+        var presenterAutomatic = !screens.PresenterNone && displays.All(d => d.Id != screens.Presenter);
+
+        var slides = new List<View> { Chip(l.Automatic, shows.SlidesAutomatic, slidesAutomatic) };
+        slides.AddRange(displays.Select(d => Chip(Named(d, l), () => shows.ToggleSlides(d.Id), screens.Slides.Contains(d.Id), Symbol(d))));
+        var presenter = new List<View> { Chip(l.Automatic, () => shows.PresenterOn(""), presenterAutomatic) };
+        presenter.AddRange(displays.Select(d => Chip(Named(d, l), () => shows.PresenterOn(d.Id), screens.Presenter == d.Id, Symbol(d))));
+        presenter.Add(Chip(l.NoPresenter, () => shows.PresenterOn(ShowScreens.NoPresenter), screens.PresenterNone, "xmark"));
+
+        var rows = new VerticalStackLayout { Spacing = 6 };
+        rows.Children.Add(Row(l.SlidesOn, ChipRows(slides, width)));
+        rows.Children.Add(Row(l.PresenterWindow, ChipRows(presenter, width)));
+        if (shows.Layout is { } layout)
+        {
+            var on = String.Join(", ", layout.Slides.Select(d => d.Name));
+            var now = Ui.Label(layout.Presenter is { } p ? l.NowFormat(on, p.Name) : l.NowNoPresenterFormat(on), 11, color: Ui.Secondary);
+            now.LineBreakMode = LineBreakMode.WordWrap;
+            now.MaxLines = 2;
+            rows.Children.Add(now);
+        }
+        return rows;
+    }
+
+    /// <summary>A heading over its chips.</summary>
+    static View Row(string title, View chips)
+        => new VerticalStackLayout { Spacing = 4, Children = { Ui.Label(title, 12, color: Ui.Secondary), chips } };
+
+    /// <summary>A display as the system names it, with its size in points to tell two of a kind apart.</summary>
+    static string Named(ShowDisplay display, SlideShowCardLocalized l)
+        => l.DisplayFormat(display.Name, Math.Round(display.Frame.Width), Math.Round(display.Frame.Height));
+
+    /// <summary>The built-in display a laptop; any other a display.</summary>
+    static string Symbol(ShowDisplay display) => display.IsBuiltIn ? "laptopcomputer" : "display";
+
+    /// <summary>
+    /// The Slide show section of the tab's settings: the screens it goes on; then the phones' section: the notes on paired
+    /// phones (on), decks from paired phones (off), and deleting the decks phones uploaded.
+    /// </summary>
+    /// <param name="rebuild">Builds the page again, to show a choice made.</param>
+    public static IEnumerable<TableSection> Settings(PresenterShowService shows, SlideShowCardLocalized l, Action rebuild)
     {
         var section = Section(l.SlideShow, l.SettingsFooter);
-        var displays = shows.Displays;
-        var choices = displays.Select(d => (d.Id, d.Name)).Prepend(("", l.Automatic)).ToList();
-        var chosen = displays.Any(d => d.Id == shows.DisplayId) ? shows.DisplayId : "";
-        section.Cells.Add(ChoiceCell(l.SlidesOn, "display", Ui.Blue, choices, chosen, id => shows.DisplayId = id));
+        if (shows.Displays.Count > 0)
+            section.Cells.Add(Captioned(l.Screens, ScreensRows(shows, l, ChipAreaWidth, rebuild)));
         yield return section;
 
         var phones = Section(l.Phones, l.PhonesFooterFormat(PresenterModule.MaxUpload / (1024 * 1024)));

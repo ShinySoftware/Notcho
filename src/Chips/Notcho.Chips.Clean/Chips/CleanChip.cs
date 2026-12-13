@@ -77,9 +77,9 @@ sealed class CleanDeckActions : IDeckActionSource
     {
         var (name, icon) = mode switch
         {
-            CleanMode.Keyboard => (this.l.CleanKeyboard, "keys"),
+            CleanMode.Keyboard => (this.l.CleanKeyboard, "lock"),
             CleanMode.Screen => (this.l.CleanScreen, "moon"),
-            _ => (this.l.CleanEverything, "square")
+            _ => (this.l.CleanEverything, "shield")
         };
         return new DeckAction
         {

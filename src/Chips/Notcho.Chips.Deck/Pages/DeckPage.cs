@@ -87,6 +87,8 @@ public sealed partial class DeckPage : ChipSettingsPage
     static string deckIconSearch = "";
     static bool deckMoving;
     static bool deckChoosingAction;
+    /// <summary>Reset the deck was tapped once: the next tap resets it.</summary>
+    static bool deckConfirmReset;
 
     /// <summary>
     /// The deck editor's room across, bezel included: a cell's whole inside on the Settings page it's built for (see
@@ -189,8 +191,16 @@ public sealed partial class DeckPage : ChipSettingsPage
             body.Children.Add(ChipRows(tools, DeckEditorWidth));
         section.Cells.Add(new CustomCell { CustomContent = body, IsSelectable = false });
 
-        var reset = Button(this.l.DeckReset, () =>
+        // A second tap to reset, since it replaces every key; and the deck it replaced can be had back.
+        var reset = Button(deckConfirmReset ? this.l.DeckResetConfirm : this.l.DeckReset, () =>
         {
+            if (!deckConfirmReset)
+            {
+                deckConfirmReset = true;
+                this.page.RebuildPage();
+                return;
+            }
+            deckConfirmReset = false;
             deck.Reset();
             deckSelected = null;
             deckFolderId = null;
@@ -198,6 +208,24 @@ public sealed partial class DeckPage : ChipSettingsPage
         });
         reset.ButtonTextColor = Ui.Red;
         section.Cells.Add(reset);
+        if (deckConfirmReset)
+        {
+            section.Cells.Add(Button(this.l.DeckResetKeep, () =>
+            {
+                deckConfirmReset = false;
+                this.page.RebuildPage();
+            }));
+        }
+        else if (deck.CanUndoReset)
+        {
+            section.Cells.Add(Button(this.l.DeckUndoReset, () =>
+            {
+                deck.UndoReset();
+                deckSelected = null;
+                deckFolderId = null;
+                this.page.RebuildPage();
+            }));
+        }
         return section;
     }
 
@@ -481,6 +509,12 @@ public sealed partial class DeckPage : ChipSettingsPage
                 }, picked == c.Value));
                 return Captioned(parameter.Title, ChipRows(choices));
 
+            case DeckParameterKind.Colour:
+                return this.ColourParameterCell(parameter, value, set);
+
+            case DeckParameterKind.Number when parameter.Choices() is { Count: > 0 } picks:
+                return this.NumberPicksCell(parameter, value, picks, set);
+
             default:
                 var hint = parameter.Kind switch
                 {
@@ -494,6 +528,94 @@ public sealed partial class DeckPage : ChipSettingsPage
                     entry.Keyboard = Keyboard.Numeric;
                 return entry;
         }
+    }
+
+    /// <summary>
+    /// A colour parameter: the action's swatches (its named colours), then a #RRGGBB box for any other, with the colour
+    /// it's on now beside it. The default's value is stored as nothing, as a choice's is.
+    /// </summary>
+    CustomCell ColourParameterCell(DeckParameter parameter, string? value, Action<string?> set)
+    {
+        var current = KeyFaces.NormalizeColor(value ?? parameter.Default);
+        void Save(string colour)
+        {
+            set(String.Equals(colour, parameter.Default, StringComparison.OrdinalIgnoreCase) ? null : colour);
+            this.page.RebuildPage();
+        }
+
+        var row = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Start };
+        foreach (var swatch in parameter.Choices().Where(c => KeyFaces.NormalizeColor(c.Value) != null))
+        {
+            var colour = KeyFaces.NormalizeColor(swatch.Value)!;
+            var chosen = colour == current;
+            var dot = new Border
+            {
+                WidthRequest = 24,
+                HeightRequest = 24,
+                StrokeShape = new Ellipse(),
+                StrokeThickness = chosen ? 2 : 1,
+                Stroke = chosen ? Ui.Blue : Ui.Separator,
+                BackgroundColor = Color.FromArgb(colour)
+            };
+            SemanticProperties.SetDescription(dot, swatch.Title);
+            ToolTipProperties.SetText(dot, swatch.Title);
+            dot.Pressable(() => Save(colour));
+            row.Children.Add(dot);
+        }
+
+        var hex = new Entry { Text = current ?? "", Placeholder = "#RRGGBB", WidthRequest = 84, FontSize = 12, TextColor = Ui.Text, PlaceholderColor = Ui.Tertiary };
+        void Typed()
+        {
+            if (KeyFaces.NormalizeColor(hex.Text) is { } typed && typed != current)
+                Save(typed);
+        }
+        hex.Completed += (_, _) => Typed();
+        hex.Unfocused += (_, _) => Typed();
+        var preview = new Border
+        {
+            WidthRequest = 24,
+            HeightRequest = 24,
+            StrokeShape = new RoundRectangle { CornerRadius = 6 },
+            StrokeThickness = 1,
+            Stroke = Ui.Separator,
+            BackgroundColor = current == null ? Colors.Transparent : Color.FromArgb(current),
+            VerticalOptions = LayoutOptions.Center
+        };
+        var custom = new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.Start, Children = { preview, hex } };
+        return Captioned(parameter.Title, new VerticalStackLayout { Spacing = 8, Children = { row, custom } });
+    }
+
+    /// <summary>
+    /// A number with quick picks (a white's named warmths): a chip for each, then a box for any value in the range. The
+    /// default's value is stored as nothing.
+    /// </summary>
+    CustomCell NumberPicksCell(DeckParameter parameter, string? value, IReadOnlyList<DeckChoice> picks, Action<string?> set)
+    {
+        var current = value ?? parameter.Default;
+        void Save(string number)
+        {
+            set(number == parameter.Default ? null : number);
+            this.page.RebuildPage();
+        }
+
+        var chips = picks.Select(p => Chip(p.Title, () => Save(p.Value), p.Value == current));
+        var box = new Entry { Text = current, Placeholder = parameter.Default, WidthRequest = 84, FontSize = 12, TextColor = Ui.Text, PlaceholderColor = Ui.Tertiary, Keyboard = Keyboard.Numeric };
+        void Typed()
+        {
+            var typed = (box.Text ?? "").Trim();
+            if (typed.Length > 0 && typed != current && Double.TryParse(typed, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
+                Save(typed);
+        }
+        box.Completed += (_, _) => Typed();
+        box.Unfocused += (_, _) => Typed();
+        var typedRow = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Start, Children = { box } };
+        if (parameter.Unit != null)
+        {
+            var unit = Ui.Label(parameter.Unit, 12, color: Ui.Secondary);
+            unit.VerticalOptions = LayoutOptions.Center;
+            typedRow.Children.Add(unit);
+        }
+        return Captioned(parameter.Title, new VerticalStackLayout { Spacing = 8, Children = { ChipRows(chips), typedRow } });
     }
 
     // ---------------------------------------------------------------------------------------------

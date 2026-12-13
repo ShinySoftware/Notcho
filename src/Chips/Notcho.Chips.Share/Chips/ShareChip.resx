@@ -23,4 +23,11 @@
     <value>file sharing, folder, network, web, link, tunnel, upload, download, qr code, server, send files</value>
     <comment>Search keywords for the Share tab, comma separated</comment>
   </data>
+  <data name="ShareDrop" xml:space="preserve">
+    <value>Share</value>
+    <comment>A drop target: shares the dropped files on the network.</comment>
+  </data>
+  <data name="ShareDropDetail" xml:space="preserve">
+    <value>A link and QR code for them</value>
+  </data>
 </root>

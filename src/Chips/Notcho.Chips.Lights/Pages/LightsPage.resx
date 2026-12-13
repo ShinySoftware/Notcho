@@ -70,9 +70,6 @@
     <value>Lights</value>
     <comment>Settings page for Philips Hue and Govee lights</comment>
   </data>
-  <data name="LightsFooter" xml:space="preserve">
-    <value>Put them on the Deck in Settings ▸ Deck: keys to turn a light, a room or every light on, off, a colour or a white, and a brightness and a warmth dial for each.</value>
-  </data>
   <data name="LightsTitle" xml:space="preserve">
     <value>Your lights</value>
   </data>
@@ -133,5 +130,8 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Philips Hue, Govee, Elgato and Logitech Litra lights, for the Deck's keys and dials.</value>
+  </data>
+  <data name="LightsFooter" xml:space="preserve">
+    <value>Put them on the Deck in Settings ▸ Deck: keys to turn a light, a room or every light on, off, any colour or any white, light scenes and Hue scenes, and a brightness, a warmth and a colour dial for each. On a paired phone, the Deck's Lights page sets every light by hand.</value>
   </data>
 </root>

@@ -17,8 +17,13 @@ public enum DeckParameterKind
     Tab,
     /// <summary>An audio file to play, picked with the file dialog.</summary>
     Sound,
-    /// <summary>One of a list the action gives (see <see cref="DeckParameter.Choices"/>): a light, a city, a colour.</summary>
-    Choice
+    /// <summary>One of a list the action gives (see <see cref="DeckParameter.Choices"/>): a light, a city, a scene.</summary>
+    Choice,
+    /// <summary>
+    /// Any colour, stored as #RRGGBB: picked from the action's swatches (<see cref="DeckParameter.Choices"/>, each a colour
+    /// and its name) or typed as a hex code.
+    /// </summary>
+    Colour
 }
 
 /// <summary>One of a <see cref="DeckParameterKind.Choice"/> parameter's options: what's stored, and what the editor shows.</summary>
@@ -29,7 +34,9 @@ public sealed record DeckParameter(string Name, string Title, DeckParameterKind 
 {
     /// <summary>
     /// For <see cref="DeckParameterKind.Choice"/>: the options, asked for each time the editor draws, so a list that
-    /// changes (lights found, cities added) is always current. A stored value that's no longer offered is kept.
+    /// changes (lights found, cities added) is always current. A stored value that's no longer offered is kept. For
+    /// <see cref="DeckParameterKind.Colour"/> and <see cref="DeckParameterKind.Number"/>, quick picks beside the box where any
+    /// value can be typed (a colour's swatches, a white's named warmths).
     /// </summary>
     public Func<IReadOnlyList<DeckChoice>> Choices { get; init; } = () => [];
 }

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="DisplayFormat" xml:space="preserve">
+    <value>{0} · {1}×{2}</value>
+    <comment>A display's name as the system gives it, then its size in points.</comment>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>The audience view's code and address, big, full screen on the displays picked (Automatic: an external display when there is one), with or without a slide show: on a display showing slides it takes their place until it's put away. Showing it turns the audience view on; it goes when the audience view stops, at Esc, or from here, the Deck or the phone. It gives out the public link while that's open.</value>
+  </data>
+  <data name="InviteOnScreens" xml:space="preserve">
+    <value>Invite on screens</value>
+  </data>
+  <data name="InviteScreen" xml:space="preserve">
+    <value>Invite screen</value>
+  </data>
+  <data name="InviteUp" xml:space="preserve">
+    <value>Invite up</value>
+    <comment>The invite screen's switch while it's showing.</comment>
+  </data>
+  <data name="ShowInvite" xml:space="preserve">
+    <value>Show invite</value>
+  </data>
+  <data name="UpOnFormat" xml:space="preserve">
+    <value>Up on {0}. Esc in it puts it away.</value>
+    <comment>{0} is one or more display names.</comment>
+  </data>
+  <data name="WouldGoFormat" xml:space="preserve">
+    <value>The code and address, full screen on {0}: a lobby screen, or the projector before the talk.</value>
+    <comment>{0} is one or more display names.</comment>
+  </data>
+</root>

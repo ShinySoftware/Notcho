@@ -91,7 +91,13 @@ public sealed partial class SettingsPage
     }
 
     /// <summary>The name of the page showing, as its sidebar row is named.</summary>
-    string? SelectedName() => this.CategoryInfo().FirstOrDefault(c => c.Category == category).Name;
+    string? SelectedName() => this.CategoryInfo().FirstOrDefault(c => c.Category == SidebarPage(category)).Name;
+
+    /// <summary>
+    /// The sidebar row marked for a page: its own, or for a page opened from another and not listed (the licenses, from
+    /// General), the page it's opened from, so it's clear where it belongs and how to get back.
+    /// </summary>
+    internal static string SidebarPage(string page) => page == CorePages.Licenses ? CorePages.General : page;
 
     /// <summary>
     /// The icon beside the name and slogan, at the top of the sidebar. The app's icon is embedded in Core rather than taken
@@ -160,7 +166,7 @@ public sealed partial class SettingsPage
     /// <param name="tapped">What a click does: shows the row's page unless given.</param>
     Border SidebarRow(string id, string name, bool badge = false, string? note = null, bool? marked = null, Action? tapped = null)
     {
-        var selected = marked ?? id == category;
+        var selected = marked ?? id == SidebarPage(category);
         var title = Ui.Label(name, 13, bold: selected, color: selected ? SettingsLook.CheeseInk : Ui.Text);
         title.VerticalOptions = LayoutOptions.Center;
         View text = title;
@@ -226,6 +232,7 @@ public sealed partial class SettingsPage
         CorePages.Notch => "laptopcomputer",
         CorePages.Tabs => "square.grid.2x2.fill",
         CorePages.Plate => "dock.rectangle",
+        CorePages.Licenses => "doc.text",
         _ => this.pageSymbols.GetValueOrDefault(page, "gearshape.fill")
     };
 
@@ -236,6 +243,7 @@ public sealed partial class SettingsPage
         CorePages.Notch => Ui.Purple,
         CorePages.Tabs => SettingsLook.Cyan,
         CorePages.Plate => Ui.Orange,
+        CorePages.Licenses => SettingsLook.Guac,
         _ => SettingsLook.GroupTint(this.pageGroups.GetValueOrDefault(page, SettingsGroup.Other))
     };
 
@@ -246,6 +254,7 @@ public sealed partial class SettingsPage
         CorePages.Notch => this.l.NotchDescription,
         CorePages.Tabs => this.l.TabsDescription,
         CorePages.Plate => this.l.PlateDescription,
+        CorePages.Licenses => this.l.LicensesDescription,
         _ => this.chipPage?.Description
     };
 
@@ -255,14 +264,34 @@ public sealed partial class SettingsPage
     /// </summary>
     Grid PageHeader()
     {
-        var shown = this.chipPage?.Id ?? (this.CorePageInfo().Any(c => c.Category == category) ? category : CorePages.General);
-        var name = this.CategoryInfo().FirstOrDefault(c => c.Category == shown).Name ?? this.l.General;
+        var shown = this.chipPage?.Id ?? (category == CorePages.Licenses || this.CorePageInfo().Any(c => c.Category == category) ? category : CorePages.General);
+        var name = shown == CorePages.Licenses ? this.l.Licenses : this.CategoryInfo().FirstOrDefault(c => c.Category == shown).Name ?? this.l.General;
         var texts = new VerticalStackLayout
         {
             Spacing = 3,
             VerticalOptions = LayoutOptions.Center,
             Children = { Ui.Label(name, 22, bold: true) }
         };
+        // A page opened from another, rather than from the sidebar, says where it's from and goes back there.
+        if (SidebarPage(shown) != shown && this.CategoryInfo().FirstOrDefault(c => c.Category == SidebarPage(shown)).Name is { } from)
+        {
+            var back = new Border
+            {
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
+                BackgroundColor = Colors.Transparent,
+                Padding = new Thickness(4, 1, 6, 1),
+                Margin = new Thickness(-4, 0, 0, 0),
+                HorizontalOptions = LayoutOptions.Start,
+                AutomationId = "SettingsBack",
+                Content = new HorizontalStackLayout
+                {
+                    Spacing = 3,
+                    Children = { Ui.Symbol("chevron.left", 10, SettingsLook.Cheese), Ui.Label(from, 12, bold: true, color: SettingsLook.Cheese) }
+                }
+            }.Pressable(() => this.ShowCategory(SidebarPage(shown)));
+            texts.Children.Insert(0, back);
+        }
         if (this.DescriptionFor(shown) is { Length: > 0 } description)
         {
             var line = Ui.Label(description, 13, color: Ui.Secondary);

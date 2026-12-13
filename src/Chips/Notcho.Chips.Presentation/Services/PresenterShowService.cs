@@ -106,20 +106,46 @@ sealed class PresenterShowService : ISlideShows
     /// <summary>The displays the show can go on; empty without <see cref="CanPresent"/>.</summary>
     public IReadOnlyList<ShowDisplay> Displays => this.windows?.Displays ?? [];
 
-    /// <summary>The display picked for the slides, by id; empty for automatic. Changed during a show, the show moves there.</summary>
-    public string DisplayId
+    /// <summary>
+    /// Where the show goes: the displays the slides play on and the presenter window's display, each automatic until
+    /// chosen. Changed during a show, its windows move, come or go at once, on the same slide. The notch's Screens rows,
+    /// Settings ▸ Deck and the phone's are this one.
+    /// </summary>
+    public ShowScreens Screens
     {
-        get => this.settings.SlideShowDisplay;
+        get => this.settings.SlideShowScreens;
         set
         {
-            if (value == this.settings.SlideShowDisplay)
+            if (value.SameAs(this.settings.SlideShowScreens))
                 return;
-            this.settings.SlideShowDisplay = value;
+            this.settings.SlideShowScreens = value;
             this.shown?.Place(value);
             this.RaiseDeckChanged();
             this.RaiseChanged();
         }
     }
+
+    /// <summary>
+    /// Where the windows go on the displays connected now (Automatic worked out), or null without a display: during a show
+    /// where they are, in a window too (the main display is where it opened).
+    /// </summary>
+    public ShowLayout? Layout => this.Displays is { Count: > 0 } displays ? ShowPlacement.Place(displays, this.Screens) : null;
+
+    /// <summary>The main display the slides go on by id, empty for automatic: one display alone (a phone from before there could be several).</summary>
+    public string DisplayId
+    {
+        get => this.Screens.Slides.FirstOrDefault() ?? "";
+        set => this.Screens = this.Screens.WithSlides(value);
+    }
+
+    /// <summary>A display added to the slides' displays, or taken off them; all taken off, Notcho picks again.</summary>
+    public void ToggleSlides(string displayId) => this.Screens = this.Screens.ToggleSlides(displayId);
+
+    /// <summary>The slides back on the display Notcho picks.</summary>
+    public void SlidesAutomatic() => this.Screens = this.Screens with { Slides = [] };
+
+    /// <summary>The presenter window's display: empty for automatic, <see cref="ShowScreens.NoPresenter"/> for none, or a display's id.</summary>
+    public void PresenterOn(string presenter) => this.Screens = this.Screens.WithPresenter(presenter);
 
     /// <summary>
     /// Start presents full screen (on) or in a window (off). Changed during a show, the slides move between the two. The
@@ -162,6 +188,12 @@ sealed class PresenterShowService : ISlideShows
             this.RaiseChanged();
         }
     }
+
+    /// <summary>
+    /// Has the first say on a key in the show's windows (the invite screen, put away by Esc while it's up): true when it
+    /// used the key, which then doesn't reach the show.
+    /// </summary>
+    public Func<string, bool>? KeyFirst { get; set; }
 
     /// <summary>A deck opened or closed, a show started or ended, the recents or displays changed: the tab's card is built again.</summary>
     public event EventHandler? DeckChanged;
@@ -481,11 +513,11 @@ sealed class PresenterShowService : ISlideShows
         this.Capture(session);
         try
         {
-            this.shown = new SlideShowWindows(session, deck.Thumbnails, this.windows, this.dispatcher, this.pageStrings, this.DisplayId, windowed ?? !this.FullScreen,
+            this.shown = new SlideShowWindows(session, deck.Thumbnails, this.windows, this.dispatcher, this.pageStrings, this.Screens, windowed ?? !this.FullScreen,
                 this.audience, this.polls == null ? null : this.polls.Show);
             this.shown.Open();
             // Esc takes away what the audience view put over the slides first; only the next one ends the show.
-            this.keys = this.windows.BeginShow(key => this.audience?.DismissOnKey(key) == true || session.Key(key));
+            this.keys = this.windows.BeginShow(key => this.KeyFirst?.Invoke(key) == true || this.audience?.DismissOnKey(key) == true || session.Key(key));
         }
         catch (Exception ex)
         {
@@ -555,7 +587,7 @@ sealed class PresenterShowService : ISlideShows
     /// <summary>A display came or went: the show's windows go where they now can, and the tab's (and phone's) display list follows.</summary>
     void OnDisplaysChanged()
     {
-        this.shown?.Place(this.DisplayId);
+        this.shown?.Place(this.Screens);
         this.RaiseDeckChanged();
         this.RaiseChanged();
     }

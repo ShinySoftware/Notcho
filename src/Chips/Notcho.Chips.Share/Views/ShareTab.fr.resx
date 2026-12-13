@@ -229,4 +229,52 @@
   <data name="PublicLinkEnded" xml:space="preserve">
     <value>L'heure du lien public est écoulée : désactivez-le puis réactivez-le pour en obtenir un nouveau.</value>
   </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Dossier</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>Fichiers</value>
+  </data>
+  <data name="FolderHint" xml:space="preserve">
+    <value>Partager un dossier : parcourir, télécharger, et envoyer en lecture et écriture</value>
+  </data>
+  <data name="FilesHint" xml:space="preserve">
+    <value>Partager plutôt des fichiers choisis : ceux du plateau, ou choisis ici</value>
+  </data>
+  <data name="AddFiles" xml:space="preserve">
+    <value>Ajouter…</value>
+  </data>
+  <data name="NoFiles" xml:space="preserve">
+    <value>Aucun fichier</value>
+  </data>
+  <data name="NoFilesHint" xml:space="preserve">
+    <value>Ajoutez des fichiers ici, ou choisissez-en dans le plateau puis Partager.</value>
+  </data>
+  <data name="FilesReadOnly" xml:space="preserve">
+    <value>Lecture seule : chaque fichier, ou tous en zip</value>
+  </data>
+  <data name="SharedFiles" xml:space="preserve">
+    <value>Fichiers partagés · {0}</value>
+  </data>
+  <data name="SharedFileOne" xml:space="preserve">
+    <value>Fichier partagé · 1</value>
+  </data>
+  <data name="RemoveFile" xml:space="preserve">
+    <value>Retirer du partage</value>
+  </data>
+  <data name="AsZip" xml:space="preserve">
+    <value>en zip</value>
+  </data>
+  <data name="ShowCodeHint" xml:space="preserve">
+    <value>Afficher l'adresse en QR code, à scanner avec un téléphone</value>
+  </data>
+  <data name="HideCodeHint" xml:space="preserve">
+    <value>Revenir à l'activité</value>
+  </data>
+  <data name="ScanLocal" xml:space="preserve">
+    <value>Scannez sur ce réseau pour ouvrir le partage</value>
+  </data>
+  <data name="ScanPublic" xml:space="preserve">
+    <value>Scannez pour ouvrir le partage par le lien public</value>
+  </data>
 </root>

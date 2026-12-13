@@ -52,4 +52,7 @@
   <data name="NeedsFileName" xml:space="preserve">
     <value>L'envoi doit avoir un nom de fichier.</value>
   </data>
+  <data name="SharedFiles" xml:space="preserve">
+    <value>Fichiers partagés</value>
+  </data>
 </root>

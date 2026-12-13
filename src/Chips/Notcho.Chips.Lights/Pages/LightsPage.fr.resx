@@ -64,9 +64,6 @@
   <data name="Lights" xml:space="preserve">
     <value>Lumières</value>
   </data>
-  <data name="LightsFooter" xml:space="preserve">
-    <value>Mettez-les sur le Deck dans Réglages ▸ Deck : des touches pour allumer, éteindre ou colorer une lumière, une pièce ou toutes, et une molette de luminosité et de chaleur pour chacune.</value>
-  </data>
   <data name="LightsTitle" xml:space="preserve">
     <value>Vos lumières</value>
   </data>
@@ -126,5 +123,8 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Lumières Philips Hue, Govee, Elgato et Logitech Litra, pour les touches et molettes du Deck.</value>
+  </data>
+  <data name="LightsFooter" xml:space="preserve">
+    <value>Ajoutez-les au Deck dans Réglages ▸ Deck : des touches pour allumer ou éteindre une lumière, une pièce ou toutes les lumières, les mettre de n'importe quelle couleur ou de n'importe quel blanc, des ambiances lumineuses et les scènes Hue, et pour chacune une molette de luminosité, de chaleur et de couleur. Sur un téléphone jumelé, la page Lumières du Deck règle chaque lumière à la main.</value>
   </data>
 </root>

@@ -90,7 +90,8 @@ sealed class PresenterModule : IDeckHubModule, IDeckFiles, IDeckUploads
         {
             PresenterAction.GoTo => state.Show is { Total: > 0 } show ? command with { Slide = Math.Clamp(command.Slide, 0, show.Total - 1) } : null,
             PresenterAction.OpenRecent => state.Recents.Any(r => r.Id == command.Recent) ? command : null,
-            PresenterAction.Display => command.Display == "" || state.Screen.Displays.Any(d => d.Id == command.Display) ? command : null,
+            PresenterAction.Display or PresenterAction.Slides => command.Display == "" || state.Screen.Displays.Any(d => d.Id == command.Display) ? command : null,
+            PresenterAction.Presenter => command.Display is PresenterScreenChoices.Automatic or PresenterScreenChoices.None || state.Screen.Displays.Any(d => d.Id == command.Display) ? command : null,
             // Closing the deck mid-show would pull it from under the room.
             PresenterAction.Close => state.Show == null ? command : null,
             _ => command

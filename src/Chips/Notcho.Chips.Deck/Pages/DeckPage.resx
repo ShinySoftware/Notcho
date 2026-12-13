@@ -442,4 +442,13 @@
   <data name="Description" xml:space="preserve">
     <value>The keys and dials on the Deck tab and your phones, and Remote.</value>
   </data>
+  <data name="DeckResetConfirm" xml:space="preserve">
+    <value>Reset every key to the starting deck</value>
+  </data>
+  <data name="DeckResetKeep" xml:space="preserve">
+    <value>Keep my deck</value>
+  </data>
+  <data name="DeckUndoReset" xml:space="preserve">
+    <value>Undo the reset</value>
+  </data>
 </root>

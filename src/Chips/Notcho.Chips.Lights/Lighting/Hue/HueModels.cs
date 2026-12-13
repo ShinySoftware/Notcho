@@ -68,9 +68,25 @@ internal sealed class HueGroupDto
     [JsonPropertyName("lights")] public List<string> Lights { get; set; } = [];
 }
 
+internal sealed class HueSceneDto
+{
+    [JsonPropertyName("name")] public string? Name { get; set; }
+    // "GroupScene" (a room's or zone's, as the Hue app makes them) | "LightScene" (older apps')
+    [JsonPropertyName("type")] public string? Type { get; set; }
+    [JsonPropertyName("group")] public string? Group { get; set; }
+    // Made by an app for itself and cleaned up by the bridge: never one a person chose.
+    [JsonPropertyName("recycle")] public bool Recycle { get; set; }
+}
+
+/// <summary>A scene set up in the Hue app, for a room or a zone.</summary>
+/// <param name="Id">The bridge's id for it: what recalls it.</param>
+/// <param name="Room">The room's or zone's name.</param>
+public sealed record HueScene(string Id, string Name, string Room);
+
 [JsonSerializable(typeof(List<HueDiscoveryEntry>))]
 [JsonSerializable(typeof(List<HueResult>))]
 [JsonSerializable(typeof(HueLightDto))]
 [JsonSerializable(typeof(Dictionary<string, HueLightDto>))]
 [JsonSerializable(typeof(Dictionary<string, HueGroupDto>))]
+[JsonSerializable(typeof(Dictionary<string, HueSceneDto>))]
 internal partial class HueJsonContext : JsonSerializerContext;

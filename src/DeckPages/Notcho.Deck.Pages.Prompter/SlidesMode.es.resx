@@ -202,4 +202,28 @@
   <data name="SlideTimer" xml:space="preserve">
     <value>Tiempo en esta diapositiva</value>
   </data>
+  <data name="SlidesOn" xml:space="preserve">
+    <value>Diapositivas en</value>
+  </data>
+  <data name="PresenterWindow" xml:space="preserve">
+    <value>Ventana del presentador</value>
+  </data>
+  <data name="NoPresenter" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="SizeFormat" xml:space="preserve">
+    <value>{0}×{1}</value>
+  </data>
+  <data name="BuiltIn" xml:space="preserve">
+    <value>integrada</value>
+  </data>
+  <data name="InviteScreen" xml:space="preserve">
+    <value>Invitación al público</value>
+  </data>
+  <data name="ShowInvite" xml:space="preserve">
+    <value>Mostrar invitación en pantallas</value>
+  </data>
+  <data name="InviteUp" xml:space="preserve">
+    <value>Invitación mostrada: toca para quitarla</value>
+  </data>
 </root>

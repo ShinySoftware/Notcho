@@ -5,22 +5,22 @@
     { title: 'Getting started', pages: [
       ['index', 'Welcome', 'What Notcho is, and where to start.'],
       ['getting-started', 'Install and first run', 'Download, open, allow, and the tours.'],
-      ['the-notch', 'The notch and its panel', 'Peek, tabs, favourites, All tabs and every display.'],
+      ['the-notch', 'The notch and its panel', 'Peek, tabs, favourites, All tabs, Liquid Glass and every display.'],
       ['notcho-plate', 'Notcho Plate', 'Tiles along any edge of the desktop.'],
       ['settings', 'Settings, search and backups', 'Find any setting, choose your tabs, back up and restore.']
     ] },
     { title: 'Presenting', pages: [
-      ['presentation', 'Presentation mode', 'One switch to get the computer ready to present.'],
-      ['present-a-deck', 'Present a deck', 'Show a PowerPoint deck with a presenter window.'],
-      ['audience', 'Audience view', 'The room follows your slides, asks and votes.'],
+      ['presentation', 'Presentation mode', 'One switch to get ready, with a mode for a talk, a call or a recording.'],
+      ['present-a-deck', 'Present a deck', 'Show a PowerPoint deck on one screen or several, with a presenter window.'],
+      ['audience', 'Audience view', 'The room follows your slides, asks and votes, from an invite on the screen.'],
       ['draw', 'Draw, spotlight and magnifier', 'Arrows, circles, a laser and a lens over everything.'],
       ['teleprompter', 'Teleprompter', 'Your script scrolling under the camera.'],
-      ['lights', 'Lights', 'Key lights for your talk, and Hue, Govee, Elgato and Litra on the Deck.']
+      ['lights', 'Lights', 'Key lights for your talk, and Hue, Govee, Elgato and Litra on the Deck and your phone.']
     ] },
     { title: 'NotchoDeck and phones', pages: [
-      ['deck', 'NotchoDeck', 'Keys and dials in the notch, live values on them.'],
+      ['deck', 'NotchoDeck', 'Keys and dials in the notch, live values on them, and the starting deck.'],
       ['phones', 'Paired devices', 'Settings ▸ Paired Devices, and what each one may do.'],
-      ['phone-pages', 'Phone pages', 'Keys, Remote, Jog, Draw, Prompter, Music and Sound.'],
+      ['phone-pages', 'Phone pages', 'Keys, Remote, Jog, Draw, Prompter, Music, Sound and Lights.'],
       ['game-controllers', 'Game controllers', 'Phones as controllers every game sees.']
     ] },
     { title: 'Your computers', pages: [

@@ -1,4 +1,5 @@
 using Microsoft.Maui.Controls.Shapes;
+using Shiny.Maui.Controls.Barcodes;
 using Shiny.Net.HttpServer.Ssh;
 using Notcho.Services;
 using Notcho.Share.Server;
@@ -6,19 +7,27 @@ using Notcho.Share.Server;
 namespace Notcho.Views;
 
 /// <summary>
-/// Sharing a folder. The controls on the left: on or off, which folder, read only or read and write, the
+/// Sharing a folder, or a set of files. The controls on the left: on or off, the folder or the files, which folder
+/// (or how many files, and adding more), read only or read and write (a set is always read only), the
 /// access code, the two addresses (this network, and the public link) with a copy button each, and what to copy to
 /// send someone: the whole message, the address alone or the code alone. On the
 /// right, what's happening: files going either way with their progress, speed and time left, then every
 /// request since sharing started, with who made it (their address; through the public link, the address the tunnel
 /// saw). The log can run to thousands, so it only draws the rows in view, and can be cleared; dragging the panel
-/// taller gives it the room. The activity redraws in place each tick; the controls are built again when something
-/// about them changes.
+/// taller gives it the room. While files are shared, the files sit over the activity, each with a button to take it off
+/// the share. The address can show as a QR code in the activity's place, for a phone to scan. The activity redraws in
+/// place each tick; the controls are built again when something about them changes.
 /// </summary>
 sealed class ShareTab : Grid, ILiveView
 {
-    const double TabHeight = 6 * 34 + 5 * 6;
     const double RowHeight = 26;
+    const double RowSpacing = 7;
+    /// <summary>Eight rows of controls.</summary>
+    const double TabHeight = 8 * RowHeight + 7 * RowSpacing + 10;
+    /// <summary>The shared files shown before the list scrolls.</summary>
+    const int FilesShown = 3;
+    const double FileRowHeight = 22;
+    const double CodeSize = 150;
     const double ControlsWidth = 300;
     const int MaxTransfersShown = 2;
     const double LogRowHeight = 20;
@@ -74,7 +83,24 @@ sealed class ShareTab : Grid, ILiveView
             RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
             Children = { heading.At(row: 0), this.linkNotice.At(row: 1), this.transfers.At(row: 2), this.log.View.At(row: 3) }
         };
-        this.Children.Add(Ui.Card(activity, new Thickness(10, 8)).At(column: 1));
+        var activityCard = Ui.Card(activity, new Thickness(10, 8));
+        var right = new Grid
+        {
+            RowSpacing = 8,
+            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)]
+        };
+        right.Children.Add(activityCard.At(row: 1));
+        if (share.ShowingCode && share.Address is { } address)
+        {
+            // The code in the activity's place; the activity goes on counting underneath, for when it's back.
+            activityCard.IsVisible = false;
+            var code = this.CodeCard(address.Url, address.IsPublic);
+            Grid.SetRowSpan(code, 2);
+            right.Children.Add(code);
+        }
+        else if (share.SharesFiles)
+            right.Children.Add(this.FilesCard().At(row: 0));
+        this.Children.Add(right.At(column: 1));
 
         // Dragging the panel taller gives the log the room, as far as it has rows to fill it.
         GrowingList.Attach(this, () => Math.Min(MaxGrowth, Math.Max(0, this.share.Activity.RequestCount * LogRowHeight - this.log.View.Height)), extra =>
@@ -92,7 +118,7 @@ sealed class ShareTab : Grid, ILiveView
 
     View Controls()
     {
-        var rows = new VerticalStackLayout { Spacing = 7, VerticalOptions = LayoutOptions.Start };
+        var rows = new VerticalStackLayout { Spacing = RowSpacing, VerticalOptions = LayoutOptions.Start };
 
         // On or off, and how it's going.
         var running = this.share.IsRunning;
@@ -107,19 +133,44 @@ sealed class ShareTab : Grid, ILiveView
         status.HorizontalTextAlignment = TextAlignment.End;
         rows.Children.Add(Row(toggle, status));
 
-        // The folder.
-        var folderIcon = Ui.Symbol("folder.fill", 14, Ui.Blue);
-        var folder = Ui.Label(this.share.FolderName, 12, bold: true, color: String.IsNullOrEmpty(this.share.Folder) ? Ui.Tertiary : Ui.Text);
-        folder.LineBreakMode = LineBreakMode.MiddleTruncation;
-        ToolTipProperties.SetText(folder, this.share.Folder);
-        rows.Children.Add(Row(folderIcon, folder, Ui.Chip(this.l.Choose, () => _ = this.share.ChooseFolderAsync())));
+        // The folder, or a set of files: one at a time, and a tap moves between them at once.
+        var files = this.share.SharesFiles;
+        var folderChip = Ui.Chip(this.l.Folder, () => _ = this.share.ShareFolderAsync(), selected: !files, tint: Ui.Blue, symbol: "folder.fill", id: "ShareFolder");
+        var filesChip = Ui.Chip(this.l.Files, () => _ = this.share.ShareFilesAsync(), selected: files, tint: Ui.Blue, symbol: "doc.on.doc.fill", id: "ShareFiles");
+        ToolTipProperties.SetText(folderChip, this.l.FolderHint);
+        ToolTipProperties.SetText(filesChip, this.l.FilesHint);
+        rows.Children.Add(new HorizontalStackLayout { Spacing = 6, HeightRequest = RowHeight, Children = { folderChip, filesChip } });
 
-        // Read only, or read and write.
-        var readOnly = Ui.Chip(this.l.ReadOnly, () => this.share.SetAllowWrite(false), selected: !this.share.AllowWrite, tint: Ui.Teal, symbol: "arrow.down.circle.fill");
-        var readWrite = Ui.Chip(this.l.ReadWrite, () => this.share.SetAllowWrite(true), selected: this.share.AllowWrite, tint: Ui.Orange, symbol: "arrow.up.circle.fill");
-        SemanticProperties.SetDescription(readOnly, this.l.ReadOnlyHint);
-        SemanticProperties.SetDescription(readWrite, this.l.ReadWriteHint);
-        rows.Children.Add(new HorizontalStackLayout { Spacing = 6, HeightRequest = RowHeight, Children = { readOnly, readWrite } });
+        if (files)
+        {
+            // How many files, and more to add; each is listed beside, where it can be taken off.
+            var count = this.share.Files.Count;
+            var what = Ui.Label(count == 0 ? this.l.NoFiles : this.share.SharedName, 12, bold: true, color: count == 0 ? Ui.Tertiary : Ui.Text);
+            what.LineBreakMode = LineBreakMode.MiddleTruncation;
+            ToolTipProperties.SetText(what, String.Join(Environment.NewLine, this.share.Files.Select(f => f.Path)));
+            rows.Children.Add(Row(Ui.Symbol("doc.on.doc.fill", 14, Ui.Blue), what, Ui.Chip(this.l.AddFiles, () => _ = this.share.AddFilesAsync(), id: "ShareAddFiles")));
+
+            // Always read only: said, rather than offered.
+            var readOnlyNote = Ui.Label(this.l.FilesReadOnly, 11, color: Ui.Secondary);
+            readOnlyNote.LineBreakMode = LineBreakMode.TailTruncation;
+            rows.Children.Add(Row(Ui.Symbol("arrow.down.circle.fill", 14, Ui.Teal), readOnlyNote));
+        }
+        else
+        {
+            // The folder.
+            var folderIcon = Ui.Symbol("folder.fill", 14, Ui.Blue);
+            var folder = Ui.Label(this.share.FolderName, 12, bold: true, color: String.IsNullOrEmpty(this.share.Folder) ? Ui.Tertiary : Ui.Text);
+            folder.LineBreakMode = LineBreakMode.MiddleTruncation;
+            ToolTipProperties.SetText(folder, this.share.Folder);
+            rows.Children.Add(Row(folderIcon, folder, Ui.Chip(this.l.Choose, () => _ = this.share.ChooseFolderAsync())));
+
+            // Read only, or read and write.
+            var readOnly = Ui.Chip(this.l.ReadOnly, () => this.share.SetAllowWrite(false), selected: !this.share.AllowWrite, tint: Ui.Teal, symbol: "arrow.down.circle.fill");
+            var readWrite = Ui.Chip(this.l.ReadWrite, () => this.share.SetAllowWrite(true), selected: this.share.AllowWrite, tint: Ui.Orange, symbol: "arrow.up.circle.fill");
+            SemanticProperties.SetDescription(readOnly, this.l.ReadOnlyHint);
+            SemanticProperties.SetDescription(readWrite, this.l.ReadWriteHint);
+            rows.Children.Add(new HorizontalStackLayout { Spacing = 6, HeightRequest = RowHeight, Children = { readOnly, readWrite } });
+        }
 
         // The access code.
         var codeChip = Ui.Chip(this.share.UseCode ? this.l.Code : this.l.NoCode, this.share.ToggleCode, selected: this.share.UseCode, tint: Ui.Yellow, symbol: "lock.fill");
@@ -198,8 +249,94 @@ sealed class ShareTab : Grid, ILiveView
             address == null ? null : () => this.share.Invitation(address.Value.Url, address.Value.IsPublic)));
         if (this.share.UseCode)
             buttons.Children.Add(this.CopySymbol("key.fill", this.l.CopyCodeHint, () => this.share.Code));
+        // The address as a QR code, in the activity's place, while there's an address to show.
+        var showing = this.share.ShowingCode && address != null;
+        var qr = Ui.SymbolButton("qrcode", this.share.ToggleCodeShown, 11, showing ? Ui.Blue : Ui.Text, showing ? this.l.HideCodeHint : this.l.ShowCodeHint, showing ? Ui.Blue.WithAlpha(0.22f) : Ui.Raised, new Thickness(7));
+        qr.StrokeShape = new RoundRectangle { CornerRadius = 7 };
+        ToolTipProperties.SetText(qr, address == null ? this.l.StartToGetAddress : showing ? this.l.HideCodeHint : this.l.ShowCodeHint);
+        if (address == null)
+        {
+            qr.Opacity = 0.4;
+            qr.InputTransparent = true;
+        }
+        buttons.Children.Add(qr);
         // In the end column, lined up under the copy buttons above them.
         return Row(caption, new ContentView(), buttons);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The files, and the QR code
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The files shared, each with its size and a button to take it off the share; a few show, and the rest scroll. A
+    /// file that's been moved or deleted isn't listed, as it isn't on the page.
+    /// </summary>
+    View FilesCard()
+    {
+        var shared = this.share.Files;
+        var list = new VerticalStackLayout { Spacing = 0 };
+        foreach (var file in shared)
+        {
+            var icon = Ui.Symbol(file.IsFolder ? "folder.fill" : "doc.fill", 11, file.IsFolder ? Ui.Blue : Ui.Secondary);
+            var name = Ui.Label(file.Name, 11);
+            name.LineBreakMode = LineBreakMode.MiddleTruncation;
+            ToolTipProperties.SetText(name, file.Path);
+            var size = Ui.Label(file.IsFolder ? this.l.AsZip : this.Size(FileLength(file.Path)), 10, color: Ui.Tertiary);
+            var remove = Ui.SymbolButton("xmark", () => this.share.RemoveFile(file.Path), 9, Ui.Tertiary, this.l.RemoveFile, padding: new Thickness(4));
+            ToolTipProperties.SetText(remove, this.l.RemoveFile);
+            list.Children.Add(new Grid
+            {
+                HeightRequest = FileRowHeight,
+                ColumnSpacing = 6,
+                ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
+                Children = { icon.CenteredVertically().At(column: 0), name.CenteredVertically().At(column: 1), size.CenteredVertically().At(column: 2), remove.CenteredVertically().At(column: 3) }
+            });
+        }
+
+        View body = shared.Count == 0
+            ? WrappedNote(this.l.NoFilesHint)
+            : new ScrollView { Content = list, HeightRequest = Math.Min(shared.Count, FilesShown) * FileRowHeight };
+        var title = Ui.Label(shared.Count == 1 ? this.l.SharedFileOne : this.l.SharedFilesFormat(shared.Count), 12, bold: true);
+        return Ui.Card(new VerticalStackLayout { Spacing = 4, Children = { title, body } }, new Thickness(10, 8));
+    }
+
+    /// <summary>The address as a QR code for a phone's camera, with the address under it and which one it is.</summary>
+    View CodeCard(string url, bool isPublic)
+    {
+        var code = new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            BackgroundColor = Colors.White,
+            Padding = 6,
+            HorizontalOptions = LayoutOptions.Center,
+            Content = new QRCodeView { Value = url, Size = (int)CodeSize, WidthRequest = CodeSize, HeightRequest = CodeSize, BackgroundColor = Colors.White }
+        };
+        var caption = Ui.Label(isPublic ? this.l.ScanPublic : this.l.ScanLocal, 11, color: Ui.Secondary).Centered();
+        var address = UrlLabel(url);
+        address.HorizontalTextAlignment = TextAlignment.Center;
+        var close = Ui.SymbolButton("xmark", this.share.ToggleCodeShown, 10, Ui.Tertiary, this.l.HideCodeHint, padding: new Thickness(4));
+        ToolTipProperties.SetText(close, this.l.HideCodeHint);
+        close.HorizontalOptions = LayoutOptions.End;
+        close.VerticalOptions = LayoutOptions.Start;
+        var stack = new VerticalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center, Children = { code, caption, address } };
+        return Ui.Card(new Grid { Children = { stack, close } }, new Thickness(10, 8));
+    }
+
+    static Label WrappedNote(string text)
+    {
+        var note = Ui.Label(text, 11, color: Ui.Tertiary);
+        note.LineBreakMode = LineBreakMode.WordWrap;
+        note.MaxLines = 3;
+        return note;
+    }
+
+    /// <summary>A file's size, or nothing once it's gone.</summary>
+    static long FileLength(string path)
+    {
+        var file = new FileInfo(path);
+        return file.Exists ? file.Length : 0;
     }
 
     /// <summary>A small copy button: copies what <paramref name="text"/> gives, then shows a tick for a moment. Dimmed with nothing to copy.</summary>

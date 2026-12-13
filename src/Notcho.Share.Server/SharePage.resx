@@ -186,4 +186,35 @@
     <value>Built with Shiny</value>
     <comment>Footer link to the Shiny libraries on GitHub</comment>
   </data>
+  <data name="SharedFiles" xml:space="preserve">
+    <value>Shared files</value>
+    <comment>The page's title while a set of files is shared rather than a folder.</comment>
+  </data>
+  <data name="SharedFilesWithCode" xml:space="preserve">
+    <value>These files are shared with a code. Ask whoever shared them.</value>
+  </data>
+  <data name="OpenFiles" xml:space="preserve">
+    <value>Open</value>
+    <comment>The entry page's button while a set of files is shared.</comment>
+  </data>
+  <data name="DownloadAll" xml:space="preserve">
+    <value>Download all</value>
+    <comment>Downloads every shared file as one zip.</comment>
+  </data>
+  <data name="FileCount" xml:space="preserve">
+    <value>{0} files</value>
+  </data>
+  <data name="OneFile" xml:space="preserve">
+    <value>1 file</value>
+  </data>
+  <data name="NothingShared" xml:space="preserve">
+    <value>Nothing's shared right now</value>
+  </data>
+  <data name="NothingSharedDetail" xml:space="preserve">
+    <value>The files shared here have been moved, deleted or taken off the share.</value>
+  </data>
+  <data name="DownloadZip" xml:space="preserve">
+    <value>Download as a zip</value>
+    <comment>A folder in a set of shared files downloads as a zip of what's in it.</comment>
+  </data>
 </root>

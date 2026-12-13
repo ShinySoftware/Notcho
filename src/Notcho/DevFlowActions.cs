@@ -94,10 +94,16 @@ public static class DevFlowActions
     }
 
     [DevFlowAction("notch-fill", Description = "Sets the closed notch's fill as Settings ▸ Notch does, as kind|#from|#to (LiquidGlass|#FF000000|#FF000000, Black|#FF000000|#FF000000), or empty for the default, and returns what it was")]
-    public static Task<string> NotchFill(string fill)
+    public static Task<string> NotchFill(string fill, [Description("True for the open panel's fill rather than the closed notch's")] bool open = false)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
             var settings = Services.GetRequiredService<Services.AppSettings>();
+            if (open)
+            {
+                var wasOpen = settings.OpenNotchFill.Serialize();
+                settings.OpenNotchFill = fill.Length == 0 ? Notcho.Services.NotchFill.Frosted : Notcho.Services.NotchFill.Parse(fill);
+                return wasOpen;
+            }
             var was = settings.ClosedNotchFill.Serialize();
             if (fill.Length == 0)
                 settings.ResetClosedNotchFill();
@@ -298,6 +304,24 @@ public static class DevFlowActions
         return $"{remote.Status} {remote.Url} code {remote.PairingCode}";
     }
 
+    [DevFlowAction("lights-samples", Description = "Adds made-up lights in three rooms (with a scene each) to the Lights chip for this session, never saved, to see the phone's Lights page and the light keys without real lights; returns the lights and their states")]
+    public static async Task<string> LightsSamples()
+    {
+        var lights = Services.GetRequiredService<Services.LightsService>();
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(lights.ShowSamplesAsync);
+        return String.Join(" | ", lights.Lights.Select(l => $"{l.Key} {l.Name} ({l.Room}) on={lights.StateOf(l)?.On} {lights.StateOf(l)?.Color?.ToHex() ?? lights.StateOf(l)?.ColorTemperatureKelvin?.ToString()}"))
+            + $" | scenes: {String.Join(", ", lights.Scenes.Select(s => s.Name))}";
+    }
+
+    [DevFlowAction("web-unpair", Description = "Removes a paired phone or browser by its device id, as Settings ▸ Paired Devices' Remove does, and lists the ones left")]
+    public static Task<string> WebUnpair([Description("The device id to remove")] string deviceId)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var pairing = Services.GetRequiredService<Chips.IWebPairing>();
+            pairing.Remove(deviceId);
+            return String.Join(", ", pairing.Phones.Select(p => $"{p.Name} ({p.Id})"));
+        });
+
     [DevFlowAction("open-deck-settings", Description = "Opens Settings on the Deck category, with a key slot picked")]
     public static Task OpenDeckSettings([Description("The root folder's slot to pick, or -1 for none")] int slot = 0)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
@@ -407,6 +431,106 @@ public static class DevFlowActions
         {
             Services.GetRequiredService<Services.DropService>().Pick(paths.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
             Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Tray");
+        });
+
+    [DevFlowAction("panel-height", Description = "Sets the open panel's height on every display, as dragging its handle does, and opens the panel on a tab at it; 'set:id|h;id|h' puts back the list returned; returns the list as it was (id|height;...)")]
+    public static Task<string> PanelHeight(string height = "", string tab = "Tray")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Services.AppSettings>();
+            var was = settings.PanelHeights.ToList();
+            if (height.StartsWith("set:", StringComparison.Ordinal))
+                settings.PanelHeights = height[4..].Split(';', StringSplitOptions.RemoveEmptyEntries);
+            else if (Double.TryParse(height, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h))
+            {
+                foreach (var key in was.Select(p => p.Split('|')[0]).Append("").Distinct().ToList())
+                    settings.SetPanelHeight(key, h);
+            }
+            var notches = Services.GetRequiredService<Notcho.Chips.INotches>();
+            notches.FoldAway();
+            notches.OpenPinned(tab);
+            return String.Join(";", was);
+        });
+
+    [DevFlowAction("tray-state", Description = "The tray: its files, whether it's selecting, and the files picked")]
+    public static Task<string> TrayState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var tray = Services.GetRequiredService<Services.FileTrayService>();
+            var selection = Services.GetRequiredService<Services.TraySelection>();
+            return $"files={String.Join("|", tray.Files)} selecting={selection.IsSelecting} picked={String.Join("|", selection.Of(tray.Files))}";
+        });
+
+    [DevFlowAction("tray-files", Description = "Puts these files (| separated paths; folder/* for what's in a folder) in the tray in place of what's there, as dropping them would; empty empties it")]
+    public static Task<string> TrayFiles(string paths = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var tray = Services.GetRequiredService<Services.FileTrayService>();
+            tray.Clear();
+            tray.Add(paths.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .SelectMany<string, string>(p => p.EndsWith("/*", StringComparison.Ordinal) ? Directory.EnumerateFileSystemEntries(p[..^2]).Order() : [p]));
+            return $"{tray.Files.Count} files";
+        });
+
+    [DevFlowAction("tray-select", Description = "Starts selecting in the tray and picks the files with these names (| separated), as clicking them does; 'stop' stops selecting")]
+    public static Task<string> TraySelect(string names = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var tray = Services.GetRequiredService<Services.FileTrayService>();
+            var selection = Services.GetRequiredService<Services.TraySelection>();
+            if (names == "stop")
+            {
+                selection.Stop();
+                return "stopped";
+            }
+            selection.Start();
+            var wanted = names.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            foreach (var path in tray.Files.Where(f => wanted.Contains(Path.GetFileName(f))))
+                selection.Toggle(path);
+            return String.Join("|", selection.Of(tray.Files));
+        });
+
+    [DevFlowAction("share-files", Description = "Shares the files picked in the tray (or these | separated paths) with a link, as the tray's Share link does, and opens the Share tab")]
+    public static Task<string> ShareFiles(string paths = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var tray = Services.GetRequiredService<Services.FileTrayService>();
+            var selection = Services.GetRequiredService<Services.TraySelection>();
+            var share = Services.GetRequiredService<Notcho.Chips.IFileShare>();
+            IReadOnlyList<string> chosen = paths.Length > 0 ? paths.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : selection.Targets(tray.Files);
+            _ = share.ShareAsync(chosen);
+            selection.Stop();
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned(share.Tab);
+            return String.Join("|", chosen);
+        });
+
+    [DevFlowAction("share-state", Description = "Share: running, the address, the folder or the files (with their ids), and whether the QR code shows")]
+    public static Task<string> ShareState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var share = Services.GetRequiredService<Services.ShareService>();
+            return $"running={share.IsRunning} url={share.Address?.Url ?? "none"} files={share.SharesFiles} folder={share.Folder} " +
+                $"set={String.Join("|", share.Files.Select(f => $"{f.Id}:{f.Path}"))} code={share.ShowingCode} useCode={share.UseCode} error={share.Error ?? "none"}";
+        });
+
+    [DevFlowAction("share-use", Description = "Share: folder or files (which to share, as the tab's chips do), stop, start, code (show or hide the QR code), or remove:<path> (take a file off the set)")]
+    public static Task<string> ShareUse(string what = "folder")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(async () =>
+        {
+            var share = Services.GetRequiredService<Services.ShareService>();
+            if (what == "folder")
+                await share.ShareFolderAsync();
+            else if (what == "files")
+                await share.ShareFilesAsync();
+            else if (what == "stop")
+                await share.StopAsync();
+            else if (what == "start")
+                await share.StartAsync();
+            else if (what == "code")
+                share.ToggleCodeShown();
+            else if (what.StartsWith("remove:", StringComparison.Ordinal))
+                share.RemoveFile(what["remove:".Length..]);
+            return $"running={share.IsRunning} files={share.SharesFiles} set={share.Files.Count}";
         });
 
     [DevFlowAction("drop-send", Description = "Sends what the picker is open for to the Notcho with this name, as clicking it does")]
@@ -528,6 +652,37 @@ public static class DevFlowActions
         await dispatcher.DispatchAsync(() => receiver.ToggleRecordingAsync(device));
         return $"recording={device.IsRecording} problem={device.Problem}";
     }
+
+    [DevFlowAction("deck-folders", Description = "Lists the deck's folders and the actions of the keys in each, in slot order (empty slots as -)")]
+    public static Task<string> DeckFolders()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var layout = Services.GetRequiredService<Services.Deck.DeckService>().Layout;
+            return String.Join("\n", layout.Folders.Select(f => $"{(f.Name.Length > 0 ? f.Name : f.Id)}: {String.Join(" ", f.Keys.Select(k => k == null ? "-" : k.ActionId + (k.Parameter("layout") is { } l ? "(" + l + ")" : "")))}"));
+        });
+
+    [DevFlowAction("deck-reset", Description = "Resets the deck to the starting deck as Settings ▸ Deck's Reset does (undo with deck-undo-reset)")]
+    public static Task<bool> DeckReset()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var deck = Services.GetRequiredService<Services.Deck.DeckService>();
+            deck.Reset();
+            return deck.CanUndoReset;
+        });
+
+    [DevFlowAction("deck-undo-reset", Description = "Puts back the deck from before the last reset, as Settings ▸ Deck's Undo the reset does")]
+    public static Task DeckUndoReset()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.Deck.DeckService>().UndoReset());
+
+    [DevFlowAction("deck-open-folder", Description = "Opens a deck folder on the notch by its name (More, Presentation), or the first page for an empty name")]
+    public static Task<bool> DeckOpenFolder([Description("The folder's name, or empty for the first page")] string name = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var deck = Services.GetRequiredService<Services.Deck.DeckService>();
+            var folder = deck.Layout.Folders.FirstOrDefault(f => !f.IsRoot && String.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
+            deck.OpenNotchFolder(folder?.Id);
+            return folder != null;
+        });
 
     [DevFlowAction("deck-edit", Description = "Puts the notch's Deck tab in or out of edit mode")]
     public static Task DeckEdit([Description("True for edit mode")] bool editing = true)

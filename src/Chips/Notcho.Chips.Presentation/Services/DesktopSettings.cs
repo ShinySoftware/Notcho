@@ -14,8 +14,11 @@ public sealed class DesktopSettings : ChipSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
-    /// <summary>Backed up but never synced: the mode this computer's Presentation tab starts, a desk's choice.</summary>
-    static readonly HashSet<string> NotSynced = [nameof(PresentProfile)];
+    /// <summary>
+    /// Backed up but never synced: the mode this computer's Presentation tab starts, a desk's choice, and the displays the
+    /// slide show goes on, which are this computer's.
+    /// </summary>
+    static readonly HashSet<string> NotSynced = [nameof(PresentProfile), nameof(SlideShowDisplays), nameof(SlideShowPresenterDisplay), nameof(PresentationInviteDisplays)];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;
 
@@ -168,11 +171,44 @@ public sealed class DesktopSettings : ChipSettings
         set => this.Set(nameof(this.SlideShowRecents), value);
     }
 
-    /// <summary>The display the slides go on, by id; empty picks one (an external display, else the main one).</summary>
+    /// <summary>
+    /// The one display the slides went on, by id, from before they could go on several: read as the first of
+    /// <see cref="SlideShowDisplays"/> while that's empty, and kept as its first so the two never disagree. Empty picks one.
+    /// </summary>
     public string SlideShowDisplay
     {
         get => this.Text(nameof(this.SlideShowDisplay)) ?? "";
         set => this.Set(nameof(this.SlideShowDisplay), value);
+    }
+
+    /// <summary>The displays the slides play on, by id, the main one first; empty for automatic (see <see cref="SlideShowScreens"/>).</summary>
+    public string[] SlideShowDisplays
+    {
+        get => this.List(nameof(this.SlideShowDisplays)) ?? [];
+        set => this.Set(nameof(this.SlideShowDisplays), value);
+    }
+
+    /// <summary>The presenter window's display, by id; empty for automatic, <see cref="ShowScreens.NoPresenter"/> for none.</summary>
+    public string SlideShowPresenterDisplay
+    {
+        get => this.Text(nameof(this.SlideShowPresenterDisplay)) ?? "";
+        set => this.Set(nameof(this.SlideShowPresenterDisplay), value);
+    }
+
+    /// <summary>
+    /// Where the show goes, as one choice over the three settings: <see cref="SlideShowDisplays"/> (or the older
+    /// <see cref="SlideShowDisplay"/> alone) and <see cref="SlideShowPresenterDisplay"/>. Set, the older setting keeps the
+    /// first slides display, so a Notcho from before reads the same main display.
+    /// </summary>
+    public ShowScreens SlideShowScreens
+    {
+        get => ShowScreens.From(this.SlideShowDisplays, this.SlideShowDisplay, this.SlideShowPresenterDisplay);
+        set
+        {
+            this.SlideShowDisplays = [.. value.Slides];
+            this.SlideShowDisplay = value.Slides.FirstOrDefault() ?? "";
+            this.SlideShowPresenterDisplay = value.Presenter;
+        }
     }
 
     /// <summary>
@@ -221,5 +257,26 @@ public sealed class DesktopSettings : ChipSettings
     {
         get => this.Bool(nameof(this.PresentationAudienceQuestions), true);
         set => this.Set(nameof(this.PresentationAudienceQuestions), value);
+    }
+
+    /// <summary>
+    /// The displays the invite screen covers, by id, in the order chosen; empty for automatic (see <see cref="InvitePlan"/>).
+    /// This computer's displays: backed up, never synced. Whether it's up isn't kept: it goes with the audience view.
+    /// </summary>
+    public string[] PresentationInviteDisplays
+    {
+        get => this.List(nameof(this.PresentationInviteDisplays)) ?? [];
+        set => this.Set(nameof(this.PresentationInviteDisplays), value);
+    }
+
+    /// <summary>
+    /// The polls made ahead of a talk, in the order they're asked, one JSON object per entry (see <see cref="SavedPolls"/>):
+    /// what the person wrote, so backed up and synced like any of their settings. Never their results, which stay in the
+    /// room for as long as it's open.
+    /// </summary>
+    public string[] PresentationPolls
+    {
+        get => this.List(nameof(this.PresentationPolls)) ?? [];
+        set => this.Set(nameof(this.PresentationPolls), value);
     }
 }

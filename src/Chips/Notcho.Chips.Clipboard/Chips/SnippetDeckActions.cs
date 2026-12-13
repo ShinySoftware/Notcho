@@ -35,7 +35,7 @@ sealed class SnippetDeckActions : IDeckActionSource
     {
         yield return new DeckAction
         {
-            Id = "clipboard.pastesnippet", Name = this.l.PasteSnippet, Group = this.l.GroupClipboard, Look = Look(Icon("clipboard-paste", "file-text")),
+            Id = "clipboard.pastesnippet", Name = this.l.PasteSnippet, Group = this.l.GroupClipboard, Look = Look(Icon("clipboard", "file-text")),
             Parameters = [new DeckParameter(SnippetParameter, this.l.SnippetName, DeckParameterKind.Text, this.snippets.Snippets.FirstOrDefault()?.Title ?? "")],
             Available = () => this.snippets.CanPaste,
             Run = (key, _) => this.snippets.FindForKey(key.Parameter(SnippetParameter)) is { } snippet ? this.snippets.PasteAsync(snippet) : Task.CompletedTask,

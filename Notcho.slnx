@@ -72,6 +72,7 @@
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Keys/Notcho.Deck.Pages.Keys.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Remote/Notcho.Deck.Pages.Remote.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Jog/Notcho.Deck.Pages.Jog.csproj" />
+        <Project Path="src/DeckPages/Notcho.Deck.Pages.Lights/Notcho.Deck.Pages.Lights.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Draw/Notcho.Deck.Pages.Draw.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Gamepad/Notcho.Deck.Pages.Gamepad.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Prompter/Notcho.Deck.Pages.Prompter.csproj" />

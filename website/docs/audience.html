@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="docs.css?v=1">
+<link rel="stylesheet" href="docs.css?v=2">
 </head>
 <body data-page="audience">
 <header class="d-top">
@@ -48,6 +48,16 @@
       </ol>
       <p>The code can also go up from the presenter window's <strong>Code</strong> button, or the Deck's <strong>Audience code on the slides</strong> key. After the code is gone, the next <kbd>Esc</kbd> ends the show, as ever.</p>
 
+      <h2>The invite screen</h2>
+      <p>The code can also go up on screens of its own, big, with or without a slide show: on a lobby screen as people come in, or on the projector before the talk starts. On the <strong>Audience view</strong> card, click <strong>Show invite</strong>.</p>
+      <ul>
+        <li><strong>What it shows.</strong> A large code to scan, "Scan to follow along, ask questions and vote", and the address under it as a big link to type, with the deck's name over it when one is open. It gives the public link while that's open, and changes as it opens or closes.</li>
+        <li><strong>Which screens.</strong> <strong>Automatic</strong> puts it on an external display when there is one. Or pick one or more of your displays on the card, or in Settings ▸ Presentation ▸ <strong>Invite screen</strong>. They belong to this computer: backed up, but never synced to your others.</li>
+        <li><strong>Over the slides.</strong> On a display that's showing slides, the invite takes their place until you put it away.</li>
+        <li><strong>Putting it away.</strong> Press <kbd>Esc</kbd> (in the invite, or in the show's windows while it's up; that <kbd>Esc</kbd> never ends the show), click <strong>Invite up</strong> on the card, or use the Deck's <strong>Show invite on screens</strong> key or the phone's Slides page. It also goes when the audience view stops.</li>
+      </ul>
+      <p>Showing it turns the audience view on if it's off. macOS and Windows; the Windows side hasn't been tried on a PC yet.</p>
+
       <h2>What the audience sees</h2>
       <p>Whoever opens the address gets a small page in the Deck app's colours, in their phone's language (English, French or Spanish). It shows the slide on screen as it changes, slide x of y, and the deck's name, with a box to ask a question and the poll when one is open.</p>
       <ul>
@@ -73,6 +83,16 @@
       </ol>
       <p>A new poll takes the place of the one there is, and <strong>Clear</strong> removes it.</p>
 
+      <h2>Polls written before the talk</h2>
+      <p>Write your polls ahead of time in Settings ▸ Polls, and they're kept with your settings (backed up, and synced to your other computers). Click <strong>New poll</strong>, then type the question and up to six answers; an empty answer is left out. Each poll says whether it's ready to ask. <strong>Up</strong> and <strong>Down</strong> put them in the order you'll ask them, <strong>Duplicate</strong> copies one, and <strong>Delete</strong> asks once more before it goes.</p>
+      <ol class="steps">
+        <li>During the talk, the card lists them under <strong>Saved polls</strong>. Click one to load it in place of the poll there is, ready for <strong>Open voting</strong>.</li>
+        <li><strong>Next poll</strong> loads the one after the last you used, so you can go down the list. After the last there's no more, and a new audience starts from the first again.</li>
+        <li>Every time a poll is loaded it starts with no votes, and the poll you saved never changes.</li>
+      </ol>
+      <p>Made one up on the spot that you'd like again? Turn on <strong>Save for later</strong> in the New poll form, and it's added to the end of your list.</p>
+      <p>On the Deck, <strong>Open a saved poll</strong> opens the one picked on the key, <strong>Next poll</strong> opens the next, and <strong>Poll results on the slides</strong> closes voting and puts the results up. Each turns the audience view on first if it's off.</p>
+
       <h2>People off this network</h2>
       <p>The audience view works on the network your computer is on. On a conference network that keeps phones apart, or for people watching from elsewhere, click <strong>Public link</strong> on the card. Notcho opens a free tunnel (pinggy, no account needed) to an HTTPS address, and the code uses it while it's open; the card's address says <strong>Public link</strong> rather than <strong>On this network</strong>. Click it again to close the tunnel.</p>
       <div class="callout warn"><span class="callout-title">The public link</span><p>The free tunnel lasts an hour, and people see the tunnel's own warning page before yours. Anyone with the address can follow along, so start it only when you need it.</p></div>
@@ -87,6 +107,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=1"></script>
+<script src="docs.js?v=2"></script>
 </body>
 </html>

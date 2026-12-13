@@ -17,7 +17,7 @@ namespace Notcho.Services;
 /// otherwise build the tab again for every vote.
 /// </remarks>
 [Singleton(AsSelf = true)]
-sealed class AudienceService : IAudienceShow, IAsyncDisposable
+sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
 {
     /// <summary>The most often the tab hears of a change.</summary>
     static readonly TimeSpan Coalesce = TimeSpan.FromMilliseconds(400);
@@ -92,7 +92,7 @@ sealed class AudienceService : IAudienceShow, IAsyncDisposable
     public string? TunnelError => this.server.TunnelError;
 
     /// <summary>The address to give out and put in the code: the public link while it's open, else this network's.</summary>
-    public string? JoinUrl => this.IsRunning ? this.PublicUrl ?? this.LocalUrl : null;
+    public string? JoinUrl => this.IsRunning ? InvitePlan.Address(this.PublicUrl, this.LocalUrl) : null;
 
     /// <summary>People may send questions; the page hides its box when they can't.</summary>
     public bool QuestionsOn

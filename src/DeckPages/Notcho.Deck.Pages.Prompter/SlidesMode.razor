@@ -4,7 +4,7 @@
 @* Slides mode: Notcho's slide show as the presenter sees it, on the phone. The top strip (title, slide x of y, timer,
    clock, Decks), the previous, current and next slides, the notes big and scrollable, and Back and Next under a thumb.
    With no show: the deck open on the computer with Start, or the Decks sheet to load one (a recent deck, or one uploaded
-   from the phone), and the screen (full screen, display). Everything comes through PresenterLink, which the page holds. *@
+   from the phone), and the screens (full screen, the slides' displays, the presenter window's). Everything comes through PresenterLink, which the page holds. *@
 <div class="slides-mode">
     @if (Link.Status != DeckLinkStatus.Live)
     {
@@ -298,7 +298,11 @@
         builder.CloseElement();
     };
 
-    /// <summary>Full screen and the display: before a show, how Start presents; during one, where the slides are.</summary>
+    /// <summary>
+    /// Full screen and the screens: before a show, how Start presents; during one, where the slides are (the windows move at
+    /// once). The displays the slides play on are toggled, the presenter window's is one of them, Automatic or None; a
+    /// computer from before there could be several sends no Slides, and gets its one display picked from a list as before.
+    /// </summary>
     RenderFragment ScreenRow() => builder =>
     {
         if (Link.Screen is not { } screen)
@@ -311,25 +315,102 @@
         builder.AddAttribute(5, "onclick", EventCallback.Factory.Create(this, () => Link.SendAsync(PresenterAction.FullScreen, on: !screen.FullScreen)));
         builder.AddContent(6, screen.FullScreen ? L.FullScreen : L.InAWindow);
         builder.CloseElement();
-        builder.OpenElement(7, "select");
-        builder.AddAttribute(8, "aria-label", L.Display);
-        builder.AddAttribute(9, "value", screen.Display);
-        builder.AddAttribute(10, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => Link.SendAsync(PresenterAction.Display, display: e.Value as string ?? "")));
-        builder.OpenElement(11, "option");
-        builder.AddAttribute(12, "value", "");
-        builder.AddContent(13, L.Automatic);
-        builder.CloseElement();
-        foreach (var display in screen.Displays)
+        if (screen.Slides == null)
         {
-            builder.OpenElement(14, "option");
-            builder.AddAttribute(15, "value", display.Id);
-            builder.AddAttribute(16, "selected", display.Id == screen.Display);
-            builder.AddContent(17, display.BuiltIn ? L.BuiltInFormat(display.Name) : display.Name);
+            builder.OpenElement(7, "select");
+            builder.AddAttribute(8, "aria-label", L.Display);
+            builder.AddAttribute(9, "value", screen.Display);
+            builder.AddAttribute(10, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => Link.SendAsync(PresenterAction.Display, display: e.Value as string ?? "")));
+            builder.OpenElement(11, "option");
+            builder.AddAttribute(12, "value", "");
+            builder.AddContent(13, L.Automatic);
+            builder.CloseElement();
+            foreach (var display in screen.Displays)
+            {
+                builder.OpenElement(14, "option");
+                builder.AddAttribute(15, "value", display.Id);
+                builder.AddAttribute(16, "selected", display.Id == screen.Display);
+                builder.AddContent(17, display.BuiltIn ? L.BuiltInFormat(display.Name) : display.Name);
+                builder.CloseElement();
+            }
             builder.CloseElement();
         }
         builder.CloseElement();
+        if (screen.Slides is not { } slides)
+            return;
+
+        // The slides: Automatic, or any displays, each on or off.
+        var showing = screen.Showing ?? [];
+        var slidesAutomatic = slides.Count == 0;
+        builder.OpenElement(20, "div");
+        builder.AddAttribute(21, "class", "screens");
+        builder.AddMarkupContent(22, $"<div class=\"screens-label\">{System.Net.WebUtility.HtmlEncode(L.SlidesOn)}</div>");
+        builder.OpenElement(23, "div");
+        builder.AddAttribute(24, "class", "screens-chips");
+        this.ScreenChip(builder, L.Automatic, null, slidesAutomatic, false, () => Link.SendAsync(PresenterAction.Slides, display: ""));
+        foreach (var display in screen.Displays)
+        {
+            var on = slides.Contains(display.Id);
+            this.ScreenChip(builder, display.Name, display, on, slidesAutomatic && showing.Contains(display.Id), () => Link.SendAsync(PresenterAction.Slides, display: display.Id, on: !on));
+        }
+        builder.CloseElement();
+
+        // The presenter window: Automatic, one display, or None.
+        var presenter = screen.Presenter ?? PresenterScreenChoices.Automatic;
+        var presenterAutomatic = presenter == PresenterScreenChoices.Automatic;
+        builder.AddMarkupContent(30, $"<div class=\"screens-label\">{System.Net.WebUtility.HtmlEncode(L.PresenterWindow)}</div>");
+        builder.OpenElement(31, "div");
+        builder.AddAttribute(32, "class", "screens-chips");
+        this.ScreenChip(builder, L.Automatic, null, presenterAutomatic, false, () => Link.SendAsync(PresenterAction.Presenter, display: PresenterScreenChoices.Automatic));
+        foreach (var display in screen.Displays)
+            this.ScreenChip(builder, display.Name, display, presenter == display.Id, presenterAutomatic && screen.PresenterShowing == display.Id, () => Link.SendAsync(PresenterAction.Presenter, display: display.Id));
+        this.ScreenChip(builder, L.NoPresenter, null, presenter == PresenterScreenChoices.None, false, () => Link.SendAsync(PresenterAction.Presenter, display: PresenterScreenChoices.None));
+        builder.CloseElement();
+
+        // The audience view's invite screen: its code and address big on the computer's chosen displays, show or no show.
+        if (screen.Invite is { } invite)
+        {
+            builder.AddMarkupContent(50, $"<div class=\"screens-label\">{System.Net.WebUtility.HtmlEncode(L.InviteScreen)}</div>");
+            builder.OpenElement(51, "div");
+            builder.AddAttribute(52, "class", "screens-chips");
+            this.ScreenChip(builder, invite ? L.InviteUp : L.ShowInvite, null, invite, false, () => Link.SendAsync(PresenterAction.Invite, on: !invite));
+            builder.CloseElement();
+        }
         builder.CloseElement();
     };
+
+    /// <summary>
+    /// One choice of the Screens panel: a display named as the computer names it, with its size and built-in marked, or
+    /// Automatic or None. <paramref name="picked"/> is where Automatic puts it now, outlined while Automatic is chosen.
+    /// </summary>
+    void ScreenChip(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder, string name, PresenterDisplay? display, bool on, bool picked, Func<Task> press)
+    {
+        builder.OpenElement(40, "button");
+        builder.SetKey(display?.Id ?? name);
+        builder.AddAttribute(41, "class", on ? "chip on" : picked ? "chip picked" : "chip");
+        builder.AddAttribute(42, "aria-pressed", on);
+        builder.AddAttribute(43, "onclick", EventCallback.Factory.Create(this, press));
+        builder.OpenElement(44, "span");
+        builder.AddAttribute(45, "class", "name");
+        builder.AddContent(46, name);
+        builder.CloseElement();
+        if (display != null)
+        {
+            var detail = new List<string>();
+            if (display.Width > 0 && display.Height > 0)
+                detail.Add(L.SizeFormat(display.Width, display.Height));
+            if (display.BuiltIn)
+                detail.Add(L.BuiltIn);
+            if (detail.Count > 0)
+            {
+                builder.OpenElement(47, "span");
+                builder.AddAttribute(48, "class", "detail");
+                builder.AddContent(49, String.Join(" · ", detail));
+                builder.CloseElement();
+            }
+        }
+        builder.CloseElement();
+    }
 
     string RecentDetail(PresenterRecent recent)
     {

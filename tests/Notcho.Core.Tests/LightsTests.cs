@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
+using Notcho.Chips;
 using Notcho.Lighting;
 using Notcho.Lighting.Elgato;
 using Notcho.Lighting.Govee;
@@ -398,6 +399,134 @@ public class LightsTests
         };
         Assert.Equal("192.168.1.50:9123", LightsService.ElgatoAddress(service));
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Any colour, any white: ranges, keys old and new, Hue's scenes, and the sample lights
+    // ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void AWhiteIsKeptToWhatEachLightTakes()
+    {
+        var beam = new Light("litra", "B", "Beam", LightCapabilities.OnOff | LightCapabilities.Brightness | LightCapabilities.ColorTemperature);
+        var key = new Light("elgato", "K", "Key Light", LightCapabilities.OnOff | LightCapabilities.Brightness | LightCapabilities.ColorTemperature);
+        Assert.Equal(2700, LightsService.ForLight(beam, LightCommand.White(2000)).ColorTemperatureKelvin);
+        Assert.Equal(7000, LightsService.ForLight(key, LightCommand.White(9000)).ColorTemperatureKelvin);
+        Assert.Equal(9000, LightsService.ForLight(Strip, LightCommand.White(9000)).ColorTemperatureKelvin);
+        Assert.Equal(2000, LightsService.ForLight(Lamp, LightCommand.White(1500)).ColorTemperatureKelvin);
+        // In range, or a colour: the command as it was.
+        var white = LightCommand.White(4000);
+        Assert.Same(white, LightsService.ForLight(beam, white));
+
+        // A room's range covers each of its lights that takes a white; a room of none has the usual one.
+        Assert.Equal((2000, 9000), LightRange.Kelvin([Lamp, Strip]));
+        Assert.Equal((2700, 7000), LightRange.Kelvin([beam, key]));
+        Assert.Equal((LightRange.DefaultMinimumKelvin, LightRange.DefaultMaximumKelvin), LightRange.Kelvin([Ceiling]));
+    }
+
+    [Theory]
+    [InlineData(null, "#FF8000")]
+    [InlineData("#FF8000", "#FF8000")]
+    [InlineData("#0040FF", "#0040FF")]
+    [InlineData("#12ab9c", "#12AB9C")]
+    [InlineData("f00", "#FF0000")]
+    [InlineData("tomato", "#FF8000")]
+    public void AColourKeyTakesItsOldNamedColoursAndAnyOther(string? stored, string colour)
+        => Assert.Equal(colour, LightsDeckActions.ColourOf(KeyWith(("color", stored))).ToHex());
+
+    [Theory]
+    [InlineData(null, 4000)]
+    [InlineData("2700", 2700)]
+    [InlineData("6500", 6500)]
+    [InlineData("3333", 3300)]
+    [InlineData("3350", 3400)]
+    [InlineData("9000", 6500)]
+    [InlineData("100", 2000)]
+    [InlineData("warm", 4000)]
+    public void AWhiteKeyTakesItsOldNamedWhitesAndAnyOtherInRange(string? stored, int kelvin)
+        => Assert.Equal(kelvin, LightsDeckActions.KelvinOf(KeyWith(("kelvin", stored))));
+
+    [Fact]
+    public void ALightSceneKeySetsItsLookAtItsBrightnessFadedTo()
+    {
+        var (service, _) = NewService(new FakeHid());
+        var actions = new LightsDeckActions(service, new LightsDeckActionsLocalized(Strings.For<LightsDeckActions>()));
+
+        Assert.Equal(LightCommand.White(4000, 1), actions.SceneCommand(KeyWith()));
+        Assert.Equal(LightCommand.White(3000, 0.4, TimeSpan.FromSeconds(5)), actions.SceneCommand(KeyWith(("kelvin", "3000"), ("brightness", "40"), ("fade", "5"))));
+        Assert.Equal(LightCommand.Rgb(new RgbColor(0x12, 0x34, 0x56), 0.2), actions.SceneCommand(KeyWith(("look", "color"), ("color", "#123456"), ("brightness", "20"))));
+        Assert.Equal(LightCommand.Dim(0.7), actions.SceneCommand(KeyWith(("look", "dim"), ("brightness", "70"))));
+        // The fade is kept to a minute.
+        Assert.Equal(LightCommand.Off(TimeSpan.FromSeconds(60)), actions.SceneCommand(KeyWith(("look", "off"), ("fade", "600"))));
+
+        // The colour key's parameter is a colour now, with the eight named ones as its swatches; the white key's a number.
+        var colour = actions.Actions.Single(a => a.Id == "lights.color").Parameters.Single(p => p.Name == "color");
+        Assert.Equal(Notcho.Services.Deck.DeckParameterKind.Colour, colour.Kind);
+        Assert.Equal(8, colour.Choices().Count);
+        var white = actions.Actions.Single(a => a.Id == "lights.white").Parameters.Single(p => p.Name == "kelvin");
+        Assert.Equal(Notcho.Services.Deck.DeckParameterKind.Number, white.Kind);
+        Assert.Equal(["2700", "4000", "5000", "6500"], white.Choices().Select(c => c.Value));
+        Assert.Contains(actions.Actions, a => a.Id == "lights.huescene");
+        service.Dispose();
+    }
+
+    [Fact]
+    public void OnlyTheHueAppsOwnScenesAreOfferedEachWithItsRoom()
+    {
+        var groups = new Dictionary<string, HueGroupDto>
+        {
+            ["1"] = new() { Name = "Living room", Type = "Room" },
+            ["2"] = new() { Name = "Upstairs", Type = "Zone" },
+            ["3"] = new() { Name = "TV area", Type = "Entertainment" }
+        };
+        var scenes = new Dictionary<string, HueSceneDto>
+        {
+            ["a"] = new() { Name = "Relax", Type = "GroupScene", Group = "1" },
+            ["b"] = new() { Name = "Bright", Type = "GroupScene", Group = "2" },
+            ["c"] = new() { Name = "Made by an app", Type = "GroupScene", Group = "1", Recycle = true },
+            ["d"] = new() { Name = "Old", Type = "LightScene" },
+            ["e"] = new() { Name = "Sync", Type = "GroupScene", Group = "3" },
+            ["f"] = new() { Name = "Gone", Type = "GroupScene", Group = "9" }
+        };
+        Assert.Equal([new HueScene("a", "Relax", "Living room"), new HueScene("b", "Bright", "Upstairs")], HueLightProvider.Scenes(scenes, groups));
+    }
+
+    [Fact]
+    public async Task SampleLightsAreDrivenLikeRealOnesAndNeverSaved()
+    {
+        var (service, settings) = NewService(new FakeHid());
+        await service.ShowSamplesAsync();
+        Assert.Equal(6, service.Lights.Count);
+        Assert.True(service.HasSetup);
+        Assert.Empty(settings.LightsKnown);
+        Assert.Equal(["Relax", "Movie night", "Concentrate", "Nightlight"], service.Scenes.Select(s => s.Name));
+
+        // A room: each of its lights, a white kept to each.
+        await service.SetAsync(LightsService.RoomPrefix + "office", LightCommand.White(3000, 0.5));
+        var office = service.Resolve(LightsService.RoomPrefix + "Office");
+        Assert.Equal(2, office.Count);
+        Assert.All(office, l => Assert.Equal(0.5, service.StateOf(l)!.Brightness));
+        Assert.Equal(3000, service.Kelvin(LightsService.RoomPrefix + "Office"));
+
+        await service.SetAsync("sample:tv", LightCommand.Rgb(RgbColor.Green, 0.9));
+        Assert.Equal(RgbColor.Green, service.Colour("sample:tv"));
+
+        await service.RecallSceneAsync("sample:focus");
+        Assert.Equal(5500, service.Kelvin(LightsService.RoomPrefix + "Office"));
+
+        // Found lights saved later still leave the samples out.
+        settings.LightsLitraOn = false;
+        await service.SearchAsync();
+        Assert.Empty(settings.LightsKnown);
+        Assert.Equal(6, service.Lights.Count);
+        service.Dispose();
+    }
+
+    static Notcho.Deck.DeckKey KeyWith(params (string Name, string? Value)[] parameters) => new()
+    {
+        Id = "k",
+        ActionId = "lights.scene",
+        Parameters = parameters.Where(p => p.Value != null).ToDictionary(p => p.Name, p => p.Value!)
+    };
 
     internal static (LightsService Service, LightsSettings Settings) NewService(IHidDevices hid)
     {

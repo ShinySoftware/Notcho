@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    <!-- The Lights page: every light Notcho found, by room, each with its switch, brightness, colour and white, and the
+         Hue app's scenes, over the Lights chip's module. -->
+</Project>

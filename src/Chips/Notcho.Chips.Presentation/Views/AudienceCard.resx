@@ -156,4 +156,28 @@
     <value>Dismiss</value>
     <comment>Button: takes the question off the list.</comment>
   </data>
+  <data name="SavedPolls" xml:space="preserve">
+    <value>Saved polls</value>
+    <comment>Caption over the polls written before the talk.</comment>
+  </data>
+  <data name="NextPoll" xml:space="preserve">
+    <value>Next poll</value>
+    <comment>Button: loads the saved poll after the last one used.</comment>
+  </data>
+  <data name="NoMorePolls" xml:space="preserve">
+    <value>No more polls</value>
+    <comment>In place of Next poll once the last saved poll has been used.</comment>
+  </data>
+  <data name="EditPolls" xml:space="preserve">
+    <value>Edit polls…</value>
+    <comment>Button: opens Settings ▸ Polls.</comment>
+  </data>
+  <data name="MakePolls" xml:space="preserve">
+    <value>Write polls…</value>
+    <comment>Button: opens Settings ▸ Polls when there are none saved yet.</comment>
+  </data>
+  <data name="NoSavedPolls" xml:space="preserve">
+    <value>Polls written ahead in Settings ▸ Polls are listed here, to ask one with a click.</value>
+    <comment>Under the saved polls when there are none.</comment>
+  </data>
 </root>

@@ -3,7 +3,12 @@
 // finger's movement never goes through Blazor. Points go to the computer as shares of the display (0 to 1), so the pad
 // only has to have the display's shape. What's drawn is also drawn here, faintly, so the finger can see its line. Blazor
 // draws the page and hears the status. An ES module, which DrawPad imports the first time the page shows.
-import { DeckSocket, DeniedCode } from '../Notcho.Deck.Web.Sdk/deck-socket.js';
+// The whole module, not named bindings: a phone that kept the app open across an update can hold an older copy of the
+// socket script, and a binding it doesn't export would stop this module loading at all (the page stuck on Connecting).
+import * as Sockets from '../Notcho.Deck.Web.Sdk/deck-socket.js';
+
+var DeckSocket = Sockets.DeckSocket;
+var DeniedCode = Sockets.DeniedCode || 4403;
 
 var TokenKey = 'notcho.deck.token';
 

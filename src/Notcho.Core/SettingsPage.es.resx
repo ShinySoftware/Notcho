@@ -544,4 +544,58 @@
   <data name="LiquidGlassFooter" xml:space="preserve">
     <value>Liquid Glass es el cristal del propio sistema desde macOS 26, que curva lo que hay detrás de la muesca.</value>
   </data>
+  <data name="Licenses" xml:space="preserve">
+    <value>Licencias de código abierto</value>
+  </data>
+  <data name="LicensesRowNote" xml:space="preserve">
+    <value>Las bibliotecas sobre las que está hecho Notcho, y sus licencias</value>
+  </data>
+  <data name="LicensesDescription" xml:space="preserve">
+    <value>Cada biblioteca que incluye Notcho, con su licencia. Haz clic en una para ver su código fuente.</value>
+  </data>
+  <data name="LicensesKeywords" xml:space="preserve">
+    <value>agradecimientos, créditos, código abierto, bibliotecas, paquetes, MIT, atribución, Shiny</value>
+  </data>
+  <data name="BuiltOnShiny" xml:space="preserve">
+    <value>Hecho con Shiny</value>
+  </data>
+  <data name="BuiltOnShinyLine" xml:space="preserve">
+    <value>Notcho está hecho con Shiny .NET, bibliotecas gratuitas con licencia MIT para .NET MAUI, Blazor y aplicaciones nativas, de ShinySoft Technologies.</value>
+  </data>
+  <data name="LicensesGroupShiny" xml:space="preserve">
+    <value>Shiny .NET</value>
+  </data>
+  <data name="LicensesGroupMicrosoft" xml:space="preserve">
+    <value>.NET y Microsoft</value>
+  </data>
+  <data name="LicensesGroupOthers" xml:space="preserve">
+    <value>Otras bibliotecas</value>
+  </data>
+  <data name="LicensesGroupBundled" xml:space="preserve">
+    <value>Dentro y al lado</value>
+  </data>
+  <data name="LicensesBundledFooter" xml:space="preserve">
+    <value>Piezas que vienen dentro de los paquetes de arriba, o a su lado, en lugar de como paquetes propios.</value>
+  </data>
+  <data name="LicensesFooter" xml:space="preserve">
+    <value>Notcho tiene licencia MIT. Cada biblioteca conserva su propia licencia, tal como la publica su proyecto.</value>
+  </data>
+  <data name="LicenseThrough" xml:space="preserve">
+    <value>a través de {0}</value>
+  </data>
+  <data name="LicenseCopiedIn" xml:space="preserve">
+    <value>copiado en Notcho para el Conversor</value>
+  </data>
+  <data name="LicenseHelper" xml:space="preserve">
+    <value>el asistente de AirPlay, un programa aparte (macOS)</value>
+  </data>
+  <data name="LicenseIfInstalled" xml:space="preserve">
+    <value>se usa si está instalado, no se incluye</value>
+  </data>
+  <data name="MadeByShinySoft" xml:space="preserve">
+    <value>Creado por</value>
+  </data>
+  <data name="NotchSounds" xml:space="preserve">
+    <value>Sonido al abrirse y cerrarse</value>
+  </data>
 </root>

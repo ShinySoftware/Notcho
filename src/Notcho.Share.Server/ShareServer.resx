@@ -55,4 +55,8 @@
   <data name="NeedsFileName" xml:space="preserve">
     <value>The upload needs a file name.</value>
   </data>
+  <data name="SharedFiles" xml:space="preserve">
+    <value>Shared files</value>
+    <comment>The share's name while a set of files is shared, and the name of the zip of them all.</comment>
+  </data>
 </root>

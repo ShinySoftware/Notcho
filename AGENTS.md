@@ -182,5 +182,8 @@ The design, so it isn't redone:
      `styles.css`, `deck.css`, `i18n.js`, `app.js` (and `deck.js` on `deck.html`), and on the table in `i18n.js`.
    - Then `python3 scripts/website-i18n.py extract` and `check fr es`, and translate everything it lists. A new
      page goes in its `PAGES`.
-4. Push, then `gh workflow run release.yml --ref main -f version=X.Y.Z`. It tags, builds and publishes, then deploys
+4. `python3 scripts/licenses.py` (after a restore), which writes `src/Notcho.Core/Services/OpenSourceLicenses.cs`, the
+   list Settings ▸ General ▸ Open source licenses shows, from the packages the app references and their .nuspecs; commit
+   it if it changed (`--check` only says whether it would). A piece that isn't a package goes in its `bundled()`.
+5. Push, then `gh workflow run release.yml --ref main -f version=X.Y.Z`. It tags, builds and publishes, then deploys
    the website, so the site never announces a version that can't be downloaded yet.

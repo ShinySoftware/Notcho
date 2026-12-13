@@ -47,6 +47,8 @@ sealed class MacShowWindows : IShowWindows, IDisposable
 
     /// <summary>The show's windows, by their native window: they take the keyboard borderless, and the show has their keys.</summary>
     static readonly HashSet<IntPtr> ShowWindows = [];
+    /// <summary>The audience view's invite windows: they take the keyboard borderless too, but their keys are the invite's, not the show's.</summary>
+    static readonly HashSet<IntPtr> InviteWindows = [];
     /// <summary>What the window class answered before it was taught, for every window that isn't the show's.</summary>
     static unsafe delegate* unmanaged<IntPtr, IntPtr, byte> inheritedCanBecomeKey;
 
@@ -76,7 +78,10 @@ sealed class MacShowWindows : IShowWindows, IDisposable
     {
         if (window.Handler?.PlatformView is not NSWindow native)
             return;
-        ShowWindows.Add(native.Handle.Handle);
+        if (role == ShowWindowRole.Invite)
+            InviteWindows.Add(native.Handle.Handle);
+        else
+            ShowWindows.Add(native.Handle.Handle);
         Teach(native);
         native.ReleasedWhenClosed = false;
         native.Appearance = NSAppearance.GetAppearance(NSAppearance.NameDarkAqua);
@@ -94,7 +99,8 @@ sealed class MacShowWindows : IShowWindows, IDisposable
         native.StyleMask = NSWindowStyle.Borderless;
         native.HasShadow = false;
         native.MovableByWindowBackground = false;
-        native.Level = NSWindowLevel.ScreenSaver;
+        // An invite goes over the slides on its display (in their place while it's up), as all that must be seen over a show does.
+        native.Level = InviteWindows.Contains(native.Handle.Handle) ? NSWindowLevel.ScreenSaver + 1 : NSWindowLevel.ScreenSaver;
         native.CollectionBehavior = NSWindowCollectionBehavior.CanJoinAllSpaces | NSWindowCollectionBehavior.Stationary
             | NSWindowCollectionBehavior.FullScreenAuxiliary | NSWindowCollectionBehavior.IgnoresCycle;
         SetFrame(window, native, screen.Frame);
@@ -140,7 +146,7 @@ sealed class MacShowWindows : IShowWindows, IDisposable
         // opened last): asked again once it has.
         NSTimer.CreateScheduledTimer(TimeSpan.FromMilliseconds(150), _ =>
         {
-            if (native.IsVisible && ShowWindows.Contains(native.Handle.Handle))
+            if (native.IsVisible && (ShowWindows.Contains(native.Handle.Handle) || InviteWindows.Contains(native.Handle.Handle)))
                 native.MakeKeyAndOrderFront(null);
         });
     }
@@ -158,6 +164,31 @@ sealed class MacShowWindows : IShowWindows, IDisposable
             ShowWindows.Clear();
             this.placed.Clear();
         });
+    }
+
+    public IDisposable BeginInvite(Func<string, bool> key)
+    {
+        var monitor = NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.KeyDown, e => OnInviteKey(e, key));
+        return new Session(() =>
+        {
+            NSEvent.RemoveMonitor(monitor);
+            // Its windows close with it: a native window's address may be another window's later.
+            InviteWindows.Clear();
+        });
+    }
+
+    /// <summary>A key in an invite window goes to the invite, ⌘ and ⌃ shortcuts aside; every other key there is kept, as in the show's.</summary>
+    static NSEvent OnInviteKey(NSEvent e, Func<string, bool> key)
+    {
+        var window = e.Window;
+        if (window == null || !InviteWindows.Contains(window.Handle.Handle))
+            return e;
+        if ((e.ModifierFlags & (NSEventModifierMask.CommandKeyMask | NSEventModifierMask.ControlKeyMask)) != 0)
+            return e;
+        var name = KeyName(e);
+        if (name != null)
+            key(name);
+        return null!;
     }
 
     /// <summary>
@@ -221,7 +252,7 @@ sealed class MacShowWindows : IShowWindows, IDisposable
 
     [UnmanagedCallersOnly]
     static unsafe byte CanBecomeKey(IntPtr self, IntPtr selector)
-        => ShowWindows.Contains(self) ? (byte)1 : inheritedCanBecomeKey(self, selector);
+        => ShowWindows.Contains(self) || InviteWindows.Contains(self) ? (byte)1 : inheritedCanBecomeKey(self, selector);
 
     /// <summary>MAUI's own size is set too, or it puts the window back to that on its next layout.</summary>
     static void SetFrame(Window window, NSWindow native, CGRect frame)

@@ -15,6 +15,11 @@ namespace Notcho.Services;
 /// <param name="Key">What a key stores: <see cref="LightsService.All"/>, <c>room:&lt;name&gt;</c>, or a light's key.</param>
 public sealed record LightTarget(string Key, string Name);
 
+/// <summary>A scene set up in a light's own app (the Hue app's), recalled whole from the phone's Lights page or a key.</summary>
+/// <param name="Key">What a key stores and the phone sends: the provider's id, a colon, and the scene's id.</param>
+/// <param name="Room">The room or zone it's for, as the app named it; null when it's for none.</param>
+public sealed record LightScene(string Key, string Name, string? Room);
+
 /// <summary>
 /// Philips Hue, Govee and Elgato lights on the local network and Logitech Litra lights on USB, for the Deck: finding them,
 /// pairing the Hue bridge, and turning lights, rooms or all of them on and off, brighter, dimmer or a colour. Each is spoken
@@ -25,7 +30,7 @@ public sealed record LightTarget(string Key, string Name);
 /// </summary>
 /// <remarks>Registered as itself: Shiny's generator would otherwise register it only by its interfaces.</remarks>
 [Singleton(AsSelf = true)]
-public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
+public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable, ILightsSource
 {
     /// <summary>The target that means every light.</summary>
     public const string All = "all";
@@ -59,7 +64,10 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     readonly ConcurrentDictionary<string, LightState> states = new();
     readonly SemaphoreSlim reading = new(1, 1);
     IReadOnlyList<Light> lights;
+    IReadOnlyList<LightScene> scenes = [];
     DateTimeOffset statesRead = DateTimeOffset.MinValue;
+    /// <summary>Made-up lights for the session (a debug build's DevFlow action, the tests); null until asked for.</summary>
+    SampleLightProvider? samples;
 
     public LightsService(LightsSettings settings, Secrets secrets, IEnumerable<IHidDevices> hid, IEnumerable<IMdnsManager> mdns, IDispatcher dispatcher, TimeProvider time, ILogger<LightsService> logger, Notcho.Services.LightsServiceLocalized l)
     {
@@ -79,7 +87,7 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
         settings.Changed += (_, key) =>
         {
             if (key == nameof(LightsSettings.LightsKnown))
-                this.lights = settings.LightsKnown;
+                this.lights = this.WithSamples(settings.LightsKnown);
             this.Configure();
             this.Raise();
         };
@@ -112,13 +120,16 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     /// Lights were found, or there's something to find them by (a paired Hue bridge, Govee or Elgato addresses typed in):
     /// only then does presentation mode offer to turn lights on.
     /// </summary>
-    public bool HasSetup => this.lights.Count > 0 || this.hue.IsConfigured || this.settings.LightsGoveeAddresses.Count > 0 || this.settings.LightsElgatoAddresses.Count > 0;
+    public bool HasSetup => this.lights.Count > 0 || this.samples != null || this.hue.IsConfigured || this.settings.LightsGoveeAddresses.Count > 0 || this.settings.LightsElgatoAddresses.Count > 0;
 
     /// <summary>Whether this head can write to USB lights at all: a Litra is looked for only where it can.</summary>
     public bool CanUseLitra => this.litra.IsConfigured;
 
     /// <summary>Lights in the Govee account (with an API key) that the last search didn't find: LAN Control is off on them.</summary>
     public IReadOnlyList<string> GoveeMissing => this.govee.MissingFromNetwork;
+
+    /// <summary>The scenes set up in the Hue app, by room then name; read at launch, with each search, and when a phone opens the Lights page.</summary>
+    public IReadOnlyList<LightScene> Scenes => this.scenes;
 
     /// <summary>The Deck's targets: every light, then each room, then each light.</summary>
     public IReadOnlyList<LightTarget> Targets(string allName) =>
@@ -161,6 +172,10 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     public int? Kelvin(string? target)
         => this.Resolve(target).Select(this.StateOf).OfType<LightState>().FirstOrDefault(s => s.On && s.ColorTemperatureKelvin != null)?.ColorTemperatureKelvin;
 
+    /// <summary>The colour the target's lights are showing (the first on a colour); null when none is.</summary>
+    public RgbColor? Colour(string? target)
+        => this.Resolve(target).Select(this.StateOf).OfType<LightState>().FirstOrDefault(s => s.On && s.Color != null)?.Color;
+
     // ---------------------------------------------------------------------------------------------
     // Commands
     // ---------------------------------------------------------------------------------------------
@@ -192,14 +207,32 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
         return this.SetAsync(target, LightCommand.Dim(next));
     }
 
+    /// <summary>
+    /// Recalls a scene by its key (<see cref="LightScene.Key"/>), then reads the lights again once the bridge has had a
+    /// moment to set them, so keys and the phone show what the scene did. Throws when the scene's provider isn't there.
+    /// </summary>
+    public async Task RecallSceneAsync(string scene)
+    {
+        if (scene.StartsWith(HueLightProvider.ProviderId + ":", StringComparison.Ordinal) && this.hue.IsConfigured)
+            await this.hue.RecallSceneAsync(scene[(HueLightProvider.ProviderId.Length + 1)..]).ConfigureAwait(true);
+        else if (scene.StartsWith(SampleLightProvider.ProviderId + ":", StringComparison.Ordinal) && this.samples != null)
+            await this.samples.RecallAsync(scene[(SampleLightProvider.ProviderId.Length + 1)..]).ConfigureAwait(true);
+        else
+            throw new InvalidOperationException(this.l.HueNotPaired);
+        // The bridge fades to a scene over 400 ms.
+        await Task.Delay(TimeSpan.FromMilliseconds(600), this.time).ConfigureAwait(true);
+        await this.ReadNowAsync().ConfigureAwait(true);
+    }
+
     /// <summary>Sends one light a command, and keeps what it's doing now; the reason it failed, or null.</summary>
     async Task<string?> SendAsync(Light light, LightCommand command)
     {
         try
         {
-            await this.ProviderOf(light).SetAsync(light, command).ConfigureAwait(false);
+            var taken = ForLight(light, command);
+            await this.ProviderOf(light).SetAsync(light, taken).ConfigureAwait(false);
             var before = this.StateOf(light) ?? new LightState(false, 1);
-            this.states[light.Key] = Apply(before, ForLight(light, command));
+            this.states[light.Key] = Apply(before, taken);
             return null;
         }
         catch (Exception ex) when (IsLightProblem(ex))
@@ -224,7 +257,14 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     /// what's kept of the light doesn't say it's showing a colour it can't.
     /// </summary>
     internal static LightCommand ForLight(Light light, LightCommand command)
-        => command.Color != null && !light.Supports(LightCapabilities.Color) ? command with { Color = null, ColorTemperatureKelvin = null } : command;
+    {
+        if (command.Color != null && !light.Supports(LightCapabilities.Color))
+            return command with { Color = null, ColorTemperatureKelvin = null };
+        // A white the light can't show is the nearest it can, so what's kept of it is what it shows.
+        if (command.Color == null && command.ColorTemperatureKelvin is { } kelvin && LightRange.Clamp(light, kelvin) != kelvin)
+            return command with { ColorTemperatureKelvin = LightRange.Clamp(light, kelvin) };
+        return command;
+    }
 
     /// <summary>What a light that can't be reached, or won't take a command, throws: said and carried on from, never a crash.</summary>
     static bool IsLightProblem(Exception ex) => ex is HueException or GoveeException or HttpRequestException or InvalidOperationException
@@ -240,6 +280,7 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
         ElgatoLightProvider.ProviderId => throw new InvalidOperationException(this.l.ElgatoOff),
         LitraLightProvider.ProviderId when this.settings.LightsLitraOn && this.litra.IsConfigured => this.litra,
         LitraLightProvider.ProviderId => throw new InvalidOperationException(this.l.LitraOff),
+        SampleLightProvider.ProviderId when this.samples != null => this.samples,
         _ => throw new InvalidOperationException(this.l.NoLights)
     };
 
@@ -280,7 +321,8 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     {
         this.secrets.Set(HueKeySecret, null);
         this.settings.LightsHueBridge = null;
-        this.settings.LightsKnown = this.lights.Where(l => l.ProviderId != HueLightProvider.ProviderId).ToList();
+        this.scenes = this.scenes.Where(s => !s.Key.StartsWith(HueLightProvider.ProviderId + ":", StringComparison.Ordinal)).ToList();
+        this.settings.LightsKnown = Found(this.lights.Where(l => l.ProviderId != HueLightProvider.ProviderId));
     }
 
     /// <summary>The optional Govee developer key, for names; empty clears it.</summary>
@@ -318,10 +360,11 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
                 .DistinctBy(l => l.Key)
                 .ToList();
             this.settings.LightsKnown = found;
-            this.lights = found;
+            this.lights = this.WithSamples(found);
             this.govee.Remember(found);
             this.statesRead = DateTimeOffset.MinValue;
             await this.ReadStatesAsync(CancellationToken.None).ConfigureAwait(true);
+            await this.ReadScenesAsync().ConfigureAwait(true);
         }
         finally
         {
@@ -406,6 +449,10 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
             var litraLights = this.settings.LightsLitraOn ? this.lights.Where(l => l.ProviderId == LitraLightProvider.ProviderId).ToList() : [];
             foreach (var (light, state) in litraLights.Select(l => (l, this.litra.StateOf(l))).Where(s => s.Item2 != null))
                 this.states[light.Key] = state!;
+
+            var sampleLights = this.samples?.Lights ?? [];
+            foreach (var (light, state) in sampleLights.Select(l => (l, this.samples!.StateOf(l))).Where(s => s.Item2 != null))
+                this.states[light.Key] = state!;
             this.statesRead = this.time.GetUtcNow();
         }
         catch (Exception ex) when (IsLightProblem(ex))
@@ -446,7 +493,70 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     {
         await this.NoticeLitrasAsync().ConfigureAwait(true);
         await this.ReadStatesAsync(CancellationToken.None).ConfigureAwait(true);
+        await this.ReadScenesAsync().ConfigureAwait(true);
     }
+
+    /// <summary>
+    /// The scenes set up in the Hue app (and the sample lights' made-up ones), kept as they were when the bridge can't be
+    /// reached. Nothing without a paired bridge or sample lights.
+    /// </summary>
+    async Task ReadScenesAsync()
+    {
+        IReadOnlyList<LightScene> hueScenes = this.scenes.Where(s => s.Key.StartsWith(HueLightProvider.ProviderId + ":", StringComparison.Ordinal)).ToList();
+        if (this.hue.IsConfigured)
+        {
+            try
+            {
+                var read = await this.hue.GetScenesAsync().ConfigureAwait(true);
+                hueScenes = read.Select(s => new LightScene($"{HueLightProvider.ProviderId}:{s.Id}", s.Name, s.Room)).ToList();
+            }
+            catch (Exception ex) when (IsLightProblem(ex))
+            {
+                this.logger.LogInformation(ex, "Couldn't read the Hue scenes");
+            }
+        }
+        else
+        {
+            hueScenes = [];
+        }
+        var sampleScenes = this.samples?.Scenes.Select(s => new LightScene($"{SampleLightProvider.ProviderId}:{s.Id}", s.Name, s.Room)) ?? [];
+        var scenes = hueScenes.Concat(sampleScenes).ToList();
+        if (scenes.SequenceEqual(this.scenes))
+            return;
+        this.scenes = scenes;
+        this.Raise();
+    }
+
+    /// <summary>
+    /// Reads what every light is doing now, for the phone's Lights page as it opens and while it's open; the scenes too
+    /// when <paramref name="scenes"/> (as it opens: they change only in the Hue app).
+    /// </summary>
+    public async Task ReadAsync(bool scenes)
+    {
+        await this.ReadNowAsync().ConfigureAwait(true);
+        if (scenes)
+            await this.ReadScenesAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Adds made-up lights in three rooms, with a scene for each, for this session only (never saved with the lights
+    /// found): for seeing the Lights page and the keys without real lights. A debug build's DevFlow action, and the tests.
+    /// </summary>
+    public async Task ShowSamplesAsync()
+    {
+        this.samples ??= new SampleLightProvider();
+        this.lights = this.WithSamples(this.lights);
+        await this.ReadNowAsync().ConfigureAwait(true);
+        await this.ReadScenesAsync().ConfigureAwait(true);
+        this.Raise();
+    }
+
+    /// <summary>The lights found, with the sample lights after them while there are any.</summary>
+    IReadOnlyList<Light> WithSamples(IEnumerable<Light> found)
+        => [.. found.Where(l => l.ProviderId != SampleLightProvider.ProviderId), .. this.samples?.Lights ?? []];
+
+    /// <summary>Lights to save as found: never the sample lights.</summary>
+    static List<Light> Found(IEnumerable<Light> lights) => lights.Where(l => l.ProviderId != SampleLightProvider.ProviderId).ToList();
 
     public async Task RefreshAsync(CancellationToken ct)
     {
@@ -482,8 +592,8 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
             if (plugged.Select(l => l.Key).Order().SequenceEqual(had.Select(l => l.Key).Order()))
                 return;
             var lights = this.lights.Where(l => l.ProviderId != LitraLightProvider.ProviderId).Concat(plugged).ToList();
-            this.settings.LightsKnown = lights;
-            this.lights = lights;
+            this.settings.LightsKnown = Found(lights);
+            this.lights = this.WithSamples(lights);
             this.LitraProblem = null;
             this.Raise();
         }

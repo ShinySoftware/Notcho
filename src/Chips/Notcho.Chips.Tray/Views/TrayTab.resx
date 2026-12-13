@@ -175,4 +175,35 @@
   <data name="ReasonFailed" xml:space="preserve">
     <value>Didn't go through</value>
   </data>
+  <data name="ShareLink" xml:space="preserve">
+    <value>Share link</value>
+    <comment>Shares the files on the network with Notcho's Share: a link and a QR code.</comment>
+  </data>
+  <data name="ShareLinkHint" xml:space="preserve">
+    <value>Share with a link and QR code, on this network or through a public link (the Share tab)</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>Select</value>
+    <comment>Starts picking files in the tray, so the actions take only those.</comment>
+  </data>
+  <data name="SelectHint" xml:space="preserve">
+    <value>Pick some of the files, to copy, send or share only those</value>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>All</value>
+    <comment>Picks every file in the tray.</comment>
+  </data>
+  <data name="SelectNone" xml:space="preserve">
+    <value>None</value>
+    <comment>Puts back every picked file.</comment>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="PickFiles" xml:space="preserve">
+    <value>Click files to pick them</value>
+  </data>
+  <data name="Picked" xml:space="preserve">
+    <value>{0} of {1} picked</value>
+  </data>
 </root>

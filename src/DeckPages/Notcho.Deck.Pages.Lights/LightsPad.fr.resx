@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AllLights" xml:space="preserve">
+    <value>Toutes les lumières</value>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Luminosité</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Couleur</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="Denied" xml:space="preserve">
+    <value>Ce téléphone n'a pas le droit de contrôler les lumières. Autorisez-le sur l'ordinateur, dans Réglages ▸ Appareils jumelés.</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Les lumières ne sont plus proposées aux téléphones.</value>
+  </data>
+  <data name="Hue" xml:space="preserve">
+    <value>Teinte</value>
+  </data>
+  <data name="LastSet" xml:space="preserve">
+    <value>affiche le dernier réglage de Notcho</value>
+  </data>
+  <data name="LightsCountFormat" xml:space="preserve">
+    <value>{0} lumières</value>
+  </data>
+  <data name="NoLights" xml:space="preserve">
+    <value>Pas encore de lumières. Jumelez le pont Hue ou recherchez vos lumières sur l'ordinateur, dans Réglages ▸ Lumières.</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Ce téléphone n'est plus jumelé. Ouvrez le deck pour le jumeler à nouveau.</value>
+  </data>
+  <data name="NotReachable" xml:space="preserve">
+    <value>injoignable</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>éteinte</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Hors ligne</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>allumée</value>
+  </data>
+  <data name="OtherLights" xml:space="preserve">
+    <value>Autres lumières</value>
+  </data>
+  <data name="Saturation" xml:space="preserve">
+    <value>Saturation</value>
+  </data>
+  <data name="Scenes" xml:space="preserve">
+    <value>Scènes</value>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Lumières</value>
+  </data>
+  <data name="TurnOff" xml:space="preserve">
+    <value>éteindre</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>allumer</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Impossible de joindre l'ordinateur. Remote est-il toujours activé ?</value>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>Blanc</value>
+  </data>
+  <data name="WholeRoom" xml:space="preserve">
+    <value>Toute la pièce</value>
+  </data>
+  <data name="OneLight" xml:space="preserve">
+    <value>1 lumière</value>
+  </data>
+</root>

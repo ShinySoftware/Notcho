@@ -49,4 +49,22 @@
   <data name="Mode" xml:space="preserve">
     <value>Modo</value>
   </data>
+  <data name="OpenPoll" xml:space="preserve">
+    <value>Abrir una encuesta guardada</value>
+  </data>
+  <data name="Poll" xml:space="preserve">
+    <value>Encuesta</value>
+  </data>
+  <data name="NextPoll" xml:space="preserve">
+    <value>Siguiente encuesta</value>
+  </data>
+  <data name="NoMorePolls" xml:space="preserve">
+    <value>No quedan encuestas</value>
+  </data>
+  <data name="PollResults" xml:space="preserve">
+    <value>Resultados de la encuesta en las diapositivas</value>
+  </data>
+  <data name="Results" xml:space="preserve">
+    <value>Resultados</value>
+  </data>
 </root>

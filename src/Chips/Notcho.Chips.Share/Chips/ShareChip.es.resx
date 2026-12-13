@@ -19,4 +19,10 @@
   <data name="ShareKeywords" xml:space="preserve">
     <value>compartir archivos, carpeta, red, web, enlace, túnel, subir, descargar, código qr, servidor, enviar archivos</value>
   </data>
+  <data name="ShareDrop" xml:space="preserve">
+    <value>Compartir</value>
+  </data>
+  <data name="ShareDropDetail" xml:space="preserve">
+    <value>Un enlace y un código QR para ellos</value>
+  </data>
 </root>

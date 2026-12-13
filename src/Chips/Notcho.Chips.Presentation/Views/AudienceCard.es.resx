@@ -118,4 +118,22 @@
   <data name="Dismiss" xml:space="preserve">
     <value>Descartar</value>
   </data>
+  <data name="SavedPolls" xml:space="preserve">
+    <value>Encuestas guardadas</value>
+  </data>
+  <data name="NextPoll" xml:space="preserve">
+    <value>Siguiente encuesta</value>
+  </data>
+  <data name="NoMorePolls" xml:space="preserve">
+    <value>No quedan encuestas</value>
+  </data>
+  <data name="EditPolls" xml:space="preserve">
+    <value>Editar encuestas…</value>
+  </data>
+  <data name="MakePolls" xml:space="preserve">
+    <value>Escribir encuestas…</value>
+  </data>
+  <data name="NoSavedPolls" xml:space="preserve">
+    <value>Las encuestas escritas de antemano en Ajustes ▸ Encuestas aparecen aquí, para plantear una con un clic.</value>
+  </data>
 </root>

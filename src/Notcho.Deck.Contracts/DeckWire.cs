@@ -164,6 +164,7 @@ public static class DeckHubs
         Shiny.Json.AddContext(PresenterJson.Default);
         Shiny.Json.AddContext(MusicJson.Default);
         Shiny.Json.AddContext(SoundJson.Default);
+        Shiny.Json.AddContext(LightsJson.Default);
     }
 
     static int registered;

@@ -12,7 +12,7 @@ namespace Notcho.Pages;
 /// as the Presentation tab has them.
 /// The slide show's own settings are the Deck's (Settings ▸ Deck), with the phones that drive it.
 /// </summary>
-sealed class PresentationPage(PresentationService presentation, PresentationTabLocalized tab, Notcho.Pages.PresentationPageLocalized l) : ChipSettingsPage
+sealed class PresentationPage(PresentationService presentation, PresentationTabLocalized tab, Notcho.Pages.PresentationPageLocalized l, InviteScreens invite) : ChipSettingsPage
 {
     public override string Id => "Presentation";
     public override string Title => l.Presentation;
@@ -41,5 +41,8 @@ sealed class PresentationPage(PresentationService presentation, PresentationTabL
         var settings = new PresentationSettings(presentation.Running ?? presentation.Selected, on, whenItStarts, sections, page.RebuildPage, page.Dispatcher);
         foreach (var step in presentation.Steps.OrderBy(s => s.SettingsOrder))
             step.BuildSettings(settings);
+        // The audience view's invite screen, for a lobby screen or the projector before the talk.
+        if (invite.IsAvailable)
+            sections.Add(InviteRow.Section(invite, () => page.Dispatcher.Dispatch(page.RebuildPage)));
     }
 }

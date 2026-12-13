@@ -238,6 +238,9 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
     static readonly HashSet<IntPtr> ShowWindows = [];
     /// <summary>The running show's key handler, and the hook that feeds it; the hook's callback is static, so these are too.</summary>
     static Func<string, bool>? showKey;
+    /// <summary>The audience view's invite windows, by handle, and their key handler: their keys are the invite's, not the show's.</summary>
+    static readonly HashSet<IntPtr> InviteWindows = [];
+    static Func<string, bool>? inviteKey;
     static IntPtr hook;
 
     /// <summary>Windows placed in a window once already: moved or resized by hand since, they stay where they were put.</summary>
@@ -273,7 +276,10 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
     {
         if (window.Handler?.PlatformView is not WinUIWindow native)
             return;
-        ShowWindows.Add(Hwnd(native));
+        if (role == ShowWindowRole.Invite)
+            InviteWindows.Add(Hwnd(native));
+        else
+            ShowWindows.Add(Hwnd(native));
     }
 
     public void FullScreen(MauiWindow window, string displayId)
@@ -299,6 +305,12 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
         }
         // Above the notch's plate (itself topmost) and every app window, as the Mac's sits at the screen saver's level.
         SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        // An invite stays over the slides it covers: raised again after any show window, as the Mac keeps it a level higher.
+        if (!InviteWindows.Contains(hwnd))
+        {
+            foreach (var invite in InviteWindows)
+                SetWindowPos(invite, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
     }
 
     public void Windowed(MauiWindow window, string? displayId, Size size)
@@ -354,10 +366,8 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
         var awake = KeepDisplayOn();
         return new Session(() =>
         {
-            if (hook != IntPtr.Zero)
-                UnhookWindowsHookEx(hook);
-            hook = IntPtr.Zero;
             showKey = null;
+            Unhook();
             LetDisplaySleep(awake);
             // The windows close with the show: a handle may be another window's later.
             ShowWindows.Clear();
@@ -365,8 +375,31 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
         });
     }
 
+    public IDisposable BeginInvite(Func<string, bool> key)
+    {
+        inviteKey = key;
+        if (hook == IntPtr.Zero)
+            hook = SetWindowsHookEx(WH_KEYBOARD, &OnKey, IntPtr.Zero, GetCurrentThreadId());
+        return new Session(() =>
+        {
+            inviteKey = null;
+            Unhook();
+            // Its windows close with it: a handle may be another window's later.
+            InviteWindows.Clear();
+        });
+    }
+
+    /// <summary>The hook goes once neither the show nor an invite needs it.</summary>
+    static void Unhook()
+    {
+        if (showKey != null || inviteKey != null || hook == IntPtr.Zero)
+            return;
+        UnhookWindowsHookEx(hook);
+        hook = IntPtr.Zero;
+    }
+
     /// <summary>
-    /// A key in one of the show's windows goes to the show; Ctrl, Alt and Windows-key shortcuts (Alt+F4, Ctrl+C), the
+    /// A key in one of the show's windows goes to the show (one in an invite window, to the invite); Ctrl, Alt and Windows-key shortcuts (Alt+F4, Ctrl+C), the
     /// modifiers themselves, media keys and keys in Notcho's other windows go on as usual. Every other key in a show
     /// window is kept, used or not, down and up: a focused button on the presenter window never sees Space or Return.
     /// </summary>
@@ -374,8 +407,9 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
     [UnmanagedCallersOnly]
     static IntPtr OnKey(int code, IntPtr wParam, IntPtr lParam)
     {
-        var handler = showKey;
-        if (code != HC_ACTION || handler == null || !ShowWindows.Contains(GetForegroundWindow()))
+        var front = GetForegroundWindow();
+        var handler = InviteWindows.Contains(front) ? inviteKey : ShowWindows.Contains(front) ? showKey : null;
+        if (code != HC_ACTION || handler == null)
             return CallNextHookEx(hook, code, wParam, lParam);
 
         var vk = (int)wParam.ToInt64();

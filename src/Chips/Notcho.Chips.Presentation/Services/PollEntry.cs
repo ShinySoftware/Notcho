@@ -7,19 +7,23 @@ namespace Notcho.Services;
 /// <summary>
 /// Making the audience view's poll. The notch never takes the keyboard, so it's a small form in the shared quick entry
 /// popup (see <see cref="EntryWindow"/>): the question and up to six options, two of them needed. Create makes it ready
-/// (people see it once it opens); Create and open opens it straight away. Escape, Cancel or clicking away closes it.
+/// (people see it once it opens); Create and open opens it straight away. Save for later also keeps it with the polls
+/// made before the talk (see <see cref="PollLibrary"/>), at the end of their list. Escape, Cancel or clicking away
+/// closes it.
 /// </summary>
 [Singleton]
 public sealed class PollEntry
 {
     readonly IQuickEntryService quickEntry;
     readonly AudienceRoom room;
+    readonly PollLibrary library;
     readonly PollEntryLocalized l;
 
-    public PollEntry(IQuickEntryService quickEntry, AudienceRoom room, Notcho.Services.PollEntryLocalized l)
+    public PollEntry(IQuickEntryService quickEntry, AudienceRoom room, PollLibrary library, Notcho.Services.PollEntryLocalized l)
     {
         this.quickEntry = quickEntry;
         this.room = room;
+        this.library = library;
         this.l = l;
     }
 
@@ -33,6 +37,16 @@ public sealed class PollEntry
         var options = Enumerable.Range(1, AudienceRoom.MaxOptions).Select(n => Field(this.l.OptionFormat(n), AudienceRoom.MaxOption)).ToList();
         var problem = Ui.Label("", 11, color: Ui.Red);
         problem.IsVisible = false;
+
+        // Save for later: a chip that shows whether it's on, made again when it's tapped.
+        var keep = false;
+        var keepHolder = new ContentView { HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center };
+        void ShowKeep() => keepHolder.Content = Ui.Chip(this.l.SaveForLater, () =>
+        {
+            keep = !keep;
+            ShowKeep();
+        }, selected: keep, tint: Ui.Blue, symbol: keep ? "checkmark" : "plus");
+        ShowKeep();
 
         void Create(bool open)
         {
@@ -50,6 +64,8 @@ public sealed class PollEntry
             }
             if (open)
                 this.room.OpenPoll();
+            if (keep)
+                this.library.Keep(question.Text, options.Select(o => o.Text));
             this.quickEntry.Hide();
         }
 
@@ -81,7 +97,11 @@ public sealed class PollEntry
         hint.MaxLines = 3;
         form.Children.Add(hint);
         form.Children.Add(problem);
-        form.Children.Add(buttons);
+        form.Children.Add(new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
+            Children = { keepHolder.At(column: 0), buttons.At(column: 1) }
+        });
         return form;
     }
 

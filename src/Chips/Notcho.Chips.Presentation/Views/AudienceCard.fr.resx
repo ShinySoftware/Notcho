@@ -118,4 +118,22 @@
   <data name="Dismiss" xml:space="preserve">
     <value>Écarter</value>
   </data>
+  <data name="SavedPolls" xml:space="preserve">
+    <value>Sondages enregistrés</value>
+  </data>
+  <data name="NextPoll" xml:space="preserve">
+    <value>Sondage suivant</value>
+  </data>
+  <data name="NoMorePolls" xml:space="preserve">
+    <value>Plus de sondage</value>
+  </data>
+  <data name="EditPolls" xml:space="preserve">
+    <value>Modifier les sondages…</value>
+  </data>
+  <data name="MakePolls" xml:space="preserve">
+    <value>Écrire des sondages…</value>
+  </data>
+  <data name="NoSavedPolls" xml:space="preserve">
+    <value>Les sondages écrits à l'avance dans Réglages ▸ Sondages sont listés ici, pour en poser un d'un clic.</value>
+  </data>
 </root>

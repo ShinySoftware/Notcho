@@ -60,6 +60,39 @@ public sealed class NotchController : INotch, IDisposable
     readonly IDispatcher dispatcher;
     readonly ILogger<NotchController> logger;
     readonly TimeProvider time;
+
+    /// <summary>
+    /// How long after folding away for another window (Settings, a file picker) hovering doesn't open the panel: the
+    /// pointer is still where the button that opened it was, over the notch, and the panel came straight back over it.
+    /// </summary>
+    static readonly TimeSpan HoverAfterFold = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>The sounds of the notch opening and folding away, embedded WAV files.</summary>
+    const string OpenSound = "Notcho.NotchOpen.wav";
+    const string CloseSound = "Notcho.NotchClose.wav";
+
+    /// <summary>The embedded sounds' bytes, read once.</summary>
+    static readonly Dictionary<string, byte[]> sounds = [];
+
+    /// <summary>Opening for a moment by itself (<see cref="INotch.PopOpen"/>), which makes no sound.</summary>
+    bool popping;
+
+    void PlaySound(string name)
+    {
+        if (!sounds.TryGetValue(name, out var wav))
+        {
+            using var stream = typeof(NotchController).Assembly.GetManifestResourceStream(name);
+            using var copy = new MemoryStream();
+            stream?.CopyTo(copy);
+            wav = copy.ToArray();
+            sounds[name] = wav;
+        }
+        if (wav.Length > 0)
+            this.shell.PlayInterfaceSound(name, wav);
+    }
+
+    /// <summary>When the panel last folded away for another window: see <see cref="HoverAfterFold"/>.</summary>
+    DateTimeOffset foldedAt = DateTimeOffset.MinValue;
     readonly IServiceProvider services;
 
     /// <summary>What each chip does on this notch (see <see cref="NotchBehaviour"/>); made at start, disposed with it.</summary>
@@ -195,7 +228,15 @@ public sealed class NotchController : INotch, IDisposable
         if (this.mode == Mode.Panel)
             return;
         var before = this.tab;
-        this.Open(tab);
+        this.popping = true;
+        try
+        {
+            this.Open(tab);
+        }
+        finally
+        {
+            this.popping = false;
+        }
         this.tabBeforePop = before;
         this.settings.LastTab = before;
         this.ScheduleClose(hold);
@@ -496,7 +537,8 @@ public sealed class NotchController : INotch, IDisposable
 
             this.dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(this.settings.HoverOpenDelay), () =>
             {
-                if (token == this.hoverToken && this.notch.IsPointerOver && !this.notch.IsDragging && this.mode != Mode.Panel)
+                var justFolded = this.time.GetUtcNow() - this.foldedAt < HoverAfterFold;
+                if (token == this.hoverToken && this.notch.IsPointerOver && !this.notch.IsDragging && this.mode != Mode.Panel && !justFolded)
                     this.Open(this.tab);
             });
         }
@@ -595,14 +637,17 @@ public sealed class NotchController : INotch, IDisposable
     }
 
     /// <summary>
-    /// Folds the panel back to the peek, pinned or not, for a window that opens where it was (Settings).
-    /// Hovering opens it again as usual.
+    /// Folds the panel back to the peek, pinned or not, for a window that opens where it was (Settings, where the head can't put it over the panel).
+    /// Hovering opens it again as usual, once the pointer has had a moment to get to the new window.
     /// </summary>
     public void FoldAway()
     {
         this.pinnedByUser = false;
         if (this.mode == Mode.Panel)
+        {
+            this.foldedAt = this.time.GetUtcNow();
             this.Show(Mode.Peek);
+        }
     }
 
     /// <summary>Opens the panel on a tab and keeps it open until unpinned.</summary>
@@ -668,6 +713,11 @@ public sealed class NotchController : INotch, IDisposable
 
     void Show(Mode next)
     {
+        // Opening and folding away sound, when asked for: not for a pop-open (a new song), which comes and goes by itself.
+        var popped = this.popping || this.tabBeforePop != null;
+        if (this.settings.NotchSounds && !popped && (next == Mode.Panel) != (this.mode == Mode.Panel))
+            this.PlaySound(next == Mode.Panel ? OpenSound : CloseSound);
+
         // A pop-open folding away hands the user's own tab back.
         if (next != Mode.Panel && this.tabBeforePop is { } restore)
         {
@@ -747,6 +797,7 @@ public sealed class NotchController : INotch, IDisposable
         }
 
         this.rendering = true;
+        var foldBack = false;
         try
         {
             do
@@ -762,10 +813,19 @@ public sealed class NotchController : INotch, IDisposable
             // key says: forgotten, so the next render puts it right rather than taking it as already there.
             this.logger.LogError(ex, "The notch couldn't render");
             this.shownKey = null;
+            // A tab that couldn't be built left the notch taking itself for open with nothing showing, and a click never
+            // opened it again: it folds back to the peek instead, which works whatever the tab's trouble.
+            foldBack = this.mode == Mode.Panel;
         }
         finally
         {
             this.rendering = false;
+        }
+
+        if (foldBack)
+        {
+            this.pinnedByUser = false;
+            this.Show(Mode.Peek);
         }
     }
 

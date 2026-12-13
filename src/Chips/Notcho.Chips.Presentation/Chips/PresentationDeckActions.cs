@@ -27,7 +27,7 @@ sealed class PresentationDeckActions : IDeckActionSource
             // a press stops that one (everything put back); the next starts this key's.
             new DeckAction
             {
-                Id = "present.mode", Name = l.PresentMode, Group = l.GroupPresent, Look = Look("window", "window", Orange, stateful: true),
+                Id = "present.mode", Name = l.PresentMode, Group = l.GroupPresent, Look = Look("rocket", "rocket", Orange, stateful: true),
                 Parameters =
                 [
                     new DeckParameter(ModeParameter, l.Mode, DeckParameterKind.Choice, PresentationProfiles.Default)
@@ -72,7 +72,7 @@ sealed class PresentationDeckActions : IDeckActionSource
             // The audience view: on or off, and its code over the slides (turning it on first if it's off).
             new DeckAction
             {
-                Id = "presentation.audience", Name = l.AudienceView, Group = l.GroupPresent, Look = Look("users", "users", Green, stateful: true),
+                Id = "presentation.audience", Name = l.AudienceView, Group = l.GroupPresent, Look = Look("user", "user", Green, stateful: true),
                 Available = () => audience.IsAvailable,
                 Run = (_, _) => audience.ToggleAsync(),
                 State = _ => new DeckActionState(audience.IsRunning),
@@ -80,7 +80,7 @@ sealed class PresentationDeckActions : IDeckActionSource
             },
             new DeckAction
             {
-                Id = "presentation.audienceqr", Name = l.AudienceCode, Group = l.GroupPresent, Look = Look("qrcode", "qrcode", Yellow, stateful: true),
+                Id = "presentation.audienceqr", Name = l.AudienceCode, Group = l.GroupPresent, Look = Look("share", "share", Yellow, stateful: true),
                 Available = () => audience.IsAvailable,
                 Run = (_, _) => audience.ToggleCodeAsync(),
                 State = _ => new DeckActionState(audience.Room.Screen == AudienceScreen.Code),

@@ -104,6 +104,32 @@ public sealed class ShareInvitationTests : IDisposable
         Assert.Contains("same network", text);
     }
 
+    [Fact]
+    public async Task SharingFilesNamesThemAndKeepsThemForNextTime()
+    {
+        var file = Path.Combine(this.folder, "notes.txt");
+        File.WriteAllText(file, "notes");
+        var share = this.provider.GetRequiredService<ShareService>();
+
+        await share.ShareAsync([file, Path.Combine(this.folder, "gone.txt")]);
+        try
+        {
+            Assert.True(share.SharesFiles);
+            Assert.True(share.ShowingCode);
+            Assert.Equal(["notes.txt"], share.Files.Select(f => f.Name));
+            Assert.Equal([file], this.provider.GetRequiredService<ShareSettings>().ShareFiles);
+
+            var text = In("en", () => share.Invitation("http://192.168.1.20:47900/", isPublic: false));
+            Assert.Contains("I'm sharing a file with you: \"notes.txt\".", text);
+            Assert.Contains("all of them at once as a zip", text);
+            Assert.DoesNotContain("folder", text.Split("---")[2]);
+        }
+        finally
+        {
+            await share.StopAsync();
+        }
+    }
+
     sealed class NoLegacy : ILegacySettings
     {
         public JsonNode? Read(string key, SettingKind kind) => null;

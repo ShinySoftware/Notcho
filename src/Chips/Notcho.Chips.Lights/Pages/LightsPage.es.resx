@@ -64,9 +64,6 @@
   <data name="Lights" xml:space="preserve">
     <value>Luces</value>
   </data>
-  <data name="LightsFooter" xml:space="preserve">
-    <value>Ponlas en el Deck en Ajustes ▸ Deck: teclas para encender, apagar o dar color a una luz, una habitación o todas, y un dial de brillo y de calidez para cada una.</value>
-  </data>
   <data name="LightsTitle" xml:space="preserve">
     <value>Tus luces</value>
   </data>
@@ -126,5 +123,8 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Luces Philips Hue, Govee, Elgato y Logitech Litra, para las teclas y diales del Deck.</value>
+  </data>
+  <data name="LightsFooter" xml:space="preserve">
+    <value>Añádelas al Deck en Ajustes ▸ Deck: teclas para encender o apagar una luz, una habitación o todas las luces, ponerlas de cualquier color o cualquier blanco, ambientes de luz y escenas de Hue, y para cada una un dial de brillo, de calidez y de color. En un teléfono emparejado, la página Luces del Deck ajusta cada luz a mano.</value>
   </data>
 </root>

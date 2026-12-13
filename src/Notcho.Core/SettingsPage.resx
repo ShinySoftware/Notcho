@@ -570,4 +570,61 @@
   <data name="LiquidGlassFooter" xml:space="preserve">
     <value>Liquid Glass is the system's own glass from macOS 26, bending what's behind the notch.</value>
   </data>
+  <data name="Licenses" xml:space="preserve">
+    <value>Open source licenses</value>
+    <comment>The row at the end of General and the page it opens</comment>
+  </data>
+  <data name="LicensesRowNote" xml:space="preserve">
+    <value>The libraries Notcho is built on, and their licenses</value>
+  </data>
+  <data name="LicensesDescription" xml:space="preserve">
+    <value>Every library Notcho ships, with its license. Click one to see its source.</value>
+  </data>
+  <data name="LicensesKeywords" xml:space="preserve">
+    <value>acknowledgements, credits, open source, libraries, packages, MIT, attribution, Shiny</value>
+  </data>
+  <data name="BuiltOnShiny" xml:space="preserve">
+    <value>Built on Shiny</value>
+  </data>
+  <data name="BuiltOnShinyLine" xml:space="preserve">
+    <value>Notcho is built on Shiny .NET, free MIT-licensed libraries for .NET MAUI, Blazor and native apps, by ShinySoft Technologies.</value>
+  </data>
+  <data name="LicensesGroupShiny" xml:space="preserve">
+    <value>Shiny .NET</value>
+  </data>
+  <data name="LicensesGroupMicrosoft" xml:space="preserve">
+    <value>.NET and Microsoft</value>
+  </data>
+  <data name="LicensesGroupOthers" xml:space="preserve">
+    <value>Other libraries</value>
+  </data>
+  <data name="LicensesGroupBundled" xml:space="preserve">
+    <value>Inside and alongside</value>
+  </data>
+  <data name="LicensesBundledFooter" xml:space="preserve">
+    <value>Pieces that come inside the packages above, or beside them, rather than as packages of their own.</value>
+  </data>
+  <data name="LicensesFooter" xml:space="preserve">
+    <value>Notcho itself is MIT licensed. Each library keeps its own license, as its project publishes it.</value>
+  </data>
+  <data name="LicenseThrough" xml:space="preserve">
+    <value>through {0}</value>
+    <comment>{0} is the package it comes inside, e.g. SkiaSharp</comment>
+  </data>
+  <data name="LicenseCopiedIn" xml:space="preserve">
+    <value>copied into Notcho for the Converter</value>
+  </data>
+  <data name="LicenseHelper" xml:space="preserve">
+    <value>the AirPlay helper, a separate program (macOS)</value>
+  </data>
+  <data name="LicenseIfInstalled" xml:space="preserve">
+    <value>used if installed, not bundled</value>
+  </data>
+  <data name="MadeByShinySoft" xml:space="preserve">
+    <value>Made by</value>
+    <comment>Before ShinySoft Technologies' logo, at the top of Open source licenses</comment>
+  </data>
+  <data name="NotchSounds" xml:space="preserve">
+    <value>Sound when it opens and folds</value>
+  </data>
 </root>

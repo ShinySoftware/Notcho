@@ -1,7 +1,8 @@
 "use strict";
 
-// The shared folder's page. Browsing and downloading are plain requests (downloads are ranged, so the
-// browser's own download manager can resume them). Uploads go over tus in chunks, so a dropped connection,
+// The shared folder's page, or the shared files' when a set of files is shared instead (each downloaded by the id
+// the listing gives it, folders and "Download all" as zips). Browsing and downloading are plain requests (downloads
+// are ranged, so the browser's own download manager can resume them). Uploads go over tus in chunks, so a dropped connection,
 // a pause or even a reload carries on from the last byte the computer kept: pick the same file again and
 // it picks up where it left off.
 
@@ -16,7 +17,7 @@
     const $ = (id) => document.getElementById(id);
     const els = {
         share: $("share"), mode: $("mode"), crumbs: $("crumbs"), list: $("list"),
-        upload: $("upload"), newFolder: $("newFolder"), leave: $("leave"), picker: $("picker"),
+        upload: $("upload"), newFolder: $("newFolder"), leave: $("leave"), picker: $("picker"), downloadAll: $("downloadAll"),
         drop: $("drop"), uploads: $("uploads"), uploadList: $("uploadList"), uploadsTitle: $("uploadsTitle"),
         clearUploads: $("clearUploads"), toast: $("toast")
     };
@@ -39,6 +40,9 @@
 
     els.upload.innerHTML = `${icons.upload}<span>${t("Upload")}</span>`;
     els.newFolder.innerHTML = `${icons.newFolder}<span>${t("NewFolder")}</span>`;
+    els.downloadAll.innerHTML = `${icons.download}<span>${t("DownloadAll")}</span>`;
+    // Every shared file as one zip, written as it downloads: going to it saves it, the page stays.
+    els.downloadAll.addEventListener("click", () => { location.href = "/_/zip"; });
 
     let listing = null;
     const uploads = [];
@@ -153,13 +157,19 @@
     }
 
     function render() {
-        const { share, path, canWrite, hasCode, entries } = listing;
+        const { share, path, canWrite, hasCode, entries, isSet } = listing;
         document.title = path ? `${path.split("/").pop()} - ${share}` : share;
         els.share.textContent = share;
-        els.mode.textContent = canWrite ? t("CanWrite") : t("CanRead");
         els.upload.classList.toggle("hidden", !canWrite);
         els.newFolder.classList.toggle("hidden", !canWrite);
         els.leave.classList.toggle("hidden", !hasCode);
+        els.downloadAll.classList.toggle("hidden", !isSet || entries.length < 2);
+        els.crumbs.classList.toggle("hidden", !!isSet);
+        if (isSet) {
+            renderSet(entries);
+            return;
+        }
+        els.mode.textContent = canWrite ? t("CanWrite") : t("CanRead");
 
         // Breadcrumbs: the share, then each folder down to this one.
         const crumbs = [];
@@ -188,6 +198,42 @@
         head.append(el("span"), text("span", "", t("Name")), text("span", "size", t("Size")), text("span", "date", t("Modified")), el("span"));
         const rows = entries.map((entry) => row(entry, path, canWrite));
         els.list.replaceChildren(head, ...rows);
+    }
+
+    // A set of files: no folders to go into, so no crumbs; each file by its id, a folder in it as a zip.
+    function renderSet(entries) {
+        const count = entries.length === 1 ? t("OneFile") : t("FileCount", entries.length);
+        els.mode.textContent = `${t("CanRead")} · ${count}`;
+        if (entries.length === 0) {
+            els.list.replaceChildren(empty(t("NothingShared"), t("NothingSharedDetail")));
+            return;
+        }
+        const head = el("div", "row head");
+        head.append(el("span"), text("span", "", t("Name")), text("span", "size", t("Size")), text("span", "date", t("Modified")), el("span"));
+        els.list.replaceChildren(head, ...entries.map(setRow));
+    }
+
+    function setRow(entry) {
+        const href = `/_/get?id=${encodeURIComponent(entry.id)}`;
+        const saveAs = entry.isFolder ? `${entry.name}.zip` : entry.name;
+        const node = el("div", "row item");
+        node.append(el("span", `icon ${entry.isFolder ? "folder" : "file"}`, entry.isFolder ? icons.archive : iconFor(entry.name)));
+        const name = el("span", "name");
+        const link = text("a", "", entry.isFolder ? saveAs : entry.name);
+        link.href = href;
+        link.setAttribute("download", saveAs);
+        name.append(link);
+        node.append(name);
+        node.append(text("span", "size", entry.isFolder ? "" : bytes(entry.size)));
+        node.append(text("span", "date", when(entry.modified)));
+        const tools = el("span", "tools");
+        const download = el("a", "tool", icons.download);
+        download.href = href;
+        download.setAttribute("download", saveAs);
+        download.title = entry.isFolder ? t("DownloadZip") : t("Download");
+        tools.append(download);
+        node.append(tools);
+        return node;
     }
 
     function row(entry, path, canWrite) {

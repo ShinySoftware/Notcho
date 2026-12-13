@@ -225,4 +225,31 @@
     <value>Time on this slide</value>
     <comment>Accessible name of the slide timer</comment>
   </data>
+  <data name="SlidesOn" xml:space="preserve">
+    <value>Slides on</value>
+  </data>
+  <data name="PresenterWindow" xml:space="preserve">
+    <value>Presenter window</value>
+  </data>
+  <data name="NoPresenter" xml:space="preserve">
+    <value>None</value>
+    <comment>The presenter window's choice that keeps it closed.</comment>
+  </data>
+  <data name="SizeFormat" xml:space="preserve">
+    <value>{0}×{1}</value>
+    <comment>A display's size in points.</comment>
+  </data>
+  <data name="BuiltIn" xml:space="preserve">
+    <value>built-in</value>
+    <comment>Marks the computer's own display.</comment>
+  </data>
+  <data name="InviteScreen" xml:space="preserve">
+    <value>Audience invite</value>
+  </data>
+  <data name="ShowInvite" xml:space="preserve">
+    <value>Show invite on screens</value>
+  </data>
+  <data name="InviteUp" xml:space="preserve">
+    <value>Invite up: tap to put away</value>
+  </data>
 </root>
