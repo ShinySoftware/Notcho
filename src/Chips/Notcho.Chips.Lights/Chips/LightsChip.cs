@@ -1,0 +1,27 @@
+using Notcho.Pages;
+using Notcho.Services;
+
+namespace Notcho.Chips;
+
+/// <summary>
+/// Philips Hue and Govee lights, for the Deck: its keys and dials, and Settings ▸ Lights, where the Hue bridge is paired
+/// and the lights are found. No tab of its own: lights are for pressing, not for looking at.
+/// </summary>
+public sealed class LightsChip : NotchoChip
+{
+    public override string Id => "lights";
+
+    public override void Configure(ChipBuilder chip)
+    {
+        chip.Services.AddLightsChipServices();
+        chip.Services.AddStronglyTypedLocalizations();
+        chip.Settings<LightsSettings>();
+        // The bridge's key belongs to this computer: never in a backup, so a restore elsewhere pairs afresh.
+        chip.Services.AddSingleton(new LocalSecret(LightsService.HueKeySecret));
+        chip.SettingsPage<LightsPage>();
+        chip.Lifecycle<LightsService>();
+        // What each light is doing, read every 30 seconds (it decides itself); nothing at all without lights.
+        chip.Refresh<LightsService>(TimeSpan.FromSeconds(30));
+        chip.DeckActions<LightsDeckActions>();
+    }
+}

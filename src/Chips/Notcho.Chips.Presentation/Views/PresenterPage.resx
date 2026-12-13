@@ -70,4 +70,48 @@
   <data name="LastSlide" xml:space="preserve">
     <value>This is the last slide.</value>
   </data>
+  <data name="Questions" xml:space="preserve">
+    <value>Questions</value>
+    <comment>Button: the audience's questions in the notes' place.</comment>
+  </data>
+  <data name="NewQuestionsFormat" xml:space="preserve">
+    <value>{0} new</value>
+    <comment>How many questions are waiting.</comment>
+  </data>
+  <data name="NoQuestions" xml:space="preserve">
+    <value>No questions yet.</value>
+    <comment>Nothing asked yet.</comment>
+  </data>
+  <data name="Anonymous" xml:space="preserve">
+    <value>Someone</value>
+    <comment>A question sent without a name.</comment>
+  </data>
+  <data name="OnScreen" xml:space="preserve">
+    <value>On the slides</value>
+    <comment>Button: shows the question over the slides.</comment>
+  </data>
+  <data name="OffScreen" xml:space="preserve">
+    <value>Off the slides</value>
+    <comment>Button: takes the question off the slides.</comment>
+  </data>
+  <data name="Answered" xml:space="preserve">
+    <value>Answered</value>
+    <comment>Button: marks the question answered.</comment>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+    <comment>Button: takes the question off the list.</comment>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+    <comment>Button: the code to join over the slides.</comment>
+  </data>
+  <data name="PollResults" xml:space="preserve">
+    <value>Poll results</value>
+    <comment>Button: the poll's results over the slides.</comment>
+  </data>
+  <data name="NewPoll" xml:space="preserve">
+    <value>New poll</value>
+    <comment>Button: opens the form for a poll.</comment>
+  </data>
 </root>

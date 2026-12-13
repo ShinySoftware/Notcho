@@ -28,6 +28,8 @@ sealed class DeckKeyView : Border
     readonly MotionIconView icon;
     readonly Image picture;
     readonly Label label;
+    /// <summary>A live value (a temperature, a city's time), drawn large in place of the icon while the action gives one.</summary>
+    readonly Label value;
     readonly Label badge;
     readonly double size;
     string? shownPicture;
@@ -77,6 +79,18 @@ sealed class DeckKeyView : Border
             HorizontalOptions = LayoutOptions.Center,
             InputTransparent = true
         };
+        this.value = new Label
+        {
+            FontSize = size * DeckStyle.ValueRatio,
+            FontAttributes = FontAttributes.Bold,
+            TextColor = Colors.White,
+            HorizontalTextAlignment = TextAlignment.Center,
+            LineBreakMode = LineBreakMode.NoWrap,
+            MaxLines = 1,
+            HorizontalOptions = LayoutOptions.Center,
+            InputTransparent = true,
+            IsVisible = false
+        };
         this.badge = new Label
         {
             Text = "🔒",
@@ -95,7 +109,7 @@ sealed class DeckKeyView : Border
             HorizontalOptions = LayoutOptions.Center,
             Padding = new Thickness(5, 0),
             InputTransparent = true,
-            Children = { this.icon, this.picture, this.label }
+            Children = { this.icon, this.picture, this.value, this.label }
         };
         // The highlight along the top edge, so a key reads as a key whatever colour it is.
         var highlight = new BoxView
@@ -132,6 +146,7 @@ sealed class DeckKeyView : Border
             this.BackgroundColor = Color.FromArgb(DeckStyle.EmptyColor);
             this.icon.IsVisible = false;
             this.picture.IsVisible = false;
+            this.value.IsVisible = false;
             this.label.IsVisible = false;
             return;
         }
@@ -145,7 +160,17 @@ sealed class DeckKeyView : Border
         this.label.IsVisible = !String.IsNullOrEmpty(text);
         var iconSize = this.size * (this.label.IsVisible ? DeckStyle.IconWithLabelRatio : DeckStyle.IconRatio);
 
-        if (face.Image is { } path && Picture(path) is { } source)
+        // A live value takes the icon's place; a long one is drawn smaller so it fits across the key.
+        this.value.IsVisible = status.Value != null;
+        if (status.Value is { } live)
+        {
+            this.value.Text = live;
+            this.value.TextColor = Color.FromArgb(face.IconColor);
+            this.value.FontSize = this.size * DeckStyle.ValueSize(live.Length);
+            this.icon.IsVisible = false;
+            this.picture.IsVisible = false;
+        }
+        else if (face.Image is { } path && Picture(path) is { } source)
         {
             this.icon.IsVisible = false;
             this.picture.IsVisible = true;

@@ -463,6 +463,16 @@ public sealed partial class DeckPage : ChipSettingsPage
                 }, (value ?? parameter.Default) == t.Id));
                 return Captioned(parameter.Title, ChipRows(tabs));
 
+            case DeckParameterKind.Choice:
+                // The action's options now (lights found, cities added); the default's value is stored as nothing.
+                var picked = value ?? parameter.Default;
+                var choices = parameter.Choices().Select(c => Chip(c.Title, () =>
+                {
+                    set(c.Value == parameter.Default ? null : c.Value);
+                    this.page.RebuildPage();
+                }, picked == c.Value));
+                return Captioned(parameter.Title, ChipRows(choices));
+
             default:
                 var hint = parameter.Kind switch
                 {
@@ -887,6 +897,9 @@ public sealed partial class DeckPage : ChipSettingsPage
         section.Cells.Add(new LabelCell { Title = this.l.DeckStatus, ValueText = status, IsSelectable = false });
         section.Cells.Add(Switch(this.l.DeckRemoteAtLaunch, "power", Ui.Green, settings.DeckRemoteAtLaunch, on => settings.DeckRemoteAtLaunch = on));
         section.Cells.Add(Switch(this.l.DeckAskPairing, "hand.raised.fill", Ui.Orange, settings.DeckAskBeforePairing, on => settings.DeckAskBeforePairing = on));
+        var nearby = Switch(this.l.DeckNearby, "laptopcomputer", Ui.Blue, settings.DeckNearby, on => settings.DeckNearby = on);
+        nearby.Description = this.l.DeckNearbyNote;
+        section.Cells.Add(nearby);
 
         var offAfter = new List<View>();
         foreach (var minutes in new[] { 15d, 60, 240, 0 })

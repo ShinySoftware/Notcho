@@ -391,4 +391,10 @@
   <data name="PhonePagesFooter" xml:space="preserve">
     <value>Les pages que les téléphones jumelés peuvent ouvrir. Une page désactivée ici quitte aussitôt la barre du téléphone, et revient quand elle est réactivée. Une page seulement désactivée plus haut reste sur le téléphone et dit pourquoi.</value>
   </data>
+  <data name="DeckNearby" xml:space="preserve">
+    <value>Passer d'un ordinateur à l'autre</value>
+  </data>
+  <data name="DeckNearbyNote" xml:space="preserve">
+    <value>Les téléphones listent les autres Notcho de ce réseau dont la télécommande est active et passent à l'un d'eux d'un geste (en s'y associant une fois). Cet ordinateur figure sur leur liste.</value>
+  </data>
 </root>

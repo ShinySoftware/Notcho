@@ -106,6 +106,30 @@
     background: rgba(255, 159, 28, 0.14);
 }
 
+/* The talk's timer and this slide's, each with a small caption over its time. */
+.pill.timer {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.05;
+}
+
+.pill-caption {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.7;
+}
+
+/* This slide's timer only reads: no button behind it, and white so the talk's stays the one in cheese. */
+.pill.slide-timer {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text, #FFF5E1);
+}
+
 /* ------------------------------------------------------------------------------- the slides */
 
 .slides-pictures {

@@ -77,7 +77,7 @@ public class PlateLayoutTests
     [Fact]
     public void RevealBandIsLiftedAboveAHidingDocksTrigger()
     {
-        var hiding = Mac with { Usable = new Rect(0, 25, 1800, 1140), DockHidesAtBottom = true };
+        var hiding = Mac with { Usable = new Rect(0, 25, 1800, 1140), DockHides = true };
         var plate = PlateLayout.Docked(hiding, 800, 64);
         var band = PlateLayout.RevealBand(hiding, plate);
         Assert.Equal(1169 - PlateLayout.TriggerLift, band.Bottom);
@@ -163,6 +163,165 @@ public class PlateLayoutTests
         var band = PlateLayout.ReservedBand(Mac, PlateLayout.Docked(Mac, 800, 64));
         var clear = PlateLayout.KeepClear(new Rect(0, 25, 1800, 1069), Mac, band);
         Assert.Equal(new Rect(0, 25, 1800, band.Y - 25), clear);
+    }
+
+    [Fact]
+    public void AWindowThatWontShrinkGoesUpAsFarAsItCan()
+    {
+        var band = PlateLayout.ReservedBand(Mac, PlateLayout.Docked(Mac, 800, 64));
+        Assert.Equal(new Point(0, 25), PlateLayout.Away(new Rect(0, 25, 1800, 1069), Mac, band));
+    }
+
+    // The edges. Mac's usable area is x 0 to 1800, y 25 to 1094: a 400-point plate on a side is centred at y 360 (359.5 rounded).
+
+    [Theory]
+    [InlineData(PlateEdge.Bottom, false)]
+    [InlineData(PlateEdge.Top, false)]
+    [InlineData(PlateEdge.Left, true)]
+    [InlineData(PlateEdge.Right, true)]
+    public void TilesStackDownOnlyOnTheSides(PlateEdge edge, bool vertical) => Assert.Equal(vertical, PlateLayout.IsVertical(edge));
+
+    [Fact]
+    public void AlongTheBottomOrTopTheSizeIsAsItWas()
+    {
+        var wanted = new Size(900, 999);
+        Assert.Equal(new Size(900, 64), PlateLayout.SizeFor(Mac, PlateEdge.Bottom, PlateSize.Medium, wanted));
+        Assert.Equal(new Size(900, 64), PlateLayout.SizeFor(Mac, PlateEdge.Top, PlateSize.Medium, wanted));
+    }
+
+    [Fact]
+    public void OnASideTheSizeFollowsTheStackedTiles()
+    {
+        Assert.Equal(new Size(220, 500), PlateLayout.SizeFor(Mac, PlateEdge.Left, PlateSize.Medium, new Size(219.5, 500)));
+        // Never narrower than the bar is tall, nor shorter than the minimum.
+        Assert.Equal(new Size(64, PlateLayout.MinWidth), PlateLayout.SizeFor(Mac, PlateEdge.Right, PlateSize.Medium, new Size(20, 30)));
+        // Never wider than its share of the display, nor taller than the display's room.
+        Assert.Equal(new Size(720, 1069 - 2 * PlateLayout.SideMargin), PlateLayout.SizeFor(Mac, PlateEdge.Left, PlateSize.Medium, new Size(5000, 5000)));
+    }
+
+    [Fact]
+    public void DockedAtTheTopSitsAGapBelowTheMenuBarCentred()
+        => Assert.Equal(new Rect(500, 25 + PlateLayout.Gap, 800, 64), PlateLayout.Docked(Mac, 800, 64, PlateEdge.Top));
+
+    [Fact]
+    public void DockedOnTheLeftSitsAGapInCentredDown()
+        => Assert.Equal(new Rect(PlateLayout.Gap, 360, 200, 400), PlateLayout.Docked(Mac, 200, 400, PlateEdge.Left));
+
+    [Fact]
+    public void DockedOnTheRightSitsAGapInCentredDown()
+        => Assert.Equal(new Rect(1800 - PlateLayout.Gap - 200, 360, 200, 400), PlateLayout.Docked(Mac, 200, 400, PlateEdge.Right));
+
+    [Fact]
+    public void DockedOnASideKeepsClearOfADockThere()
+    {
+        // The Dock on the left, 70 points wide: the usable area starts after it.
+        var dockLeft = Mac with { Usable = new Rect(70, 25, 1730, 1144) };
+        var plate = PlateLayout.Docked(dockLeft, 200, 400, PlateEdge.Left);
+        Assert.Equal(70 + PlateLayout.Gap, plate.X);
+        Assert.Equal(25 + (1144 - 400) / 2, plate.Y);
+    }
+
+    [Fact]
+    public void FloatingWithNothingSavedStartsDockedOnItsEdge()
+        => Assert.Equal(PlateLayout.Docked(Mac, 200, 400, PlateEdge.Right), PlateLayout.Floating(Mac, 200, 400, null, PlateEdge.Right));
+
+    [Theory]
+    [InlineData(PlateEdge.Top, 900, 1, true)]
+    [InlineData(PlateEdge.Top, 100, 1, false)]
+    [InlineData(PlateEdge.Left, 1, 584, true)]
+    [InlineData(PlateEdge.Left, 1, 100, false)]
+    [InlineData(PlateEdge.Right, 1799, 584, true)]
+    [InlineData(PlateEdge.Right, 1, 584, false)]
+    public void RevealBandRunsAlongItsEdge(PlateEdge edge, double x, double y, bool reveals)
+    {
+        var plate = PlateLayout.IsVertical(edge) ? PlateLayout.Docked(Mac, 200, 400, edge) : PlateLayout.Docked(Mac, 800, 64, edge);
+        Assert.Equal(reveals, PlateLayout.Reveals(Mac, plate, new Point(x, y), edge));
+    }
+
+    [Fact]
+    public void RevealBandOnTheRightIsLiftedOffAHidingDockThere()
+    {
+        var hiding = Mac with { DockHides = true, DockEdge = PlateEdge.Right };
+        var plate = PlateLayout.Docked(hiding, 200, 400, PlateEdge.Right);
+        var band = PlateLayout.RevealBand(hiding, plate, PlateEdge.Right);
+        Assert.Equal(1800 - PlateLayout.TriggerLift, band.Right);
+        Assert.Equal(plate.Y, band.Y);
+        Assert.Equal(plate.Height, band.Height);
+        // A dock hiding on another edge doesn't move it.
+        Assert.Equal(1800, PlateLayout.RevealBand(Mac with { DockHides = true }, plate, PlateEdge.Right).Right);
+    }
+
+    [Fact]
+    public void ReservedBandAtTheTopRunsFromTheMenuBarToAGapBelowThePlate()
+    {
+        var plate = PlateLayout.Docked(Mac, 800, 64, PlateEdge.Top);
+        Assert.Equal(new Rect(0, 25, 1800, 64 + 2 * PlateLayout.Gap), PlateLayout.ReservedBand(Mac, plate, PlateEdge.Top));
+    }
+
+    [Fact]
+    public void ReservedBandOnTheLeftRunsFromTheEdgeToAGapPastThePlate()
+    {
+        var plate = PlateLayout.Docked(Mac, 200, 400, PlateEdge.Left);
+        Assert.Equal(new Rect(0, 25, 200 + 2 * PlateLayout.Gap, 1069), PlateLayout.ReservedBand(Mac, plate, PlateEdge.Left));
+    }
+
+    [Fact]
+    public void ReservedBandOnTheRightRunsFromAGapBeforeThePlateToTheEdge()
+    {
+        var plate = PlateLayout.Docked(Mac, 200, 400, PlateEdge.Right);
+        Assert.Equal(new Rect(1800 - 200 - 2 * PlateLayout.Gap, 25, 200 + 2 * PlateLayout.Gap, 1069), PlateLayout.ReservedBand(Mac, plate, PlateEdge.Right));
+    }
+
+    [Fact]
+    public void AWindowUnderAPlateAtTheTopIsMovedDown()
+    {
+        var band = PlateLayout.ReservedBand(Mac, PlateLayout.Docked(Mac, 800, 64, PlateEdge.Top), PlateEdge.Top);
+        Assert.Equal(new Rect(100, band.Bottom, 600, 400), PlateLayout.KeepClear(new Rect(100, 30, 600, 400), Mac, band, PlateEdge.Top));
+        // Zoomed: it starts under the band and ends at the bottom of the usable area.
+        Assert.Equal(new Rect(0, band.Bottom, 1800, 1094 - band.Bottom), PlateLayout.KeepClear(new Rect(0, 25, 1800, 1069), Mac, band, PlateEdge.Top));
+    }
+
+    [Fact]
+    public void AWindowBesideAPlateOnTheLeftIsMovedRight()
+    {
+        var band = PlateLayout.ReservedBand(Mac, PlateLayout.Docked(Mac, 200, 400, PlateEdge.Left), PlateEdge.Left);
+        Assert.Equal(new Rect(band.Right, 100, 600, 400), PlateLayout.KeepClear(new Rect(10, 100, 600, 400), Mac, band, PlateEdge.Left));
+        Assert.Equal(new Rect(band.Right, 25, 1800 - band.Right, 1069), PlateLayout.KeepClear(new Rect(0, 25, 1800, 1069), Mac, band, PlateEdge.Left));
+        Assert.Null(PlateLayout.KeepClear(new Rect(400, 100, 600, 400), Mac, band, PlateEdge.Left));
+    }
+
+    [Fact]
+    public void AWindowBesideAPlateOnTheRightIsMovedLeft()
+    {
+        var band = PlateLayout.ReservedBand(Mac, PlateLayout.Docked(Mac, 200, 400, PlateEdge.Right), PlateEdge.Right);
+        Assert.Equal(new Rect(band.X - 600, 100, 600, 400), PlateLayout.KeepClear(new Rect(1500, 100, 600, 400), Mac, band, PlateEdge.Right));
+        Assert.Equal(new Rect(0, 25, band.X, 1069), PlateLayout.KeepClear(new Rect(0, 25, 1800, 1069), Mac, band, PlateEdge.Right));
+        Assert.Equal(new Point(0, 25), PlateLayout.Away(new Rect(0, 25, 1800, 1069), Mac, band, PlateEdge.Right));
+    }
+
+    [Fact]
+    public void AWidgetOpensBelowAPlateAtTheTop()
+    {
+        var plate = PlateLayout.Docked(Mac, 800, 64, PlateEdge.Top);
+        var at = PlateLayout.WidgetTopLeft(Mac, 700, plate, new Size(400, 300), PlateEdge.Top);
+        Assert.Equal(new Point(500, plate.Bottom + PlateLayout.Gap), at);
+    }
+
+    [Fact]
+    public void AWidgetOpensRightOfAPlateOnTheLeftCentredOnItsTile()
+    {
+        var plate = PlateLayout.Docked(Mac, 200, 400, PlateEdge.Left);
+        var at = PlateLayout.WidgetTopLeft(Mac, 600, plate, new Size(400, 300), PlateEdge.Left);
+        Assert.Equal(new Point(plate.Right + PlateLayout.Gap, 450), at);
+    }
+
+    [Fact]
+    public void AWidgetOpensLeftOfAPlateOnTheRightKeptOnScreen()
+    {
+        var plate = PlateLayout.Docked(Mac, 200, 400, PlateEdge.Right);
+        var at = PlateLayout.WidgetTopLeft(Mac, 1090, plate, new Size(400, 300), PlateEdge.Right);
+        Assert.Equal(plate.X - PlateLayout.Gap - 400, at.X);
+        Assert.Equal(1094 - PlateLayout.ScreenMargin - 300, at.Y);
     }
 
     /// <summary>A tile with the orders the real one has.</summary>

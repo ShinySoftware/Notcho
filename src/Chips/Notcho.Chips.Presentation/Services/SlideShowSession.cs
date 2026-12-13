@@ -14,6 +14,9 @@ public sealed class SlideShowSession
     readonly ShowKeys keys = new();
     /// <summary>The controller's elapsed time when the timer was last reset: its own clock can't be reset.</summary>
     TimeSpan resetAt;
+    /// <summary>The controller's elapsed time when the slide on screen came up, and which slide that was.</summary>
+    TimeSpan slideAt;
+    int slideShown;
     bool ended;
 
     public SlideShowSession(SlideDeck deck, string deckId, string title, int startSlide, Func<TimeSpan>? clock = null)
@@ -22,7 +25,18 @@ public sealed class SlideShowSession
         this.DeckId = deckId;
         this.Title = title;
         this.Controller = new SlideShowController(deck, startSlide, clock);
-        this.Controller.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+        this.slideShown = this.Controller.SlideIndex;
+        this.slideAt = this.Controller.Elapsed;
+        this.Controller.Changed += (_, _) =>
+        {
+            // A new slide starts its own timer; a click or a black screen on the same slide doesn't.
+            if (this.Controller.SlideIndex != this.slideShown)
+            {
+                this.slideShown = this.Controller.SlideIndex;
+                this.slideAt = this.Controller.Elapsed;
+            }
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        };
         // Past the end screen, or a link to "End Show".
         this.Controller.Ended += (_, _) => this.End();
     }
@@ -47,6 +61,9 @@ public sealed class SlideShowSession
     public event EventHandler? Ended;
 
     public TimeSpan Elapsed => this.Controller.Elapsed - this.resetAt;
+
+    /// <summary>How long the slide on screen has been up, on the show's timer: it pauses with it, and isn't reset with it.</summary>
+    public TimeSpan SlideElapsed => this.Controller.Elapsed - this.slideAt;
 
     /// <summary>The show now, for the deck keys, the presenter window and the phone.</summary>
     public PresenterShow State()
@@ -74,7 +91,8 @@ public sealed class SlideShowSession
             next is { } n ? slides[n].Title : null,
             this.Elapsed,
             c.IsPaused,
-            c.IsAtEnd);
+            c.IsAtEnd,
+            this.SlideElapsed);
     }
 
     public void Next(bool fromClick = false)

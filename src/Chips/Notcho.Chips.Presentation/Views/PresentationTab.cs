@@ -21,7 +21,8 @@ sealed class PresentationTab : Grid
     /// </summary>
     const double RowsHeight = 420;
 
-    public PresentationTab(PresentationService presentation, PresenterShowService shows, IDispatcher dispatcher, Action rebuild, PresentationTabLocalized l, SlideShowCardLocalized cardStrings)
+    public PresentationTab(PresentationService presentation, PresenterShowService shows, IDispatcher dispatcher, Action rebuild, PresentationTabLocalized l, SlideShowCardLocalized cardStrings,
+        AudienceService audience, PollEntry polls, AudienceCardLocalized audienceStrings)
     {
         this.RowSpacing = 10;
         this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
@@ -54,9 +55,15 @@ sealed class PresentationTab : Grid
         if (report.Children.Count > 0)
             this.Children.Add(report.At(row: 1));
 
-        // The slide show: only where the head can show one.
+        // The slide show, and the audience view that follows it on people's phones: only where the head can show one.
         if (shows.CanPresent)
-            this.Children.Add(SlideShowCard.Build(shows, cardStrings).At(row: 2));
+        {
+            this.Children.Add(new VerticalStackLayout
+            {
+                Spacing = 10,
+                Children = { SlideShowCard.Build(shows, cardStrings), AudienceCard.Build(audience, polls, audienceStrings) }
+            }.At(row: 2));
+        }
 
         var table = new TableView
         {

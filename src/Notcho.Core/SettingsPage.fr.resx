@@ -335,7 +335,7 @@
     <value>Position</value>
   </data>
   <data name="PlatePositionFooter" xml:space="preserve">
-    <value>Au-dessus du Dock, elle est toujours là. Révélée en bas, elle apparaît quand le pointeur reste sur le bord inférieur. Flottante, elle va où vous la faites glisser par sa poignée. Garder dégagé réserve la bande de l'assiette comme la barre des tâches : les fenêtres s'arrêtent au-dessus. Cela ne vaut qu'au-dessus du Dock (révélée ou flottante, l'assiette est au premier plan). Derrière les apps la place sur le bureau, sous vos fenêtres.</value>
+    <value>Le bord est le côté de l'écran où se tient l'assiette : en bas ou en haut, ses tuiles sont côte à côte ; à gauche ou à droite, elles s'empilent. Au-dessus du Dock (contre le bord, sur un autre côté), elle est toujours là. Révélée, elle apparaît quand le pointeur reste sur son bord. Flottante, elle va où vous la faites glisser par sa poignée. Garder dégagé réserve la bande de l'assiette comme la barre des tâches : les fenêtres s'arrêtent avant. Cela ne vaut que quand elle est toujours là (révélée ou flottante, l'assiette est au premier plan). Derrière les apps la place sur le bureau, sous vos fenêtres.</value>
   </data>
   <data name="PlatePosition" xml:space="preserve">
     <value>Position</value>
@@ -351,6 +351,27 @@
   </data>
   <data name="PlateFloating" xml:space="preserve">
     <value>Flottante</value>
+  </data>
+  <data name="PlateEdge" xml:space="preserve">
+    <value>Bord</value>
+  </data>
+  <data name="PlateEdgeBottom" xml:space="preserve">
+    <value>En bas</value>
+  </data>
+  <data name="PlateEdgeTop" xml:space="preserve">
+    <value>En haut</value>
+  </data>
+  <data name="PlateEdgeLeft" xml:space="preserve">
+    <value>À gauche</value>
+  </data>
+  <data name="PlateEdgeRight" xml:space="preserve">
+    <value>À droite</value>
+  </data>
+  <data name="PlateAtEdge" xml:space="preserve">
+    <value>Contre le bord</value>
+  </data>
+  <data name="PlateRevealEdge" xml:space="preserve">
+    <value>Révéler au bord</value>
   </data>
   <data name="PlateShowDelay" xml:space="preserve">
     <value>Afficher après</value>
@@ -476,7 +497,7 @@
     <value>barre, ordre, réordonner, masquer, afficher, tous les onglets, widget de bureau, widgets, fonctions, activer, désactiver</value>
   </data>
   <data name="PlateKeywords" xml:space="preserve">
-    <value>dock, bureau, tuiles, barre, batterie, horloge, plein écran, derrière les fenêtres</value>
+    <value>dock, bureau, tuiles, barre, batterie, horloge, plein écran, derrière les fenêtres, bord, haut, gauche, droite, côté</value>
   </data>
   <data name="AboutKeywords" xml:space="preserve">
     <value>version, notes de version, licence, crédits, site web, aide, commentaires, mises à jour</value>

@@ -15,6 +15,7 @@ public sealed record OpenDeck(string DeckId, string Title, int Count);
 /// <param name="Previous">The deck index of the slide before, or null on the first.</param>
 /// <param name="Next">The deck index of the slide the next advance shows, or null on the last.</param>
 /// <param name="AtEnd">Past the last slide, on the end screen.</param>
+/// <param name="SlideElapsed">How long the slide on screen has been up, on the show's timer (so it pauses with it).</param>
 public sealed record PresenterShow(
     string DeckId,
     string Title,
@@ -30,7 +31,8 @@ public sealed record PresenterShow(
     string? NextTitle,
     TimeSpan Elapsed,
     bool TimerPaused,
-    bool AtEnd = false);
+    bool AtEnd = false,
+    TimeSpan SlideElapsed = default);
 
 /// <summary>
 /// Notcho's own slide show (the Presentation chip's), for other chips: the Deck's slide keys drive it when one runs and

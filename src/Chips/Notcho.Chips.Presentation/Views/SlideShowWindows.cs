@@ -22,6 +22,8 @@ sealed class SlideShowWindows
     readonly IShowWindows platform;
     readonly IDispatcher dispatcher;
     readonly PresenterPageLocalized l;
+    readonly AudienceRoom? room;
+    readonly Action? newPoll;
     bool windowed;
     string? displayId;
     Window? audience;
@@ -30,8 +32,12 @@ sealed class SlideShowWindows
     readonly HashSet<Window> putAway = [];
     bool closing;
 
-    public SlideShowWindows(SlideShowSession session, SlideThumbnails thumbnails, IShowWindows platform, IDispatcher dispatcher, PresenterPageLocalized l, string? displayId, bool windowed)
+    /// <param name="room">The audience view's room: what it puts over the slides, and its questions in the presenter window.</param>
+    /// <param name="newPoll">Opens the form for a new poll, from the presenter window.</param>
+    public SlideShowWindows(SlideShowSession session, SlideThumbnails thumbnails, IShowWindows platform, IDispatcher dispatcher, PresenterPageLocalized l, string? displayId, bool windowed, AudienceRoom? room = null, Action? newPoll = null)
     {
+        this.room = room;
+        this.newPoll = newPoll;
         this.session = session;
         this.thumbnails = thumbnails;
         this.platform = platform;
@@ -50,6 +56,9 @@ sealed class SlideShowWindows
             SafeAreaEdges = SafeAreaEdges.None,
             Content = new ShowSurface(this.session.Controller, () => this.session.Next(fromClick: true))
         };
+        // The audience view's code, question or poll results, over the slides when it puts one there.
+        if (this.room != null)
+            page.Content = new Grid { Children = { page.Content, new AudienceOverlay(this.room) } };
         this.audience = this.Make(page, this.session.Title, ShowWindowRole.Audience);
         this.Place(this.displayId);
     }
@@ -68,7 +77,7 @@ sealed class SlideShowWindows
         var (audienceDisplay, presenterDisplay) = ShowPlacement.Place(displays, displayId);
         var wantsPresenter = this.windowed || presenterDisplay != null;
         if (wantsPresenter && this.presenter == null)
-            this.presenter = this.Make(new PresenterPage(this.session, this.thumbnails, this.l), this.session.Title, ShowWindowRole.Presenter);
+            this.presenter = this.Make(new PresenterPage(this.session, this.thumbnails, this.l, this.room, this.newPoll), this.session.Title, ShowWindowRole.Presenter);
         else if (!wantsPresenter && this.presenter != null)
             this.CloseWindow(ref this.presenter);
 

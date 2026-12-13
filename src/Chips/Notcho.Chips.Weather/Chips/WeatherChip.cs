@@ -34,6 +34,7 @@ public sealed class WeatherChip : NotchoChip
         });
         chip.SettingsPage<WeatherPage>();
         chip.Item<WeatherItem>();
+        chip.DeckActions<WeatherDeckActions>();
         // The forecast refreshes itself when stale (20 minutes); asking every five is cheap.
         chip.Refresh<WeatherService>(TimeSpan.FromMinutes(5));
         chip.Lifecycle<WeatherService>();

@@ -366,6 +366,36 @@ public class SlideShowTests : IDisposable
         Assert.Equal(TimeSpan.FromMinutes(1), show.State().Elapsed);
     }
 
+    [Fact]
+    public async Task TheSlideTimerStartsAgainOnEachSlideAndPausesWithTheShow()
+    {
+        var (show, clock) = await this.StartAsync(ThreeSlides);
+        clock.Now = TimeSpan.FromMinutes(2);
+        Assert.Equal(TimeSpan.FromMinutes(2), show.State().SlideElapsed);
+
+        // A new slide starts its own; the talk's carries on.
+        show.Next();
+        Assert.Equal(1, show.State().Slide);
+        Assert.Equal(TimeSpan.Zero, show.State().SlideElapsed);
+        clock.Now = TimeSpan.FromMinutes(3);
+        Assert.Equal(TimeSpan.FromMinutes(1), show.State().SlideElapsed);
+        Assert.Equal(TimeSpan.FromMinutes(3), show.State().Elapsed);
+
+        // A click on the same slide doesn't.
+        show.Next();
+        Assert.Equal(1, show.State().Slide);
+        Assert.Equal(TimeSpan.FromMinutes(1), show.State().SlideElapsed);
+
+        // Paused, it stands still with the talk's; reset, only the talk's goes back to nought.
+        show.PauseTimer(true);
+        clock.Now = TimeSpan.FromMinutes(9);
+        Assert.Equal(TimeSpan.FromMinutes(1), show.State().SlideElapsed);
+        show.PauseTimer(false);
+        show.ResetTimer();
+        Assert.Equal(TimeSpan.Zero, show.State().Elapsed);
+        Assert.Equal(TimeSpan.FromMinutes(1), show.State().SlideElapsed);
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Pictures
     // ---------------------------------------------------------------------------------------------
@@ -375,8 +405,9 @@ public class SlideShowTests : IDisposable
     [InlineData(160, 160)]
     [InlineData(200, 240)]
     [InlineData(480, 480)]
-    [InlineData(2000, 480)]
-    public void WidthsSnapToThree(int asked, int snapped) => Assert.Equal(snapped, SlideThumbnails.Snap(asked));
+    [InlineData(600, 960)]
+    [InlineData(2000, 960)]
+    public void WidthsSnapToFour(int asked, int snapped) => Assert.Equal(snapped, SlideThumbnails.Snap(asked));
 
     [Fact]
     public async Task ThumbnailsRenderOffscreenAtTheirWidthAndAreKept()

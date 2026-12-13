@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ScanToJoin" xml:space="preserve">
+    <value>Scan to follow the slides, ask a question and vote</value>
+    <comment>Over the code to join, on the slides.</comment>
+  </data>
+  <data name="Question" xml:space="preserve">
+    <value>Question</value>
+    <comment>Over a question shown on the slides.</comment>
+  </data>
+  <data name="Poll" xml:space="preserve">
+    <value>Poll</value>
+    <comment>Over the poll's results shown on the slides.</comment>
+  </data>
+  <data name="VotesFormat" xml:space="preserve">
+    <value>{0} votes</value>
+    <comment>Under the poll's results.</comment>
+  </data>
+  <data name="OneVote" xml:space="preserve">
+    <value>1 vote</value>
+    <comment>Under the poll's results.</comment>
+  </data>
+</root>

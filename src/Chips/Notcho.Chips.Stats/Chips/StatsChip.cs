@@ -34,6 +34,7 @@ public sealed class StatsChip : NotchoChip
         chip.Item<NetworkOutReading>();
         chip.Item<DiskReadReading>();
         chip.Item<DiskWriteReading>();
+        chip.DeckActions<StatsDeckActions>();
     }
 }
 

@@ -45,6 +45,10 @@ sealed class PresenterShowService : ISlideShows
     readonly ILogger<PresenterShowService> logger;
     readonly PresenterShowServiceLocalized l;
     readonly PresenterPageLocalized pageStrings;
+    /// <summary>The audience view's room: what it puts over the slides, and the first say on Esc while it does.</summary>
+    readonly AudienceRoom? audience;
+    /// <summary>The form for a new poll, from the presenter window.</summary>
+    readonly PollEntry? polls;
     SlideShowWindows? shown;
     IDisposable? keys;
     PresenterShow? current;
@@ -59,8 +63,11 @@ sealed class PresenterShowService : ISlideShows
     static int fontsRegistered;
 
     public PresenterShowService(IDispatcher dispatcher, DesktopSettings settings, IFileDialogs dialogs, ILogger<PresenterShowService> logger,
-        Notcho.Services.PresenterShowServiceLocalized l, Notcho.Views.PresenterPageLocalized pageStrings, IShowWindows? windows = null)
+        Notcho.Services.PresenterShowServiceLocalized l, Notcho.Views.PresenterPageLocalized pageStrings, IShowWindows? windows = null,
+        AudienceRoom? audience = null, PollEntry? polls = null)
     {
+        this.audience = audience;
+        this.polls = polls;
         this.dispatcher = dispatcher;
         this.settings = settings;
         this.dialogs = dialogs;
@@ -412,7 +419,7 @@ sealed class PresenterShowService : ISlideShows
         if (this.current is not { } show)
             return null;
         var since = TimeSpan.FromMilliseconds(Environment.TickCount64 - this.currentAt);
-        return (show.TimerPaused ? show : show with { Elapsed = show.Elapsed + since }, this.currentOrder);
+        return (show.TimerPaused ? show : show with { Elapsed = show.Elapsed + since, SlideElapsed = show.SlideElapsed + since }, this.currentOrder);
     }
 
     /// <summary>Closes the open deck and lets its pictures go. Not during a show.</summary>
@@ -471,9 +478,11 @@ sealed class PresenterShowService : ISlideShows
         this.Capture(session);
         try
         {
-            this.shown = new SlideShowWindows(session, deck.Thumbnails, this.windows, this.dispatcher, this.pageStrings, this.DisplayId, windowed ?? !this.FullScreen);
+            this.shown = new SlideShowWindows(session, deck.Thumbnails, this.windows, this.dispatcher, this.pageStrings, this.DisplayId, windowed ?? !this.FullScreen,
+                this.audience, this.polls == null ? null : this.polls.Show);
             this.shown.Open();
-            this.keys = this.windows.BeginShow(session.Key);
+            // Esc takes away what the audience view put over the slides first; only the next one ends the show.
+            this.keys = this.windows.BeginShow(key => this.audience?.DismissOnKey(key) == true || session.Key(key));
         }
         catch (Exception ex)
         {
@@ -531,6 +540,8 @@ sealed class PresenterShowService : ISlideShows
         this.keys = null;
         this.shown?.Close();
         this.shown = null;
+        // The next show starts on its slides, not on whatever the audience view had over this one's.
+        this.audience?.Hide();
         this.Session = null;
         this.current = null;
         this.currentOrder = [];

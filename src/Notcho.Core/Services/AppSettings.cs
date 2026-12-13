@@ -344,7 +344,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     // The Notcho Plate
     // ---------------------------------------------------------------------------------------------
 
-    /// <summary>The plate: a bar of tiles along the bottom of the screen, above the Dock or taskbar. Off unless turned on.</summary>
+    /// <summary>The plate: a bar of tiles along an edge of the screen (the bottom, above the Dock or taskbar, unless moved). Off unless turned on.</summary>
     public bool PlateOn
     {
         get => this.Bool(nameof(this.PlateOn), false);
@@ -373,6 +373,16 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     {
         get => Enum.TryParse<PlatePosition>(this.Text(nameof(this.PlatePosition)), out var p) ? p : PlatePosition.AboveDock;
         set => this.Set(nameof(this.PlatePosition), value.ToString());
+    }
+
+    /// <summary>
+    /// The edge of the desktop the plate sits along: a <c>PlateEdge</c> name. The bottom unless changed, so a plate set up
+    /// before there was a choice stays where it was.
+    /// </summary>
+    public PlateEdge PlateEdge
+    {
+        get => Enum.TryParse<PlateEdge>(this.Text(nameof(this.PlateEdge)), out var e) ? e : PlateEdge.Bottom;
+        set => this.Set(nameof(this.PlateEdge), value.ToString());
     }
 
     /// <summary>How the plate and app windows share the screen: a <c>PlateWindowMode</c> name. Windows are kept clear of it unless changed.</summary>

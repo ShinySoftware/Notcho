@@ -6,7 +6,12 @@
         @onpointerdown="this.OnDown" @onpointerup="this.OnUp" @onpointercancel="this.OnCancel" @onpointerleave="this.OnCancel"
         @oncontextmenu:preventDefault="true">
     <span class="key-face @(this.Label == null ? "no-label" : "")">
-        @if (this.imageUrl != null)
+        @if (this.Value != null)
+        {
+            @* A live value in place of the icon: a temperature, a city's time. Smaller when longer, as on the notch. *@
+            <span class="key-value @this.ValueClass" style="color:@this.Face.IconColor">@this.Value</span>
+        }
+        else if (this.imageUrl != null)
         {
             <img class="key-image" src="@this.imageUrl" alt="" draggable="false" />
         }
@@ -33,6 +38,17 @@
     [Parameter] public bool Enabled { get; set; } = true;
 
     [Parameter] public string? LabelOverride { get; set; }
+
+    /// <summary>A live value drawn large in place of the icon; null for the icon.</summary>
+    [Parameter] public string? Value { get; set; }
+
+    /// <summary>The value's size step (see DeckStyle.ValueSize): short, medium or long.</summary>
+    string ValueClass => this.Value?.Length switch
+    {
+        <= 4 => "",
+        <= 6 => "medium",
+        _ => "long"
+    };
 
     /// <summary>Runs the key: true when it ran, false when it failed, null when nothing ran (cancelled, a folder opened).</summary>
     [Parameter, EditorRequired] public Func<KeyView, Task<bool?>> Press { get; set; } = null!;

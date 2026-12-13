@@ -23,6 +23,7 @@ public enum KeyKind
 /// <param name="ActivePressed">The Pressed face when pressed while Active.</param>
 /// <param name="Enabled">False while it can't run (a script key with scripts off, an action this computer lacks).</param>
 /// <param name="LabelOverride">A live label over whichever face shows (a timer's time left).</param>
+/// <param name="Value">A live value drawn large in place of the icon (a temperature, a city's time); null for the icon.</param>
 public sealed record KeyView(
     string Id,
     KeyKind Kind,
@@ -35,7 +36,8 @@ public sealed record KeyView(
     bool Enabled,
     bool Confirm,
     string? LabelOverride,
-    string Name);
+    string Name,
+    string? Value = null);
 
 /// <summary>A dial, with its faces and its value.</summary>
 /// <param name="Value">Null when it can't be read (nothing playing): the slider disables.</param>
@@ -58,11 +60,33 @@ public sealed record DialView(
     string Name);
 
 /// <summary>A key or dial changed state (event <see cref="DeckEvents.State"/>).</summary>
-public sealed record StateEvent(string Id, bool IsActive, bool Enabled, string? LabelOverride);
+/// <param name="Value">The key's live value, drawn large in place of its icon (see <see cref="KeyView.Value"/>).</param>
+public sealed record StateEvent(string Id, bool IsActive, bool Enabled, string? LabelOverride, string? Value = null);
 
 /// <summary>A dial's value or range changed (event <see cref="DeckEvents.Dial"/>).</summary>
 /// <param name="Source">The device that turned it, so that device can ignore its own echo; null when it changed on the computer.</param>
 public sealed record DialEvent(string Id, double Minimum, double Maximum, double? Value, string Display, bool Enabled, string? Source);
+
+/// <summary>
+/// Another Notcho on the network with its Deck on, read from <see cref="DeckRoutes.Computers"/>: the phone
+/// lists them so one tap moves it to that computer's deck, where it pairs once like any phone.
+/// </summary>
+/// <param name="Name">What the computer calls itself.</param>
+/// <param name="Url">Its deck's address, ending in a slash.</param>
+public sealed record DeckComputer(string Name, string Url);
+
+/// <summary>How Notchos find each other's decks on the network, by mDNS.</summary>
+public static class DeckDiscovery
+{
+    /// <summary>The DNS-SD service type each Notcho's deck is advertised as while Remote is on.</summary>
+    public const string ServiceType = "_notchodeck._tcp";
+
+    /// <summary>The TXT key saying whether the deck is served over HTTPS ("1") or plain HTTP ("0").</summary>
+    public const string HttpsKey = "https";
+
+    /// <summary>The TXT key with the computer's name as its deck shows it.</summary>
+    public const string NameKey = "name";
+}
 
 public sealed record PairRequest(string Code, string DeviceName);
 
@@ -165,6 +189,9 @@ public static class DeckRoutes
     public const string ImagePrefix = "/api/images/";
     public const string Pages = "/api/pages";
 
+    /// <summary>The other Notchos on the network with their Deck on (<see cref="DeckComputer"/>).</summary>
+    public const string Computers = "/api/computers";
+
     /// <summary>
     /// Where a module lives: <c>/api/p/{id}</c> is its socket, <c>/api/p/{id}/f/{name}</c> its files, and
     /// <c>/api/p/{id}/u</c> its tus (resumable) uploads.
@@ -201,5 +228,6 @@ public static class DeckRoutes
 [JsonSerializable(typeof(ImageResponse))]
 [JsonSerializable(typeof(DeckLayout))]
 [JsonSerializable(typeof(PageState[]))]
+[JsonSerializable(typeof(DeckComputer[]))]
 [JsonSerializable(typeof(SocketAuth))]
 public sealed partial class DeckJson : JsonSerializerContext;

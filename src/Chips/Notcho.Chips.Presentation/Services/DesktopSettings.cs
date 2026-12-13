@@ -167,4 +167,18 @@ public sealed class DesktopSettings : ChipSettings
         get => this.Bool(nameof(this.PresentStartSlideShow), false);
         set => this.Set(nameof(this.PresentStartSlideShow), value);
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Audience view
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The audience view takes questions from the audience page. On until turned off; the audience view itself is never
+    /// on at launch, so this is only a choice, not a door left open.
+    /// </summary>
+    public bool PresentationAudienceQuestions
+    {
+        get => this.Bool(nameof(this.PresentationAudienceQuestions), true);
+        set => this.Set(nameof(this.PresentationAudienceQuestions), value);
+    }
 }

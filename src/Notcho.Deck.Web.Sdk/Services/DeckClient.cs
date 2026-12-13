@@ -113,6 +113,26 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js, DeckClientLocaliz
         }
     }
 
+    /// <summary>
+    /// The other Notchos on the network with their Deck on, to move to; none when the computer doesn't say (one from before
+    /// it could), when it can't be reached, or when it keeps to itself.
+    /// </summary>
+    public async Task<IReadOnlyList<DeckComputer>> GetComputersAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var request = this.Request(HttpMethod.Get, DeckRoutes.Computers);
+            using var response = await http.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                return [];
+            return await response.Content.ReadFromJsonAsync(DeckJson.Default.DeckComputerArray, cancellationToken) ?? [];
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+        {
+            return [];
+        }
+    }
+
     public static IReadOnlyCollection<string> Shown(IEnumerable<PageState> pages)
         => pages.Where(p => p.Shown).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
 

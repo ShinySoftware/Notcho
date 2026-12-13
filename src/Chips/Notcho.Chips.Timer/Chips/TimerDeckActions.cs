@@ -36,6 +36,7 @@ sealed class TimerDeckActions : IDeckActionSource
 
     public IEnumerable<DeckDialAction> Dials => this.dials;
 
+    /// <summary>The time left, drawn large on the timer's start key while it runs (the key's own label stays under it).</summary>
     string? Label() => this.countdown.IsActive ? Durations.Format(this.countdown.Remaining) : null;
 
     double MinutesOf(string id, Deck.DeckKey key) => this.actions.First(a => a.Id == id).Number(key, "minutes");
@@ -47,7 +48,7 @@ sealed class TimerDeckActions : IDeckActionSource
         {
             Id = "timer.start", Name = this.l.StartTimer, Group = this.l.GroupTimer, Look = Look("hourglass", "hourglass", Orange, stateful: true), Parameters = [startFor],
             Run = (k, _) => Done(() => this.countdown.Start(TimeSpan.FromMinutes(this.MinutesOf("timer.start", k)))),
-            State = _ => new DeckActionState(this.countdown.IsActive, this.Label()),
+            State = _ => new DeckActionState(this.countdown.IsActive, Value: this.Label()),
             Describe = k => Minutes(this.MinutesOf("timer.start", k))
         };
         DeckParameter add = new("minutes", this.l.Minutes, DeckParameterKind.Number, "1", "min", 1, 120);
@@ -82,7 +83,7 @@ sealed class TimerDeckActions : IDeckActionSource
         {
             Id = "timer.focus", Name = this.l.StartFocus, Group = this.l.GroupFocus, Look = Look("brain", "pause", Red, stateful: true),
             Run = (_, _) => Done(this.focus.TogglePause),
-            State = _ => new DeckActionState(this.focus.IsRunning, this.FocusLabel()),
+            State = _ => new DeckActionState(this.focus.IsRunning, Value: this.FocusLabel()),
             Describe = _ => this.l.Focus
         };
         yield return new DeckAction
@@ -99,7 +100,7 @@ sealed class TimerDeckActions : IDeckActionSource
         };
     }
 
-    /// <summary>The focus phase's time left on its key, while a session is under way.</summary>
+    /// <summary>The focus phase's time left, drawn large on its key while a session is under way.</summary>
     string? FocusLabel() => this.focus.IsActive ? Durations.Format(this.focus.Remaining) : null;
 
     IEnumerable<DeckDialAction> BuildDials()

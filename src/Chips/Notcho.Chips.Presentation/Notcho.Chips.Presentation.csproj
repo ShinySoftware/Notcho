@@ -11,5 +11,24 @@
         <PackageReference Include="Shiny.Controls.Office.Skia" />
         <PackageReference Include="SkiaSharp" />
         <PackageReference Include="SkiaSharp.Views.Maui.Controls" />
+        <!-- The audience view: its own small web server, its public link (as Share's), and the code to scan. -->
+        <PackageReference Include="Shiny.Net.HttpServer" />
+        <PackageReference Include="Shiny.Net.HttpServer.Ssh" />
+        <PackageReference Include="Shiny.Maui.Controls.Barcodes" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The computer's network addresses (DeckNetwork), for the audience view's address, as Share has them. -->
+        <ProjectReference Include="../../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The audience page, embedded: its own files, and the phone app's font and hat so it looks the same. -->
+        <!-- MAUI takes any .css for a page stylesheet of its own: this one is the web page's, so it's taken back first. -->
+        <MauiCss Remove="Audience/*" />
+        <EmbeddedResource Remove="Audience/*" />
+        <EmbeddedResource Include="Audience/*" LogicalName="Notcho.Audience.%(Filename)%(Extension)" />
+        <EmbeddedResource Include="../../Notcho.Deck.Web/wwwroot/fonts/LilitaOne.woff2" LogicalName="Notcho.Audience.LilitaOne.woff2" />
+        <EmbeddedResource Include="../../Notcho.Deck.Web/wwwroot/hat.svg" LogicalName="Notcho.Audience.hat.svg" />
     </ItemGroup>
 </Project>

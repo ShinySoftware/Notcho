@@ -335,7 +335,7 @@
   </data>
   <data name="CategoryPlate" xml:space="preserve">
     <value>Plate</value>
-    <comment>Settings category: the Notcho Plate, a bar docked at the bottom of the screen</comment>
+    <comment>Settings category: the Notcho Plate, a bar docked along an edge of the screen</comment>
   </data>
   <data name="PlateTitle" xml:space="preserve">
     <value>Notcho Plate</value>
@@ -351,7 +351,7 @@
     <value>Position</value>
   </data>
   <data name="PlatePositionFooter" xml:space="preserve">
-    <value>Above the Dock, it's always there. Revealed at the bottom, it comes up when the pointer rests on the bottom edge. Floating, it goes wherever you drag it by its grip. Keep clear reserves the plate's band as the taskbar does, so windows stop above it; it only applies above the Dock (revealed or floating, the plate is on top). Behind apps puts it on the desktop, under your windows.</value>
+    <value>The edge is the side of the screen the plate sits along: at the bottom or the top its tiles run across, on the left or the right they stack down. Above the Dock (at the edge, on another side), it's always there. Revealed, it comes out when the pointer rests on its edge. Floating, it goes wherever you drag it by its grip. Keep clear reserves the plate's band as the taskbar does, so windows stop short of it; it only applies when it's always there (revealed or floating, the plate is on top). Behind apps puts it on the desktop, under your windows.</value>
   </data>
   <data name="PlatePosition" xml:space="preserve">
     <value>Position</value>
@@ -367,6 +367,27 @@
   </data>
   <data name="PlateFloating" xml:space="preserve">
     <value>Floating</value>
+  </data>
+  <data name="PlateEdge" xml:space="preserve">
+    <value>Edge</value>
+  </data>
+  <data name="PlateEdgeBottom" xml:space="preserve">
+    <value>Bottom</value>
+  </data>
+  <data name="PlateEdgeTop" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="PlateEdgeLeft" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="PlateEdgeRight" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="PlateAtEdge" xml:space="preserve">
+    <value>At the edge</value>
+  </data>
+  <data name="PlateRevealEdge" xml:space="preserve">
+    <value>Reveal at the edge</value>
   </data>
   <data name="PlateShowDelay" xml:space="preserve">
     <value>Show after</value>
@@ -499,7 +520,7 @@
     <comment>Search keywords for the Tabs page, comma separated</comment>
   </data>
   <data name="PlateKeywords" xml:space="preserve">
-    <value>dock, desktop, tiles, bar, battery, clock, full screen, behind windows</value>
+    <value>dock, desktop, tiles, bar, battery, clock, full screen, behind windows, edge, top, left, right, side</value>
     <comment>Search keywords for the Plate page, comma separated</comment>
   </data>
   <data name="AboutKeywords" xml:space="preserve">

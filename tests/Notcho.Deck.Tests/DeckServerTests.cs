@@ -115,6 +115,19 @@ public sealed class DeckServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_paired_device_reads_the_other_computers_and_no_one_else_does()
+    {
+        this.server.Options.OtherComputers = () => [new DeckComputer("Studio", "http://192.168.1.20:47800/")];
+        Assert.Equal(HttpStatusCode.Unauthorized, (await this.http.GetAsync(DeckRoutes.Computers)).StatusCode);
+
+        var token = await this.PairAsync();
+        using var response = await this.http.SendAsync(this.Authed(HttpMethod.Get, DeckRoutes.Computers, token));
+        response.EnsureSuccessStatusCode();
+        var computers = await response.Content.ReadFromJsonAsync(DeckJson.Default.DeckComputerArray);
+        Assert.Equal("Studio", Assert.Single(computers!).Name);
+    }
+
+    [Fact]
     public async Task The_api_needs_a_token()
     {
         var response = await this.http.GetAsync(DeckRoutes.Deck);

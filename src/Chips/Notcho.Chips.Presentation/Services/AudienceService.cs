@@ -1,0 +1,267 @@
+using Microsoft.Extensions.Logging;
+using Notcho.Chips;
+using Notcho.Deck.Server;
+using Shiny;
+using Shiny.Net.HttpServer.Ssh;
+
+namespace Notcho.Services;
+
+/// <summary>
+/// The audience view: people in the room scan a code and follow the slides on their own phones, send questions and vote
+/// in polls. Turned on from the Presentation tab or a deck key, never at launch, and off at quit. It runs its own
+/// <see cref="AudienceServer"/> (nothing to do with the Deck's), optionally through a public link for people off this
+/// network, and keeps <see cref="AudienceRoom.Address"/> to the address to give out: the public link while it's open.
+/// </summary>
+/// <remarks>
+/// <see cref="Changed"/> is raised on the main thread, and at most a few times a second: a room voting at once would
+/// otherwise build the tab again for every vote.
+/// </remarks>
+[Singleton(AsSelf = true)]
+sealed class AudienceService : IAudienceShow, IAsyncDisposable
+{
+    /// <summary>The most often the tab hears of a change.</summary>
+    static readonly TimeSpan Coalesce = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>How long the tunnel gets to open before it's given up on.</summary>
+    static readonly TimeSpan TunnelTimeout = TimeSpan.FromSeconds(45);
+
+    readonly PresenterShowService shows;
+    readonly DesktopSettings settings;
+    readonly IDispatcher dispatcher;
+    readonly ILogger logger;
+    readonly AudienceServer server;
+    CancellationTokenSource? tunnelCancel;
+    bool busy;
+    int pending;
+
+    public AudienceService(PresenterShowService shows, AudienceRoom room, DesktopSettings settings, IDispatcher dispatcher, ILoggerFactory loggers, Notcho.Services.AudiencePageLocalized pageStrings)
+    {
+        this.shows = shows;
+        this.Room = room;
+        this.settings = settings;
+        this.dispatcher = dispatcher;
+        this.logger = loggers.CreateLogger<AudienceService>();
+        room.QuestionsOn = settings.PresentationAudienceQuestions;
+        shows.Changed += (_, _) => this.ShowChanged?.Invoke(this, EventArgs.Empty);
+        this.server = new AudienceServer(room, this, new AudiencePage(pageStrings), loggers);
+        this.server.Changed += (_, _) =>
+        {
+            this.Room.SetAddress(this.JoinUrl);
+            this.Soon();
+        };
+        room.Changed += (_, _) => this.Soon();
+    }
+
+    /// <summary>The questions, the poll and what's on screen.</summary>
+    public AudienceRoom Room { get; }
+
+    /// <summary>On or off, the address, the tunnel, a question, a vote or the screen changed. On the main thread.</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>Notcho's own slide show can run on this head: the audience view follows only that.</summary>
+    public bool IsAvailable => this.shows.CanPresent;
+
+    public bool IsRunning => this.server.IsRunning;
+
+    /// <summary>Starting or stopping: the switch waits.</summary>
+    public bool IsBusy => this.busy;
+
+    /// <summary>Why it couldn't start, or null.</summary>
+    public string? Error => this.server.Error;
+
+    /// <summary>A slide show is running, so the code can go on its screen.</summary>
+    public bool ShowRuns => this.shows.Session != null;
+
+    /// <summary>The address on this network, while it's on: this computer's address and the audience port.</summary>
+    public string? LocalUrl
+    {
+        get
+        {
+            if (this.server.ListeningPort is not { } port)
+                return null;
+            var address = DeckNetwork.LanAddresses().FirstOrDefault()?.Address.ToString() ?? "localhost";
+            return $"http://{address}:{port}/";
+        }
+    }
+
+    public string? PublicUrl => this.server.TunnelState == QuickTunnelState.Connected ? this.server.PublicUrl : null;
+
+    public QuickTunnelState TunnelState => this.server.TunnelState;
+
+    /// <summary>The tunnel's trouble, in its own words, when it couldn't open or dropped.</summary>
+    public string? TunnelError => this.server.TunnelError;
+
+    /// <summary>The address to give out and put in the code: the public link while it's open, else this network's.</summary>
+    public string? JoinUrl => this.IsRunning ? this.PublicUrl ?? this.LocalUrl : null;
+
+    /// <summary>People may send questions; the page hides its box when they can't.</summary>
+    public bool QuestionsOn
+    {
+        get => this.settings.PresentationAudienceQuestions;
+        set
+        {
+            this.settings.PresentationAudienceQuestions = value;
+            this.Room.QuestionsOn = value;
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>Turns the audience view on (a fresh room: no questions, no poll) or off.</summary>
+    public Task ToggleAsync() => this.IsRunning ? this.StopAsync() : this.StartAsync();
+
+    public async Task StartAsync()
+    {
+        if (this.IsRunning || this.busy || !this.IsAvailable)
+            return;
+        this.busy = true;
+        this.Soon();
+        try
+        {
+            this.Room.Reset();
+            this.Room.QuestionsOn = this.settings.PresentationAudienceQuestions;
+            await this.server.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "The audience view couldn't start");
+        }
+        finally
+        {
+            this.busy = false;
+            this.Room.SetAddress(this.JoinUrl);
+            this.Soon();
+        }
+    }
+
+    public async Task StopAsync()
+    {
+        this.tunnelCancel?.Cancel();
+        this.busy = true;
+        this.Soon();
+        try
+        {
+            await this.server.StopAsync();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "The audience view didn't stop cleanly");
+        }
+        finally
+        {
+            this.busy = false;
+            this.Room.SetAddress(null);
+            this.Soon();
+        }
+    }
+
+    /// <summary>The code on the slides, or the slides again; turning the audience view on first if it's off.</summary>
+    public async Task ToggleCodeAsync()
+    {
+        if (!this.IsRunning)
+        {
+            await this.StartAsync();
+            this.Room.ShowCode();
+            return;
+        }
+        this.Room.ToggleCode();
+    }
+
+    /// <summary>Opens the public link, or closes it.</summary>
+    public void ToggleTunnel()
+    {
+        if (this.TunnelState is QuickTunnelState.Stopped or QuickTunnelState.Failed)
+            _ = this.OpenTunnelAsync();
+        else
+            _ = this.CloseTunnelAsync();
+    }
+
+    async Task OpenTunnelAsync()
+    {
+        if (!this.IsRunning)
+            return;
+        this.tunnelCancel?.Cancel();
+        this.tunnelCancel?.Dispose();
+        var cancel = new CancellationTokenSource(TunnelTimeout);
+        this.tunnelCancel = cancel;
+        try
+        {
+            await this.server.StartTunnelAsync(cancel.Token);
+        }
+        catch (Exception ex)
+        {
+            // Started with a discard: anything not caught here would be lost, and the tab left waiting on the link.
+            this.logger.LogWarning(ex, "The audience view's public link couldn't open");
+            await this.TryCloseTunnelAsync();
+        }
+        finally
+        {
+            this.Room.SetAddress(this.JoinUrl);
+            this.Soon();
+        }
+    }
+
+    async Task CloseTunnelAsync()
+    {
+        this.tunnelCancel?.Cancel();
+        await this.TryCloseTunnelAsync();
+        this.Room.SetAddress(this.JoinUrl);
+        this.Soon();
+    }
+
+    async Task TryCloseTunnelAsync()
+    {
+        try
+        {
+            await this.server.StopTunnelAsync();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "The audience view's public link couldn't close");
+        }
+    }
+
+    /// <summary>A restored backup: whether questions are taken follows it at once.</summary>
+    public void ApplySettings() => this.Room.QuestionsOn = this.settings.PresentationAudienceQuestions;
+
+    /// <summary>
+    /// <see cref="Changed"/> on the main thread, once for however many changes come in <see cref="Coalesce"/>: a room
+    /// voting together builds the tab again a few times, not once a vote.
+    /// </summary>
+    void Soon()
+    {
+        if (Interlocked.Exchange(ref this.pending, 1) == 1)
+            return;
+        this.dispatcher.DispatchDelayed(Coalesce, () =>
+        {
+            Interlocked.Exchange(ref this.pending, 0);
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        });
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The show, as the audience server sees it
+    // ---------------------------------------------------------------------------------------------
+
+    event EventHandler? ShowChanged;
+
+    event EventHandler? IAudienceShow.Changed
+    {
+        add => this.ShowChanged += value;
+        remove => this.ShowChanged -= value;
+    }
+
+    AudienceSlide? IAudienceShow.Now()
+        => this.shows.Current is { } show ? new AudienceSlide(show.DeckId, show.Title, show.Slide, show.Position, show.Count, show.Screen, show.AtEnd) : null;
+
+    Task<byte[]?> IAudienceShow.PictureAsync(string deck, int slide, CancellationToken ct)
+        => this.shows.Loaded is { } loaded && loaded.DeckId == deck
+            ? loaded.Thumbnails.GetAsync(slide, AudienceServer.PictureWidth, ThumbnailFormat.Webp, ct)
+            : Task.FromResult<byte[]?>(null);
+
+    public async ValueTask DisposeAsync()
+    {
+        this.tunnelCancel?.Cancel();
+        await this.server.DisposeAsync();
+    }
+}

@@ -62,6 +62,7 @@ public sealed record PresenterRecents(IReadOnlyList<PresenterRecent> Items, bool
 /// <param name="Order">The deck indexes the show plays, in order: the slide strip.</param>
 /// <param name="ElapsedMs">The timer when this was sent.</param>
 /// <param name="AtEnd">Past the last slide, on the end screen.</param>
+/// <param name="SlideMs">How long the slide on screen had been up when this was sent; runs on and pauses with the timer.</param>
 public sealed record PresenterShowView(
     string Deck,
     string Title,
@@ -79,7 +80,8 @@ public sealed record PresenterShowView(
     IReadOnlyList<int> Order,
     long ElapsedMs,
     bool Paused,
-    bool AtEnd);
+    bool AtEnd,
+    long SlideMs = 0);
 
 /// <summary>The deck open on the computer, shown or not.</summary>
 /// <param name="First">The deck index of the first slide the show plays: the card's picture.</param>

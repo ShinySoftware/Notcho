@@ -9,7 +9,8 @@ namespace Notcho.MacOS;
 /// <summary>
 /// Keeps other apps' windows out of the plate's band, as the taskbar keeps windows out of its own on Windows: macOS
 /// has no reserved space for an app's bar, so with Accessibility each app's windows are watched (created, moved,
-/// resized) and any that reach into the band are moved up, and made shorter if they don't fit above it. A window
+/// resized) and any that reach into the band are moved away from the plate's edge (up, for a plate at the bottom), and
+/// made smaller if they don't fit in the room left. A window
 /// being dragged is left alone until it's let go. Started only while Keep clear is in effect.
 /// </summary>
 /// <remarks>
@@ -111,15 +112,17 @@ sealed class MacWindowKeeper : IDisposable
     readonly List<NSObject> workspaceObservers = [];
     PlateScreen? screen;
     Rect band;
+    PlateEdge edge;
     int token;
     bool running;
 
-    /// <summary>Keeps windows out of a band, starting now; called again with a new band to move it.</summary>
-    public void Keep(PlateScreen screen, Rect band)
+    /// <summary>Keeps windows out of a band along an edge, starting now; called again with a new band or edge to move it.</summary>
+    public void Keep(PlateScreen screen, Rect band, PlateEdge edge)
     {
-        var moved = !this.running || this.band != band || this.screen?.Frame != screen.Frame;
+        var moved = !this.running || this.band != band || this.edge != edge || this.screen?.Frame != screen.Frame;
         this.screen = screen;
         this.band = band;
+        this.edge = edge;
         if (!this.running)
             this.Start();
         if (moved)
@@ -269,22 +272,25 @@ sealed class MacWindowKeeper : IDisposable
         }
     }
 
-    /// <summary>Moves (and if need be shortens) one window out of the band.</summary>
+    /// <summary>Moves (and if need be shrinks) one window out of the band.</summary>
     void Fit(IntPtr window)
     {
         if (this.screen is not { } screen || !IsStandard(window) || Flag(window, Minimized) || Flag(window, FullScreen))
             return;
         if (ReadPoint(window) is not { } at || ReadSize(window) is not { } size)
             return;
-        if (PlateLayout.KeepClear(new Rect(at.X, at.Y, size.Width, size.Height), screen, this.band) is not { } clear)
+        if (PlateLayout.KeepClear(new Rect(at.X, at.Y, size.Width, size.Height), screen, this.band, this.edge) is not { } clear)
             return;
 
-        if (Math.Abs(clear.Height - size.Height) >= 1)
+        if (Math.Abs(clear.Height - size.Height) >= 1 || Math.Abs(clear.Width - size.Width) >= 1)
             WriteSize(window, new CGSize(clear.Width, clear.Height));
         WritePoint(window, new CGPoint(clear.X, clear.Y));
-        // A window that refuses to be shorter: up as far as it goes, its top at the top of the usable area.
-        if (ReadSize(window) is { } now && now.Height > clear.Height + 1)
-            WritePoint(window, new CGPoint(clear.X, Math.Max(screen.Usable.Y, this.band.Y - now.Height)));
+        // A window that refuses to be smaller: as far from the band as it goes at its own size.
+        if (ReadSize(window) is { } now && (now.Height > clear.Height + 1 || now.Width > clear.Width + 1))
+        {
+            var away = PlateLayout.Away(new Rect(clear.X, clear.Y, now.Width, now.Height), screen, this.band, this.edge);
+            WritePoint(window, new CGPoint(away.X, away.Y));
+        }
     }
 
     static bool IsStandard(IntPtr window)

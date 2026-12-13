@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Bridge" xml:space="preserve">
+    <value>Pont</value>
+  </data>
+  <data name="BridgeAddress" xml:space="preserve">
+    <value>Adresse du pont</value>
+  </data>
+  <data name="CouldntPairFormat" xml:space="preserve">
+    <value>Association impossible : {0}</value>
+  </data>
+  <data name="FindBridges" xml:space="preserve">
+    <value>Trouver les ponts</value>
+  </data>
+  <data name="FindLights" xml:space="preserve">
+    <value>Trouver les lumières</value>
+  </data>
+  <data name="ForgetBridge" xml:space="preserve">
+    <value>Oublier le pont</value>
+  </data>
+  <data name="Govee" xml:space="preserve">
+    <value>Govee</value>
+  </data>
+  <data name="GoveeAddresses" xml:space="preserve">
+    <value>Adresses</value>
+  </data>
+  <data name="GoveeAddressesHint" xml:space="preserve">
+    <value>192.168.1.40, 192.168.1.41</value>
+  </data>
+  <data name="GoveeApiKey" xml:space="preserve">
+    <value>Clé d'API</value>
+  </data>
+  <data name="GoveeFooter" xml:space="preserve">
+    <value>Activez le contrôle LAN pour chaque lumière dans l'app Govee Home. Les lumières qu'une recherche ne trouve pas peuvent être ajoutées par adresse. Une clé d'API, de l'app Govee, n'apporte que les noms donnés à vos lumières ; elles sont toujours contrôlées sur votre réseau.</value>
+  </data>
+  <data name="GoveeLights" xml:space="preserve">
+    <value>Lumières Govee</value>
+  </data>
+  <data name="GoveeMissingFormat" xml:space="preserve">
+    <value>{0} introuvable : activez son contrôle LAN dans l'app Govee Home</value>
+  </data>
+  <data name="GoveeProblemFormat" xml:space="preserve">
+    <value>Govee : {0}</value>
+  </data>
+  <data name="Hue" xml:space="preserve">
+    <value>Philips Hue</value>
+  </data>
+  <data name="HuePairFooter" xml:space="preserve">
+    <value>Appuyez sur le bouton rond sur le pont, puis choisissez-le ici dans les 30 secondes. Trouver les ponts cherche sur votre réseau ; ou tapez l'adresse du pont et appuyez sur Retour.</value>
+  </data>
+  <data name="HuePairedFooter" xml:space="preserve">
+    <value>Notcho parle au pont sur votre réseau, jamais par le cloud de Philips. L'oublier laisse Notcho dans la liste d'apps de l'app Hue jusqu'à ce que vous l'y retiriez.</value>
+  </data>
+  <data name="HueProblemFormat" xml:space="preserve">
+    <value>Hue : {0}</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>hue, philips, govee, lampe, ampoule, éclairage connecté, couleur, luminosité, pièce</value>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Lumières</value>
+  </data>
+  <data name="LightsFooter" xml:space="preserve">
+    <value>Mettez-les sur le Deck dans Réglages ▸ Deck : des touches pour allumer, éteindre ou colorer une lumière, une pièce ou toutes, et une molette de luminosité et de chaleur pour chacune.</value>
+  </data>
+  <data name="LightsTitle" xml:space="preserve">
+    <value>Vos lumières</value>
+  </data>
+  <data name="Looking" xml:space="preserve">
+    <value>Recherche…</value>
+  </data>
+  <data name="NoBridges" xml:space="preserve">
+    <value>Aucun pont trouvé. Tapez son adresse ci-dessous (elle est dans l'app Hue, sous Réglages ▸ Ponts).</value>
+  </data>
+  <data name="NoLightsFooter" xml:space="preserve">
+    <value>Associez le pont Hue ou activez Govee, puis trouvez vos lumières.</value>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>Facultative</value>
+  </data>
+  <data name="PairWithFormat" xml:space="preserve">
+    <value>Associer à {0}</value>
+  </data>
+  <data name="Pairing" xml:space="preserve">
+    <value>Association…</value>
+  </data>
+  <data name="PressLinkButton" xml:space="preserve">
+    <value>Appuyez d'abord sur le bouton du pont, puis associez de nouveau dans les 30 secondes.</value>
+  </data>
+</root>

@@ -97,8 +97,8 @@ public static class DevFlowActions
     public static Task<string> PlateState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.NotchoPlate>().Describe());
 
-    [DevFlowAction("plate-set", Description = "Sets the plate's position (AboveDock, Reveal, Floating), window mode (KeepClear, OnTop, Behind) and size (Small, Medium, Large); empty leaves one as it is")]
-    public static async Task<string> PlateSet(string position = "", string mode = "", string size = "")
+    [DevFlowAction("plate-set", Description = "Sets the plate's position (AboveDock, Reveal, Floating), window mode (KeepClear, OnTop, Behind), size (Small, Medium, Large) and edge (Bottom, Top, Left, Right); empty leaves one as it is")]
+    public static async Task<string> PlateSet(string position = "", string mode = "", string size = "", string edge = "")
     {
         await Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
@@ -109,6 +109,8 @@ public static class DevFlowActions
                 settings.PlateWindowMode = m;
             if (Enum.TryParse<Services.PlateSize>(size, true, out var z))
                 settings.PlateSize = z;
+            if (Enum.TryParse<Services.PlateEdge>(edge, true, out var e))
+                settings.PlateEdge = e;
         });
         await Task.Delay(800);
         return await PlateState();

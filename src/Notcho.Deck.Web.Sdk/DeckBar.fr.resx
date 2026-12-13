@@ -10,4 +10,10 @@
   <data name="Reconnecting" xml:space="preserve">
     <value>Reconnexion…</value>
   </data>
+  <data name="OtherComputers" xml:space="preserve">
+    <value>Autres ordinateurs</value>
+  </data>
+  <data name="PairOnceNote" xml:space="preserve">
+    <value>Chaque ordinateur demande son propre code la première fois.</value>
+  </data>
 </root>

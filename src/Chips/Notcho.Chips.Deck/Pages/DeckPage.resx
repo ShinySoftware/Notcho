@@ -422,4 +422,11 @@
     <value>The pages paired phones can open. A page turned off here leaves the phone's bar at once, and comes back when it's turned on again. One that's only switched off above stays on the phone and says why.</value>
     <comment>Section footer.</comment>
   </data>
+  <data name="DeckNearby" xml:space="preserve">
+    <value>Switch between computers</value>
+    <comment>Settings switch: phones can move to other Notchos' decks on the network</comment>
+  </data>
+  <data name="DeckNearbyNote" xml:space="preserve">
+    <value>Phones list the other Notchos on this network with Remote on, and move to one with a tap (pairing there once). This computer is listed on theirs.</value>
+  </data>
 </root>

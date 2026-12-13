@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AudienceView" xml:space="preserve">
+    <value>Vue public</value>
+  </data>
+  <data name="OffAbout" xml:space="preserve">
+    <value>Le public scanne un code pour suivre les diapositives sur son téléphone, poser des questions et voter aux sondages. Sans appli ni jumelage, et jamais vos notes.</value>
+  </data>
+  <data name="OnAbout" xml:space="preserve">
+    <value>Activée : toute personne ayant l'adresse voit la diapositive à l'écran, et peut poser une question et voter.</value>
+  </data>
+  <data name="CouldntStartFormat" xml:space="preserve">
+    <value>La vue public n'a pas pu démarrer : {0}</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Démarrer</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="ThisNetwork" xml:space="preserve">
+    <value>Sur ce réseau</value>
+  </data>
+  <data name="PublicAddress" xml:space="preserve">
+    <value>Lien public</value>
+  </data>
+  <data name="CodeOnScreen" xml:space="preserve">
+    <value>Code sur les diapositives</value>
+  </data>
+  <data name="PublicLink" xml:space="preserve">
+    <value>Lien public</value>
+  </data>
+  <data name="TakeQuestions" xml:space="preserve">
+    <value>Questions</value>
+  </data>
+  <data name="PublicOpening" xml:space="preserve">
+    <value>Ouverture du lien public…</value>
+  </data>
+  <data name="PublicFailedFormat" xml:space="preserve">
+    <value>Le lien public n'a pas pu s'ouvrir : {0}</value>
+  </data>
+  <data name="PublicAbout" xml:space="preserve">
+    <value>Pour les personnes hors de ce réseau, via un tunnel gratuit (pinggy) : il dure une heure et affiche d'abord sa propre page d'avertissement. Le code l'utilise tant qu'il est ouvert.</value>
+  </data>
+  <data name="CodeWhenShowRuns" xml:space="preserve">
+    <value>Lancez le diaporama pour afficher le code sur les diapositives.</value>
+  </data>
+  <data name="Poll" xml:space="preserve">
+    <value>Sondage</value>
+  </data>
+  <data name="NewPoll" xml:space="preserve">
+    <value>Nouveau sondage…</value>
+  </data>
+  <data name="PollReady" xml:space="preserve">
+    <value>Prêt, pas encore ouvert</value>
+  </data>
+  <data name="PollOpen" xml:space="preserve">
+    <value>Le vote est ouvert</value>
+  </data>
+  <data name="PollClosed" xml:space="preserve">
+    <value>Le vote est clos</value>
+  </data>
+  <data name="OpenPoll" xml:space="preserve">
+    <value>Ouvrir le vote</value>
+  </data>
+  <data name="ClosePoll" xml:space="preserve">
+    <value>Clore le vote</value>
+  </data>
+  <data name="ResultsOnScreen" xml:space="preserve">
+    <value>Résultats sur les diapositives</value>
+  </data>
+  <data name="ClearPoll" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="VotesFormat" xml:space="preserve">
+    <value>{0} votes</value>
+  </data>
+  <data name="OneVote" xml:space="preserve">
+    <value>1 vote</value>
+  </data>
+  <data name="Questions" xml:space="preserve">
+    <value>Questions</value>
+  </data>
+  <data name="QuestionsNewFormat" xml:space="preserve">
+    <value>Questions · {0} nouvelles</value>
+  </data>
+  <data name="NoQuestions" xml:space="preserve">
+    <value>Aucune question pour l'instant.</value>
+  </data>
+  <data name="QuestionsOff" xml:space="preserve">
+    <value>Les questions sont désactivées.</value>
+  </data>
+  <data name="MoreFormat" xml:space="preserve">
+    <value>et {0} de plus dans la fenêtre du présentateur</value>
+  </data>
+  <data name="ClearQuestions" xml:space="preserve">
+    <value>Effacer les questions</value>
+  </data>
+  <data name="Anonymous" xml:space="preserve">
+    <value>Quelqu'un</value>
+  </data>
+  <data name="OnScreen" xml:space="preserve">
+    <value>Sur les diapositives</value>
+  </data>
+  <data name="OffScreen" xml:space="preserve">
+    <value>Retirer des diapositives</value>
+  </data>
+  <data name="Answered" xml:space="preserve">
+    <value>Répondue</value>
+  </data>
+  <data name="NotAnswered" xml:space="preserve">
+    <value>Répondue</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Écarter</value>
+  </data>
+</root>

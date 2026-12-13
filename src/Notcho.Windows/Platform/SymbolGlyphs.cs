@@ -155,6 +155,10 @@ static class SymbolGlyphs
 
         // Voice notes and the mirror
         ["qrcode"] = "\uED14",
+        // The audience view: its switch (People), questions (Message) and the poll (bar chart).
+        ["person.3.fill"] = "\uE716",
+        ["questionmark.bubble"] = "\uE8BD",
+        ["chart.bar.fill"] = "\uE9D2",
         // The deck's settings.
         ["photo"] = "\uEB9F",
         // The Units and Converter tabs.
@@ -216,6 +220,7 @@ static class SymbolGlyphs
         ["play.rectangle.fill"] = "\uE786",
         ["eye.slash"] = "\uED1A",
         ["dock.rectangle"] = "\uE90E",
+        ["rectangle.lefthalf.inset.filled"] = "\uE90C",
         ["lock.open.fill"] = "\uE785",
 
         // Settings and the rest

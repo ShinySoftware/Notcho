@@ -38,8 +38,8 @@ public sealed class ChipTests : IDisposable
             services.AddNotchoChip(chip);
         var provider = services.BuildServiceProvider();
         // The weather's start fetches a forecast and the DAV library's starts a server: tests keep off the network, so only
-        // their settings are exercised here.
-        var descriptors = provider.GetServices<ChipDescriptor>().Select(d => d.Id is "weather" or DavLibrary.ChipId ? d with { Lifecycles = [] } : d);
+        // their settings are exercised here. The weather's deck key goes too: it needs the forecast's service.
+        var descriptors = provider.GetServices<ChipDescriptor>().Select(d => d.Id is "weather" or DavLibrary.ChipId ? d with { Lifecycles = [], DeckSources = [] } : d);
         var registry = new ChipRegistry(provider, descriptors, storage, this.shell, NullLogger<ChipRegistry>.Instance, new ChipRegistryLocalized(Strings.For<ChipRegistry>()));
         var secrets = new Secrets(storage, new FakeSecureStore());
         var backup = new SettingsBackup(storage, registry, secrets, new SettingsBackupLocalized(Strings.For<SettingsBackup>()));

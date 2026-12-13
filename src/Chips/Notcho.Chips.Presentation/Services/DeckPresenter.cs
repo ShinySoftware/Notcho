@@ -116,7 +116,8 @@ sealed class DeckPresenter : IDeckPresenter
         order,
         (long)show.Elapsed.TotalMilliseconds,
         show.TimerPaused,
-        show.AtEnd);
+        show.AtEnd,
+        (long)show.SlideElapsed.TotalMilliseconds);
 
     static int FirstShown(LoadedDeck deck)
     {

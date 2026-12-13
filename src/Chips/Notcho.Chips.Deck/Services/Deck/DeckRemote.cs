@@ -26,15 +26,17 @@ public sealed class DeckRemote : IDisposable
     readonly Secrets secrets;
     readonly IChipHost chips;
     readonly InputModule inputModule;
+    readonly DeckNeighbours neighbours;
     IDispatcherTimer? clock;
     DateTimeOffset lastActivity;
     TaskCompletionSource<bool>? approval;
 
-    public DeckRemote(DeckService deck, DeckInput input, DeckGamepads gamepads, InputModule inputModule, IChipHost chips, DeckSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
+    public DeckRemote(DeckService deck, DeckInput input, DeckGamepads gamepads, InputModule inputModule, DeckNeighbours neighbours, IChipHost chips, DeckSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
     {
         this.deck = deck;
         this.Input = input;
         this.inputModule = inputModule;
+        this.neighbours = neighbours;
         this.chips = chips;
         this.settings = settings;
         this.dispatcher = dispatcher;
@@ -47,7 +49,8 @@ public sealed class DeckRemote : IDisposable
             Time = time,
             Logger = logger,
             ApprovePairing = this.ApproveAsync,
-            HiddenPages = settings.HiddenPhonePages
+            HiddenPages = settings.HiddenPhonePages,
+            OtherComputers = () => neighbours.Computers
         });
         this.Gamepads = gamepads;
         input.AccessChanged += (_, _) => this.OnMain(() => this.Changed?.Invoke(this, EventArgs.Empty));
@@ -71,6 +74,9 @@ public sealed class DeckRemote : IDisposable
             if (key == nameof(DeckSettings.DeckUseHttps) && this.IsOn)
                 _ = this.RestartAsync();
             // A page hidden or shown from Settings leaves or reaches the phones at once, without starting over.
+            // Announced to other Notchos, or kept to itself, from now.
+            if (key == nameof(DeckSettings.DeckNearby) && this.IsOn)
+                _ = this.AnnounceAsync();
             if (key == nameof(DeckSettings.HiddenPhonePages))
             {
                 this.server.Options.HiddenPages = settings.HiddenPhonePages;
@@ -189,6 +195,7 @@ public sealed class DeckRemote : IDisposable
 
         // While it's on, the deck is read every second so a timer's countdown or a track's position
         // reaches the phones, and Remote turns itself off once it's been left alone long enough.
+        await this.AnnounceAsync();
         this.clock = this.dispatcher.CreateTimer();
         this.clock.Interval = TimeSpan.FromSeconds(1);
         this.clock.Tick += (_, _) => this.OnTick();
@@ -200,8 +207,12 @@ public sealed class DeckRemote : IDisposable
         this.clock?.Stop();
         this.clock = null;
         this.approval?.TrySetResult(false);
+        await this.neighbours.StopAsync();
         await this.server.StopAsync();
     }
+
+    /// <summary>Tells other Notchos this deck is here (and listens for theirs), on the port phones use.</summary>
+    Task AnnounceAsync() => this.Port is { } port ? this.neighbours.StartAsync(this.deck.ComputerName, port, this.IsHttps) : Task.CompletedTask;
 
     public Task ToggleAsync() => this.IsOn ? this.TurnOffAsync() : this.TurnOnAsync();
 

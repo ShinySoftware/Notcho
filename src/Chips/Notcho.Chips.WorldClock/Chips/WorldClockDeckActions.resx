@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="City" xml:space="preserve">
+    <value>City</value>
+    <comment>Which World Clock city a deck key shows</comment>
+  </data>
+  <data name="CityTime" xml:space="preserve">
+    <value>City's time</value>
+    <comment>A deck key showing a World Clock city's time</comment>
+  </data>
+  <data name="Clock" xml:space="preserve">
+    <value>Clock</value>
+    <comment>Key label</comment>
+  </data>
+  <data name="FirstCity" xml:space="preserve">
+    <value>The first on the World Clock</value>
+    <comment>The clock key follows the first city</comment>
+  </data>
+  <data name="GroupLive" xml:space="preserve">
+    <value>Live</value>
+    <comment>Group of deck keys that show a live value (temperature, time, CPU)</comment>
+  </data>
+</root>

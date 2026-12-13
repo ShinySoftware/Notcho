@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NewPoll" xml:space="preserve">
+    <value>New poll</value>
+    <comment>Heading of the form that makes a poll.</comment>
+  </data>
+  <data name="QuestionPlaceholder" xml:space="preserve">
+    <value>What do you want to ask the room?</value>
+    <comment>Placeholder of the poll's question.</comment>
+  </data>
+  <data name="OptionFormat" xml:space="preserve">
+    <value>Option {0}</value>
+    <comment>Placeholder of each option: Option 1, Option 2…</comment>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Two options at least, six at most; empty ones are left out. A new poll takes the place of the one there is.</value>
+    <comment>Under the options.</comment>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>Create</value>
+    <comment>Button: makes the poll without opening it.</comment>
+  </data>
+  <data name="CreateAndOpen" xml:space="preserve">
+    <value>Create and open</value>
+    <comment>Button: makes the poll and opens it for votes.</comment>
+  </data>
+  <data name="NeedsQuestion" xml:space="preserve">
+    <value>Give the poll a question.</value>
+    <comment>No question typed.</comment>
+  </data>
+  <data name="NeedsOptions" xml:space="preserve">
+    <value>A poll needs at least two options.</value>
+    <comment>Fewer than two options.</comment>
+  </data>
+  <data name="TooLongFormat" xml:space="preserve">
+    <value>Keep the question under {0} characters and each option under {1}.</value>
+    <comment>Question or option too long.</comment>
+  </data>
+</root>

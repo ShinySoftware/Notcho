@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="{{Lang}}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#140a05">
+    <title>{{PageTitle}}</title>
+    <link rel="icon" href="/a/hat.svg">
+    <link rel="stylesheet" href="/a/audience.css">
+    {{Strings}}
+    <script src="/a/audience.js" defer></script>
+</head>
+<body>
+    <div class="picado" aria-hidden="true"></div>
+    <main class="page">
+        <header class="top">
+            <img class="hat" src="/a/hat.svg" alt="" width="54" height="44">
+            <div class="heading">
+                <div class="eyebrow">{{LiveFromNotcho}}</div>
+                <h1 id="title">{{PageTitle}}</h1>
+            </div>
+            <div class="offline hidden" id="offline" role="status">{{Reconnecting}}</div>
+        </header>
+
+        <section class="stage" aria-live="polite">
+            <div class="screen" id="screen">
+                <img id="slide" class="hidden" alt="{{SlideAlt}}">
+                <div class="message" id="message">
+                    <div class="message-title" id="messageTitle">{{Waiting}}</div>
+                    <div class="message-hint" id="messageHint">{{WaitingHint}}</div>
+                </div>
+            </div>
+            <div class="progress" id="progress"></div>
+        </section>
+
+        <section class="card hidden" id="poll" aria-labelledby="pollQuestion">
+            <div class="eyebrow">{{PollTitle}}</div>
+            <h2 id="pollQuestion"></h2>
+            <div class="options" id="options"></div>
+            <div class="note" id="pollNote" role="status"></div>
+        </section>
+
+        <section class="card hidden" id="ask" aria-labelledby="askTitle">
+            <h2 id="askTitle">{{AskTitle}}</h2>
+            <label class="field">
+                <span>{{AskText}}</span>
+                <textarea id="askText" rows="3" maxlength="280" autocomplete="off"></textarea>
+            </label>
+            <label class="field">
+                <span>{{AskName}}</span>
+                <input id="askName" type="text" maxlength="40" autocomplete="nickname">
+            </label>
+            <div class="row">
+                <div class="note" id="askNote" role="status"></div>
+                <button class="button" id="askSend" type="button">{{AskSend}}</button>
+            </div>
+        </section>
+
+        <footer class="made">
+            <img src="/a/hat.svg" alt="" width="26" height="21">
+            <span>{{MadeWithNotcho}}</span>
+        </footer>
+    </main>
+</body>
+</html>

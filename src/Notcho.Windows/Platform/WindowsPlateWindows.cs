@@ -14,8 +14,8 @@ namespace Notcho.Windows;
 /// <summary>
 /// The plate's window on Windows: no frame or title bar, acrylic behind it and rounded by DWM, out of the taskbar and
 /// Alt+Tab, never activated by a click (<c>WS_EX_NOACTIVATE</c>), topmost or held at the bottom of the stack as its mode
-/// wants. Keeping windows clear registers it as an app bar at the bottom edge: Windows stacks it above the taskbar and
-/// takes its band out of the work area, so maximized windows stop above it.
+/// wants. Keeping windows clear registers it as an app bar on the plate's edge (the bottom, top, left or right): Windows
+/// stacks it beside the taskbar and takes its band out of the work area, so maximized windows stop short of it.
 /// </summary>
 /// <remarks>
 /// Points are the window's physical pixels over its display's scale, from the primary display's top left, as the
@@ -52,6 +52,9 @@ sealed partial class WindowsPlateWindows : IPlateWindows
     const uint ABM_SETPOS = 3;
     const uint ABM_GETSTATE = 4;
     const uint ABM_GETTASKBARPOS = 5;
+    const uint ABE_LEFT = 0;
+    const uint ABE_TOP = 1;
+    const uint ABE_RIGHT = 2;
     const uint ABE_BOTTOM = 3;
     const int ABS_AUTOHIDE = 1;
     const int ABN_POSCHANGED = 1;
@@ -162,8 +165,8 @@ sealed partial class WindowsPlateWindows : IPlateWindows
     static readonly Dictionary<IntPtr, PlateWindowMode> modes = new();
     /// <summary>The grip each window's caption follows, and the handler it follows it with, to take off when it's attached again.</summary>
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MauiWindow, Drag> drags = new();
-    /// <summary>The app bar the plate holds: its window, display and height in pixels, while it holds one.</summary>
-    static (IntPtr Hwnd, IntPtr Monitor, int Height)? appBar;
+    /// <summary>The app bar the plate holds: its window, display, edge and depth from that edge in pixels, while it holds one.</summary>
+    static (IntPtr Hwnd, IntPtr Monitor, PlateEdge Edge, int Depth)? appBar;
     /// <summary>Windows says a full-screen app is on (an app bar is told so).</summary>
     static bool fullScreenApp;
 
@@ -247,9 +250,9 @@ sealed partial class WindowsPlateWindows : IPlateWindows
             var note = wParam.ToInt32();
             if (note == ABN_FULLSCREENAPP)
                 fullScreenApp = lParam != IntPtr.Zero;
-            // The taskbar moved or changed size: the band is asked for again, at the same height.
+            // The taskbar moved or changed size: the band is asked for again, as deep as before.
             else if (note == ABN_POSCHANGED && appBar is { } bar && bar.Hwnd == hwnd)
-                SetAppBarPosition(bar.Hwnd, bar.Monitor, bar.Height);
+                SetAppBarPosition(bar.Hwnd, bar.Monitor, bar.Edge, bar.Depth);
         }
         return DefSubclassProc(hwnd, message, wParam, lParam);
     }
@@ -286,20 +289,49 @@ sealed partial class WindowsPlateWindows : IPlateWindows
         var work = monitor.Work;
         // The plate's own app bar is out of the work area: the plate goes where it would be without it.
         if (appBar is { } bar && bar.Monitor == monitor.Handle)
-            work.Bottom = Math.Min(monitor.Bounds.Bottom, work.Bottom + bar.Height);
+            work = WithoutBand(work, monitor.Bounds, bar.Edge, bar.Depth);
 
         Rect Points(Rect32 r) => new(r.Left / scale, r.Top / scale, (r.Right - r.Left) / scale, (r.Bottom - r.Top) / scale);
-        return new PlateScreen(monitor.IsPrimary ? null : monitor.Device, Points(monitor.Bounds), Points(work), monitor.IsPrimary && TaskbarHidesAtBottom());
+        var (hides, edge) = Taskbar();
+        return new PlateScreen(monitor.IsPrimary ? null : monitor.Device, Points(monitor.Bounds), Points(work), monitor.IsPrimary && hides, edge);
     }
 
-    /// <summary>The taskbar is at the bottom and hides itself.</summary>
-    static bool TaskbarHidesAtBottom()
+    /// <summary>A work area with the plate's own band on an edge given back, kept within the display.</summary>
+    static Rect32 WithoutBand(Rect32 work, Rect32 bounds, PlateEdge edge, int depth)
+    {
+        switch (edge)
+        {
+            case PlateEdge.Top:
+                work.Top = Math.Max(bounds.Top, work.Top - depth);
+                break;
+            case PlateEdge.Left:
+                work.Left = Math.Max(bounds.Left, work.Left - depth);
+                break;
+            case PlateEdge.Right:
+                work.Right = Math.Min(bounds.Right, work.Right + depth);
+                break;
+            default:
+                work.Bottom = Math.Min(bounds.Bottom, work.Bottom + depth);
+                break;
+        }
+        return work;
+    }
+
+    /// <summary>Whether the taskbar hides itself, and the edge it's on.</summary>
+    static (bool Hides, PlateEdge Edge) Taskbar()
     {
         var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>() };
         var state = (int)SHAppBarMessage(ABM_GETSTATE, ref data);
         var at = new AppBarData { Size = Marshal.SizeOf<AppBarData>() };
         SHAppBarMessage(ABM_GETTASKBARPOS, ref at);
-        return (state & ABS_AUTOHIDE) != 0 && at.Edge == ABE_BOTTOM;
+        var edge = at.Edge switch
+        {
+            ABE_LEFT => PlateEdge.Left,
+            ABE_TOP => PlateEdge.Top,
+            ABE_RIGHT => PlateEdge.Right,
+            _ => PlateEdge.Bottom
+        };
+        return ((state & ABS_AUTOHIDE) != 0, edge);
     }
 
     static double Scale(WinUIWindow native)
@@ -381,7 +413,7 @@ sealed partial class WindowsPlateWindows : IPlateWindows
         InputNonClientPointerSource.GetForWindowId(native.AppWindow.Id).SetRegionRects(NonClientRegionKind.Caption, [rect]);
     }
 
-    public void Reserve(MauiWindow window, PlateScreen screen, Rect band)
+    public void Reserve(MauiWindow window, PlateScreen screen, Rect band, PlateEdge edge)
     {
         if (window.Handler?.PlatformView is not WinUIWindow native)
             return;
@@ -390,8 +422,8 @@ sealed partial class WindowsPlateWindows : IPlateWindows
         var monitor = monitors.FirstOrDefault(m => (screen.Id == null && m.IsPrimary) || String.Equals(m.Device, screen.Id, StringComparison.OrdinalIgnoreCase)) ?? monitors.FirstOrDefault(m => m.IsPrimary);
         if (monitor == null)
             return;
-        var height = (int)Math.Ceiling(band.Height * monitor.Scale);
-        if (appBar is { } bar && bar.Hwnd == hwnd && bar.Monitor == monitor.Handle && bar.Height == height)
+        var depth = (int)Math.Ceiling((PlateLayout.IsVertical(edge) ? band.Width : band.Height) * monitor.Scale);
+        if (appBar is { } bar && bar.Hwnd == hwnd && bar.Monitor == monitor.Handle && bar.Edge == edge && bar.Depth == depth)
             return;
 
         if (appBar is not { } held || held.Hwnd != hwnd)
@@ -401,21 +433,51 @@ sealed partial class WindowsPlateWindows : IPlateWindows
             fullScreenApp = SHQueryUserNotificationState(out var state) == 0 && state is 2 or 3 or 4;
             SHAppBarMessage(ABM_NEW, ref data);
         }
-        appBar = (hwnd, monitor.Handle, height);
-        SetAppBarPosition(hwnd, monitor.Handle, height);
+        appBar = (hwnd, monitor.Handle, edge, depth);
+        SetAppBarPosition(hwnd, monitor.Handle, edge, depth);
     }
 
-    /// <summary>Asks Windows for a band of this height along the display's bottom edge, above the taskbar.</summary>
-    static void SetAppBarPosition(IntPtr hwnd, IntPtr monitorHandle, int height)
+    /// <summary>
+    /// Asks Windows for a band this deep along one edge of the display, beside the taskbar when it's on the same edge.
+    /// </summary>
+    static void SetAppBarPosition(IntPtr hwnd, IntPtr monitorHandle, PlateEdge edge, int depth)
     {
         if (Monitors().FirstOrDefault(m => m.Handle == monitorHandle) is not { } monitor)
             return;
-        var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Hwnd = hwnd, Edge = ABE_BOTTOM, Rect = monitor.Bounds };
-        data.Rect.Top = data.Rect.Bottom - height;
+        var side = edge switch
+        {
+            PlateEdge.Top => ABE_TOP,
+            PlateEdge.Left => ABE_LEFT,
+            PlateEdge.Right => ABE_RIGHT,
+            _ => ABE_BOTTOM
+        };
+        var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Hwnd = hwnd, Edge = side, Rect = monitor.Bounds };
+        data.Rect = Deep(data.Rect, edge, depth);
         SHAppBarMessage(ABM_QUERYPOS, ref data);
-        // Windows moves the band up above the taskbar; it keeps the height asked for.
-        data.Rect.Top = data.Rect.Bottom - height;
+        // Windows moves the band in past the taskbar; it keeps the depth asked for.
+        data.Rect = Deep(data.Rect, edge, depth);
         SHAppBarMessage(ABM_SETPOS, ref data);
+    }
+
+    /// <summary>A band this deep from one edge of a rectangle, the edge where Windows put it.</summary>
+    static Rect32 Deep(Rect32 rect, PlateEdge edge, int depth)
+    {
+        switch (edge)
+        {
+            case PlateEdge.Top:
+                rect.Bottom = rect.Top + depth;
+                break;
+            case PlateEdge.Left:
+                rect.Right = rect.Left + depth;
+                break;
+            case PlateEdge.Right:
+                rect.Left = rect.Right - depth;
+                break;
+            default:
+                rect.Top = rect.Bottom - depth;
+                break;
+        }
+        return rect;
     }
 
     public void Release(MauiWindow window) => RemoveAppBar();

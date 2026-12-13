@@ -186,6 +186,15 @@ public sealed class PresenterLink : IAsyncDisposable
         return show.Paused ? at : at + (now - this.ShowAt);
     }
 
+    /// <summary>How long the slide on screen has been up now: from when the show came, run on unless it's paused.</summary>
+    public TimeSpan SlideElapsed(DateTimeOffset now)
+    {
+        if (this.Show is not { } show)
+            return TimeSpan.Zero;
+        var at = TimeSpan.FromMilliseconds(show.SlideMs);
+        return show.Paused ? at : at + (now - this.ShowAt);
+    }
+
     public async Task SendAsync(PresenterAction action, int slide = 0, string? recent = null, bool on = false, string? display = null)
     {
         // Nothing to send to until the line is up.

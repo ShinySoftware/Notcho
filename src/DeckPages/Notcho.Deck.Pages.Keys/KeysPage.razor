@@ -29,7 +29,7 @@
                     {
                         var live = State.States.GetValueOrDefault(key.Id);
                         <KeyTile @key="key.Id" Key="key" IsActive="live?.IsActive ?? key.IsActive" Enabled="(live?.Enabled ?? key.Enabled) && this.Context.IsConnected"
-                                 LabelOverride="@(live == null ? key.LabelOverride : live.LabelOverride)" Press="this.PressKeyAsync" />
+                                 LabelOverride="@(live == null ? key.LabelOverride : live.LabelOverride)" Value="@(live == null ? key.Value : live.Value)" Press="this.PressKeyAsync" />
                     }
                 }
             </div>

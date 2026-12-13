@@ -16,8 +16,8 @@ public enum ThumbnailFormat { Png, Webp }
 /// <remarks>One render at a time: the renderer's fonts are shared, and a strip of thirty slides shouldn't take every core.</remarks>
 public sealed class SlideThumbnails : IDisposable
 {
-    /// <summary>The widths there are: the strip, the phone's thumbnails, the next slide.</summary>
-    public static readonly IReadOnlyList<int> Widths = [160, 240, 480];
+    /// <summary>The widths there are: the strip, the phone's thumbnails, the next slide, and the audience view's phones.</summary>
+    public static readonly IReadOnlyList<int> Widths = [160, 240, 480, 960];
 
     readonly SlideDeck deck;
     readonly ConcurrentDictionary<(int Slide, int Width, ThumbnailFormat Format), byte[]> cache = new();

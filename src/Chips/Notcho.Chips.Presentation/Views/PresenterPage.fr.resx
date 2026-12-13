@@ -58,4 +58,37 @@
   <data name="LastSlide" xml:space="preserve">
     <value>C'est la dernière diapositive.</value>
   </data>
+  <data name="Questions" xml:space="preserve">
+    <value>Questions</value>
+  </data>
+  <data name="NewQuestionsFormat" xml:space="preserve">
+    <value>{0} nouvelles</value>
+  </data>
+  <data name="NoQuestions" xml:space="preserve">
+    <value>Aucune question pour l'instant.</value>
+  </data>
+  <data name="Anonymous" xml:space="preserve">
+    <value>Quelqu'un</value>
+  </data>
+  <data name="OnScreen" xml:space="preserve">
+    <value>Sur les diapositives</value>
+  </data>
+  <data name="OffScreen" xml:space="preserve">
+    <value>Retirer des diapositives</value>
+  </data>
+  <data name="Answered" xml:space="preserve">
+    <value>Répondue</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Écarter</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="PollResults" xml:space="preserve">
+    <value>Résultats du sondage</value>
+  </data>
+  <data name="NewPoll" xml:space="preserve">
+    <value>Nouveau sondage</value>
+  </data>
 </root>

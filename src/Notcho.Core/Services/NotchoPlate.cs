@@ -6,9 +6,9 @@ using Notcho.Views;
 namespace Notcho.Services;
 
 /// <summary>
-/// The Notcho Plate: a bar of tiles along the bottom of the screen, above the Dock or taskbar, turned on in
-/// Settings ▸ Plate and independent of the notch. Opens its window when turned on and closes it when off, places it
-/// (above the Dock, revealed at the edge, or floating), keeps windows clear of it or not, ticks it every second, builds
+/// The Notcho Plate: a bar of tiles along an edge of the screen (the bottom, above the Dock or taskbar, unless moved to
+/// the top, left or right), turned on in Settings ▸ Plate and independent of the notch. Opens its window when turned on
+/// and closes it when off, places it (docked on its edge, revealed at the edge, or floating), keeps windows clear of it or not, ticks it every second, builds
 /// it again when what it shows changes shape, and opens a tile's tab as a desktop widget above it.
 /// </summary>
 /// <remarks>Without an <see cref="IPlateWindows"/> for the platform (Linux) there's no plate, and Settings doesn't offer it.</remarks>
@@ -99,7 +99,7 @@ public sealed class NotchoPlate
         if (this.window == null)
             return "off";
         var tiles = this.view?.Tiles is Layout row ? row.Children.OfType<View>().Select(v => v.AutomationId).Where(id => id != null) : [];
-        return $"on | frame {this.frame} | screen {this.screen} | mode {this.mode} (asked {this.settings.PlateWindowMode}, can reserve {this.CanReserve}) | position {this.settings.PlatePosition} | visible {this.visible} | tiles {String.Join(',', tiles)}";
+        return $"on | frame {this.frame} | screen {this.screen} | mode {this.mode} (asked {this.settings.PlateWindowMode}, can reserve {this.CanReserve}) | position {this.settings.PlatePosition} | edge {this.settings.PlateEdge} | visible {this.visible} | tiles {String.Join(',', tiles)}";
     }
 
     /// <summary>Opens the plate when it's turned on, and follows Settings, the displays and the services from then on.</summary>
@@ -114,7 +114,7 @@ public sealed class NotchoPlate
         {
             if (key == nameof(AppSettings.PlateOn))
                 this.Reconcile();
-            else if (key is nameof(AppSettings.PlatePosition))
+            else if (key is nameof(AppSettings.PlatePosition) or nameof(AppSettings.PlateEdge))
             {
                 this.revealed = false;
                 this.Restyle();
@@ -221,6 +221,7 @@ public sealed class NotchoPlate
     PlateContext Context() => new(
         this.settings.PlateSize,
         this.settings.PlatePosition == PlatePosition.Floating,
+        PlateLayout.IsVertical(this.settings.PlateEdge),
         this.settings.PlateFill,
         this.settings.PlateTileBackgrounds,
         this.Items,
@@ -294,10 +295,10 @@ public sealed class NotchoPlate
             return;
         var screen = this.windows.GetScreen(this.settings.PlateDisplay);
         var position = this.settings.PlatePosition;
-        var width = PlateLayout.Width(screen, this.view.WantedWidth);
-        var height = PlateLayout.Height(this.settings.PlateSize);
+        var edge = this.settings.PlateEdge;
+        var size = PlateLayout.SizeFor(screen, edge, this.settings.PlateSize, this.view.WantedSize);
         var saved = this.settings.PlateFloatingPositions.TryGetValue(screen.Id ?? "", out var at) ? at : (Point?)null;
-        var frame = PlateLayout.Place(screen, position, width, height, saved);
+        var frame = PlateLayout.Place(screen, position, size.Width, size.Height, saved, edge);
         this.screen = screen;
         this.frame = frame;
         this.windows.SetFrame(this.window, frame);
@@ -307,7 +308,7 @@ public sealed class NotchoPlate
             this.windows.SetMode(this.window, mode);
         this.mode = mode;
         if (mode == PlateWindowMode.KeepClear)
-            this.windows.Reserve(this.window, screen, PlateLayout.ReservedBand(screen, frame));
+            this.windows.Reserve(this.window, screen, PlateLayout.ReservedBand(screen, frame, edge), edge);
         else
             this.windows.Release(this.window);
 
@@ -401,7 +402,7 @@ public sealed class NotchoPlate
         var now = this.time.GetUtcNow();
         if (!this.revealed)
         {
-            if (!PlateLayout.Reveals(screen, frame, at))
+            if (!PlateLayout.Reveals(screen, frame, at, this.settings.PlateEdge))
             {
                 this.pointerSince = null;
                 return;
@@ -415,7 +416,7 @@ public sealed class NotchoPlate
             return;
         }
 
-        if (PlateLayout.KeepsRevealed(screen, frame, at) || this.widgets.ShowsPlateWidget)
+        if (PlateLayout.KeepsRevealed(screen, frame, at, this.settings.PlateEdge) || this.widgets.ShowsPlateWidget)
         {
             this.pointerSince = null;
             return;
@@ -429,7 +430,7 @@ public sealed class NotchoPlate
     }
 
     /// <summary>
-    /// A tile was clicked: its tab's desktop widget opens above it. A tab that can't be a widget (or a platform without
+    /// A tile was clicked: its tab's desktop widget opens beside it, on the side away from the plate's edge. A tab that can't be a widget (or a platform without
     /// widgets) opens in the notch instead, pinned.
     /// </summary>
     void OpenTab(string tab, View tile)
@@ -438,23 +439,30 @@ public sealed class NotchoPlate
             return;
         if (this.screen is not { } screen || this.frame is not { } frame)
             return;
-        var centre = frame.X + OffsetX(tile) + tile.Width / 2;
-        if (!this.widgets.OpenFromPlate(info, size => PlateLayout.WidgetTopLeft(screen, centre, frame, size)))
+        var edge = this.settings.PlateEdge;
+        var offset = Offset(tile);
+        var centre = PlateLayout.IsVertical(edge) ? frame.Y + offset.Y + tile.Height / 2 : frame.X + offset.X + tile.Width / 2;
+        if (!this.widgets.OpenFromPlate(info, size => PlateLayout.WidgetTopLeft(screen, centre, frame, size, edge)))
             this.notches.OpenPinned(tab);
     }
 
-    /// <summary>How far in from the plate window's left edge a view is.</summary>
-    static double OffsetX(View view)
+    /// <summary>How far in from the plate window's top left a view is.</summary>
+    static Point Offset(View view)
     {
         var x = 0.0;
+        var y = 0.0;
         Element? at = view;
         while (at is VisualElement visual and not Page)
         {
             x += visual.X;
+            y += visual.Y;
             if (at is ScrollView scroll)
+            {
                 x -= scroll.ScrollX;
+                y -= scroll.ScrollY;
+            }
             at = at.Parent;
         }
-        return x;
+        return new Point(x, y);
     }
 }

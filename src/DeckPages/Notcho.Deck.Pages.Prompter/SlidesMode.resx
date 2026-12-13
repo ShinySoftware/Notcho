@@ -213,4 +213,16 @@
   <data name="ReasonDamaged" xml:space="preserve">
     <value>The file couldn't be read as a deck.</value>
   </data>
+  <data name="Talk" xml:space="preserve">
+    <value>Talk</value>
+    <comment>Caption over the slide show's timer: how long the talk has run. One short word.</comment>
+  </data>
+  <data name="ThisSlide" xml:space="preserve">
+    <value>This slide</value>
+    <comment>Caption over the timer of how long the current slide has been up. Very short.</comment>
+  </data>
+  <data name="SlideTimer" xml:space="preserve">
+    <value>Time on this slide</value>
+    <comment>Accessible name of the slide timer</comment>
+  </data>
 </root>

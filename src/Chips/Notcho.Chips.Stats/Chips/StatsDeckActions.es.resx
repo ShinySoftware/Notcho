@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Battery" xml:space="preserve">
+    <value>Batería</value>
+  </data>
+  <data name="BatteryKey" xml:space="preserve">
+    <value>Carga de la batería</value>
+  </data>
+  <data name="Cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="CpuKey" xml:space="preserve">
+    <value>Uso de CPU</value>
+  </data>
+  <data name="GroupLive" xml:space="preserve">
+    <value>En vivo</value>
+  </data>
+  <data name="Memory" xml:space="preserve">
+    <value>Memoria</value>
+  </data>
+  <data name="MemoryKey" xml:space="preserve">
+    <value>Uso de memoria</value>
+  </data>
+</root>

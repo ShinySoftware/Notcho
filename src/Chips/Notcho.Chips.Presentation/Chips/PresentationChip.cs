@@ -23,7 +23,8 @@ public sealed class PresentationChip : NotchoChip
         chip.Services.AddSingleton<IPresentationMode>(sp => sp.GetRequiredService<PresentationService>());
         chip.Services.AddSingleton<ISlideShows>(sp => sp.GetRequiredService<PresenterShowService>());
         chip.Tab((sp, host) => new PresentationTab(sp.GetRequiredService<PresentationService>(), sp.GetRequiredService<PresenterShowService>(), sp.GetRequiredService<IDispatcher>(), host.Rebuild,
-            sp.GetRequiredService<PresentationTabLocalized>(), sp.GetRequiredService<SlideShowCardLocalized>()), t =>
+            sp.GetRequiredService<PresentationTabLocalized>(), sp.GetRequiredService<SlideShowCardLocalized>(),
+            sp.GetRequiredService<AudienceService>(), sp.GetRequiredService<PollEntry>(), sp.GetRequiredService<AudienceCardLocalized>()), t =>
         {
             t.Id = "Presentation";
             t.Symbol = "play.rectangle.fill";
@@ -37,6 +38,8 @@ public sealed class PresentationChip : NotchoChip
             t.RebuildOn<IPresentationMode>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             // The deck card: opened, closed, started, ended. Not every slide: the card says only that a show runs.
             t.RebuildOn<PresenterShowService>((s, h) => s.DeckChanged += h, (s, h) => s.DeckChanged -= h);
+            // The audience card: on or off, the public link, questions and votes (a few times a second at most).
+            t.RebuildOn<AudienceService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
         // Presentation mode's steps in the Settings window too, where people look for them; the slide show's display and
         // what paired phones may do with it go in Settings ▸ Deck, with the phone pages.
@@ -50,6 +53,7 @@ public sealed class PresentationChip : NotchoChip
         chip.DropTarget<PresentDropTarget>();
         chip.Lifecycle<SlideShowLifecycle>();
         chip.Lifecycle<EdgeLightLifecycle>();
+        chip.Lifecycle<AudienceLifecycle>();
         chip.DeckActions<PresentationDeckActions>();
         // The phone's Prompter page, Slides mode: the show's notes and slides on the phone, its controls, and decks loaded
         // from the phone. The notch opens to the deck card when a phone loads one.
@@ -92,6 +96,23 @@ sealed class EdgeLightLifecycle(EdgeLightService light) : IChipLifecycle
     public Task StopAsync(CancellationToken ct)
     {
         light.Set(false);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// The audience view is never on at launch (nobody is let in until it's asked for), and goes off at quit with its public
+/// link. A restored backup's choice of taking questions applies at once.
+/// </summary>
+sealed class AudienceLifecycle(AudienceService audience) : IChipLifecycle
+{
+    public Task StartAsync(CancellationToken ct) => Task.CompletedTask;
+
+    public Task StopAsync(CancellationToken ct) => audience.StopAsync();
+
+    public Task OnSettingsChangedAsync(SettingsChange change)
+    {
+        audience.ApplySettings();
         return Task.CompletedTask;
     }
 }

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AudienceView" xml:space="preserve">
+    <value>Audience view</value>
+    <comment>Heading of the audience card on the Presentation tab.</comment>
+  </data>
+  <data name="OffAbout" xml:space="preserve">
+    <value>People in the room scan a code to follow the slides on their phones, ask questions and vote in polls. No app, no pairing, and never your notes.</value>
+    <comment>Under the heading while the audience view is off.</comment>
+  </data>
+  <data name="OnAbout" xml:space="preserve">
+    <value>On: anyone with the address sees the slide on screen, and can ask and vote.</value>
+    <comment>Under the heading while the audience view is on.</comment>
+  </data>
+  <data name="CouldntStartFormat" xml:space="preserve">
+    <value>The audience view couldn't start: {0}</value>
+    <comment>The server couldn't listen.</comment>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Start</value>
+    <comment>Button: turns the audience view on.</comment>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>Button: turns the audience view off.</comment>
+  </data>
+  <data name="ThisNetwork" xml:space="preserve">
+    <value>On this network</value>
+    <comment>Over the local address.</comment>
+  </data>
+  <data name="PublicAddress" xml:space="preserve">
+    <value>Public link</value>
+    <comment>Over the public address.</comment>
+  </data>
+  <data name="CodeOnScreen" xml:space="preserve">
+    <value>Code on the slides</value>
+    <comment>Toggle: puts the code to join over the slides.</comment>
+  </data>
+  <data name="PublicLink" xml:space="preserve">
+    <value>Public link</value>
+    <comment>Toggle: opens a tunnel for people off this network.</comment>
+  </data>
+  <data name="TakeQuestions" xml:space="preserve">
+    <value>Questions</value>
+    <comment>Toggle: the audience page takes questions.</comment>
+  </data>
+  <data name="PublicOpening" xml:space="preserve">
+    <value>Opening the public link…</value>
+    <comment>While the tunnel opens.</comment>
+  </data>
+  <data name="PublicFailedFormat" xml:space="preserve">
+    <value>The public link couldn't open: {0}</value>
+    <comment>The tunnel failed.</comment>
+  </data>
+  <data name="PublicAbout" xml:space="preserve">
+    <value>For people off this network, through a free tunnel (pinggy): it lasts an hour, and shows its own warning page first. The code uses it while it's open.</value>
+    <comment>While the public link is open.</comment>
+  </data>
+  <data name="CodeWhenShowRuns" xml:space="preserve">
+    <value>Start the slide show to put the code on the slides.</value>
+    <comment>No slide show runs yet.</comment>
+  </data>
+  <data name="Poll" xml:space="preserve">
+    <value>Poll</value>
+    <comment>Heading of the poll.</comment>
+  </data>
+  <data name="NewPoll" xml:space="preserve">
+    <value>New poll…</value>
+    <comment>Button: opens the form for a poll.</comment>
+  </data>
+  <data name="PollReady" xml:space="preserve">
+    <value>Ready, not open yet</value>
+    <comment>The poll's state.</comment>
+  </data>
+  <data name="PollOpen" xml:space="preserve">
+    <value>Voting is open</value>
+    <comment>The poll's state.</comment>
+  </data>
+  <data name="PollClosed" xml:space="preserve">
+    <value>Voting is closed</value>
+    <comment>The poll's state.</comment>
+  </data>
+  <data name="OpenPoll" xml:space="preserve">
+    <value>Open voting</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="ClosePoll" xml:space="preserve">
+    <value>Close voting</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="ResultsOnScreen" xml:space="preserve">
+    <value>Results on the slides</value>
+    <comment>Toggle: puts the poll's results over the slides.</comment>
+  </data>
+  <data name="ClearPoll" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Button: removes the poll.</comment>
+  </data>
+  <data name="VotesFormat" xml:space="preserve">
+    <value>{0} votes</value>
+    <comment>Votes.</comment>
+  </data>
+  <data name="OneVote" xml:space="preserve">
+    <value>1 vote</value>
+    <comment>One vote.</comment>
+  </data>
+  <data name="Questions" xml:space="preserve">
+    <value>Questions</value>
+    <comment>Heading of the questions.</comment>
+  </data>
+  <data name="QuestionsNewFormat" xml:space="preserve">
+    <value>Questions · {0} new</value>
+    <comment>Heading of the questions, with how many are waiting.</comment>
+  </data>
+  <data name="NoQuestions" xml:space="preserve">
+    <value>No questions yet.</value>
+    <comment>Nothing asked yet.</comment>
+  </data>
+  <data name="QuestionsOff" xml:space="preserve">
+    <value>Questions are off.</value>
+    <comment>The questions switch is off.</comment>
+  </data>
+  <data name="MoreFormat" xml:space="preserve">
+    <value>and {0} more in the presenter window</value>
+    <comment>Questions not listed on the tab.</comment>
+  </data>
+  <data name="ClearQuestions" xml:space="preserve">
+    <value>Clear questions</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Anonymous" xml:space="preserve">
+    <value>Someone</value>
+    <comment>A question sent without a name.</comment>
+  </data>
+  <data name="OnScreen" xml:space="preserve">
+    <value>On the slides</value>
+    <comment>Button: shows the question over the slides.</comment>
+  </data>
+  <data name="OffScreen" xml:space="preserve">
+    <value>Off the slides</value>
+    <comment>Button: takes the question off the slides.</comment>
+  </data>
+  <data name="Answered" xml:space="preserve">
+    <value>Answered</value>
+    <comment>Button: marks the question answered.</comment>
+  </data>
+  <data name="NotAnswered" xml:space="preserve">
+    <value>Answered</value>
+    <comment>The same button while the question is answered (pressed again, it's new again).</comment>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+    <comment>Button: takes the question off the list.</comment>
+  </data>
+</root>

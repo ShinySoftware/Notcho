@@ -10,4 +10,11 @@
   <data name="Reconnecting" xml:space="preserve">
     <value>Reconnecting…</value>
   </data>
+  <data name="OtherComputers" xml:space="preserve">
+    <value>Other computers</value>
+    <comment>The list of other Notchos on the network a phone can move to</comment>
+  </data>
+  <data name="PairOnceNote" xml:space="preserve">
+    <value>Each computer asks for its own code the first time.</value>
+  </data>
 </root>

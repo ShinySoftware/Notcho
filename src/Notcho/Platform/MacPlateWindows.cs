@@ -41,7 +41,7 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
     readonly IRemoteInput input;
     readonly MacWindowKeeper keeper = new();
     readonly NSObject accessibilityObserver;
-    (bool HidesAtBottom, DateTimeOffset At) dock = (false, DateTimeOffset.MinValue);
+    (bool Hides, PlateEdge Edge, DateTimeOffset At) dock = (false, PlateEdge.Bottom, DateTimeOffset.MinValue);
     bool trusted;
 
     public MacPlateWindows(IRemoteInput input)
@@ -125,23 +125,34 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
         Rect Flip(CGRect r) => new(r.X, height - (r.Y + r.Height), r.Width, r.Height);
         var frame = Flip(screen.Frame);
         var visible = Flip(screen.VisibleFrame);
-        // The Dock hides at the bottom of whichever display it's on: with the visible frame reaching (almost) the
-        // bottom edge, there's no Dock shown along it.
-        var hidesAtBottom = this.DockHidesAtBottom() && frame.Bottom - visible.Bottom < 8;
-        return new PlateScreen(screen == primary ? null : ids[index], frame, visible, hidesAtBottom);
+        // The Dock hides on its edge of whichever display it's on: with the visible frame reaching (almost) that edge,
+        // there's no Dock shown along it.
+        var (hides, edge) = this.ReadDock();
+        var gap = edge switch
+        {
+            PlateEdge.Left => visible.X - frame.X,
+            PlateEdge.Right => frame.Right - visible.Right,
+            _ => frame.Bottom - visible.Bottom
+        };
+        return new PlateScreen(screen == primary ? null : ids[index], frame, visible, hides && gap < 8, edge);
     }
 
-    /// <summary>The Dock is at the bottom and hides itself, from its own settings.</summary>
-    bool DockHidesAtBottom()
+    /// <summary>Whether the Dock hides itself, and the edge it's on, from its own settings.</summary>
+    (bool Hides, PlateEdge Edge) ReadDock()
     {
         var now = DateTimeOffset.UtcNow;
         if (now - this.dock.At < DockReadEvery)
-            return this.dock.HidesAtBottom;
+            return (this.dock.Hides, this.dock.Edge);
         using var defaults = new NSUserDefaults("com.apple.dock", NSUserDefaultsType.SuiteName);
-        var orientation = defaults.StringForKey("orientation");
-        var hides = defaults.BoolForKey("autohide") && (orientation == null || orientation == "bottom");
-        this.dock = (hides, now);
-        return hides;
+        var edge = defaults.StringForKey("orientation") switch
+        {
+            "left" => PlateEdge.Left,
+            "right" => PlateEdge.Right,
+            _ => PlateEdge.Bottom
+        };
+        var hides = defaults.BoolForKey("autohide");
+        this.dock = (hides, edge, now);
+        return (hides, edge);
     }
 
     /// <summary>
@@ -215,10 +226,10 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
         view.AddSubview(new DragView(view.Bounds) { AutoresizingMask = NSViewResizingMask.WidthSizable | NSViewResizingMask.HeightSizable });
     }
 
-    public void Reserve(Window window, PlateScreen screen, Rect band)
+    public void Reserve(Window window, PlateScreen screen, Rect band, PlateEdge edge)
     {
         if (this.input.IsTrusted)
-            this.keeper.Keep(screen, band);
+            this.keeper.Keep(screen, band, edge);
     }
 
     public void Release(Window window) => this.keeper.Stop();

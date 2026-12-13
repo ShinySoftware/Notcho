@@ -1,3 +1,4 @@
+using Shiny.Net.Discovery;
 using System.Security.Cryptography.X509Certificates;
 using Notcho.Pages;
 using Notcho.Services;
@@ -21,6 +22,9 @@ public sealed class DeckChip : NotchoChip
         chip.Requires("presentation");
         chip.Services.AddDeckChipServices();
         chip.Services.AddStronglyTypedLocalizations();
+        // mDNS: Bonjour on macOS; a managed responder on UDP 5353 on Windows and Linux. One for every chip that uses it.
+        if (chip.Services.All(d => d.ServiceType != typeof(Shiny.Net.Discovery.IMdnsManager)))
+            chip.Services.AddMdns();
         chip.Settings<DeckSettings>();
         // One certificate for everything Notcho serves: Share asks for it too.
         chip.Services.AddSingleton<IComputerCertificate, DeckComputerCertificate>();

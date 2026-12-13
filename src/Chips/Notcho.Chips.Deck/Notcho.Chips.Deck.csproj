@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
         <PackageReference Include="Shiny.Maui.Controls.Barcodes" />
+        <!-- Other Notchos' decks, found and announced with mDNS, for phones to move between computers. -->
+        <PackageReference Include="Shiny.Net.Discovery" />
         <!-- The Play sound key: the head registers the player (AddAudioServices / AddLinuxAudio). -->
         <PackageReference Include="Shiny.Audio" Condition="'$(UseLocalShinySpeech)' != 'true'" />
     </ItemGroup>

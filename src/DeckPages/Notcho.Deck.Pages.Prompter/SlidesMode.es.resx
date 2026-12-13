@@ -193,4 +193,13 @@
   <data name="ReasonDamaged" xml:space="preserve">
     <value>El archivo no se ha podido leer como una presentación.</value>
   </data>
+  <data name="Talk" xml:space="preserve">
+    <value>Charla</value>
+  </data>
+  <data name="ThisSlide" xml:space="preserve">
+    <value>Diapositiva</value>
+  </data>
+  <data name="SlideTimer" xml:space="preserve">
+    <value>Tiempo en esta diapositiva</value>
+  </data>
 </root>

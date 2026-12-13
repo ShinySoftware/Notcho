@@ -44,4 +44,20 @@
     <value>Edge light brightness</value>
     <comment>Deck dial name.</comment>
   </data>
+  <data name="AudienceView" xml:space="preserve">
+    <value>Audience view</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Audience" xml:space="preserve">
+    <value>Audience</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="AudienceCode" xml:space="preserve">
+    <value>Audience code on the slides</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
 </root>

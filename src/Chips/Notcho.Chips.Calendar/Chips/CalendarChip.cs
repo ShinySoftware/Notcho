@@ -47,6 +47,7 @@ public sealed class CalendarChip : NotchoChip
         });
         chip.Notch<CalendarNotch>();
         chip.Item<MeetingItem>();
+        chip.DeckActions<CalendarDeckActions>();
         chip.Permission<CalendarPermission>();
         // The store says when events change; this only catches the day moving on.
         chip.Services.AddSingleton<CalendarRefresh>();

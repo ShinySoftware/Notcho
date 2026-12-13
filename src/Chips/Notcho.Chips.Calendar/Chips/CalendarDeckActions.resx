@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="GroupLive" xml:space="preserve">
+    <value>Live</value>
+    <comment>Group of deck keys that show a live value (temperature, time, CPU)</comment>
+  </data>
+  <data name="MinutesFormat" xml:space="preserve">
+    <value>{0}m</value>
+    <comment>Minutes until a meeting starts, very short: 12m</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+    <comment>Key label for the next meeting</comment>
+  </data>
+  <data name="NextMeeting" xml:space="preserve">
+    <value>Next meeting</value>
+    <comment>A deck key showing how long until the next meeting</comment>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>Now</value>
+    <comment>On the next-meeting key while the meeting is under way; very short</comment>
+  </data>
+</root>

@@ -46,6 +46,16 @@ public sealed class DeckSettings : ChipSettings
         set => this.Set(nameof(this.DeckRemoteAutoOff), Math.Max(0, Math.Round(value)));
     }
 
+    /// <summary>
+    /// While Remote is on, this computer's deck is announced on the network and other Notchos' are listed on phones, so
+    /// one phone moves between computers. On unless turned off.
+    /// </summary>
+    public bool DeckNearby
+    {
+        get => this.Bool(nameof(this.DeckNearby), true);
+        set => this.Set(nameof(this.DeckNearby), value);
+    }
+
     /// <summary>The notch asks Allow / Deny for each new phone, as well as it giving the right code.</summary>
     public bool DeckAskBeforePairing
     {

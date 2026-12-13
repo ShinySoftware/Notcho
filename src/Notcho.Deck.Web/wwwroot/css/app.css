@@ -288,6 +288,60 @@ button {
 /* The status pill: one look for the bar, Remote, Gamepad and the Prompter                      */
 /* ------------------------------------------------------------------------------------------- */
 
+/* The other Notchos on the network: a button in the bar, and the list it opens under it. */
+.bar-switch {
+    flex: none;
+    width: 34px;
+    height: 30px;
+    border: 0;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font-size: 17px;
+    line-height: 1;
+}
+
+.bar-switch.on {
+    background: rgba(255, 201, 60, 0.2);
+    color: var(--cheese);
+}
+
+.bar-computers {
+    position: fixed;
+    z-index: 20;
+    top: var(--bar);
+    right: var(--pad);
+    min-width: 220px;
+    max-width: calc(100vw - 2 * var(--pad));
+    padding: 10px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.bar-computers-title, .bar-computers-note {
+    margin: 2px 6px 8px;
+    font-size: 12px;
+    color: var(--faint);
+}
+
+.bar-computers-note {
+    margin: 8px 6px 2px;
+}
+
+.bar-computer {
+    display: block;
+    padding: 11px 12px;
+    border-radius: 10px;
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.bar-computer:active {
+    background: rgba(255, 255, 255, 0.1);
+}
+
 .bar-status, .remote-status {
     flex: none;
     display: inline-flex;
@@ -498,6 +552,27 @@ button {
 .key-face.no-label .key-icon, .key-face.no-label .key-icon svg {
     width: calc(var(--size) * 0.5);
     height: calc(var(--size) * 0.5);
+}
+
+/* A live value in place of the icon (a temperature, a city's time): the steps are DeckStyle.ValueSize's. */
+.key-value {
+    position: relative;
+    max-width: 100%;
+    font-size: calc(var(--size) * 0.3);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.key-value.medium {
+    font-size: calc(var(--size) * 0.24);
+}
+
+.key-value.long {
+    font-size: calc(var(--size) * 0.18);
 }
 
 .key-image {

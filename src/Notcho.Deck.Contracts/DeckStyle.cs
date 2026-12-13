@@ -23,6 +23,20 @@ public static class DeckStyle
 
     public const double LabelSize = 11;
 
+    /// <summary>A live value's text height (see <c>KeyView.Value</c>), as a share of the key's edge, when it's short.</summary>
+    public const double ValueRatio = 0.3;
+
+    /// <summary>
+    /// A live value's text height for its length: "21°" fills the key, "12:45 PM" is drawn smaller so it still fits
+    /// across. The phone's CSS uses the same steps.
+    /// </summary>
+    public static double ValueSize(int length) => length switch
+    {
+        <= 4 => ValueRatio,
+        <= 6 => 0.24,
+        _ => 0.18
+    };
+
     /// <summary>A dial tile's height; its width is two keys and the gap between.</summary>
     public const double DialHeight = 72;
 

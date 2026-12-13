@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    <!-- The Jog page: a big wheel for stepping through video and audio, over the Remote page's mouse and keyboard socket. -->
+</Project>

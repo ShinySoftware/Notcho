@@ -34,4 +34,16 @@
   <data name="EdgeLightBrightness" xml:space="preserve">
     <value>Luminosité de l'éclairage</value>
   </data>
+  <data name="AudienceView" xml:space="preserve">
+    <value>Vue public</value>
+  </data>
+  <data name="Audience" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="AudienceCode" xml:space="preserve">
+    <value>Code du public sur les diapositives</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
 </root>

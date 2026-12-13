@@ -9,7 +9,7 @@ using static Notcho.Chips.SettingsKit;
 namespace Notcho;
 
 /// <summary>
-/// Settings ▸ Plate: the Notcho Plate, a bar of tiles along the bottom of the screen. Turned on here, placed, given
+/// Settings ▸ Plate: the Notcho Plate, a bar of tiles along an edge of the screen. Turned on here, put on an edge, placed, given
 /// a window mode, a size and a colour, and its tiles picked and put in order. Only where the platform has a plate.
 /// </summary>
 public sealed partial class SettingsPage
@@ -36,7 +36,23 @@ public sealed partial class SettingsPage
     TableSection PlatePositionSection(AppSettings settings, NotchoPlate plate)
     {
         var section = Section(this.l.PlatePositionTitle, this.l.PlatePositionFooter);
-        var aboveDock = OperatingSystem.IsWindows() ? this.l.PlateAboveTaskbar : this.l.PlateAboveDock;
+        // Above the Dock and revealed at the bottom say where the plate is only along the bottom: on another edge it's
+        // docked, or revealed, at that edge.
+        var bottom = settings.PlateEdge == PlateEdge.Bottom;
+        var aboveDock = !bottom ? this.l.PlateAtEdge : OperatingSystem.IsWindows() ? this.l.PlateAboveTaskbar : this.l.PlateAboveDock;
+        var reveal = bottom ? this.l.PlateReveal : this.l.PlateRevealEdge;
+
+        // The edge first, as it changes what the positions are called: the page is built again with their new names.
+        section.Cells.Add(ChoiceCell(this.l.PlateEdge, "rectangle.lefthalf.inset.filled", Ui.Blue,
+            [(PlateEdge.Bottom, this.l.PlateEdgeBottom), (PlateEdge.Top, this.l.PlateEdgeTop), (PlateEdge.Left, this.l.PlateEdgeLeft), (PlateEdge.Right, this.l.PlateEdgeRight)],
+            settings.PlateEdge,
+            edge =>
+            {
+                if (edge == settings.PlateEdge)
+                    return;
+                settings.PlateEdge = edge;
+                this.Dispatcher.Dispatch(() => this.Rebuild());
+            }));
 
         var show = StepperCell(this.l.PlateShowDelay, "timer", Ui.Orange, settings.PlateShowDelay, 0, AppSettings.MaxPlateDelay, 50, "ms", v => settings.PlateShowDelay = v);
         var hide = StepperCell(this.l.PlateHideDelay, "timer", Ui.Orange, settings.PlateHideDelay, 0, AppSettings.MaxPlateDelay, 50, "ms", v => settings.PlateHideDelay = v);
@@ -62,7 +78,7 @@ public sealed partial class SettingsPage
         }
 
         section.Cells.Add(ChoiceCell(this.l.PlatePosition, "rectangle.bottomhalf.inset.filled", Ui.Blue,
-            [(PlatePosition.AboveDock, aboveDock), (PlatePosition.Reveal, this.l.PlateReveal), (PlatePosition.Floating, this.l.PlateFloating)],
+            [(PlatePosition.AboveDock, aboveDock), (PlatePosition.Reveal, reveal), (PlatePosition.Floating, this.l.PlateFloating)],
             settings.PlatePosition,
             position =>
             {

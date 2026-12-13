@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Suivez la présentation</value>
+  </data>
+  <data name="LiveFromNotcho" xml:space="preserve">
+    <value>En direct de Notcho</value>
+  </data>
+  <data name="Reconnecting" xml:space="preserve">
+    <value>Reconnexion…</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>En attente des diapositives</value>
+  </data>
+  <data name="WaitingHint" xml:space="preserve">
+    <value>Elles s'afficheront ici dès le début de la présentation.</value>
+  </data>
+  <data name="SlideAlt" xml:space="preserve">
+    <value>La diapositive à l'écran</value>
+  </data>
+  <data name="SlideOfFormat" xml:space="preserve">
+    <value>Diapositive {0} sur {1}</value>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>L'écran est noir pour un instant.</value>
+  </data>
+  <data name="Blank" xml:space="preserve">
+    <value>L'écran est blanc pour un instant.</value>
+  </data>
+  <data name="EndOfShow" xml:space="preserve">
+    <value>C'est la fin des diapositives.</value>
+  </data>
+  <data name="PollTitle" xml:space="preserve">
+    <value>Sondage</value>
+  </data>
+  <data name="PollVoted" xml:space="preserve">
+    <value>Merci d'avoir voté.</value>
+  </data>
+  <data name="PollClosed" xml:space="preserve">
+    <value>Le vote est clos.</value>
+  </data>
+  <data name="PollAlready" xml:space="preserve">
+    <value>Vous avez déjà voté à ce sondage.</value>
+  </data>
+  <data name="VotesFormat" xml:space="preserve">
+    <value>{0} votes</value>
+  </data>
+  <data name="OneVote" xml:space="preserve">
+    <value>1 vote</value>
+  </data>
+  <data name="AskTitle" xml:space="preserve">
+    <value>Posez une question</value>
+  </data>
+  <data name="AskText" xml:space="preserve">
+    <value>Votre question</value>
+  </data>
+  <data name="AskName" xml:space="preserve">
+    <value>Votre nom (facultatif)</value>
+  </data>
+  <data name="AskSend" xml:space="preserve">
+    <value>Envoyer</value>
+  </data>
+  <data name="AskSent" xml:space="preserve">
+    <value>Envoyée. Merci !</value>
+  </data>
+  <data name="AskOff" xml:space="preserve">
+    <value>Les questions sont fermées pour le moment.</value>
+  </data>
+  <data name="ErrEmpty" xml:space="preserve">
+    <value>Tapez d'abord une question.</value>
+  </data>
+  <data name="ErrTooLong" xml:space="preserve">
+    <value>C'est trop long : faites plus court.</value>
+  </data>
+  <data name="ErrTooSoon" xml:space="preserve">
+    <value>Vous venez d'en envoyer une : patientez un instant.</value>
+  </data>
+  <data name="ErrFull" xml:space="preserve">
+    <value>Plus aucune question ne peut être reçue.</value>
+  </data>
+  <data name="ErrTooMany" xml:space="preserve">
+    <value>Trop d'essais depuis ce réseau : patientez une minute.</value>
+  </data>
+  <data name="ErrFailed" xml:space="preserve">
+    <value>L'envoi a échoué. Réessayez.</value>
+  </data>
+  <data name="MadeWithNotcho" xml:space="preserve">
+    <value>Fait avec Notcho</value>
+  </data>
+</root>

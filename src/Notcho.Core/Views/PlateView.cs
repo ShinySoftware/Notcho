@@ -20,10 +20,12 @@ static class PlateSizes
 /// <param name="Items">The tiles turned on, in Settings' order.</param>
 /// <param name="Badges">What the notch shows whatever's turned on, which the plate shows after its tiles.</param>
 /// <param name="StandIns">Items that fill in for a tile with nothing to show (the next meeting, for the timer).</param>
+/// <param name="Vertical">On the left or right edge: the tiles stack down rather than running across.</param>
 /// <param name="OpenTab">Opens a tile's tab, from where the tile is.</param>
 public sealed record PlateContext(
     PlateSize Size,
     bool Floating,
+    bool Vertical,
     NotchFill Fill,
     bool TileBackgrounds,
     IReadOnlyList<NotchItem> Items,
@@ -34,7 +36,8 @@ public sealed record PlateContext(
 
 /// <summary>
 /// The Notcho Plate: a rounded bar of tiles, each a closed-notch item with room to say more, in the order set in
-/// Settings ▸ Plate, then the badges the notch shows whatever's turned on, then a gear. Built whole when what it
+/// Settings ▸ Plate, then the badges the notch shows whatever's turned on, then a gear. The tiles run across along the
+/// bottom or top of the screen, and stack down, each as wide as the widest, on the left or right. Built whole when what it
 /// shows changes shape (see <see cref="Key"/>), and ticked in place every second otherwise.
 /// </summary>
 sealed class PlateView : ContentView, ILiveView
@@ -44,19 +47,16 @@ sealed class PlateView : ContentView, ILiveView
     readonly PlateContext c;
     readonly PlateMetrics m;
     readonly PlateKit kit;
-    readonly HorizontalStackLayout row;
+    readonly StackBase row;
 
     PlateView(PlateContext context)
     {
         this.c = context;
         this.m = PlateSizes.For(context.Size);
         this.kit = new PlateKit(this.m, context.TileBackgrounds, context.OpenTab, context.OpenSettings);
-        this.row = new HorizontalStackLayout
-        {
-            Spacing = this.m.Spacing,
-            VerticalOptions = LayoutOptions.Center,
-            HorizontalOptions = LayoutOptions.Center
-        };
+        this.row = context.Vertical
+            ? new VerticalStackLayout { Spacing = this.m.Spacing, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Fill }
+            : new HorizontalStackLayout { Spacing = this.m.Spacing, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center };
 
         this.Build();
 
@@ -64,10 +64,12 @@ sealed class PlateView : ContentView, ILiveView
         {
             StrokeThickness = 0,
             StrokeShape = new RoundRectangle { CornerRadius = this.m.Corner },
-            HeightRequest = this.m.Height,
-            Padding = new Thickness(this.m.Inset, 0),
+            Padding = context.Vertical ? new Thickness(this.m.Inset) : new Thickness(this.m.Inset, 0),
             Content = this.row
         };
+        // Across, the plate is as tall as its size; stacked down, it's as tall as its tiles and the window sets its width.
+        if (!context.Vertical)
+            this.Plate.HeightRequest = this.m.Height;
         Ui.Paint(this.Plate, context.Fill);
         this.Content = this.Plate;
     }
@@ -75,18 +77,28 @@ sealed class PlateView : ContentView, ILiveView
     /// <summary>The plate's surface.</summary>
     public Border Plate { get; }
 
-    /// <summary>What a floating plate is dragged by: a grip at its left end. Null when it isn't floating.</summary>
+    /// <summary>What a floating plate is dragged by: a grip at its left end (its top, stacked down). Null when it isn't floating.</summary>
     public View? Grip { get; private set; }
 
-    /// <summary>The row of tiles, measured for the plate's width.</summary>
+    /// <summary>The row (or column) of tiles, measured for the plate's size.</summary>
     public View Tiles => this.row;
 
-    /// <summary>The width the tiles want, padding included.</summary>
+    /// <summary>The size the tiles want, padding included: the width across, or the width and height stacked down.</summary>
     /// <remarks>
     /// With room for the native labels' own padding, which the measure leaves out (AppKit's line fragment padding): a few
-    /// points a tile, which over a row of them cut off the gear at the end.
+    /// points a tile, which over a row of them cut off the gear at the end. Stacked down, the tiles sit side by side
+    /// with nothing, so it's room for one.
     /// </remarks>
-    public double WantedWidth => Math.Ceiling(this.row.Measure(double.PositiveInfinity, this.m.Height).Width + 2 * this.m.Inset + LabelSlack * this.row.Children.Count);
+    public Size WantedSize
+    {
+        get
+        {
+            if (!this.c.Vertical)
+                return new Size(Math.Ceiling(this.row.Measure(double.PositiveInfinity, this.m.Height).Width + 2 * this.m.Inset + LabelSlack * this.row.Children.Count), this.m.Height);
+            var column = this.row.Measure(double.PositiveInfinity, double.PositiveInfinity);
+            return new Size(Math.Ceiling(column.Width + 2 * this.m.Inset + LabelSlack), Math.Ceiling(column.Height + 2 * this.m.Inset));
+        }
+    }
 
     /// <summary>Room a tile's labels need past their measure (see <see cref="WantedWidth"/>).</summary>
     const double LabelSlack = 6;
@@ -96,7 +108,7 @@ sealed class PlateView : ContentView, ILiveView
     /// <summary>Everything a rebuild depends on. What ticks in place (a length, a reading, the clock) isn't in it.</summary>
     public static string Key(PlateContext c)
         => String.Join('|',
-            c.Size, c.Floating, c.Fill.Serialize(), c.TileBackgrounds,
+            c.Size, c.Floating, c.Vertical, c.Fill.Serialize(), c.TileBackgrounds,
             String.Join(',', c.Items.Select(i => i.Id)), String.Join('|', c.Items.Select(i => i.Key)),
             String.Join(',', c.Badges.Select(i => i.Id)), String.Join('|', c.Badges.Select(i => i.Key)), String.Join('|', c.StandIns.Select(i => i.Key)));
 
@@ -111,7 +123,9 @@ sealed class PlateView : ContentView, ILiveView
         if (this.c.Floating)
         {
             var grip = Ui.Symbol("line.3.horizontal", this.m.Symbol * 0.7, Ui.Tertiary);
-            this.Grip = new Grid { BackgroundColor = Colors.Transparent, WidthRequest = this.m.Symbol, HeightRequest = this.m.Tile, VerticalOptions = LayoutOptions.Center, Children = { grip } };
+            this.Grip = this.c.Vertical
+                ? new Grid { BackgroundColor = Colors.Transparent, HeightRequest = this.m.Symbol, HorizontalOptions = LayoutOptions.Fill, Children = { grip } }
+                : new Grid { BackgroundColor = Colors.Transparent, WidthRequest = this.m.Symbol, HeightRequest = this.m.Tile, VerticalOptions = LayoutOptions.Center, Children = { grip } };
             ToolTipProperties.SetText(this.Grip, L.Drag);
             this.row.Children.Add(this.Grip);
         }
@@ -135,6 +149,8 @@ sealed class PlateView : ContentView, ILiveView
 
         var gear = Ui.SymbolButton("gearshape.fill", this.c.OpenSettings, this.m.Symbol * 0.7, Ui.Tertiary, L.Settings, padding: new Thickness(6));
         ToolTipProperties.SetText(gear, L.Settings);
+        if (this.c.Vertical)
+            gear.HorizontalOptions = LayoutOptions.Center;
         this.row.Children.Add(gear);
     }
 

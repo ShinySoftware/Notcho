@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Bridge" xml:space="preserve">
+    <value>Bridge</value>
+  </data>
+  <data name="BridgeAddress" xml:space="preserve">
+    <value>Bridge's address</value>
+  </data>
+  <data name="CouldntPairFormat" xml:space="preserve">
+    <value>Couldn't pair: {0}</value>
+    <comment>{0} is the reason, from the bridge or the network</comment>
+  </data>
+  <data name="FindBridges" xml:space="preserve">
+    <value>Find bridges</value>
+  </data>
+  <data name="FindLights" xml:space="preserve">
+    <value>Find lights</value>
+  </data>
+  <data name="ForgetBridge" xml:space="preserve">
+    <value>Forget the bridge</value>
+  </data>
+  <data name="Govee" xml:space="preserve">
+    <value>Govee</value>
+  </data>
+  <data name="GoveeAddresses" xml:space="preserve">
+    <value>Addresses</value>
+    <comment>Network addresses of Govee lights, separated by commas</comment>
+  </data>
+  <data name="GoveeAddressesHint" xml:space="preserve">
+    <value>192.168.1.40, 192.168.1.41</value>
+  </data>
+  <data name="GoveeApiKey" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="GoveeFooter" xml:space="preserve">
+    <value>Turn on LAN Control for each light in the Govee Home app. Lights a search doesn't find can be added by address. An API key, from the Govee app, only brings the names you gave your lights; they're always controlled on your network.</value>
+  </data>
+  <data name="GoveeLights" xml:space="preserve">
+    <value>Govee lights</value>
+  </data>
+  <data name="GoveeMissingFormat" xml:space="preserve">
+    <value>{0} wasn't found: turn on its LAN Control in the Govee Home app</value>
+    <comment>{0} is a light's name in the Govee app</comment>
+  </data>
+  <data name="GoveeProblemFormat" xml:space="preserve">
+    <value>Govee: {0}</value>
+    <comment>{0} is why Govee lights couldn't be looked for</comment>
+  </data>
+  <data name="Hue" xml:space="preserve">
+    <value>Philips Hue</value>
+  </data>
+  <data name="HuePairFooter" xml:space="preserve">
+    <value>Press the round button on top of the bridge, then pick it here within 30 seconds. Find bridges looks on your network; or type the bridge's address and press Return.</value>
+  </data>
+  <data name="HuePairedFooter" xml:space="preserve">
+    <value>Notcho talks to the bridge on your network, never through Philips' cloud. Forgetting it leaves Notcho in the Hue app's list of apps until you remove it there.</value>
+  </data>
+  <data name="HueProblemFormat" xml:space="preserve">
+    <value>Hue: {0}</value>
+    <comment>{0} is why the bridge couldn't be reached</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>hue, philips, govee, lamp, bulb, smart lights, colour, brightness, room</value>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Lights</value>
+    <comment>Settings page for Philips Hue and Govee lights</comment>
+  </data>
+  <data name="LightsFooter" xml:space="preserve">
+    <value>Put them on the Deck in Settings ▸ Deck: keys to turn a light, a room or every light on, off, a colour or a white, and a brightness and a warmth dial for each.</value>
+  </data>
+  <data name="LightsTitle" xml:space="preserve">
+    <value>Your lights</value>
+  </data>
+  <data name="Looking" xml:space="preserve">
+    <value>Looking…</value>
+  </data>
+  <data name="NoBridges" xml:space="preserve">
+    <value>No bridge found. Type its address below (it's in the Hue app, under Settings ▸ Bridges).</value>
+  </data>
+  <data name="NoLightsFooter" xml:space="preserve">
+    <value>Pair the Hue bridge or turn on Govee, then find your lights.</value>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="PairWithFormat" xml:space="preserve">
+    <value>Pair with {0}</value>
+    <comment>{0} is a bridge's network address</comment>
+  </data>
+  <data name="Pairing" xml:space="preserve">
+    <value>Pairing…</value>
+  </data>
+  <data name="PressLinkButton" xml:space="preserve">
+    <value>Press the button on the bridge first, then pair again within 30 seconds.</value>
+  </data>
+</root>

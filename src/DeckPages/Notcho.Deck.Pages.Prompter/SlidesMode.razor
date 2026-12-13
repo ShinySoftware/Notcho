@@ -16,7 +16,9 @@
         <div class="slides-strip">
             <div class="title">@show.Title</div>
             <button class="pill" @onclick='() => this.Open("strip")'>@L.SlideOfFormat(show.Pos, show.Count)</button>
-            <button class="pill @(show.Paused ? "paused" : null)" @onclick='() => this.Open("timer")' aria-label="@L.Timer">@Clock(Link.Elapsed(DateTimeOffset.UtcNow))</button>
+            @* How long the talk has run, and how long this slide has been up: both pause with the timer. *@
+            <button class="pill timer @(show.Paused ? "paused" : null)" @onclick='() => this.Open("timer")' aria-label="@L.Timer"><span class="pill-caption">@L.Talk</span>@Clock(Link.Elapsed(DateTimeOffset.UtcNow))</button>
+            <span class="pill timer slide-timer @(show.Paused ? "paused" : null)" aria-label="@L.SlideTimer"><span class="pill-caption">@L.ThisSlide</span>@Clock(Link.SlideElapsed(DateTimeOffset.UtcNow))</span>
             <span class="clock">@DateTime.Now.ToString("t")</span>
             <button class="pill" @onclick='() => this.Open("decks")'>@L.Decks</button>
         </div>

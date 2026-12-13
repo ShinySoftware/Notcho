@@ -335,7 +335,7 @@
     <value>Posición</value>
   </data>
   <data name="PlatePositionFooter" xml:space="preserve">
-    <value>Encima del Dock, siempre está ahí. Revelado abajo, aparece cuando el puntero se detiene en el borde inferior. Flotante, va donde lo arrastres por su asa. Mantener libre reserva la franja del plato como la barra de tareas, así que las ventanas se detienen encima; solo se aplica encima del Dock (revelado o flotante, el plato queda delante). Detrás de las apps lo pone en el escritorio, bajo tus ventanas.</value>
+    <value>El borde es el lado de la pantalla donde está el plato: abajo o arriba, sus mosaicos van uno al lado de otro; a la izquierda o a la derecha, se apilan. Encima del Dock (junto al borde, en otro lado), siempre está ahí. Revelado, aparece cuando el puntero se detiene en su borde. Flotante, va donde lo arrastres por su asa. Mantener libre reserva la franja del plato como la barra de tareas, así que las ventanas se detienen antes; solo se aplica cuando siempre está ahí (revelado o flotante, el plato queda delante). Detrás de las apps lo pone en el escritorio, bajo tus ventanas.</value>
   </data>
   <data name="PlatePosition" xml:space="preserve">
     <value>Posición</value>
@@ -351,6 +351,27 @@
   </data>
   <data name="PlateFloating" xml:space="preserve">
     <value>Flotante</value>
+  </data>
+  <data name="PlateEdge" xml:space="preserve">
+    <value>Borde</value>
+  </data>
+  <data name="PlateEdgeBottom" xml:space="preserve">
+    <value>Abajo</value>
+  </data>
+  <data name="PlateEdgeTop" xml:space="preserve">
+    <value>Arriba</value>
+  </data>
+  <data name="PlateEdgeLeft" xml:space="preserve">
+    <value>Izquierda</value>
+  </data>
+  <data name="PlateEdgeRight" xml:space="preserve">
+    <value>Derecha</value>
+  </data>
+  <data name="PlateAtEdge" xml:space="preserve">
+    <value>Junto al borde</value>
+  </data>
+  <data name="PlateRevealEdge" xml:space="preserve">
+    <value>Revelar en el borde</value>
   </data>
   <data name="PlateShowDelay" xml:space="preserve">
     <value>Mostrar tras</value>
@@ -476,7 +497,7 @@
     <value>barra, orden, reordenar, ocultar, mostrar, todas las pestañas, widget de escritorio, widgets, funciones, activar, desactivar</value>
   </data>
   <data name="PlateKeywords" xml:space="preserve">
-    <value>dock, escritorio, mosaicos, barra, batería, reloj, pantalla completa, detrás de las ventanas</value>
+    <value>dock, escritorio, mosaicos, barra, batería, reloj, pantalla completa, detrás de las ventanas, borde, arriba, izquierda, derecha, lado</value>
   </data>
   <data name="AboutKeywords" xml:space="preserve">
     <value>versión, notas de la versión, licencia, créditos, sitio web, ayuda, comentarios, actualizaciones</value>

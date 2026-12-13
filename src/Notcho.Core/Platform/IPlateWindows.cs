@@ -44,8 +44,11 @@ public interface IPlateWindows
     /// <summary>Raised when <see cref="CanReserve"/> may have changed (Accessibility allowed while Notcho runs).</summary>
     event EventHandler? CanReserveChanged;
 
-    /// <summary>Keeps other windows out of a band of the display, for as long as it's asked (again with a new band, to move it).</summary>
-    void Reserve(Window window, PlateScreen screen, Rect band);
+    /// <summary>
+    /// Keeps other windows out of a band along an edge of the display, for as long as it's asked (again with a new band
+    /// or edge, to move it). Windows are pushed away from that edge.
+    /// </summary>
+    void Reserve(Window window, PlateScreen screen, Rect band, PlateEdge edge);
 
     /// <summary>Gives the band back.</summary>
     void Release(Window window);

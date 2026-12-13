@@ -62,6 +62,12 @@ public sealed class DeckServerOptions
     /// <see cref="DeckServer.RefreshPages"/>.
     /// </summary>
     public IReadOnlyCollection<string> HiddenPages { get; set; } = [];
+
+    /// <summary>
+    /// The other Notchos on the network with their Deck on, for a paired phone to move to (<see cref="DeckRoutes.Computers"/>).
+    /// Asked on each request; none by default.
+    /// </summary>
+    public Func<IReadOnlyList<DeckComputer>> OtherComputers { get; set; } = () => [];
 }
 
 public enum DeckServerStatus
@@ -456,6 +462,8 @@ public sealed partial class DeckServer : IAsyncDisposable
             await this.ImageAsync(ctx, imageId);
         else if (get && path == DeckRoutes.Pages)
             await SendJson(ctx, 200, this.PageStates(), DeckJson.Default.PageStateArray);
+        else if (get && path == DeckRoutes.Computers)
+            await SendJson(ctx, 200, this.options.OtherComputers().ToArray(), DeckJson.Default.DeckComputerArray);
         else if (get && module is { File: { } file })
             await this.ModuleFileAsync(ctx, module.Value.Id, file, device);
         else if (module is { Upload: true })

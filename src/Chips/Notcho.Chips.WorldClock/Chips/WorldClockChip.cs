@@ -32,6 +32,7 @@ public sealed class WorldClockChip : NotchoChip
         });
         chip.SettingsPage<WorldClockPage>();
         chip.Item<WorldClockItem>();
+        chip.DeckActions<WorldClockDeckActions>();
         chip.Lifecycle<WorldClockAnnouncer>();
     }
 }

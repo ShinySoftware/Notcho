@@ -1,6 +1,8 @@
 @inject DeckSession Session
 @inject IServiceProvider Services
 @inject DeckBarLocalized L
+@inject NavigationManager Navigation
+@implements IDisposable
 
 @* The bar over every page: the title (the computer's name, unless the page puts something of its own there), a tab for
    each page shown (all of them: the bar scrolls sideways if they ever don't fit), and the connection. *@
@@ -16,8 +18,24 @@
             }
         </span>
     }
+    @if (this.computers.Count > 0)
+    {
+        <button class="bar-switch @(this.switching ? "on" : "")" aria-expanded="@(this.switching ? "true" : "false")" aria-label="@L.OtherComputers" @onclick="this.ToggleSwitcher">⇄</button>
+    }
     <span class="bar-status @this.StatusClass" title="@this.StatusText"><span class="bar-status-text">@this.StatusText</span></span>
 </header>
+@if (this.switching && this.computers.Count > 0)
+{
+    @* The other Notchos on the network: a tap opens that computer's deck on the same page, where this phone pairs once. *@
+    <nav class="bar-computers" aria-label="@L.OtherComputers">
+        <p class="bar-computers-title">@L.OtherComputers</p>
+        @foreach (var computer in this.computers)
+        {
+            <a class="bar-computer" href="@this.Address(computer)">@computer.Name</a>
+        }
+        <p class="bar-computers-note">@L.PairOnceNote</p>
+    </nav>
+}
 
 @code {
     /// <summary>The bar's title, which a page replaces with a <c>SectionContent</c> of this name (Keys: a folder's name and back).</summary>
@@ -35,4 +53,54 @@
     string StatusClass => Session.IsConnected ? "on" : "off";
 
     Task SelectAsync(DeckPageInfo page) => this.Select.InvokeAsync(page);
+
+    /// <summary>How often the list of other computers is asked for again while the bar shows.</summary>
+    static readonly TimeSpan ComputersEvery = TimeSpan.FromSeconds(30);
+
+    IReadOnlyList<DeckComputer> computers = [];
+    DateTime computersAt = DateTime.MinValue;
+    bool switching;
+    bool asking;
+
+    protected override void OnInitialized()
+    {
+        Session.Changed += this.OnSessionChanged;
+        _ = this.LoadComputersAsync();
+    }
+
+    /// <summary>The session moved on (a reconnect, a state): the list is asked for again when it's old.</summary>
+    void OnSessionChanged()
+    {
+        if (DateTime.UtcNow - this.computersAt > ComputersEvery)
+            _ = this.LoadComputersAsync();
+    }
+
+    async Task LoadComputersAsync()
+    {
+        if (this.asking)
+            return;
+        this.asking = true;
+        this.computersAt = DateTime.UtcNow;
+        try
+        {
+            this.computers = await Session.Client.GetComputersAsync();
+        }
+        finally
+        {
+            this.asking = false;
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    async Task ToggleSwitcher()
+    {
+        this.switching = !this.switching;
+        if (this.switching)
+            await this.LoadComputersAsync();
+    }
+
+    /// <summary>The other computer's deck, opening on the page showing here.</summary>
+    string Address(DeckComputer computer) => $"{computer.Url}?{DeckPages.QueryKey}={Uri.EscapeDataString(this.Current.Id)}";
+
+    public void Dispose() => Session.Changed -= this.OnSessionChanged;
 }

@@ -1,0 +1,235 @@
+/* The audience page in the Deck phone app's colours: the dark toasted plate (easy on the eyes in a dark room), nacho
+   cheese for what to press, guacamole for live, and the website's Lilita One for names. Everything is in this file. */
+
+@font-face {
+    font-family: "Lilita One";
+    src: url("/a/lilita.woff2") format("woff2");
+    font-display: swap;
+}
+
+:root {
+    color-scheme: dark;
+    --plate: #140a05;
+    --surface: #22110a;
+    --raised: #34190c;
+    --raised-hi: #46230f;
+    --well: #0c0603;
+    --line: rgba(255, 196, 110, 0.13);
+    --line-strong: rgba(255, 196, 110, 0.24);
+    --text: #fff5e1;
+    --secondary: #d9b48a;
+    --faint: #94704c;
+    --cheese: #ffc93c;
+    --cheese-deep: #c98a14;
+    --cheese-ink: #2a1206;
+    --salsa: #ff5a4e;
+    --guac: #8ac926;
+    --teal: #2ec4b6;
+    --radius: 14px;
+    --display: "Lilita One", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    background: var(--plate);
+    color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button, input, textarea { font: inherit; color: inherit; }
+
+.hidden { display: none !important; }
+
+:focus-visible { outline: 2px solid var(--cheese); outline-offset: 2px; }
+
+.picado {
+    height: 34px;
+    background:
+        url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20240%2034%22%3E%3Cpath%20d%3D%22M0%203Q120%2010%20240%203%22%20stroke%3D%22%237a5230%22%20stroke-width%3D%221.4%22%20fill%3D%22none%22/%3E%3Cg%3E%3Cpath%20d%3D%22M8%204L32%205L31%2026L20%2031L9%2026Z%22%20fill%3D%22%23ff5a4e%22/%3E%3Cpath%20d%3D%22M48%206L72%207L71%2028L60%2033L49%2028Z%22%20fill%3D%22%23ffc93c%22/%3E%3Cpath%20d%3D%22M88%207L112%207.5L111%2028L100%2033L89%2028Z%22%20fill%3D%22%238ac926%22/%3E%3Cpath%20d%3D%22M128%207.5L152%207L151%2028L140%2033L129%2028Z%22%20fill%3D%22%232ec4b6%22/%3E%3Cpath%20d%3D%22M168%207L192%206L191%2027L180%2032L169%2027Z%22%20fill%3D%22%23ff7eb6%22/%3E%3Cpath%20d%3D%22M208%205L232%204L231%2025L220%2030L209%2025Z%22%20fill%3D%22%23ff9f1c%22/%3E%3C/g%3E%3C/svg%3E") left top / 240px 34px repeat-x;
+}
+
+.page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* ---------------------------------------------------------------- the top */
+
+.top { display: flex; align-items: center; gap: 12px; }
+
+.hat { flex: none; }
+
+.heading { flex: 1; min-width: 0; }
+
+.eyebrow {
+    color: var(--guac);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+h1, h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 400;
+    letter-spacing: .01em;
+    overflow-wrap: anywhere;
+}
+
+h1 { font-size: 26px; line-height: 1.1; }
+
+h2 { font-size: 21px; line-height: 1.2; margin: 2px 0 12px; }
+
+.offline {
+    flex: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--secondary);
+    font-size: 13px;
+}
+
+/* ---------------------------------------------------------------- the slide */
+
+.stage { display: flex; flex-direction: column; gap: 8px; }
+
+.screen {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--line-strong), 0 12px 30px rgba(0, 0, 0, .5);
+    display: grid;
+    place-items: center;
+}
+
+.screen.light { background: #fff; color: #222; }
+
+.screen.dark { background: #000; }
+
+#slide { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+.message { padding: 18px; text-align: center; }
+
+.message-title { font-family: var(--display); font-size: 22px; }
+
+.message-hint { margin-top: 6px; color: var(--secondary); font-size: 14px; }
+
+.screen.light .message-hint { color: #666; }
+
+.progress { text-align: center; color: var(--secondary); font-weight: 600; min-height: 1.4em; }
+
+/* ---------------------------------------------------------------- cards */
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+}
+
+.options { display: flex; flex-direction: column; gap: 10px; }
+
+.option {
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--raised);
+    box-shadow: inset 0 1px 0 rgba(255, 235, 200, .07), 0 2px 0 rgba(0, 0, 0, .45);
+    text-align: left;
+    font-weight: 600;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    transition: transform 110ms ease-out, background 110ms ease-out;
+}
+
+.option:active { transform: translateY(2px); box-shadow: none; background: var(--raised-hi); }
+
+.result {
+    position: relative;
+    min-height: 48px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--well);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.result .bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: color-mix(in srgb, var(--teal) 34%, transparent);
+    transition: width 300ms ease-out;
+}
+
+.result.mine .bar { background: color-mix(in srgb, var(--cheese) 40%, transparent); }
+
+.result .label { position: relative; flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+
+.result .count { position: relative; flex: none; color: var(--secondary); font-size: 14px; }
+
+.note { margin-top: 10px; color: var(--secondary); font-size: 14px; min-height: 1.2em; }
+
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+
+.field span { color: var(--secondary); font-size: 14px; }
+
+.field input, .field textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--well);
+    font-size: 16px;
+    resize: vertical;
+}
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.row .note { margin: 0; flex: 1; }
+
+.button {
+    flex: none;
+    min-width: 110px;
+    min-height: 48px;
+    padding: 10px 22px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: 0 3px 0 var(--cheese-deep);
+    font-family: var(--display);
+    font-size: 19px;
+    cursor: pointer;
+}
+
+.button:active { transform: translateY(3px); box-shadow: none; }
+
+.button:disabled { opacity: .6; }
+
+/* ---------------------------------------------------------------- the bottom */
+
+.made {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--line);
+    color: var(--faint);
+    font-size: 13px;
+}

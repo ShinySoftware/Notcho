@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AllLights" xml:space="preserve">
+    <value>Todas las luces</value>
+  </data>
+  <data name="Blue" xml:space="preserve">
+    <value>Azul</value>
+  </data>
+  <data name="Brighter" xml:space="preserve">
+    <value>Más brillo</value>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Brillo</value>
+  </data>
+  <data name="BrightnessFormat" xml:space="preserve">
+    <value>Brillo: {0}</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Color</value>
+  </data>
+  <data name="Cool" xml:space="preserve">
+    <value>Blanco frío</value>
+  </data>
+  <data name="Cyan" xml:space="preserve">
+    <value>Cian</value>
+  </data>
+  <data name="Daylight" xml:space="preserve">
+    <value>Luz de día</value>
+  </data>
+  <data name="Dimmer" xml:space="preserve">
+    <value>Menos brillo</value>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>Verde</value>
+  </data>
+  <data name="GroupLights" xml:space="preserve">
+    <value>Luces</value>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Luces</value>
+  </data>
+  <data name="LightsBrighter" xml:space="preserve">
+    <value>Luces más brillantes</value>
+  </data>
+  <data name="LightsColour" xml:space="preserve">
+    <value>Luces de un color</value>
+  </data>
+  <data name="LightsDimmer" xml:space="preserve">
+    <value>Luces más tenues</value>
+  </data>
+  <data name="LightsOff" xml:space="preserve">
+    <value>Apagar luces</value>
+  </data>
+  <data name="LightsOn" xml:space="preserve">
+    <value>Encender luces</value>
+  </data>
+  <data name="LightsWhite" xml:space="preserve">
+    <value>Luces en blanco</value>
+  </data>
+  <data name="Neutral" xml:space="preserve">
+    <value>Blanco neutro</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Apagado</value>
+  </data>
+  <data name="OffFormat" xml:space="preserve">
+    <value>{0} apagadas</value>
+  </data>
+  <data name="OnFormat" xml:space="preserve">
+    <value>{0} encendidas</value>
+  </data>
+  <data name="Orange" xml:space="preserve">
+    <value>Naranja</value>
+  </data>
+  <data name="Pink" xml:space="preserve">
+    <value>Rosa</value>
+  </data>
+  <data name="Purple" xml:space="preserve">
+    <value>Morado</value>
+  </data>
+  <data name="Red" xml:space="preserve">
+    <value>Rojo</value>
+  </data>
+  <data name="Step" xml:space="preserve">
+    <value>Paso</value>
+  </data>
+  <data name="ToggleLights" xml:space="preserve">
+    <value>Encender o apagar luces</value>
+  </data>
+  <data name="Warm" xml:space="preserve">
+    <value>Blanco cálido</value>
+  </data>
+  <data name="WarmthFormat" xml:space="preserve">
+    <value>Calidez: {0}</value>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>Blanco</value>
+  </data>
+  <data name="Yellow" xml:space="preserve">
+    <value>Amarillo</value>
+  </data>
+</root>

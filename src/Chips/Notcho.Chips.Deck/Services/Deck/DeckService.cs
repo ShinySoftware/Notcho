@@ -7,8 +7,8 @@ using Notcho.Views;
 
 namespace Notcho.Services.Deck;
 
-/// <summary>A key's (or dial's) live state: on or off, whether it can run, and a live label.</summary>
-public readonly record struct DeckKeyStatus(bool IsActive, bool Enabled, string? LabelOverride);
+/// <summary>A key's (or dial's) live state: on or off, whether it can run, a live label, and a live value drawn in place of its icon.</summary>
+public readonly record struct DeckKeyStatus(bool IsActive, bool Enabled, string? LabelOverride, string? Value = null);
 
 /// <summary>
 /// The deck: its layout, what each key looks like and does, and pressing them - from the notch and, through
@@ -195,8 +195,10 @@ public sealed class DeckService : IDeckHost
         if (this.catalog.Action(key.ActionId) is not { } action)
             return new DeckKeyStatus(false, false, null);
 
-        var state = action.Look.Stateful ? action.State(key) : DeckActionState.Off;
-        return new DeckKeyStatus(state.IsActive && action.Look.Stateful, this.WhyNot(action, key) == null, state.Label);
+        // Read for every key: only a stateful one is ever Active, but any can carry a live label or value (the slide keys'
+        // "4 / 12", a city's time).
+        var state = action.State(key);
+        return new DeckKeyStatus(state.IsActive && action.Look.Stateful, this.WhyNot(action, key) == null, state.Label, state.Value);
     }
 
     /// <summary>Why a key can't run now, or null when it can. A multi action can run when every step can.</summary>
@@ -347,7 +349,7 @@ public sealed class DeckService : IDeckHost
         foreach (var key in this.Layout.AllKeys)
         {
             var status = this.StatusOf(key);
-            changed |= this.Track(new StateEvent(key.Id, status.IsActive, status.Enabled, status.LabelOverride), raise);
+            changed |= this.Track(new StateEvent(key.Id, status.IsActive, status.Enabled, status.LabelOverride, status.Value), raise);
         }
 
         foreach (var dial in this.Layout.AllDials)
@@ -429,7 +431,8 @@ public sealed class DeckService : IDeckHost
                 status.Enabled,
                 key.Confirm,
                 status.LabelOverride,
-                name);
+                name,
+                status.Value);
         }
 
         DialView Dial(DeckDial dial)

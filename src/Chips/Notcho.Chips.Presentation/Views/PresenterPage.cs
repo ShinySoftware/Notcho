@@ -8,6 +8,8 @@ namespace Notcho.Views;
 /// slide x of y and a typed slide number, the timer (pause and reset) and the clock; the current slide live, the next and
 /// previous slides; the notes large, with A− and A+; Back, Next, Black, White and End; and a strip of every slide to jump
 /// to. PowerPoint's Presenter View laid out for a laptop screen. The show's keys work here (see <see cref="ShowKeys"/>).
+/// While the audience view is on, the audience's questions share the notes' place (each to put on screen, mark answered
+/// or dismiss), and the controls put the code to join or the poll's results over the slides, and make a new poll.
 /// </summary>
 sealed class PresenterPage : ContentPage
 {
@@ -29,16 +31,28 @@ sealed class PresenterPage : ContentPage
     readonly ScrollView notesScroll = new();
     readonly HorizontalStackLayout strip = new() { Spacing = 8, Padding = new Thickness(4) };
     readonly List<(int Slide, Border Frame)> stripItems = [];
+    readonly AudienceRoom? audience;
+    readonly Action? newPoll;
+    readonly HorizontalStackLayout audienceControls = new() { Spacing = 10, IsVisible = false };
+    readonly VerticalStackLayout questionList = new() { Spacing = 10 };
+    readonly ScrollView questionScroll = new() { IsVisible = false };
+    readonly Label questionCount = Ui.Label("", 12, bold: true, color: Ui.Yellow);
+    View? questionsToggle;
     View? pauseButton;
     View? resumeButton;
     IDispatcherTimer? ticker;
     int shownSlide = -1;
+    int audienceRefreshing;
 
-    public PresenterPage(SlideShowSession session, SlideThumbnails thumbnails, PresenterPageLocalized l)
+    /// <param name="audience">The audience view's room, for its questions and poll; null where there's none.</param>
+    /// <param name="newPoll">Opens the form for a new poll.</param>
+    public PresenterPage(SlideShowSession session, SlideThumbnails thumbnails, PresenterPageLocalized l, AudienceRoom? audience = null, Action? newPoll = null)
     {
         this.session = session;
         this.thumbnails = thumbnails;
         this.l = l;
+        this.audience = audience;
+        this.newPoll = newPoll;
         this.BackgroundColor = Colors.Black;
         this.Padding = new Thickness(20, 16);
         this.SafeAreaEdges = SafeAreaEdges.None;
@@ -60,15 +74,24 @@ sealed class PresenterPage : ContentPage
         this.Content = grid;
         this.BuildStrip();
 
+        this.questionScroll.Content = this.questionList;
+
         this.session.Changed += this.OnChanged;
         this.Loaded += (_, _) =>
         {
             this.Refresh();
             this.StartTicking();
+            if (this.audience != null)
+            {
+                this.audience.Changed += this.OnAudienceChanged;
+                this.RefreshAudience();
+            }
         };
         this.Unloaded += (_, _) =>
         {
             this.session.Changed -= this.OnChanged;
+            if (this.audience != null)
+                this.audience.Changed -= this.OnAudienceChanged;
             this.ticker?.Stop();
             this.ticker = null;
         };
@@ -111,15 +134,21 @@ sealed class PresenterPage : ContentPage
 
         var smaller = Ui.SymbolButton("textformat.size.smaller", () => this.Resize(-2), 15, Ui.Secondary, this.l.Smaller);
         var larger = Ui.SymbolButton("textformat.size.larger", () => this.Resize(2), 15, Ui.Secondary, this.l.Larger);
+        // The audience's questions, while the audience view is on, in the notes' place at a press.
+        this.questionsToggle = Ui.Chip(this.l.Questions, this.ToggleQuestions, symbol: "questionmark.bubble");
+        this.questionsToggle.IsVisible = false;
+        this.questionCount.IsVisible = false;
         var notesHeader = new Grid
         {
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
             ColumnSpacing = 6,
             Children =
             {
                 Ui.Label(this.l.Notes, 12, bold: true, color: Ui.Secondary).CenteredVertically().At(column: 0),
-                smaller.At(column: 1),
-                larger.At(column: 2)
+                this.questionCount.CenteredVertically().At(column: 1),
+                this.questionsToggle.CenteredVertically().At(column: 2),
+                smaller.At(column: 3),
+                larger.At(column: 4)
             }
         };
 
@@ -138,6 +167,7 @@ sealed class PresenterPage : ContentPage
         }.At(row: 3));
         side.Children.Add(notesHeader.At(row: 4));
         side.Children.Add(this.notesScroll.At(row: 5));
+        side.Children.Add(this.questionScroll.At(row: 5));
 
         return new Grid
         {
@@ -147,19 +177,101 @@ sealed class PresenterPage : ContentPage
         };
     }
 
-    View Controls() => new HorizontalStackLayout
+    View Controls()
     {
-        Spacing = 10,
-        HorizontalOptions = LayoutOptions.Center,
-        Children =
+        if (this.audience is { } room)
         {
-            Ui.Chip(this.l.Back, this.session.Previous, symbol: "chevron.left"),
-            Ui.Chip(this.l.Next, () => this.session.Next(), tint: Ui.Blue, selected: true, symbol: "chevron.right"),
-            Ui.Chip(this.l.Black, () => this.session.ToggleScreen(ShowScreen.Black), symbol: "rectangle.fill"),
-            Ui.Chip(this.l.White, () => this.session.ToggleScreen(ShowScreen.White), symbol: "rectangle"),
-            Ui.Chip(this.l.End, this.session.End, tint: Ui.Red, symbol: "xmark")
+            // Built once, shown while the audience view is on.
+            this.audienceControls.Children.Add(Ui.Chip(this.l.Code, room.ToggleCode, tint: Ui.Yellow, symbol: "qrcode"));
+            this.audienceControls.Children.Add(Ui.Chip(this.l.PollResults, room.TogglePollOnScreen, tint: Ui.Yellow, symbol: "chart.bar.fill"));
+            if (this.newPoll is { } poll)
+                this.audienceControls.Children.Add(Ui.Chip(this.l.NewPoll, poll, symbol: "plus"));
         }
-    };
+        return new HorizontalStackLayout
+        {
+            Spacing = 10,
+            HorizontalOptions = LayoutOptions.Center,
+            Children =
+            {
+                Ui.Chip(this.l.Back, this.session.Previous, symbol: "chevron.left"),
+                Ui.Chip(this.l.Next, () => this.session.Next(), tint: Ui.Blue, selected: true, symbol: "chevron.right"),
+                Ui.Chip(this.l.Black, () => this.session.ToggleScreen(ShowScreen.Black), symbol: "rectangle.fill"),
+                Ui.Chip(this.l.White, () => this.session.ToggleScreen(ShowScreen.White), symbol: "rectangle"),
+                Ui.Chip(this.l.End, this.session.End, tint: Ui.Red, symbol: "xmark"),
+                this.audienceControls
+            }
+        };
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The audience view
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>The questions in the notes' place, or the notes again.</summary>
+    void ToggleQuestions()
+    {
+        var showing = !this.questionScroll.IsVisible;
+        this.questionScroll.IsVisible = showing;
+        this.notesScroll.IsVisible = !showing;
+    }
+
+    /// <summary>Catches up once for however many changes came while it waited (a room voting at once).</summary>
+    void OnAudienceChanged(object? sender, EventArgs e)
+    {
+        if (Interlocked.Exchange(ref this.audienceRefreshing, 1) == 1)
+            return;
+        this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(250), () =>
+        {
+            Interlocked.Exchange(ref this.audienceRefreshing, 0);
+            this.RefreshAudience();
+        });
+    }
+
+    /// <summary>The audience controls shown while the audience view is on, and its questions listed, newest first.</summary>
+    void RefreshAudience()
+    {
+        if (this.audience is not { } room)
+            return;
+        var open = room.IsOpen;
+        this.audienceControls.IsVisible = open;
+        if (this.questionsToggle != null)
+            this.questionsToggle.IsVisible = open;
+        var fresh = room.NewQuestions;
+        this.questionCount.IsVisible = open && fresh > 0;
+        this.questionCount.Text = this.l.NewQuestionsFormat(fresh);
+        if (!open && this.questionScroll.IsVisible)
+            this.ToggleQuestions();
+
+        var shown = room.ShownQuestion?.Id;
+        var questions = room.Questions;
+        this.questionList.Children.Clear();
+        if (questions.Count == 0)
+            this.questionList.Children.Add(Ui.Label(this.l.NoQuestions, 15, color: Ui.Tertiary));
+        foreach (var question in questions.Reverse())
+            this.questionList.Children.Add(this.QuestionRow(room, question, question.Id == shown));
+    }
+
+    View QuestionRow(AudienceRoom room, AudienceQuestion question, bool onScreen)
+    {
+        var answered = question.State == QuestionState.Answered;
+        var text = Ui.Label(question.Text, 18, color: answered ? Ui.Tertiary : Ui.Text);
+        text.LineBreakMode = LineBreakMode.WordWrap;
+        text.MaxLines = 8;
+        var who = Ui.Label(question.Name ?? this.l.Anonymous, 12, color: Ui.Tertiary);
+        var buttons = new HorizontalStackLayout
+        {
+            Spacing = 8,
+            Children =
+            {
+                onScreen
+                    ? Ui.Chip(this.l.OffScreen, room.Hide, selected: true, tint: Ui.Yellow, symbol: "eye.slash")
+                    : Ui.Chip(this.l.OnScreen, () => room.ShowQuestion(question.Id), symbol: "play.rectangle.fill"),
+                Ui.Chip(this.l.Answered, () => room.Answer(question.Id), selected: answered, tint: Ui.Green, symbol: "checkmark"),
+                Ui.Chip(this.l.Dismiss, () => room.Dismiss(question.Id), symbol: "xmark")
+            }
+        };
+        return new VerticalStackLayout { Spacing = 4, Children = { text, who, buttons } };
+    }
 
     /// <summary>A small picture of every slide the show plays, filled in as each is rendered.</summary>
     void BuildStrip()

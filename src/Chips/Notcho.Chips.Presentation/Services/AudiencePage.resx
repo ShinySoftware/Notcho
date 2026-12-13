@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Follow along</value>
+    <comment>The audience page's title, and its heading before a slide show starts.</comment>
+  </data>
+  <data name="LiveFromNotcho" xml:space="preserve">
+    <value>Live from Notcho</value>
+    <comment>Small line over the audience page's heading.</comment>
+  </data>
+  <data name="Reconnecting" xml:space="preserve">
+    <value>Reconnecting…</value>
+    <comment>Shown while the audience page can't reach the computer.</comment>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>Waiting for the slides</value>
+    <comment>Shown where the slide goes, before a slide show starts.</comment>
+  </data>
+  <data name="WaitingHint" xml:space="preserve">
+    <value>They show here as soon as the talk starts.</value>
+    <comment>Under Waiting.</comment>
+  </data>
+  <data name="SlideAlt" xml:space="preserve">
+    <value>The slide on screen</value>
+    <comment>Alternative text for the slide's picture.</comment>
+  </data>
+  <data name="SlideOfFormat" xml:space="preserve">
+    <value>Slide {0} of {1}</value>
+    <comment>Under the slide on the audience page.</comment>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>The screen is dark for a moment.</value>
+    <comment>The presenter blacked the screen out.</comment>
+  </data>
+  <data name="Blank" xml:space="preserve">
+    <value>The screen is blank for a moment.</value>
+    <comment>The presenter whited the screen out.</comment>
+  </data>
+  <data name="EndOfShow" xml:space="preserve">
+    <value>That's the end of the slides.</value>
+    <comment>The slide show reached its end screen.</comment>
+  </data>
+  <data name="PollTitle" xml:space="preserve">
+    <value>Poll</value>
+    <comment>Small line over the poll's question.</comment>
+  </data>
+  <data name="PollVoted" xml:space="preserve">
+    <value>Thanks for voting.</value>
+    <comment>After a vote is counted.</comment>
+  </data>
+  <data name="PollClosed" xml:space="preserve">
+    <value>Voting has closed.</value>
+    <comment>The presenter closed the poll.</comment>
+  </data>
+  <data name="PollAlready" xml:space="preserve">
+    <value>You've already voted in this poll.</value>
+    <comment>A second vote from the same phone.</comment>
+  </data>
+  <data name="VotesFormat" xml:space="preserve">
+    <value>{0} votes</value>
+    <comment>Votes for one option.</comment>
+  </data>
+  <data name="OneVote" xml:space="preserve">
+    <value>1 vote</value>
+    <comment>One vote for an option.</comment>
+  </data>
+  <data name="AskTitle" xml:space="preserve">
+    <value>Ask a question</value>
+    <comment>Heading of the question box.</comment>
+  </data>
+  <data name="AskText" xml:space="preserve">
+    <value>Your question</value>
+    <comment>Label of the question's text box.</comment>
+  </data>
+  <data name="AskName" xml:space="preserve">
+    <value>Your name (optional)</value>
+    <comment>Label of the name box.</comment>
+  </data>
+  <data name="AskSend" xml:space="preserve">
+    <value>Send</value>
+    <comment>Button that sends a question.</comment>
+  </data>
+  <data name="AskSent" xml:space="preserve">
+    <value>Sent. Thank you!</value>
+    <comment>After a question is taken.</comment>
+  </data>
+  <data name="AskOff" xml:space="preserve">
+    <value>Questions are closed for now.</value>
+    <comment>The presenter turned questions off.</comment>
+  </data>
+  <data name="ErrEmpty" xml:space="preserve">
+    <value>Type a question first.</value>
+    <comment>Send with nothing typed.</comment>
+  </data>
+  <data name="ErrTooLong" xml:space="preserve">
+    <value>That's too long: keep it shorter.</value>
+    <comment>A question or name over the limit.</comment>
+  </data>
+  <data name="ErrTooSoon" xml:space="preserve">
+    <value>You've just sent one: wait a moment before the next.</value>
+    <comment>Questions sent too quickly.</comment>
+  </data>
+  <data name="ErrFull" xml:space="preserve">
+    <value>No more questions can be taken.</value>
+    <comment>The room's question list is full.</comment>
+  </data>
+  <data name="ErrTooMany" xml:space="preserve">
+    <value>Too many tries from this network: wait a minute.</value>
+    <comment>An address went over its limit.</comment>
+  </data>
+  <data name="ErrFailed" xml:space="preserve">
+    <value>That didn't go through. Try again.</value>
+    <comment>Anything else that went wrong.</comment>
+  </data>
+  <data name="MadeWithNotcho" xml:space="preserve">
+    <value>Made with Notcho</value>
+    <comment>Footer of the audience page.</comment>
+  </data>
+</root>

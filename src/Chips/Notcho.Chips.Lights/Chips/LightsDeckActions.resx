@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AllLights" xml:space="preserve">
+    <value>Every light</value>
+  </data>
+  <data name="Blue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="Brighter" xml:space="preserve">
+    <value>Brighter</value>
+    <comment>Key label</comment>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Brightness</value>
+  </data>
+  <data name="BrightnessFormat" xml:space="preserve">
+    <value>Brightness: {0}</value>
+    <comment>A dial's name: {0} is the lights it controls (a room, a light, every light)</comment>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="Cool" xml:space="preserve">
+    <value>Cool white</value>
+  </data>
+  <data name="Cyan" xml:space="preserve">
+    <value>Cyan</value>
+  </data>
+  <data name="Daylight" xml:space="preserve">
+    <value>Daylight</value>
+  </data>
+  <data name="Dimmer" xml:space="preserve">
+    <value>Dimmer</value>
+    <comment>Key label</comment>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="GroupLights" xml:space="preserve">
+    <value>Lights</value>
+    <comment>Group of deck keys for Hue and Govee lights</comment>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Lights</value>
+    <comment>Which lights a deck key changes</comment>
+  </data>
+  <data name="LightsBrighter" xml:space="preserve">
+    <value>Lights brighter</value>
+  </data>
+  <data name="LightsColour" xml:space="preserve">
+    <value>Lights to a colour</value>
+  </data>
+  <data name="LightsDimmer" xml:space="preserve">
+    <value>Lights dimmer</value>
+  </data>
+  <data name="LightsOff" xml:space="preserve">
+    <value>Turn lights off</value>
+  </data>
+  <data name="LightsOn" xml:space="preserve">
+    <value>Turn lights on</value>
+  </data>
+  <data name="LightsWhite" xml:space="preserve">
+    <value>Lights to a white</value>
+  </data>
+  <data name="Neutral" xml:space="preserve">
+    <value>Neutral white</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Off</value>
+    <comment>A brightness dial's value when the lights are off</comment>
+  </data>
+  <data name="OffFormat" xml:space="preserve">
+    <value>{0} off</value>
+    <comment>Key label: {0} is the lights' name (a room, a light)</comment>
+  </data>
+  <data name="OnFormat" xml:space="preserve">
+    <value>{0} on</value>
+    <comment>Key label: {0} is the lights' name (a room, a light)</comment>
+  </data>
+  <data name="Orange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="Pink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="Purple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="Red" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="Step" xml:space="preserve">
+    <value>Step</value>
+  </data>
+  <data name="ToggleLights" xml:space="preserve">
+    <value>Lights on or off</value>
+    <comment>A deck key that turns lights off when any is on, on otherwise</comment>
+  </data>
+  <data name="Warm" xml:space="preserve">
+    <value>Warm white</value>
+  </data>
+  <data name="WarmthFormat" xml:space="preserve">
+    <value>Warmth: {0}</value>
+    <comment>A dial's name: {0} is the lights it controls</comment>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>White</value>
+  </data>
+  <data name="Yellow" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+</root>
