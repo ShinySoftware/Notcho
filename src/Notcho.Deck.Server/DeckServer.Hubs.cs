@@ -120,9 +120,11 @@ public sealed partial class DeckServer
     /// </summary>
     string? ValidateHub(string moduleId, HandshakeInfo info)
     {
-        if (this.HubDevice(info.Properties) == null)
+        if (this.HubDevice(info.Properties) is not { } device)
             return DeckHubs.Unpaired;
-        return this.IsShown(moduleId) ? null : DeckHubs.Gone;
+        if (!this.IsShown(moduleId))
+            return DeckHubs.Gone;
+        return this.modules.TryGetValue(moduleId, out var module) && !this.Allowed(module, device.Id) ? DeckHubs.Denied : null;
     }
 
     DeckDevice? HubDevice(IReadOnlyDictionary<string, string>? properties)
@@ -136,6 +138,7 @@ public sealed partial class DeckServer
     {
         var reason = client.UserId is not { } deviceId || !this.IsPaired(deviceId) ? DeckHubs.Unpaired
             : !this.IsShown(module.Id) ? DeckHubs.Gone
+            : !this.Allowed(module, deviceId) ? DeckHubs.Denied
             : null;
         if (reason != null)
             this.DisconnectHubs(module, c => c.Id == client.Id, reason);

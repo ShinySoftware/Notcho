@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Allow" xml:space="preserve">
+    <value>Permitir</value>
+  </data>
+  <data name="AskFirst" xml:space="preserve">
+    <value>Preguntar antes de que se vincule un teléfono nuevo</value>
+  </data>
+  <data name="ConnectedPairedFormat" xml:space="preserve">
+    <value>Conectado ahora · vinculado el {0}</value>
+  </data>
+  <data name="Deny" xml:space="preserve">
+    <value>Rechazar</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>dispositivos vinculados, dispositivos, teléfonos, vincular, vinculación, teléfono, iPhone, Android, tableta, código QR, código, remoto, deck, permitir, ratón, teclado, web</value>
+  </data>
+  <data name="LastUsedPairedFormat" xml:space="preserve">
+    <value>Usado el {0} · vinculado el {1}</value>
+  </data>
+  <data name="NewCode" xml:space="preserve">
+    <value>Código nuevo</value>
+  </data>
+  <data name="NewCodeInFormat" xml:space="preserve">
+    <value>Código nuevo en {0}:{1}</value>
+  </data>
+  <data name="NoPhones" xml:space="preserve">
+    <value>Todavía no hay ningún teléfono vinculado.</value>
+  </data>
+  <data name="NotOn" xml:space="preserve">
+    <value>Los teléfonos se vinculan con Remote, que está desactivado.</value>
+  </data>
+  <data name="PairFooter" xml:space="preserve">
+    <value>Escanea el código con la cámara del teléfono, o abre la dirección de la pestaña Deck y escribe el código. Un teléfono se vincula una vez y lo sigue estando; no hay nada que instalar. Solo teléfonos de la misma red.</value>
+  </data>
+  <data name="PairTitle" xml:space="preserve">
+    <value>Vincular un teléfono</value>
+  </data>
+  <data name="PairedFooter" xml:space="preserve">
+    <value>Todo teléfono vinculado puede usar las páginas del teléfono; los interruptores bajo cada uno dicen qué más puede hacer. Quitar un teléfono lo desconecta al momento y tendrá que vincularse de nuevo.</value>
+  </data>
+  <data name="PairedTitle" xml:space="preserve">
+    <value>Teléfonos vinculados</value>
+  </data>
+  <data name="Phones" xml:space="preserve">
+    <value>Dispositivos vinculados</value>
+  </data>
+  <data name="RemoveEvery" xml:space="preserve">
+    <value>Quitar todos los teléfonos</value>
+  </data>
+  <data name="RemoveFormat" xml:space="preserve">
+    <value>Quitar {0}</value>
+  </data>
+  <data name="ScanOrType" xml:space="preserve">
+    <value>Escanea esto o escribe el código:</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Activar Remote</value>
+  </data>
+  <data name="WantsToPairFormat" xml:space="preserve">
+    <value>{0} quiere vincularse</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Los teléfonos y navegadores vinculados para las páginas del teléfono, y lo que puede hacer cada uno.</value>
+  </data>
+</root>

@@ -40,6 +40,13 @@ public abstract class ChipSettings
     /// </summary>
     public virtual IReadOnlySet<string> LocalKeys => None;
 
+    /// <summary>
+    /// Keys backed up, but never synced to the other computers (Settings sync): what fits this computer's screens, desk
+    /// and network rather than the person (a window's place, the plate's edge, a port, the last tab). A key in
+    /// <see cref="LocalKeys"/> never travels anyway, so it needn't be listed here too.
+    /// </summary>
+    public virtual IReadOnlySet<string> MachineKeys => None;
+
     /// <summary>Set by the host once the chip's document is loaded; before then nothing can be read.</summary>
     public void Bind(IChipSettingsBackend backend) => this.backend = backend;
 

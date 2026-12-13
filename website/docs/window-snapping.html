@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Window snapping · Notcho user guide</title>
+<meta name="description" content="Put other apps' windows into halves, quarters and thirds, maximise, centre or restore them, or move them to another display, from the Snap tab, a shortcut or a drag.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="window-snapping">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Screen and windows</p>
+      <h1>Window snapping</h1>
+      <p class="lede">Put other apps' windows where you want them: halves, quarters and thirds of the screen, maximised, centred, back where they were, or on another display. Click a layout on the <b>Snap</b> tab, press a shortcut, or hold a key and drag.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows (untried on a PC)</li>
+        <li class="no">Not on Linux</li>
+        <li class="needs">Needs Accessibility on a Mac</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/window-snapping-tab.png" alt="The Snap tab: the window in front named at the top, sixteen layouts drawn as little screens with the window's part filled in, a note that Snap needs Accessibility with an Allow button, and a hint that shortcuts and dragging are in Settings" loading="lazy">
+        <figcaption>The Snap tab. Each layout is a little screen with the window's part filled in.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Click on the window you want to move, so it's in front.</li>
+        <li>Open the notch and go to the <b>Snap</b> tab. It names the window and the display it's on.</li>
+        <li>On a Mac, press <b>Allow</b> the first time, and tick Notcho in System Settings ▸ Privacy &amp; Security ▸ Accessibility.</li>
+        <li>Click a layout. The window snaps to it, and the notch stays open so you can try another.</li>
+      </ol>
+
+      <h2>The layouts</h2>
+      <ul>
+        <li><b>Halves:</b> Left half, Right half, Top half, Bottom half.</li>
+        <li><b>Quarters:</b> Top left, Top right, Bottom left, Bottom right.</li>
+        <li><b>Thirds:</b> Left third, Centre third, Right third, and Left two thirds and Right two thirds.</li>
+        <li><b>Maximise:</b> all of the display but the menu bar and the Dock, or the taskbar.</li>
+        <li><b>Almost maximise:</b> nearly all of it, with a little of the desktop showing round it.</li>
+        <li><b>Centre:</b> in the middle, keeping the window's size.</li>
+        <li><b>Restore:</b> back to the size and place it had before you first snapped it. Each window is remembered on its own, and a window you've moved by hand since starts afresh from there.</li>
+        <li><b>Next display</b> and <b>Previous display:</b> moves the window over, keeping its layout there, or its place scaled to the other display's size.</li>
+      </ul>
+      <p>Some windows won't be resized (a fixed size, or a smallest one): they're moved into place at their own size. Full screen and minimised windows are left alone.</p>
+
+      <h2>Shortcuts</h2>
+      <p>Turn on Settings ▸ Snap ▸ Shortcuts ▸ <b>On</b> and every layout has a shortcut, in any app. They're off until you turn them on, so nothing is taken from your apps unasked.</p>
+      <figure class="shot">
+        <img src="../assets/docs/settings-snap.png" alt="Settings, Snap: Accessibility not allowed yet with an Allow Accessibility button, and the Shortcuts switch, off" loading="lazy">
+        <figcaption>Settings ▸ Snap: Accessibility first, then the shortcuts.</figcaption>
+      </figure>
+      <p>Each is held with <kbd>⌃⌥</kbd> on a Mac, or the left <kbd>Ctrl</kbd>+<kbd>Alt</kbd> on Windows:</p>
+      <table>
+        <tr><th>Layout</th><th>Key</th></tr>
+        <tr><td>Left, right, top and bottom half</td><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
+        <tr><td>Top left, top right, bottom left, bottom right</td><td><kbd>U</kbd> <kbd>I</kbd> <kbd>J</kbd> <kbd>K</kbd></td></tr>
+        <tr><td>Left, centre and right third</td><td><kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd></td></tr>
+        <tr><td>Left and right two thirds</td><td><kbd>E</kbd> <kbd>T</kbd></td></tr>
+        <tr><td>Maximise</td><td><kbd>Return</kbd></td></tr>
+        <tr><td>Almost maximise</td><td><kbd>=</kbd></td></tr>
+        <tr><td>Centre</td><td><kbd>C</kbd></td></tr>
+        <tr><td>Restore</td><td><kbd>Delete</kbd> (<kbd>Backspace</kbd> on Windows)</td></tr>
+        <tr><td>Previous and next display</td><td><kbd>[</kbd> <kbd>]</kbd></td></tr>
+      </table>
+      <h3>Changing them</h3>
+      <p><b>Held with</b> picks other modifiers for all of them at once: <kbd>⌃⌥⌘</kbd>, <kbd>⌃⌥⇧</kbd> or <kbd>⌥⌘</kbd>. Click a layout to give it another key, or none. Settings only offers keys no other layout or feature has, and the app in front never sees them, so pick keys it doesn't need.</p>
+
+      <h2>Dragging</h2>
+      <p>Pick a key under Settings ▸ Snap ▸ <b>Drag with</b> (<kbd>⌥</kbd> or <kbd>⌃⌥</kbd>, or <kbd>Alt</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> on Windows). Hold it and drag anywhere in a window to move it, not just by its title bar. Let go at a display's edge for that half, in a corner for its quarter, or at the top to maximise. A see-through preview shows where it will land as you go, on whichever display the pointer is on.</p>
+      <p>On a Mac, <b>Title bars too</b> does the same for windows dragged by their title bars, with no key. Turn off macOS's own tiling (System Settings ▸ Desktop &amp; Dock) so the two don't both act.</p>
+
+      <h2>Gaps</h2>
+      <p>Settings ▸ Snap ▸ <b>Gap</b> leaves room between windows and round the display's edges, from none to 24 points (6 to start with). It's the same on every display, whatever its scale.</p>
+
+      <h2>On the Deck</h2>
+      <p>A <b>Snap the window</b> key, with the layout picked in the editor, snaps the window in front. See <a href="deck.html">NotchoDeck</a>.</p>
+
+      <div class="callout"><span class="callout-title">Windows' own Snap</span><p>Windows has its own Snap (<kbd>⊞</kbd> with the arrows, and dragging by the title bar), and it keeps working alongside Notcho's: Notcho's shortcuts use other keys, and dragging by the title bar is left to Windows. Shortcuts are held with the left <kbd>Ctrl</kbd> and <kbd>Alt</kbd>, because the right <kbd>Alt</kbd> is AltGr on many keyboards.</p></div>
+      <div class="callout warn"><span class="callout-title">Things to know</span><p>On some PCs <kbd>Ctrl</kbd>+<kbd>Alt</kbd> with an arrow turns the screen round, a graphics driver's shortcut. If yours does, pick other modifiers. The Windows side is built but hasn't been tried on a PC yet. Snap isn't on Linux, where Wayland lets no app move another's windows.</p></div>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

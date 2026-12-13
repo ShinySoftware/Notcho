@@ -18,6 +18,8 @@ sealed class ContactsPage(ContactsService contacts, DavSettings dav, DavSections
     public override string Id => PageId;
     public override string Title => chip.Contacts;
     public override string Keywords => l.Keywords;
+    public override string? Description => l.Description;
+    public override SettingsGroup Group => SettingsGroup.Tools;
     public override int Order => 75;
     public override bool IsShown => contacts.IsSupported;
 

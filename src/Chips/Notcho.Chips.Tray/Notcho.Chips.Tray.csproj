@@ -6,5 +6,7 @@
     <ItemGroup>
         <ProjectReference Include="../../Libraries/Notcho.Tray/Notcho.Tray.csproj" />
         <ProjectReference Include="../../Notcho.Drop/Notcho.Drop.csproj" />
+        <!-- Notcho pairing: a paired computer with Drop on is trusted. -->
+        <ProjectReference Include="../../Libraries/Notcho.Computers/Notcho.Computers.csproj" />
     </ItemGroup>
 </Project>

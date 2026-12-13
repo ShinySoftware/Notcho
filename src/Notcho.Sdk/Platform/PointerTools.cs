@@ -6,8 +6,29 @@ namespace Notcho.Platform;
 /// </summary>
 public static class PointerTools
 {
-    /// <summary>The loupe's radius, in points, whatever it zooms.</summary>
+    /// <summary>The loupe's radius, in points, until the person makes it bigger or smaller (<see cref="Lens"/>).</summary>
     public const double LoupeRadius = 110;
+
+    /// <summary>
+    /// The loupe's radius, in points: small enough to leave the slide around it seen, big enough for a line of text. Scrolling
+    /// with <see cref="Scrolled"/>'s modifier changes it by <see cref="Lens"/>'s step.
+    /// </summary>
+    public static readonly (double Min, double Max, double Step, double Default) Lens = (60, 260, 10, LoupeRadius);
+
+    /// <summary>A notch of a mouse's wheel, in the units Windows gives it (<c>WHEEL_DELTA</c>).</summary>
+    public const double WheelNotch = 120;
+
+    /// <summary>A trackpad's precise scroll, in points, that counts as one notch of a wheel.</summary>
+    public const double PointsPerNotch = 24;
+
+    /// <summary>Each notch of the wheel zooms in (or out) by this much, so zooming feels the same at 2× as at 5×.</summary>
+    const double ZoomPerNotch = 1.12;
+
+    /// <summary>How long the zoom's readout stays after a change, whole, before it fades.</summary>
+    public static readonly TimeSpan ReadoutLife = TimeSpan.FromMilliseconds(1100);
+
+    /// <summary>How long the readout takes to fade, at the end of <see cref="ReadoutLife"/>.</summary>
+    public static readonly TimeSpan ReadoutFade = TimeSpan.FromMilliseconds(350);
 
     /// <summary>How dark the spotlight makes the rest of the display: the alpha of the black laid over it.</summary>
     public const double SpotlightDim = 0.62;
@@ -34,7 +55,7 @@ public static class PointerTools
     public static (double Min, double Max, double Step, double Default) Size(DrawTool tool) => tool switch
     {
         DrawTool.Spotlight => (60, 400, 20, 140),
-        DrawTool.Magnifier => (1.5, 5, 0.5, 2),
+        DrawTool.Magnifier => (1.5, 6, 0.5, 2),
         DrawTool.Laser => (6, 30, 2, 12),
         _ => (DrawStyle.MinWidth, DrawStyle.MaxWidth, 1, DrawStyle.Default.Width)
     };
@@ -50,6 +71,63 @@ public static class PointerTools
     }
 
     /// <summary>
+    /// The same square kept to whole pixels of a display <paramref name="scale"/> pixels to the point, so the loupe's picture
+    /// is read pixel for pixel and doesn't shimmer as the pointer moves by less than one. Draw it with
+    /// <see cref="LoupeImage"/>, which puts it back where its pixels belong.
+    /// </summary>
+    public static (double X, double Y, double Width, double Height) LoupeSource(DrawPoint pointer, double radius, double zoom, double scale)
+    {
+        var (x, y, width, height) = LoupeSource(pointer, radius, zoom);
+        var s = Math.Max(1, scale);
+        var left = Math.Floor(x * s) / s;
+        var top = Math.Floor(y * s) / s;
+        return (left, top, Math.Ceiling((x + width) * s) / s - left, Math.Ceiling((y + height) * s) / s - top);
+    }
+
+    /// <summary>
+    /// Where the loupe's picture of <paramref name="source"/> goes, for a loupe centred on <paramref name="centre"/> that
+    /// shows what's around <paramref name="pointer"/> at <paramref name="zoom"/>: the source enlarged about the pointer,
+    /// so a source kept to whole pixels lands exactly where it would have.
+    /// </summary>
+    public static (double X, double Y, double Width, double Height) LoupeImage((double X, double Y, double Width, double Height) source, DrawPoint pointer, DrawPoint centre, double zoom)
+    {
+        var z = Math.Max(1, zoom);
+        return (centre.X + (source.X - pointer.X) * z, centre.Y + (source.Y - pointer.Y) * z, source.Width * z, source.Height * z);
+    }
+
+    /// <summary>
+    /// A scroll over the magnifier, in notches of a wheel (a trackpad's points over <see cref="PointsPerNotch"/>, Windows'
+    /// units over <see cref="WheelNotch"/>; up or away is more): it zooms in or out, or with the modifier held
+    /// (<paramref name="resize"/>) makes the lens bigger or smaller, each within its limits. The new zoom and radius.
+    /// </summary>
+    public static (double Zoom, double Lens) Scrolled(double zoom, double lens, double notches, bool resize)
+    {
+        var size = Size(DrawTool.Magnifier);
+        if (!Double.IsFinite(notches) || notches == 0)
+            return (Math.Clamp(zoom, size.Min, size.Max), Math.Clamp(lens, Lens.Min, Lens.Max));
+        if (resize)
+            return (Math.Clamp(zoom, size.Min, size.Max), Math.Clamp(Math.Round(lens + notches * Lens.Step), Lens.Min, Lens.Max));
+        // Rounded to a hundredth, so the readout and what's stored are never 2.4999999.
+        return (Math.Clamp(Math.Round(zoom * Math.Pow(ZoomPerNotch, notches), 2), size.Min, size.Max), Math.Clamp(lens, Lens.Min, Lens.Max));
+    }
+
+    /// <summary>The zoom as the loupe's readout shows it: "2.5×", one decimal at most, in the person's own way of writing it.</summary>
+    public static string ZoomLabel(double zoom, IFormatProvider? culture = null)
+        => Math.Round(zoom, 1).ToString("0.#", culture ?? System.Globalization.CultureInfo.CurrentCulture) + "×";
+
+    /// <summary>The readout's alpha this long after the last change: whole, then fading over <see cref="ReadoutFade"/>, then gone.</summary>
+    public static double ReadoutAlpha(TimeSpan elapsed)
+    {
+        if (elapsed < TimeSpan.Zero || elapsed >= ReadoutLife)
+            return 0;
+        var fadeFrom = ReadoutLife - ReadoutFade;
+        return elapsed <= fadeFrom ? 1 : 1 - (elapsed - fadeFrom) / ReadoutFade;
+    }
+
+    /// <summary>A tool that can be left where it is while the pointer moves on: only the magnifier, as a lens over one spot.</summary>
+    public static bool Pins(this DrawTool tool) => tool == DrawTool.Magnifier;
+
+    /// <summary>
     /// The box a redraw needs as something round on the pointer moves from <paramref name="from"/> to <paramref name="to"/>:
     /// where it was and where it is, with <paramref name="radius"/> (and a little more for a shadow) around each.
     /// </summary>
@@ -59,6 +137,72 @@ public static class PointerTools
         var left = Math.Min(from.X, to.X) - r;
         var top = Math.Min(from.Y, to.Y) - r;
         return (left, top, Math.Max(from.X, to.X) + r - left, Math.Max(from.Y, to.Y) + r - top);
+    }
+}
+
+/// <summary>What a pointer tool's key asks for, pressed or let go (see <see cref="PointerKey"/>).</summary>
+public enum PointerKeyAction
+{
+    /// <summary>Nothing changes.</summary>
+    None,
+    /// <summary>The tool shows, following the pointer.</summary>
+    Show,
+    /// <summary>The tool goes.</summary>
+    Hide,
+    /// <summary>The magnifier stays where it is while the pointer moves on.</summary>
+    Pin,
+    /// <summary>The magnifier follows the pointer again.</summary>
+    Unpin
+}
+
+/// <summary>
+/// A pointer tool's key, as the person uses it. Held (the first way every tool had): pressing shows the tool and letting
+/// go hides it, and for the magnifier a quick tap (shorter than <see cref="Tap"/>) leaves the lens pinned where it is
+/// instead, the next press picking it up again to follow the pointer while held. Toggled: a press shows the tool and the
+/// next hides it, and for the magnifier holding the key for <see cref="LongPress"/> pins or unpins it instead of hiding
+/// it. Both are decided as the key comes up, so nothing shows that's taken away a moment later. One for each tool's key.
+/// </summary>
+public sealed class PointerKey
+{
+    /// <summary>A press let go sooner than this, with the key held to show the tool, was a tap: it pins the magnifier.</summary>
+    public static readonly TimeSpan Tap = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>A press held this long, with the key pressed to show and hide the tool, pins or unpins the magnifier.</summary>
+    public static readonly TimeSpan LongPress = TimeSpan.FromMilliseconds(500);
+
+    DateTimeOffset downAt;
+    bool shownAtDown;
+    bool pinnedAtDown;
+
+    /// <summary>The key went down, with the tool <paramref name="shown"/> or not and the lens <paramref name="pinned"/> or not.</summary>
+    public PointerKeyAction Down(bool toggles, bool shown, bool pinned, DateTimeOffset now)
+    {
+        this.downAt = now;
+        this.shownAtDown = shown;
+        this.pinnedAtDown = shown && pinned;
+        if (!shown)
+            return PointerKeyAction.Show;
+        // Held, the key of a pinned lens picks it up: it follows the pointer for as long as it's held.
+        return !toggles && this.pinnedAtDown ? PointerKeyAction.Unpin : PointerKeyAction.None;
+    }
+
+    /// <summary>The key came up. <paramref name="pins"/>: the tool can be pinned (<see cref="PointerTools.Pins"/>).</summary>
+    public PointerKeyAction Up(bool toggles, bool pins, bool shown, bool pinned, DateTimeOffset now)
+    {
+        if (!shown)
+            return PointerKeyAction.None;
+        var held = now - this.downAt;
+        if (toggles)
+        {
+            // The press that showed it: it stays until the next.
+            if (!this.shownAtDown)
+                return PointerKeyAction.None;
+            if (pins && held >= LongPress)
+                return pinned ? PointerKeyAction.Unpin : PointerKeyAction.Pin;
+            return PointerKeyAction.Hide;
+        }
+        // A lens picked up goes when it's let go; one shown with a tap stays where it is.
+        return pins && !this.pinnedAtDown && held < Tap ? PointerKeyAction.Pin : PointerKeyAction.Hide;
     }
 }
 

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="LeftHalf" xml:space="preserve">
+    <value>Mitad izquierda</value>
+  </data>
+  <data name="RightHalf" xml:space="preserve">
+    <value>Mitad derecha</value>
+  </data>
+  <data name="TopHalf" xml:space="preserve">
+    <value>Mitad superior</value>
+  </data>
+  <data name="BottomHalf" xml:space="preserve">
+    <value>Mitad inferior</value>
+  </data>
+  <data name="TopLeft" xml:space="preserve">
+    <value>Arriba a la izquierda</value>
+  </data>
+  <data name="TopRight" xml:space="preserve">
+    <value>Arriba a la derecha</value>
+  </data>
+  <data name="BottomLeft" xml:space="preserve">
+    <value>Abajo a la izquierda</value>
+  </data>
+  <data name="BottomRight" xml:space="preserve">
+    <value>Abajo a la derecha</value>
+  </data>
+  <data name="LeftThird" xml:space="preserve">
+    <value>Tercio izquierdo</value>
+  </data>
+  <data name="CentreThird" xml:space="preserve">
+    <value>Tercio central</value>
+  </data>
+  <data name="RightThird" xml:space="preserve">
+    <value>Tercio derecho</value>
+  </data>
+  <data name="LeftTwoThirds" xml:space="preserve">
+    <value>Dos tercios a la izquierda</value>
+  </data>
+  <data name="RightTwoThirds" xml:space="preserve">
+    <value>Dos tercios a la derecha</value>
+  </data>
+  <data name="Maximise" xml:space="preserve">
+    <value>Maximizar</value>
+  </data>
+  <data name="AlmostMaximise" xml:space="preserve">
+    <value>Casi maximizar</value>
+  </data>
+  <data name="Centre" xml:space="preserve">
+    <value>Centrar</value>
+  </data>
+  <data name="Restore" xml:space="preserve">
+    <value>Restaurar</value>
+  </data>
+  <data name="NextDisplay" xml:space="preserve">
+    <value>Pantalla siguiente</value>
+  </data>
+  <data name="PreviousDisplay" xml:space="preserve">
+    <value>Pantalla anterior</value>
+  </data>
+</root>

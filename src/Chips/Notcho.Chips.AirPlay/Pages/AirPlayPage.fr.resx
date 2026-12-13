@@ -82,4 +82,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>récepteur, recopie d'écran, iphone, ipad, toile, résolution, enregistrement, code, nom</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Recopiez l'écran des iPhone, iPad et Mac sur celui-ci, et enregistrez-les.</value>
+  </data>
 </root>

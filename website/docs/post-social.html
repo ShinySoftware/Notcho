@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Post, Social and Code · Notcho user guide</title>
+<meta name="description" content="The Post, Social and Code tabs: write a post once for X, Bluesky, LinkedIn, Facebook and Discord; read the accounts you follow on Bluesky and X; and keep up with your repositories' issues, pull requests, builds and inbox.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="post-social">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Tools</p>
+      <h1>Post, Social and Code</h1>
+      <p class="lede">Three tabs for the online part of your day. <b>Post</b> writes one post and gets it ready for each network. <b>Social</b> shows the Bluesky and X accounts you follow, filed under categories of your own. <b>Code</b> keeps your repositories' issues, pull requests, builds and notifications in the notch.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+      </ul>
+
+      <h2>Post</h2>
+      <p>Write a post once, then copy it for each network, counted the way that network counts it. Nothing is posted from Notcho, and it needs no account or key on any network: it writes the text, and you paste it.</p>
+      <figure class="shot">
+        <img src="../assets/docs/post-tab.png" alt="The Post tab: chips for X at 148 of 280, Bluesky 148 of 300, LinkedIn 148 of 3,000, Facebook 148 of 63,206 and Discord 148 of 2,000; the post on the left with Mention, Paste and clear; and on the right the post as X needs it, with Copy" loading="lazy">
+        <figcaption>One post, counted for each network, shown here as X needs it.</figcaption>
+      </figure>
+
+      <h3>Getting started</h3>
+      <ol class="steps">
+        <li>Open the notch and pick <b>Post</b>.</li>
+        <li>Write the post on the left. On a Mac you type right in the notch; on Windows and Linux, <b>Type</b> opens a small window to write in, with a chip for each of your people that adds them where the cursor is. <b>Paste</b> makes the newest text on the clipboard the post.</li>
+        <li>Click a network's chip along the top. The right shows the post as that network needs it.</li>
+        <li>Click <b>Copy</b> and paste it into the network.</li>
+      </ol>
+
+      <h3>The chips</h3>
+      <p>Each chip shows the post's length as that network counts it, out of the most it takes. A chip goes red, with how far over the post is, when it's too long.</p>
+      <table>
+        <tr><th>Network</th><th>Limit</th><th>How it counts</th></tr>
+        <tr><td>X</td><td>280</td><td>Every link counts as 23 characters, and most characters outside Latin scripts (Chinese, Japanese, Korean, emoji) count as 2.</td></tr>
+        <tr><td>Bluesky</td><td>300</td><td>What reads as one character counts as one.</td></tr>
+        <tr><td>LinkedIn</td><td>3,000</td><td rowspan="3">Each character counts as one.</td></tr>
+        <tr><td>Facebook</td><td>63,206</td></tr>
+        <tr><td>Discord</td><td>2,000</td></tr>
+      </table>
+      <p>The post is kept until you clear it (the ×), even when Notcho restarts.</p>
+
+      <h3>Mentioning people</h3>
+      <p>Add the people you mention in Settings ▸ Post ▸ <b>People</b> with <b>Add someone</b>: a name, an alias (what you type after @, taken from the first name unless you give one), and for each network their handle or the name they use there. For X and Bluesky you can paste their profile link; for Discord, their username or their user ID.</p>
+      <p>Then type @ and their alias in a post (<code>@Jon</code>), or click <b>Mention</b> and pick them.</p>
+      <ul>
+        <li>On X and Bluesky it becomes their handle.</li>
+        <li>On Discord it's their username, or a mention that always links when you gave their user ID.</li>
+        <li>LinkedIn and Facebook only tag someone picked from their own list as you type, so there it becomes the name they go by, and the tab reminds you to type @ before each name once it's pasted.</li>
+        <li>Where nothing is set for a network, it's their name. An @ that isn't one of your people, or is inside an email address, is left as typed.</li>
+      </ul>
+
+      <h2>Social</h2>
+      <p>Posts from the Bluesky and X accounts you follow, filed under categories of your own (Tech, Friends, News).</p>
+      <ol class="steps">
+        <li>Open Settings ▸ Social.</li>
+        <li>Under <b>Social accounts</b>, pick the <b>Network</b>, type the <b>Handle</b> (<code>@someone</code>, <code>someone.bsky.social</code>, or the profile's address) and a <b>Category</b>, and press Return.</li>
+        <li>Open the notch and pick <b>Social</b>.</li>
+      </ol>
+      <p>Each category is a chip on the tab, after <b>All</b>. Every post shows who wrote it, how long ago, the text, and its replies, reposts and likes; a click opens it on the network's site. To move an account to another category, remove it and add it again.</p>
+      <ul>
+        <li><b>Bluesky</b> needs no account. <b>Find people on Bluesky</b> in Settings opens Bluesky's search.</li>
+        <li><b>X</b> has no free way to read posts, so X accounts need a bearer token from an X developer account on a plan that allows reading posts, which X charges for. <b>Open the X Developer Portal</b> takes you there: make an app, then copy its bearer token from Keys and tokens into <b>Bearer token</b> under <b>X API</b>. Each X account is fetched at most every 15 minutes to keep the reads down.</li>
+        <li>LinkedIn has no way for apps to read feeds, so it isn't offered.</li>
+      </ul>
+
+      <h2>Code</h2>
+      <p>Your repositories on GitHub, GitLab (gitlab.com or your own server), Azure DevOps and Gitea or Forgejo (Codeberg or your own).</p>
+      <ol class="steps">
+        <li>Open Settings ▸ Code.</li>
+        <li>Under <b>Code accounts</b>, pick <b>Where</b> your code lives and type the account: a GitHub user or organisation, a GitLab group or project, an Azure DevOps organisation/project, or a Gitea user or organisation. Press Return.</li>
+        <li>Under <b>Tokens</b>, add a token where you need one. The row under each opens the page that makes one, with what it needs filled in where the site allows.</li>
+        <li>Open the notch and pick <b>Code</b>.</li>
+      </ol>
+      <p>Each account is a chip on the tab, after <b>All</b>, and beside them you switch between:</p>
+      <table>
+        <tr><th>View</th><th>What it shows</th></tr>
+        <tr><td>Inbox</td><td>Review requests, mentions and assignments waiting on you, from GitHub, GitLab (its to-dos) and Gitea. Filter by <b>All</b>, <b>Unread</b>, <b>Reviews</b>, <b>Mentions</b>, <b>Assigned</b> or <b>Participating</b>, group them by repository or list them by date, and mark one read or done, or <b>Mark all read</b>. The inbox is yours rather than an account's, so it needs a token for the server. Azure DevOps has none.</td></tr>
+        <tr><td>Issues</td><td>The open ones, most recently updated first, with the repository and number, the author, comments and labels. Azure DevOps' issues are its open work items.</td></tr>
+        <tr><td>PRs</td><td>Open pull requests, the same way.</td></tr>
+        <tr><td>Builds</td><td>CI runs, newest first: GitHub Actions, GitLab pipelines, Azure Pipelines and Gitea or Forgejo Actions, each with its status, branch, how long it took and who started it. A running build is checked every minute.</td></tr>
+      </table>
+      <p>Click any of them to open it in your browser.</p>
+      <div class="callout"><span class="callout-title">Tokens</span><p>Azure DevOps reads nothing without a token. The others only need one for private repositories, a higher rate limit, and the Inbox; on GitHub that's a classic token (not fine-grained) with the repo, read:org and notifications scopes. If a token is turned down or lacks a scope, the tab says so and points you to Settings ▸ Code.</p></div>
+      <div class="callout"><span class="callout-title">Limits</span><p>For a user or organisation, builds come from its six most recently active repositories, not all of them. Gitea's Actions need version 1.22 or newer (and Forgejo's own), so older servers show issues and pull requests but no builds.</p></div>
+      <p>The closed notch and the <a href="notcho-plate.html">plate</a> can show <b>CI build status</b> (the latest runs: running, failed or passed) and <b>Unread notifications</b> across every inbox you have a token for.</p>
+
+      <h2>Your tokens and keys</h2>
+      <p>The X bearer token and your Code tokens are kept in Notcho's own database on this computer, apart from your settings, and are never shown again once saved. A backup (Settings ▸ General) carries them only when you give it a password, encrypted with that password. See <a href="settings.html">Settings, search and backups</a>.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

@@ -209,14 +209,34 @@ public sealed class ChipRegistry : IChipHost
     readonly Dictionary<(string Chip, Type Service), DateTimeOffset> nextRefresh = [];
 
     /// <summary>A backup was restored: each chip whose settings it changed is told, so its background work can follow.</summary>
-    public async Task SettingsRestoredAsync(IReadOnlyCollection<string> chipIds)
+    public Task SettingsRestoredAsync(IReadOnlyCollection<string> chipIds) => this.SettingsChangedAsync(chipIds, SettingsChangeReason.Restored);
+
+    /// <summary>Settings came from another computer (Settings sync): each chip whose settings they changed is told, as after a restore.</summary>
+    public Task SettingsSyncedAsync(IReadOnlyCollection<string> chipIds) => this.SettingsChangedAsync(chipIds, SettingsChangeReason.Synced);
+
+    async Task SettingsChangedAsync(IReadOnlyCollection<string> chipIds, SettingsChangeReason reason)
     {
         var lifecycles = this.running
             .Where(c => chipIds.Contains(c.Id))
             .SelectMany(c => c.Lifecycles)
             .Select(l => (IChipLifecycle)this.services.GetRequiredService(l.Service));
         foreach (var lifecycle in lifecycles)
-            await this.TryAsync(() => lifecycle.OnSettingsChangedAsync(new SettingsChange(SettingsChangeReason.Restored)));
+            await this.TryAsync(() => lifecycle.OnSettingsChangedAsync(new SettingsChange(reason)));
+    }
+
+    /// <summary>
+    /// What a running chip is called, for a list of chips (Settings sync's): its first tab's name, else its first page's
+    /// title in Settings, else its id.
+    /// </summary>
+    public string NameOf(string chipId)
+    {
+        var chip = this.running.FirstOrDefault(c => c.Id == chipId);
+        if (chip == null)
+            return chipId;
+        if (chip.Tabs.Count > 0)
+            return chip.Tabs[0].Options.Name(this.services);
+        var page = chip.SettingsPages.Select(t => (ChipSettingsPage)this.services.GetRequiredService(t)).FirstOrDefault();
+        return page?.Title ?? chipId;
     }
 
     /// <summary>Asks each running chip's refreshes that are due; called once a minute by the shared clock.</summary>

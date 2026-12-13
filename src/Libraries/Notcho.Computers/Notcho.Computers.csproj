@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Notcho pairing: this computer with the person's other computers, for every feature that works between them
+         (clipboard sharing, Drop's trust, settings sync). The link's server and client (Notcho.Link), finding the others
+         with mDNS, the paired list with a switch per feature, and Settings ▸ Computers. A library, with a chip of its own
+         (no tab) for its settings, its page, and the server's start and stop. -->
+    <PropertyGroup>
+        <ShinyDIExtensionMethodName>AddComputersServices</ShinyDIExtensionMethodName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- The other Notchos nearby, found and announced with mDNS. -->
+        <PackageReference Include="Shiny.Net.Discovery" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../../Notcho.Link/Notcho.Link.csproj" />
+    </ItemGroup>
+</Project>

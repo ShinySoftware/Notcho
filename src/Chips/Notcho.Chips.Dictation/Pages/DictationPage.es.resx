@@ -112,4 +112,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>escritura por voz, voz a texto, hablar, micrófono, pulsar para hablar, atajo, transcribir, whisper, escribir con la voz</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Mantén una tecla, habla y se escribe: el motor, la tecla y los reemplazos.</value>
+  </data>
 </root>

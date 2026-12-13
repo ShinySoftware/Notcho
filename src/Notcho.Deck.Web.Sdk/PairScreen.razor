@@ -1,0 +1,58 @@
+@inject PairScreenLocalized L
+
+@* Web pairing's screen on the phone: the hat, the hello, where to find the code, and the six boxes it's typed into. One for
+   every phone app and page, so pairing looks and works the same whichever feature asked. The app it's in does the pairing
+   (DeckSession.PairAsync) when the code is complete, and says how it went. *@
+<main class="pair">
+    <img class="pair-icon" src="hat.svg" alt="" />
+    <h1>Notcho Deck</h1>
+    <p class="pair-hello">@L.PairHello</p>
+    <p class="pair-help">@this.Help</p>
+    <SecurityPin @ref="this.pin" Length="6" IsNumeric="true" CellSize="48" CellSpacing="8" FontSize="26"
+                 CellBackgroundColor="#22110A" CellBorderColor="#4A2614" CellFocusedBorderColor="#FFC93C" CellTextColor="#FFF5E1"
+                 Value="@this.Code" ValueChanged="this.OnValueChanged" Completed="this.OnCompleted" />
+    @if (this.Pairing)
+    {
+        <p class="pair-status">@L.Pairing</p>
+    }
+    else if (this.Error != null)
+    {
+        <p class="pair-error">@this.Error</p>
+    }
+</main>
+
+@code {
+    SecurityPin? pin;
+
+    /// <summary>The code typed so far (or scanned), bound both ways.</summary>
+    [Parameter] public string Code { get; set; } = "";
+
+    [Parameter] public EventCallback<string> CodeChanged { get; set; }
+
+    /// <summary>The six digits are in: pair with them.</summary>
+    [Parameter] public EventCallback<string> Pair { get; set; }
+
+    /// <summary>A pairing is under way.</summary>
+    [Parameter] public bool Pairing { get; set; }
+
+    /// <summary>Why the last try didn't pair, to show; null when there's nothing to say.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Where the code is, with the switch that shows it named in bold.</summary>
+    MarkupString Help => new(L.PairHelpFormat($"<b>{System.Net.WebUtility.HtmlEncode(L.RemoteSwitch)}</b>"));
+
+    Task OnValueChanged(string value)
+    {
+        this.Code = value;
+        return this.CodeChanged.InvokeAsync(value);
+    }
+
+    Task OnCompleted(SecurityPinCompletedEventArgs e) => this.Pair.InvokeAsync(e.Value);
+
+    /// <summary>Empties the boxes after a code that didn't pair, ready for the next.</summary>
+    public async Task ClearAsync()
+    {
+        if (this.pin != null)
+            await this.pin.ClearAsync();
+    }
+}

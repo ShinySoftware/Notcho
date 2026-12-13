@@ -85,4 +85,7 @@
   <data name="HearNow" xml:space="preserve">
     <value>Écouter maintenant</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Vos villes, et l'heure annoncée à voix haute.</value>
+  </data>
 </root>

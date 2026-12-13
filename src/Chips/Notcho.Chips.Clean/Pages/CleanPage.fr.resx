@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Nettoyage</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>nettoyer, nettoyage, essuyer, clavier, écran, souris, trackpad, durée, accessibilité</value>
+  </data>
+  <data name="AccessTitle" xml:space="preserve">
+    <value>Autorisations</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>L'Accessibilité n'est pas autorisée</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho ne peut bloquer ni le clavier ni la souris tant qu'il n'est pas coché dans Réglages Système ▸ Confidentialité et sécurité ▸ Accessibilité.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser l'Accessibilité</value>
+  </data>
+  <data name="CleanTitle" xml:space="preserve">
+    <value>Nettoyage</value>
+  </data>
+  <data name="Length" xml:space="preserve">
+    <value>Durée</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="FooterMac" xml:space="preserve">
+    <value>Chaque nettoyage s'arrête tout seul, ou quand Échap est maintenue seule 3 secondes. Le bouton d'alimentation et Touch ID marchent toujours, comme tout ce que macOS garde pour lui.</value>
+  </data>
+  <data name="FooterWindows" xml:space="preserve">
+    <value>Chaque nettoyage s'arrête tout seul, ou quand Échap est maintenue seule 3 secondes. Ctrl+Alt+Suppr, le bouton d'alimentation et tout ce que Windows garde pour lui marchent toujours.</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Bloquer le clavier et éteindre l'écran pour les nettoyer.</value>
+  </data>
+</root>

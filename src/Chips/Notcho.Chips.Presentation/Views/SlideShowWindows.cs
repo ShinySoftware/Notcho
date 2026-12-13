@@ -68,6 +68,9 @@ sealed class SlideShowWindows
     /// there is one; with a single display, the slides alone full screen (or both in windows). Called again when
     /// displays change: a display unplugged mid-show moves the slides to one that's left and closes the presenter window.
     /// </summary>
+    /// <summary>The display the slides fill, or null while they're in a window.</summary>
+    public ShowDisplay? Screen { get; private set; }
+
     public void Place(string? displayId)
     {
         this.displayId = displayId;
@@ -75,6 +78,7 @@ sealed class SlideShowWindows
         if (displays.Count == 0 || this.audience == null)
             return;
         var (audienceDisplay, presenterDisplay) = ShowPlacement.Place(displays, displayId);
+        this.Screen = this.windowed ? null : audienceDisplay;
         var wantsPresenter = this.windowed || presenterDisplay != null;
         if (wantsPresenter && this.presenter == null)
             this.presenter = this.Make(new PresenterPage(this.session, this.thumbnails, this.l, this.room, this.newPoll), this.session.Title, ShowWindowRole.Presenter);

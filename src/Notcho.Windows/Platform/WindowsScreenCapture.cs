@@ -31,6 +31,9 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     // Thrown from the static capture helpers and the recording as well: no instance to take it from there.
     static readonly WindowsScreenCaptureLocalized L = new(Strings.For<WindowsScreenCapture>());
 
+    /// <summary>The screen held still for the area being picked, from <see cref="FreezeAsync"/> until it's let go.</summary>
+    WindowsFrozenScreen? frozen;
+
     bool Records => recorder.Capabilities.HasFlag(ScreenRecorderCapabilities.Recording);
 
     /// <summary>
@@ -92,7 +95,7 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
         switch (scope)
         {
             case CaptureScope.Area:
-                var pick = await WindowsCaptureOverlay.PickAreaAsync(cancellationToken);
+                var pick = await WindowsCaptureOverlay.PickAreaAsync(this.frozen, cancellationToken);
                 return pick is { } a ? new CaptureTarget(CaptureScope.Area, DisplayId(a.Monitor), a.Rect, Name: CaptureGeometry.SizeLabel(a.Rect)) : null;
 
             case CaptureScope.Screen:
@@ -106,11 +109,60 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     /// <summary>An area is held on screen, lit, until it's clicked; a screen or window is taken at once.</summary>
     public Task<CaptureConfirm> ConfirmAsync(CaptureTarget target, CancellationToken cancellationToken)
         => target is { Scope: CaptureScope.Area, Area: { } area } && Handle(target.DisplayId) is { } monitor
-            ? WindowsCaptureOverlay.ConfirmAsync(monitor, area, cancellationToken)
+            ? WindowsCaptureOverlay.ConfirmAsync(monitor, area, this.frozen, cancellationToken)
             : Task.FromResult(CaptureConfirm.Take);
 
     public Task ScreenshotAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)
-        => Task.Run(() => File.WriteAllBytes(path, Picture(target, settings.ShowCursor)), cancellationToken);
+        => Task.Run(() => File.WriteAllBytes(path, this.PictureOf(target, settings.ShowCursor)), cancellationToken);
+
+    /// <summary>The target as a PNG: an area cut from the screen held still while it was picked, where it was; else taken now.</summary>
+    byte[] PictureOf(CaptureTarget target, bool cursor)
+        => target is { Scope: CaptureScope.Area, Area: { } area } && Handle(target.DisplayId) is { } monitor && this.frozen?.Crop(monitor, area) is { } cut
+            ? cut
+            : Picture(target, cursor);
+
+    // ---------------------------------------------------------------------------------------------
+    // Freezing
+    // ---------------------------------------------------------------------------------------------
+
+    public bool CanFreeze => true;
+
+    /// <summary>
+    /// Every monitor's pixels now, before any overlay is on screen and with Notcho's windows left out, held until the
+    /// handle is let go. Read per-monitor DPI aware, as the overlays are laid out, so each is its monitor's physical size.
+    /// </summary>
+    public async Task<IFrozenScreen?> FreezeAsync(CaptureSettings settings, CancellationToken cancellationToken)
+    {
+        var pictures = await Task.Run(() => FreezeMonitors(settings.ShowCursor), cancellationToken);
+        WindowsFrozenScreen? held = null;
+        held = new WindowsFrozenScreen(pictures, () => Interlocked.CompareExchange(ref this.frozen, null, held));
+        this.frozen?.Dispose();
+        this.frozen = held;
+        return held;
+    }
+
+    static Dictionary<IntPtr, SKBitmap> FreezeMonitors(bool cursor)
+    {
+        var previous = SetThreadDpiAwarenessContext(PerMonitorAwareV2);
+        var pictures = new Dictionary<IntPtr, SKBitmap>();
+        try
+        {
+            using var hidden = new HiddenFromCapture();
+            foreach (var (monitor, bounds, _) in Monitors())
+                pictures[monitor] = ScreenBitmap(bounds, cursor);
+            return pictures;
+        }
+        catch
+        {
+            foreach (var picture in pictures.Values)
+                picture.Dispose();
+            throw;
+        }
+        finally
+        {
+            SetThreadDpiAwarenessContext(previous);
+        }
+    }
 
     /// <summary>The target as a PNG in memory, with Notcho's own windows left out.</summary>
     static byte[] Picture(CaptureTarget target, bool cursor)
@@ -136,7 +188,7 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     {
         var engine = global::Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages()
             ?? throw new InvalidOperationException(L.NoTextRecognition);
-        var png = await Task.Run(() => Picture(target, cursor: false), cancellationToken);
+        var png = await Task.Run(() => this.PictureOf(target, cursor: false), cancellationToken);
         using var bitmap = OcrBitmap(png);
         cancellationToken.ThrowIfCancellationRequested();
         var result = await engine.RecognizeAsync(bitmap);
@@ -230,6 +282,14 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     /// <summary>A part of the screen, in physical pixels, as a PNG.</summary>
     static byte[] Screen(Rect bounds, bool cursor)
     {
+        using var image = ScreenBitmap(bounds, cursor);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    /// <summary>A part of the screen, in physical pixels, as a bitmap of its own.</summary>
+    static SKBitmap ScreenBitmap(Rect bounds, bool cursor)
+    {
         var width = bounds.Right - bounds.Left;
         var height = bounds.Bottom - bounds.Top;
         var screen = GetDC(IntPtr.Zero);
@@ -245,7 +305,7 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
             // GetDIBits wants the bitmap out of every DC.
             SelectObject(memory, old);
             selected = false;
-            return Png(memory, bitmap, width, height);
+            return Bitmap(memory, bitmap, width, height);
         }
         finally
         {
@@ -307,6 +367,14 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
 
     static byte[] Png(IntPtr dc, IntPtr bitmap, int width, int height)
     {
+        using var image = Bitmap(dc, bitmap, width, height);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    /// <summary>A GDI bitmap's pixels, copied into a Skia bitmap of their own.</summary>
+    static SKBitmap Bitmap(IntPtr dc, IntPtr bitmap, int width, int height)
+    {
         var header = new BitmapInfoHeader
         {
             Size = Marshal.SizeOf<BitmapInfoHeader>(),
@@ -320,10 +388,9 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
         if (GetDIBits(dc, bitmap, 0, (uint)height, pixels, ref header, 0) == 0)
             throw new IOException(L.ScreenNotRead);
 
-        using var image = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque));
+        var image = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque));
         Marshal.Copy(pixels, 0, image.GetPixels(), pixels.Length);
-        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
-        return data.ToArray();
+        return image;
     }
 
     static byte[] Crop(byte[] png, int x, int y, int width, int height)
@@ -775,6 +842,11 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
 
     [DllImport("gdi32.dll")]
     static extern bool DeleteDC(IntPtr dc);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+    static readonly IntPtr PerMonitorAwareV2 = -4;
 
     [DllImport("dwmapi.dll")]
     static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect value, int size);

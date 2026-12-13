@@ -11,6 +11,11 @@ public sealed class AirPlaySettings : ChipSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
+    /// <summary>Backed up but never synced: whether this computer is a receiver, and the name devices list it under.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(AirPlayEnabled), nameof(AirPlayName)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
     /// <summary>Phones, tablets and Macs can mirror their screen to Notcho: it's advertised on the network while on.</summary>
     public bool AirPlayEnabled
     {

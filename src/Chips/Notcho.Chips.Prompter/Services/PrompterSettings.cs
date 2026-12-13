@@ -13,6 +13,10 @@ public sealed class PrompterSettings : ChipSettings
     public const double MinTeleprompterHeight = 80;
     public const double MaxTeleprompterHeight = 400;
 
+    /// <summary>Backed up but never synced: the panel's size, which fits this computer's screen.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(TeleprompterWidth), nameof(TeleprompterHeight)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
 
     public string TeleprompterScript
     {

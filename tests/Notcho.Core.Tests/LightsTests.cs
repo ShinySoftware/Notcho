@@ -1,13 +1,23 @@
+using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging.Abstractions;
 using Notcho.Lighting;
+using Notcho.Lighting.Elgato;
 using Notcho.Lighting.Govee;
 using Notcho.Lighting.Hue;
+using Notcho.Lighting.Litra;
+using Notcho.Platform;
 using Notcho.Services;
+using Shiny.Net.Discovery;
 
 namespace Notcho.Core.Tests;
 
-/// <summary>The Lights chip: what it keeps of the lights found, the Deck's targets, and what each light is told.</summary>
+/// <summary>
+/// The Lights chip: what it keeps of the lights found, the Deck's targets, and what each light is told: Hue's and Govee's
+/// bodies, Elgato's HTTP API (against a fake handler) and Litra's HID reports (against fake HID devices), and the service
+/// finding and driving Litras through them.
+/// </summary>
 public class LightsTests
 {
     static readonly Light Lamp = new("hue", "1", "Lamp", LightCapabilities.OnOff | LightCapabilities.Brightness | LightCapabilities.Color | LightCapabilities.ColorTemperature | LightCapabilities.Transitions, "Hue go", "Living room");
@@ -98,5 +108,352 @@ public class LightsTests
         Assert.Equal(128, message["msg"]!["data"]!["color"]!["g"]!.GetValue<int>());
         Assert.Equal(1, GoveeLightProvider.ToGoveeBrightness(0));
         Assert.Equal(100, GoveeLightProvider.ToGoveeBrightness(1));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Elgato
+    // ---------------------------------------------------------------------------------------------
+
+    static readonly Light KeyLight = new("elgato", "CW01", "Desk", LightCapabilities.OnOff | LightCapabilities.Brightness | LightCapabilities.ColorTemperature, "Elgato Key Light", Address: "192.168.1.50:9123");
+    static readonly Light LightStrip = KeyLight with { Id = "LS01", Name = "Strip", Capabilities = KeyLight.Capabilities | LightCapabilities.Color, Model = "Elgato Light Strip" };
+
+    [Theory]
+    [InlineData(7000, 143)]
+    [InlineData(6500, 154)]
+    [InlineData(4000, 250)]
+    [InlineData(2900, 344)]
+    [InlineData(2200, 344)]
+    [InlineData(10000, 143)]
+    public void ElgatosWhiteIsInMiredsWithinWhatTheLightTakes(int kelvin, int mired)
+        => Assert.Equal(mired, ElgatoLightProvider.ToMired(kelvin));
+
+    [Theory]
+    [InlineData(143, 7000)]
+    [InlineData(250, 4000)]
+    [InlineData(344, 2900)]
+    [InlineData(400, 2900)]
+    public void ElgatosMiredsReadAsKelvinToTheNearestFifty(int mired, int kelvin)
+        => Assert.Equal(kelvin, ElgatoLightProvider.ToKelvin(mired));
+
+    [Fact]
+    public void ElgatoIsSentOnlyWhatTheCommandSetsInItsLightsJson()
+    {
+        var white = ElgatoLightProvider.BuildBody(KeyLight, LightCommand.White(4000, 0.78));
+        Assert.Equal(1, white["numberOfLights"]!.GetValue<int>());
+        var light = white["lights"]![0]!.AsObject();
+        Assert.Equal(1, light["on"]!.GetValue<int>());
+        Assert.Equal(78, light["brightness"]!.GetValue<int>());
+        Assert.Equal(250, light["temperature"]!.GetValue<int>());
+
+        var off = ElgatoLightProvider.BuildBody(KeyLight, LightCommand.Off())["lights"]![0]!.AsObject();
+        Assert.Equal(["on"], off.Select(kv => kv.Key));
+        Assert.Equal(0, off["on"]!.GetValue<int>());
+
+        // The dimmest that still lights, never nought; a colour is left out on a white light, as Hue leaves it out.
+        var red = ElgatoLightProvider.BuildBody(KeyLight, LightCommand.Rgb(RgbColor.Red, 0))["lights"]![0]!.AsObject();
+        Assert.Equal(3, red["brightness"]!.GetValue<int>());
+        Assert.False(red.ContainsKey("hue"));
+        Assert.False(red.ContainsKey("temperature"));
+
+        // A Light Strip takes it as a hue and a saturation.
+        var strip = ElgatoLightProvider.BuildBody(LightStrip, LightCommand.Rgb(new RgbColor(0, 0, 255)))["lights"]![0]!.AsObject();
+        Assert.Equal(240, strip["hue"]!.GetValue<double>());
+        Assert.Equal(100, strip["saturation"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public void ElgatosReportedStateIsNormalised()
+    {
+        var state = ElgatoLightProvider.StateOf(JsonNode.Parse("""{"numberOfLights":1,"lights":[{"on":1,"brightness":25,"temperature":166}]}"""))!;
+        Assert.True(state.On);
+        Assert.Equal(0.25, state.Brightness);
+        Assert.Equal(6000, state.ColorTemperatureKelvin);
+        Assert.Null(state.Color);
+
+        var strip = ElgatoLightProvider.StateOf(JsonNode.Parse("""{"numberOfLights":1,"lights":[{"on":0,"brightness":50,"hue":120.0,"saturation":100.0}]}"""))!;
+        Assert.False(strip.On);
+        Assert.Equal(RgbColor.Green, strip.Color);
+        Assert.Null(ElgatoLightProvider.StateOf(JsonNode.Parse("""{"numberOfLights":0,"lights":[]}""")));
+    }
+
+    [Fact]
+    public async Task ElgatoFindsATypedLightAndTalksToItsApi()
+    {
+        var handler = new FakeElgato();
+        using var http = new HttpClient(handler);
+        var elgato = new ElgatoLightProvider(http) { ManualAddresses = ["192.168.1.50", "192.168.1.99"] };
+
+        var light = Assert.Single(await elgato.GetLightsAsync());
+        Assert.Equal("elgato:CW01", light.Key);
+        Assert.Equal("Desk", light.Name);
+        Assert.Equal("Elgato Key Light", light.Model);
+        Assert.Equal("192.168.1.50:9123", light.Address);
+        Assert.False(light.Supports(LightCapabilities.Color));
+        Assert.True(light.Supports(LightCapabilities.ColorTemperature));
+
+        await elgato.SetAsync(light, LightCommand.White(2900, 0.5));
+        var (method, url, body) = handler.Requests.Last();
+        Assert.Equal(HttpMethod.Put, method);
+        Assert.Equal("http://192.168.1.50:9123/elgato/lights", url);
+        Assert.Equal("""{"numberOfLights":1,"lights":[{"on":1,"brightness":50,"temperature":344}]}""", body);
+
+        var snapshot = await elgato.CaptureAsync(light);
+        Assert.True(snapshot.State.On);
+        Assert.Equal(2900, snapshot.State.ColorTemperatureKelvin);
+
+        // A light that doesn't answer is unreachable, not a failure.
+        var gone = await elgato.CaptureAsync(light with { Address = "192.168.1.99" });
+        Assert.False(gone.State.Reachable);
+    }
+
+    /// <summary>One Key Light at 192.168.1.50 that keeps what it's sent; nothing answers anywhere else.</summary>
+    sealed class FakeElgato : HttpMessageHandler
+    {
+        JsonObject state = JsonNode.Parse("""{"on":0,"brightness":20,"temperature":200}""")!.AsObject();
+
+        public List<(HttpMethod Method, string Url, string? Body)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            var url = request.RequestUri!.ToString();
+            this.Requests.Add((request.Method, url, body));
+            if (!url.StartsWith("http://192.168.1.50:9123/elgato/", StringComparison.Ordinal))
+                throw new HttpRequestException("No route to host");
+
+            if (url.EndsWith("accessory-info", StringComparison.Ordinal))
+                return Json("""{"productName":"Elgato Key Light","serialNumber":"CW01","displayName":"Desk","features":["lights"]}""");
+            if (request.Method == HttpMethod.Put)
+            {
+                foreach (var (key, value) in JsonNode.Parse(body!)!["lights"]![0]!.AsObject())
+                    this.state[key] = value?.DeepClone();
+            }
+            return Json(new JsonObject { ["numberOfLights"] = 1, ["lights"] = new JsonArray(this.state.DeepClone()) }.ToJsonString());
+        }
+
+        static HttpResponseMessage Json(string json) => new(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Litra
+    // ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void LitraReportsAreLitraRsBytesPerModel()
+    {
+        Assert.Equal(Report(0x04, 0x1C, 0x01, 0x00), LitraLightProvider.OnReport(LitraModel.Glow, true));
+        Assert.Equal(Report(0x04, 0x1C, 0x00, 0x00), LitraLightProvider.OnReport(LitraModel.Beam, false));
+        Assert.Equal(Report(0x06, 0x1C, 0x01, 0x00), LitraLightProvider.OnReport(LitraModel.BeamLx, true));
+
+        // 250 lumens is 0x00FA, high byte first.
+        Assert.Equal(Report(0x04, 0x4C, 0x00, 0xFA), LitraLightProvider.BrightnessReport(LitraModel.Glow, 250));
+        Assert.Equal(Report(0x06, 0x4C, 0x01, 0x90), LitraLightProvider.BrightnessReport(LitraModel.BeamLx, 400));
+
+        // 4000 K is 0x0FA0.
+        Assert.Equal(Report(0x04, 0x9C, 0x0F, 0xA0), LitraLightProvider.TemperatureReport(LitraModel.Beam, 4000));
+        Assert.Equal(Report(0x06, 0x9C, 0x0F, 0xA0), LitraLightProvider.TemperatureReport(LitraModel.BeamLx, 4000));
+
+        static byte[] Report(byte feature, byte command, byte first, byte second)
+        {
+            var report = new byte[20];
+            report[0] = 0x11;
+            report[1] = 0xFF;
+            report[2] = feature;
+            report[3] = command;
+            report[4] = first;
+            report[5] = second;
+            return report;
+        }
+    }
+
+    [Fact]
+    public void LitraBrightnessIsTheModelsLumensAndItsWhiteIsWithinItsRange()
+    {
+        Assert.Equal(20, LitraLightProvider.ToLumens(LitraModel.Glow, 0));
+        Assert.Equal(250, LitraLightProvider.ToLumens(LitraModel.Glow, 1));
+        Assert.Equal(135, LitraLightProvider.ToLumens(LitraModel.Glow, 0.5));
+        Assert.Equal(30, LitraLightProvider.ToLumens(LitraModel.Beam, -1));
+        Assert.Equal(400, LitraLightProvider.ToLumens(LitraModel.BeamLx, 2));
+
+        // A brightness report outside the model's range is brought into it, never sent as it is.
+        Assert.Equal([0x00, 0xFA], LitraLightProvider.BrightnessReport(LitraModel.Glow, 400)[4..6]);
+        Assert.Equal([0x00, 0x14], LitraLightProvider.BrightnessReport(LitraModel.Glow, 1)[4..6]);
+
+        Assert.Equal(2700, LitraLightProvider.ToKelvin(2200));
+        Assert.Equal(6500, LitraLightProvider.ToKelvin(9000));
+        Assert.Equal(4000, LitraLightProvider.ToKelvin(4040));
+        Assert.Equal(5100, LitraLightProvider.ToKelvin(5050));
+    }
+
+    [Fact]
+    public void ALitraIsTurnedOnFirstAndOffLastAndNeverSentAColour()
+    {
+        var on = LitraLightProvider.ReportsFor(LitraModel.Glow, LightCommand.White(3000, 1));
+        Assert.Equal([0x1C, 0x4C, 0x9C], on.Select(r => r[3]));
+
+        var off = LitraLightProvider.ReportsFor(LitraModel.Glow, new LightCommand { On = false, Brightness = 0.2 });
+        Assert.Equal([0x4C, 0x1C], off.Select(r => r[3]));
+
+        var colour = LitraLightProvider.ReportsFor(LitraModel.Beam, LightCommand.Rgb(RgbColor.Red, 0.5));
+        Assert.Equal([0x1C, 0x4C], colour.Select(r => r[3]));
+    }
+
+    [Fact]
+    public async Task LitrasAreFoundByModelAndSerialAndKeepWhatWasSent()
+    {
+        var hid = new FakeHid();
+        hid.Plug(new HidDeviceInfo("/dev/hidraw3", 0x046D, 0xC900, "SER1", "Litra Glow"));
+        hid.Plug(new HidDeviceInfo("/dev/hidraw4", 0x046D, 0xC52B, null, "Unifying Receiver"));
+        hid.Plug(new HidDeviceInfo("/dev/hidraw5", 0x046D, 0xC903, null, null));
+        var litra = new LitraLightProvider(hid);
+
+        var lights = await litra.GetLightsAsync();
+        // By name; the Beam LX without a serial is known by where it's plugged in, and named for its model.
+        Assert.Equal(["litra:/dev/hidraw5", "litra:SER1"], lights.Select(l => l.Key));
+        Assert.Equal("Litra Beam LX", lights[0].Name);
+        Assert.All(lights, l => Assert.False(l.Supports(LightCapabilities.Color)));
+
+        var glow = lights[1];
+        Assert.Null(litra.StateOf(glow));
+        await litra.SetAsync(glow, LightCommand.White(4000, 0.5));
+        Assert.Equal(3, hid.Written.Count);
+        Assert.All(hid.Written, w => Assert.Equal("/dev/hidraw3", w.Path));
+        Assert.Equal(new LightState(true, 0.5, null, 4000), litra.StateOf(glow));
+
+        // Plugged in again elsewhere: the next write finds it by its serial.
+        hid.Unplug("/dev/hidraw3");
+        hid.Plug(new HidDeviceInfo("/dev/hidraw7", 0x046D, 0xC900, "SER1", "Litra Glow"));
+        await litra.SetAsync(glow, LightCommand.Off());
+        Assert.Equal("/dev/hidraw7", hid.Written.Last().Path);
+        Assert.False(litra.StateOf(glow)!.On);
+
+        hid.Unplug("/dev/hidraw7");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => litra.SetAsync(glow, LightCommand.Off()));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The service, with Litras on fake HID devices
+    // ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task TheServiceFindsLitrasAndDrivesThemFromTheDecksKeys()
+    {
+        var hid = new FakeHid();
+        hid.Plug(new HidDeviceInfo("/dev/hidraw3", 0x046D, 0xC901, "BEAM1", "Litra Beam"));
+        var (service, settings) = NewService(hid);
+
+        await service.SearchAsync();
+        var beam = Assert.Single(service.Lights);
+        Assert.Equal("litra:BEAM1", beam.Key);
+        Assert.Equal([beam], settings.LightsKnown);
+
+        await service.SetAsync(LightsService.All, LightCommand.White(3000, 1));
+        Assert.True(service.IsOn(LightsService.All));
+        Assert.Equal(3000, service.Kelvin(beam.Key));
+        Assert.Equal(Report(0x9C, 3000), hid.Written.Last().Report[4..6]);
+
+        // A colour key on a white light turns it on at its brightness, and it isn't said to be showing the colour.
+        await service.SetAsync(beam.Key, LightCommand.Rgb(RgbColor.Red, 0.5));
+        Assert.Null(service.StateOf(beam)!.Color);
+        Assert.Equal(3000, service.StateOf(beam)!.ColorTemperatureKelvin);
+
+        await service.ToggleAsync(beam.Key);
+        Assert.False(service.IsOn(beam.Key));
+        Assert.Equal(0x1C, hid.Written.Last().Report[3]);
+        Assert.Equal(0x00, hid.Written.Last().Report[4]);
+
+        // Unplugged: gone at the next look, without a search.
+        hid.Unplug("/dev/hidraw3");
+        await service.NoticeLitrasAsync();
+        Assert.Empty(service.Lights);
+
+        settings.LightsLitraOn = false;
+        hid.Plug(new HidDeviceInfo("/dev/hidraw3", 0x046D, 0xC901, "BEAM1", "Litra Beam"));
+        await service.SearchAsync();
+        Assert.Empty(service.Lights);
+        service.Dispose();
+
+        static byte[] Report(byte command, int value) => [(byte)(value >> 8), (byte)value];
+    }
+
+    [Fact]
+    public void ACommandKeepsOnlyWhatTheLightCanShow()
+    {
+        var beam = new Light("litra", "B", "Beam", LightCapabilities.OnOff | LightCapabilities.Brightness | LightCapabilities.ColorTemperature);
+        var red = LightCommand.Rgb(RgbColor.Red, 0.4);
+        Assert.Equal(new LightCommand { On = true, Brightness = 0.4 }, LightsService.ForLight(beam, red));
+        Assert.Same(red, LightsService.ForLight(Lamp, red));
+    }
+
+    [Fact]
+    public void AnElgatoFoundByMdnsIsItsIpv4AddressAndPort()
+    {
+        var service = new MdnsService
+        {
+            InstanceName = "Key Light",
+            ServiceType = ElgatoLightProvider.ServiceType,
+            HostName = "keylight.local",
+            Port = 9123,
+            Addresses = [IPAddress.Parse("fe80::1"), IPAddress.Parse("192.168.1.50")]
+        };
+        Assert.Equal("192.168.1.50:9123", LightsService.ElgatoAddress(service));
+    }
+
+    static (LightsService Service, LightsSettings Settings) NewService(IHidDevices hid)
+    {
+        var settings = new LightsSettings();
+        settings.Bind(new DrawTests.MemorySettings());
+        // Nothing on the network in a test: Govee and Elgato off, and no Hue bridge.
+        settings.LightsGoveeOn = false;
+        settings.LightsElgatoOn = false;
+        var secrets = new Secrets(new NoSecrets(), new FakeSecureStore());
+        var service = new LightsService(settings, secrets, [hid], [], new Inline(), TimeProvider.System, NullLogger<LightsService>.Instance,
+            new LightsServiceLocalized(Strings.For<LightsService>()));
+        return (service, settings);
+    }
+
+    /// <summary>USB HID devices plugged in and out by the test, every write kept.</summary>
+    sealed class FakeHid : IHidDevices
+    {
+        readonly List<HidDeviceInfo> plugged = [];
+
+        public List<(string Path, byte[] Report)> Written { get; } = [];
+
+        public bool IsSupported => true;
+
+        public void Plug(HidDeviceInfo device) => this.plugged.Add(device);
+
+        public void Unplug(string path) => this.plugged.RemoveAll(d => d.Path == path);
+
+        public IReadOnlyList<HidDeviceInfo> Devices(ushort vendorId, ushort usagePage) => this.plugged.Where(d => d.VendorId == vendorId).ToList();
+
+        public void Write(string path, ReadOnlySpan<byte> report)
+        {
+            if (this.plugged.All(d => d.Path != path))
+                throw new IOException("The device isn't plugged in");
+            this.Written.Add((path, report.ToArray()));
+        }
+    }
+
+    sealed class NoSecrets : ISecretsBackend
+    {
+        public IReadOnlyDictionary<string, string> LoadSecrets() => new Dictionary<string, string>();
+
+        public void SaveSecret(string key, string value) { }
+    }
+
+    sealed class Inline : IDispatcher
+    {
+        public bool IsDispatchRequired => false;
+
+        public bool Dispatch(Action action)
+        {
+            action();
+            return true;
+        }
+
+        public bool DispatchDelayed(TimeSpan delay, Action action) => true;
+
+        public IDispatcherTimer CreateTimer() => throw new NotSupportedException();
     }
 }

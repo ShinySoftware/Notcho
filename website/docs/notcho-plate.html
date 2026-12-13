@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notcho Plate · Notcho user guide</title>
+<meta name="description" content="A bar of tiles along any edge of the desktop, showing what the closed notch shows with room to say more.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="notcho-plate">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Getting started</p>
+      <h1>Notcho Plate</h1>
+      <p class="lede">The plate is a bar of tiles docked along an edge of the screen: the bottom, above the Dock or taskbar, to start with, or the top, the left or the right. It shows what the closed notch shows, with room to say more, and a click on a tile opens its tab right there.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="no">Not on Linux</li>
+        <li class="needs">Keep clear needs Accessibility on a Mac</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/settings-plate.png" alt="Settings, Plate: Show the plate, then Position with Edge set to Bottom, Top, Left or Right, Position set to Above the Dock, Reveal at the bottom or Floating, Windows set to Keep clear, Always on top or Behind apps, Allow Accessibility and Hide in full screen, then Look with Size" loading="lazy">
+        <figcaption>Settings ▸ Plate: the edge, how it sits there, and how it shares the screen with windows.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open Settings (the ⚙ on the strip) and pick <strong>Plate</strong>.</li>
+        <li>Turn on <strong>Show the plate</strong>. It appears along the bottom of the screen, above the Dock or taskbar.</li>
+        <li>Pick another <strong>Edge</strong> if you'd like it at the top or down one side.</li>
+        <li>Under <strong>Tiles</strong>, turn on the tiles you want and put them in order.</li>
+        <li>Click a tile on the plate to open its tab beside it.</li>
+      </ol>
+
+      <h2>Tiles</h2>
+      <p>Each tile shows what the closed notch would, with room for more: the artwork with the title, artist and buttons; the weather with its high and low and the next few hours; a game's score with the clock; CPU, GPU, memory, network and disk as a value with a sparkline of the last minute; a stock with its day; the battery, the volume, a recording with <strong>Stop</strong>, builds, unread, tasks, the tray and the share.</p>
+      <p>The plate has a few tiles of its own too:</p>
+      <ul>
+        <li><strong>Keep Awake</strong>: click to turn it on or off.</li>
+        <li><strong>Timer or meeting</strong>: a running timer, otherwise a meeting in the next hour.</li>
+        <li><strong>Clock</strong>.</li>
+        <li><strong>Tab shortcuts</strong>: your favourite tabs from the strip, as icons.</li>
+      </ul>
+      <p>A tile shows while it has something to say (a song playing, a recording, a game on); the clock, the volume and Keep Awake are always there. The plate's list is its own, picked and ordered in Settings ▸ Plate ▸ <strong>Tiles</strong>, apart from the closed notch's in Settings ▸ Notch.</p>
+
+      <h2>Opening a tab from a tile</h2>
+      <p>Click a tile and its tab's desktop widget opens next to it: above it on the bottom edge, below it on the top, beside it on the left or right. Click anywhere else and it's put away, or drag it off by its header to keep it on the desktop. Tabs that can't be widgets open in the notch instead.</p>
+
+      <h2>Edge and position</h2>
+      <p><strong>Edge</strong> is the side of the screen the plate sits along:</p>
+      <table>
+        <tr><th>Edge</th><th>How it looks</th></tr>
+        <tr><td>Bottom</td><td>The tiles run across, above the Dock or taskbar. The default.</td></tr>
+        <tr><td>Top</td><td>The tiles run across, under the menu bar.</td></tr>
+        <tr><td>Left, Right</td><td>The tiles stack down, each as wide as the widest.</td></tr>
+      </table>
+      <p>On whichever edge, it's centred along it, clear of the menu bar, the Dock and the taskbar.</p>
+      <p><strong>Position</strong> says how it sits on that edge:</p>
+      <table>
+        <tr><th>Position</th><th>What it does</th></tr>
+        <tr><td>Above the Dock (Above the taskbar on Windows), or At the edge on the other sides</td><td>Always there.</td></tr>
+        <tr><td>Reveal at the bottom, or Reveal at the edge</td><td>Comes out when the pointer rests on its edge. <strong>Show after</strong> and <strong>Hide after</strong> set the delays.</td></tr>
+        <tr><td>Floating</td><td>Goes wherever you drag it by its grip, remembered for each display.</td></tr>
+      </table>
+
+      <h2>Sharing the screen with windows</h2>
+      <p><strong>Windows</strong> says what happens where the plate and other apps' windows meet:</p>
+      <ul>
+        <li><strong>Keep clear</strong> (the default) reserves the plate's band, as the taskbar does, so windows stop short of it. On Windows the plate becomes an app bar on its edge. On a Mac, where apps can't reserve space, Notcho moves other apps' windows out of the band, which needs Accessibility: until it's allowed, the plate is on top, and <strong>Allow Accessibility</strong> asks for it.</li>
+        <li><strong>Always on top</strong> floats over windows.</li>
+        <li><strong>Behind apps</strong> sits on the desktop, under your windows.</li>
+      </ul>
+      <p>Keep clear only applies while the plate is always there; revealed or floating, it's on top. <strong>Hide in full screen</strong> keeps it out of the way of full-screen apps.</p>
+
+      <h2>Look</h2>
+      <ul>
+        <li><strong>Size</strong>: Small, Medium or Large.</li>
+        <li><strong>Tile backgrounds</strong>: on or off.</li>
+        <li><strong>Display</strong>: which display it's on.</li>
+        <li><strong>Plate colour</strong>: any of the notch's styles, frosted glass included on a Mac. See <a href="the-notch.html">The notch and its panel</a>.</li>
+      </ul>
+      <div class="callout"><span class="callout-title">Quick way to Settings</span><p>The plate has a ⚙ of its own that opens its settings, so you can change it without opening the notch.</p></div>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

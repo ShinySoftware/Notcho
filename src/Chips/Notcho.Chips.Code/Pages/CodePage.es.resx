@@ -62,7 +62,7 @@
     <value>Tokens</value>
   </data>
   <data name="FeedTokensFooter" xml:space="preserve">
-    <value>Se guardan en tu llavero, nunca en una copia de seguridad. La fila debajo de cada uno abre la página que lo crea, con lo necesario ya completado si el sitio lo permite. Azure DevOps no lee nada sin uno; los demás solo lo necesitan para repositorios privados y límites de solicitudes más altos.</value>
+    <value>Se guardan en este ordenador, y en una copia de seguridad solo si tiene contraseña. La fila debajo de cada uno abre la página que lo crea, con lo necesario ya completado si el sitio lo permite. Azure DevOps no lee nada sin uno; los demás solo lo necesitan para repositorios privados y límites de solicitudes más altos.</value>
   </data>
   <data name="FeedUserOrOrg" xml:space="preserve">
     <value>Usuario u organización</value>
@@ -75,5 +75,8 @@
   </data>
   <data name="Keywords" xml:space="preserve">
     <value>github, gitlab, gitea, azure devops, cuentas, token, servidor, iniciar sesión, repositorios</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Tus cuentas de GitHub, GitLab, Gitea y Azure DevOps, y sus tokens.</value>
   </data>
 </root>

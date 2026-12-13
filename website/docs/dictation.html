@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dictation and speech to text · Notcho user guide</title>
+<meta name="description" content="Hold a key in any app, say what you want typed, and let go, with speech to text that runs on your computer: Apple's or Windows' own, Whisper or Parakeet.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="dictation">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Voice</p>
+      <h1>Dictation and speech to text</h1>
+      <p class="lede">Hold a key in any app, say what you want typed, and let go: the words go in where the cursor is, in a mail, a chat, a terminal or a form, written out on your computer. The same speech to text also writes out your <a href="voice-notes.html">voice notes</a>, hears <a href="translation.html">Translation</a>'s Speak, and lets the <a href="teleprompter.html">Teleprompter</a> follow your voice.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="no">Dictation not on Linux (speech to text is)</li>
+        <li class="needs">Needs the microphone</li>
+        <li class="needs">Needs Accessibility on a Mac</li>
+      </ul>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open Settings ▸ Dictation.</li>
+        <li>Pick the <b>Engine</b> at the top. <b>Parakeet</b> is the one to use for dictation: press <b>Download</b> next to its model and wait for it to come down.</li>
+        <li>Turn on <b>Dictation</b>. On a Mac, allow Accessibility when it asks, and the microphone the first time you speak.</li>
+        <li>Click where you want the words, in any app. Hold right <kbd>⌥</kbd> (right <kbd>Ctrl</kbd> on Windows), speak, and let go.</li>
+      </ol>
+
+      <h2>Using Dictation</h2>
+      <table>
+        <tr><th>Do this</th><th>And</th></tr>
+        <tr><td>Hold the key and speak, then let go</td><td>What you said is typed where the cursor is.</td></tr>
+        <tr><td>Double tap the key</td><td>Hands free: it listens until you press the key again, for anything longer than a sentence or two.</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Calls it off.</td></tr>
+      </table>
+      <p>A press shorter than a quarter of a second is ignored, and pressing another key while holding it (<kbd>⌥E</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>) is a shortcut, not dictation, and goes through as usual.</p>
+      <h3>Seeing it work</h3>
+      <ul>
+        <li><b>In the notch.</b> While it listens, the closed notch shows a red mic, a level meter that moves with your voice and the length so far; then a waveform while it works the words out, and a tick when they've gone in (or what went wrong). The <a href="notcho-plate.html">plate</a> shows the same as a tile.</li>
+        <li><b>Over everything (macOS).</b> A frosted pill near the bottom of the screen the pointer is on shows a red mic, a level meter and the words so far, written out as you say them (about once a second with Parakeet, word by word with Apple's recognizer, the meter alone with Whisper). It sits over full screen apps too, never takes the focus and lets clicks through, so the words still go where the cursor is. <b>Show words as you speak</b> turns it off.</li>
+      </ul>
+
+      <h2>Settings ▸ Dictation</h2>
+      <table>
+        <tr><th>Setting</th><th>What it does</th></tr>
+        <tr><td><b>Hold to talk</b></td><td>The key: right <kbd>⌥</kbd> on a Mac or right <kbd>Ctrl</kbd> on Windows to start with, or right <kbd>⌘</kbd>, right <kbd>⇧</kbd>, <kbd>fn</kbd>, or <kbd>F13</kbd> to <kbd>F19</kbd>.</td></tr>
+        <tr><td><b>Double tap for hands free</b></td><td>Lets a double tap start listening until the key is pressed again.</td></tr>
+        <tr><td><b>Show words as you speak</b></td><td>The pill over everything, on a Mac.</td></tr>
+        <tr><td><b>Put text in by</b></td><td><b>Paste</b> is fast and right in every keyboard layout, and the pasted text is kept out of clipboard managers, the <a href="clipboard.html">Clipboard</a> tab included. <b>Type</b> presses the keys, for apps that won't take a paste.</td></tr>
+        <tr><td><b>Put the clipboard back after pasting</b></td><td>What was on the clipboard before goes back on it.</td></tr>
+        <tr><td><b>Take out um and uh</b></td><td>Fillers like "um" and "uh" are taken out.</td></tr>
+        <tr><td><b>Space after the text</b></td><td>A space goes after what's typed, so the next dictation doesn't run on.</td></tr>
+        <tr><td><b>Sounds</b></td><td>A soft sound when listening starts and when the text has gone in.</td></tr>
+        <tr><td><b>Replacements</b></td><td>Words or phrases changed in what's typed, whole words in any case: names it hears wrong ("nacho" → "Notcho"), or short ones that stand for longer. Fill in <b>Heard as</b> and <b>Typed as</b>, then <b>Add</b>.</td></tr>
+        <tr><td><b>Recent dictations</b></td><td>The last twenty, each with <b>Copy</b>, kept on this computer only and never backed up. <b>Clear recent dictations</b> empties the list.</td></tr>
+      </table>
+      <div class="callout"><span class="callout-title">Where nothing can type</span><p>In a password field, or a terminal with Secure Keyboard Entry on, nothing can type. The text is left on the clipboard instead, and the notch says so.</p></div>
+
+      <h2>Engines and models</h2>
+      <p>Everything that listens uses one engine, picked at the top of Settings ▸ Dictation (Settings ▸ Speech to Text on Linux, which has no Dictation). Switching takes effect straight away, with no restart.</p>
+      <table>
+        <tr><th>Engine</th><th>What it's like</th></tr>
+        <tr><td><b>Apple</b> (macOS) or <b>Windows</b></td><td>The computer's own recognizer. Words appear as you say them. On a Mac it only runs while Dictation is on in System Settings ▸ Keyboard; each place that listens says so, with <b>Use Whisper instead</b>. Windows' recognizer can't transcribe a voice note after it's recorded; Whisper can.</td></tr>
+        <tr><td><b>Parakeet</b></td><td>NVIDIA's Parakeet, on your computer and offline. Much faster than Whisper at the same accuracy: half a minute of speech is written out in under a second, so Dictation's text appears as you let go. Two models, about 670 MB each: one for 25 European languages, or one for English only (recommended on an English system).</td></tr>
+        <tr><td><b>Whisper</b></td><td>OpenAI's speech recognition, run on your computer by whisper.cpp. Free, offline once its model is downloaded, and it doesn't need the system's speech recognition. It hears a phrase at a time, once you pause.</td></tr>
+      </table>
+      <h3>Models</h3>
+      <p>Whisper and Parakeet need a model, and nothing downloads until you ask. Whisper's list runs from Tiny (78 MB) to Large v3 Turbo (1.6 GB), each with its size, whether it's <b>English only</b> or <b>Multilingual</b>, and what it's good for. Bigger models are more accurate but slower; the English ones are more accurate if you only speak English. The one recommended for your computer is marked.</p>
+      <ul>
+        <li>Each model has <b>Download</b>, then <b>Pause</b>, <b>Resume</b> and <b>Cancel</b> while it comes down, with its progress, speed and time left, and <b>Delete</b> once it's there.</li>
+        <li>A download carries on where it left off after a dropped connection, and after quitting Notcho. It's checked before it's used, and a damaged one is deleted and reported.</li>
+        <li><b>Download models only on Wi-Fi</b> waits for Wi-Fi on any other connection, wired included.</li>
+        <li>The closed notch and the plate show a download's progress.</li>
+      </ul>
+      <div class="callout"><span class="callout-title">Privacy</span><p>With Whisper or Parakeet, your audio never leaves the computer. Models are downloaded once and kept on this computer.</p></div>
+
+      <h2>On the Deck</h2>
+      <p><a href="deck.html">NotchoDeck</a> has <b>Dictate</b> (press to start, press again to type it) and <b>Paste last dictation</b>, which types the newest dictation again.</p>
+
+      <div class="callout warn"><span class="callout-title">Where it runs</span><p>Dictation is on macOS and Windows, not Linux. On Linux, speech to text is still there for voice notes, Translation and the Teleprompter, with Whisper or Parakeet, in Settings ▸ Speech to Text.</p></div>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

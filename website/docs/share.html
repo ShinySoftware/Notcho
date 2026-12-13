@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Share · Notcho user guide</title>
+<meta name="description" content="Share one folder with the phones and computers on your network, or with anyone through a public link, with an access code and resumable transfers.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="share">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Your computers</p>
+      <h1>Share</h1>
+      <p class="lede">Share hands over a folder, not your whole computer. The phones and computers on your network, or anyone anywhere through a public link, get a page in their browser to browse it, download, and if you allow it, upload. Nothing to install on their side.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/share-tab.png" alt="The Share tab, not sharing yet: Start sharing, Choose a folder, Read only and Read and write, No code, This network and Public link waiting for sharing to start, Copy to send, and an empty Activity panel" loading="lazy">
+        <figcaption>The Share tab before sharing starts. Activity fills in on the right once people arrive.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch's <strong>Share</strong> tab and click <strong>Choose…</strong> to pick the folder.</li>
+        <li>Pick <strong>Read only</strong> (people can only download) or <strong>Read &amp; write</strong> (people can upload, make folders and delete).</li>
+        <li>Click <strong>Start sharing</strong>.</li>
+        <li>Use <strong>Copy to send</strong> to copy an invitation, and send it to whoever needs the folder.</li>
+      </ol>
+
+      <h2>The access code</h2>
+      <p>The access code is eight letters and digits, like <code>K7QM-3XPA</code>, typed once on the share's entry page. Wrong guesses are limited to five a minute from one address. <strong>New code</strong> makes another and signs everyone out. Turn the code off and the tab says <strong>Anyone with the address</strong>: anyone who has it can open the folder.</p>
+
+      <h2>This network, or a public link</h2>
+      <ul>
+        <li><strong>This network</strong>: once sharing starts, the tab shows an address for phones and computers on your network, served over HTTPS with this computer's own certificate. Browsers warn about it the first time; that's expected.</li>
+        <li><strong>Public link</strong>: opens a tunnel to an HTTPS address anyone can reach, with no account needed. It lasts up to 60 minutes (the free tunnel's limit), and the tab counts down the minutes left. Visitors see the tunnel service's own warning page before your share, so the invitation tells them to continue past it.</li>
+      </ul>
+      <div class="callout warn"><span class="callout-title">About the public link</span><p>The public link's address includes your public IP address, and changes if the tunnel reconnects. When the hour is up, turn it off and on again for a new one.</p></div>
+
+      <h2>The share's page</h2>
+      <p>Whoever opens the address gets a page, dressed as Notcho, to browse the folder and download files, and with Read &amp; write, to upload (drop files anywhere on the page), make folders and delete. Nothing on it is loaded from anywhere else.</p>
+      <ul>
+        <li>Downloads can be resumed by the browser if they stop.</li>
+        <li>Uploads go in pieces: after a dropped connection, a pause, or even reloading the page and picking the same file again, it carries on from where it got to.</li>
+        <li>An upload never replaces a file: a name that's taken becomes <code>name (2)</code>.</li>
+        <li>Deleting a folder from the page removes everything in it, after the browser asks.</li>
+      </ul>
+
+      <h2>Copy to send</h2>
+      <p>The envelope beside <strong>Copy to send</strong> copies a ready-made invitation: the address (the public link while it's open, this network's otherwise), the code if there is one, what they can do, and on your network a word about the certificate warning. It's written in your language first, then in English, French and Spanish. The other button copies the code alone, and the copy button beside each address copies that address.</p>
+
+      <h2>Activity</h2>
+      <p>The tab shows every transfer with its progress, speed and time left, and every request since sharing started: who opened it, browsed where, downloaded or uploaded what, and who was turned away, each with the address it came from. Clear the log with the bin. Turn on <strong>Who's on your share</strong> in Settings ▸ Notch and the closed notch shows it too.</p>
+
+      <h2>Things to know</h2>
+      <ul>
+        <li>One folder at a time.</li>
+        <li>Sharing is off until you start it, and stops when Notcho quits.</li>
+        <li>On a Mac with the firewall on, macOS asks to allow incoming connections the first time sharing starts.</li>
+      </ul>
+      <p>For files to one of your own computers, <a href="notcho-drop.html">Notcho Drop</a> is quicker.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

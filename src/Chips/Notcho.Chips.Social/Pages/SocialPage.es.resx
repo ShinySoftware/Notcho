@@ -56,7 +56,7 @@
     <value>API de X</value>
   </data>
   <data name="FeedXApiFooter" xml:space="preserve">
-    <value>X no tiene una forma gratuita de leer publicaciones, así que las cuentas de X necesitan un token bearer de una cuenta de desarrollador de X con un plan de pago que permita leerlas. Cada cuenta de X se consulta como máximo cada 15 minutos para limitar las lecturas. Se guarda en tu llavero, nunca en una copia de seguridad. Bluesky no necesita nada.</value>
+    <value>X no tiene una forma gratuita de leer publicaciones, así que las cuentas de X necesitan un token bearer de una cuenta de desarrollador de X con un plan de pago que permita leerlas. Cada cuenta de X se consulta como máximo cada 15 minutos para limitar las lecturas. Se guarda en este ordenador, y en una copia de seguridad solo si tiene contraseña. Bluesky no necesita nada.</value>
   </data>
   <data name="FeedXPortal" xml:space="preserve">
     <value>Abrir el portal de desarrolladores de X</value>
@@ -69,5 +69,8 @@
   </data>
   <data name="Keywords" xml:space="preserve">
     <value>bluesky, cuentas, seguir, usuario, cronología, categorías, iniciar sesión, redes sociales</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Las cuentas que sigues, ordenadas por categoría.</value>
   </data>
 </root>

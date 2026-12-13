@@ -82,4 +82,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>receptor, duplicar pantalla, iphone, ipad, lienzo, resolución, grabación, código, nombre</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Duplica iPhone, iPad y Mac en esta pantalla y grábalos.</value>
+  </data>
 </root>

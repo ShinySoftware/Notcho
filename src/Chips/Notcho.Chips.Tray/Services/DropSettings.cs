@@ -11,6 +11,11 @@ public sealed class DropSettings : ChipSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
+    /// <summary>Backed up but never synced: who may send files to this computer, which is its own door to open.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(DropReceiving)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
     /// <summary>Who may send files to this Notcho from another one nearby (Notcho Drop). Off stops advertising too.</summary>
     public DropReceiving DropReceiving
     {

@@ -137,7 +137,7 @@
     <comment>Setting: how big the laser's dot is</comment>
   </data>
   <data name="PointerNote" xml:space="preserve">
-    <value>Shows only while its key is held, or from the notch until Esc, and clicks go through it. Nothing it shows stays, so there's nothing to keep or clear.</value>
+    <value>Shows while its key is held (or from one press to the next, if its key is pressed on and off), or from the notch until Esc, and clicks go through it. Nothing it shows stays, so there's nothing to keep or clear.</value>
     <comment>Section footer for a spotlight, magnifier or laser</comment>
   </data>
   <data name="MagnifierAccessTitle" xml:space="preserve">
@@ -163,5 +163,32 @@
   <data name="KeysNotShown" xml:space="preserve">
     <value>Clicks are shown; keys will be once Notcho has Accessibility</value>
     <comment>Warning</comment>
+  </data>
+  <data name="PhonesTitle" xml:space="preserve">
+    <value>Drawing from phones</value>
+  </data>
+  <data name="PhonesFooter" xml:space="preserve">
+    <value>Paired phones draw and point with these tools from the Deck's Draw page, on or off: a finger on the phone's pad is the same spot on the screen, with the slide behind it during a slide show, and tilting the phone moves the laser. It never moves the mouse or presses a key.</value>
+  </data>
+  <data name="Lens" xml:space="preserve">
+    <value>Lens</value>
+  </data>
+  <data name="KeyPress" xml:space="preserve">
+    <value>Its key</value>
+  </data>
+  <data name="KeyHeld" xml:space="preserve">
+    <value>Hold to show</value>
+  </data>
+  <data name="KeyToggles" xml:space="preserve">
+    <value>Press on, press off</value>
+  </data>
+  <data name="MagnifierNote" xml:space="preserve">
+    <value>Scroll over it to zoom, and hold the left {0} while scrolling to make the lens bigger or smaller; both are kept for next time. Held, a quick tap of its key leaves the lens pinned where it is, still live, while the pointer moves on, and the next press picks it up again. Pressed on and off, holding its key for half a second pins or unpins it. Clicks always go through, and Esc puts it away.</value>
+  </data>
+  <data name="ScrollGoesThrough" xml:space="preserve">
+    <value>The app under it may scroll as well: macOS lets Notcho see a scroll, not keep it.</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Pens, shapes, a spotlight, a magnifier and a laser, each on its own key.</value>
   </data>
 </root>

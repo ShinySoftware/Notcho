@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Draw, spotlight and magnifier · Notcho user guide</title>
+<meta name="description" content="Draw arrows, lines, circles and rectangles over everything on the screen, point with a spotlight, magnifier or laser, and show your keys and clicks.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="draw">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Presenting</p>
+      <h1>Draw, spotlight and magnifier</h1>
+      <p class="lede">Draw lets you point at things while you present: hold a key of your own and drag to draw an arrow, a freehand line, a circle or a rectangle over everything on the screen, a slide show and full-screen apps too. A spotlight, a magnifier and a laser follow the pointer, and Show keys and clicks lets people see what you press. All of it shows in screen shares, so the people on the call see it too.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows (built, not yet tried on a PC)</li>
+        <li class="no">Not on Linux</li>
+        <li class="needs">Keys need Accessibility on a Mac</li>
+        <li class="needs">Magnifier needs Screen Recording on a Mac</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/draw-tab.png" alt="The Draw tab: buttons for Draw, Arrow, Arrow 2 and Rectangle 2 in their colours, Clear, and Keys, with a hint to pick a tool then drag on the screen" loading="lazy">
+        <figcaption>The Draw tab: a button for each tool that's on, Clear, and Keys for showing keys and clicks.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open Settings ▸ Draw. All the tools start off: turn on the ones you want with their <strong>On</strong> switch.</li>
+        <li>Give each one a <strong>Key</strong>, such as right ⌥, right ⌘, fn or F13. On a Mac, click <strong>Allow Accessibility…</strong> so Notcho can see keys pressed in other apps.</li>
+        <li>In any app, hold the tool's key and drag on the screen.</li>
+        <li>Let go of the key, or press <kbd>Esc</kbd>, and the drawing goes (or stays, if you chose so).</li>
+      </ol>
+      <p>No key? Open the <strong>Draw</strong> tab and click a tool. The notch folds away; drag to draw, and right-click, press <kbd>Esc</kbd> or click the tool again to stop. The tab's buttons need no permission.</p>
+
+      <h2>The drawing tools</h2>
+      <p>Four tools come first: <strong>Draw</strong> (a freehand line), <strong>Arrow</strong>, <strong>Circle</strong> and <strong>Rectangle</strong>. An arrow goes from where you start to where you let go; a circle or rectangle is stretched out by the drag. Hold <kbd>Shift</kbd> for arrows kept to 45°, round circles and square rectangles.</p>
+      <h3>Your own tools</h3>
+      <p>Under <strong>Add a tool</strong>, add as many more as you like: a red arrow and a blue one, each with its own key. Every tool has:</p>
+      <table>
+        <tr><th>Setting</th><th>What it does</th></tr>
+        <tr><td>On</td><td>Whether the tool is on the Draw tab and its key is watched. A tool that's off keeps its key for later.</td></tr>
+        <tr><td>Colour</td><td>From the swatches or any hex colour. A new tool gets a colour its kind doesn't have yet.</td></tr>
+        <tr><td>Line</td><td>How thick its line is, in points.</td></tr>
+        <tr><td>Drawings stay</td><td><strong>Until the key is let go</strong>, as a pointer, or <strong>Until cleared</strong>.</td></tr>
+        <tr><td>Key</td><td>The key you hold to draw with it, or None. If another feature already has that key, Settings says so, and it does nothing here.</td></tr>
+      </table>
+      <p>Tools you add can be removed with <strong>Remove this tool</strong>; the first four can only be turned off. Letting go of one tool takes away only what that tool drew, so drawings another tool keeps until cleared stay put.</p>
+
+      <h2>Clear</h2>
+      <p>There's one <strong>Clear</strong>, with a key of its own in Settings ▸ Draw ▸ Clear and a button on the Draw tab. It takes away everything every tool drew. <kbd>Esc</kbd> does too, once drawing has stopped: the first press stops drawing, the next clears.</p>
+
+      <h2>Spotlight, magnifier and laser</h2>
+      <p>Three more kinds of tool follow the pointer. They're never there to start with: add them under <strong>Add a tool</strong> in Settings ▸ Draw, and give each a key.</p>
+      <table>
+        <tr><th>Tool</th><th>What it does</th><th>Its size</th></tr>
+        <tr><td>Spotlight</td><td>Dims everything but a circle round the pointer.</td><td><strong>Size</strong>: the circle's radius.</td></tr>
+        <tr><td>Magnifier</td><td>Enlarges what's under the pointer in a round lens.</td><td><strong>Zoom</strong>, and <strong>Lens</strong> for its size.</td></tr>
+        <tr><td>Laser</td><td>A bright dot with a short trail.</td><td><strong>Dot</strong>: the dot's size.</td></tr>
+      </table>
+      <p>They show while the key is held, or from the Draw tab until <kbd>Esc</kbd> or the button again. Clicks go through them, and nothing they show stays, so there's nothing to keep or clear. <strong>Its key</strong> can be <strong>Hold to show</strong> or <strong>Press on, press off</strong>.</p>
+      <h3>Using the magnifier</h3>
+      <ul>
+        <li><strong>Zoom:</strong> scroll over the lens, from 1.5× to 6×. A small readout shows the zoom.</li>
+        <li><strong>Lens size:</strong> hold the left <kbd>⌥</kbd> (the left <kbd>Ctrl</kbd> on Windows) while scrolling.</li>
+        <li><strong>Pin:</strong> leave the lens where it is, still live, while the pointer moves on. With a held key, tap it quickly; with press on, press off, hold the key for half a second. The next press picks it up, and <kbd>Esc</kbd> puts it away.</li>
+      </ul>
+      <p>The zoom and the lens size are kept for next time. On a Mac the magnifier needs Screen Recording to see what's under it, and doesn't start without it (<strong>Allow Screen Recording…</strong> asks; macOS may ask to reopen Notcho).</p>
+      <div class="callout"><span class="callout-title">Scrolling on a Mac</span><p>On Windows the scroll goes to the magnifier only. On a Mac the app under it may scroll as well, as macOS lets Notcho see a scroll but not keep it.</p></div>
+
+      <h2>Show keys and clicks</h2>
+      <p>Settings ▸ Draw ▸ <strong>Show keys and clicks</strong> (or <strong>Keys</strong> on the Draw tab) puts each shortcut you press, such as ⇧ ⌘ 4 or Ctrl + C, in a pill at the bottom of the screen, and a ring at each click. Both show in screen shares and recordings. Typing is never shown: only shortcuts, and keys like Return, Esc and the arrows. On a Mac, clicks are shown straight away; keys once Notcho has Accessibility.</p>
+
+      <h2>Drawing from your phone</h2>
+      <p>The Deck phone app's <strong>Draw</strong> page draws with these same tools and colours from a paired phone, or points with the laser or spotlight. The pad is the computer's display in miniature, so a spot on the pad is the same spot on the screen, and during Notcho's slide show the slide shows behind your finger.</p>
+      <ul>
+        <li><strong>Hold to point</strong> moves the laser as you tilt the phone, so you can look at the screen rather than the phone. On an iPhone, tilting needs the Deck over HTTPS.</li>
+        <li><strong>Clear</strong> takes away what's been drawn. Drawings follow each tool's own setting: one that stays until cleared stays until Clear; one that goes when released stays while that tool is picked on the phone.</li>
+        <li>With more than one display, <strong>Display</strong> picks which one to draw on; a running slide show's display always wins.</li>
+      </ul>
+      <p>The phone draws straight onto the drawing, so it never moves the mouse or presses a key, and needs none of the Remote page's permissions. Each phone needs <strong>Draw on the screen</strong> on in Settings ▸ Paired Devices (on for a new phone), and Settings ▸ Draw ▸ <strong>Drawing from phones</strong> turns it off for every phone. See <a href="phone-pages.html">Phone pages</a>.</p>
+
+      <h2>Seen by everyone, in nobody's way</h2>
+      <p>Drawings show in screen shares and recordings. Drawing never takes the keyboard or brings Notcho to the front, so a slide show keeps its clicker and arrow keys, and while you're not drawing every click goes through to the app below.</p>
+      <div class="callout warn"><span class="callout-title">Not on Linux</span><p>Draw needs a window over all the others, which Wayland doesn't allow any app, so it isn't on Linux.</p></div>
+
+      <h2>Related</h2>
+      <p><a href="presentation.html">Presentation mode</a> and <a href="present-a-deck.html">Present a deck</a> are what you'll usually draw over. <a href="phones.html">Paired devices</a> sets up the phone that draws.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>System and processes · Notcho user guide</title>
+<meta name="description" content="The System tab's CPU, GPU, memory, network, disk and drive readings and its internet speed test, and the Processes tab's busiest processes with force quit.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="system">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">At a glance</p>
+      <h1>System and processes</h1>
+      <p class="lede">How hard your computer is working, at a glance. The <b>System</b> tab has CPU, GPU and memory, network and disk rates, your drives' free space and an internet speed test. The <b>Processes</b> tab lists what's using the most, and can force quit it.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/system-tab.png" alt="The System tab: CPU 11 percent, GPU 61 percent and memory 65 percent, 31.2 GB of 48.0 GB, as rings; a chart of the last 24 seconds of CPU; network at 3.0 KB/s down and 2.0 KB/s up; disk at 0 B/s; Macintosh HD with 907 GB free of 2.0 TB; and a speed test gauge at 440 Mbps download, 185 Mbps upload and 34 ms latency with 4.6 ms jitter" loading="lazy">
+        <figcaption>The System tab, with the last speed test kept on its gauge.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch and pick <b>System</b>.</li>
+        <li>The readings update once a second while the tab is open.</li>
+        <li>Click <b>Test speed</b> to measure your internet connection.</li>
+      </ol>
+
+      <h2>The System tab</h2>
+      <ul>
+        <li><b>CPU</b>, <b>GPU</b> and <b>Memory</b> as rings, with how much is in use (memory also as so much of the total).</li>
+        <li><b>CPU · last 24 seconds</b>: a chart of how busy the processor has been.</li>
+        <li><b>Network</b>: how fast data is coming in and going out, every second.</li>
+        <li><b>Disk</b>: how fast data is being read and written.</li>
+        <li><b>Drives</b>: up to six, each with its free space on a bar. A drive you plug in or eject shows up or goes straight away.</li>
+      </ul>
+
+      <h3>Speed test</h3>
+      <p>Click <b>Test speed</b> and the gauge revs with the readings as it measures download, then upload, in megabits a second, then latency and jitter. <b>Stop</b> ends it early. The last result stays on the gauge with when it was taken.</p>
+      <div class="callout"><span class="callout-title">Only when you ask</span><p>The test runs against Cloudflare's speed test (speed.cloudflare.com), and only when you press Test speed. It downloads and uploads real data, so on a metered connection it uses some of your allowance.</p></div>
+
+      <h2>The Processes tab</h2>
+      <p>The ten busiest of your own processes, updated once a second while the tab is open.</p>
+      <ul>
+        <li>Click a heading, <b>Name</b>, <b>CPU</b>, <b>Memory</b>, <b>Disk</b> or <b>Network</b>, to sort by it, and again to reverse it.</li>
+        <li>The cross at the end of a row force quits that process. The first click asks ("Force quit Safari?"); a second click ends it.</li>
+      </ul>
+      <div class="callout warn"><span class="callout-title">Force quit doesn't save</span><p>A force-quit app gets no chance to save its work. Use it on something that's stuck, not to close an app you're using.</p></div>
+      <div class="callout"><span class="callout-title">What it can see</span><p>Only your own processes are listed: other users' and the system's can't be read, or quit, without administrator rights. Network use for each process is on a Mac only; Windows and Linux don't keep that count. On Windows the Disk column is all of a process's reading and writing, as Task Manager counts it.</p></div>
+
+      <h2>Elsewhere in Notcho</h2>
+      <ul>
+        <li><b>The closed notch</b> can show CPU load, GPU load, memory used, network in and out, and disk reads and writes. Turn on the ones you want in Settings ▸ Notch. Clicking one opens the System tab when the notch opens on a click. See <a href="the-notch.html">The notch and its panel</a>.</li>
+        <li><b><a href="notcho-plate.html">Notcho Plate</a></b> shows the same readings as a value and a line of the last minute.</li>
+        <li><b><a href="deck.html">NotchoDeck</a></b> has live keys for <b>CPU use</b>, <b>Memory use</b> and <b>Battery charge</b>, drawn large in place of the icon. Pressing one opens its tab.</li>
+      </ul>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

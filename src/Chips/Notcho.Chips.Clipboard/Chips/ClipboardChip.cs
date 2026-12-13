@@ -1,5 +1,4 @@
 using Shiny;
-using Shiny.Net.Discovery;
 using Notcho.Pages;
 using Notcho.Services;
 using Notcho.Views;
@@ -7,9 +6,10 @@ using Notcho.Views;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Clipboard: what you've copied, as cards to copy again or pin, and shared with paired Notchos nearby (text and
-/// images, with its page in Settings); and the person's snippets, copied or pasted from the tab or a deck key, and
-/// swapped in for their abbreviations as they're typed where the head can watch typing (macOS, Windows).
+/// Clipboard: what you've copied, as cards to copy again or pin, and shared with the computers paired through Notcho
+/// pairing (text and images, with its page in Settings and a switch per computer in Settings ▸ Computers); and the
+/// person's snippets, copied or pasted from the tab or a deck key, and swapped in for their abbreviations as they're
+/// typed where the head can watch typing (macOS, Windows).
 /// </summary>
 public sealed class ClipboardChip : NotchoChip
 {
@@ -18,13 +18,12 @@ public sealed class ClipboardChip : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Requires(ClipboardLibrary.ChipId);
+        chip.Requires(ComputersLibrary.ChipId);
         chip.Services.AddClipboardChipServices();
-        // Shared with Drop: computers paired for clipboard sharing know this one by it. Restored only where there's none.
-        chip.Services.AddSingleton(new PairingIdentity("DropIdentity"));
-        // mDNS: Bonjour on macOS; a managed responder on UDP 5353 on Windows and Linux. One for every chip that uses it.
-        if (chip.Services.All(d => d.ServiceType != typeof(IMdnsManager)))
-            chip.Services.AddMdns();
         chip.Services.AddStronglyTypedLocalizations();
+        // Sharing is a feature of Notcho pairing: a switch per computer, and the channel copies arrive on.
+        chip.NotchoFeature<ClipboardFeature>();
+        chip.NotchoChannel<ClipboardChannel>();
         chip.Settings<ClipShareSettings>();
         // Snippets' page first: it's the one the tab's Edit opens (the chip's first page shown).
         chip.SettingsPage<SnippetsPage>();
@@ -67,7 +66,7 @@ public sealed class ClipboardChip : NotchoChip
     }
 }
 
-/// <summary>Clipboard sharing listening for paired Notchos, from launch.</summary>
+/// <summary>Clipboard sharing following what's copied, from launch, with its old pairings taken into Notcho pairing.</summary>
 sealed class ClipShareStart(ClipShareService share) : IChipLifecycle
 {
     public Task StartAsync(CancellationToken ct)

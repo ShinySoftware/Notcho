@@ -617,6 +617,228 @@ public sealed class DrawTests
         Assert.False(service.MagnifierNeedsAccess);
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // The magnifier: zoom and lens as scrolled, toggled keys and pinning
+    // ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void AToolStoredBeforeTogglesAndLenses_IsHeld_AtTheFirstLens_AndOneWithoutThemIsWrittenAsBefore()
+    {
+        var old = DrawToolEntry.Parse("magnifier-1|Magnifier|#FF0A84FF|2.5|F13|UntilReleased|1")!;
+        Assert.False(old.Toggles);
+        Assert.Equal(PointerTools.LoupeRadius, old.Lens);
+        // Written back as it was, so a Notcho from before them still reads it.
+        Assert.Equal(7, old.Format().Split('|').Length);
+
+        var sized = old with { Toggles = true, Lens = 180 };
+        Assert.Equal(9, sized.Format().Split('|').Length);
+        Assert.Equal(sized, DrawToolEntry.Parse(sized.Format()));
+        Assert.Equal(180, sized.Style.Lens);
+        Assert.Null(DrawToolEntry.Parse("magnifier-1|Magnifier|#FF0A84FF|2.5|F13|UntilReleased|1|1"));
+        Assert.Null(DrawToolEntry.Parse("magnifier-1|Magnifier|#FF0A84FF|2.5|F13|UntilReleased|1|1|big"));
+    }
+
+    [Fact]
+    public void Scrolling_ZoomsByTheSameShareEachNotch_WithinItsLimits()
+    {
+        var size = PointerTools.Size(DrawTool.Magnifier);
+        var (zoom, lens) = PointerTools.Scrolled(2, 110, 1, resize: false);
+        Assert.Equal(2.24, zoom, 6);
+        Assert.Equal(110, lens);
+        Assert.Equal(2, PointerTools.Scrolled(zoom, lens, -1, resize: false).Zoom, 2);
+        Assert.Equal(size.Max, PointerTools.Scrolled(5.9, 110, 20, resize: false).Zoom);
+        Assert.Equal(size.Min, PointerTools.Scrolled(1.6, 110, -20, resize: false).Zoom);
+        // Nothing to scroll by changes nothing.
+        Assert.Equal((2.0, 110.0), PointerTools.Scrolled(2, 110, Double.NaN, resize: false));
+    }
+
+    [Fact]
+    public void ScrollingWithTheModifier_SizesTheLens_WithinItsLimits_LeavingTheZoom()
+    {
+        Assert.Equal((2.0, 130.0), PointerTools.Scrolled(2, 110, 2, resize: true));
+        Assert.Equal((2.0, 100.0), PointerTools.Scrolled(2, 110, -1, resize: true));
+        Assert.Equal(PointerTools.Lens.Max, PointerTools.Scrolled(2, 250, 5, resize: true).Lens);
+        Assert.Equal(PointerTools.Lens.Min, PointerTools.Scrolled(2, 70, -5, resize: true).Lens);
+        Assert.Equal(PointerTools.Lens.Max, new DrawStyle(Colors.Red, 2) { Lens = 900 }.Clamped(DrawTool.Magnifier).Lens);
+    }
+
+    [Fact]
+    public void TheReadout_SaysTheZoom_ThenFades()
+    {
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        Assert.Equal("2.5×", PointerTools.ZoomLabel(2.5, invariant));
+        Assert.Equal("2×", PointerTools.ZoomLabel(2.01, invariant));
+        Assert.Equal("2,2×", PointerTools.ZoomLabel(2.24, System.Globalization.CultureInfo.GetCultureInfo("fr-FR")));
+        Assert.Equal(1, PointerTools.ReadoutAlpha(TimeSpan.Zero));
+        Assert.Equal(0.5, PointerTools.ReadoutAlpha(PointerTools.ReadoutLife - PointerTools.ReadoutFade / 2), 6);
+        Assert.Equal(0, PointerTools.ReadoutAlpha(PointerTools.ReadoutLife));
+        Assert.Equal(0, PointerTools.ReadoutAlpha(TimeSpan.FromDays(-1)));
+    }
+
+    [Fact]
+    public void TheLoupesPicture_IsKeptToWholePixels_AndLandsWhereItsPixelsBelong()
+    {
+        // At 2× zoom on a Retina display, a pointer between pixels reads from the pixel before it.
+        var source = PointerTools.LoupeSource(new DrawPoint(500.3, 300.3), 110, 2, 2);
+        Assert.Equal((445.0, 245.0, 110.5, 110.5), source);
+        var frame = PointerTools.LoupeImage(source, new DrawPoint(500.3, 300.3), new DrawPoint(200, 100), 2);
+        Assert.Equal(200 - 110.6, frame.X, 6);
+        Assert.Equal(100 - 110.6, frame.Y, 6);
+        Assert.Equal(221, frame.Width, 6);
+        // Already on whole pixels, it's the square around the pointer filling the loupe.
+        Assert.Equal((90.0, -10.0, 220.0, 220.0), PointerTools.LoupeImage(PointerTools.LoupeSource(new DrawPoint(500, 300), 110, 2), new DrawPoint(500, 300), new DrawPoint(200, 100), 2));
+    }
+
+    [Fact]
+    public void OnlyTheMagnifier_Pins()
+    {
+        Assert.True(DrawTool.Magnifier.Pins());
+        Assert.All([DrawTool.Spotlight, DrawTool.Laser, DrawTool.Pen, DrawTool.Arrow], t => Assert.False(t.Pins()));
+    }
+
+    [Fact]
+    public void AHeldKey_ShowsWhileHeld_ATapPinsTheMagnifier_AndTheNextPressPicksItUp()
+    {
+        var start = new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
+        var key = new PointerKey();
+
+        Assert.Equal(PointerKeyAction.Show, key.Down(false, shown: false, pinned: false, start));
+        Assert.Equal(PointerKeyAction.Hide, key.Up(false, true, shown: true, pinned: false, start.AddSeconds(2)));
+
+        Assert.Equal(PointerKeyAction.Show, key.Down(false, shown: false, pinned: false, start));
+        Assert.Equal(PointerKeyAction.Pin, key.Up(false, true, shown: true, pinned: false, start.AddMilliseconds(150)));
+
+        // Held again, it follows the pointer, and goes when let go, however briefly.
+        Assert.Equal(PointerKeyAction.Unpin, key.Down(false, shown: true, pinned: true, start.AddSeconds(5)));
+        Assert.Equal(PointerKeyAction.Hide, key.Up(false, true, shown: true, pinned: false, start.AddSeconds(5.1)));
+
+        // A tool that doesn't pin just goes after a tap.
+        key.Down(false, shown: false, pinned: false, start);
+        Assert.Equal(PointerKeyAction.Hide, key.Up(false, false, shown: true, pinned: false, start.AddMilliseconds(100)));
+    }
+
+    [Fact]
+    public void AToggledKey_ShowsOnOnePress_HidesOnTheNext_AndALongPressPinsOrUnpinsTheMagnifier()
+    {
+        var start = new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
+        var key = new PointerKey();
+
+        Assert.Equal(PointerKeyAction.Show, key.Down(true, shown: false, pinned: false, start));
+        Assert.Equal(PointerKeyAction.None, key.Up(true, true, shown: true, pinned: false, start.AddSeconds(2)));
+
+        Assert.Equal(PointerKeyAction.None, key.Down(true, shown: true, pinned: false, start.AddSeconds(3)));
+        Assert.Equal(PointerKeyAction.Pin, key.Up(true, true, shown: true, pinned: false, start.AddSeconds(3.6)));
+
+        key.Down(true, shown: true, pinned: true, start.AddSeconds(4));
+        Assert.Equal(PointerKeyAction.Unpin, key.Up(true, true, shown: true, pinned: true, start.AddSeconds(4.5)));
+
+        key.Down(true, shown: true, pinned: true, start.AddSeconds(5));
+        Assert.Equal(PointerKeyAction.Hide, key.Up(true, true, shown: true, pinned: true, start.AddSeconds(5.1)));
+
+        // A spotlight held long just goes: it doesn't pin.
+        key.Down(true, shown: true, pinned: false, start.AddSeconds(6));
+        Assert.Equal(PointerKeyAction.Hide, key.Up(true, false, shown: true, pinned: false, start.AddSeconds(7)));
+    }
+
+    [Fact]
+    public async Task TheMagnifiersKey_TappedPinsIt_EscPutsItAway()
+    {
+        var clock = new Clock();
+        var (service, drawing, keys, _) = await Make(time: clock);
+        var magnifier = service.Add(DrawTool.Magnifier);
+        var owner = DrawService.KeyOwner(magnifier.Id);
+        service.SetKey(owner, "F13");
+
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        clock.Now += TimeSpan.FromMilliseconds(120);
+        keys.Raise(owner, GlobalKeyEvent.Up);
+        Assert.Equal(magnifier.Id, service.Active);
+        Assert.True(service.IsPinned);
+        Assert.True(drawing.Pinned);
+
+        clock.Now += TimeSpan.FromSeconds(3);
+        keys.Escape();
+        Assert.Null(service.Active);
+        Assert.False(service.IsPinned);
+        Assert.False(drawing.Drawing);
+    }
+
+    [Fact]
+    public async Task AToggledPointerTool_StaysAfterItsKeyIsLetGo_UntilPressedAgain()
+    {
+        var clock = new Clock();
+        var (service, drawing, keys, _) = await Make(time: clock);
+        var spotlight = service.Add(DrawTool.Spotlight);
+        var owner = DrawService.KeyOwner(spotlight.Id);
+        service.SetKey(owner, "F14");
+        service.Update(spotlight.Id, t => t with { Toggles = true });
+
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        clock.Now += TimeSpan.FromSeconds(1);
+        keys.Raise(owner, GlobalKeyEvent.Up);
+        Assert.Equal(spotlight.Id, service.Active);
+        Assert.False(service.IsHeld);
+
+        clock.Now += TimeSpan.FromSeconds(4);
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        clock.Now += TimeSpan.FromSeconds(1);
+        keys.Raise(owner, GlobalKeyEvent.Up);
+        // A long press of a spotlight still hides it: only the magnifier pins.
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+        Assert.False(service.IsPinned);
+    }
+
+    [Fact]
+    public async Task TheZoomAndLensScrolledTo_AreKeptOnTheTool_OnceItStops_AndStartTheNextTime()
+    {
+        var (service, drawing, _, settings) = await Make();
+        var magnifier = service.Add(DrawTool.Magnifier);
+
+        service.Start(magnifier.Id);
+        drawing.Scroll(3.5, 160);
+        // Not written at every notch of the wheel: only once it stops.
+        Assert.Equal(magnifier.Width, service.Find(magnifier.Id)!.Width);
+
+        service.Stop();
+        var kept = service.Find(magnifier.Id)!;
+        Assert.Equal(3.5, kept.Width);
+        Assert.Equal(160, kept.Lens);
+        Assert.Contains(settings.DrawTools, t => t.StartsWith(magnifier.Id + "|", StringComparison.Ordinal) && t.EndsWith("|0|160", StringComparison.Ordinal));
+
+        service.Start(magnifier.Id);
+        Assert.Equal(3.5, drawing.Style!.Width);
+        Assert.Equal(160, drawing.Style.Lens);
+    }
+
+    [Fact]
+    public async Task AChangeInSettings_WhileTheMagnifierShows_KeepsTheZoomScrolledTo()
+    {
+        var (service, drawing, _, _) = await Make();
+        var magnifier = service.Add(DrawTool.Magnifier);
+        service.Start(magnifier.Id);
+        drawing.Scroll(4, 200);
+
+        service.Update(magnifier.Id, t => t with { Key = "F15" });
+
+        Assert.Equal(4, drawing.Style!.Width);
+        Assert.Equal(200, drawing.Style.Lens);
+    }
+
+    [Fact]
+    public async Task OnlyAMagnifierShowing_Pins()
+    {
+        var (service, drawing, _, _) = await Make();
+        var laser = service.Add(DrawTool.Laser);
+
+        service.Pin(true);
+        Assert.False(service.IsPinned);
+        service.Start(laser.Id);
+        service.Pin(true);
+        Assert.False(service.IsPinned);
+        Assert.False(drawing.Pinned);
+    }
+
     [Fact]
     public async Task ShowingKeys_ShowsShortcutsInThePill_NeverTyping_AndStopsWhenTurnedOff()
     {
@@ -698,7 +920,7 @@ public sealed class DrawTests
         public override DateTimeOffset GetUtcNow() => this.Now;
     }
 
-    sealed class FakeDrawing : IScreenDrawing
+    internal sealed class FakeDrawing : IScreenDrawing
     {
         public DrawTool? Tool { get; private set; }
         public DrawStyle? Style { get; private set; }
@@ -720,6 +942,7 @@ public sealed class DrawTests
         public void Stop(bool discard)
         {
             this.Drawing = false;
+            this.Pinned = false;
             this.Discarded = discard;
         }
 
@@ -735,7 +958,36 @@ public sealed class DrawTests
 
         public void ShowKeys(string text) => this.Pills.Add(text);
 
+        /// <summary>Every shape a phone sketched (null when it was put away), the ends of its sketches, and where it pointed.</summary>
+        public List<DrawShape?> Sketches { get; } = [];
+        public List<bool> Ends { get; } = [];
+        public List<(DrawTool? Tool, DrawStyle Style, DrawPoint At)> Pointed { get; } = [];
+
+        public void Sketch(DrawShape? shape) => this.Sketches.Add(shape);
+
+        public void EndSketch(bool untilCleared) => this.Ends.Add(untilCleared);
+
+        public int LetGos { get; private set; }
+
+        public void LetGoSketches() => this.LetGos++;
+
+        public void PointAt(DrawTool? tool, DrawStyle style, DrawPoint at) => this.Pointed.Add((tool, style, at));
+
         public void FinishShape() => this.Drawn?.Invoke(this, EventArgs.Empty);
+
+        /// <summary>The magnifier is pinned where it is.</summary>
+        public bool Pinned { get; private set; }
+
+        public event EventHandler<DrawStyle>? Restyled;
+
+        public void Pin(bool pinned) => this.Pinned = pinned;
+
+        /// <summary>The person scrolled over the magnifier, as the overlay hears it: its zoom and lens now.</summary>
+        public void Scroll(double zoom, double lens)
+        {
+            this.Style = this.Style! with { Width = zoom, Lens = lens };
+            this.Restyled?.Invoke(this, this.Style);
+        }
 
         public void RightClick() => this.StopRequested?.Invoke(this, EventArgs.Empty);
     }

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Air" xml:space="preserve">
+    <value>Maintenir pour pointer</value>
+  </data>
+  <data name="AirHint" xml:space="preserve">
+    <value>Maintenez le bouton et inclinez le téléphone pour déplacer le laser.</value>
+  </data>
+  <data name="AirNeedsHttps" xml:space="preserve">
+    <value>Pointer en inclinant demande le Deck en HTTPS (Réglages ▸ Deck ▸ Utiliser HTTPS sur l'ordinateur).</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Écran</value>
+  </data>
+  <data name="MainDisplay" xml:space="preserve">
+    <value>Écran</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Associez d'abord ce téléphone à Notcho.</value>
+  </data>
+  <data name="Pad" xml:space="preserve">
+    <value>L'écran de l'ordinateur : dessinez ici</value>
+  </data>
+  <data name="StatusDenied" xml:space="preserve">
+    <value>Non autorisé</value>
+  </data>
+  <data name="StatusOffline" xml:space="preserve">
+    <value>Hors ligne</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Prêt</value>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Dessin</value>
+  </data>
+  <data name="Tools" xml:space="preserve">
+    <value>Outils</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Ordinateur injoignable. Nouvel essai…</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>Ce téléphone n'est pas autorisé à dessiner. Autorisez-le dans Réglages ▸ Appareils jumelés sur l'ordinateur.</value>
+  </data>
+</root>

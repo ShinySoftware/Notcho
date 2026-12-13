@@ -25,8 +25,33 @@ public sealed class SecretDocument
     public string Value { get; set; } = "";
 }
 
+/// <summary>
+/// Settings sync's record for one chip's settings (or the secrets, or the clock): when each setting last changed, as a
+/// JSON object of name to <see cref="HlcStamp"/>. Kept beside the settings, never backed up.
+/// </summary>
+public sealed class SyncDocument
+{
+    /// <summary>The chip's id, <see cref="ChipStorage.SecretsSyncId"/>, or the clock's.</summary>
+    public string Id { get; set; } = "";
+    public string Body { get; set; } = "{}";
+}
+
+/// <summary>One setting (or secret) as Settings sync sends it: its value as JSON, when it changed, and its chip's settings version.</summary>
+/// <param name="Chip">The chip's id, or <see cref="ChipStorage.SecretsSyncId"/> for a secret.</param>
+/// <param name="Value">The value as JSON text; "null" for unset.</param>
+/// <param name="Stamp">An <see cref="HlcStamp"/> as text.</param>
+public sealed record SyncEntry(string Chip, string Key, string Value, string Stamp, int Version);
+
+/// <summary>What applying synced settings to one chip did: the settings it changed, or why it took none.</summary>
+/// <param name="Newer">The sender's version of the chip's settings is newer than this build reads, so none were taken.</param>
+public sealed record SyncApplied(IReadOnlyList<string> Changed, bool Newer);
+
+/// <summary>A setting written through a chip's settings class: which chip's, and its name. Raised by <see cref="ChipStorage.Written"/>.</summary>
+public sealed record SettingWritten(string Chip, string Key);
+
 [JsonSerializable(typeof(ChipDocument))]
 [JsonSerializable(typeof(SecretDocument))]
+[JsonSerializable(typeof(SyncDocument))]
 sealed partial class ChipStorageJson : JsonSerializerContext;
 
 /// <summary>Settings from before chips: Notcho's key/value store, or the settings of a backup made then.</summary>
@@ -61,6 +86,18 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
     readonly HashSet<Loaded> dirty = [];
     /// <summary>A write is already on its way: changes until then go with it.</summary>
     bool flushQueued;
+    /// <summary>When each setting last changed, by chip then name (<see cref="SecretsSyncId"/> for the secrets). Under <see cref="gate"/>.</summary>
+    readonly Dictionary<string, Dictionary<string, HlcStamp>> stamps = [];
+    /// <summary>The chips whose stamps changed since their last write.</summary>
+    readonly HashSet<string> stampsDirty = [];
+    HybridClock? clock;
+    bool secretStampsLoaded;
+
+    /// <summary>Settings sync's name for the secrets, where a chip's id would be: no chip's id starts with "~".</summary>
+    public const string SecretsSyncId = "~secrets";
+
+    /// <summary>The clock's own record: this computer's part of every stamp.</summary>
+    const string ClockSyncId = "~clock";
 
     /// <summary>How long a change waits for others to go in the same write (the last tab, a slider being dragged).</summary>
     static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(300);
@@ -81,6 +118,7 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         };
         options.ConfigureDocument<ChipDocument>(cfg => cfg.Table = "chips");
         options.ConfigureDocument<SecretDocument>(cfg => cfg.Table = "secrets");
+        options.ConfigureDocument<SyncDocument>(cfg => cfg.Table = "sync");
         this.store = new DocumentStore(options);
     }
 
@@ -102,6 +140,7 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         if (chip.Settings is not { } registration || this.loaded.ContainsKey(registration.Key))
             return;
 
+        await this.ClockAsync(ct);
         var stored = await this.store.Get(registration.Key, ChipStorageJson.Default.ChipDocument, ct);
         var json = stored == null ? Import(registration, this.legacy) : Parse(stored.Body);
         var from = stored?.Version ?? registration.Version;
@@ -113,9 +152,66 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         var entry = new Loaded(registration, json, instance, this);
         instance.Bind(entry);
         this.loaded[registration.Key] = entry;
+        await this.LoadStampsAsync(registration.ChipId, json, ct);
         if (stored == null || from != registration.Version)
             await this.SaveAsync(entry);
     }
+
+    /// <summary>The time each setting a chip has last changed, as kept; the first time, every setting it has as <see cref="HlcStamp.Baseline"/>.</summary>
+    async Task LoadStampsAsync(string chipId, JsonObject json, CancellationToken ct)
+    {
+        var stored = await this.store.Get(chipId, ChipStorageJson.Default.SyncDocument, ct);
+        var clock = this.clock!;
+        lock (this.gate)
+        {
+            if (stored == null)
+            {
+                // Settings from before Settings sync: older than any change made since, so a computer that changes
+                // one later wins, and between two computers that only ever had them, one is picked the same way on both.
+                this.stamps[chipId] = json.Select(p => p.Key).ToDictionary(k => k, _ => HlcStamp.Baseline(clock.Node));
+                this.stampsDirty.Add(chipId);
+                return;
+            }
+            this.stamps[chipId] = ParseStamps(stored.Body);
+            foreach (var stamp in this.stamps[chipId].Values)
+                clock.Observe(stamp);
+        }
+    }
+
+    /// <summary>This computer's clock, its part of each stamp made the first time and kept.</summary>
+    async Task<HybridClock> ClockAsync(CancellationToken ct = default)
+    {
+        if (this.clock is { } made)
+            return made;
+        var stored = await this.store.Get(ClockSyncId, ChipStorageJson.Default.SyncDocument, ct);
+        var node = stored != null && Parse(stored.Body)["node"] is JsonValue v && v.TryGetValue<string>(out var saved) && saved.Length > 0
+            ? saved
+            : Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
+        if (stored == null)
+            await this.store.Upsert(new SyncDocument { Id = ClockSyncId, Body = new JsonObject { ["node"] = node }.ToJsonString() }, false, ChipStorageJson.Default.SyncDocument, ct);
+        return this.clock ??= new HybridClock(node, this.Time);
+    }
+
+    static Dictionary<string, HlcStamp> ParseStamps(string body)
+        => Parse(body)
+            .Select(p => (p.Key, Stamp: p.Value is JsonValue v && v.TryGetValue<string>(out var text) ? HlcStamp.Parse(text) : null))
+            .Where(p => p.Stamp != null)
+            .ToDictionary(p => p.Key, p => p.Stamp!.Value);
+
+    /// <summary>The wall clock stamps read; a test's own.</summary>
+    public TimeProvider Time { get; set; } = TimeProvider.System;
+
+    /// <summary>This computer's clock for Settings sync; there once any chip's settings have loaded.</summary>
+    public HybridClock Clock => this.clock ?? throw new InvalidOperationException("No chip's settings have loaded yet.");
+
+    /// <summary>
+    /// A setting was written through a chip's settings class (Settings, the app's own bookkeeping, a restore), and stamped.
+    /// Raised on the thread that wrote it, never for what Settings sync put there.
+    /// </summary>
+    public event EventHandler<SettingWritten>? Written;
+
+    /// <summary>A backup is being put back: Settings sync waits until it's done.</summary>
+    public bool IsRestoring { get; private set; }
 
     /// <summary>Set once the chips have started: from then on, a chip whose settings aren't loaded is one that didn't start.</summary>
     public bool Started { get; set; }
@@ -221,26 +317,286 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
     /// </summary>
     public async Task<IReadOnlyList<string>> RestoreAsync(ChipRestore restore, CancellationToken ct = default)
     {
-        // Changes still waiting are written first, so none lands over what's restored.
-        await this.FlushAsync(rethrow: true);
-        foreach (var document in restore.Others)
-            await this.store.Upsert(document, false, ChipStorageJson.Default.ChipDocument, ct);
-
-        var changed = new List<string>();
-        foreach (var (chipId, values) in restore.Settings)
+        this.IsRestoring = true;
+        try
         {
-            var entry = this.loaded.Values.First(e => e.Registration.ChipId == chipId);
-            lock (this.gate)
+            // Changes still waiting are written first, so none lands over what's restored.
+            await this.FlushAsync(rethrow: true);
+            foreach (var document in restore.Others)
+                await this.store.Upsert(document, false, ChipStorageJson.Default.ChipDocument, ct);
+
+            var changed = new List<string>();
+            foreach (var (chipId, values) in restore.Settings)
             {
-                foreach (var (key, value) in values)
-                    entry.Json[key] = value?.DeepClone();
+                var entry = this.loaded.Values.First(e => e.Registration.ChipId == chipId);
+                lock (this.gate)
+                {
+                    // Stamped as changed now: a restore is the person's latest word, for Settings sync to pass on.
+                    foreach (var (key, value) in values)
+                    {
+                        entry.Json[key] = value?.DeepClone();
+                        this.StampLocked(chipId, key, this.Clock.Now());
+                    }
+                }
+                await this.SaveAsync(entry, rethrow: true);
+                foreach (var key in values.Select(v => v.Key))
+                {
+                    entry.Instance.RaiseChanged(key);
+                    this.Written?.Invoke(this, new SettingWritten(chipId, key));
+                }
+                changed.Add(chipId);
             }
-            await this.SaveAsync(entry, rethrow: true);
-            foreach (var key in values.Select(v => v.Key))
-                entry.Instance.RaiseChanged(key);
-            changed.Add(chipId);
+            return changed;
         }
-        return changed;
+        finally
+        {
+            this.IsRestoring = false;
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Settings sync
+    // ---------------------------------------------------------------------------------------------
+
+    void StampLocked(string chipId, string key, HlcStamp stamp)
+    {
+        if (!this.stamps.TryGetValue(chipId, out var chip))
+        {
+            chip = [];
+            this.stamps[chipId] = chip;
+        }
+        chip[key] = stamp;
+        this.stampsDirty.Add(chipId);
+    }
+
+    Loaded? LoadedChip(string chipId) => this.loaded.Values.FirstOrDefault(e => e.Registration.ChipId == chipId);
+
+    /// <summary>Whether a setting of a chip may travel: one the chip has, never this computer's alone (local or machine-only).</summary>
+    static bool Travels(Loaded entry, string key, IReadOnlyDictionary<string, SettingKind> kinds)
+        => kinds.ContainsKey(key) && !entry.Instance.LocalKeys.Contains(key) && !entry.Instance.MachineKeys.Contains(key);
+
+    /// <summary>
+    /// The loaded chips with any setting that may travel, by id. Worked out once the chips have started, as reading every
+    /// chip's settings for their kinds isn't free, and neither the chips nor their settings change after that.
+    /// </summary>
+    public IReadOnlyList<string> SyncableChips()
+    {
+        if (this.syncable is { } known)
+            return known;
+        var chips = this.loaded.Values
+            .Where(e => { var kinds = e.SyncKinds(); return kinds.Keys.Any(k => Travels(e, k, kinds)); })
+            .Select(e => e.Registration.ChipId)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToList();
+        if (this.Started)
+            this.syncable = chips;
+        return chips;
+    }
+
+    IReadOnlyList<string>? syncable;
+
+    /// <summary>
+    /// A chip's settings that may travel and have a stamp, each with its value now: all of them, or only
+    /// <paramref name="keys"/>. Empty for a chip that isn't loaded.
+    /// </summary>
+    public IReadOnlyList<SyncEntry> SyncEntries(string chipId, IReadOnlyCollection<string>? keys = null)
+    {
+        if (this.LoadedChip(chipId) is not { } entry)
+            return [];
+        var kinds = entry.SyncKinds();
+        lock (this.gate)
+        {
+            if (!this.stamps.TryGetValue(chipId, out var chip))
+                return [];
+            return chip
+                .Where(s => (keys == null || keys.Contains(s.Key)) && Travels(entry, s.Key, kinds))
+                .OrderBy(s => s.Key, StringComparer.Ordinal)
+                .Select(s => new SyncEntry(chipId, s.Key, entry.Json[s.Key]?.ToJsonString() ?? "null", s.Value.ToString(), entry.Registration.Version))
+                .ToList();
+        }
+    }
+
+    /// <summary>
+    /// A short summary of a chip's stamps (or the secrets', with <paramref name="secretKeys"/>): two computers with the same
+    /// one have the same settings, as the same stamp is the same change.
+    /// </summary>
+    public string SyncDigest(string chipId, IEnumerable<string>? secretKeys = null)
+    {
+        // Which may travel is worked out first: reading a chip's settings for their kinds takes the gate too.
+        Func<string, bool> travels;
+        if (secretKeys != null)
+        {
+            var wanted = secretKeys.ToHashSet(StringComparer.Ordinal);
+            travels = wanted.Contains;
+        }
+        else if (this.LoadedChip(chipId) is { } entry)
+        {
+            var kinds = entry.SyncKinds();
+            travels = key => Travels(entry, key, kinds);
+        }
+        else
+        {
+            travels = _ => false;
+        }
+        List<KeyValuePair<string, HlcStamp>> stamped;
+        lock (this.gate)
+        {
+            if (secretKeys != null)
+                this.SecretStampsLocked();
+            stamped = (this.stamps.GetValueOrDefault(chipId) ?? []).Where(s => travels(s.Key)).ToList();
+        }
+        var lines = String.Join("\n", stamped.OrderBy(s => s.Key, StringComparer.Ordinal).Select(s => $"{s.Key}={s.Value}"));
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(lines)))[..32];
+    }
+
+    /// <summary>
+    /// Settings from another computer for one chip, put back as a restore would: migrated from the sender's version, each
+    /// checked against the kind the chip keeps there, this computer's own (local and machine-only) left alone, and each
+    /// taken only when its stamp is later than the one here, then kept with the stamp it came with, so it isn't sent back.
+    /// Raises the chip's Changed for each setting taken. Refused whole when the sender's version is newer than this build.
+    /// </summary>
+    /// <remarks>Called on the main thread, as Changed's handlers expect.</remarks>
+    public async Task<SyncApplied> ApplySyncedAsync(string chipId, int version, IReadOnlyList<SyncEntry> entries)
+    {
+        if (this.LoadedChip(chipId) is not { } entry)
+            return new SyncApplied([], false);
+        var registration = entry.Registration;
+        if (version > registration.Version)
+            return new SyncApplied([], true);
+
+        var incoming = new JsonObject();
+        var stampOf = new Dictionary<string, HlcStamp>();
+        var stamped = entries
+            .Where(e => e.Chip == chipId)
+            .Select(e => (Sent: e, Stamp: HlcStamp.Parse(e.Stamp)))
+            .Where(e => e.Stamp is { } stamp && this.Clock.IsPlausible(stamp));
+        foreach (var (sent, stamp) in stamped)
+        {
+            try
+            {
+                incoming[sent.Key] = JsonNode.Parse(sent.Value);
+                stampOf[sent.Key] = stamp!.Value;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                this.logger?.LogInformation("Settings sync: {Chip}.{Key} came unreadable", chipId, sent.Key);
+            }
+        }
+        if (stampOf.Count == 0)
+            return new SyncApplied([], false);
+        // A setting a migration made or renamed takes the latest stamp among those sent.
+        var latest = stampOf.Values.Max();
+        var values = registration.Migrations.Run(incoming, version, registration.Version);
+
+        var kinds = entry.SyncKinds();
+        var changed = new List<string>();
+        lock (this.gate)
+        {
+            var here = this.stamps.GetValueOrDefault(chipId) ?? [];
+            // Taken: a setting that may travel, holding the kind the chip keeps there, changed later than here.
+            var taken = values.ToList()
+                .Select(p => (p.Key, p.Value, Stamp: stampOf.TryGetValue(p.Key, out var own) ? own : latest))
+                .Where(p => Travels(entry, p.Key, kinds)
+                    && (p.Value == null || ChipSettings.IsKind(p.Value, kinds[p.Key]))
+                    && (!here.TryGetValue(p.Key, out var mine) || p.Stamp > mine))
+                .ToList();
+            foreach (var (key, value, stamp) in taken)
+            {
+                this.Clock.Observe(stamp);
+                this.StampLocked(chipId, key, stamp);
+                // The same value under a later stamp (made on both): only the stamp moves.
+                if (!JsonNode.DeepEquals(entry.Json[key], value))
+                {
+                    entry.Json[key] = value?.DeepClone();
+                    changed.Add(key);
+                }
+            }
+        }
+        await this.SaveAsync(entry);
+        foreach (var key in changed)
+            entry.Instance.RaiseChanged(key);
+        return new SyncApplied(changed, false);
+    }
+
+    /// <summary>The secrets' stamps, loaded the first time they're asked for.</summary>
+    Dictionary<string, HlcStamp> SecretStampsLocked()
+    {
+        if (!this.secretStampsLoaded)
+        {
+            this.secretStampsLoaded = true;
+            // Off the calling thread, so nothing waits on a dispatcher this thread is holding.
+            var stored = Task.Run(() => this.store.Get(SecretsSyncId, ChipStorageJson.Default.SyncDocument)).GetAwaiter().GetResult();
+            this.stamps[SecretsSyncId] = stored == null ? [] : ParseStamps(stored.Body);
+            foreach (var stamp in this.stamps[SecretsSyncId].Values)
+                this.Clock.Observe(stamp);
+        }
+        return this.stamps[SecretsSyncId];
+    }
+
+    /// <summary>When each secret last changed, by name.</summary>
+    public IReadOnlyDictionary<string, HlcStamp> SecretStamps()
+    {
+        lock (this.gate)
+            return new Dictionary<string, HlcStamp>(this.SecretStampsLocked());
+    }
+
+    /// <summary>Secrets kept before Settings sync, given <see cref="HlcStamp.Baseline"/> stamps, as settings are.</summary>
+    public void BaselineSecrets(IEnumerable<string> keys)
+    {
+        lock (this.gate)
+        {
+            var stamped = this.SecretStampsLocked();
+            foreach (var key in keys.Where(k => !stamped.ContainsKey(k)).ToList())
+                this.StampLocked(SecretsSyncId, key, HlcStamp.Baseline(this.Clock.Node));
+        }
+        this.SaveStampsLater();
+    }
+
+    /// <summary>A secret was changed here: stamped now.</summary>
+    public void StampSecret(string key)
+    {
+        lock (this.gate)
+        {
+            this.SecretStampsLocked();
+            this.StampLocked(SecretsSyncId, key, this.Clock.Now());
+        }
+        this.SaveStampsLater();
+    }
+
+    /// <summary>
+    /// A secret from another computer: whether its stamp is later than the one here (and believable), in which case it's
+    /// kept as this secret's stamp and the caller sets the value.
+    /// </summary>
+    public bool TakeSecretStamp(string key, HlcStamp stamp)
+    {
+        if (!this.Clock.IsPlausible(stamp))
+            return false;
+        lock (this.gate)
+        {
+            var stamped = this.SecretStampsLocked();
+            if (stamped.TryGetValue(key, out var mine) && !(stamp > mine))
+                return false;
+            this.Clock.Observe(stamp);
+            this.StampLocked(SecretsSyncId, key, stamp);
+        }
+        this.SaveStampsLater();
+        return true;
+    }
+
+    /// <summary>Stamps changed with no chip's settings to write them with (the secrets'): written on the next delayed write.</summary>
+    void SaveStampsLater()
+    {
+        lock (this.gate)
+        {
+            if (this.flushQueued)
+                return;
+            this.flushQueued = true;
+        }
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(SaveDelay).ConfigureAwait(false);
+            await this.FlushAsync().ConfigureAwait(false);
+        });
     }
 
     public IReadOnlyDictionary<string, string> LoadSecrets()
@@ -345,12 +701,15 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         try
         {
             List<(Loaded Entry, ChipDocument Document)> documents;
+            List<SyncDocument> stampDocuments;
             // Taken under the gate, so the body written is the newest one and never read while it's being changed.
             lock (this.gate)
             {
                 this.flushQueued = false;
                 documents = this.dirty.Select(e => (e, Document(e))).ToList();
                 this.dirty.Clear();
+                stampDocuments = this.stampsDirty.Select(id => StampDocument(id, this.stamps.GetValueOrDefault(id) ?? [])).ToList();
+                this.stampsDirty.Clear();
             }
 
             Exception? failed = null;
@@ -368,6 +727,18 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
                         this.dirty.Add(entry);
                 }
             }
+            foreach (var document in stampDocuments)
+            {
+                try
+                {
+                    await this.store.Upsert(document, false, ChipStorageJson.Default.SyncDocument).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    // Lost, the stamps are only older than they should be: a later change still wins.
+                    this.logger?.LogWarning(ex, "Settings sync's record for {Chip} wasn't saved", document.Id);
+                }
+            }
             if (rethrow && failed != null)
                 throw failed;
         }
@@ -375,6 +746,14 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         {
             this.writing.Release();
         }
+    }
+
+    static SyncDocument StampDocument(string id, Dictionary<string, HlcStamp> stamped)
+    {
+        var body = new JsonObject();
+        foreach (var (key, stamp) in stamped.OrderBy(s => s.Key, StringComparer.Ordinal))
+            body[key] = stamp.ToString();
+        return new SyncDocument { Id = id, Body = body.ToJsonString() };
     }
 
     static ChipDocument Document(Loaded entry) => new()
@@ -408,14 +787,30 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
                 if (JsonNode.DeepEquals(json[key], value))
                     return;
                 json[key] = value;
+                storage.StampLocked(registration.ChipId, key, storage.Clock.Now());
             }
             storage.SaveLater(this);
+            storage.Written?.Invoke(storage, new SettingWritten(registration.ChipId, key));
         }
 
         public void Note(string key, SettingKind kind)
         {
             lock (this.kinds)
                 this.kinds[key] = kind;
+        }
+
+        bool swept;
+
+        /// <summary>Every setting the chip has, with its kind, as first read in full: what Settings sync checks against, often.</summary>
+        public IReadOnlyDictionary<string, SettingKind> SyncKinds()
+        {
+            if (!this.swept)
+            {
+                registration.Sweep(instance);
+                this.swept = true;
+            }
+            lock (this.kinds)
+                return new Dictionary<string, SettingKind>(this.kinds);
         }
 
         /// <summary>Every setting the chip has, with its kind: each read once, so none is missed.</summary>

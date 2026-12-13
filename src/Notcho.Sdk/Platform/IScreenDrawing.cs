@@ -37,11 +37,14 @@ public sealed record DrawStyle(Color Colour, double Width)
 
     public static readonly DrawStyle Default = new(Color.FromArgb("#FF3B30"), 5);
 
-    /// <summary>The same style, its width (or a pointer tool's size) kept to what the overlay draws for that tool.</summary>
+    /// <summary>The magnifier's lens, its radius in points (<see cref="PointerTools.Lens"/>); nothing else has one.</summary>
+    public double Lens { get; init; } = PointerTools.LoupeRadius;
+
+    /// <summary>The same style, its width (or a pointer tool's size) and lens kept to what the overlay draws for that tool.</summary>
     public DrawStyle Clamped(DrawTool tool)
     {
         var size = PointerTools.Size(tool);
-        return this with { Width = Math.Clamp(this.Width, size.Min, size.Max) };
+        return this with { Width = Math.Clamp(this.Width, size.Min, size.Max), Lens = Math.Clamp(this.Lens, PointerTools.Lens.Min, PointerTools.Lens.Max) };
     }
 }
 
@@ -91,6 +94,43 @@ public interface IScreenDrawing
     /// <see cref="InputEcho.PillLife"/> has passed with no other. Only while <see cref="ShowInput"/> is on. Any thread.
     /// </summary>
     void ShowKeys(string text);
+
+    /// <summary>
+    /// From a paired phone (the Deck's Draw page), without the mouse: the shape being drawn now, or null to put it away.
+    /// Its points are in the screen's points measured from the primary display's top-left, as <c>ShowDisplay.Frame</c> is,
+    /// and it's drawn on the display its first point is on. Nothing takes the mouse, so the app below keeps it. Any thread.
+    /// </summary>
+    void Sketch(DrawShape? shape);
+
+    /// <summary>
+    /// The phone's finger lifted: the shape it was drawing (if it's a shape at all, raising <see cref="Drawn"/>) stays
+    /// until cleared when <paramref name="untilCleared"/>, and otherwise until <see cref="LetGoSketches"/>: the phone
+    /// holding its tool is what holding the tool's key is at the computer. Any thread.
+    /// </summary>
+    void EndSketch(bool untilCleared);
+
+    /// <summary>The phone let go of its tool (picked another, or left): what it drew to stay only while held goes. Any thread.</summary>
+    void LetGoSketches();
+
+    /// <summary>
+    /// From a paired phone: a pointer tool (the laser, the spotlight, the magnifier) at a point measured as for
+    /// <see cref="Sketch"/>, without moving the mouse; null puts it away. While it's shown it's drawn in place of the
+    /// mouse's. Any thread.
+    /// </summary>
+    void PointAt(DrawTool? tool, DrawStyle style, DrawPoint at);
+
+    /// <summary>
+    /// The magnifier started with <see cref="Start"/> stays where it is (<paramref name="pinned"/>) while the pointer moves
+    /// on, still showing what's under it as that changes, or follows the pointer again. Clicks and scrolling go through to
+    /// the app below while it's pinned. <see cref="Stop"/> unpins it. Nothing for any other tool. Any thread.
+    /// </summary>
+    void Pin(bool pinned);
+
+    /// <summary>
+    /// The person scrolled over the magnifier started with <see cref="Start"/> (not a phone's) and it zoomed or its lens
+    /// changed size (<see cref="PointerTools.Scrolled"/>): its style now, to be kept on the tool for next time. On any thread.
+    /// </summary>
+    event EventHandler<DrawStyle>? Restyled;
 
     /// <summary>A shape was finished. On any thread.</summary>
     event EventHandler? Drawn;

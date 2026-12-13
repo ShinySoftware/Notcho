@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voice notes · Notcho user guide</title>
+<meta name="description" content="Record a voice note with one click from the notch, and read it back: each note is written out as you speak.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="voice-notes">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Voice</p>
+      <h1>Voice notes</h1>
+      <p class="lede">Record a thought with one click, and read it back later. Notes are written out as you speak, and the words are kept beside each note.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="needs">Needs the microphone</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/notes-tab.png" alt="The Voice Notes tab: the record button, the time at 0:00 with an empty level meter, the MacBook Pro Microphone picked, the microphone's input level slider, Tap the microphone to record a note, and the Transcribe chip turned on" loading="lazy">
+        <figcaption>The Voice Notes tab, ready to record.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch and go to the <b>Voice Notes</b> tab.</li>
+        <li>Click the microphone to start. Allow the microphone the first time it's asked.</li>
+        <li>Speak. The time and a level meter run while it records, and the words appear under the timer.</li>
+        <li>Click it again to stop. The note is at the top of the list.</li>
+      </ol>
+      <p>The panel stays open while you record. If the notch closes anyway, the closed notch shows the note recording, with <b>Stop</b>.</p>
+
+      <h2>Recording</h2>
+      <ul>
+        <li><b>Microphone.</b> The button at the top right names the microphone in use. Click it for the next one.</li>
+        <li><b>Level.</b> The slider under it sets the microphone's input level: the system's own, the same as in its sound settings. It shows where the system lets Notcho set it.</li>
+        <li><b>Transcribe.</b> On, each note is written out as you speak. Turn the chip off to record sound only.</li>
+      </ul>
+
+      <h2>Your notes</h2>
+      <p>The latest notes are listed under the recorder, each with its transcript. For each you can:</p>
+      <ul>
+        <li>Play it, and stop it again.</li>
+        <li>Copy the transcript.</li>
+        <li>Put it in the <a href="file-tray.html">File Tray</a>, to drag it into a mail or a chat.</li>
+        <li>Reveal it in Finder or Explorer.</li>
+        <li>Delete it. The bin asks first, turning into <b>Delete</b> and <b>Keep</b>.</li>
+      </ul>
+      <p>With more notes than the tab shows, <b>All … notes</b> opens the folder they're kept in. Each note's transcript is saved beside it as a text file of the same name, which goes wherever the note goes.</p>
+
+      <h2>How notes are written out</h2>
+      <p>Notes use the speech to text picked in Settings ▸ Dictation (Settings ▸ Speech to Text on Linux). See <a href="dictation.html">Dictation and speech to text</a> for the engines and their models.</p>
+      <ul>
+        <li><b>Apple's or Windows' own recognizer.</b> Words appear as you say them. On a Mac it needs Dictation on in System Settings ▸ Keyboard; if it's off, the tab says so, with a way to Settings.</li>
+        <li><b>Whisper and Parakeet.</b> Run on your computer, on every platform, Linux included. With Whisper the words appear a phrase at a time while you record, and the finished note is then written out again from its file, which reads it best.</li>
+        <li>A note that wasn't written out says <b>Not transcribed</b>, with a button to transcribe it from its file (with Whisper or Parakeet, and on a Mac Apple's recognizer too). If it fails, the button becomes <b>Try again</b>.</li>
+        <li>With a model not downloaded yet, the tab says so, with the download's progress while there is one, and a button to Settings.</li>
+      </ul>
+
+      <h2>On the Deck</h2>
+      <p><a href="deck.html">NotchoDeck</a> has a <b>Record a voice note</b> key: press it to start, and again to stop.</p>
+
+      <div class="callout"><span class="callout-title">Privacy</span><p>Notes and their transcripts are kept on this computer. With Whisper or Parakeet, the audio never leaves it.</p></div>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

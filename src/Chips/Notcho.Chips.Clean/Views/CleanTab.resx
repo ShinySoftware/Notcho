@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Keyboard" xml:space="preserve">
+    <value>Keyboard</value>
+  </data>
+  <data name="KeyboardBlurb" xml:space="preserve">
+    <value>Keys off, the rest as usual</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Screen</value>
+  </data>
+  <data name="ScreenBlurb" xml:space="preserve">
+    <value>Keys off and the screen black</value>
+  </data>
+  <data name="Everything" xml:space="preserve">
+    <value>Everything</value>
+  </data>
+  <data name="EverythingBlurb" xml:space="preserve">
+    <value>Keys, screen, mouse and trackpad</value>
+  </data>
+  <data name="For" xml:space="preserve">
+    <value>For</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Cleaning" xml:space="preserve">
+    <value>Cleaning: {0} left</value>
+  </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="RunningHint" xml:space="preserve">
+    <value>The keyboard is off. Hold Esc for 3 seconds, or press Finish, to have it back.</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Blocking the keyboard needs Accessibility.</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="CouldNotStart" xml:space="preserve">
+    <value>The system wouldn't let Notcho block input, so nothing was blocked.</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Pick what to block, then wipe. It ends by itself, or hold Esc for 3 seconds.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Clean in Settings</value>
+  </data>
+</root>

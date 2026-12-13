@@ -116,4 +116,7 @@
     <value>voice typing, speech to text, talk, speak, microphone, push to talk, hotkey, transcribe, whisper, type with voice</value>
     <comment>Search keywords for the Dictation page in Settings, comma separated</comment>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Hold a key, speak, and it's typed: the engine, the key and replacements.</value>
+  </data>
 </root>

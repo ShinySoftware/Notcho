@@ -68,7 +68,7 @@
     <value>Tokens</value>
   </data>
   <data name="FeedTokensFooter" xml:space="preserve">
-    <value>Kept in your Keychain, never in a backup. The row under each opens the page that makes one, with what it needs filled in where the site allows. Azure DevOps reads nothing without one; the others only need one for private repositories and higher rate limits.</value>
+    <value>Kept on this computer, and in a backup only when it has a password. The row under each opens the page that makes one, with what it needs filled in where the site allows. Azure DevOps reads nothing without one; the others only need one for private repositories and higher rate limits.</value>
   </data>
   <data name="FeedUserOrOrg" xml:space="preserve">
     <value>User or organisation</value>
@@ -83,5 +83,8 @@
   <data name="Keywords" xml:space="preserve">
     <value>github, gitlab, gitea, azure devops, accounts, token, server, sign in, repositories</value>
     <comment>Search keywords for the Code page in Settings, comma separated</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Your GitHub, GitLab, Gitea and Azure DevOps accounts, and their tokens.</value>
   </data>
 </root>

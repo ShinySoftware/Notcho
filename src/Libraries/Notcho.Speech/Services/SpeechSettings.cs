@@ -11,6 +11,11 @@ public sealed class SpeechSettings : ChipSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
+    /// <summary>Backed up but never synced: the engine and models this computer has, as each needs its own download.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(SpeechEngine), nameof(ParakeetModel), nameof(WhisperModel)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
     /// <summary>The microphone voice notes record from, by its device id; null is the system default.</summary>
     public string? VoiceNoteInput
     {

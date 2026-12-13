@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Install and first run · Notcho user guide</title>
+<meta name="description" content="Download Notcho, open it for the first time, allow what it asks for, and take the tours.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="getting-started">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Getting started</p>
+      <h1>Install and first run</h1>
+      <p class="lede">Notcho is a free download from its Releases page on GitHub. This page takes you from the download to an open notch: where to get it, what happens the first time it runs, which permissions it asks for and when, and the tours that show you round.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS 14 or later, Apple silicon</li>
+        <li class="yes">Windows 10 and 11, x64 or Arm64</li>
+        <li class="yes">Linux, x64 or arm64, with GTK 4</li>
+      </ul>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the <a href="https://github.com/ShinySoftware/Notcho/releases/latest">latest release</a> and download the file for your computer (see the table below).</li>
+        <li>On a Mac, unzip it and move <strong>Notcho.app</strong> into your Applications folder, then open it from there.</li>
+        <li>Move the pointer onto the notch at the top of the screen, or click it. The panel opens, and the <strong>Getting started</strong> tour shows you round.</li>
+        <li>Use a feature, and if it needs something from the system (the camera, the microphone, your calendars), Notcho asks for it then, not before.</li>
+      </ol>
+
+      <h2>Downloads</h2>
+      <p>The builds on the <a href="https://github.com/ShinySoftware/Notcho/releases">Releases</a> page are the only official ones. If you got Notcho from anywhere else, it isn't ours.</p>
+      <table>
+        <tr><th>Computer</th><th>File</th><th>Good to know</th></tr>
+        <tr><td>macOS 14 or later, Apple silicon</td><td><code>Notcho-&lt;version&gt;.zip</code></td><td>Signed and notarized. Updates itself when a new release is out.</td></tr>
+        <tr><td>Windows 10 or 11, x64 or Arm64</td><td><code>Notcho-&lt;version&gt;-windows-&lt;arch&gt;-setup.exe</code></td><td>Installs for you alone, no administrator needed. Not code-signed yet, so SmartScreen warns about an unknown publisher.</td></tr>
+        <tr><td>Linux, x64 or arm64</td><td><code>Notcho-&lt;version&gt;-linux-&lt;arch&gt;.deb</code> or <code>.rpm</code></td><td>Needs GTK 4.</td></tr>
+      </table>
+      <p>Each release has a <code>SHA256SUMS.txt</code> with the checksum of every download, if you'd like to check yours.</p>
+
+      <h2>The first time it opens</h2>
+      <h3>On a Mac</h3>
+      <p>Notcho lives in the notch, so it has no Dock icon and no menu bar icon. To get back to Settings when the notch isn't handy, open Notcho again (from Finder, Spotlight or Launchpad) while it's running. You quit it from Settings ▸ General with <strong>Quit Notcho</strong>.</p>
+      <p><strong>Open at login</strong> is turned on the first time Notcho runs; after that it's yours to change in Settings ▸ General. If macOS wants you to approve it in System Settings ▸ General ▸ Login Items, Settings says so, with <strong>Open Login Items</strong> to take you there.</p>
+      <div class="callout"><span class="callout-title">Move it to Applications first</span><p>Open at login remembers where Notcho was when you turned it on, so move it to Applications before you open it. An app opened straight from Downloads is run by macOS from a temporary copy; Notcho's updates cope with that, but the login item would point at the wrong place.</p></div>
+      <h3>On Windows</h3>
+      <p>Run the setup file. Because the installer isn't code-signed yet, SmartScreen may stop it with a warning about an unknown publisher: choose <strong>More info</strong>, then <strong>Run anyway</strong>. Notcho installs for your account only. On Windows the notch is a stand-in at the top of the screen, as on any display without a camera notch.</p>
+      <h3>On Linux</h3>
+      <p>Install the <code>.deb</code> or <code>.rpm</code> with your package manager. Some features need a window over the others, which Wayland doesn't allow, so they aren't there under Wayland: the tours, Draw and the edge light among them. Each feature's page in this guide says where it runs.</p>
+
+      <h2>Updates</h2>
+      <p>On a Mac, Notcho checks for a new release and installs it when you say so, with the notes of every release you missed. Settings ▸ General has <strong>Check for Updates</strong>, and a waiting update shows at the top of that page with <strong>Install and Restart</strong>. If an install fails for any reason, <strong>Download in Browser</strong> opens the release's page.</p>
+      <p>Windows and Linux builds don't update themselves yet: download the new release and install it over the old one. Your settings stay.</p>
+
+      <h2>Permissions</h2>
+      <p>Notcho asks for nothing up front. Each permission is asked for the first time a feature needs it, and most features need none at all. On a Mac, Settings ▸ General ▸ <strong>Permissions</strong> lists the ones the features you use need, each marked <strong>Allowed</strong>, <strong>Turned off</strong> or <strong>Not asked yet</strong>. The calendar's and the contacts' are at the top of Settings ▸ Calendar and Settings ▸ Contacts instead.</p>
+      <table>
+        <tr><th>Feature</th><th>Asks for</th><th>When</th></tr>
+        <tr><td>Now Playing</td><td>Automation (Music, Spotify)</td><td>Once per player, the first time it's running. A player that isn't running is never asked, as asking would open it.</td></tr>
+        <tr><td>Weather</td><td>Location</td><td>Only with <strong>Show the weather where I am</strong> on. Cities you add need nothing.</td></tr>
+        <tr><td>Calendar</td><td>Calendars, full access</td><td>From the Calendar tab or Settings ▸ Calendar.</td></tr>
+        <tr><td>Contacts (macOS)</td><td>Contacts</td><td>From the Contacts tab or Settings ▸ Contacts.</td></tr>
+        <tr><td>Mirror</td><td>Camera</td><td>The first time the Mirror tab opens.</td></tr>
+        <tr><td>Voice Notes</td><td>Microphone</td><td>The first time you record.</td></tr>
+        <tr><td>Speech to text with Apple's recognizer</td><td>Microphone and Speech Recognition</td><td>The first time something listens. Whisper needs only the microphone.</td></tr>
+        <tr><td>The slide keys, Press keys, and a phone's mouse and keyboard</td><td>Accessibility (macOS)</td><td>The first time one is used.</td></tr>
+        <tr><td>Draw's keys</td><td>Accessibility (macOS), and Screen Recording for the magnifier</td><td>From Settings ▸ Draw. The Draw tab's buttons need nothing.</td></tr>
+        <tr><td>Snap, Clean, snippets' text expansion</td><td>Accessibility (macOS)</td><td>From the feature's tab or its Settings page.</td></tr>
+        <tr><td>Menu Bar</td><td>Accessibility, and Screen Recording for the items' pictures (macOS)</td><td>From the Menu Bar tab or Settings ▸ Menu Bar.</td></tr>
+        <tr><td>Capture, and its Text and Colour</td><td>Screen Recording (macOS)</td><td>The first time you capture.</td></tr>
+        <tr><td>NotchoDeck's Remote, Share</td><td>Incoming network connections</td><td>Only with the macOS firewall on, the first time you turn them on. Both are off until you do.</td></tr>
+        <tr><td>Notcho Drop, Notcho pairing</td><td>Incoming network connections, and Local Network on macOS</td><td>Only with the firewall on (Windows Defender asks on its own).</td></tr>
+      </table>
+      <div class="callout"><span class="callout-title">After an update</span><p>A new build of Notcho may need allowing in Accessibility again. And macOS applies a new Screen Recording permission only once Notcho is opened again, so it may ask to reopen.</p></div>
+
+      <h2>Tours</h2>
+      <p>The screen dims, a spotlight picks out one thing at a time (the notch, a tab, a button, a setting) and a card says what it does, with <strong>Back</strong>, <strong>Next</strong> and <strong>Skip</strong>.</p>
+      <ul>
+        <li><strong>Getting started</strong> shows a new install round the notch: opening it, your tabs, the pin and Settings.</li>
+        <li><strong>What's new</strong> follows an update, once, with what that release added. Skip a release and you see both.</li>
+        <li>Some tabs show their own the first time they open: the Deck's pairing, Notcho Drop, and clipboard sharing.</li>
+      </ul>
+      <p>Every tour can be shown again from Settings ▸ General ▸ <strong>Tours</strong> with its <strong>Show</strong> button. Turn off <strong>Show tours by themselves</strong> and they only run when you ask. Tours don't run on Wayland, which won't let a window sit over other apps.</p>
+
+      <h2>Coming from Shiny Notch</h2>
+      <p>Copies from before the rename (1.3.0 and earlier) update to Notcho on their own. The first time the updated app opens, it renames itself to <strong>Notcho.app</strong> and reopens, with your settings and permissions. A Dock icon pinned to the old name needs pinning again.</p>
+
+      <h2>Where next</h2>
+      <p><a href="the-notch.html">The notch and its panel</a> explains opening it, the tabs and the closed notch. <a href="settings.html">Settings, search and backups</a> covers finding a setting and moving to a new computer.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

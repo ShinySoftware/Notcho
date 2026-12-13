@@ -38,6 +38,8 @@ sealed class DropPage : ChipSettingsPage
     public override string Id => "Drop";
     public override string Title => this.l.CategoryDrop;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Computers;
     public override int Order => 170;
     public override bool IsShown => this.drop.IsSupported;
 

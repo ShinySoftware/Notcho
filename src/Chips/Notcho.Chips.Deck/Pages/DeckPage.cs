@@ -55,6 +55,8 @@ public sealed partial class DeckPage : ChipSettingsPage
     public override string Id => PageId;
     public override string Title => this.l.Deck;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Deck;
     public override int Order => 10;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
@@ -86,7 +88,11 @@ public sealed partial class DeckPage : ChipSettingsPage
     static bool deckMoving;
     static bool deckChoosingAction;
 
-    const double DeckEditorWidth = SettingsKit.WindowWidth;
+    /// <summary>
+    /// The deck editor's room across, bezel included: a cell's whole inside on the Settings page it's built for (see
+    /// <see cref="SettingsKit.PageWidth"/>), as it has no title or icon beside it.
+    /// </summary>
+    static double DeckEditorWidth => SettingsKit.CellContentWidth + 30;
 
     /// <summary>Opens on the deck with a slot picked (then open Settings at <see cref="PageId"/>): for automation in debug builds.</summary>
     public static void StartOnDeck(int? slot)
@@ -122,8 +128,7 @@ public sealed partial class DeckPage : ChipSettingsPage
         // Other chips' settings that belong with the Deck: the slide show the Prompter page drives, and what phones may do.
         foreach (var source in this.sources.Where(x => x.IsShown))
             source.Build(sections, this.page);
-        if (remote.Devices.Count > 0)
-            sections.Add(this.DeckDevicesSection(remote));
+        sections.Add(this.DeckPhonesSection(remote));
     }
 
     void SaveDeck(DeckService deck, DeckLayout layout, bool rebuild = true)
@@ -143,12 +148,14 @@ public sealed partial class DeckPage : ChipSettingsPage
         var layout = deck.Layout;
         var section = Section(this.l.DeckTitle, this.l.DeckGridFooter);
 
-        var sizes = new HorizontalStackLayout { Spacing = 6 };
+        // In rows that fit the page: on a narrow window, in French or Spanish, one row ran off both ends of the cell.
+        var choices = new List<View>();
         foreach (var size in Enum.GetValues<DeckGridSize>())
-            sizes.Children.Add(Chip(DeckGrid.Name(size), () => this.ResizeDeck(deck, size, layout.DialCount), size == layout.GridSize));
-        sizes.Children.Add(new BoxView { WidthRequest = 1, HeightRequest = 18, Color = Ui.Separator, Margin = new Thickness(6, 0) });
+            choices.Add(Chip(DeckGrid.Name(size), () => this.ResizeDeck(deck, size, layout.DialCount), size == layout.GridSize));
+        choices.Add(new ContentView { WidthRequest = 13, Content = new BoxView { WidthRequest = 1, HeightRequest = 18, Color = Ui.Separator, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center } });
         foreach (var count in DeckGrid.DialCounts)
-            sizes.Children.Add(Chip(count == 0 ? this.l.DeckNoDials : this.l.DeckDialsFormat(count), () => this.ResizeDeck(deck, layout.GridSize, count), count == layout.DialCount));
+            choices.Add(Chip(count == 0 ? this.l.DeckNoDials : this.l.DeckDialsFormat(count), () => this.ResizeDeck(deck, layout.GridSize, count), count == layout.DialCount));
+        var sizes = ChipRows(choices, DeckEditorWidth);
 
         var path = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         if (!folder.IsRoot)
@@ -177,7 +184,7 @@ public sealed partial class DeckPage : ChipSettingsPage
             tools.Add(Chip(deckMoving ? this.l.DeckClickWhere : this.l.DeckMove, () => { deckMoving = !deckMoving; this.page.RebuildPage(); }, deckMoving, Ui.Blue, "arrow.left.and.right.square"));
         }
 
-        var body = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(0, 8), Children = { sizes, path, grid } };
+        var body = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(0, 8), WidthRequest = DeckEditorWidth, Children = { sizes, path, grid } };
         if (tools.Count > 0)
             body.Children.Add(ChipRows(tools, DeckEditorWidth));
         section.Cells.Add(new CustomCell { CustomContent = body, IsSelectable = false });
@@ -352,13 +359,13 @@ public sealed partial class DeckPage : ChipSettingsPage
     }
 
     /// <summary>
-    /// The room a custom cell gives its content in the Settings window (<see cref="WindowWidth"/> wide). Content is made exactly
-    /// this wide: the cell centres anything narrower, and has no setting to align it.
+    /// The room a custom cell gives its content on the Settings page being built (see <see cref="SettingsKit.PageWidth"/>).
+    /// Content is made exactly this wide: the cell centres anything narrower, and has no setting to align it.
     /// </summary>
-    const double CellContentWidth = WindowWidth - 110;
+    static double CellContentWidth => SettingsKit.CellContentWidth;
 
     /// <summary>The room across a Settings cell for chips.</summary>
-    const double ChipAreaWidth = CellContentWidth - 10;
+    static double ChipAreaWidth => SettingsKit.ChipAreaWidth;
 
     /// <summary>
     /// A chip for a Settings cell: filled darker than the cell (the notch's chips are the cell's own grey),
@@ -375,16 +382,17 @@ public sealed partial class DeckPage : ChipSettingsPage
     /// Chips in rows that fit across a cell, as many to a row as fit. Not a wrapping layout or a sideways
     /// scroller: on the AppKit head neither measures right, and an overfull row was centred with both ends cut off.
     /// </summary>
-    static View ChipRows(IEnumerable<View> chips, double width = ChipAreaWidth)
+    static View ChipRows(IEnumerable<View> chips, double? width = null)
     {
         const double spacing = 6;
+        var room = width ?? ChipAreaWidth;
         var rows = new VerticalStackLayout { Spacing = spacing, HorizontalOptions = LayoutOptions.Start };
         HorizontalStackLayout? row = null;
         var used = 0d;
         foreach (var chip in chips)
         {
             var chipWidth = chip.WidthRequest > 0 ? chip.WidthRequest : 80;
-            if (row == null || used + spacing + chipWidth > width)
+            if (row == null || used + spacing + chipWidth > room)
             {
                 row = new HorizontalStackLayout { Spacing = spacing, HorizontalOptions = LayoutOptions.Start };
                 rows.Children.Add(row);
@@ -896,7 +904,6 @@ public sealed partial class DeckPage : ChipSettingsPage
         }));
         section.Cells.Add(new LabelCell { Title = this.l.DeckStatus, ValueText = status, IsSelectable = false });
         section.Cells.Add(Switch(this.l.DeckRemoteAtLaunch, "power", Ui.Green, settings.DeckRemoteAtLaunch, on => settings.DeckRemoteAtLaunch = on));
-        section.Cells.Add(Switch(this.l.DeckAskPairing, "hand.raised.fill", Ui.Orange, settings.DeckAskBeforePairing, on => settings.DeckAskBeforePairing = on));
         var nearby = Switch(this.l.DeckNearby, "laptopcomputer", Ui.Blue, settings.DeckNearby, on => settings.DeckNearby = on);
         nearby.Description = this.l.DeckNearbyNote;
         section.Cells.Add(nearby);
@@ -938,52 +945,12 @@ public sealed partial class DeckPage : ChipSettingsPage
         return section;
     }
 
-    TableSection DeckDevicesSection(DeckRemote remote)
+    /// <summary>Pairing and the paired phones are in Settings ▸ Paired Devices (Web pairing, for every feature's phone page): a way there.</summary>
+    TableSection DeckPhonesSection(DeckRemote remote)
     {
-        var section = Section(this.l.DeckPairedPhones, this.l.DeckPairedFooter);
-        var connected = remote.ConnectedDeviceIds;
-        foreach (var device in remote.Devices.OrderByDescending(d => d.LastSeen))
-        {
-            var cell = new CustomCell
-            {
-                Title = device.Name,
-                Description = connected.Contains(device.Id)
-                    ? this.l.DeckConnectedPairedFormat(device.PairedAt.ToLocalTime().ToString("d"))
-                    : this.l.DeckLastUsedPairedFormat(device.LastSeen.ToLocalTime().ToString("g"), device.PairedAt.ToLocalTime().ToString("d")),
-                IsSelectable = false,
-                CustomContent = new HorizontalStackLayout
-                {
-                    Spacing = 6,
-                    Children =
-                    {
-                        Chip(this.l.DeckMouseKeyboard, () =>
-                        {
-                            remote.Input.Allow(device.Id, !remote.Input.IsAllowed(device.Id));
-                            this.page.RebuildPage();
-                        }, remote.Input.IsAllowed(device.Id), tint: Ui.Orange),
-                        Chip(this.l.DeckRemove, () =>
-                        {
-                            remote.Input.Allow(device.Id, false);
-                            remote.Revoke(device.Id);
-                            this.page.RebuildPage();
-                        }, tint: Ui.Red)
-                    }
-                }
-            };
-            section.Cells.Add(cell);
-        }
-        if (remote.Devices.Count > 1)
-        {
-            var all = Button(this.l.DeckRemoveEveryPhone, () =>
-            {
-                foreach (var device in remote.Devices)
-                    remote.Input.Allow(device.Id, false);
-                remote.RevokeAll();
-                this.page.RebuildPage();
-            });
-            all.ButtonTextColor = Ui.Red;
-            section.Cells.Add(all);
-        }
+        var section = Section(this.l.DeckPairedPhones, this.l.DeckPhonesElsewhere);
+        var count = remote.Devices.Count;
+        section.Cells.Add(Button(count == 0 ? this.l.DeckPairAPhone : this.l.DeckPhonesFormat(count), () => this.page.ShowPage(PhonesPage.PageId)));
         return section;
     }
 

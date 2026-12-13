@@ -64,7 +64,7 @@
     <comment>{0} is why the bridge couldn't be reached</comment>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>hue, philips, govee, lamp, bulb, smart lights, colour, brightness, room</value>
+    <value>hue, philips, govee, elgato, key light, logitech, litra, lamp, bulb, smart lights, colour, brightness, room</value>
   </data>
   <data name="Lights" xml:space="preserve">
     <value>Lights</value>
@@ -83,7 +83,7 @@
     <value>No bridge found. Type its address below (it's in the Hue app, under Settings ▸ Bridges).</value>
   </data>
   <data name="NoLightsFooter" xml:space="preserve">
-    <value>Pair the Hue bridge or turn on Govee, then find your lights.</value>
+    <value>Pair the Hue bridge, or turn on Govee, Elgato or Litra, then find your lights.</value>
   </data>
   <data name="Optional" xml:space="preserve">
     <value>Optional</value>
@@ -97,5 +97,41 @@
   </data>
   <data name="PressLinkButton" xml:space="preserve">
     <value>Press the button on the bridge first, then pair again within 30 seconds.</value>
+  </data>
+  <data name="Elgato" xml:space="preserve">
+    <value>Elgato</value>
+  </data>
+  <data name="ElgatoLights" xml:space="preserve">
+    <value>Elgato lights</value>
+  </data>
+  <data name="ElgatoAddresses" xml:space="preserve">
+    <value>Addresses</value>
+  </data>
+  <data name="ElgatoAddressesHint" xml:space="preserve">
+    <value>192.168.1.50, 192.168.1.51</value>
+  </data>
+  <data name="ElgatoFooter" xml:space="preserve">
+    <value>Key Light, Key Light Air and Light Strip: found on your network and controlled there, with no account. Lights a search doesn't find can be added by address (Control Center shows it in each light's settings).</value>
+  </data>
+  <data name="ElgatoProblemFormat" xml:space="preserve">
+    <value>Elgato: {0}</value>
+  </data>
+  <data name="Litra" xml:space="preserve">
+    <value>Logitech Litra</value>
+  </data>
+  <data name="LitraLights" xml:space="preserve">
+    <value>Litra lights</value>
+  </data>
+  <data name="LitraFooter" xml:space="preserve">
+    <value>Litra Glow, Litra Beam and the front of the Litra Beam LX, plugged in by USB. A Litra can't say what it's doing, so it shows what Notcho last sent it: changed with its own buttons, it's right again from the next key.</value>
+  </data>
+  <data name="LitraLinuxFooter" xml:space="preserve">
+    <value>Litra Glow, Litra Beam and the front of the Litra Beam LX, plugged in by USB. On Linux, Notcho needs a udev rule to write to them: give your user the hidraw devices of vendor 046d, products c900, c901, b901 and c903 (litra-rs's 99-litra.rules does), then plug the light in again. A Litra can't say what it's doing, so it shows what Notcho last sent it.</value>
+  </data>
+  <data name="LitraProblemFormat" xml:space="preserve">
+    <value>Litra: {0}</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Philips Hue, Govee, Elgato and Logitech Litra lights, for the Deck's keys and dials.</value>
   </data>
 </root>

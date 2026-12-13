@@ -59,7 +59,7 @@
     <value>Hue: {0}</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>hue, philips, govee, lámpara, bombilla, luces inteligentes, color, brillo, habitación</value>
+    <value>hue, philips, govee, elgato, key light, logitech, litra, lámpara, bombilla, luces inteligentes, color, brillo, habitación</value>
   </data>
   <data name="Lights" xml:space="preserve">
     <value>Luces</value>
@@ -77,7 +77,7 @@
     <value>No se encontró ningún puente. Escribe su dirección abajo (está en la app Hue, en Ajustes ▸ Puentes).</value>
   </data>
   <data name="NoLightsFooter" xml:space="preserve">
-    <value>Empareja el puente Hue o activa Govee y busca tus luces.</value>
+    <value>Empareja el puente Hue, o activa Govee, Elgato o Litra, y busca tus luces.</value>
   </data>
   <data name="Optional" xml:space="preserve">
     <value>Opcional</value>
@@ -90,5 +90,41 @@
   </data>
   <data name="PressLinkButton" xml:space="preserve">
     <value>Pulsa primero el botón del puente y vuelve a emparejar antes de 30 segundos.</value>
+  </data>
+  <data name="Elgato" xml:space="preserve">
+    <value>Elgato</value>
+  </data>
+  <data name="ElgatoLights" xml:space="preserve">
+    <value>Luces Elgato</value>
+  </data>
+  <data name="ElgatoAddresses" xml:space="preserve">
+    <value>Direcciones</value>
+  </data>
+  <data name="ElgatoAddressesHint" xml:space="preserve">
+    <value>192.168.1.50, 192.168.1.51</value>
+  </data>
+  <data name="ElgatoFooter" xml:space="preserve">
+    <value>Key Light, Key Light Air y Light Strip: se encuentran en tu red y se controlan allí, sin cuenta. Las luces que una búsqueda no encuentra se pueden añadir por dirección (Control Center la muestra en los ajustes de cada luz).</value>
+  </data>
+  <data name="ElgatoProblemFormat" xml:space="preserve">
+    <value>Elgato: {0}</value>
+  </data>
+  <data name="Litra" xml:space="preserve">
+    <value>Logitech Litra</value>
+  </data>
+  <data name="LitraLights" xml:space="preserve">
+    <value>Luces Litra</value>
+  </data>
+  <data name="LitraFooter" xml:space="preserve">
+    <value>Litra Glow, Litra Beam y la parte delantera de la Litra Beam LX, conectadas por USB. Una Litra no puede decir lo que está haciendo, así que muestra lo último que Notcho le envió: si se cambia con sus propios botones, vuelve a estar bien desde la siguiente tecla.</value>
+  </data>
+  <data name="LitraLinuxFooter" xml:space="preserve">
+    <value>Litra Glow, Litra Beam y la parte delantera de la Litra Beam LX, conectadas por USB. En Linux, Notcho necesita una regla udev para escribirles: da a tu usuario los dispositivos hidraw del fabricante 046d, productos c900, c901, b901 y c903 (el 99-litra.rules de litra-rs lo hace) y vuelve a conectar la luz. Una Litra no puede decir lo que está haciendo, así que muestra lo último que Notcho le envió.</value>
+  </data>
+  <data name="LitraProblemFormat" xml:space="preserve">
+    <value>Litra: {0}</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Luces Philips Hue, Govee, Elgato y Logitech Litra, para las teclas y diales del Deck.</value>
   </data>
 </root>

@@ -429,4 +429,17 @@
   <data name="DeckNearbyNote" xml:space="preserve">
     <value>Phones list the other Notchos on this network with Remote on, and move to one with a tap (pairing there once). This computer is listed on theirs.</value>
   </data>
+  <data name="DeckPhonesElsewhere" xml:space="preserve">
+    <value>Phones are paired, given mouse and keyboard and removed in Settings ▸ Paired Devices, for every feature's phone page.</value>
+  </data>
+  <data name="DeckPairAPhone" xml:space="preserve">
+    <value>Pair a phone…</value>
+  </data>
+  <data name="DeckPhonesFormat" xml:space="preserve">
+    <value>{0} paired phones…</value>
+    <comment>{0} is how many phones are paired</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>The keys and dials on the Deck tab and your phones, and Remote.</value>
+  </data>
 </root>

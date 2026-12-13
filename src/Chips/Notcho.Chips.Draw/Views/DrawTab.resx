@@ -100,4 +100,10 @@
     <value>Allow…</value>
     <comment>Button: allow a permission</comment>
   </data>
+  <data name="MagnifyingHint" xml:space="preserve">
+    <value>Magnifying: scroll to zoom, left {0} and scroll to size the lens. Esc or the button again stops.</value>
+  </data>
+  <data name="PinnedHint" xml:space="preserve">
+    <value>Pinned: clicks and scrolling go to the app below. Esc puts it away.</value>
+  </data>
 </root>

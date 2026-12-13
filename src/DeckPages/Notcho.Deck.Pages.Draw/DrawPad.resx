@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Air" xml:space="preserve">
+    <value>Hold to point</value>
+    <comment>A button: while held, tilting the phone moves the laser on the screen</comment>
+  </data>
+  <data name="AirHint" xml:space="preserve">
+    <value>Hold the button and tilt the phone to move the laser.</value>
+  </data>
+  <data name="AirNeedsHttps" xml:space="preserve">
+    <value>Pointing by tilting needs the Deck over HTTPS (Settings ▸ Deck ▸ Use HTTPS on the computer).</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Takes away everything drawn on the screen</comment>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Display</value>
+    <comment>Which of the computer's displays the phone draws on</comment>
+  </data>
+  <data name="MainDisplay" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Pair this phone with Notcho first.</value>
+  </data>
+  <data name="Pad" xml:space="preserve">
+    <value>The computer's screen: draw here</value>
+  </data>
+  <data name="StatusDenied" xml:space="preserve">
+    <value>Not allowed</value>
+  </data>
+  <data name="StatusOffline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Draw</value>
+    <comment>The phone page's tab for drawing on the computer's screen. One short word.</comment>
+  </data>
+  <data name="Tools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can't reach the computer. Trying again…</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>This phone isn't allowed to draw. Allow it in Settings ▸ Paired Devices on the computer.</value>
+  </data>
+</root>

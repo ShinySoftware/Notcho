@@ -50,6 +50,9 @@ public sealed class DeckChip : NotchoChip
             t.RebuildOn<IPresentationMode>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
         chip.SettingsPage<DeckPage>();
+        // Web pairing: the phones paired for every feature's phone page, and what each may do.
+        chip.SettingsPage<PhonesPage>();
+        chip.WebGrant<InputGrant>();
         chip.Tour("deck", 1, t =>
         {
             t.Trigger = TourTrigger.FirstTabOpen("Deck");

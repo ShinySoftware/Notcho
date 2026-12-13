@@ -397,4 +397,16 @@
   <data name="DeckNearbyNote" xml:space="preserve">
     <value>Les téléphones listent les autres Notcho de ce réseau dont la télécommande est active et passent à l'un d'eux d'un geste (en s'y associant une fois). Cet ordinateur figure sur leur liste.</value>
   </data>
+  <data name="DeckPhonesElsewhere" xml:space="preserve">
+    <value>Les téléphones se jumellent, reçoivent la souris et le clavier et se retirent dans Réglages ▸ Appareils jumelés, pour les pages de toutes les fonctions.</value>
+  </data>
+  <data name="DeckPairAPhone" xml:space="preserve">
+    <value>Jumeler un téléphone…</value>
+  </data>
+  <data name="DeckPhonesFormat" xml:space="preserve">
+    <value>{0} téléphones jumelés…</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Les touches et molettes de l'onglet Deck et de vos téléphones, et Remote.</value>
+  </data>
 </root>

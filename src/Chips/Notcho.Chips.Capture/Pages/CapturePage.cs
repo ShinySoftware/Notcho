@@ -9,8 +9,9 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 namespace Notcho.Pages;
 
 /// <summary>
-/// Capture's key (the key that takes a screenshot from any app, and what it takes), where the head can watch a key; and
-/// how the colour picker copies a colour, where the head has one.
+/// Capture's key (the key that takes a screenshot from any app, and what it takes), where the head can watch a key;
+/// whether an area screenshot freezes the screen, where the head can; and how the colour picker copies a colour,
+/// where the head has one.
 /// </summary>
 sealed class CapturePage : ChipSettingsPage
 {
@@ -34,8 +35,10 @@ sealed class CapturePage : ChipSettingsPage
     public override string Id => "Capture";
     public override string Title => this.l.Capture;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Screen;
     public override int Order => 145;
-    public override bool IsShown => this.keys.IsSupported || this.capture.CanPickColour;
+    public override bool IsShown => this.keys.IsSupported || this.capture.CanFreeze || this.capture.CanPickColour;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
@@ -46,8 +49,18 @@ sealed class CapturePage : ChipSettingsPage
             this.keys.Follow();
             sections.Add(this.KeySection());
         }
+        if (this.capture.CanFreeze)
+            sections.Add(this.FreezeSection());
         if (this.capture.CanPickColour)
             sections.Add(this.ColourSection());
+    }
+
+    /// <summary>Whether an area screenshot is picked on the screen held still, or on the live screen.</summary>
+    TableSection FreezeSection()
+    {
+        var section = Section(this.l.FreezeTitle, this.l.FreezeFooter);
+        section.Cells.Add(Switch(this.l.Freeze, "camera.viewfinder", Ui.Blue, this.capture.Freeze, on => this.capture.Freeze = on));
+        return section;
     }
 
     /// <summary>The format a picked colour is copied in, each chip a format's name, with an example of the one chosen.</summary>

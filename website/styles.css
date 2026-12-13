@@ -824,6 +824,9 @@ section h2 { font: 800 clamp(34px, 5.4vw, 64px)/1 var(--display); letter-spacing
 .card .try { margin-top: auto; align-self: flex-start; padding-top: 18px; background: none; border: 0; color: var(--fg); font: 600 14px/1 var(--body); cursor: pointer; display: inline-flex; gap: 8px; }
 .card .try span { display: inline-block; transition: transform .3s var(--spring); color: var(--periwinkle); }
 .card .try:hover span { transform: translateY(-4px); }
+/* A card that leads to its page in the user guide. */
+a.try { text-decoration: none; }
+.card a.try:hover span { transform: translateX(4px); }
 .c-media { grid-column: span 3; }
 .c-weather { grid-column: span 3; }
 .c-sports { grid-column: span 6; }

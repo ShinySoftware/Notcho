@@ -24,6 +24,22 @@ agents alike. The README's **How it works** has the detail of each feature; this
 - **Permissions** a chip needs the system to allow (`IChipPermission`, `chip.Permission<T>()`) show under Settings ▸
   General ▸ Permissions, or at the top of the chip's own Settings page when they say `OnChipPage` (the calendar's and
   the contacts'). Both are drawn by `SettingsKit.PermissionsSection`.
+- **Web pairing** (phones, for every feature's phone page) is `IWebPairing` in the SDK, behind Settings ▸ Paired Devices; the Deck's
+  server serves the pages and holds the pairings. A page that needs more than a paired phone names an `IWebGrant`
+  (`chip.WebGrant<T>()`, the module's `Grant`), given phone by phone; the server turns away a phone without it. A feature
+  never pairs phones of its own.
+- **Notcho pairing** (computer to computer, for everything a person's computers do together) is `INotchoPairing` in the
+  SDK, behind Settings ▸ Computers; the Computers library (`src/Libraries/Notcho.Computers`, chip `computers`) runs it
+  over `src/Notcho.Link` (HTTPS with a certificate on both ends, SRP pairing with a code, `_notcholink._tcp`, port 47952)
+  and keeps one list of computers. A feature registers an `INotchoFeature` (`chip.NotchoFeature<T>()`, a switch per
+  computer) and an `INotchoChannel` (`chip.NotchoChannel<T>()`) for its messages, sends with `SendAsync`, and says
+  `chip.Requires(ComputersLibrary.ChipId)`; a message is taken only with the channel's feature on at both ends. Clipboard
+  sharing (`clipboard`), Notcho Drop's trust (`drop`) and Settings sync (`sync`, in Core) use it. A feature never pairs
+  computers of its own.
+- **Settings sync** (`SettingsSync` in Core, over Notcho pairing) carries every chip's settings and the secrets between
+  paired computers with it on, last change winning per setting by a hybrid logical clock stamped in `ChipStorage`. Never
+  `LocalKeys`, `LocalSecret`s or `PairingIdentity`s; and never a chip's `MachineKeys` (backed up, not synced): anything
+  that fits this computer's displays, windows, ports, devices or folders goes there when the setting is added.
 - **ContactDAV and CalendarDAV** are the Contacts and Calendar chips', each an `IDavShare` with its switch on its own
   Settings page, served by the one server in `src/Libraries/Notcho.Dav` (chip `dav`, no tab or page), which keeps the
   port, the devices and their passwords for both (`DavSections` draws them on both pages).
@@ -33,11 +49,15 @@ agents alike. The README's **How it works** has the detail of each feature; this
 1. `src/Chips/Notcho.Chips.<Name>/` with a one-line csproj (`<Project Sdk="Microsoft.NET.Sdk" />`; `src/Chips/Directory.Build.props` does the rest).
 2. `Chips/<Name>Chip.cs`: a `NotchoChip` whose `Configure` adds its services, strings, `Settings<T>()`, `Tab(...)`,
    `SettingsPage<T>()`, `Lifecycle<T>()` and `DeckActions<T>()` as it needs.
-3. Add it to `Notcho.slnx`, `src/Notcho.Chips/Notcho.Chips.csproj` and `DefaultChips.cs`, and its tab id to
+3. A Settings page says where it's listed in Settings' sidebar (`ChipSettingsPage.Group`: the user guide's groups,
+   `SettingsGroup`; a page without one goes under Other, last) and a one-line `Description` (a `Description` key in
+   its `.resx`) for the header over it. Content made to a width uses `SettingsKit.CellContentWidth`/`PageWidth`, never
+   a number: Settings is resizable and builds the page again for a new width.
+4. Add it to `Notcho.slnx`, `src/Notcho.Chips/Notcho.Chips.csproj` and `DefaultChips.cs`, and its tab id to
    `ChipTabIdsTests`.
-4. Every string in a `.resx` beside its class, in English, French and Spanish (`Foo.resx`, `Foo.fr.resx`,
+5. Every string in a `.resx` beside its class, in English, French and Spanish (`Foo.resx`, `Foo.fr.resx`,
    `Foo.es.resx`). A key with `{0}` becomes `FooFormat(...)`. `LocalizationTests` fails on a missing translation.
-5. A new SF Symbol name needs a Segoe glyph in `src/Notcho.Windows/Platform/SymbolGlyphs.cs`, or Windows draws nothing.
+6. A new SF Symbol name needs a Segoe glyph in `src/Notcho.Windows/Platform/SymbolGlyphs.cs`, or Windows draws nothing.
 
 ## Names that share one space
 
@@ -51,10 +71,13 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Tab name | All tabs, the strip, search | Unique in every language. Don't reuse another tab's word ("Draw" isn't "Drawing", "Presentation" isn't "Present"). |
 | Setting names (`ChipSettings` property names) | Each chip's document, **and** first read from the one store Notcho had before chips, by name | Prefix with the chip: `DrawTools`, `MenuBarKey`, never `Key` or `Colour`. Never renamed (use a migration). |
 | Settings page id | Opening Settings on a page (`OpenSettings(id)`) | The chip's tab id when it has one. |
-| `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | Unique per feature (`"Dictation"`, `"Capture"`, `"MenuBar"`); a chip with several keys prefixes them (`"Draw.<tool>"`, `"Draw.Clear"`). Settings offers only keys no other owner has (`Watched`). |
+| `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | Unique per feature (`"Dictation"`, `"Capture"`, `"MenuBar"`); a chip with several keys prefixes them (`"Draw.<tool>"`, `"Draw.Clear"`, `"Snap.<layout>"`). A key is a key held on its own (`KeyBinding`) or a shortcut (`KeyShortcuts`, `Control+Option+Left`). Settings offers only keys no other owner has (`Watched`). |
 | Focus holder (`FocusModeService.HoldAsync(owner)`) | Who wants Focus / Do Not Disturb on; the last to let go turns it off | Unique per feature (`"Presentation"`, `"Timer"`, `"Meeting"`). Never turn Focus on through `IFocusMode` directly: hold it, and keep a restore flag in the chip's settings for `PutBackLeftoverAsync`. |
 | Deck action id | Saved in deck layouts | `<chip>.<action>`, unique, never renamed. |
+| Web grant id (`IWebGrant.Id`) | Each paired phone's grants (`DeckPhoneGrants`), a phone page module's `Grant` | Lower case, unique, never renamed (`input`, `draw`). |
 | DevFlow action name | `[DevFlowAction("...")]` in `src/Notcho/DevFlowActions.cs` | Unique; prefix with the feature. |
+| Notcho feature id (`INotchoFeature.Id`) | Each paired computer's switches (`ComputersFeatures`), a channel's `FeatureId` | Lower case, unique, never renamed (`clipboard`, `drop`, `sync`). |
+| Notcho channel id (`INotchoChannel.Id`) | On the wire between computers (`/link/v1/c/<id>`), so an older Notcho has to know it | Lower case letters, digits and dashes, unique, never renamed. |
 | Tour id, phone page id, hub module names | Stored or sent over the wire | Unique, never renamed. |
 | Generated strings classes | `<Class>Localized`, internal to each chip | Two classes of the same name in one chip clash; keep views, pages and services named for the feature. |
 
@@ -106,6 +129,14 @@ The design, so it isn't redone:
   magnifier's loupe is a capture of the screen under the overlay (macOS `CGWindowListCreateImage` below the panel,
   Windows `BitBlt` without `CAPTUREBLT`); on a Mac it needs Screen Recording, so `DrawService` won't start one
   without it (`CanMagnify`, asked through `IScreenCapture`).
+- **A pointer tool's key** is held, or pressed on and off (`DrawToolEntry.Toggles`); `PointerKey` decides on the key's
+  way up. The **magnifier pins** on the same key, never a second one: held, a tap pins it and the next press picks it
+  up; toggled, a long press pins or unpins. Pinned, it stays put (`IScreenDrawing.Pin`) and clicks and scrolls reach the
+  app below; Esc puts it away. Scrolling over it zooms (`Width`), and with the left ⌥ (Windows: left Ctrl; the right
+  modifiers are tool keys) sizes its lens (`DrawToolEntry.Lens`, `DrawStyle.Lens`), all in `PointerTools.Scrolled`.
+  The overlay hears the scroll (macOS: a global scroll monitor, which can't swallow it; Windows: the low-level mouse
+  hook, which does) and raises `Restyled`; `DrawService` keeps it on the tool only once it stops. `Toggles` and `Lens`
+  are written at the end of a tool's line only when not the defaults, so a tool without them stays seven parts.
 - **Show keys and clicks** is one setting (`DrawShowInput`), not a tool. Keys come from the same tap or hook as the
   watched keys (`IGlobalKey.WatchAll`/`Typed`, owner `Draw.ShowInput`), never a second one; only shortcuts and keys
   that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself

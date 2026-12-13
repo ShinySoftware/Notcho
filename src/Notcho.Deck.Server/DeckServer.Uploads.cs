@@ -88,6 +88,11 @@ public sealed partial class DeckServer
             await SendError(ctx, 404, L.NothingHere);
             return;
         }
+        if (this.modules.TryGetValue(moduleId, out var module) && !this.Allowed(module, device.Id))
+        {
+            await SendError(ctx, 403, L.NotAllowed);
+            return;
+        }
         ctx.Items[DeviceItem] = device.Id;
         await next(ctx);
     }

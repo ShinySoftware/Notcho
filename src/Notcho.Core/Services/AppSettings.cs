@@ -504,6 +504,17 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     /// <summary>Has a tab ever been opened here: someone who has used Notcho before, not a first run.</summary>
     public bool HasOpenedATab() => this.Contains(nameof(this.LastTab));
 
+    /// <summary>
+    /// The Settings window's size when it last closed or was resized, as "1040x760" in points; read through
+    /// <see cref="SettingsLayout.Restore"/>, which keeps it within what the window allows. Not backed up: it fits this
+    /// computer's displays.
+    /// </summary>
+    public string SettingsWindowSize
+    {
+        get => this.Text(nameof(this.SettingsWindowSize)) ?? "";
+        set => this.Set(nameof(this.SettingsWindowSize), value, notify: false);
+    }
+
     /// <summary>The tours that have been shown (or skipped), by run key. Not backed up: what this computer has seen.</summary>
     public IReadOnlyList<string> ToursSeen
     {
@@ -534,8 +545,34 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     /// </summary>
     static readonly HashSet<string> NotBackedUp =
     [
-        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(ToursSeen), nameof(ToursVersion), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay)
+        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(ToursSeen), nameof(ToursVersion), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
+        nameof(SettingsWindowSize)
     ];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
+
+    /// <summary>
+    /// Backed up but never synced: what fits this computer's notch and displays (the notch's size and place on each, the
+    /// stand-in's size where there's none, the panel's height), the widgets on its desktop, where and how big its plate is,
+    /// and which chips it keeps out of Settings sync.
+    /// </summary>
+    static readonly HashSet<string> NotSynced =
+    [
+        nameof(UseHardwareNotch), nameof(NotchLeftWidth), nameof(NotchRightWidth), nameof(NotchWidthsLocked), nameof(NotchExtraHeight),
+        nameof(NotchDisplays), nameof(NotchPositionLocked), nameof(NotchPositions), nameof(PanelHeights), nameof(StandInCameraHeight),
+        nameof(StandInMinWidth), nameof(DesktopWidgets), nameof(PlatePosition), nameof(PlateEdge), nameof(PlateWindowMode), nameof(PlateSize),
+        nameof(SettingsSyncOff)
+    ];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
+    /// <summary>
+    /// The chips whose settings Settings sync leaves on this computer, by id: every other chip's travel. Kept as the ones
+    /// turned off, so a chip added later syncs from the start.
+    /// </summary>
+    public IReadOnlyList<string> SettingsSyncOff
+    {
+        get => this.List(nameof(this.SettingsSyncOff)) ?? [];
+        set => this.Set(nameof(this.SettingsSyncOff), value.ToArray());
+    }
 }

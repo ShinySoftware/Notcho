@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Display · Notcho user guide</title>
+<meta name="description" content="Brightness, contrast and resolution for every monitor from the Display tab, and virtual displays that aren't there for a clean screen share.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="display">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Screen and windows</p>
+      <h1>Display</h1>
+      <p class="lede">Every connected monitor on a card of its own, with its brightness, contrast and resolution a click away. On a Mac you can also add a virtual display, a monitor that isn't there, to share in a call or use as extra space.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux (with ddcutil and xrandr)</li>
+        <li class="needs">Virtual displays: macOS only</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/display-tab.png" alt="The Display tab: the Built-in Retina Display at 1800 × 1169 and 120 Hz with a brightness slider, a note that built-in displays have no contrast control, its looks-like sizes as chips with 1512 × 982 starred as the default, and a card to Add a Virtual Display at 1280 × 720, 1920 × 1080, 2560 × 1440, 3840 × 2160 or 1920 × 1080 HiDPI, with Bring Back at Start" loading="lazy">
+        <figcaption>The Display tab on a MacBook, with the card to add a virtual display underneath.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch and go to the <b>Display</b> tab.</li>
+        <li>Each monitor has a card with its name, resolution and refresh rate.</li>
+        <li>Drag its sliders for brightness and contrast, or click a resolution to try it.</li>
+      </ol>
+
+      <h2>Brightness and contrast</h2>
+      <p>External monitors are changed over DDC/CI, the way their own buttons do it. Apple's Studio Display and Pro Display XDR, and a Mac's built-in screen, are changed through macOS itself. A monitor that doesn't answer says so where its slider would be (built-in displays, for one, have no contrast control).</p>
+
+      <h2>Resolutions</h2>
+      <p>A monitor's resolutions are chips under its sliders. A Retina display shows its "looks like" sizes, as System Settings does, with the default starred.</p>
+      <p>A new resolution is a trial. A banner asks <b>Keep … on …?</b> and counts down 15 seconds, then goes back by itself unless you press <b>Keep</b> (or <b>Revert</b> to go back now). A mode a monitor can't show never strands you, and the panel stays open while it counts down, wherever the pointer goes.</p>
+      <p><a href="presentation.html">Presentation mode</a> can set each monitor's resolution for a talk too, and put it back when it stops.</p>
+
+      <h2>Virtual displays</h2>
+      <p><b>Add a Virtual Display</b> makes a display that isn't there, at 1280 × 720, 1920 × 1080, 2560 × 1440 or 3840 × 2160, or 1920 × 1080 HiDPI (drawn at 3840 × 2160, as a Retina display is). macOS treats it like a monitor plugged in, so you can arrange it, drag apps onto it, or send it to Sidecar or AirPlay.</p>
+      <ul>
+        <li><b>Show in Window</b> shows it live in a window of its own. Share that one window in Zoom or Teams and the call sees a clean desktop at the size you picked, whatever your real monitors are. <b>Hide Window</b> closes it again.</li>
+        <li><b>On Top</b> keeps that window over the others.</li>
+        <li>Its size chips change its size, and <b>Remove</b> takes it away.</li>
+        <li>Virtual displays go when Notcho quits. With <b>Bring Back at Start</b> on, they come back when it starts, each size of each one where you last arranged it.</li>
+      </ul>
+
+      <div class="callout"><span class="callout-title">Screen Recording</span><p>Show in Window needs Screen Recording, as <a href="capture.html">Capture</a> does. Adding a virtual display doesn't.</p></div>
+
+      <h2>On Windows and Linux</h2>
+      <ul>
+        <li><b>Windows.</b> External monitors are changed over DDC/CI through Windows' Monitor Configuration API, and resolutions through Windows' own display settings.</li>
+        <li><b>Linux.</b> DDC/CI needs <code>ddcutil</code> installed, and access to the I2C buses. Resolutions are changed with <code>xrandr</code> on X11; on Wayland the tab points you to the desktop's own settings.</li>
+      </ul>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

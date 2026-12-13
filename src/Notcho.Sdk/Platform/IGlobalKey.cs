@@ -32,8 +32,18 @@ public interface IGlobalKey
     /// <summary>Asks for what <see cref="IsTrusted"/> needs: the system's prompt, and its settings opened where it's allowed.</summary>
     void RequestTrust();
 
-    /// <summary>Starts watching a key for an owner, or switches it to another. False when it can't (not allowed yet).</summary>
+    /// <summary>
+    /// Starts watching a key for an owner, or switches it to another. False when it can't (not allowed yet). Where
+    /// <see cref="CanWatchShortcuts"/>, the binding may be a shortcut (<see cref="KeyShortcuts"/>, "Control+Option+Left"):
+    /// it's down only while its key is pressed with exactly those modifiers, and kept from the app in front.
+    /// </summary>
     bool Watch(string owner, string binding);
+
+    /// <summary>
+    /// <see cref="Watch"/> takes shortcuts as well as keys held on their own (Snap's). A head that can't says so by leaving
+    /// this as it is.
+    /// </summary>
+    bool CanWatchShortcuts => false;
 
     /// <summary>Stops watching the owner's key; the tap or hook goes once no owner is left.</summary>
     void Stop(string owner);

@@ -31,6 +31,8 @@ sealed class StocksPage : ChipSettingsPage
     public override string Id => "Stocks";
     public override string Title => this.l.Stocks;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Glance;
     public override int Order => 100;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

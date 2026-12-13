@@ -4,7 +4,8 @@ namespace Notcho.Chips;
 
 public sealed record SettingsChange(SettingsChangeReason Reason);
 
-public enum SettingsChangeReason { Edited, Restored, Migrated }
+/// <summary>Why a chip's settings changed under it: edited here, restored from a backup, migrated, or synced from another computer.</summary>
+public enum SettingsChangeReason { Edited, Restored, Migrated, Synced }
 
 /// <summary>How a document gets from an older version to the current one: on raw JSON, so old types never have to be kept.</summary>
 public sealed class MigrationBuilder

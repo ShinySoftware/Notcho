@@ -24,6 +24,12 @@ namespace Notcho.Windows;
 /// magnifier's loupe is a <c>BitBlt</c> of the screen without <c>CAPTUREBLT</c>, which leaves layered windows (these,
 /// and so the loupe itself) out of the copy; Windows needs nothing allowed for it.
 /// </para>
+/// <para>
+/// While the magnifier shows, the same mouse hook takes the wheel: scrolling zooms it, and with the left Ctrl held sizes
+/// its lens (the right-hand modifiers are tool keys). A low-level hook can keep a scroll from the app below without
+/// taking focus from anything, so it does: the slide doesn't scroll, and Ctrl and the wheel doesn't zoom the app. Pinned,
+/// it lets every scroll through again.
+/// </para>
 /// </remarks>
 [Singleton]
 sealed class WindowsScreenDrawing : IScreenDrawing
@@ -46,7 +52,15 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     (string Text, DateTimeOffset When)? pill;
     /// <summary>The window the laser's trail is on.</summary>
     Sheet? trailOn;
+    /// <summary>A paired phone's pointer tool, on which monitor and where on it: shown in place of the mouse's.</summary>
+    (DrawTool Tool, DrawStyle Style, Sheet On, DrawPoint At)? remotePointer;
+    /// <summary>The window a paired phone's shape is being drawn on.</summary>
+    Sheet? sketchOn;
     bool showInput;
+    /// <summary>Where the magnifier was left, on the desktop in pixels, while it's pinned; null while it follows the pointer.</summary>
+    Point? pinnedAt;
+    /// <summary>When the magnifier last zoomed or changed size, for its readout to fade after.</summary>
+    DateTimeOffset readoutAt = DateTimeOffset.MinValue;
     /// <summary>The frame timer is running: something moves or fades.</summary>
     bool ticking;
     IntPtr mouseHook;
@@ -62,12 +76,17 @@ sealed class WindowsScreenDrawing : IScreenDrawing
 
     public event EventHandler? StopRequested;
 
+    public event EventHandler<DrawStyle>? Restyled;
+
     public void Start(DrawTool tool, DrawStyle style) => this.Post(() =>
     {
         var starting = this.tool == null;
         var pointer = tool.FollowsPointer();
+        if (tool != DrawTool.Magnifier)
+            this.pinnedAt = null;
         this.tool = tool;
         this.style = style.Clamped(tool);
+        this.FollowHook();
         if (this.sheets.Count == 0)
             this.Layout();
         foreach (var sheet in this.sheets)
@@ -87,6 +106,9 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     public void Stop(bool discard) => this.Post(() =>
     {
         this.tool = null;
+        this.pinnedAt = null;
+        this.readoutAt = DateTimeOffset.MinValue;
+        this.FollowHook();
         this.trail.Clear();
         KillTimer(this.waker, EscapeTimer);
         this.escapeDown = false;
@@ -104,8 +126,118 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     {
         foreach (var sheet in this.sheets)
             sheet.Clear();
+        this.sketchOn = null;
         this.DropIfIdle();
     });
+
+    public void Sketch(DrawShape? shape) => this.Post(() =>
+    {
+        if (shape is not { Points.Count: > 0 })
+        {
+            this.sketchOn?.SetSketch(null);
+            this.sketchOn = null;
+            this.DropIfIdle();
+            return;
+        }
+        this.EnsureSheets();
+        var sheet = this.SheetAt(shape.Points[0]);
+        if (this.sketchOn != sheet)
+            this.sketchOn?.SetSketch(null);
+        this.sketchOn = sheet;
+        sheet.SetSketch(shape with { Points = [.. shape.Points.Select(sheet.FromDesktop)] });
+    });
+
+    public void EndSketch(bool untilCleared) => this.Post(() =>
+    {
+        if (this.sketchOn?.EndSketch(untilCleared) == true)
+            this.Drawn?.Invoke(this, EventArgs.Empty);
+        this.sketchOn = null;
+        this.DropIfIdle();
+    });
+
+    public void LetGoSketches() => this.Post(() =>
+    {
+        foreach (var sheet in this.sheets)
+            sheet.LetGo();
+        this.DropIfIdle();
+    });
+
+    public void PointAt(DrawTool? tool, DrawStyle style, DrawPoint at) => this.Post(() =>
+    {
+        if (tool is not { } shown)
+        {
+            this.remotePointer = null;
+            this.trail.Clear();
+            this.Tick();
+            this.DropIfIdle();
+            return;
+        }
+        this.EnsureSheets();
+        var sheet = this.SheetAt(at);
+        this.remotePointer = (shown, style.Clamped(shown), sheet, sheet.FromDesktop(at));
+        this.Tick();
+    });
+
+    public void Pin(bool pinned) => this.Post(() =>
+    {
+        if (this.tool != DrawTool.Magnifier)
+            return;
+        GetCursorPos(out var cursor);
+        this.pinnedAt = pinned ? cursor : null;
+        this.FollowHook();
+        this.Tick();
+    });
+
+    /// <summary>The magnifier shows and follows the pointer: the wheel is its, to zoom it and size its lens.</summary>
+    bool Magnifying => this.tool == DrawTool.Magnifier && this.pinnedAt == null;
+
+    /// <summary>
+    /// The mouse hook is in while clicks are shown or the magnifier takes the wheel, and out once neither is: a low-level
+    /// hook sees every move the mouse makes, so it's never left in for nothing.
+    /// </summary>
+    void FollowHook()
+    {
+        var wanted = this.showInput || this.Magnifying;
+        if (wanted && this.mouseHook == IntPtr.Zero)
+        {
+            hooked = this;
+            this.mouseHook = SetWindowsHookEx(MouseLowLevel, MouseProcedure, GetModuleHandle(null), 0);
+        }
+        else if (!wanted && this.mouseHook != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(this.mouseHook);
+            this.mouseHook = IntPtr.Zero;
+            if (hooked == this)
+                hooked = null;
+        }
+    }
+
+    /// <summary>The wheel turned while the magnifier follows the pointer: it zooms, or with the left Ctrl held, its lens grows or shrinks.</summary>
+    void Scrolled(double notches, bool resize)
+    {
+        if (!this.Magnifying)
+            return;
+        var (zoom, lens) = PointerTools.Scrolled(this.style.Width, this.style.Lens, notches, resize);
+        if (zoom == this.style.Width && lens == this.style.Lens)
+            return;
+        this.style = this.style with { Width = zoom, Lens = lens };
+        this.readoutAt = DateTimeOffset.UtcNow;
+        this.Tick();
+        this.Restyled?.Invoke(this, this.style);
+    }
+
+    /// <summary>The windows over every monitor, made (letting the mouse through) when there are none yet.</summary>
+    void EnsureSheets()
+    {
+        if (this.sheets.Count > 0)
+            return;
+        this.Layout();
+        foreach (var sheet in this.sheets)
+            sheet.Take(this.tool is { } t && !t.FollowsPointer());
+    }
+
+    /// <summary>The monitor a phone's point is on (measured as the show's displays are), or the first.</summary>
+    Sheet SheetAt(DrawPoint at) => this.sheets.FirstOrDefault(s => s.HoldsDesktop(at)) ?? this.sheets[0];
 
     public void ShowInput(bool on) => this.Post(() =>
     {
@@ -120,15 +252,10 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 foreach (var sheet in this.sheets)
                     sheet.Take(false);
             }
-            hooked = this;
-            this.mouseHook = SetWindowsHookEx(MouseLowLevel, MouseProcedure, GetModuleHandle(null), 0);
+            this.FollowHook();
             return;
         }
-        if (this.mouseHook != IntPtr.Zero)
-            UnhookWindowsHookEx(this.mouseHook);
-        this.mouseHook = IntPtr.Zero;
-        if (hooked == this)
-            hooked = null;
+        this.FollowHook();
         this.ripples.Clear();
         this.pill = null;
         this.Tick();
@@ -146,7 +273,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     /// <summary>Lets the windows go once there's nothing on them and nothing to show.</summary>
     void DropIfIdle()
     {
-        if (this.tool == null && !this.showInput && this.sheets.All(s => s.IsEmpty))
+        if (this.tool == null && !this.showInput && this.remotePointer == null && this.sketchOn == null && this.sheets.All(s => s.IsEmpty))
             this.Drop();
     }
 
@@ -162,8 +289,23 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             this.pill = null;
 
         GetCursorPos(out var cursor);
+        // A pinned magnifier stays where it was left.
+        if (this.pinnedAt is { } pin)
+            cursor = pin;
         var pointerTool = this.tool is { } t && t.FollowsPointer() ? t : (DrawTool?)null;
+        var style = this.style;
+        var readoutAlpha = PointerTools.ReadoutAlpha(now - this.readoutAt);
         var under = this.sheets.FirstOrDefault(s => s.Contains(cursor.X, cursor.Y));
+        // A phone pointing takes the mouse's place while it does.
+        if (this.remotePointer is { } remote && this.sheets.Contains(remote.On))
+        {
+            pointerTool = remote.Tool;
+            style = remote.Style;
+            under = remote.On;
+            cursor = remote.On.Pixel(remote.At);
+            readoutAlpha = 0;
+        }
+        (string Text, double Alpha)? readout = pointerTool == DrawTool.Magnifier && readoutAlpha > 0 ? (PointerTools.ZoomLabel(style.Width), readoutAlpha) : null;
         // The trail is in its monitor's points: it starts again on another monitor.
         if (under != this.trailOn)
             this.trail.Clear();
@@ -175,13 +317,14 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         foreach (var sheet in this.sheets)
         {
             var here = sheet == under;
-            var loupe = here && pointerTool == DrawTool.Magnifier ? this.Capture(sheet, cursor) : null;
+            var loupe = here && pointerTool == DrawTool.Magnifier ? this.Capture(sheet, cursor, style) : null;
             sheet.Show(new Moving(
                 here ? pointerTool : null,
-                this.style,
+                style,
                 here ? sheet.Local(cursor.X, cursor.Y) : null,
                 here ? trail : [],
                 loupe,
+                here ? readout : null,
                 [.. this.ripples.Where(r => sheet.Contains(r.X, r.Y)).Select(r => (sheet.Local(r.X, r.Y), InputEcho.Ripple(now - r.When)!.Value))],
                 here && this.pill is { } shown ? (shown.Text, InputEcho.PillAlpha(now - shown.When)) : null));
         }
@@ -196,11 +339,13 @@ sealed class WindowsScreenDrawing : IScreenDrawing
 
     /// <summary>
     /// The screen under the loupe, in the monitor's pixels: a <c>BitBlt</c> without <c>CAPTUREBLT</c>, so the layered
-    /// windows (these sheets, and the loupe on them) are left out of it.
+    /// windows (these sheets, and the loupe on them) are left out of it. The picture, and where it goes on the sheet in points.
     /// </summary>
-    SKImage? Capture(Sheet sheet, Point cursor)
+    (SKImage Image, SKRect Frame)? Capture(Sheet sheet, Point cursor, DrawStyle style)
     {
-        var source = PointerTools.LoupeSource(new DrawPoint(cursor.X, cursor.Y), PointerTools.LoupeRadius * sheet.Scale, this.style.Width);
+        var pointer = new DrawPoint(cursor.X, cursor.Y);
+        // In pixels already: kept to whole ones.
+        var source = PointerTools.LoupeSource(pointer, style.Lens * sheet.Scale, style.Width, 1);
         var x = (int)Math.Floor(source.X);
         var y = (int)Math.Floor(source.Y);
         var width = Math.Max(1, (int)Math.Ceiling(source.Width));
@@ -217,17 +362,32 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         SelectObject(memory, old);
         DeleteObject(bitmap);
         DeleteDC(memory);
-        return image;
+        if (image == null)
+            return null;
+        var centre = sheet.Local(cursor.X, cursor.Y);
+        var frame = PointerTools.LoupeImage((x, y, width, height), pointer, new DrawPoint(centre.X * sheet.Scale, centre.Y * sheet.Scale), style.Width);
+        var s = sheet.Scale;
+        return (image, SKRect.Create((float)(frame.X / s), (float)(frame.Y / s), (float)(frame.Width / s), (float)(frame.Height / s)));
     }
 
     /// <summary>
     /// A click anywhere, while keys and clicks are shown: its ring is added on the next turn of the loop, so the hook
-    /// hands the click on at once.
+    /// hands the click on at once. And the wheel while the magnifier follows the pointer: kept from the app below, and
+    /// zooming the magnifier on the next turn. The hook runs on the drawing's own thread, so it can ask what's showing.
     /// </summary>
     static IntPtr OnMouse(int code, IntPtr wParam, IntPtr lParam)
     {
         var message = (uint)wParam.ToInt64();
-        if (code >= 0 && hooked is { } owner && message is WmLButtonDown or WmRButtonDown or WmMButtonDown)
+        if (code >= 0 && hooked is { } wheel && message == WmMouseWheel && wheel.Magnifying)
+        {
+            var info = Marshal.PtrToStructure<MouseHookInfo>(lParam);
+            var notches = (short)(info.MouseData >> 16) / PointerTools.WheelNotch;
+            var resize = (GetAsyncKeyState(VkLeftControl) & 0x8000) != 0;
+            wheel.work.Enqueue(() => wheel.Scrolled(notches, resize));
+            PostMessage(wheel.waker, WmApp, IntPtr.Zero, IntPtr.Zero);
+            return 1;
+        }
+        if (code >= 0 && hooked is { showInput: true } owner && message is WmLButtonDown or WmRButtonDown or WmMButtonDown)
         {
             var info = Marshal.PtrToStructure<MouseHookInfo>(lParam);
             var when = DateTimeOffset.UtcNow;
@@ -308,6 +468,8 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             sheet.Dispose();
         }
         this.sheets.Clear();
+        this.sketchOn = null;
+        this.remotePointer = null;
     }
 
     static IntPtr Dispatch(IntPtr window, uint message, IntPtr wParam, IntPtr lParam)
@@ -387,11 +549,12 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         DrawStyle Style,
         DrawPoint? Pointer,
         IReadOnlyList<(DrawPoint Point, double Fade)> Trail,
-        SKImage? Loupe,
+        (SKImage Image, SKRect Frame)? Loupe,
+        (string Text, double Alpha)? Readout,
         IReadOnlyList<(DrawPoint At, (double Radius, double Alpha) Ring)> Ripples,
         (string Text, double Alpha)? Pill)
     {
-        public static readonly Moving None = new(null, DrawStyle.Default, null, [], null, [], null);
+        public static readonly Moving None = new(null, DrawStyle.Default, null, [], null, null, [], null);
 
         /// <summary>Anything to draw at all.</summary>
         public bool IsShowing => this.Tool != null || this.Trail.Count > 0 || this.Ripples.Count > 0 || this.Pill != null;
@@ -460,7 +623,51 @@ sealed class WindowsScreenDrawing : IScreenDrawing
 
         public IntPtr Window { get; }
 
-        public bool IsEmpty => this.shapes.Count == 0;
+        public bool IsEmpty => this.shapes.Count == 0 && this.held.Count == 0 && this.sketch == null;
+
+        /// <summary>A phone's shapes that stay only while it holds its tool.</summary>
+        readonly List<DrawShape> held = [];
+
+        public void LetGo()
+        {
+            if (this.held.Count == 0)
+                return;
+            this.held.Clear();
+            this.Render();
+        }
+
+        /// <summary>A paired phone's shape being drawn now, in this monitor's points.</summary>
+        DrawShape? sketch;
+
+        public void SetSketch(DrawShape? shape)
+        {
+            this.sketch = shape;
+            this.RenderSoon();
+        }
+
+        /// <summary>The phone's finger lifted: its shape stays, until cleared or while held, if it's a shape at all; true when it did.</summary>
+        public bool EndSketch(bool untilCleared)
+        {
+            var kept = this.sketch is { } s && DrawGeometry.IsShape(s.Tool, s.Points[0], s.Points[^1]);
+            if (kept)
+                (untilCleared ? this.shapes : this.held).Add(this.sketch!);
+            this.sketch = null;
+            this.Render();
+            return kept;
+        }
+
+        /// <summary>
+        /// A point measured as the show's displays are (each monitor's pixels over its own scale) is on this monitor: how a
+        /// phone's point finds its monitor.
+        /// </summary>
+        public bool HoldsDesktop(DrawPoint p)
+            => p.X >= this.bounds.Left / this.scale && p.X < this.bounds.Right / this.scale && p.Y >= this.bounds.Top / this.scale && p.Y < this.bounds.Bottom / this.scale;
+
+        /// <summary>A phone's point on this monitor, in points from its top-left.</summary>
+        public DrawPoint FromDesktop(DrawPoint p) => new(p.X - this.bounds.Left / this.scale, p.Y - this.bounds.Top / this.scale);
+
+        /// <summary>A point on this monitor back to the desktop's pixels, where the loupe reads the screen.</summary>
+        public Point Pixel(DrawPoint local) => new() { X = (int)Math.Round(local.X * this.scale) + this.bounds.Left, Y = (int)Math.Round(local.Y * this.scale) + this.bounds.Top };
 
         /// <summary>Pixels to a point on this monitor.</summary>
         public float Scale => this.scale;
@@ -476,8 +683,8 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         {
             var was = this.live;
             this.live = next;
-            if (!ReferenceEquals(was.Loupe, next.Loupe))
-                was.Loupe?.Dispose();
+            if (!ReferenceEquals(was.Loupe?.Image, next.Loupe?.Image))
+                was.Loupe?.Image.Dispose();
             if (was.IsShowing || next.IsShowing)
                 this.Render();
         }
@@ -515,6 +722,8 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         {
             this.mark = 0;
             this.shapes.Clear();
+            this.held.Clear();
+            this.sketch = null;
             this.dragging = null;
             this.Render();
         }
@@ -605,6 +814,10 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 Draw(canvas, shape);
             if (this.dragging is { } drag)
                 Draw(canvas, new DrawShape(drag.Tool, drag.Style, drag.Points));
+            foreach (var shape in this.held)
+                Draw(canvas, shape);
+            if (this.sketch is { } sketch)
+                Draw(canvas, sketch);
             this.DrawLive(canvas);
             canvas.Restore();
             canvas.Flush();
@@ -630,7 +843,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                         this.Spotlight(canvas, p, (float)l.Style.Width);
                         break;
                     case DrawTool.Magnifier:
-                        Loupe(canvas, p, l.Loupe);
+                        Loupe(canvas, p, (float)l.Style.Lens, l.Loupe, l.Readout);
                         break;
                 }
             }
@@ -655,26 +868,43 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             canvas.DrawRect(SKRect.Create(0, 0, this.width / this.scale, this.height / this.scale), paint);
         }
 
-        /// <summary>The loupe: the screen under the pointer enlarged in a circle, with a white rim and a shadow.</summary>
-        static void Loupe(SKCanvas canvas, DrawPoint at, SKImage? image)
+        /// <summary>
+        /// The loupe: the screen under it enlarged in a circle of <paramref name="r"/>, with a white rim edged in a dark
+        /// hairline (so it reads on a white slide and a black one) and a soft shadow, and the zoom's readout while it shows.
+        /// </summary>
+        static void Loupe(SKCanvas canvas, DrawPoint at, float r, (SKImage Image, SKRect Frame)? picture, (string Text, double Alpha)? readout)
         {
-            var r = (float)PointerTools.LoupeRadius;
             var centre = new SKPoint((float)at.X, (float)at.Y);
-            using var shadow = SKImageFilter.CreateDropShadow(0, 3, 8, 8, new SKColor(0, 0, 0, 115));
+            using var shadow = SKImageFilter.CreateDropShadow(0, 4, 10, 10, new SKColor(0, 0, 0, 115));
             using var back = new SKPaint { Color = new SKColor(31, 31, 31), IsAntialias = true, ImageFilter = shadow };
             canvas.DrawCircle(centre, r, back);
-            if (image != null)
+            if (picture is { } p)
             {
                 using var clip = new SKPathBuilder();
                 clip.AddCircle(centre.X, centre.Y, r);
                 using var path = clip.Detach();
                 canvas.Save();
                 canvas.ClipPath(path, antialias: true);
-                canvas.DrawImage(image, SKRect.Create(centre.X - r, centre.Y - r, r * 2, r * 2), new SKSamplingOptions(SKFilterMode.Linear));
+                canvas.DrawImage(p.Image, p.Frame, new SKSamplingOptions(SKCubicResampler.Mitchell));
                 canvas.Restore();
             }
+            using var edge = new SKPaint { Color = new SKColor(0, 0, 0, 77), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
+            canvas.DrawCircle(centre, r + 0.5f, edge);
             using var rim = new SKPaint { Color = new SKColor(255, 255, 255, 242), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3 };
             canvas.DrawCircle(centre, r - 1.5f, rim);
+            if (readout is not { } shown)
+                return;
+            // The zoom's readout ("2.5×"): white on a dark capsule, inside the loupe just above its bottom edge.
+            using var font = new SKFont(PillTypeface.Value, 13);
+            var metrics = font.Metrics;
+            var width = font.MeasureText(shown.Text) + 16;
+            var height = metrics.Descent - metrics.Ascent + 6;
+            var x = centre.X - width / 2;
+            var y = centre.Y + r - 14 - height;
+            using var capsule = new SKPaint { Color = new SKColor(0, 0, 0, (byte)(179 * shown.Alpha)), IsAntialias = true };
+            canvas.DrawRoundRect(SKRect.Create(x, y, width, height), height / 2, height / 2, capsule);
+            using var ink = new SKPaint { Color = new SKColor(255, 255, 255, (byte)(255 * shown.Alpha)), IsAntialias = true };
+            canvas.DrawText(shown.Text, x + 8, y + 3 - metrics.Ascent, SKTextAlign.Left, font, ink);
         }
 
         /// <summary>The laser: its trail thinning and fading behind it, then the dot itself, glowing in its colour.</summary>
@@ -814,6 +1044,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     const uint WmLButtonUp = 0x0202;
     const uint WmRButtonDown = 0x0204;
     const uint WmMButtonDown = 0x0207;
+    const uint WmMouseWheel = 0x020A;
     const int MouseLowLevel = 14;
     const uint SrcCopy = 0x00CC0020;
     const int MaNoActivate = 3;
@@ -839,6 +1070,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     static readonly IntPtr EscapeTimer = 2;
     static readonly IntPtr FrameTimer = 3;
     static readonly IntPtr VkEscape = 0x1B;
+    static readonly IntPtr VkLeftControl = 0xA2;
     static readonly IntPtr HwndTopmost = -1;
     static readonly IntPtr PerMonitorAwareV2 = -4;
     static readonly IntPtr MessageOnly = -3;

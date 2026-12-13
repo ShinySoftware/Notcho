@@ -9,7 +9,7 @@
     <comment>Settings page name: the Capture tab's name (screenshots and screen recordings)</comment>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>hotkey, shortcut, key, screenshot, screen shot, screen recording, capture key, record, print screen, colour picker, color picker, colour format, hex, ocr</value>
+    <value>hotkey, shortcut, key, screenshot, screen shot, screen recording, capture key, record, print screen, colour picker, color picker, colour format, hex, ocr, freeze, frozen</value>
     <comment>Search keywords for the Capture page in Settings, comma separated</comment>
   </data>
   <data name="KeyTitle" xml:space="preserve">
@@ -105,5 +105,20 @@
   <data name="Example" xml:space="preserve">
     <value>A blue is copied as {0}</value>
     <comment>{0} is an example colour in the chosen format, e.g. rgb(10, 132, 255)</comment>
+  </data>
+  <data name="FreezeTitle" xml:space="preserve">
+    <value>Area screenshots</value>
+    <comment>Section title: how an area screenshot is picked</comment>
+  </data>
+  <data name="Freeze" xml:space="preserve">
+    <value>Freeze the screen</value>
+    <comment>Switch: hold the screen still while an area screenshot is picked</comment>
+  </data>
+  <data name="FreezeFooter" xml:space="preserve">
+    <value>When an area screenshot starts, the screen is held still as it was, so videos, menus and tooltips stay put while you drag. Off, you pick on the live screen. Recordings and screenshots with a delay always use the live screen.</value>
+    <comment>Section footer under the freeze switch</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>The screenshot key, area screenshots and the colour picker.</value>
   </data>
 </root>

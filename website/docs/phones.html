@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paired devices · Notcho user guide</title>
+<meta name="description" content="Pair a phone with Notcho once from Settings ▸ Paired Devices, choose what each phone may do, move between computers, and trust the HTTPS certificate.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="phones">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">NotchoDeck and phones</p>
+      <h1>Paired devices</h1>
+      <p class="lede">A phone or tablet pairs with Notcho once, in its web browser, with nothing to install. Then it can use the deck and every phone page. <strong>Settings ▸ Paired Devices</strong> is the one place for it: the code to pair, each phone that's paired, and what each one is allowed to do.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="needs">Phone on the same network</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/settings-phones.png" alt="Settings, Phones: a QR code with the code 442 263 and New code in 3:22, New code, Ask before a new phone pairs, and a paired phone with Draw on the screen on and Mouse and keyboard off, and Remove" loading="lazy">
+        <figcaption>Settings ▸ Paired Devices: the code to pair, and each paired phone with its switches.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Put the phone on the same Wi-Fi as the computer.</li>
+        <li>On the computer, open the notch's <strong>Deck</strong> tab and click <strong>Remote</strong>, or go to <strong>Settings ▸ Paired Devices</strong> and choose <strong>Turn on Remote</strong>. Phones pair through Remote, so it has to be on.</li>
+        <li>Scan the QR code with the phone's camera. Or open the address shown on the Deck tab in the phone's browser and type the six-digit code.</li>
+        <li>The deck opens on the phone. Add it to the home screen for a full-screen deck.</li>
+      </ol>
+      <p><strong>Pair</strong> on the Deck tab shows the same code in the notch.</p>
+
+      <h2>The code</h2>
+      <p>The code works once. A new one is made every time Remote turns on, every five minutes and after each pairing, and the page counts down to the next (<strong>New code in 3:22</strong>). <strong>New code</strong> makes one straight away. Wrong guesses are slowed down.</p>
+      <p>A phone that's already paired and scans the code again keeps its pairing rather than being added a second time.</p>
+      <h3>Ask before a new phone pairs</h3>
+      <p>Turn on <strong>Ask before a new phone pairs</strong> and a phone that types the right code still waits: the notch shows that it wants to pair, with <strong>Allow</strong> and <strong>Deny</strong>.</p>
+
+      <h2>What each phone may do</h2>
+      <p>Every paired phone can press your deck's keys and use the phone pages. Some pages do more than that, so each phone has a switch for each, under its name in <strong>Paired phones</strong>:</p>
+      <table>
+        <tr><th>Switch</th><th>For</th><th>A new phone</th></tr>
+        <tr><td>Mouse and keyboard</td><td>Moves the pointer and types from the Remote and Jog pages.</td><td>Off</td></tr>
+        <tr><td>Draw on the screen</td><td>Draws and points with the laser from the Draw page.</td><td>On</td></tr>
+      </table>
+      <p>A phone without the switch can't open that page, and a phone whose switch is turned off is turned away at once.</p>
+      <div class="callout"><span class="callout-title">Mouse and keyboard takes three things</span><p>For a phone to drive the pointer and keyboard, it needs its own <strong>Mouse and keyboard</strong> switch on here, <strong>Let paired phones use the mouse and keyboard</strong> on in Settings ▸ Deck (off to start with, and never turned on by restoring a backup), and, on a Mac, Notcho allowed in Accessibility. It works on macOS and Windows, not on Linux.</p></div>
+      <p>Each phone shows when it was last used and when it was paired, or <strong>Connected now</strong>.</p>
+
+      <h2>Removing phones</h2>
+      <p><strong>Remove</strong> under a phone signs it out at once, and what it was allowed goes with it. It has to pair again to come back. <strong>Remove every phone</strong> does that for all of them.</p>
+
+      <h2>Moving between computers</h2>
+      <p>With Notcho on more than one computer, a phone can move between their decks. While Remote is on, each Notcho lists its deck on the network, and the phone's bar gets a <strong>⇄</strong> button listing the <strong>Other computers</strong> with Remote on. Tap one to open that computer's deck on the same page. Each computer asks for its own code the first time.</p>
+      <p>To keep a computer off the list, and stop it listing the others, turn off <strong>Switch between computers</strong> in Settings ▸ Deck.</p>
+
+      <h2 id="https">The HTTPS certificate</h2>
+      <p>Turn on <strong>Use HTTPS</strong> in Settings ▸ Deck to encrypt the deck on the network, with a certificate of this computer's own. Phones warn about it until you trust it there. Settings ▸ Deck shows the address to get it from (it ends <code>/notcho-deck.cer</code>) and its fingerprint: check the one on the phone starts the same.</p>
+      <h3>On an iPhone or iPad</h3>
+      <ol class="steps">
+        <li>Open the certificate's address in Safari and allow the download.</li>
+        <li>Install it in <strong>Settings ▸ Profile Downloaded</strong>.</li>
+        <li>Turn it on in <strong>Settings ▸ General ▸ About ▸ Certificate Trust Settings</strong>.</li>
+      </ol>
+      <h3>On Android</h3>
+      <ol class="steps">
+        <li>Download it from the certificate's address.</li>
+        <li>Go to <strong>Settings ▸ Security ▸ Encryption &amp; credentials ▸ Install a certificate ▸ CA certificate</strong>.</li>
+      </ol>
+      <div class="callout warn"><span class="callout-title">A new certificate needs trusting again</span><p>A new certificate (made when the computer is renamed, near its expiry, or with <strong>Make a new certificate</strong>) or a new address for the computer has to be trusted on each phone again. The computer's <code>.local</code> address keeps working when its address changes.</p></div>
+
+      <h2>Privacy</h2>
+      <ul>
+        <li>Phones on the same network only. Nothing goes through the internet.</li>
+        <li>Notcho keeps only a hash of each phone's token, never the token itself.</li>
+        <li>A phone can only press your own keys. It can't send anything else to run.</li>
+      </ul>
+      <p>See also: <a href="deck.html">NotchoDeck</a>, <a href="phone-pages.html">Phone pages</a>, and <a href="notcho-pairing.html">Notcho pairing</a> for pairing your computers with each other.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

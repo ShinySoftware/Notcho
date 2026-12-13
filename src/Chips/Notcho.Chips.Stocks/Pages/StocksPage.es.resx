@@ -40,4 +40,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>símbolos, cotizaciones, añadir acción, lista de seguimiento, cartera, acciones, bolsa, cripto</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Los símbolos que sigues, en el orden que quieras.</value>
+  </data>
 </root>

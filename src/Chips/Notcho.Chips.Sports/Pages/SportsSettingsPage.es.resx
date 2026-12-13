@@ -31,4 +31,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>equipos, ligas, favoritos, seguir, nfl, nba, wnba, nhl, mlb, mls, premier league, champions league, marcadores</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Tus ligas y equipos, los partidos de tus equipos primero.</value>
+  </data>
 </root>

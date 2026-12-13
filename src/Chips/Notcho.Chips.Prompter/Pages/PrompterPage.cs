@@ -33,6 +33,8 @@ sealed class PrompterPage : ChipSettingsPage
     public override string Id => "Teleprompter";
     public override string Title => this.l.Prompter;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Presenting;
     public override int Order => 20;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

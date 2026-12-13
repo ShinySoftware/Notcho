@@ -19,7 +19,9 @@ namespace Notcho.Windows;
 /// The thread is per-monitor DPI aware: each window covers its monitor in physical pixels, and what's picked is
 /// given back in points (pixels over the monitor's scale) from that monitor's top-left, as <see cref="CaptureRect"/>
 /// is. The windows are left out of captures (<c>WDA_EXCLUDEFROMCAPTURE</c>), and nothing is fully transparent, so
-/// the clicks on them never fall through to the app below.
+/// the clicks on them never fall through to the app below. With the screen frozen (<see cref="WindowsFrozenScreen"/>),
+/// each monitor's pixels as they were are drawn under the dimming, so the area is picked on the screen as it was when
+/// the screenshot started, and the windows are opaque.
 /// </remarks>
 static class WindowsCaptureOverlay
 {
@@ -29,17 +31,19 @@ static class WindowsCaptureOverlay
     /// <summary>An area dragged out on a monitor, in points from its top-left corner.</summary>
     public readonly record struct AreaPick(IntPtr Monitor, CaptureRect Rect);
 
-    public static async Task<AreaPick?> PickAreaAsync(CancellationToken cancellationToken)
+    /// <param name="frozen">The screen held still to pick on; null to pick on the live screen.</param>
+    public static async Task<AreaPick?> PickAreaAsync(WindowsFrozenScreen? frozen, CancellationToken cancellationToken)
     {
-        var session = new Session(held: null);
+        var session = new Session(held: null, frozen: frozen);
         await session.RunAsync(cancellationToken);
         return session.Area;
     }
 
     /// <summary>Holds a pick on screen, everything else dimmed, until it's clicked (on it to take it, outside to pick again) or Esc.</summary>
-    public static async Task<CaptureConfirm> ConfirmAsync(IntPtr monitor, CaptureRect rect, CancellationToken cancellationToken)
+    /// <param name="frozen">The screen held still it was picked on, shown behind it; null for the live screen.</param>
+    public static async Task<CaptureConfirm> ConfirmAsync(IntPtr monitor, CaptureRect rect, WindowsFrozenScreen? frozen, CancellationToken cancellationToken)
     {
-        var session = new Session(held: new AreaPick(monitor, rect));
+        var session = new Session(held: new AreaPick(monitor, rect), frozen: frozen);
         await session.RunAsync(cancellationToken);
         return session.Confirmation;
     }
@@ -60,8 +64,11 @@ static class WindowsCaptureOverlay
         => GetDpiForMonitor(monitor, EffectiveDpi, out var dpi, out _) == 0 && dpi > 0 ? dpi / 96.0 : 1;
 
     /// <summary>One picking: the overlays on every monitor, on their own thread, and what's been picked.</summary>
-    sealed class Session(AreaPick? held, bool colour = false)
+    sealed class Session(AreaPick? held, bool colour = false, WindowsFrozenScreen? frozen = null)
     {
+        /// <summary>The screen held still, drawn under the dimming; null to see the live screen through it.</summary>
+        public WindowsFrozenScreen? Frozen { get; } = frozen;
+
         readonly List<Overlay> overlays = [];
         readonly TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         volatile bool finished;
@@ -204,6 +211,11 @@ static class WindowsCaptureOverlay
         /// <summary>The monitor's pixels as the colour picker opened, which it reads and magnifies; null for an area.</summary>
         readonly SKBitmap? frozen;
         readonly SKImage? frozenImage;
+        /// <summary>
+        /// The monitor as it was when the screen was frozen, drawn under an area's dimming; null over the live screen. An
+        /// image over the frozen screen's own pixels, not a copy of them: they're its to let go of, after these windows.
+        /// </summary>
+        readonly SKImage? backdrop;
         (int X, int Y)? anchor;
         CaptureRect? dragged;
         (int X, int Y)? pointer;
@@ -261,6 +273,9 @@ static class WindowsCaptureOverlay
                 this.frozenImage = SKImage.FromBitmap(this.frozen);
             }
 
+            var still = session.PicksColour ? null : session.Frozen?.Picture(monitor);
+            this.backdrop = still?.PeekPixels() is { } pixels ? SKImage.FromPixels(pixels) : null;
+
             this.Window = CreateWindowEx(ExLayered | ExTopmost | ExToolWindow, ClassName.Value, "Notcho", Popup,
                 bounds.Left, bounds.Top, this.width, this.height, IntPtr.Zero, IntPtr.Zero, GetModuleHandle(null), IntPtr.Zero);
             Live[this.Window] = this;
@@ -304,6 +319,7 @@ static class WindowsCaptureOverlay
             DestroyWindow(this.Window);
             this.surface.Dispose();
             this.frozenImage?.Dispose();
+            this.backdrop?.Dispose();
             this.frozen?.Dispose();
             SelectObject(this.memory, this.old);
             DeleteObject(this.bitmap);
@@ -417,6 +433,8 @@ static class WindowsCaptureOverlay
         {
             var canvas = this.surface.Canvas;
             canvas.Clear(SKColors.Transparent);
+            if (this.backdrop is { } still)
+                canvas.DrawImage(still, SKRect.Create(still.Width, still.Height), SKRect.Create(this.width, this.height), new SKSamplingOptions(SKFilterMode.Linear));
             if (this.session.PicksColour)
                 this.DrawColour(canvas);
             else if (this.session.Held is { } held)

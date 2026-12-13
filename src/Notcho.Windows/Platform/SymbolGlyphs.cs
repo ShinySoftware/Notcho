@@ -75,6 +75,7 @@ static class SymbolGlyphs
         ["chart.line.uptrend.xyaxis"] = "\uE9D2",
         ["person.crop.circle"] = "\uE77B",
         ["phone.fill"] = "\uE717",
+        ["iphone"] = "\uE8EA",
         ["message.fill"] = "\uE8BD",
         ["envelope.fill"] = "\uE715",
         ["map.fill"] = "\uE707",
@@ -221,6 +222,7 @@ static class SymbolGlyphs
         ["eye.slash"] = "\uED1A",
         ["dock.rectangle"] = "\uE90E",
         ["rectangle.lefthalf.inset.filled"] = "\uE90C",
+        ["rectangle.split.2x1"] = "\uE80A",
         ["lock.open.fill"] = "\uE785",
 
         // Settings and the rest
@@ -240,6 +242,7 @@ static class SymbolGlyphs
         ["xmark"] = "",
         ["power"] = "",
         ["sparkles"] = "",
+        ["bubbles.and.sparkles"] = "",
         ["shippingbox.fill"] = "",
         // Code inbox
         ["checkmark"] = "\uE73E",
@@ -267,6 +270,7 @@ static class SymbolGlyphs
         ["battery.100percent.bolt"] = "\uE865",
         // The Display tab.
         ["laptopcomputer"] = "\uE7F8",
+        ["desktopcomputer"] = "\uE977",
         ["circle.lefthalf.filled"] = "\uE793",
         ["arrow.uturn.backward"] = "\uE7A7",
         // Drawn by the views but missing until now, so they showed nothing on Windows.

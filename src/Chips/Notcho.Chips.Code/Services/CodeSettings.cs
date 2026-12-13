@@ -11,6 +11,11 @@ public sealed class CodeSettings : ChipSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
+    /// <summary>Backed up but never synced: the tab as it was last left here.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(CodeView), nameof(CodeInboxFilter)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
     /// <summary>The Code tab's accounts. Stored as "provider|host|name|scope" strings, in the order they were added.</summary>
     public IReadOnlyList<CodeAccount> CodeAccounts
     {

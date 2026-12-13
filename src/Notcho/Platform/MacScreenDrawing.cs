@@ -25,6 +25,12 @@ namespace Notcho.MacOS;
 /// screen under the panels (<c>CGWindowListCreateImage</c> of the windows below this one, so the loupe never shows
 /// itself), which needs Screen Recording; the service doesn't start it without.
 /// </para>
+/// <para>
+/// While the magnifier shows, a global scroll monitor zooms it (and with the left ⌥ held, sizes its lens; the right-hand
+/// modifiers are tool keys, and ⌃ and scrolling is the system's own zoom). A monitor can only read a scroll, not take it,
+/// and the panels let every scroll through as they let clicks through, so the app under the pointer scrolls too: most
+/// slides don't. Pinned, it reads none, and the app below has every scroll to itself.
+/// </para>
 /// </remarks>
 [Singleton]
 sealed class MacScreenDrawing : IScreenDrawing
@@ -35,6 +41,8 @@ sealed class MacScreenDrawing : IScreenDrawing
     const uint BelowWindow = 4;
     /// <summary>kCGWindowImageBestResolution: the display's pixels, so the loupe is sharp on a Retina display.</summary>
     const uint BestResolution = 8;
+    /// <summary>NX_DEVICELALTKEYMASK: the left ⌥ in a modifier flags' device bits, as against the right one.</summary>
+    const ulong LeftOption = 0x20;
 
     // Deprecated since macOS 14 but still there (the menu bar's pictures use it too): ScreenCaptureKit's screenshot is
     // asynchronous and far too slow to follow the pointer every frame.
@@ -60,17 +68,33 @@ sealed class MacScreenDrawing : IScreenDrawing
     (string Text, DateTimeOffset When)? pill;
     /// <summary>The panel the laser's trail is on.</summary>
     DrawPanel? trailOn;
+    /// <summary>A paired phone's pointer tool, where it points (in Cocoa's screen coordinates): shown in place of the mouse's.</summary>
+    (DrawTool Tool, DrawStyle Style, CGPoint At)? remotePointer;
+    /// <summary>The panel a paired phone's shape is being drawn on.</summary>
+    DrawPanel? sketchOn;
+    /// <summary>Scrolls in other apps, and in Notcho's own windows, while the magnifier shows: they zoom it or size its lens.</summary>
+    NSObject? scrollMonitor;
+    NSObject? localScrollMonitor;
+    /// <summary>Where the magnifier was left (in Cocoa's screen coordinates) while it's pinned; null while it follows the pointer.</summary>
+    CGPoint? pinnedAt;
+    /// <summary>When the magnifier last zoomed or changed size, for its readout to fade after.</summary>
+    DateTimeOffset readoutAt = DateTimeOffset.MinValue;
 
     public event EventHandler? Drawn;
 
     public event EventHandler? StopRequested;
 
+    public event EventHandler<DrawStyle>? Restyled;
+
     public void Start(DrawTool tool, DrawStyle style) => OnMain(() =>
     {
         var starting = this.tool == null;
         var pointer = tool.FollowsPointer();
+        if (tool != DrawTool.Magnifier)
+            this.pinnedAt = null;
         this.tool = tool;
         this.style = style.Clamped(tool);
+        this.FollowScroll();
         if (this.panels.Count == 0)
             this.Layout();
         foreach (var panel in this.panels)
@@ -101,6 +125,9 @@ sealed class MacScreenDrawing : IScreenDrawing
     public void Stop(bool discard) => OnMain(() =>
     {
         this.tool = null;
+        this.pinnedAt = null;
+        this.readoutAt = DateTimeOffset.MinValue;
+        this.FollowScroll();
         this.trail.Clear();
         if (discard)
             foreach (var panel in this.panels)
@@ -119,8 +146,113 @@ sealed class MacScreenDrawing : IScreenDrawing
     {
         foreach (var panel in this.panels)
             panel.Canvas.Clear();
+        this.sketchOn = null;
         this.DropIfIdle();
     });
+
+    public void Sketch(DrawShape? shape) => OnMain(() =>
+    {
+        if (shape is not { Points.Count: > 0 })
+        {
+            this.sketchOn?.Canvas.SetSketch(null);
+            this.sketchOn = null;
+            this.DropIfIdle();
+            return;
+        }
+        if (this.panels.Count == 0)
+            this.Layout();
+        var first = Cocoa(shape.Points[0]);
+        var panel = this.panels.FirstOrDefault(p => Contains(p.Frame, first)) ?? this.panels[0];
+        if (this.sketchOn != panel)
+            this.sketchOn?.Canvas.SetSketch(null);
+        this.sketchOn = panel;
+        panel.Canvas.SetSketch(shape with { Points = [.. shape.Points.Select(p => Local(panel.Frame, Cocoa(p)))] });
+        panel.OrderFrontRegardless();
+    });
+
+    public void EndSketch(bool untilCleared) => OnMain(() =>
+    {
+        if (this.sketchOn?.Canvas.EndSketch(untilCleared) == true)
+            this.RaiseDrawn();
+        this.sketchOn = null;
+        this.DropIfIdle();
+    });
+
+    public void LetGoSketches() => OnMain(() =>
+    {
+        foreach (var panel in this.panels)
+            panel.Canvas.LetGo();
+        this.DropIfIdle();
+    });
+
+    public void PointAt(DrawTool? tool, DrawStyle style, DrawPoint at) => OnMain(() =>
+    {
+        if (tool is not { } shown)
+        {
+            this.remotePointer = null;
+            this.trail.Clear();
+            this.Tick();
+            this.DropIfIdle();
+            return;
+        }
+        if (this.panels.Count == 0)
+            this.Layout();
+        foreach (var panel in this.panels)
+            panel.OrderFrontRegardless();
+        this.remotePointer = (shown, style.Clamped(shown), Cocoa(at));
+        this.Tick();
+    });
+
+    public void Pin(bool pinned) => OnMain(() =>
+    {
+        if (this.tool != DrawTool.Magnifier)
+            return;
+        this.pinnedAt = pinned ? NSEvent.CurrentMouseLocation : null;
+        this.FollowScroll();
+        this.Tick();
+    });
+
+    /// <summary>The scroll monitors are there while the magnifier shows and follows the pointer, and gone otherwise.</summary>
+    void FollowScroll()
+    {
+        var wanted = this.tool == DrawTool.Magnifier && this.pinnedAt == null;
+        if (wanted && this.scrollMonitor == null)
+        {
+            this.scrollMonitor = NSEvent.AddGlobalMonitorForEventsMatchingMask(NSEventMask.ScrollWheel, this.Scrolled);
+            this.localScrollMonitor = NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.ScrollWheel, e =>
+            {
+                this.Scrolled(e);
+                return e;
+            });
+        }
+        else if (!wanted && this.scrollMonitor != null)
+        {
+            NSEvent.RemoveMonitor(this.scrollMonitor);
+            if (this.localScrollMonitor is { } local)
+                NSEvent.RemoveMonitor(local);
+            this.scrollMonitor = null;
+            this.localScrollMonitor = null;
+        }
+    }
+
+    /// <summary>A scroll while the magnifier follows the pointer: it zooms, or with the left ⌥ held, its lens grows or shrinks.</summary>
+    void Scrolled(NSEvent e)
+    {
+        if (this.tool != DrawTool.Magnifier || this.pinnedAt != null)
+            return;
+        var notches = e.HasPreciseScrollingDeltas ? e.ScrollingDeltaY / PointerTools.PointsPerNotch : e.ScrollingDeltaY;
+        var resize = ((ulong)e.ModifierFlags & LeftOption) != 0;
+        var (zoom, lens) = PointerTools.Scrolled(this.style.Width, this.style.Lens, notches, resize);
+        if (zoom == this.style.Width && lens == this.style.Lens)
+            return;
+        this.style = this.style with { Width = zoom, Lens = lens };
+        this.readoutAt = DateTimeOffset.UtcNow;
+        this.Tick();
+        this.Restyled?.Invoke(this, this.style);
+    }
+
+    /// <summary>A point measured from the primary display's top-left (a phone's), in Cocoa's screen coordinates.</summary>
+    static CGPoint Cocoa(DrawPoint p) => new(p.X, (NSScreen.Screens.FirstOrDefault()?.Frame.Height ?? 0) - p.Y);
 
     public void ShowInput(bool on) => OnMain(() =>
     {
@@ -186,8 +318,12 @@ sealed class MacScreenDrawing : IScreenDrawing
         if (this.pill is { } p && InputEcho.PillAlpha(now - p.When) <= 0)
             this.pill = null;
 
-        var mouse = NSEvent.CurrentMouseLocation;
-        var pointerTool = this.tool is { } t && t.FollowsPointer() ? t : (DrawTool?)null;
+        // A phone pointing takes the mouse's place while it does; a pinned magnifier stays where it was left.
+        var mouse = this.remotePointer?.At ?? this.pinnedAt ?? NSEvent.CurrentMouseLocation;
+        var pointerTool = this.remotePointer?.Tool ?? (this.tool is { } t && t.FollowsPointer() ? t : (DrawTool?)null);
+        var style = this.remotePointer?.Style ?? this.style;
+        var readoutAlpha = this.remotePointer == null ? PointerTools.ReadoutAlpha(now - this.readoutAt) : 0;
+        (string Text, double Alpha)? readout = pointerTool == DrawTool.Magnifier && readoutAlpha > 0 ? (PointerTools.ZoomLabel(style.Width), readoutAlpha) : null;
         var under = this.panels.FirstOrDefault(panel => Contains(panel.Frame, mouse));
         // The trail is in its display's points: it starts again on another display.
         if (under != this.trailOn)
@@ -196,7 +332,7 @@ sealed class MacScreenDrawing : IScreenDrawing
         if (pointerTool == DrawTool.Laser && under != null)
             this.trail.Add(Local(under.Frame, mouse), now);
         var trail = this.trail.Visible(now);
-        var loupe = pointerTool == DrawTool.Magnifier && under != null ? this.Loupe(under, mouse) : null;
+        var loupe = pointerTool == DrawTool.Magnifier && under != null ? this.Loupe(under, mouse, style) : null;
 
         foreach (var panel in this.panels)
         {
@@ -204,10 +340,11 @@ sealed class MacScreenDrawing : IScreenDrawing
             var here = panel == under;
             panel.Canvas.Show(new Live(
                 here ? pointerTool : null,
-                this.style,
+                style,
                 here ? Local(frame, mouse) : null,
                 here ? trail : [],
                 here ? loupe : null,
+                here ? readout : null,
                 [.. this.ripples.Where(r => Contains(frame, r.At)).Select(r => (Local(frame, r.At), InputEcho.Ripple(now - r.When)!.Value))],
                 here && this.pill is { } shown ? (shown.Text, InputEcho.PillAlpha(now - shown.When)) : null));
         }
@@ -227,21 +364,28 @@ sealed class MacScreenDrawing : IScreenDrawing
         }
     }
 
-    /// <summary>The screen under the loupe on a panel's display, from the windows below the panel, so never the loupe itself.</summary>
-    CGImage? Loupe(DrawPanel panel, CGPoint mouse)
+    /// <summary>
+    /// The screen under the loupe on a panel's display, from the windows below the panel, so never the loupe itself: the
+    /// picture, read at the display's own pixels and kept to whole ones, and where it goes on the panel.
+    /// </summary>
+    (CGImage Image, CGRect Frame)? Loupe(DrawPanel panel, CGPoint mouse, DrawStyle style)
     {
         // Core Graphics measures from the top-left of the main display, Cocoa from its bottom-left.
         var main = NSScreen.Screens[0].Frame;
         var at = new DrawPoint(mouse.X, main.Height - mouse.Y);
-        var source = PointerTools.LoupeSource(at, PointerTools.LoupeRadius, this.style.Width);
+        var source = PointerTools.LoupeSource(at, style.Lens, style.Width, panel.BackingScaleFactor);
         var handle = CGWindowListCreateImage(new CGRect(source.X, source.Y, source.Width, source.Height), BelowWindow, (uint)panel.WindowNumber, BestResolution);
-        return handle == IntPtr.Zero ? null : Runtime.GetINativeObject<CGImage>(handle, true);
+        if (handle == IntPtr.Zero)
+            return null;
+        var image = Runtime.GetINativeObject<CGImage>(handle, true)!;
+        var frame = PointerTools.LoupeImage(source, at, Local(panel.Frame, mouse), style.Width);
+        return (image, new CGRect(frame.X, frame.Y, frame.Width, frame.Height));
     }
 
     /// <summary>Lets the panels go once there's nothing on them and nothing to show.</summary>
     void DropIfIdle()
     {
-        if (this.tool == null && !this.showInput && this.panels.All(p => p.Canvas.IsEmpty))
+        if (this.tool == null && !this.showInput && this.remotePointer == null && this.sketchOn == null && this.panels.All(p => p.Canvas.IsEmpty))
             this.Drop();
     }
 
@@ -275,6 +419,7 @@ sealed class MacScreenDrawing : IScreenDrawing
             panel.Dispose();
         }
         this.panels.Clear();
+        this.sketchOn = null;
         if (this.screensObserver is { } observer && this.tool == null && !this.showInput)
         {
             NSNotificationCenter.DefaultCenter.RemoveObserver(observer);
@@ -305,11 +450,12 @@ sealed class MacScreenDrawing : IScreenDrawing
         DrawStyle Style,
         DrawPoint? Pointer,
         IReadOnlyList<(DrawPoint Point, double Fade)> Trail,
-        CGImage? Loupe,
+        (CGImage Image, CGRect Frame)? Loupe,
+        (string Text, double Alpha)? Readout,
         IReadOnlyList<(DrawPoint At, (double Radius, double Alpha) Ring)> Ripples,
         (string Text, double Alpha)? Pill)
     {
-        public static readonly Live None = new(null, DrawStyle.Default, null, [], null, [], null);
+        public static readonly Live None = new(null, DrawStyle.Default, null, [], null, null, [], null);
     }
 
     /// <summary>A see-through panel covering one display that never becomes key, so it never takes the keyboard.</summary>
@@ -371,7 +517,35 @@ sealed class MacScreenDrawing : IScreenDrawing
         /// <summary>The first click on a display counts at once: the panel never becomes key to be clicked into.</summary>
         public override bool AcceptsFirstMouse(NSEvent? theEvent) => true;
 
-        public bool IsEmpty => this.shapes.Count == 0;
+        public bool IsEmpty => this.shapes.Count == 0 && this.held.Count == 0 && this.sketch == null;
+
+        /// <summary>A phone's shapes that stay only while it holds its tool.</summary>
+        readonly List<DrawShape> held = [];
+
+        public void LetGo()
+        {
+            this.held.Clear();
+            this.NeedsDisplay = true;
+        }
+
+        /// <summary>A paired phone's shape being drawn now, in this view's points.</summary>
+        DrawShape? sketch;
+
+        public void SetSketch(DrawShape? shape)
+        {
+            this.sketch = shape;
+            this.NeedsDisplay = true;
+        }
+
+        /// <summary>The phone's finger lifted: its shape stays, until cleared or while held, if it's a shape at all; true when it did.</summary>
+        public bool EndSketch(bool untilCleared)
+        {
+            var kept = this.sketch is { } s && DrawGeometry.IsShape(s.Tool, s.Points[0], s.Points[^1]);
+            if (kept)
+                (untilCleared ? this.shapes : this.held).Add(this.sketch!);
+            this.SetSketch(null);
+            return kept;
+        }
 
         /// <summary>Taking the mouse: the view is washed with a colour too faint to see, as the window server sends clicks on clear pixels to the window below.</summary>
         public bool Drawing
@@ -395,9 +569,9 @@ sealed class MacScreenDrawing : IScreenDrawing
         {
             var wasDimmed = this.live.Tool == DrawTool.Spotlight;
             var dimmed = next.Tool == DrawTool.Spotlight;
-            var oldLoupe = this.live.Loupe;
+            var oldLoupe = this.live.Loupe?.Image;
             this.live = next;
-            if (!ReferenceEquals(oldLoupe, next.Loupe))
+            if (!ReferenceEquals(oldLoupe, next.Loupe?.Image))
                 oldLoupe?.Dispose();
             var area = this.LiveArea();
             if (wasDimmed != dimmed)
@@ -417,7 +591,7 @@ sealed class MacScreenDrawing : IScreenDrawing
                 var reach = l.Tool switch
                 {
                     DrawTool.Spotlight => l.Style.Width,
-                    DrawTool.Magnifier => PointerTools.LoupeRadius + 8,
+                    DrawTool.Magnifier => l.Style.Lens + 8,
                     // The dot's glow.
                     _ => l.Style.Width * 2
                 };
@@ -458,6 +632,8 @@ sealed class MacScreenDrawing : IScreenDrawing
         {
             this.mark = 0;
             this.shapes.Clear();
+            this.held.Clear();
+            this.sketch = null;
             this.dragging = null;
             this.NeedsDisplay = true;
         }
@@ -537,6 +713,10 @@ sealed class MacScreenDrawing : IScreenDrawing
                 Draw(context, shape);
             if (this.dragging is { } drag)
                 Draw(context, new DrawShape(drag.Tool, drag.Style, drag.Points));
+            foreach (var shape in this.held)
+                Draw(context, shape);
+            if (this.sketch is { } sketch)
+                Draw(context, sketch);
             this.DrawLive(context);
         }
 
@@ -552,7 +732,7 @@ sealed class MacScreenDrawing : IScreenDrawing
                         Spotlight(context, p, l.Style.Width, this.Bounds);
                         break;
                     case DrawTool.Magnifier:
-                        Loupe(context, p, l.Loupe);
+                        Loupe(context, p, l.Style.Lens, l.Loupe, l.Readout);
                         break;
                 }
             }
@@ -578,34 +758,65 @@ sealed class MacScreenDrawing : IScreenDrawing
             context.RestoreState();
         }
 
-        /// <summary>The loupe: the screen under the pointer enlarged in a circle, with a white rim and a shadow.</summary>
-        static void Loupe(CGContext context, DrawPoint at, CGImage? image)
+        /// <summary>
+        /// The loupe: the screen under it enlarged in a circle of <paramref name="r"/>, with a white rim edged in a dark
+        /// hairline (so it reads on a white slide and a black one) and a soft shadow, and the zoom's readout while it shows.
+        /// </summary>
+        static void Loupe(CGContext context, DrawPoint at, double r, (CGImage Image, CGRect Frame)? picture, (string Text, double Alpha)? readout)
         {
-            var r = PointerTools.LoupeRadius;
             var circle = new CGRect(at.X - r, at.Y - r, r * 2, r * 2);
             using var shadow = new CGColor(0, 0, 0, (nfloat)0.45);
             context.SaveState();
-            context.SetShadow(new CGSize(0, 3), 10, shadow);
+            context.SetShadow(new CGSize(0, 4), 14, shadow);
             context.SetFillColor(new CGColor((nfloat)0.12, (nfloat)0.12, (nfloat)0.12, 1));
             context.FillEllipseInRect(circle);
             context.RestoreState();
-            if (image != null)
+            if (picture is { } p)
             {
                 context.SaveState();
                 context.AddEllipseInRect(circle);
                 context.Clip();
-                // The view is flipped and a CGImage draws bottom up: turned over within the circle.
-                context.TranslateCTM(circle.X, circle.Bottom);
+                // The view is flipped and a CGImage draws bottom up: turned over within its frame.
+                context.TranslateCTM(p.Frame.X, p.Frame.Bottom);
                 context.ScaleCTM(1, -1);
-                context.InterpolationQuality = CGInterpolationQuality.Medium;
-                context.DrawImage(new CGRect(0, 0, circle.Width, circle.Height), image);
+                context.InterpolationQuality = CGInterpolationQuality.High;
+                context.DrawImage(new CGRect(0, 0, p.Frame.Width, p.Frame.Height), p.Image);
                 context.RestoreState();
             }
             context.SaveState();
+            context.SetStrokeColor(new CGColor(0, 0, 0, (nfloat)0.3));
+            context.SetLineWidth(1);
+            context.StrokeEllipseInRect(circle.Inset((nfloat)(-0.5), (nfloat)(-0.5)));
             context.SetStrokeColor(new CGColor(1, 1, 1, (nfloat)0.95));
             context.SetLineWidth(3);
             context.StrokeEllipseInRect(circle.Inset((nfloat)1.5, (nfloat)1.5));
             context.RestoreState();
+            if (readout is { } shown)
+                Readout(context, at, r, shown.Text, shown.Alpha);
+        }
+
+        /// <summary>The zoom's readout ("2.5×"): white on a dark capsule, inside the loupe just above its bottom edge.</summary>
+        static void Readout(CGContext context, DrawPoint at, double r, string text, double alpha)
+        {
+            var attributes = new NSStringAttributes
+            {
+                Font = NSFont.MonospacedDigitSystemFontOfSize(13, NSFontWeight.Semibold),
+                ForegroundColor = NSColor.White.ColorWithAlphaComponent((nfloat)alpha)
+            };
+            using var label = new NSAttributedString(text, attributes);
+            var size = label.Size;
+            var width = (double)size.Width + 16;
+            var height = (double)size.Height + 6;
+            var frame = new CGRect(at.X - width / 2, at.Y + r - 14 - height, width, height);
+            context.SaveState();
+            context.SetFillColor(new CGColor(0, 0, 0, (nfloat)(0.7 * alpha)));
+            using (var path = CGPath.FromRoundedRect(frame, (nfloat)(height / 2), (nfloat)(height / 2)))
+            {
+                context.AddPath(path);
+                context.FillPath();
+            }
+            context.RestoreState();
+            label.DrawAtPoint(new CGPoint(frame.X + 8, frame.Y + 3));
         }
 
         /// <summary>The laser: its trail thinning and fading behind it, then the dot itself, glowing in its colour.</summary>

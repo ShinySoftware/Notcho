@@ -128,6 +128,14 @@ public interface ICaptureRecording
 }
 
 /// <summary>
+/// The screen held still for an area screenshot, as macOS's own and the Snipping Tool do: a picture of every display
+/// taken at one moment. While it's held, the head's area picking and the held pick show that picture rather than the
+/// live screen, so a video, a menu or a tooltip stays where it was, and a screenshot or the text of an area is cut
+/// from it. Disposing it lets the screen go, and frees the pictures.
+/// </summary>
+public interface IFrozenScreen : IDisposable;
+
+/// <summary>
 /// Screenshots and screen recordings for the Capture tab. A head registers one where it can capture, and the tab
 /// only offers what <see cref="Supports"/> says; without one there is no Capture tab.
 /// </summary>
@@ -202,6 +210,17 @@ public interface IScreenCapture
     /// lines; empty when there's none. Only where <see cref="Supports"/> says so for <see cref="CaptureMode.Text"/>.
     /// </summary>
     Task<string> RecogniseTextAsync(CaptureTarget target, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    /// <summary>The head can hold the screen still while an area is picked (<see cref="FreezeAsync"/>).</summary>
+    bool CanFreeze => false;
+
+    /// <summary>
+    /// Takes a picture of every display now, at its own pixels and without Notcho's windows, and holds it (see
+    /// <see cref="IFrozenScreen"/>) until the handle is disposed. Null on a head that can't, where the area is picked
+    /// on the live screen as before. One at a time: a capture is.
+    /// </summary>
+    /// <param name="settings">Only <see cref="CaptureSettings.ShowCursor"/> counts: the pointer is in the picture, where it was.</param>
+    Task<IFrozenScreen?> FreezeAsync(CaptureSettings settings, CancellationToken cancellationToken) => Task.FromResult<IFrozenScreen?>(null);
 
     /// <summary>The head has a colour picker (<see cref="PickColourAsync"/>).</summary>
     bool CanPickColour => false;

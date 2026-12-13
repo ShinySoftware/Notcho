@@ -7,9 +7,14 @@ namespace Notcho.Services;
 public sealed class DeckSettings : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices), nameof(PresentRestoreInput), nameof(PresentPhoneInput), nameof(DeckGamepadsEnabled)];
+    static readonly HashSet<string> NotBackedUp = [nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices), nameof(DeckPhoneGrants), nameof(PresentRestoreInput), nameof(PresentPhoneInput), nameof(DeckGamepadsEnabled)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
+
+    /// <summary>Backed up but never synced: this computer's port, its own certificate the phones were told to trust, and whether Remote starts with it.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(DeckPort), nameof(DeckUseHttps), nameof(DeckRemoteAtLaunch)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
 
     // ---------------------------------------------------------------------------------------------
     // The deck
@@ -177,6 +182,17 @@ public sealed class DeckSettings : ChipSettings
     {
         get => this.List(nameof(this.DeckInputDevices)) ?? [];
         set => this.Set(nameof(this.DeckInputDevices), value);
+    }
+
+    /// <summary>
+    /// What each paired phone was allowed or refused (Settings ▸ Paired Devices), as "phone|grant|1" or "|0" lines; a grant not set for a
+    /// phone follows the grant's own start (see <c>PhoneGrants</c>). Unset, it's what <see cref="DeckInputDevices"/> said, which
+    /// it took over from: each phone given mouse and keyboard keeps it. Never backed up, as the phones aren't.
+    /// </summary>
+    public string[] DeckPhoneGrants
+    {
+        get => this.List(nameof(this.DeckPhoneGrants)) ?? [.. this.DeckInputDevices.Select(id => $"{id}|input|1")];
+        set => this.Set(nameof(this.DeckPhoneGrants), value);
     }
 
     /// <summary>Presentation mode turns on the deck's Remote, for phones, when it's off.</summary>

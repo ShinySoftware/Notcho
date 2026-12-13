@@ -1,9 +1,13 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using Shiny;
+using Shiny.Net.Discovery;
 using Notcho.Lighting;
+using Notcho.Lighting.Elgato;
 using Notcho.Lighting.Govee;
 using Notcho.Lighting.Hue;
+using Notcho.Lighting.Litra;
+using Notcho.Platform;
 
 namespace Notcho.Services;
 
@@ -12,10 +16,12 @@ namespace Notcho.Services;
 public sealed record LightTarget(string Key, string Name);
 
 /// <summary>
-/// Philips Hue and Govee lights on the local network, for the Deck: finding them, pairing the Hue bridge, and turning
-/// lights, rooms or all of them on and off, brighter, dimmer or a colour. Both are spoken to directly on the network (Hue's
-/// bridge over its local API, Govee's LAN Control over UDP); nothing goes through either company's cloud. What each light
-/// is doing is read every 30 seconds while there are lights, and kept as commands are sent, so keys show on or off.
+/// Philips Hue, Govee and Elgato lights on the local network and Logitech Litra lights on USB, for the Deck: finding them,
+/// pairing the Hue bridge, and turning lights, rooms or all of them on and off, brighter, dimmer or a colour. Each is spoken
+/// to directly (Hue's bridge over its local API, Govee's LAN Control over UDP, Elgato's lights over their own HTTP API, a
+/// Litra over USB HID through <see cref="IHidDevices"/>); nothing goes through any company's cloud. What each light is
+/// doing is read every 30 seconds while there are lights, and kept as commands are sent, so keys show on or off. A Litra
+/// can't be read back, so its state is what was last sent; Litras plugged in or out are noticed on that same 30 seconds.
 /// </summary>
 /// <remarks>Registered as itself: Shiny's generator would otherwise register it only by its interfaces.</remarks>
 [Singleton(AsSelf = true)]
@@ -35,6 +41,9 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
 
     static readonly TimeSpan StatesEvery = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long a search listens for Elgato lights answering mDNS.</summary>
+    static readonly TimeSpan ElgatoListen = TimeSpan.FromSeconds(3);
+
     readonly LightsSettings settings;
     readonly Secrets secrets;
     readonly IDispatcher dispatcher;
@@ -44,13 +53,17 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(8) };
     readonly HueLightProvider hue;
     readonly GoveeLightProvider govee;
+    readonly ElgatoLightProvider elgato;
+    readonly LitraLightProvider litra;
+    readonly IMdnsManager? mdns;
     readonly ConcurrentDictionary<string, LightState> states = new();
     readonly SemaphoreSlim reading = new(1, 1);
     IReadOnlyList<Light> lights;
     DateTimeOffset statesRead = DateTimeOffset.MinValue;
 
-    public LightsService(LightsSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<LightsService> logger, Notcho.Services.LightsServiceLocalized l)
+    public LightsService(LightsSettings settings, Secrets secrets, IEnumerable<IHidDevices> hid, IEnumerable<IMdnsManager> mdns, IDispatcher dispatcher, TimeProvider time, ILogger<LightsService> logger, Notcho.Services.LightsServiceLocalized l)
     {
+        this.mdns = mdns.FirstOrDefault();
         this.l = l;
         this.settings = settings;
         this.secrets = secrets;
@@ -59,6 +72,8 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
         this.logger = logger;
         this.hue = new HueLightProvider(httpClient: this.http, time: time);
         this.govee = new GoveeLightProvider(new GoveeOptions(), this.http, time: time);
+        this.elgato = new ElgatoLightProvider(this.http, this.mdns != null ? this.FindElgatoAsync : null, time);
+        this.litra = new LitraLightProvider(hid.FirstOrDefault(), time);
         this.lights = settings.LightsKnown;
         this.Configure();
         settings.Changed += (_, key) =>
@@ -73,7 +88,7 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     /// <summary>Lights were found, a state changed, a search started or ended, or the bridge was paired or forgotten. On the main thread.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>Every light the last search found, Hue's then Govee's, each by name.</summary>
+    /// <summary>Every light the last search found, Hue's, Govee's, Elgato's then Litra's, each by name.</summary>
     public IReadOnlyList<Light> Lights => this.lights;
 
     /// <summary>The paired Hue bridge's address, or null.</summary>
@@ -86,6 +101,15 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
 
     /// <summary>Why the last search couldn't look for Govee lights, or null.</summary>
     public string? GoveeProblem { get; private set; }
+
+    /// <summary>Why the last search couldn't look for Elgato lights, or null.</summary>
+    public string? ElgatoProblem { get; private set; }
+
+    /// <summary>Why the last search couldn't look for Litra lights (Linux without the udev rule, mostly), or null.</summary>
+    public string? LitraProblem { get; private set; }
+
+    /// <summary>Whether this head can write to USB lights at all: a Litra is looked for only where it can.</summary>
+    public bool CanUseLitra => this.litra.IsConfigured;
 
     /// <summary>Lights in the Govee account (with an API key) that the last search didn't find: LAN Control is off on them.</summary>
     public IReadOnlyList<string> GoveeMissing => this.govee.MissingFromNetwork;
@@ -169,10 +193,10 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
         {
             await this.ProviderOf(light).SetAsync(light, command).ConfigureAwait(false);
             var before = this.StateOf(light) ?? new LightState(false, 1);
-            this.states[light.Key] = Apply(before, command);
+            this.states[light.Key] = Apply(before, ForLight(light, command));
             return null;
         }
-        catch (Exception ex) when (ex is HueException or GoveeException or HttpRequestException or InvalidOperationException or TaskCanceledException or System.Net.Sockets.SocketException)
+        catch (Exception ex) when (IsLightProblem(ex))
         {
             this.logger.LogWarning(ex, "Couldn't change the light {Light}", light.Name);
             return ex.Message;
@@ -189,12 +213,28 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
         Reachable = true
     };
 
+    /// <summary>
+    /// A command as the light takes it: a colour on a light without one is left out (each provider leaves it out too), so
+    /// what's kept of the light doesn't say it's showing a colour it can't.
+    /// </summary>
+    internal static LightCommand ForLight(Light light, LightCommand command)
+        => command.Color != null && !light.Supports(LightCapabilities.Color) ? command with { Color = null, ColorTemperatureKelvin = null } : command;
+
+    /// <summary>What a light that can't be reached, or won't take a command, throws: said and carried on from, never a crash.</summary>
+    static bool IsLightProblem(Exception ex) => ex is HueException or GoveeException or HttpRequestException or InvalidOperationException
+        or TaskCanceledException or System.Net.Sockets.SocketException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException;
+
     ILightProvider ProviderOf(Light light) => light.ProviderId switch
     {
         HueLightProvider.ProviderId when this.hue.IsConfigured => this.hue,
         HueLightProvider.ProviderId => throw new InvalidOperationException(this.l.HueNotPaired),
         GoveeLightProvider.ProviderId when this.settings.LightsGoveeOn => this.govee,
-        _ => throw new InvalidOperationException(this.l.GoveeOff)
+        GoveeLightProvider.ProviderId => throw new InvalidOperationException(this.l.GoveeOff),
+        ElgatoLightProvider.ProviderId when this.settings.LightsElgatoOn => this.elgato,
+        ElgatoLightProvider.ProviderId => throw new InvalidOperationException(this.l.ElgatoOff),
+        LitraLightProvider.ProviderId when this.settings.LightsLitraOn && this.litra.IsConfigured => this.litra,
+        LitraLightProvider.ProviderId => throw new InvalidOperationException(this.l.LitraOff),
+        _ => throw new InvalidOperationException(this.l.NoLights)
     };
 
     // ---------------------------------------------------------------------------------------------
@@ -249,8 +289,8 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     }
 
     /// <summary>
-    /// Looks for lights: the paired bridge's, and Govee's on the network. A provider that fails keeps the lights it had, so
-    /// a bridge that's off for a moment doesn't take every key's light with it.
+    /// Looks for lights: the paired bridge's, Govee's and Elgato's on the network and Litras on USB, all at once. A provider
+    /// that fails keeps the lights it had, so a bridge that's off for a moment doesn't take every key's light with it.
     /// </summary>
     public async Task SearchAsync()
     {
@@ -260,10 +300,15 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
         this.Raise();
         try
         {
-            var hueLights = await this.FindAsync(this.hue, this.hue.IsConfigured, p => this.HueProblem = p).ConfigureAwait(true);
-            var goveeLights = await this.FindAsync(this.govee, this.settings.LightsGoveeOn, p => this.GoveeProblem = p).ConfigureAwait(true);
-            var found = (hueLights ?? this.lights.Where(l => l.ProviderId == HueLightProvider.ProviderId && this.hue.IsConfigured))
-                .Concat(goveeLights ?? this.lights.Where(l => l.ProviderId == GoveeLightProvider.ProviderId && this.settings.LightsGoveeOn))
+            var hueFinding = this.FindAsync(this.hue, this.hue.IsConfigured, p => this.HueProblem = p);
+            var goveeFinding = this.FindAsync(this.govee, this.settings.LightsGoveeOn, p => this.GoveeProblem = p);
+            var elgatoFinding = this.FindAsync(this.elgato, this.settings.LightsElgatoOn, p => this.ElgatoProblem = p);
+            var litraFinding = this.FindAsync(this.litra, this.settings.LightsLitraOn && this.litra.IsConfigured, p => this.LitraProblem = p);
+            await Task.WhenAll(hueFinding, goveeFinding, elgatoFinding, litraFinding).ConfigureAwait(true);
+            var found = (hueFinding.Result ?? this.Kept(HueLightProvider.ProviderId, this.hue.IsConfigured))
+                .Concat(goveeFinding.Result ?? this.Kept(GoveeLightProvider.ProviderId, this.settings.LightsGoveeOn))
+                .Concat(elgatoFinding.Result ?? this.Kept(ElgatoLightProvider.ProviderId, this.settings.LightsElgatoOn))
+                .Concat(litraFinding.Result ?? this.Kept(LitraLightProvider.ProviderId, this.settings.LightsLitraOn))
                 .DistinctBy(l => l.Key)
                 .ToList();
             this.settings.LightsKnown = found;
@@ -279,6 +324,32 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
         }
     }
 
+    /// <summary>The lights a provider had, kept while it's on and its search failed.</summary>
+    IEnumerable<Light> Kept(string providerId, bool on) => on ? this.lights.Where(l => l.ProviderId == providerId) : [];
+
+    /// <summary>Elgato lights answering mDNS, each as "address:port": the first IPv4 address each gives.</summary>
+    async Task<IReadOnlyList<string>> FindElgatoAsync(CancellationToken ct)
+    {
+        try
+        {
+            var services = await this.mdns!.BrowseOnce(ElgatoLightProvider.ServiceType, ElgatoListen, ct).ConfigureAwait(false);
+            return services.Select(ElgatoAddress).OfType<string>().ToList();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // No multicast here: lights typed in Settings are still asked.
+            this.logger.LogInformation(ex, "Couldn't look for Elgato lights by mDNS");
+            return [];
+        }
+    }
+
+    /// <summary>A found light's "address:port", or null while it's unresolved or has no IPv4 address.</summary>
+    internal static string? ElgatoAddress(MdnsService service)
+    {
+        var address = service.Addresses.FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(a));
+        return address == null ? null : $"{address}:{(service.Port > 0 ? service.Port : ElgatoLightProvider.Port)}";
+    }
+
     /// <summary>One provider's lights; null when it's off or failed (its problem said through <paramref name="problem"/>).</summary>
     async Task<IReadOnlyList<Light>?> FindAsync(ILightProvider provider, bool on, Action<string?> problem)
     {
@@ -289,7 +360,7 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
         {
             return await provider.GetLightsAsync().ConfigureAwait(true);
         }
-        catch (Exception ex) when (ex is HueException or GoveeException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+        catch (Exception ex) when (IsLightProblem(ex))
         {
             this.logger.LogWarning(ex, "Couldn't look for {Provider} lights", provider.DisplayName);
             problem(ex.Message);
@@ -297,7 +368,10 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
         }
     }
 
-    /// <summary>Reads what every light is doing: Hue's in one request, Govee's one light at a time.</summary>
+    /// <summary>
+    /// Reads what every light is doing: Hue's in one request, Govee's one light at a time, Elgato's all at once; a Litra
+    /// only says what was last sent to it, and whether it's still plugged in.
+    /// </summary>
     async Task ReadStatesAsync(CancellationToken ct)
     {
         if (this.lights.Count == 0 || !await this.reading.WaitAsync(0, ct).ConfigureAwait(false))
@@ -317,9 +391,18 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
                 var snapshot = await this.govee.CaptureAsync(light, ct).ConfigureAwait(false);
                 this.states[light.Key] = snapshot.State;
             }
+
+            var elgatoLights = this.settings.LightsElgatoOn ? this.lights.Where(l => l.ProviderId == ElgatoLightProvider.ProviderId).ToList() : [];
+            var elgatoStates = await Task.WhenAll(elgatoLights.Select(l => this.elgato.CaptureAsync(l, ct))).ConfigureAwait(false);
+            foreach (var snapshot in elgatoStates)
+                this.states[snapshot.Light.Key] = snapshot.State;
+
+            var litraLights = this.settings.LightsLitraOn ? this.lights.Where(l => l.ProviderId == LitraLightProvider.ProviderId).ToList() : [];
+            foreach (var (light, state) in litraLights.Select(l => (l, this.litra.StateOf(l))).Where(s => s.Item2 != null))
+                this.states[light.Key] = state!;
             this.statesRead = this.time.GetUtcNow();
         }
-        catch (Exception ex) when (ex is HueException or GoveeException or HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        catch (Exception ex) when (IsLightProblem(ex))
         {
             this.logger.LogInformation(ex, "Couldn't read the lights' states");
         }
@@ -334,25 +417,64 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     // The chip's lifecycle
     // ---------------------------------------------------------------------------------------------
 
-    /// <summary>The paired bridge from settings and secrets, and Govee's addresses and key.</summary>
+    /// <summary>The paired bridge from settings and secrets, Govee's addresses and key, and Elgato's addresses.</summary>
     void Configure()
     {
         var key = this.secrets.Get(HueKeySecret);
         this.hue.Connection = this.settings.LightsHueBridge is { } bridge && key != null ? new HueBridgeConnection(bridge, key) : null;
         this.govee.Options.ManualAddresses = this.settings.LightsGoveeAddresses.ToList();
         this.govee.Options.ApiKey = this.secrets.Get(GoveeApiKeySecret);
+        this.elgato.ManualAddresses = this.settings.LightsElgatoAddresses.ToList();
     }
 
     public Task StartAsync(CancellationToken ct)
     {
         this.govee.Remember(this.lights);
-        // What the lights are doing, so keys start right; nothing at all when no light was ever found.
-        _ = this.ReadStatesAsync(CancellationToken.None);
+        // Litras plugged in now, then what the lights are doing, so keys start right; nothing at all when no light was
+        // ever found and no Litra is plugged in.
+        _ = this.StartReadingAsync();
         return Task.CompletedTask;
     }
 
-    public Task RefreshAsync(CancellationToken ct)
-        => this.time.GetUtcNow() - this.statesRead < StatesEvery ? Task.CompletedTask : this.ReadStatesAsync(ct);
+    async Task StartReadingAsync()
+    {
+        await this.NoticeLitrasAsync().ConfigureAwait(true);
+        await this.ReadStatesAsync(CancellationToken.None).ConfigureAwait(true);
+    }
+
+    public async Task RefreshAsync(CancellationToken ct)
+    {
+        if (this.time.GetUtcNow() - this.statesRead < StatesEvery)
+            return;
+        await this.NoticeLitrasAsync().ConfigureAwait(true);
+        await this.ReadStatesAsync(ct).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Litras plugged in or out since the last look, taken into the lights without a search: listing USB devices is
+    /// quick and stays on this computer, unlike a search of the network. Nothing when Litra is off or this head can't.
+    /// </summary>
+    internal async Task NoticeLitrasAsync()
+    {
+        if (!this.settings.LightsLitraOn || !this.litra.IsConfigured || this.IsSearching)
+            return;
+        try
+        {
+            var plugged = await Task.Run(() => this.litra.GetLightsAsync()).ConfigureAwait(true);
+            var had = this.lights.Where(l => l.ProviderId == LitraLightProvider.ProviderId).ToList();
+            if (plugged.Select(l => l.Key).Order().SequenceEqual(had.Select(l => l.Key).Order()))
+                return;
+            var lights = this.lights.Where(l => l.ProviderId != LitraLightProvider.ProviderId).Concat(plugged).ToList();
+            this.settings.LightsKnown = lights;
+            this.lights = lights;
+            this.LitraProblem = null;
+            this.Raise();
+        }
+        catch (Exception ex) when (IsLightProblem(ex))
+        {
+            this.logger.LogInformation(ex, "Couldn't look for Litra lights");
+        }
+    }
 
     void Raise()
     {

@@ -61,4 +61,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>personas, alias, menciones, usuarios, bluesky, linkedin, discord, twitter, redes sociales</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Las personas que mencionas y su usuario en cada red.</value>
+  </data>
 </root>

@@ -17,8 +17,11 @@ public sealed class TrayChip : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Requires(TrayLibrary.ChipId);
+        chip.Requires(ComputersLibrary.ChipId);
         chip.Services.AddTrayChipServices();
-        // Trusted computers know this one by it (Drop's and clipboard sharing's): restored only where there's none.
+        // A paired computer with Drop on is trusted, alongside Drop's own list.
+        chip.NotchoFeature<DropFeature>();
+        // Trusted and paired computers know this one by it (Drop's and Notcho pairing's): restored only where there's none.
         chip.Services.AddSingleton(new PairingIdentity("DropIdentity"));
         // mDNS: Bonjour on macOS; a managed responder on UDP 5353 on Windows and Linux. One for Notcho Drop and AirPlay both.
         if (chip.Services.All(d => d.ServiceType != typeof(IMdnsManager)))

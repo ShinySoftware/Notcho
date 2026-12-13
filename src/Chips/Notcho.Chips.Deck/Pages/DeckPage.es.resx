@@ -397,4 +397,16 @@
   <data name="DeckNearbyNote" xml:space="preserve">
     <value>Los teléfonos muestran los otros Notcho de esta red con Remote activo y pasan a uno con un toque (emparejándose allí una vez). Este ordenador aparece en su lista.</value>
   </data>
+  <data name="DeckPhonesElsewhere" xml:space="preserve">
+    <value>Los teléfonos se vinculan, reciben ratón y teclado y se quitan en Ajustes ▸ Dispositivos vinculados, para las páginas de todas las funciones.</value>
+  </data>
+  <data name="DeckPairAPhone" xml:space="preserve">
+    <value>Vincular un teléfono…</value>
+  </data>
+  <data name="DeckPhonesFormat" xml:space="preserve">
+    <value>{0} teléfonos vinculados…</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Las teclas y los diales de la pestaña Deck y de tus teléfonos, y Remote.</value>
+  </data>
 </root>

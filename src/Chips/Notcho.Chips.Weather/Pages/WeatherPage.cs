@@ -33,6 +33,8 @@ sealed class WeatherPage : ChipSettingsPage
     public override string Id => "Weather";
     public override string Title => this.l.Weather;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Glance;
     public override int Order => 50;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

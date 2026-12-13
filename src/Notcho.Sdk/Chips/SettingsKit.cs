@@ -11,7 +11,7 @@ using Slider = Shiny.Maui.Controls.Slider;
 namespace Notcho.Chips;
 
 /// <summary>
-/// A chip's page in Settings: a chip under the header, and the sections it shows. Built again whole whenever it changes
+/// A chip's page in Settings: a row in the sidebar, under its group, and the sections it shows beside it. Built again whole whenever it changes
 /// (the AppKit head never realises rows added to a page already on screen), so anything a page must keep across
 /// rebuilds (a search being typed) it keeps in static fields. Registered with <see cref="ChipBuilder.SettingsPage{T}"/>.
 /// </summary>
@@ -30,14 +30,26 @@ public abstract class ChipSettingsPage
     public virtual string Keywords => "";
 
     /// <summary>
-    /// Its place among the chips' pages where order matters (the search); Settings' Features grid lists them by name,
-    /// after Settings' own pages.
+    /// One line under the page's title in Settings, in the language Notcho shows, saying what the page is for. Null shows
+    /// the title alone.
+    /// </summary>
+    public virtual string? Description => null;
+
+    /// <summary>
+    /// Where the page is listed in Settings' sidebar: the user guide's groups, so a feature is found in the same place in
+    /// both. A page that says nothing goes under Other, after every group.
+    /// </summary>
+    public virtual SettingsGroup Group => SettingsGroup.Other;
+
+    /// <summary>
+    /// Its place among the chips' pages where order matters (the search); Settings' sidebar lists each group's pages by
+    /// name.
     /// </summary>
     public virtual int Order => 100;
 
     /// <summary>
-    /// Its SF Symbol in Settings' Features grid. Null takes its chip's tab's; a page whose chip has no tab names one
-    /// (with a Segoe glyph in the Windows head's SymbolGlyphs).
+    /// Its SF Symbol in Settings' sidebar and over the page. Null takes its chip's tab's; a page whose chip has no tab
+    /// names one (with a Segoe glyph in the Windows head's SymbolGlyphs).
     /// </summary>
     public virtual string? Symbol => null;
 
@@ -55,6 +67,30 @@ public abstract class ChipSettingsPage
 
     /// <summary>Settings closed or moved to another page: stop listening.</summary>
     public virtual void Disappearing() { }
+}
+
+/// <summary>
+/// The groups of Settings' sidebar, in the order they're listed: the user guide's, so Settings and the guide file each
+/// feature in the same place. A chip's page picks one with <see cref="ChipSettingsPage.Group"/>.
+/// </summary>
+public enum SettingsGroup
+{
+    /// <summary>Presentation mode, Draw and the Teleprompter.</summary>
+    Presenting,
+    /// <summary>NotchoDeck and pairing phones.</summary>
+    Deck,
+    /// <summary>What your computers do together: pairing, the clipboard, snippets, Drop.</summary>
+    Computers,
+    /// <summary>Capture, window snapping, cleaning, AirPlay, the menu bar.</summary>
+    Screen,
+    /// <summary>Dictation, speech to text, translation.</summary>
+    Voice,
+    /// <summary>What the notch shows: weather, calendar, clocks, timers, scores, stocks, news.</summary>
+    Glance,
+    /// <summary>Everything else that's a tool: the calculator, lights, posting, code, contacts.</summary>
+    Tools,
+    /// <summary>A page that names no group: listed after all the others.</summary>
+    Other
 }
 
 /// <summary>The Settings window, as a chip's page sees it.</summary>
@@ -75,17 +111,45 @@ public static class SettingsKit
     /// <summary>The kit's own words (a permission's rows), looked up by <see cref="ChipSettingsPage"/>, as a static class can't be.</summary>
     static readonly ChipSettingsPageLocalized L = new(Strings.For<ChipSettingsPage>());
 
-    /// <summary>How wide the Settings window opens.</summary>
+    /// <summary>
+    /// The width Settings' rows are laid out for outside Settings: a notch tab made of them (Presentation) is this wide, and
+    /// <see cref="PageWidth"/> is this whenever Settings isn't building a page. Settings' own window is sized by the person.
+    /// </summary>
     public const double WindowWidth = 720;
 
     /// <summary>
-    /// The room across a Settings cell for content beside its title: the window, less the table's insets, the
-    /// cell's padding and its icon.
+    /// The width the rows being built are laid out for, counted as a whole window was when Settings had one fixed width
+    /// (the widths below take its insets off): set from the page's column while Settings builds a page, and
+    /// <see cref="WindowWidth"/> otherwise. Settings builds a page again when its window is resized, so content made to
+    /// this width always fits.
     /// </summary>
-    public const double CellContentWidth = WindowWidth - 110;
+    public static double PageWidth { get; private set; } = WindowWidth;
+
+    /// <summary>
+    /// The room across a Settings cell for content beside its title: the page, less the table's insets, the cell's
+    /// padding and its icon.
+    /// </summary>
+    public static double CellContentWidth => PageWidth - 110;
 
     /// <summary>The room across a Settings cell for chips.</summary>
-    public const double ChipAreaWidth = CellContentWidth - 10;
+    public static double ChipAreaWidth => CellContentWidth - 10;
+
+    /// <summary>
+    /// Lays rows out for a page <paramref name="width"/> wide until the returned scope is disposed: Settings wraps each
+    /// page's build in one. Rows are only ever built on the UI thread, one page at a time, so a plain static is enough.
+    /// </summary>
+    public static IDisposable LayoutFor(double width)
+    {
+        var before = PageWidth;
+        PageWidth = Math.Max(width, 320);
+        return new WidthScope(before);
+    }
+
+    /// <summary>Puts the width back as it was before a page's build.</summary>
+    sealed class WidthScope(double before) : IDisposable
+    {
+        public void Dispose() => PageWidth = before;
+    }
 
     public static TableSection Section(string title, string? footer)
     {
@@ -332,16 +396,18 @@ public static class SettingsKit
     /// Chips in rows that fit across a cell, as many to a row as fit. Not a wrapping layout or a sideways scroller: on
     /// the AppKit head neither measures right, and an overfull row was centred with both ends cut off.
     /// </summary>
-    public static View ChipRows(IEnumerable<View> chips, double width = ChipAreaWidth)
+    /// <param name="width">The room across: <see cref="ChipAreaWidth"/> unless given.</param>
+    public static View ChipRows(IEnumerable<View> chips, double? width = null)
     {
         const double spacing = 6;
+        var room = width ?? ChipAreaWidth;
         var rows = new VerticalStackLayout { Spacing = spacing, HorizontalOptions = LayoutOptions.Start };
         HorizontalStackLayout? row = null;
         var used = 0d;
         foreach (var chip in chips)
         {
             var chipWidth = chip.WidthRequest > 0 ? chip.WidthRequest : 80;
-            if (row == null || used + spacing + chipWidth > width)
+            if (row == null || used + spacing + chipWidth > room)
             {
                 row = new HorizontalStackLayout { Spacing = spacing, HorizontalOptions = LayoutOptions.Start };
                 rows.Children.Add(row);

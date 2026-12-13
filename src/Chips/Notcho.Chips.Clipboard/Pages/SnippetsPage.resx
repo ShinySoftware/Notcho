@@ -79,4 +79,7 @@
   <data name="AllowAccess" xml:space="preserve">
     <value>Allow Access</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Text you use often, and abbreviations that type it for you.</value>
+  </data>
 </root>

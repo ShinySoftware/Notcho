@@ -27,6 +27,7 @@ public sealed class DropService
     readonly Secrets secrets;
     readonly FileTrayService tray;
     readonly IMdnsManager? mdns;
+    readonly INotchoPairing? pairing;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly ILogger<DropService> logger;
@@ -42,8 +43,9 @@ public sealed class DropService
     bool started;
     int restartToken;
 
-    public DropService(DropSettings settings, Secrets secrets, FileTrayService tray, IEnumerable<IMdnsManager> mdns, IDispatcher dispatcher, TimeProvider time, ILogger<DropService> logger)
+    public DropService(DropSettings settings, Secrets secrets, FileTrayService tray, IEnumerable<IMdnsManager> mdns, IEnumerable<INotchoPairing> pairing, IDispatcher dispatcher, TimeProvider time, ILogger<DropService> logger)
     {
+        this.pairing = pairing.FirstOrDefault();
         this.settings = settings;
         this.secrets = secrets;
         this.tray = tray;
@@ -405,7 +407,19 @@ public sealed class DropService
     // Trust
     // ---------------------------------------------------------------------------------------------
 
-    public bool IsTrusted(string fingerprint) => this.Trusted.Any(t => String.Equals(t.Fingerprint, fingerprint, StringComparison.OrdinalIgnoreCase));
+    /// <summary>
+    /// A machine whose files are taken without asking: one trusted here (Drop's own list), or a computer paired through
+    /// Notcho pairing with Drop switched on for it. Both are matched on the certificate's fingerprint, which is the same
+    /// identity for Drop and pairing.
+    /// </summary>
+    public bool IsTrusted(string fingerprint)
+        => this.Trusted.Any(t => String.Equals(t.Fingerprint, fingerprint, StringComparison.OrdinalIgnoreCase)) || this.IsPairedForDrop(fingerprint);
+
+    bool IsPairedForDrop(string fingerprint)
+    {
+        var computer = this.pairing?.Computers.FirstOrDefault(c => String.Equals(c.Fingerprint, fingerprint, StringComparison.OrdinalIgnoreCase));
+        return computer != null && this.pairing!.IsFeatureOn(computer.Id, DropFeature.FeatureId);
+    }
 
     public void Trust(string fingerprint, string name)
     {
@@ -512,4 +526,20 @@ public sealed class DropService
     static string OsName => OperatingSystem.IsMacOS() ? "macos" : OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsLinux() ? "linux" : "other";
 
     void Raise() => this.Changed?.Invoke(this, EventArgs.Empty);
+}
+
+/// <summary>
+/// Notcho Drop as a feature of Notcho pairing: a paired computer with it on is trusted, its files taken without asking,
+/// even when only trusted machines may send. On for a new computer, as it's the person's own.
+/// </summary>
+sealed class DropFeature(DropFeatureLocalized l) : INotchoFeature
+{
+    /// <summary>Stored with each computer's switches: never renamed.</summary>
+    public const string FeatureId = "drop";
+
+    public string Id => FeatureId;
+    public string Name => l.Name;
+    public string Description => l.Description;
+    public string Symbol => "tray.and.arrow.down";
+    public bool OnAtFirst => true;
 }

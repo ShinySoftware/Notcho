@@ -500,8 +500,8 @@
     <value>Its tokens and keys were left out: enter the password it was saved with to restore them too.</value>
   </data>
   <data name="SearchPlaceholder" xml:space="preserve">
-    <value>Search Settings, e.g. camera, backup, dock</value>
-    <comment>The search field above the category chips</comment>
+    <value>Search</value>
+    <comment>The search field at the top of Settings' sidebar</comment>
   </data>
   <data name="SearchNothingFound" xml:space="preserve">
     <value>Nothing in Settings goes by that.</value>
@@ -527,8 +527,40 @@
     <value>version, release notes, license, credits, website, help, feedback, updates</value>
     <comment>Search keywords for the About page, comma separated</comment>
   </data>
-  <data name="Features" xml:space="preserve">
-    <value>Features</value>
-    <comment>Caption over every feature's Settings page</comment>
+  <data name="NotchDescription" xml:space="preserve">
+    <value>Its size and colours, how it opens, and what it shows while it's closed.</value>
+  </data>
+  <data name="TabsDescription" xml:space="preserve">
+    <value>Which tabs are on the strip, in what order, and which are on the desktop.</value>
+  </data>
+  <data name="PlateDescription" xml:space="preserve">
+    <value>Tiles along an edge of the desktop, where it sits and how it looks.</value>
+  </data>
+  <data name="GroupPresenting" xml:space="preserve">
+    <value>Presenting</value>
+  </data>
+  <data name="GroupDeck" xml:space="preserve">
+    <value>NotchoDeck and phones</value>
+  </data>
+  <data name="GroupComputers" xml:space="preserve">
+    <value>Your computers</value>
+  </data>
+  <data name="GroupScreen" xml:space="preserve">
+    <value>Screen and windows</value>
+  </data>
+  <data name="GroupVoice" xml:space="preserve">
+    <value>Voice</value>
+  </data>
+  <data name="GroupGlance" xml:space="preserve">
+    <value>At a glance</value>
+  </data>
+  <data name="GroupTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="GroupOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="GeneralDescription" xml:space="preserve">
+    <value>Starting with your computer, language, permissions, backups, tours and updates.</value>
   </data>
 </root>

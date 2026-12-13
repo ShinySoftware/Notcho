@@ -14,6 +14,8 @@ sealed class CalculatorPage(CalculatorSettings settings, CalculatorService calcu
     public override string Id => "Calculator";
     public override string Title => this.l.Calculator;
     public override string Keywords => this.l.SettingsKeywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Tools;
     public override int Order => 30;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page) => sections.Add(this.CalculatorSection(settings, calculator));

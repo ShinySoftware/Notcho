@@ -40,4 +40,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>rss, fuentes, medios, redes, categorías, añadir fuente, suscripciones, titulares, atom</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Las fuentes, las categorías y los feeds RSS de donde salen tus titulares.</value>
+  </data>
 </root>

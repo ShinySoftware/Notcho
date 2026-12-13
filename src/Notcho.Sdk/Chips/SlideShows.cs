@@ -45,6 +45,12 @@ public interface ISlideShows
     /// <summary>The running show, or null when none runs.</summary>
     PresenterShow? Current { get; }
 
+    /// <summary>
+    /// The display the running show fills, or null when none runs or it's in a window: the Deck's Draw page draws over it,
+    /// with the slide behind the phone's finger.
+    /// </summary>
+    Platform.ShowDisplay? Screen => null;
+
     /// <summary>The open deck, or null.</summary>
     OpenDeck? Open { get; }
 

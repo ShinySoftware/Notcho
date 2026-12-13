@@ -77,6 +77,19 @@ public sealed class Secrets
     /// </summary>
     public bool CanRestore(string key) => !this.IsLocal(key) && (!this.identities.Contains(key) || this.Get(key) == null);
 
+    /// <summary>
+    /// Settings sync may carry this one between paired computers: it isn't one that belongs to this computer alone, and it
+    /// isn't an identity (see <see cref="PairingIdentity"/>), which each computer keeps its own of, whatever the others have.
+    /// </summary>
+    public bool CanSync(string key) => !this.IsLocal(key) && !this.identities.Contains(key);
+
+    /// <summary>Every name kept with a value that Settings sync may carry (see <see cref="CanSync"/>).</summary>
+    public IReadOnlyList<string> ForSync()
+    {
+        lock (this.gate)
+            return this.values.Where(v => v.Value.Length > 0 && this.CanSync(v.Key)).Select(v => v.Key).ToList();
+    }
+
     bool IsLocal(string key) => this.local.Any(l => l.IsPrefix ? key.StartsWith(l.Key, StringComparison.Ordinal) : key == l.Key);
 
     string? FromLegacy(string key)

@@ -165,13 +165,108 @@ sealed partial class WindowsGlobalKey : IGlobalKey, ITypingWatcher
         ["F19"] = (0x82, false)
     };
 
-    /// <summary>One owner's key, and whether it's down now.</summary>
-    sealed class Watcher(string binding, uint vk, bool modifier)
+    /// <summary>One owner's key, and whether it's down now. A shortcut's key counts only with exactly its modifiers held.</summary>
+    sealed class Watcher(string binding, uint vk, bool modifier, KeyStrokeModifiers? shortcut = null)
     {
         public string Binding { get; } = binding;
         public uint Vk { get; } = vk;
         public bool Modifier { get; } = modifier;
+        /// <summary>The modifiers a shortcut's key is pressed with; null for a key held on its own.</summary>
+        public KeyStrokeModifiers? Shortcut { get; } = shortcut;
         public bool Held { get; set; }
+
+        /// <summary>
+        /// The key is this owner's: its virtual key, and for a shortcut, a key-down with exactly its modifiers held or a
+        /// key-up while it's down. Ctrl and Alt held with right Alt is AltGr on many keyboards (€, @, [), which types, so
+        /// it's never a shortcut: the left Ctrl and Alt are.
+        /// </summary>
+        public bool IsFor(uint vk, bool down, bool up)
+        {
+            if (this.Vk != vk)
+                return false;
+            if (this.Shortcut is not { } wanted)
+                return true;
+            if (up)
+                return this.Held;
+            var altGr = wanted.HasFlag(KeyStrokeModifiers.Control) && wanted.HasFlag(KeyStrokeModifiers.Option) && (GetAsyncKeyState(VK_RMENU) & 0x8000) != 0;
+            return down && !altGr && WindowsGlobalKey.Held() == wanted;
+        }
+    }
+
+    const int VK_RMENU = 0xA5;
+
+    /// <summary>
+    /// The keys a shortcut can be made with (<see cref="KeyShortcuts.Keys"/>), by name, as virtual keys: the punctuation
+    /// where it is on a US keyboard, as keys are read by their place.
+    /// </summary>
+    static readonly Dictionary<string, uint> ShortcutKeys = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Left"] = 0x25, ["Up"] = 0x26, ["Right"] = 0x27, ["Down"] = 0x28, ["Return"] = 0x0D, ["Delete"] = 0x08, ["Space"] = 0x20,
+        ["Home"] = 0x24, ["End"] = 0x23, ["PageUp"] = 0x21, ["PageDown"] = 0x22,
+        ["["] = 0xDB, ["]"] = 0xDD, ["-"] = 0xBD, ["="] = 0xBB, [","] = 0xBC, ["."] = 0xBE
+    }
+        .Concat(Enumerable.Range('A', 26).Select(c => KeyValuePair.Create(((char)c).ToString(), (uint)c)))
+        .Concat(Enumerable.Range('0', 10).Select(c => KeyValuePair.Create(((char)c).ToString(), (uint)c)))
+        .Concat(Enumerable.Range(1, 12).Select(n => KeyValuePair.Create($"F{n}", (uint)(0x70 + n - 1))))
+        .ToDictionary(k => k.Key, k => k.Value, StringComparer.OrdinalIgnoreCase);
+
+    const uint INPUT_KEYBOARD = 1;
+    const uint KEYEVENTF_KEYUP = 0x0002;
+    /// <summary>A virtual key nothing is mapped to: pressed to tell Windows the Alt or Windows key held was used.</summary>
+    const ushort VK_NOTHING = 0xFF;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct KeyboardInput
+    {
+        public ushort Vk;
+        public ushort Scan;
+        public uint Flags;
+        public uint Time;
+        public IntPtr ExtraInfo;
+    }
+
+    /// <summary>The union's mouse member, only for its size: the largest, so every input is as long as one.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    struct MouseInput
+    {
+        public int Dx;
+        public int Dy;
+        public uint Data;
+        public uint Flags;
+        public uint Time;
+        public IntPtr ExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    struct InputUnion
+    {
+        [FieldOffset(0)] public MouseInput Mouse;
+        [FieldOffset(0)] public KeyboardInput Keyboard;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct KeyInput
+    {
+        public uint Type;
+        public InputUnion Union;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern uint SendInput(uint count, KeyInput[] inputs, int size);
+
+    /// <summary>
+    /// A shortcut with Alt or the Windows key was kept from the app: a key nothing is mapped to is pressed, so letting go
+    /// of Alt doesn't then open the app's menu, nor the Windows key the Start menu. Notcho's own input is passed on untouched.
+    /// Snap's drags with Alt held use it too.
+    /// </summary>
+    internal static void MaskMenuKey()
+    {
+        var inputs = new[]
+        {
+            new KeyInput { Type = INPUT_KEYBOARD, Union = new InputUnion { Keyboard = new KeyboardInput { Vk = VK_NOTHING } } },
+            new KeyInput { Type = INPUT_KEYBOARD, Union = new InputUnion { Keyboard = new KeyboardInput { Vk = VK_NOTHING, Flags = KEYEVENTF_KEYUP } } }
+        };
+        SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<KeyInput>());
     }
 
     readonly IDispatcher dispatcher;
@@ -222,12 +317,20 @@ sealed partial class WindowsGlobalKey : IGlobalKey, ITypingWatcher
         }
     }
 
+    public bool CanWatchShortcuts => true;
+
     public bool Watch(string owner, string binding)
     {
-        var name = Keys.ContainsKey(binding) ? binding : "RightControl";
         if (!this.EnsureHook())
             return false;
-        this.Keep(owner, name);
+        var shortcut = KeyShortcuts.Parse(binding);
+        if (shortcut != null && ShortcutKeys.TryGetValue(shortcut.Key, out var vk))
+        {
+            lock (this.gate)
+                this.watchers[owner] = new Watcher(KeyShortcuts.Format(shortcut), vk, false, shortcut.Modifiers);
+            return true;
+        }
+        this.Keep(owner, Keys.ContainsKey(binding) ? binding : "RightControl");
         return true;
     }
 
@@ -369,7 +472,7 @@ sealed partial class WindowsGlobalKey : IGlobalKey, ITypingWatcher
         var up = message is WM_KEYUP or WM_SYSKEYUP;
         bool watched;
         lock (this.gate)
-            watched = this.watchers.Values.Any(w => w.Vk == info.VkCode);
+            watched = this.watchers.Values.Any(w => w.IsFor(info.VkCode, down, up));
         var typed = this.typing;
         // An owner's key is never typing; a modifier alone changes nothing.
         if (down && typed != null && !watched && !ModifierKeys.Contains(info.VkCode) && typed(this.Read(info)))
@@ -440,7 +543,7 @@ sealed partial class WindowsGlobalKey : IGlobalKey, ITypingWatcher
         lock (this.gate)
         {
             // The owners whose key this is: theirs went down or up, and nobody else hears of it as another key.
-            var mine = this.watchers.Where(w => w.Value.Vk == info.VkCode).ToList();
+            var mine = this.watchers.Where(w => w.Value.IsFor(info.VkCode, down, up)).ToList();
             foreach (var (owner, watcher) in mine)
             {
                 // Held down, Windows repeats the key-down: only the first counts.
@@ -481,9 +584,13 @@ sealed partial class WindowsGlobalKey : IGlobalKey, ITypingWatcher
                 this.dispatcher.Dispatch(() => this.Typed?.Invoke(this, stroke));
             }
 
-            // An F13 to F19 key is kept from the app in front, so it never types; a modifier goes through.
+            // An F13 to F19 key or a shortcut is kept from the app in front, so it never types; a modifier goes through.
             if (mine.Any(w => !w.Value.Modifier))
+            {
+                if (down && mine.Any(w => w.Value.Shortcut is { } m && (m & (KeyStrokeModifiers.Option | KeyStrokeModifiers.Command)) != 0))
+                    MaskMenuKey();
                 return new IntPtr(1);
+            }
         }
         return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
     }

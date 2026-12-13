@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lights · Notcho user guide</title>
+<meta name="description" content="Philips Hue, Govee and Elgato lights on your network and Logitech Litra lights on USB, set up in Settings ▸ Lights and controlled from NotchoDeck's keys and dials.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="lights">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Tools</p>
+      <h1>Lights</h1>
+      <p class="lede">Your Philips Hue, Govee and Elgato lights and your Logitech Litra, on NotchoDeck: a key to turn the office lights on, a dial to dim them for a call, a warm white for the evening. Notcho talks to the lights directly, on your network or over USB, never through any company's cloud.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="needs">A Hue bridge, Govee lights with LAN Control, Elgato lights, or a Litra plugged in</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/settings-lights.png" alt="Settings, Lights: Philips Hue with Find bridges and the bridge's address, Govee with the Govee lights switch on, addresses and an optional API key, and Your lights with Find lights" loading="lazy">
+        <figcaption>Settings ▸ Lights: pair the bridge, turn on Govee, then find your lights.</figcaption>
+      </figure>
+
+      <div class="callout warn"><span class="callout-title">New, and not yet tried on real lights</span><p>The Hue and Govee code comes from ShinyTV's light control, and as plain network code it runs on macOS, Windows and Linux, as Elgato's does. A Litra is written to over USB by each system's own means. None of it has been tried from Notcho on real lights yet, and the Windows side of Litra hasn't been tried on a PC. If something doesn't work with yours, <a href="https://github.com/ShinySoftware/Notcho/issues">tell us</a>.</p></div>
+
+      <h2>Getting started with Philips Hue</h2>
+      <ol class="steps">
+        <li>Open Settings ▸ Lights.</li>
+        <li>Press the round button on top of the Hue bridge.</li>
+        <li>Within 30 seconds, click <b>Find bridges</b> and then <b>Pair with</b> your bridge. If none is found, type the bridge's address under <b>Bridge's address</b> and press Return (it's in the Hue app, under Settings ▸ Bridges).</li>
+        <li>If pairing says to press the button first, press it and pair again within 30 seconds.</li>
+      </ol>
+      <p>Once paired, Settings shows the bridge and <b>Forget the bridge</b>. Forgetting it leaves Notcho in the Hue app's list of apps until you remove it there. The bridge's key stays on this computer and never goes into a backup.</p>
+
+      <h2>Getting started with Govee</h2>
+      <ol class="steps">
+        <li>In the Govee Home app, turn on <b>LAN Control</b> for each light.</li>
+        <li>In Settings ▸ Lights, turn on <b>Govee lights</b>.</li>
+        <li>A light the search doesn't find can be added by address under <b>Addresses</b>, separated by commas (192.168.1.40, 192.168.1.41).</li>
+        <li><b>API key</b> is optional. A key from the Govee app only brings the names you gave your lights; they're still controlled on your network.</li>
+      </ol>
+      <p>If a light you listed isn't found, Settings says so: turn on its LAN Control in the Govee Home app.</p>
+
+      <h2>Getting started with Elgato</h2>
+      <ol class="steps">
+        <li>Set the light up on your Wi-Fi in Elgato's Control Center app, as usual.</li>
+        <li>In Settings ▸ Lights, <b>Elgato lights</b> is on to start with.</li>
+        <li>A light the search doesn't find (on another subnet, or where the network blocks mDNS) can be added by address under <b>Addresses</b>, separated by commas (192.168.1.50, 192.168.1.51). Control Center shows the address in the light's settings.</li>
+      </ol>
+      <p>Key Light, Key Light Air, Key Light Mini and the Light Strip are spoken to over the API each light serves on your network, with no account. They're white lights: on, brightness, and a white from about 2900 K to 7000 K. A Light Strip takes a colour too.</p>
+
+      <h2>Getting started with Logitech Litra</h2>
+      <ol class="steps">
+        <li>Plug the Litra Glow, Litra Beam or Litra Beam LX in by USB.</li>
+        <li>In Settings ▸ Lights, <b>Litra lights</b> is on to start with.</li>
+        <li>On Linux only: add a udev rule so Notcho can write to the light. Give your user the hidraw devices of vendor <code>046d</code>, products <code>c900</code>, <code>c901</code>, <code>b901</code> and <code>c903</code> (<a href="https://github.com/timrogers/litra-rs/blob/main/99-litra.rules">litra-rs's 99-litra.rules</a> does, for the <code>video</code> group), then plug the light in again. macOS and Windows need nothing.</li>
+      </ol>
+      <p>A Litra plugged in or out shows up or goes within 30 seconds, or at once with <b>Find lights</b>. Notcho sets it on or off, its brightness and a white from 2700 K to 6500 K; on the Beam LX, only the front light, not the coloured back. A Litra can't be asked what it's doing, so it shows what Notcho last sent it: changed with its own buttons, it's right again from the next key.</p>
+
+      <h2>Your lights</h2>
+      <p>With Hue paired or Govee, Elgato or Litra on, click <b>Find lights</b> under <b>Your lights</b>. Each light found is listed with its room and what kind of light it is, and a switch for trying it: turn it on and off to check it's the light you think.</p>
+      <p>What each light is doing is checked every 30 seconds, so the Deck's keys still show correctly after a light is changed in its own app or at the wall.</p>
+
+      <h2>On the Deck</h2>
+      <p>Add light keys and dials in Settings ▸ Deck, under <b>Lights</b>. Each works on one light, a room, or <b>Every light</b>.</p>
+      <table>
+        <tr><th>Key or dial</th><th>What it does</th></tr>
+        <tr><td>Lights on or off</td><td>Turns them on if they're off and off if they're on. The key shows when they're on.</td></tr>
+        <tr><td>Turn lights on / Turn lights off</td><td>Turns them on, or off, whatever they were.</td></tr>
+        <tr><td>Lights brighter / Lights dimmer</td><td>One step brighter or dimmer, by a step you choose.</td></tr>
+        <tr><td>Lights to a colour</td><td>Red, orange, yellow, green, cyan, blue, purple or pink, at a brightness. A white light (an Elgato Key Light, a Litra, a white Hue bulb) is turned on at that brightness and keeps its white.</td></tr>
+        <tr><td>Lights to a white</td><td>Warm white, neutral white, daylight or cool white, at a brightness.</td></tr>
+        <tr><td>Brightness dial</td><td>One for each light, each room and every light. Drag to set the brightness; press it to turn them on or off.</td></tr>
+        <tr><td>Warmth dial</td><td>From warm to cool white, for each light, room and every light that have colour or a white.</td></tr>
+      </table>
+      <p>See <a href="deck.html">NotchoDeck</a> for putting keys and dials on the deck, and <a href="phone-pages.html">Phone pages</a> for using them from your phone.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

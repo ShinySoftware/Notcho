@@ -36,6 +36,8 @@ sealed class WorldClockPage : ChipSettingsPage
     public override string Id => "WorldClock";
     public override string Title => this.l.WorldClock;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Glance;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Snap</value>
+    <comment>Settings page title, the tab's name</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>windows, window manager, arrange, tile, halves, quarters, thirds, maximise, restore, shortcuts, drag, gap</value>
+    <comment>Search words, comma separated</comment>
+  </data>
+  <data name="AccessTitle" xml:space="preserve">
+    <value>Accessibility</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Not allowed yet</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Snap moves other apps' windows, and hears its shortcuts and drags in them, through Accessibility.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow Accessibility</value>
+  </data>
+  <data name="ShortcutsTitle" xml:space="preserve">
+    <value>Shortcuts</value>
+  </data>
+  <data name="ShortcutsFooter" xml:space="preserve">
+    <value>A shortcut for each layout, in any app. The app in front never sees them, so pick keys it doesn't need. Click a layout to change its key.</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Hold" xml:space="preserve">
+    <value>Held with</value>
+    <comment>The modifier keys held with every shortcut</comment>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="KeyFor" xml:space="preserve">
+    <value>Key for {0}</value>
+    <comment>{0} is a layout's name (Left half)</comment>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>{0} is another feature's shortcut: nothing happens with it here</value>
+    <comment>{0} is a shortcut like ⌃ ⌥ ←</comment>
+  </data>
+  <data name="DragTitle" xml:space="preserve">
+    <value>Dragging</value>
+  </data>
+  <data name="DragFooter" xml:space="preserve">
+    <value>Hold the key and drag anywhere in a window to move it. Let go at a display's edge for that half, in a corner for a quarter, or at the top to maximise; a see-through preview shows where it will land. Title bars too does the same for windows dragged by their title bars, with no key: turn off macOS's own tiling (System Settings ▸ Desktop &amp; Dock) so the two don't both act.</value>
+  </data>
+  <data name="DragFooterOwnSnap" xml:space="preserve">
+    <value>Hold the key and drag anywhere in a window to move it. Let go at a display's edge for that half, in a corner for a quarter, or at the top to maximise; a see-through preview shows where it will land. Dragging by the title bar is left to Windows' own Snap.</value>
+  </data>
+  <data name="DragKey" xml:space="preserve">
+    <value>Drag with</value>
+  </data>
+  <data name="DragOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="TitleBars" xml:space="preserve">
+    <value>Title bars too</value>
+  </data>
+  <data name="DragsNotFollowed" xml:space="preserve">
+    <value>Dragging isn't followed yet: allow Accessibility above</value>
+  </data>
+  <data name="GapTitle" xml:space="preserve">
+    <value>Gaps</value>
+  </data>
+  <data name="GapFooter" xml:space="preserve">
+    <value>The room left between windows, and between a window and the display's edges.</value>
+  </data>
+  <data name="Gap" xml:space="preserve">
+    <value>Gap</value>
+  </data>
+  <data name="Points" xml:space="preserve">
+    <value>pt</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Windows into halves, thirds and quarters, by key or by drag.</value>
+  </data>
+</root>

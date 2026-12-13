@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.JSInterop;
+using Notcho.Deck.Pages.Draw;
 using Notcho.Deck.Pages.Gamepad;
 using Notcho.Deck.Pages.Jog;
 using Notcho.Deck.Pages.Keys;
@@ -30,6 +31,7 @@ builder.Services.AddMusicPage();
 builder.Services.AddSoundPage();
 builder.Services.AddRemotePage();
 builder.Services.AddJogPage();
+builder.Services.AddDrawPage();
 builder.Services.AddGamepadPage();
 builder.Services.AddPrompterPage();
 builder.Services.AddShinyDialogs();

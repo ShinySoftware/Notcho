@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="AskFirst" xml:space="preserve">
+    <value>Ask before a new phone pairs</value>
+  </data>
+  <data name="ConnectedPairedFormat" xml:space="preserve">
+    <value>Connected now · paired {0}</value>
+    <comment>{0} is a date</comment>
+  </data>
+  <data name="Deny" xml:space="preserve">
+    <value>Deny</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>paired devices, devices, phones, pair, pairing, phone, iPhone, Android, tablet, QR code, code, remote, deck, allow, mouse, keyboard, web</value>
+  </data>
+  <data name="LastUsedPairedFormat" xml:space="preserve">
+    <value>Last used {0} · paired {1}</value>
+    <comment>{0} is a date and time, {1} a date</comment>
+  </data>
+  <data name="NewCode" xml:space="preserve">
+    <value>New code</value>
+  </data>
+  <data name="NewCodeInFormat" xml:space="preserve">
+    <value>New code in {0}:{1}</value>
+    <comment>{0} minutes, {1} seconds</comment>
+  </data>
+  <data name="NoPhones" xml:space="preserve">
+    <value>No phone is paired yet.</value>
+  </data>
+  <data name="NotOn" xml:space="preserve">
+    <value>Phones pair with Remote, which is off.</value>
+  </data>
+  <data name="PairFooter" xml:space="preserve">
+    <value>Scan the code with the phone's camera, or open the address on the Deck tab and type the code. A phone pairs once and keeps its pairing; nothing to install. Phones on the same network only.</value>
+  </data>
+  <data name="PairTitle" xml:space="preserve">
+    <value>Pair a phone</value>
+  </data>
+  <data name="PairedFooter" xml:space="preserve">
+    <value>Every paired phone can use the phone pages; the switches under each say what else it may do. Removing a phone signs it out at once, and it has to pair again.</value>
+  </data>
+  <data name="PairedTitle" xml:space="preserve">
+    <value>Paired phones</value>
+  </data>
+  <data name="Phones" xml:space="preserve">
+    <value>Paired Devices</value>
+    <comment>Settings page: phones paired for the features' phone pages</comment>
+  </data>
+  <data name="RemoveEvery" xml:space="preserve">
+    <value>Remove every phone</value>
+  </data>
+  <data name="RemoveFormat" xml:space="preserve">
+    <value>Remove {0}</value>
+    <comment>{0} is the phone's name</comment>
+  </data>
+  <data name="ScanOrType" xml:space="preserve">
+    <value>Scan this, or type the code:</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Turn on Remote</value>
+  </data>
+  <data name="WantsToPairFormat" xml:space="preserve">
+    <value>{0} wants to pair</value>
+    <comment>{0} is the phone's name</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Phones and browsers paired for the phone pages, and what each may do.</value>
+  </data>
+</root>

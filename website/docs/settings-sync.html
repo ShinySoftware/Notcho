@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Settings sync · Notcho user guide</title>
+<meta name="description" content="Keep Notcho's settings the same on each of your paired computers: what travels, what never does, and how it differs from a backup.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="settings-sync">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Your computers</p>
+      <h1>Settings sync</h1>
+      <p class="lede">Settings sync keeps Notcho the same on each of your computers. Change the weather's places, the strip, a deck layout or your snippets on one, and the others follow a moment later.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="needs">Computers paired in Settings ▸ Computers</li>
+      </ul>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Pair the computers in <strong>Settings ▸ Computers</strong>: see <a href="notcho-pairing.html">Notcho pairing</a>.</li>
+        <li>Under the other computer in <strong>Paired computers</strong>, turn on <strong>Settings sync</strong>.</li>
+        <li>Do the same on the other computer. It needs to be on at both ends.</li>
+      </ol>
+      <p>Settings sync is off for a newly paired computer, since it changes this computer's settings.</p>
+
+      <h2>Choosing what syncs</h2>
+      <p>The <strong>Settings sync</strong> section of Settings ▸ Computers lists each part of Notcho it covers, the notch and plate and each chip, with a switch. They're all on to start with. Turn one off to keep its settings to this computer.</p>
+
+      <h2>What travels</h2>
+      <ul>
+        <li>Every chip's settings.</li>
+        <li>Your keys and tokens: an API key, an account's token.</li>
+      </ul>
+      <p>They go over the paired computers' own encrypted link, on your network.</p>
+
+      <h2>What never does</h2>
+      <ul>
+        <li>What fits only this computer: its displays and windows (the notch's size and place, the panel's height, the plate's edge and size, widgets on the desktop).</li>
+        <li>Its ports, devices and folders.</li>
+        <li>What it serves to phones.</li>
+        <li>Its pairings and their secrets. Each computer keeps its own identity and certificates.</li>
+      </ul>
+
+      <h2>The latest change wins</h2>
+      <p>Each setting is compared on its own, by when it was changed, so two computers changing different settings both keep their change. A computer that was off or away catches up when it's back on the network.</p>
+      <div class="callout"><span class="callout-title">A newer Notcho on one computer</span><p>If one computer has a newer Notcho whose settings for a chip this one can't read yet, that chip waits, and Settings ▸ Computers says so until this one is updated.</p></div>
+
+      <h2>Not a backup</h2>
+      <p><strong>Backup and Restore</strong> in Settings ▸ General is a file, made at one moment, that you put back yourself. Settings sync is live, between computers you've paired. Restoring a backup counts as the latest change, so it reaches your other computers too. See <a href="settings.html">Settings, search and backups</a>.</p>
+      <p>Sync works on the local network only, between computers with Notcho open.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

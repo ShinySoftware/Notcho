@@ -32,7 +32,7 @@
     <value>Presentaciones</value>
   </data>
   <data name="NotesOff" xml:space="preserve">
-    <value>Las notas no se envían a los teléfonos en este ordenador. Activa Notas en los teléfonos vinculados en los ajustes de la pestaña Presentación para verlas aquí.</value>
+    <value>Las notas no se envían a los teléfonos en este ordenador. Activa Notas en los teléfonos vinculados en Ajustes ▸ Deck en el ordenador para verlas aquí.</value>
   </data>
   <data name="EndOfShow" xml:space="preserve">
     <value>Fin de la presentación</value>

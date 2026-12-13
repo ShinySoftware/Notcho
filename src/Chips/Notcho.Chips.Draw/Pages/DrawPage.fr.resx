@@ -104,7 +104,7 @@
     <value>Point</value>
   </data>
   <data name="PointerNote" xml:space="preserve">
-    <value>Ne s'affiche que tant que sa touche est maintenue, ou depuis l'encoche jusqu'à Échap, et les clics passent au travers. Rien de ce qu'il montre ne reste, il n'y a donc rien à garder ni à effacer.</value>
+    <value>S'affiche tant que sa touche est maintenue (ou d'un appui au suivant, si sa touche s'active et se désactive), ou depuis l'encoche jusqu'à Échap, et les clics passent au travers. Rien de ce qu'il montre ne reste, il n'y a donc rien à garder ni à effacer.</value>
   </data>
   <data name="MagnifierAccessTitle" xml:space="preserve">
     <value>La loupe demande l'enregistrement de l'écran</value>
@@ -123,5 +123,32 @@
   </data>
   <data name="KeysNotShown" xml:space="preserve">
     <value>Les clics s'affichent ; les touches s'afficheront quand Notcho aura l'Accessibilité</value>
+  </data>
+  <data name="PhonesTitle" xml:space="preserve">
+    <value>Dessin depuis les téléphones</value>
+  </data>
+  <data name="PhonesFooter" xml:space="preserve">
+    <value>Les téléphones associés dessinent et pointent avec ces outils depuis la page Dessin du Deck, activés ou non : un doigt sur le pavé du téléphone est le même endroit à l'écran, avec la diapositive en dessous pendant un diaporama, et incliner le téléphone déplace le laser. Il ne bouge jamais la souris et n'appuie sur aucune touche.</value>
+  </data>
+  <data name="Lens" xml:space="preserve">
+    <value>Loupe</value>
+  </data>
+  <data name="KeyPress" xml:space="preserve">
+    <value>Sa touche</value>
+  </data>
+  <data name="KeyHeld" xml:space="preserve">
+    <value>Maintenir pour afficher</value>
+  </data>
+  <data name="KeyToggles" xml:space="preserve">
+    <value>Un appui affiche, un autre masque</value>
+  </data>
+  <data name="MagnifierNote" xml:space="preserve">
+    <value>Faites défiler dessus pour zoomer, et maintenez {0} gauche en faisant défiler pour agrandir ou réduire la loupe ; les deux sont gardés pour la prochaine fois. Si sa touche est maintenue, un appui bref laisse la loupe épinglée là où elle est, toujours en direct, pendant que le pointeur s'en va, et l'appui suivant la reprend. Si sa touche s'active et se désactive, la maintenir une demi-seconde l'épingle ou la libère. Les clics passent toujours au travers, et Échap la range.</value>
+  </data>
+  <data name="ScrollGoesThrough" xml:space="preserve">
+    <value>L'app en dessous peut aussi défiler : macOS laisse Notcho voir un défilement, pas le garder.</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Stylos, formes, projecteur, loupe et laser, chacun sur sa propre touche.</value>
   </data>
 </root>

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Notcho pairing's link: one Notcho talking to another on the local network, for every feature that works
+         between a person's computers (clipboard sharing, Drop's trust, settings sync). The wire format, pairing with a
+         code (SRP, so the code never crosses the wire), the server that takes pairings and each feature's messages, and
+         the client that sends them. Who a Notcho is comes from Notcho Drop's identity. No MAUI, so it can be tested on
+         its own; finding the others (mDNS) and the paired list live in the Computers library. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho.Link</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BouncyCastle.Cryptography" />
+        <PackageReference Include="Shiny.Net.HttpServer" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../Notcho.Drop/Notcho.Drop.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Notcho.Core.Tests" />
+    </ItemGroup>
+</Project>

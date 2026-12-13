@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NotchoDeck · Notcho user guide</title>
+<meta name="description" content="A deck of keys and dials in the notch and on your phone: media, timers, lights, apps, scripts, folders, multi actions and live keys showing values.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="deck">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">NotchoDeck and phones</p>
+      <h1>NotchoDeck</h1>
+      <p class="lede">NotchoDeck is a deck of square keys, with up to four dials under them, on the notch's <strong>Deck</strong> tab and on any phone or tablet on the same Wi-Fi. Each key runs one thing: play the music, start a timer, open an app, turn on the lights. Some keys show a value instead, like the temperature or how long until your next meeting.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="needs">Some keys need Accessibility on a Mac</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/deck-tab.png" alt="The Deck tab: an 8 by 4 grid of keys for previous, play, next, quieter, louder, mute, keep awake, a 5 minute timer, cancel, record, the teleprompter, dimmer, brighter and two folders, with Edit, Present, Pair and Remote buttons above and volume and brightness sliders below" loading="lazy">
+        <figcaption>The Deck tab, with the keys a new deck starts with. Edit, Present, Pair and Remote are along the top.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch and pick the <strong>Deck</strong> tab (it may be under <strong>All tabs</strong> until you star it onto the strip).</li>
+        <li>Click a key to run it. A new deck already has keys for music, volume, brightness, keep awake, a timer, a voice note and the teleprompter, and folders for presenting and more.</li>
+        <li>To change what a key does, click the settings button on the tab, or go to <strong>Settings ▸ Deck</strong>. Click a key there to set it up.</li>
+        <li>To use the deck on your phone, click <strong>Remote</strong> and scan the code with the phone's camera. See <a href="phones.html">Paired devices</a>.</li>
+      </ol>
+
+      <h2>Keys</h2>
+      <p>Each key runs one action. Pick one in <strong>Settings ▸ Deck</strong>: click an empty slot, or a key and then <strong>Change what this key does</strong>.</p>
+      <h3>Notcho's own controls</h3>
+      <p>Play / Pause, Next track, Previous track, Volume up and down, Mute, Brightness up and down, Keep awake on / off or Keep awake for a time, the timer (start, add time, pause or resume, cancel), the teleprompter (play or pause, from the top, faster, slower, follows my voice), Record a voice note, and Open a tab on the notch. Other features add their own: <a href="lights.html">Lights</a>, <a href="window-snapping.html">Snap</a>, <a href="presentation.html">Presentation</a>, <a href="timer.html">focus sessions</a>, Dictation, AirPlay, and Paste Snippet from <a href="clipboard.html">Clipboard</a>.</p>
+      <h3>Your own</h3>
+      <ul>
+        <li><strong>Open a website</strong>: type an address, like github.com.</li>
+        <li><strong>Open an app or file</strong>: the key wears the app's icon.</li>
+        <li><strong>Run a Shortcut</strong> (macOS): type the Shortcut's name.</li>
+        <li><strong>Run a script</strong>: zsh on a Mac, PowerShell or batch on Windows, sh on Linux, with arguments and a time to stop after.</li>
+        <li><strong>Press keys</strong>: any combination you type, like <code>Cmd+Shift+4</code> or <code>F5</code>, pressed in the app in front.</li>
+        <li><strong>Play sound</strong>: a sound file of your choosing.</li>
+      </ul>
+      <p>Keys that run a script or a Shortcut only work while <strong>Allow scripts and Shortcuts</strong> is on in Settings ▸ Deck. Turn on <strong>Ask before running</strong> on a key and it asks first.</p>
+      <div class="callout warn"><span class="callout-title">Scripts and Shortcuts are off to start with</span><p>A script can do anything on your computer, so keys that run them do nothing until you turn on <strong>Allow scripts and Shortcuts</strong>. Restoring a backup never turns it on.</p></div>
+
+      <h3>Live keys</h3>
+      <p>A live key shows a value, drawn large where its icon would be. You'll find them in the <strong>Live</strong> group when picking an action:</p>
+      <table>
+        <tr><th>Key</th><th>What it shows</th></tr>
+        <tr><td>Weather now</td><td>A place's temperature: the one the Weather tab shows, or any place you've added.</td></tr>
+        <tr><td>City's time</td><td>The time in a city from your World Clock, the first one or any you pick.</td></tr>
+        <tr><td>Next meeting</td><td>How long until your next meeting. Press it when it's about to start and it joins.</td></tr>
+        <tr><td>CPU use</td><td>How busy the processor is.</td></tr>
+        <tr><td>Memory use</td><td>How full memory is.</td></tr>
+        <tr><td>Battery charge</td><td>The battery's charge.</td></tr>
+      </table>
+      <p>The timer's key and the focus session's key count down on their label the same way. Pressing a live key opens its tab. The values update every second while the deck is on screen or Remote is on.</p>
+
+      <h3>Folders</h3>
+      <p>A folder is a key that opens another page of keys. Folders can hold folders, and each one's first key is always <strong>Back</strong>.</p>
+
+      <h3>Multi actions</h3>
+      <p>A <strong>Multi action</strong> key runs several actions in order. Choose <strong>Add the first step</strong>, then <strong>Add a step</strong> for each one after, and set <strong>Then wait (ms)</strong> on any step to pause before the next. Every step is checked before anything runs, so a step that can't run never leaves the others half done.</p>
+
+      <h2>Three faces</h2>
+      <p>Every key and dial has three looks, each with its own icon (an animated icon, a picture, or an app's icon), icon colour, background and label:</p>
+      <table>
+        <tr><th>Face</th><th>When it shows</th></tr>
+        <tr><td>Inactive</td><td>Its resting look.</td></tr>
+        <tr><td>Active</td><td>While it's on: playing, muted, keeping awake, a timer running, a script still running. Left unset, it takes the Inactive look with the action's "on" icon and colour.</td></tr>
+        <tr><td>Pressed</td><td>While it's held down and running. Left unset, it takes the look it was pressed from, a little lighter.</td></tr>
+      </table>
+      <p><strong>Use this look for every state</strong> copies one face to the others. A deck looks right before you touch a colour.</p>
+
+      <h2>Dials</h2>
+      <p>Pick <strong>2 dials</strong>, <strong>3 dials</strong> or <strong>4 dials</strong> above the grid in Settings ▸ Deck and they sit under the keys. A dial turns a value up and down, and runs something when it's pressed: volume (press to mute), brightness, a track's position (press to play or pause), a timer's length (press to start it), how long to keep awake, the teleprompter's speed and text size, and a brightness and a warmth dial for each of your lights, rooms or all of them.</p>
+      <p>Drag a dial's slider, or swipe across it on a phone. A dial follows the computer: change the volume with the keyboard and the dial moves too.</p>
+
+      <h2>Arranging</h2>
+      <p>Click <strong>Edit</strong> on the Deck tab, then drag a key onto another slot, or click a key and then where it should go. Hold a key over a folder to put it inside. Click <strong>Done</strong> when you've finished.</p>
+      <p><strong>Settings ▸ Deck</strong> has the full editor:</p>
+      <ul>
+        <li>The grid's size, <strong>3 × 2</strong>, <strong>5 × 3</strong> or <strong>8 × 4</strong>, and the number of dials.</li>
+        <li>Every key's action and its settings, the icon picker, and colours and labels for each face.</li>
+        <li><strong>Move</strong>, <strong>←</strong> and <strong>→</strong>, <strong>Into folder</strong> and <strong>Up a level</strong>, for arranging without dragging.</li>
+        <li><strong>Reset the deck</strong>, which puts back the deck Notcho started with.</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/settings-deck.png" alt="Settings, Deck: grid sizes 3 by 2, 5 by 3 and 8 by 4, no dials to 4 dials, the deck's keys, and Reset the deck" loading="lazy">
+        <figcaption>Settings ▸ Deck: pick the size, then click a key or dial to set it up.</figcaption>
+      </figure>
+
+      <h2>Remote</h2>
+      <p><strong>Remote</strong> serves the deck to phones on this computer's local network. Turn it on with the <strong>Remote</strong> button on the Deck tab, or the switch in Settings ▸ Deck. While it's on, an antenna shows on the closed notch.</p>
+      <p>The same deck shows on the phone, presses run on the computer, and keys and dials stay in step both ways. A phone can press the keys and turn the dials on your deck, and nothing else: what each key does comes from the computer.</p>
+      <table>
+        <tr><th>Setting (Settings ▸ Deck)</th><th>What it does</th></tr>
+        <tr><td>Remote</td><td>Turns it on or off. <strong>Status</strong> shows the address phones use.</td></tr>
+        <tr><td>Turn Remote on when Notcho starts</td><td>So you don't have to.</td></tr>
+        <tr><td>Switch between computers</td><td>Lists this computer on phones paired with your other Notchos, and lists them on this one's phones. See <a href="phones.html">Paired devices</a>.</td></tr>
+        <tr><td>Turn off with no phone connected after</td><td>15 min, 1 h, 4 h or Never.</td></tr>
+        <tr><td>Port</td><td>47800 unless you change it. Used the next time Remote turns on; if something else has it, Remote picks another.</td></tr>
+        <tr><td>Use HTTPS</td><td>Encrypts the deck on the network. See below.</td></tr>
+        <tr><td>Allow scripts and Shortcuts</td><td>Lets keys that run them work.</td></tr>
+      </table>
+      <p>Pairing phones, and what each may do, is in <strong>Settings ▸ Paired Devices</strong>: see <a href="phones.html">Paired devices</a>. The pages a phone gets besides the keys are on <a href="phone-pages.html">Phone pages</a>.</p>
+
+      <h3>HTTPS</h3>
+      <p>With <strong>Use HTTPS</strong> on, the deck is served over HTTPS with a certificate made for your computer. Phones warn about it until you trust it there; plain HTTP works without that step. Settings ▸ Deck shows the certificate's fingerprint and the address to get it from on a phone, and <strong>Make a new certificate</strong> replaces it.</p>
+      <p>The steps for trusting it on an iPhone and on Android are on <a href="phones.html#https">Paired devices</a>. Tilting the phone to point on the Draw page needs HTTPS on an iPhone.</p>
+
+      <div class="callout"><span class="callout-title">On your own network only</span><p>Remote listens only on your local network, and turns itself off after a while with no phone connected. On a Mac with the firewall on, macOS asks to allow incoming connections the first time Remote turns on.</p></div>
+
+      <h2>Things to know</h2>
+      <ul>
+        <li>On the notch, a key shows its Pressed face while it runs rather than while it's held, and a key that asks before running arms on the first click and runs on the second. The phone does both properly.</li>
+        <li>Press keys and the slide keys need the Accessibility permission on a Mac, and ask for it the first time.</li>
+        <li>Dials don't follow the scroll wheel yet.</li>
+      </ul>
+      <p>See also: <a href="presentation.html">Presentation mode</a>, which adds the <strong>Present</strong> button and slide keys, and <a href="game-controllers.html">Game controllers</a>.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

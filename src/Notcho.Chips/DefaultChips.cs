@@ -16,8 +16,10 @@ public static class DefaultChips
         builder.AddNotchoChip<ConvertLibrary>();
         builder.AddNotchoChip<CaptureLibrary>();
         builder.AddNotchoChip<DavLibrary>();
+        builder.AddNotchoChip<ComputersLibrary>();
         builder.AddNotchoChip<PresentationChip>();
         builder.AddNotchoChip<DrawChip>();
+        builder.AddNotchoChip<SnapChip>();
         builder.AddNotchoChip<MediaChip>();
         builder.AddNotchoChip<SoundChip>();
         builder.AddNotchoChip<DeckChip>();
@@ -50,6 +52,7 @@ public static class DefaultChips
         builder.AddNotchoChip<MenuBarChip>();
         builder.AddNotchoChip<CaptureChip>();
         builder.AddNotchoChip<DisplayChip>();
+        builder.AddNotchoChip<CleanChip>();
         builder.AddNotchoChip<DictationChip>();
         return builder;
     }

@@ -74,6 +74,17 @@ public sealed class CaptureChoices : ChipSettings
         set => this.Set(nameof(this.CaptureColourFormat), value);
     }
 
+    /// <summary>
+    /// An area screenshot (or the text of one) is picked on a picture of the screen taken as it starts, so nothing moves
+    /// or goes away meanwhile; off, it's picked on the live screen and taken once it's clicked. On unless changed in
+    /// Settings, where the head can freeze it.
+    /// </summary>
+    public bool CaptureFreeze
+    {
+        get => this.Bool(nameof(this.CaptureFreeze), true);
+        set => this.Set(nameof(this.CaptureFreeze), value);
+    }
+
     // Capture's key, from its page in Settings: these notify, so the key is watched again at once.
 
     /// <summary>The key that takes a screenshot from any app, by <c>KeyBinding</c> name; empty for none (the default).</summary>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Allow" xml:space="preserve">
+    <value>Autoriser</value>
+  </data>
+  <data name="AskFirst" xml:space="preserve">
+    <value>Demander avant qu'un nouveau téléphone se jumelle</value>
+  </data>
+  <data name="ConnectedPairedFormat" xml:space="preserve">
+    <value>Connecté · jumelé le {0}</value>
+  </data>
+  <data name="Deny" xml:space="preserve">
+    <value>Refuser</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>appareils jumelés, appareils, téléphones, jumeler, jumelage, téléphone, iPhone, Android, tablette, code QR, code, télécommande, deck, autoriser, souris, clavier, web</value>
+  </data>
+  <data name="LastUsedPairedFormat" xml:space="preserve">
+    <value>Utilisé le {0} · jumelé le {1}</value>
+  </data>
+  <data name="NewCode" xml:space="preserve">
+    <value>Nouveau code</value>
+  </data>
+  <data name="NewCodeInFormat" xml:space="preserve">
+    <value>Nouveau code dans {0}:{1}</value>
+  </data>
+  <data name="NoPhones" xml:space="preserve">
+    <value>Aucun téléphone n'est encore jumelé.</value>
+  </data>
+  <data name="NotOn" xml:space="preserve">
+    <value>Les téléphones se jumellent avec la télécommande, qui est désactivée.</value>
+  </data>
+  <data name="PairFooter" xml:space="preserve">
+    <value>Scannez le code avec l'appareil photo du téléphone, ou ouvrez l'adresse de l'onglet Deck et tapez le code. Un téléphone se jumelle une fois et le reste ; rien à installer. Téléphones du même réseau uniquement.</value>
+  </data>
+  <data name="PairTitle" xml:space="preserve">
+    <value>Jumeler un téléphone</value>
+  </data>
+  <data name="PairedFooter" xml:space="preserve">
+    <value>Chaque téléphone jumelé peut utiliser les pages du téléphone ; les interrupteurs sous chacun disent ce qu'il peut faire d'autre. Retirer un téléphone le déconnecte aussitôt, et il doit se jumeler de nouveau.</value>
+  </data>
+  <data name="PairedTitle" xml:space="preserve">
+    <value>Téléphones jumelés</value>
+  </data>
+  <data name="Phones" xml:space="preserve">
+    <value>Appareils jumelés</value>
+  </data>
+  <data name="RemoveEvery" xml:space="preserve">
+    <value>Retirer tous les téléphones</value>
+  </data>
+  <data name="RemoveFormat" xml:space="preserve">
+    <value>Retirer {0}</value>
+  </data>
+  <data name="ScanOrType" xml:space="preserve">
+    <value>Scannez ceci ou tapez le code :</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Activer la télécommande</value>
+  </data>
+  <data name="WantsToPairFormat" xml:space="preserve">
+    <value>{0} veut se jumeler</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Les téléphones et navigateurs jumelés pour les pages du téléphone, et ce que chacun peut faire.</value>
+  </data>
+</root>

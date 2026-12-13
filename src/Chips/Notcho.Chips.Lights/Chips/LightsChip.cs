@@ -1,11 +1,12 @@
+using Shiny.Net.Discovery;
 using Notcho.Pages;
 using Notcho.Services;
 
 namespace Notcho.Chips;
 
 /// <summary>
-/// Philips Hue and Govee lights, for the Deck: its keys and dials, and Settings ▸ Lights, where the Hue bridge is paired
-/// and the lights are found. No tab of its own: lights are for pressing, not for looking at.
+/// Philips Hue, Govee, Elgato and Logitech Litra lights, for the Deck: its keys and dials, and Settings ▸ Lights, where the
+/// Hue bridge is paired and the lights are found. No tab of its own: lights are for pressing, not for looking at.
 /// </summary>
 public sealed class LightsChip : NotchoChip
 {
@@ -14,6 +15,9 @@ public sealed class LightsChip : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Services.AddLightsChipServices();
+        // Elgato's lights are found by mDNS; the one manager is shared with every other chip that browses.
+        if (chip.Services.All(d => d.ServiceType != typeof(IMdnsManager)))
+            chip.Services.AddMdns();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<LightsSettings>();
         // The bridge's key belongs to this computer: never in a backup, so a restore elsewhere pairs afresh.

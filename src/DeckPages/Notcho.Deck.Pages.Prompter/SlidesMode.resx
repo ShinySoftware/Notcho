@@ -36,7 +36,7 @@
     <comment>Opens the sheet of recent decks, the upload and the screen.</comment>
   </data>
   <data name="NotesOff" xml:space="preserve">
-    <value>The notes are kept off phones on this computer. Turn on Notes on paired phones in the Presentation tab's settings to see them here.</value>
+    <value>The notes are kept off phones on this computer. Turn on Notes on paired phones in Settings ▸ Deck on the computer to see them here.</value>
   </data>
   <data name="EndOfShow" xml:space="preserve">
     <value>End of the show</value>

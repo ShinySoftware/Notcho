@@ -13,9 +13,16 @@ namespace Notcho.MacOS;
 /// and a click takes it. Esc calls either off.
 /// </summary>
 /// <remarks>
+/// <para>
+/// With the screen frozen (<see cref="MacFrozenScreen"/>), each display's picture is the overlay's backdrop, a layer
+/// under the dimming, so the area is picked on the screen as it was when the screenshot started; the windows are then
+/// opaque, and above a slide show (<c>ScreenSaver + 1</c>) as everything that must be seen over one is.
+/// </para>
+/// <para>
 /// The windows are read once, front to back, from the window server when picking starts (their owners, layers and
 /// frames need no permission; their titles do, which picking only runs with). Only ordinary windows (layer 0) of other
 /// apps count, so the menu bar, the Dock and Notcho itself can't be picked.
+/// </para>
 /// </remarks>
 static class CaptureOverlay
 {
@@ -28,8 +35,9 @@ static class CaptureOverlay
     /// <summary>A window clicked: the window server's number for it, which ScreenCaptureKit knows it by.</summary>
     public readonly record struct WindowPick(uint Id, string Name);
 
-    public static Task<AreaPick?> PickAreaAsync(CancellationToken cancellationToken)
-        => new Session(window: false).RunAsync<AreaPick?>(s => s.Area, cancellationToken);
+    /// <param name="frozen">The screen held still to pick on; null to pick on the live screen.</param>
+    public static Task<AreaPick?> PickAreaAsync(MacFrozenScreen? frozen, CancellationToken cancellationToken)
+        => new Session(window: false, frozen: frozen).RunAsync<AreaPick?>(s => s.Area, cancellationToken);
 
     public static Task<WindowPick?> PickWindowAsync(CancellationToken cancellationToken)
         => new Session(window: true).RunAsync<WindowPick?>(s => s.Window, cancellationToken);
@@ -39,8 +47,9 @@ static class CaptureOverlay
     /// pick again, or Esc (or a right click) calls it off.
     /// </summary>
     /// <param name="frame">The pick, from the primary display's top-left, in points.</param>
-    public static Task<CaptureConfirm> ConfirmAsync(CGRect frame, CancellationToken cancellationToken)
-        => new Session(window: false, confirm: frame).RunAsync(s => s.Confirmation, cancellationToken);
+    /// <param name="frozen">The screen held still it was picked on, shown behind it; null for the live screen.</param>
+    public static Task<CaptureConfirm> ConfirmAsync(CGRect frame, MacFrozenScreen? frozen, CancellationToken cancellationToken)
+        => new Session(window: false, confirm: frame, frozen: frozen).RunAsync(s => s.Confirmation, cancellationToken);
 
     /// <summary>
     /// Where a target is on screen, from the primary display's top-left (the window server's way), in points; null
@@ -81,12 +90,16 @@ static class CaptureOverlay
         /// </summary>
         readonly TaskCompletionSource<bool> done = new();
 
-        public Session(bool window, CGRect? confirm = null)
+        public Session(bool window, CGRect? confirm = null, MacFrozenScreen? frozen = null)
         {
             this.PicksWindows = window;
             this.ConfirmFrame = confirm;
+            this.Frozen = frozen;
             this.windows = window ? WindowInfo.OnScreen() : [];
         }
+
+        /// <summary>The screen held still, drawn behind the dimming; null to see the live screen through it.</summary>
+        public MacFrozenScreen? Frozen { get; }
 
         /// <summary>A pick held on screen to be clicked, from the primary display's top-left; null while picking.</summary>
         public CGRect? ConfirmFrame { get; }
@@ -164,7 +177,7 @@ static class CaptureOverlay
         public void Redraw()
         {
             foreach (var overlay in this.overlays)
-                overlay.ContentView!.NeedsDisplay = true;
+                overlay.View.NeedsDisplay = true;
         }
 
         public void PickArea(NSScreen screen, CaptureRect rect)
@@ -185,23 +198,47 @@ static class CaptureOverlay
         public void Finish() => NSApplication.SharedApplication.BeginInvokeOnMainThread(() => this.done.TrySetResult(true));
     }
 
-    /// <summary>A borderless, see-through window covering one display, that takes the keyboard for Esc.</summary>
+    /// <summary>
+    /// A borderless window covering one display, that takes the keyboard for Esc: see-through over the live screen, or
+    /// opaque with the display's frozen picture behind the dimming.
+    /// </summary>
     sealed class OverlayWindow : NSWindow
     {
         public OverlayWindow(Session session, NSScreen screen)
             : base(screen.Frame, NSWindowStyle.Borderless, NSBackingStore.Buffered, false)
         {
-            this.IsOpaque = false;
-            this.BackgroundColor = NSColor.Clear;
+            var bounds = new CGRect(CGPoint.Empty, screen.Frame.Size);
+            var picture = session.Frozen?.Picture(MacScreenCapture.DisplayId(screen));
+            this.IsOpaque = picture != null;
+            this.BackgroundColor = picture != null ? NSColor.Black : NSColor.Clear;
             this.HasShadow = false;
-            this.Level = NSWindowLevel.ScreenSaver;
+            // Over a slide show's audience window, which is at ScreenSaver.
+            this.Level = NSWindowLevel.ScreenSaver + 1;
             this.IgnoresMouseEvents = false;
             this.AcceptsMouseMovedEvents = true;
             this.ReleaseWhenClosed(false);
             this.CollectionBehavior = NSWindowCollectionBehavior.CanJoinAllSpaces | NSWindowCollectionBehavior.FullScreenAuxiliary | NSWindowCollectionBehavior.Stationary;
-            this.ContentView = new OverlayView(session, screen, new CGRect(CGPoint.Empty, screen.Frame.Size));
-            this.MakeFirstResponder(this.ContentView);
+            this.View = new OverlayView(session, screen, bounds);
+            if (picture == null)
+            {
+                this.ContentView = this.View;
+            }
+            else
+            {
+                // The picture as a layer's contents, drawn once by the window server however often the dimming over it is.
+                var backdrop = new NSView(bounds) { WantsLayer = true };
+                backdrop.Layer!.Contents = picture;
+                backdrop.Layer.ContentsGravity = CoreAnimation.CALayer.GravityResize;
+                this.View.WantsLayer = true;
+                this.View.AutoresizingMask = NSViewResizingMask.WidthSizable | NSViewResizingMask.HeightSizable;
+                backdrop.AddSubview(this.View);
+                this.ContentView = backdrop;
+            }
+            this.MakeFirstResponder(this.View);
         }
+
+        /// <summary>The view that draws the dimming and the pick, and takes the pointer and the keyboard.</summary>
+        public OverlayView View { get; }
 
         public override bool CanBecomeKeyWindow => true;
 

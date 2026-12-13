@@ -4,11 +4,16 @@ using Notcho.Lighting;
 namespace Notcho.Services;
 
 /// <summary>
-/// The Lights chip's settings: the paired Hue bridge's address (its key is a secret), Govee on the network, and the lights
-/// the last search found, so keys work from launch without searching again.
+/// The Lights chip's settings: the paired Hue bridge's address (its key is a secret), Govee and Elgato on the network,
+/// Logitech Litra on USB, and the lights the last search found, so keys work from launch without searching again.
 /// </summary>
 public sealed class LightsSettings : ChipSettings
 {
+    /// <summary>Backed up but never synced: addresses on this computer's network, and the bridge's key is only ever here.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(LightsHueBridge), nameof(LightsGoveeAddresses), nameof(LightsElgatoAddresses), nameof(LightsKnown)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
     /// <summary>The paired Hue bridge's address; null when none is paired. Its key is in <see cref="Secrets"/>.</summary>
     public string? LightsHueBridge
     {
@@ -30,9 +35,30 @@ public sealed class LightsSettings : ChipSettings
         set => this.Set(nameof(this.LightsGoveeAddresses), value.ToArray());
     }
 
+    /// <summary>Whether Elgato lights (Key Light, Key Light Air, Light Strip) on this network are looked for and controlled.</summary>
+    public bool LightsElgatoOn
+    {
+        get => this.Bool(nameof(this.LightsElgatoOn), true);
+        set => this.Set(nameof(this.LightsElgatoOn), value);
+    }
+
+    /// <summary>Elgato lights' addresses to ask directly, for ones mDNS doesn't find (another subnet, multicast blocked).</summary>
+    public IReadOnlyList<string> LightsElgatoAddresses
+    {
+        get => this.List(nameof(this.LightsElgatoAddresses)) ?? [];
+        set => this.Set(nameof(this.LightsElgatoAddresses), value.ToArray());
+    }
+
+    /// <summary>Whether Logitech Litra lights plugged in over USB are looked for and controlled.</summary>
+    public bool LightsLitraOn
+    {
+        get => this.Bool(nameof(this.LightsLitraOn), true);
+        set => this.Set(nameof(this.LightsLitraOn), value);
+    }
+
     /// <summary>
     /// The lights the last search found, each "provider|id|name|capabilities|model|room|address". Kept so the Deck's keys
-    /// know their lights (and Govee lights their addresses) before the next search.
+    /// know their lights (and Govee and Elgato lights their addresses) before the next search.
     /// </summary>
     public IReadOnlyList<Light> LightsKnown
     {

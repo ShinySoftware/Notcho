@@ -191,6 +191,11 @@ public sealed partial class DeckServer
             await CloseQuietly(socket, (WebSocketCloseStatus)DeckSockets.GoneCode, "Not shown.");
             return;
         }
+        if (!this.Allowed(module, device.Id))
+        {
+            await CloseQuietly(socket, (WebSocketCloseStatus)DeckSockets.DeniedCode, "Not allowed.");
+            return;
+        }
 
         using var life = CancellationTokenSource.CreateLinkedTokenSource(aborted);
         var peer = new Peer(moduleId, device, socket, limits, life);
@@ -223,6 +228,21 @@ public sealed partial class DeckServer
             await Task.WhenAll(reader, pump);
             this.Changed?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    /// <summary>Whether a phone has the grant a page needs, if it needs one.</summary>
+    bool Allowed(IDeckPageModule module, string deviceId) => module.Grant is not { } grant || this.options.Allows(deviceId, grant);
+
+    /// <summary>
+    /// A phone's grants changed (Settings ▸ Paired Devices): the connections of every phone no longer allowed a page are closed, with
+    /// <see cref="DeckSockets.DeniedCode"/> or <see cref="DeckHubs.Denied"/>, so its page says why.
+    /// </summary>
+    public void RefreshGrants()
+    {
+        foreach (var peer in this.peers.Values.Where(p => this.modules.TryGetValue(p.ModuleId, out var m) && !this.Allowed(m, p.DeviceId)))
+            peer.Denied();
+        foreach (var module in this.hubModules.Where(m => m.Grant != null))
+            this.DisconnectHubs(module, c => c.UserId is not { } id || !this.Allowed(module, id), DeckHubs.Denied);
     }
 
     bool IsPaired(string deviceId)
@@ -268,6 +288,11 @@ public sealed partial class DeckServer
         if (!this.modules.TryGetValue(moduleId, out var module) || module is not IDeckFiles files || !this.IsShown(moduleId))
         {
             await SendError(ctx, 404, L.NothingHere);
+            return;
+        }
+        if (!this.Allowed(module, device.Id))
+        {
+            await SendError(ctx, 403, L.NotAllowed);
             return;
         }
         if (!IsPlainName(name))
@@ -426,6 +451,25 @@ public sealed partial class DeckServer
             if (Interlocked.Exchange(ref this.gone, 1) == 1)
                 return;
             _ = CloseQuietly(socket, (WebSocketCloseStatus)DeckSockets.GoneCode, "Not shown.");
+            try
+            {
+                life.CancelAfter(GoneGrace);
+            }
+            catch (ObjectDisposedException)
+            {
+                // Already closed.
+            }
+        }
+
+        /// <summary>
+        /// The phone isn't allowed the page any more: told with <see cref="DeckSockets.DeniedCode"/>, and torn down if it
+        /// doesn't answer soon.
+        /// </summary>
+        public void Denied()
+        {
+            if (Interlocked.Exchange(ref this.gone, 1) == 1)
+                return;
+            _ = CloseQuietly(socket, (WebSocketCloseStatus)DeckSockets.DeniedCode, "Not allowed.");
             try
             {
                 life.CancelAfter(GoneGrace);

@@ -68,6 +68,12 @@ public sealed class DeckServerOptions
     /// Asked on each request; none by default.
     /// </summary>
     public Func<IReadOnlyList<DeckComputer>> OtherComputers { get; set; } = () => [];
+
+    /// <summary>
+    /// Whether a paired phone has a grant a page needs (<see cref="IDeckPageModule.Grant"/>), by the phone's id and the grant's.
+    /// Asked as a phone connects, and again on <see cref="DeckServer.RefreshGrants"/>. Every grant by default.
+    /// </summary>
+    public Func<string, string, bool> Allows { get; set; } = (_, _) => true;
 }
 
 public enum DeckServerStatus

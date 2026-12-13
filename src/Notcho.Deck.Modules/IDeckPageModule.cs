@@ -27,6 +27,13 @@ public interface IDeckPageModule
 
     /// <summary><see cref="IsShown"/> changed. May be raised on any thread.</summary>
     event EventHandler? Changed;
+
+    /// <summary>
+    /// What a paired phone must be allowed for this page (an <c>IWebGrant</c>'s id, given phone by phone in Settings ▸ Paired Devices),
+    /// or null when any paired phone may use it. The server refuses a phone without it before the module hears of it, and
+    /// closes its connections when it's taken away.
+    /// </summary>
+    string? Grant => null;
 }
 
 /// <summary>A module with a socket of its own: one per phone, its frames tuned to the feature (Remote's and Gamepad's latency).</summary>

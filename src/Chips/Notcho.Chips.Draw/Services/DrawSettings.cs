@@ -19,7 +19,11 @@ public enum DrawKeep
 /// </summary>
 /// <param name="Id">Never changes: the tool's key owner is named by it. The four first tools' ids are their kinds'.</param>
 /// <param name="Key">A <see cref="KeyBinding"/> name, or empty for none.</param>
-public sealed record DrawToolEntry(string Id, DrawTool Type, Color Colour, double Width, string Key, DrawKeep Keep, bool On)
+/// <param name="Toggles">
+/// A pointer tool's key is pressed to show it and pressed again to hide it, rather than held (see <see cref="PointerKey"/>).
+/// </param>
+/// <param name="Lens">The magnifier's lens, its radius in points, as it was last left (<see cref="PointerTools.Lens"/>).</param>
+public sealed record DrawToolEntry(string Id, DrawTool Type, Color Colour, double Width, string Key, DrawKeep Keep, bool On, bool Toggles = false, double Lens = PointerTools.LoupeRadius)
 {
     /// <summary>The tools every Notcho starts with, off until they're turned on: Draw, Circle, Arrow and Rectangle.</summary>
     public static readonly IReadOnlyList<DrawToolEntry> Defaults =
@@ -38,19 +42,34 @@ public sealed record DrawToolEntry(string Id, DrawTool Type, Color Colour, doubl
     /// </summary>
     public bool FollowsPointer => this.Type.FollowsPointer();
 
-    public DrawStyle Style => new DrawStyle(this.Colour, this.Width).Clamped(this.Type);
+    public DrawStyle Style => new DrawStyle(this.Colour, this.Width) { Lens = this.Lens }.Clamped(this.Type);
 
-    /// <summary>As stored: id, kind, colour, width, key, how long it stays and on, between bars (none of them ever holds one).</summary>
-    public string Format() => String.Join('|', this.Id, this.Type, this.Colour.ToArgbHex(), this.Width.ToString(CultureInfo.InvariantCulture), this.Key, this.Keep, this.On ? "1" : "0");
+    /// <summary>
+    /// As stored: id, kind, colour, width, key, how long it stays and on, between bars (none of them ever holds one), then
+    /// whether its key toggles and its lens only when either isn't as every tool starts: a tool without them is written as
+    /// it always was, so a Notcho from before them still reads it.
+    /// </summary>
+    public string Format()
+    {
+        string[] parts = [this.Id, this.Type.ToString(), this.Colour.ToArgbHex(), this.Width.ToString(CultureInfo.InvariantCulture), this.Key, this.Keep.ToString(), this.On ? "1" : "0"];
+        var plain = !this.Toggles && this.Lens == PointerTools.LoupeRadius;
+        return String.Join('|', plain ? parts : [.. parts, this.Toggles ? "1" : "0", this.Lens.ToString(CultureInfo.InvariantCulture)]);
+    }
 
-    /// <summary>A stored tool, or null when it can't be read (it's left out rather than breaking the rest).</summary>
+    /// <summary>
+    /// A stored tool, or null when it can't be read (it's left out rather than breaking the rest). One stored before keys
+    /// could toggle and lenses be sized has seven parts: its key is held and its lens is the first size.
+    /// </summary>
     public static DrawToolEntry? Parse(string text)
     {
         var parts = text.Split('|');
-        if (parts.Length != 7 || parts[0].Length == 0 || !Enum.TryParse<DrawTool>(parts[1], out var type) || !NotchFill.TryColor(parts[2], out var colour)
+        if (parts.Length is not (7 or 9) || parts[0].Length == 0 || !Enum.TryParse<DrawTool>(parts[1], out var type) || !NotchFill.TryColor(parts[2], out var colour)
             || !Double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var width) || !Enum.TryParse<DrawKeep>(parts[5], out var keep))
             return null;
-        return new DrawToolEntry(parts[0], type, colour, width, parts[4], keep, parts[6] == "1");
+        var lens = PointerTools.LoupeRadius;
+        if (parts.Length == 9 && !Double.TryParse(parts[8], NumberStyles.Float, CultureInfo.InvariantCulture, out lens))
+            return null;
+        return new DrawToolEntry(parts[0], type, colour, width, parts[4], keep, parts[6] == "1", parts.Length == 9 && parts[7] == "1", lens);
     }
 }
 
@@ -86,6 +105,16 @@ public sealed class DrawSettings : ChipSettings
     {
         get => this.Bool(nameof(this.DrawShowInput), false);
         set => this.Set(nameof(this.DrawShowInput), value);
+    }
+
+    /// <summary>
+    /// Paired phones may draw on the screen and point with the laser from the Deck's Draw page. On unless turned off: it
+    /// draws only what Draw's own tools do, and never touches the mouse or keyboard.
+    /// </summary>
+    public bool DrawFromPhones
+    {
+        get => this.Bool(nameof(this.DrawFromPhones), true);
+        set => this.Set(nameof(this.DrawFromPhones), value);
     }
 
     /// <summary>

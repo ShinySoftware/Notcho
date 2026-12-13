@@ -33,6 +33,8 @@ sealed class SocialPage : ChipSettingsPage
     public override string Id => "Social";
     public override string Title => this.l.Social;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Tools;
     public override int Order => 80;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

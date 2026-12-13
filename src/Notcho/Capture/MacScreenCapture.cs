@@ -47,6 +47,8 @@ sealed class MacScreenCapture : IScreenCapture
 
     readonly MacScreenCaptureLocalized l;
     readonly RecordingControlsLocalized controlsL;
+    /// <summary>The screen held still for the area being picked, from <see cref="FreezeAsync"/> until it's let go.</summary>
+    MacFrozenScreen? frozen;
 
     public MacScreenCapture(Notcho.MacOS.MacScreenCaptureLocalized l, Notcho.MacOS.RecordingControlsLocalized controlsL)
     {
@@ -118,14 +120,14 @@ sealed class MacScreenCapture : IScreenCapture
     public Task<CaptureTarget?> ChooseAsync(CaptureScope scope, string? displayId, CancellationToken cancellationToken)
     {
         if (NSThread.IsMain)
-            return Choose(scope, displayId, cancellationToken);
+            return this.Choose(scope, displayId, cancellationToken);
 
         var chosen = new TaskCompletionSource<CaptureTarget?>(TaskCreationOptions.RunContinuationsAsynchronously);
         NSApplication.SharedApplication.BeginInvokeOnMainThread(async () =>
         {
             try
             {
-                chosen.TrySetResult(await Choose(scope, displayId, cancellationToken));
+                chosen.TrySetResult(await this.Choose(scope, displayId, cancellationToken));
             }
             catch (Exception ex)
             {
@@ -139,7 +141,7 @@ sealed class MacScreenCapture : IScreenCapture
     public Task<CaptureConfirm> ConfirmAsync(CaptureTarget target, CancellationToken cancellationToken)
     {
         var answer = new TaskCompletionSource<CaptureConfirm>(TaskCreationOptions.RunContinuationsAsynchronously);
-        void Run() => _ = ConfirmOnMain(target, answer, cancellationToken);
+        void Run() => _ = this.ConfirmOnMain(target, answer, cancellationToken);
         if (NSThread.IsMain)
             Run();
         else
@@ -147,13 +149,13 @@ sealed class MacScreenCapture : IScreenCapture
         return answer.Task;
     }
 
-    static async Task ConfirmOnMain(CaptureTarget target, TaskCompletionSource<CaptureConfirm> answer, CancellationToken cancellationToken)
+    async Task ConfirmOnMain(CaptureTarget target, TaskCompletionSource<CaptureConfirm> answer, CancellationToken cancellationToken)
     {
         try
         {
             // A window that has gone since it was picked can't be held: it's picked again.
             var frame = CaptureOverlay.GlobalFrame(target);
-            answer.TrySetResult(frame is { } held ? await CaptureOverlay.ConfirmAsync(held, cancellationToken) : CaptureConfirm.Again);
+            answer.TrySetResult(frame is { } held ? await CaptureOverlay.ConfirmAsync(held, this.frozen, cancellationToken) : CaptureConfirm.Again);
         }
         catch (Exception ex)
         {
@@ -168,12 +170,12 @@ sealed class MacScreenCapture : IScreenCapture
         return controls;
     }
 
-    static async Task<CaptureTarget?> Choose(CaptureScope scope, string? displayId, CancellationToken cancellationToken)
+    async Task<CaptureTarget?> Choose(CaptureScope scope, string? displayId, CancellationToken cancellationToken)
     {
         switch (scope)
         {
             case CaptureScope.Area:
-                var area = await CaptureOverlay.PickAreaAsync(cancellationToken);
+                var area = await CaptureOverlay.PickAreaAsync(this.frozen, cancellationToken);
                 return area is { } a ? new CaptureTarget(CaptureScope.Area, DisplayId(a.Screen).ToString(), a.Rect, Name: CaptureGeometry.SizeLabel(a.Rect)) : null;
 
             case CaptureScope.Window:
@@ -192,9 +194,14 @@ sealed class MacScreenCapture : IScreenCapture
         this.SavePng(image, path);
     }
 
-    /// <summary>A picture of the target in memory, at its pixels, without Notcho's own windows.</summary>
+    /// <summary>
+    /// A picture of the target in memory, at its pixels, without Notcho's own windows: an area cut from the screen held
+    /// still while it was picked, where it was; else taken now.
+    /// </summary>
     async Task<CGImage> PictureAsync(CaptureTarget target, bool cursor, CancellationToken cancellationToken)
     {
+        if (this.frozen?.Crop(target) is { } cut)
+            return cut;
         var (filter, source, pixels) = await this.FilterAsync(target, video: false);
         using (filter)
         using (var config = new SCStreamConfiguration
@@ -251,6 +258,26 @@ sealed class MacScreenCapture : IScreenCapture
         return RecognisedText.Join(runs);
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // Freezing
+    // ---------------------------------------------------------------------------------------------
+
+    public bool CanFreeze => true;
+
+    /// <summary>
+    /// Every display's picture now (<see cref="DisplayPicturesAsync"/>), before any overlay is on screen, held until the
+    /// handle is let go. Screen Recording is asked for first, as for any capture, by the Capture service.
+    /// </summary>
+    public async Task<IFrozenScreen?> FreezeAsync(CaptureSettings settings, CancellationToken cancellationToken)
+    {
+        var pictures = await DisplayPicturesAsync(settings.ShowCursor, cancellationToken);
+        MacFrozenScreen? held = null;
+        held = new MacFrozenScreen(pictures, () => Interlocked.CompareExchange(ref this.frozen, null, held));
+        this.frozen?.Dispose();
+        this.frozen = held;
+        return held;
+    }
+
     public bool CanPickColour => true;
 
     /// <summary>
@@ -259,7 +286,9 @@ sealed class MacScreenCapture : IScreenCapture
     /// </summary>
     public async Task<ScreenColour?> PickColourAsync(CancellationToken cancellationToken)
     {
-        var displays = await DisplayPicturesAsync(cancellationToken);
+        var displays = (await DisplayPicturesAsync(cursor: false, cancellationToken))
+            .Select(d => new ColourPicker.Display(d.Id, d.Image))
+            .ToList();
         try
         {
             var picked = new TaskCompletionSource<ScreenColour?>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -293,12 +322,15 @@ sealed class MacScreenCapture : IScreenCapture
         }
     }
 
-    /// <summary>Every display's picture, at its pixels (2 a point on a Retina display), without Notcho's windows or the pointer.</summary>
-    static async Task<IReadOnlyList<ColourPicker.Display>> DisplayPicturesAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Every display's picture, at its pixels (2 a point on a Retina display), without Notcho's windows, and the pointer
+    /// only when <paramref name="cursor"/> asks for it.
+    /// </summary>
+    static async Task<IReadOnlyList<DisplayPicture>> DisplayPicturesAsync(bool cursor, CancellationToken cancellationToken)
     {
         using var content = await SCShareableContent.GetShareableContentAsync(false, true);
         var mine = content.Applications.Where(a => a.ProcessId == Environment.ProcessId).ToArray();
-        var pictures = new List<ColourPicker.Display>();
+        var pictures = new List<DisplayPicture>();
         foreach (var display in content.Displays)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -307,13 +339,13 @@ sealed class MacScreenCapture : IScreenCapture
             var pixels = CaptureGeometry.Pixels(new CaptureRect(0, 0, display.Frame.Width, display.Frame.Height), shown.PointPixelScale);
             using var config = new SCStreamConfiguration
             {
-                ShowsCursor = false,
+                ShowsCursor = cursor,
                 Width = (nuint)pixels.Width,
                 Height = (nuint)pixels.Height,
                 CaptureResolution = SCCaptureResolutionType.Best
             };
             var image = await SCScreenshotManager.CaptureImageAsync(filter, config);
-            pictures.Add(new ColourPicker.Display(display.DisplayId, image));
+            pictures.Add(new DisplayPicture(display.DisplayId, image, display.Frame.Size));
         }
         return pictures;
     }

@@ -42,7 +42,7 @@
   </data>
   <data name="GroupLights" xml:space="preserve">
     <value>Lights</value>
-    <comment>Group of deck keys for Hue and Govee lights</comment>
+    <comment>Group of deck keys for Hue, Govee, Elgato and Litra lights</comment>
   </data>
   <data name="Lights" xml:space="preserve">
     <value>Lights</value>

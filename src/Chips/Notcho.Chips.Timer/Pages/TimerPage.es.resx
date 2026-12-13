@@ -64,4 +64,7 @@
   <data name="MakeShortcut" xml:space="preserve">
     <value>Crear «{0}» en Atajos</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Las sesiones de concentración, sus descansos y No molestar mientras duran.</value>
+  </data>
 </root>

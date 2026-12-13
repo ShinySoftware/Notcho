@@ -179,6 +179,9 @@ sealed class PresenterShowService : ISlideShows
     /// <remarks>The show as of its last change: <see cref="PresenterShow.Elapsed"/> runs on from there unless it's paused.</remarks>
     public PresenterShow? Current => this.current;
 
+    /// <inheritdoc />
+    public ShowDisplay? Screen => this.current == null ? null : this.shown?.Screen;
+
     public OpenDeck? Open => this.Loaded is { } deck ? new OpenDeck(deck.DeckId, deck.Title, deck.Count) : null;
 
     /// <summary>The system's Open dialog for a .pptx or .ppsx, then <see cref="OpenAsync"/>.</summary>

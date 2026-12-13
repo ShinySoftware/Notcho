@@ -1,0 +1,147 @@
+/* The user guide: the site's colours and type (styles.css's :root, repeated here so a page needs only this sheet), a
+   sidebar of every page by group (drawn by docs.js from its one list), and an article in plain, readable columns. */
+:root {
+  --ink: #140a05;
+  --night: #22110a;
+  --raised: #2e180d;
+  --fg: #fff5e1;
+  --muted: #d9bf9f;
+  --faint: #977c64;
+  --line: rgba(255, 196, 110, .14);
+  --cheese: #ffc93c;
+  --salsa: #ff5a4e;
+  --guac: #8ac926;
+  --cyan: #2ec4b6;
+  --aurora: linear-gradient(100deg, #ffd23f, #ff9f1c 45%, #ff5a4e);
+  --display: "Lilita One", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Geist", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --side: 270px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--fg);
+  font: 400 16px/1.65 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--cheese); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: #ffe08a; }
+img { max-width: 100%; height: auto; }
+:focus-visible { outline: 2px solid var(--cheese); outline-offset: 2px; border-radius: 6px; }
+::selection { background: rgba(255, 186, 60, .45); }
+
+/* ---------- the bar along the top ---------- */
+.d-top {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 14px;
+  height: 60px; padding: 0 20px;
+  background: rgba(20, 10, 5, .86);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.d-brand { display: flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; font: 400 22px/1 var(--display); letter-spacing: .3px; }
+.d-brand img { width: 30px; height: 30px; }
+.d-brand span { color: var(--cheese); }
+.d-top .d-spacer { flex: 1; }
+.d-top a.d-link { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; }
+.d-top a.d-link:hover { color: var(--fg); }
+.d-menu { display: none; border: 0; background: var(--raised); color: var(--fg); border-radius: 10px; height: 36px; padding: 0 12px; font: 600 14px var(--body); }
+
+/* ---------- sidebar and page ---------- */
+.d-shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: calc(100vh - 60px); }
+.d-side {
+  position: sticky; top: 60px; align-self: start;
+  height: calc(100vh - 60px); overflow-y: auto;
+  padding: 22px 16px 40px 20px;
+  border-right: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.d-search {
+  width: 100%; height: 38px; margin-bottom: 18px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--night); color: var(--fg); font: 14px var(--body);
+}
+.d-group { margin: 0 0 18px; }
+.d-group h4 { margin: 0 0 6px; color: var(--faint); font: 700 11px/1.4 var(--body); letter-spacing: .09em; text-transform: uppercase; }
+.d-group a {
+  display: block; padding: 5px 10px; margin: 1px 0;
+  border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 14.5px; line-height: 1.35;
+}
+.d-group a:hover { background: var(--night); color: var(--fg); }
+.d-group a[aria-current="page"] { background: rgba(255, 201, 60, .14); color: var(--cheese); font-weight: 600; }
+
+.d-main { padding: 40px clamp(20px, 5vw, 64px) 80px; }
+.doc { max-width: 780px; }
+.doc .crumb { margin: 0 0 6px; color: var(--faint); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.doc h1 { margin: 0 0 12px; font: 400 clamp(34px, 5vw, 48px)/1.08 var(--display); letter-spacing: .2px; }
+.doc .lede { margin: 0 0 22px; color: var(--muted); font-size: 19px; line-height: 1.55; }
+.doc h2 { margin: 44px 0 10px; font: 400 27px/1.2 var(--display); color: var(--fg); }
+.doc h3 { margin: 28px 0 6px; font-size: 18px; font-weight: 700; color: var(--fg); }
+.doc p, .doc li { color: #f2e4c9; }
+.doc ul, .doc ol { padding-left: 22px; }
+.doc li { margin: 6px 0; }
+.doc strong { color: var(--fg); }
+.doc code, .doc kbd { font: 500 .88em var(--mono); background: var(--night); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+.doc kbd { border-bottom-width: 2px; }
+
+/* Where it runs and what it needs, under the title. */
+.d-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 26px; padding: 0; list-style: none; }
+.d-facts li { margin: 0; padding: 4px 11px; border-radius: 999px; background: var(--night); border: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 600; }
+.d-facts li.yes { color: var(--guac); border-color: rgba(138, 201, 38, .35); }
+.d-facts li.no { color: var(--faint); }
+.d-facts li.needs { color: var(--cheese); border-color: rgba(255, 201, 60, .35); }
+
+/* A screenshot, framed like a window, with what it shows under it. */
+.shot { margin: 22px 0 28px; }
+.shot img { display: block; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); background: #000; }
+.shot figcaption { margin-top: 9px; color: var(--faint); font-size: 14px; }
+.shot.narrow img { max-width: 420px; }
+
+/* A note to the side of the text: a tip, or something to know. */
+.callout { margin: 22px 0; padding: 14px 18px; border-radius: 12px; background: var(--night); border-left: 3px solid var(--cheese); }
+.callout.warn { border-left-color: var(--salsa); }
+.callout p { margin: 4px 0; }
+.callout .callout-title { display: block; margin-bottom: 2px; font-weight: 700; color: var(--fg); }
+
+/* Steps, numbered in cheese. */
+.steps { counter-reset: step; list-style: none; padding-left: 0; }
+.steps li { counter-increment: step; position: relative; padding-left: 40px; margin: 12px 0; }
+.steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 0;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--cheese); color: #2a1206; font: 700 14px/26px var(--body); text-align: center;
+}
+
+/* A table of keys, settings or what's supported. */
+.doc table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 15px; }
+.doc th, .doc td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.doc th { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+
+/* The index: every group as a section of cards. */
+.d-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 14px 0 34px; }
+.d-card { display: block; padding: 16px 16px 14px; border-radius: 14px; background: var(--night); border: 1px solid var(--line); color: var(--fg); text-decoration: none; transition: transform .15s ease, border-color .15s ease; }
+.d-card:hover { transform: translateY(-2px); border-color: rgba(255, 201, 60, .4); color: var(--fg); }
+.d-card b { display: block; margin-bottom: 4px; font-size: 16px; }
+.d-card span { color: var(--muted); font-size: 14px; line-height: 1.45; }
+
+/* Next and previous, at the end of a page. */
+.d-pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); }
+.d-pager a { display: block; max-width: 48%; padding: 12px 16px; border-radius: 12px; background: var(--night); border: 1px solid var(--line); text-decoration: none; color: var(--fg); }
+.d-pager a small { display: block; color: var(--faint); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.d-pager a.next { margin-left: auto; text-align: right; }
+
+.d-foot { margin-top: 60px; color: var(--faint); font-size: 13px; }
+
+@media (max-width: 860px) {
+  .d-shell { grid-template-columns: 1fr; }
+  .d-menu { display: inline-block; }
+  .d-side { position: fixed; top: 60px; left: 0; z-index: 15; width: min(86vw, 320px); background: var(--ink); transform: translateX(-102%); transition: transform .22s ease; }
+  body.d-open .d-side { transform: none; box-shadow: 0 0 60px rgba(0, 0, 0, .7); }
+  .d-main { padding-top: 26px; }
+}

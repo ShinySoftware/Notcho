@@ -11,8 +11,8 @@ namespace Notcho.Pages;
 
 /// <summary>
 /// Draw in Settings: tools added, a section for each (on or off, its colour, line, how long its drawings stay, its key,
-/// and Remove for one that was added; a pointer tool's size instead of its line, and nothing to keep), Clear with its one
-/// key, and showing keys and clicks.
+/// and Remove for one that was added; a pointer tool's size instead of its line, nothing to keep, and whether its key is
+/// held or pressed on and off; the magnifier's lens too), Clear with its one key, and showing keys and clicks.
 /// </summary>
 sealed class DrawPage : ChipSettingsPage
 {
@@ -20,15 +20,20 @@ sealed class DrawPage : ChipSettingsPage
     readonly DrawPageLocalized l;
     SettingsPageHost page = null!;
 
-    public DrawPage(DrawService draw, DrawPageLocalized l)
+    readonly DrawSettings settings;
+
+    public DrawPage(DrawService draw, DrawSettings settings, DrawPageLocalized l)
     {
         this.draw = draw;
+        this.settings = settings;
         this.l = l;
     }
 
     public override string Id => DrawService.TabId;
     public override string Title => this.l.Title;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Presenting;
     public override int Order => 96;
     public override bool IsShown => this.draw.IsSupported;
 
@@ -43,6 +48,15 @@ sealed class DrawPage : ChipSettingsPage
             sections.Add(this.ToolSection(tool));
         sections.Add(this.ClearSection());
         sections.Add(this.ShowInputSection());
+        sections.Add(this.PhonesSection());
+    }
+
+    /// <summary>The Deck's Draw page: paired phones drawing and pointing with these tools, or not.</summary>
+    TableSection PhonesSection()
+    {
+        var section = Section(this.l.PhonesTitle, this.l.PhonesFooter);
+        section.Cells.Add(Switch(this.l.On, "iphone", Ui.Blue, this.settings.DrawFromPhones, on => this.settings.DrawFromPhones = on));
+        return section;
     }
 
     /// <summary>What tools are, Accessibility when keys need it, and a chip to add each kind.</summary>
@@ -76,7 +90,7 @@ sealed class DrawPage : ChipSettingsPage
     TableSection ToolSection(DrawToolEntry tool)
     {
         var id = tool.Id;
-        var section = Section(this.draw.NameOf(tool, this.KindName), tool.FollowsPointer ? this.l.PointerNote : null);
+        var section = Section(this.draw.NameOf(tool, this.KindName), this.Note(tool));
         section.Cells.Add(Switch(this.l.On, DrawTab.Symbol(tool.Type), tool.Type.HasColour() ? tool.Colour : Ui.Blue, tool.On, on => this.Changed(() => this.draw.Update(id, t => t with { On = on }))));
         if (!tool.On)
         {
@@ -89,6 +103,11 @@ sealed class DrawPage : ChipSettingsPage
             section.Cells.Add(colour);
         }
         section.Cells.Add(this.SizeCell(tool));
+        if (tool.Type == DrawTool.Magnifier)
+        {
+            var lens = PointerTools.Lens;
+            section.Cells.Add(StepperCell(this.l.Lens, "circle", Ui.Blue, tool.Style.Lens, lens.Min, lens.Max, lens.Step, this.l.Points, v => this.draw.Update(id, t => t with { Lens = v })));
+        }
         if (!tool.FollowsPointer)
         {
             section.Cells.Add(ChoiceCell(this.l.Keep, "pin.fill", Ui.Orange,
@@ -98,13 +117,34 @@ sealed class DrawPage : ChipSettingsPage
         if (tool.Type == DrawTool.Magnifier && !this.draw.CanMagnify)
             this.AddMagnifierAccess(section);
         if (this.draw.HasKeys)
+        {
             this.AddKey(section, DrawService.KeyOwner(id));
+            if (tool.FollowsPointer)
+            {
+                section.Cells.Add(ChoiceCell(this.l.KeyPress, "keyboard", Ui.Blue,
+                    [(false, this.l.KeyHeld), (true, this.l.KeyToggles)], tool.Toggles,
+                    v => this.Changed(() => this.draw.Update(id, t => t with { Toggles = v }))));
+            }
+        }
         this.AddRemove(section, tool);
         return section;
     }
 
-    /// <summary>The zooms the magnifier offers: a few steps, rather than a stepper that shows only whole numbers.</summary>
-    static readonly double[] Zooms = [1.5, 2, 3, 4, 5];
+    /// <summary>
+    /// What a pointer tool's section says beneath it: how it shows and that it leaves nothing, and for the magnifier, how
+    /// scrolling zooms it and sizes it and how its key pins it (and on a Mac, that the app below may scroll as well).
+    /// </summary>
+    string? Note(DrawToolEntry tool)
+    {
+        if (tool.Type != DrawTool.Magnifier)
+            return tool.FollowsPointer ? this.l.PointerNote : null;
+        var mac = OperatingSystem.IsMacOS();
+        var note = this.l.MagnifierNoteFormat(mac ? "⌥" : "Ctrl");
+        return mac ? $"{note} {this.l.ScrollGoesThrough}" : note;
+    }
+
+    /// <summary>The zooms the magnifier offers: a few steps, rather than a stepper that shows only whole numbers. Scrolling over it reaches any between.</summary>
+    static readonly double[] Zooms = [1.5, 2, 2.5, 3, 4, 5, 6];
 
     /// <summary>A tool's one size: a drawing tool's line, the spotlight's radius, the magnifier's zoom, the laser's dot.</summary>
     CustomCell SizeCell(DrawToolEntry tool)

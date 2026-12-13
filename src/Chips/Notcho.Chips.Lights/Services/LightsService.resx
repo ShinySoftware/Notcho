@@ -14,4 +14,10 @@
     <value>No lights to change</value>
     <comment>Why a deck light key didn't run: it names no light that's known</comment>
   </data>
+  <data name="ElgatoOff" xml:space="preserve">
+    <value>Elgato lights are turned off in Settings</value>
+  </data>
+  <data name="LitraOff" xml:space="preserve">
+    <value>Litra lights are turned off in Settings</value>
+  </data>
 </root>

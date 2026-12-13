@@ -61,4 +61,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>notcho drop, airdrop, envoyer des fichiers, à proximité, de confiance, recevoir, enregistrer dans, téléchargements, transférer, autre ordinateur</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Envoyez des fichiers à un Notcho à proximité, et recevez les siens.</value>
+  </data>
 </root>

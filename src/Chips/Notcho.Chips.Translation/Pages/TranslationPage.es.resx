@@ -31,4 +31,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>deepl, clave api, token, traducir, idioma, servicio, privacidad</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>El servicio que traduce y su clave.</value>
+  </data>
 </root>

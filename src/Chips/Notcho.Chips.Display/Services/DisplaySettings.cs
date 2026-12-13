@@ -11,6 +11,11 @@ public sealed class DisplaySettings : ChipSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
+    /// <summary>Backed up but never synced: this computer's virtual displays, and the switch for its monitors' resolutions.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(VirtualDisplays), nameof(PresentDisplays)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
     /// <summary>The virtual displays there when Notcho last changed them, one line each (see <see cref="VirtualDisplayPlan"/>), made again at start.</summary>
     public IReadOnlyList<string> VirtualDisplays
     {

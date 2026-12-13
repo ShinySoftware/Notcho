@@ -99,4 +99,7 @@
     <value>dictation, voice, recognition, transcription, whisper, parakeet, model, microphone, offline, language</value>
     <comment>Search keywords for the Speech to Text page in Settings, comma separated</comment>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>The engine that turns speech into text, and its models.</value>
+  </data>
 </root>

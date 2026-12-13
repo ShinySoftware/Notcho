@@ -87,4 +87,7 @@
     <value>receiver, screen mirroring, iphone, ipad, canvas, resolution, recording, code, name</value>
     <comment>Search keywords for the AirPlay page in Settings, comma separated</comment>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Mirror iPhones, iPads and Macs to this screen, and record them.</value>
+  </data>
 </root>

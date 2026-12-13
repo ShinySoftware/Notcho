@@ -1,0 +1,200 @@
+/* The Draw page: the tools along the top, the pad (the display in miniature, the slide behind it) as big as the room
+   allows, and Clear and the air laser under a thumb. draw.js adds the tools, the pad's shape and data-state, data-air,
+   data-screens and data-slide. The colours are app.css's (:root). */
+
+.drawpad {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 6px var(--pad) var(--pad);
+    min-height: 0;
+}
+
+.drawpad-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.drawpad-screens {
+    display: none;
+    margin-left: auto;
+    height: 30px;
+    max-width: 50%;
+    border: 0;
+    border-radius: 15px;
+    padding: 0 10px;
+    color: var(--text);
+    background: var(--raised);
+    font: inherit;
+    font-size: 13px;
+}
+
+/* A choice only where there's more than one display. */
+.drawpad[data-screens="2"] .drawpad-screens,
+.drawpad[data-screens="3"] .drawpad-screens,
+.drawpad[data-screens="4"] .drawpad-screens {
+    display: block;
+}
+
+.drawpad-tools {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+}
+
+.drawpad-tools::-webkit-scrollbar {
+    display: none;
+}
+
+.drawpad button {
+    border: 0;
+    color: var(--text);
+    background: var(--raised);
+    box-shadow: var(--edge), var(--lip);
+    font-family: inherit;
+    font-weight: 600;
+    border-radius: var(--radius);
+    transition: transform var(--press), background-color var(--press), box-shadow var(--press);
+}
+
+.drawpad button:active {
+    transform: translateY(2px);
+}
+
+::deep .drawpad-tool {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 12px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+::deep .drawpad-tool.on {
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: var(--lip-cheese);
+}
+
+::deep .drawpad-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+/* A pointer tool's dot glows, as the laser does. */
+::deep .drawpad-dot.points {
+    box-shadow: 0 0 6px 2px currentColor;
+}
+
+.drawpad-well {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* The display in miniature: its shape from draw.js, as wide as fits and no taller than the room. */
+.drawpad-pad {
+    position: relative;
+    flex: none;
+    border-radius: 12px;
+    overflow: hidden;
+    background:
+        radial-gradient(circle, rgba(255, 196, 110, 0.07) 1px, transparent 1.5px) center / 22px 22px,
+        linear-gradient(180deg, #100804, var(--well));
+    box-shadow: inset 0 0 0 1px var(--line), 0 6px 20px rgba(0, 0, 0, 0.5);
+    touch-action: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
+.drawpad-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+    display: none;
+    pointer-events: none;
+}
+
+.drawpad[data-slide="1"] .drawpad-slide {
+    display: block;
+}
+
+.drawpad-ink {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.drawpad-blocked {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    color: var(--secondary);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.drawpad[data-state="denied"] .drawpad-pad,
+.drawpad[data-state="offline"] .drawpad-pad {
+    box-shadow: inset 0 0 0 1.5px rgba(255, 159, 28, 0.45), 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.drawpad-actions {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 8px;
+}
+
+.drawpad-actions button {
+    height: 56px;
+    font-size: 16px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.drawpad-air.on {
+    background: var(--salsa, #ff5a4e);
+    color: #fff;
+}
+
+.drawpad-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--faint);
+    text-align: center;
+}
+
+/* Which note shows depends on whether the phone can tilt to point here. */
+.drawpad-air-note,
+.drawpad[data-air="no"] .drawpad-air-hint {
+    display: none;
+}
+
+.drawpad[data-air="no"] .drawpad-air-note {
+    display: block;
+}
+
+.drawpad[data-air="no"] .drawpad-air {
+    opacity: 0.45;
+}

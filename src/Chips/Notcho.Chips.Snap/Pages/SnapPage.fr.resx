@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Ancrer</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>fenêtres, gestionnaire de fenêtres, disposer, mosaïque, moitiés, quarts, tiers, agrandir, rétablir, raccourcis, glisser, espace</value>
+  </data>
+  <data name="AccessTitle" xml:space="preserve">
+    <value>Accessibilité</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Pas encore autorisé</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Ancrer déplace les fenêtres des autres apps, et y entend ses raccourcis et ses glisser, grâce à l'accessibilité.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser l'accessibilité</value>
+  </data>
+  <data name="ShortcutsTitle" xml:space="preserve">
+    <value>Raccourcis</value>
+  </data>
+  <data name="ShortcutsFooter" xml:space="preserve">
+    <value>Un raccourci pour chaque disposition, dans n'importe quelle app. L'app au premier plan ne les voit jamais : choisissez des touches dont elle n'a pas besoin. Cliquez sur une disposition pour changer sa touche.</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Activé</value>
+  </data>
+  <data name="Hold" xml:space="preserve">
+    <value>Avec</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="KeyFor" xml:space="preserve">
+    <value>Touche pour {0}</value>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>{0} est le raccourci d'une autre fonction : il ne fait rien ici</value>
+  </data>
+  <data name="DragTitle" xml:space="preserve">
+    <value>Glisser</value>
+  </data>
+  <data name="DragFooter" xml:space="preserve">
+    <value>Maintenez la touche et faites glisser une fenêtre depuis n'importe où pour la déplacer. Lâchez-la au bord d'un écran pour cette moitié, dans un coin pour un quart, ou en haut pour l'agrandir ; un aperçu transparent montre où elle ira. Barres de titre aussi fait de même pour les fenêtres glissées par leur barre de titre, sans touche : désactivez la mosaïque de macOS (Réglages Système ▸ Bureau et Dock) pour que les deux n'agissent pas à la fois.</value>
+  </data>
+  <data name="DragFooterOwnSnap" xml:space="preserve">
+    <value>Maintenez la touche et faites glisser une fenêtre depuis n'importe où pour la déplacer. Lâchez-la au bord d'un écran pour cette moitié, dans un coin pour un quart, ou en haut pour l'agrandir ; un aperçu transparent montre où elle ira. Le glisser par la barre de titre est laissé à l'Ancrage de Windows.</value>
+  </data>
+  <data name="DragKey" xml:space="preserve">
+    <value>Glisser avec</value>
+  </data>
+  <data name="DragOff" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="TitleBars" xml:space="preserve">
+    <value>Barres de titre aussi</value>
+  </data>
+  <data name="DragsNotFollowed" xml:space="preserve">
+    <value>Le glisser n'est pas encore suivi : autorisez l'accessibilité ci-dessus</value>
+  </data>
+  <data name="GapTitle" xml:space="preserve">
+    <value>Espaces</value>
+  </data>
+  <data name="GapFooter" xml:space="preserve">
+    <value>L'espace laissé entre les fenêtres, et entre une fenêtre et les bords de l'écran.</value>
+  </data>
+  <data name="Gap" xml:space="preserve">
+    <value>Espace</value>
+  </data>
+  <data name="Points" xml:space="preserve">
+    <value>pt</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Les fenêtres en moitiés, tiers et quarts, d'une touche ou d'un glissement.</value>
+  </data>
+</root>

@@ -7,7 +7,7 @@ using static Notcho.Services.Deck.DeckKit;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Hue and Govee lights on the deck. Keys turn a light, a room or every light on, off or over, brighter, dimmer, a colour
+/// Hue, Govee, Elgato and Litra lights on the deck. Keys turn a light, a room or every light on, off or over, brighter, dimmer, a colour
 /// or a white, each key naming its lights; and there's a brightness dial and a warmth dial for every target, since a dial
 /// has no settings of its own. Ids are saved in deck layouts: never renamed (a dial's carries its target's key).
 /// </summary>

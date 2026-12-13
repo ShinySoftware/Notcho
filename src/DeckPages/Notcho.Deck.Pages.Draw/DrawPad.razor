@@ -1,0 +1,105 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject DrawPadLocalized L
+
+@* The Draw page. draw.js owns the socket, the tools, the pad and the phone's tilt: what comes from the computer (its tools,
+   its displays, the slide behind the pad) is drawn there, and every touch goes straight to the socket. This draws the
+   page and shows where the computer stands. Its look is DrawPad.razor.css, apart from the status pill (app.css). *@
+<div class="drawpad" @ref="this.root">
+    <div class="drawpad-top">
+        <div class="remote-status @this.StatusClass">@this.StatusText</div>
+        <select class="drawpad-screens" aria-label="@L.Display"></select>
+    </div>
+
+    <div class="drawpad-tools" role="radiogroup" aria-label="@L.Tools"></div>
+
+    <div class="drawpad-well">
+        <div class="drawpad-pad" aria-label="@L.Pad">
+            <img class="drawpad-slide" alt="" draggable="false" />
+            <canvas class="drawpad-ink"></canvas>
+            @if (this.state != "ready")
+            {
+                <div class="drawpad-blocked">@this.Blocked</div>
+            }
+        </div>
+    </div>
+
+    <div class="drawpad-actions">
+        <button class="drawpad-clear">@L.Clear</button>
+        <button class="drawpad-air" aria-label="@L.AirHint">@L.Air</button>
+    </div>
+    <p class="drawpad-note drawpad-air-note">@L.AirNeedsHttps</p>
+    <p class="drawpad-note drawpad-air-hint">@L.AirHint</p>
+</div>
+
+@code {
+    /// <summary>The page's own script, an ES module: imported the first time the page shows.</summary>
+    const string Script = "./_content/Notcho.Deck.Pages.Draw/draw.js";
+
+    ElementReference root;
+    DotNetObjectReference<DrawPad>? self;
+    IJSObjectReference? module;
+    bool disposed;
+    string state = "connecting";
+    string? message;
+
+    string StatusText => this.state switch
+    {
+        "ready" => L.StatusReady,
+        "denied" => L.StatusDenied,
+        "offline" or "unpaired" => L.StatusOffline,
+        _ => L.Connecting
+    };
+
+    /// <summary>Why the pad can't be drawn on: the computer's own words when it sent some (a refusal), else ours.</summary>
+    string Blocked => this.message ?? this.state switch
+    {
+        "unpaired" => L.NotPaired,
+        "offline" => L.Unreachable,
+        _ => L.Connecting
+    };
+
+    string StatusClass => this.state == "ready" ? "on" : this.state == "connecting" ? "wait" : "off";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        this.self = DotNetObjectReference.Create(this);
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", Script);
+        // Left before the script came: nothing to start, and nothing to leave running.
+        if (this.disposed)
+        {
+            await module.DisposeAsync();
+            return;
+        }
+        this.module = module;
+        await module.InvokeVoidAsync("start", this.root, this.self, new { mainDisplay = L.MainDisplay, notAllowed = L.NotAllowed });
+    }
+
+    [JSInvokable]
+    public void OnStatus(string state, string? message)
+    {
+        this.state = state;
+        this.message = message;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        this.disposed = true;
+        try
+        {
+            if (this.module != null)
+            {
+                await this.module.InvokeVoidAsync("stop");
+                await this.module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
+        this.self?.Dispose();
+    }
+}

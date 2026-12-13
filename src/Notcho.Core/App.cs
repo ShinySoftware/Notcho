@@ -108,13 +108,33 @@ public sealed class App : Application
         }
     }
 
+    /// <summary>
+    /// Settings' window, at the size it last had (see <see cref="Services.SettingsLayout.Restore"/>), and never smaller than
+    /// its sidebar and a page need. A resize is saved once it settles, not at every step of the drag.
+    /// </summary>
     Window CreateSettingsWindow()
     {
+        var settings = this.services.GetRequiredService<Services.AppSettings>();
+        var size = Services.SettingsLayout.Restore(settings.SettingsWindowSize);
         var window = new Window(this.services.GetRequiredService<SettingsPage>())
         {
             Title = this.l.SettingsWindowTitle,
-            Width = SettingsPage.WindowWidth,
-            Height = 720
+            Width = size.Width,
+            Height = size.Height,
+            MinimumWidth = Services.SettingsLayout.MinWidth,
+            MinimumHeight = Services.SettingsLayout.MinHeight
+        };
+        var resized = 0;
+        window.SizeChanged += (_, _) =>
+        {
+            var mine = ++resized;
+            window.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(600), () =>
+            {
+                // Only the size it settled on, and only a real one: a window being made or taken down reports none. Restore
+                // keeps whatever's saved within the window's bounds.
+                if (mine == resized && window.Width > 0 && window.Height > 0)
+                    settings.SettingsWindowSize = Services.SettingsLayout.Save(window.Width, window.Height);
+            });
         };
         window.Destroying += (_, _) =>
         {

@@ -55,4 +55,7 @@
   <data name="UploadsOff" xml:space="preserve">
     <value>Cet ordinateur n'accepte pas de fichiers des téléphones. Activez-le d'abord dans Notcho.</value>
   </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>Ce téléphone n'a pas accès à cette page. Autorisez-le dans Réglages ▸ Appareils jumelés sur l'ordinateur.</value>
+  </data>
 </root>

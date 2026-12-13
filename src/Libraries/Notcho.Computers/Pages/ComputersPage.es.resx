@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CodeHint" xml:space="preserve">
+    <value>Escríbelo en el otro ordenador. Solo sirve una vez.</value>
+  </data>
+  <data name="CodePlaceholder" xml:space="preserve">
+    <value>Código</value>
+  </data>
+  <data name="Computers" xml:space="preserve">
+    <value>Ordenadores</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>vincular, vinculación, ordenador, Mac, PC, portátil, otro ordenador, cerca, código, portapapeles, drop, sincronizar, sincronizar ajustes, dispositivos</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="NeedsNewer" xml:space="preserve">
+    <value>Necesita un Notcho más reciente</value>
+  </data>
+  <data name="NoComputers" xml:space="preserve">
+    <value>Todavía no hay ningún ordenador vinculado.</value>
+  </data>
+  <data name="NoneNearby" xml:space="preserve">
+    <value>No hay otros Notcho cerca</value>
+  </data>
+  <data name="OfflinePairedFormat" xml:space="preserve">
+    <value>Fuera de la red ahora · vinculado el {0}</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Vincular con mis otros ordenadores</value>
+  </data>
+  <data name="OnlinePairedFormat" xml:space="preserve">
+    <value>En la red · vinculado el {0}</value>
+  </data>
+  <data name="Pair" xml:space="preserve">
+    <value>Vincular</value>
+  </data>
+  <data name="PairedFooter" xml:space="preserve">
+    <value>Los interruptores bajo cada ordenador indican lo que hace junto con este; cada uno debe estar activado en ambos. Quitar un ordenador también quita este en el otro.</value>
+  </data>
+  <data name="PairedFormat" xml:space="preserve">
+    <value>Vinculado con {0}</value>
+  </data>
+  <data name="PairedTitle" xml:space="preserve">
+    <value>Ordenadores vinculados</value>
+  </data>
+  <data name="PairFooter" xml:space="preserve">
+    <value>Muestra un código aquí y escríbelo en el otro ordenador, o escribe el código que muestra el otro junto a su nombre más abajo. Ambos necesitan Notcho abierto y la misma red.</value>
+  </data>
+  <data name="Pairing" xml:space="preserve">
+    <value>Vinculando…</value>
+  </data>
+  <data name="PairTitle" xml:space="preserve">
+    <value>Vincular un ordenador</value>
+  </data>
+  <data name="RemoveFormat" xml:space="preserve">
+    <value>Quitar {0}</value>
+  </data>
+  <data name="ShowCode" xml:space="preserve">
+    <value>Mostrar un código para vincular</value>
+  </data>
+  <data name="StatusErrorFormat" xml:space="preserve">
+    <value>No se pudo iniciar: {0}</value>
+  </data>
+  <data name="StatusOff" xml:space="preserve">
+    <value>Desactivado: los otros ordenadores no ven este</value>
+  </data>
+  <data name="StatusOnFormat" xml:space="preserve">
+    <value>En la red como {0}</value>
+  </data>
+  <data name="StatusStarting" xml:space="preserve">
+    <value>Iniciando…</value>
+  </data>
+  <data name="StopPairing" xml:space="preserve">
+    <value>Dejar de vincular</value>
+  </data>
+  <data name="SyncedAtFormat" xml:space="preserve">
+    <value>ajustes sincronizados a las {0}</value>
+  </data>
+  <data name="SyncFooter" xml:space="preserve">
+    <value>Para cada ordenador con la sincronización de ajustes activada, estos ajustes se mantienen iguales en ambos: gana el último cambio. Lo que solo corresponde a este ordenador (sus pantallas, ventanas, puertos y vinculaciones) nunca viaja. Desactiva aquí un elemento para dejar sus ajustes en este ordenador.</value>
+  </data>
+  <data name="SyncTitle" xml:space="preserve">
+    <value>Sincronización de ajustes</value>
+  </data>
+  <data name="ThisFooter" xml:space="preserve">
+    <value>Tus otros ordenadores con Notcho encuentran este en la misma red mientras esté activado. Cada uno se vincula una vez, con un código, y lo que hacen juntos se activa ordenador por ordenador más abajo.</value>
+  </data>
+  <data name="ThisTitle" xml:space="preserve">
+    <value>Este ordenador</value>
+  </data>
+  <data name="WorksForFormat" xml:space="preserve">
+    <value>Válido durante {0}:{1}</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Empareja tus computadoras una vez, para el portapapeles, Drop y la sincronización de ajustes.</value>
+  </data>
+</root>

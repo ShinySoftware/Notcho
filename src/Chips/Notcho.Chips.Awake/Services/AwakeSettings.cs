@@ -6,6 +6,10 @@ namespace Notcho.Services;
 /// <summary>Awake's settings, under the names they always had.</summary>
 public sealed class AwakeSettings : ChipSettings
 {
+    /// <summary>Backed up but never synced: whether this computer is kept awake from the start, a desk's choice rather than the person's.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(AwakeOnLaunch)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
 
     /// <summary>While keeping awake, the screen stays on too, rather than only the computer.</summary>
     public bool AwakeKeepDisplayOn

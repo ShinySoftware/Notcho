@@ -140,7 +140,7 @@ public sealed class ChipBuilder
     static void Sweep<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(ChipSettings settings)
     {
         var properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.CanRead && p.GetIndexParameters().Length == 0 && p.Name != nameof(ChipSettings.LocalKeys));
+            .Where(p => p.CanRead && p.GetIndexParameters().Length == 0 && p.Name != nameof(ChipSettings.LocalKeys) && p.Name != nameof(ChipSettings.MachineKeys));
         foreach (var property in properties)
             property.GetValue(settings);
     }

@@ -7,6 +7,9 @@ const TokenKey = 'notcho.deck.token';
 /** Closed for good: the page's module is gone (hidden from phones, or its chip turned off), so trying again won't help (DeckSockets.GoneCode). */
 export const GoneCode = 4404;
 
+/** Not allowed this page: the phone hasn't been given its grant in Settings ▸ Paired Devices (DeckSockets.DeniedCode). Tried again, as it may be. */
+export const DeniedCode = 4403;
+
 export class DeckSocket {
     /**
      * @param {string} path the module's socket route, /api/p/{module id} (like /api/p/remote)

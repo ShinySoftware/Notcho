@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Capture · Notcho user guide</title>
+<meta name="description" content="Take screenshots and screen recordings, read the text off the screen and pick any colour, from the Capture tab or a key of your own.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="capture">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Screen and windows</p>
+      <h1>Capture</h1>
+      <p class="lede">Screenshots and screen recordings without another app. Capture also reads the words in any part of the screen and picks the colour of any pixel, and a key of your own takes a screenshot from whatever app you're in.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux (screenshots and recordings)</li>
+        <li class="needs">Needs Screen Recording on a Mac</li>
+        <li class="needs">The screenshot key needs Accessibility on a Mac</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/capture-tab.png" alt="The Capture tab: Screenshot, Record, Text and Colour along the top with No delay, the Area, Window and Screen tiles, the Pointer option, Desktop as the folder, a note that Screen Recording is off with Ask again and Open Settings, and an empty Recent list" loading="lazy">
+        <figcaption>The Capture tab before Screen Recording is allowed. Recent fills up with your captures.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch and go to the <b>Capture</b> tab.</li>
+        <li>Pick <b>Screenshot</b> or <b>Record</b> along the top.</li>
+        <li>Click <b>Area</b>, <b>Window</b> or <b>Screen</b>. For an area, drag out a rectangle; for a window, the one under the pointer lights up and a click takes it.</li>
+        <li>The first time, macOS asks for Screen Recording. Allow it, then quit and reopen Notcho. Until it's on, the tab says where to turn it on, with <b>Ask again</b> and <b>Open Settings</b>.</li>
+      </ol>
+
+      <p>The notch folds away before anything is taken, and Notcho's own windows are left out of every capture, so nothing of the notch is ever in the shot. <kbd>Esc</kbd> calls off any pick.</p>
+
+      <h2>Screenshots</h2>
+      <p>Whatever you pick stays highlighted, with everything around it dimmed, until you click it to take it. Click outside it to pick again.</p>
+      <h3>Freeze the screen</h3>
+      <p>An area screenshot freezes the screen as it starts, as <kbd>⇧⌘4</kbd> and the Snipping Tool can: every display is pictured at that moment and you drag out the area on the picture, so a video, a menu or a tooltip stays put. The shot is cut from that picture at the display's full resolution. Text from an area works the same way.</p>
+      <p>Recordings and screenshots with a delay always pick on the live screen. To pick on the live screen every time, turn off Settings ▸ Capture ▸ <b>Freeze the screen</b>.</p>
+      <h3>Options</h3>
+      <p>Under the tiles you'll find <b>Pointer</b> (the pointer in the shot or not), a delay (<b>No delay</b>, or 3, 5 or 10 seconds), and which display to use when you have more than one.</p>
+
+      <h2>Recordings</h2>
+      <p>Pick <b>Record</b>, then <b>Movie</b> or <b>GIF</b>, then what to record. For a movie you can also record <b>Sound</b> (the computer's own) and the <b>Mic</b> (from macOS 15).</p>
+      <ol class="steps">
+        <li>What you're recording stays outlined, with small floating controls beside it: <b>Record</b> and <b>Cancel</b>.</li>
+        <li>Press <b>Record</b>. The controls turn into <b>Stop</b> and the time, and the closed notch shows a red dot and the time too.</li>
+        <li>To finish, click the red dot in the notch, the floating <b>Stop</b>, or <b>Stop</b> on the tab.</li>
+      </ol>
+      <p>The floating controls sit over everything and never take the focus, so you can keep working while it records. They and the outline are left out of the recording.</p>
+      <p>A GIF is recorded as a movie and made into a GIF when it stops, at 15 frames a second and no wider than 960 pixels, with fewer frames and a smaller size for a longer clip, so the file stays a sensible size.</p>
+
+      <h2>Text and Colour</h2>
+      <p><b>Text</b> reads the words in an area you drag out, in reading order (columns side by side become one line), and copies them. The tab then offers <b>Translate</b>, which takes them to the <a href="translation.html">Translation</a> tab.</p>
+      <p><b>Colour</b> turns the pointer into a picker: click any pixel on any display and its colour is copied. The tab keeps the last few as swatches, and a click on one copies it again. Settings ▸ Capture ▸ <b>Copied as</b> picks how it's written: <b>Hex</b>, <b>RGB</b>, <b>HSL</b>, <b>SwiftUI</b>, <b>XAML / MAUI</b> or <b>.NET</b>.</p>
+
+      <figure class="shot">
+        <img src="../assets/docs/settings-capture.png" alt="Settings, Capture: the Screenshot key, Off or Right Option, Right Command, Right Control, Right Shift, fn and F13 to F19; Freeze the screen switched on under Area screenshots; and the Colour picker's Copied as choices, Hex, RGB, HSL, SwiftUI, XAML / MAUI and .NET" loading="lazy">
+        <figcaption>Settings ▸ Capture: the screenshot key, freezing the screen, and how colours are copied.</figcaption>
+      </figure>
+
+      <h2>The screenshot key</h2>
+      <p>Settings ▸ Capture ▸ <b>Screenshot key</b> picks a key that captures from any app, the way <a href="dictation.html">Dictation</a>'s key works. Tap it and it's done.</p>
+      <table>
+        <tr><th></th><th>Keys you can pick</th></tr>
+        <tr><td>macOS</td><td>Right <kbd>⌥</kbd>, right <kbd>⌘</kbd>, right <kbd>⌃</kbd>, right <kbd>⇧</kbd>, <kbd>fn</kbd>, or <kbd>F13</kbd> to <kbd>F19</kbd></td></tr>
+        <tr><td>Windows</td><td>Right <kbd>Alt</kbd>, right <kbd>Windows</kbd>, right <kbd>Ctrl</kbd>, right <kbd>Shift</kbd>, or <kbd>F13</kbd> to <kbd>F19</kbd></td></tr>
+      </table>
+      <p><b>What it takes</b> is an <b>Area screenshot</b> to start with. It can be a <b>Window screenshot</b>, the <b>Whole screen</b>, <b>Record an area (tap again to stop)</b>, <b>Text from an area</b>, or <b>Pick a colour</b>.</p>
+      <p>Holding the key with another (right <kbd>⌘</kbd> <kbd>C</kbd>) is a shortcut and takes nothing. Dictation's key isn't offered. It's off until you pick one, and on a Mac it needs Accessibility, which the page asks for.</p>
+
+      <h2>Where captures go</h2>
+      <p>Captures are saved where the system saves its own screenshots (on a Mac, the Desktop unless you've changed it), named as macOS names its own. Click the folder on the tab to choose another, or to go back to <b>Save where the system saves screenshots</b>.</p>
+      <p>The latest are listed under <b>Recent</b> with thumbnails. For each you can copy it (a screenshot as a picture, ready to paste), show it in Finder or Explorer, open it, put it in the <a href="file-tray.html">File Tray</a>, take it off the list, or <b>Convert</b> it, which hands it to the Converter to shrink it or turn it into another format (see <a href="calculator-units.html">Calculator, Units and Converter</a>).</p>
+
+      <h2>On Windows and Linux</h2>
+      <ul>
+        <li><b>Windows.</b> An area is dragged out the same way, on any monitor, frozen too. Windows are picked from a list. Recordings have no sound, and record whole displays, so an area's recording takes a moment after Stop to be cropped.</li>
+        <li><b>Linux.</b> The desktop's own dialog picks the screen, window or area, and freezes the screen or not as it does. Recording a screen or a window needs xdg-desktop-portal with GStreamer's PipeWire plugin, or ffmpeg on X11; an area can't be recorded. Text, Colour and the screenshot key aren't on Linux.</li>
+        <li>GIFs need ffmpeg on Windows and Linux.</li>
+      </ul>
+
+      <div class="callout"><span class="callout-title">Screen Recording on a Mac</span><p>Screenshots, recordings, Text and Colour all need Screen Recording, in System Settings ▸ Privacy &amp; Security ▸ Screen &amp; System Audio Recording. macOS only applies it after Notcho is quit and opened again.</p></div>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

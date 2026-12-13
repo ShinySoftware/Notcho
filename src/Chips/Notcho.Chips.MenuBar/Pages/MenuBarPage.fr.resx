@@ -184,4 +184,7 @@
   <data name="PresetFrost" xml:space="preserve">
     <value>Givre</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Masquez les éléments de la barre des menus inutiles, et espacez les autres.</value>
+  </data>
 </root>

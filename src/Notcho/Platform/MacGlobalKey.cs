@@ -121,12 +121,60 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
         ["F19"] = new(80, 0)
     };
 
-    /// <summary>One owner's key, and whether it's down now.</summary>
-    sealed class Watcher(string binding, Key key)
+    /// <summary>One owner's key, and whether it's down now. A shortcut's key counts only with exactly its modifiers held.</summary>
+    sealed class Watcher(string binding, Key key, ulong shortcutFlags = 0)
     {
         public string Binding { get; } = binding;
         public Key Key { get; } = key;
+        /// <summary>The modifier flags a shortcut's key is pressed with; zero for a key held on its own.</summary>
+        public ulong ShortcutFlags { get; } = shortcutFlags;
+        public bool IsShortcut => this.ShortcutFlags != 0;
         public bool Held { get; set; }
+
+        /// <summary>
+        /// The event is this owner's key: its code, and for a shortcut, a key-down with exactly its modifiers held (⌃, ⌥, ⇧
+        /// and ⌘; fn and the number pad's flag come with the arrows by themselves) or a key-up while it's down.
+        /// </summary>
+        public bool IsFor(long code, uint type, ulong flags)
+        {
+            if (this.Key.Code != code)
+                return false;
+            if (!this.IsShortcut)
+                return true;
+            return type == KeyDown ? (flags & ShortcutModifierMask) == this.ShortcutFlags : type == KeyUp && this.Held;
+        }
+    }
+
+    /// <summary>The modifiers a shortcut is told apart by.</summary>
+    const ulong ShortcutModifierMask = ControlFlag | OptionFlag | ShiftFlag | CommandFlag;
+
+    /// <summary>
+    /// The keys a shortcut can be made with (<see cref="KeyShortcuts.Keys"/>), by name, as virtual key codes: the keys
+    /// that type nothing first, then the caps of a US keyboard, as the keys are read by their place. Made when first
+    /// asked for, as the tables it's made from are further down and static fields are set in the order they're written.
+    /// </summary>
+    static Dictionary<string, long> ShortcutCodes => shortcutCodes ??= NamedKeys
+        .GroupBy(k => k.Value, StringComparer.OrdinalIgnoreCase)
+        .Select(g => (Name: g.Key, Code: g.Min(k => k.Key)))
+        .Concat(Caps.Select(c => (Name: c.Value, Code: c.Key)))
+        .DistinctBy(k => k.Name, StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(k => k.Name, k => k.Code, StringComparer.OrdinalIgnoreCase);
+
+    static Dictionary<string, long>? shortcutCodes;
+
+    /// <summary>A shortcut's modifiers as the event's flags have them.</summary>
+    static ulong FlagsOf(KeyStrokeModifiers modifiers)
+    {
+        var flags = 0UL;
+        if (modifiers.HasFlag(KeyStrokeModifiers.Control))
+            flags |= ControlFlag;
+        if (modifiers.HasFlag(KeyStrokeModifiers.Option))
+            flags |= OptionFlag;
+        if (modifiers.HasFlag(KeyStrokeModifiers.Shift))
+            flags |= ShiftFlag;
+        if (modifiers.HasFlag(KeyStrokeModifiers.Command))
+            flags |= CommandFlag;
+        return flags;
     }
 
     /// <summary>The watcher running now, for the unmanaged callback.</summary>
@@ -169,12 +217,20 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
         }
     }
 
+    public bool CanWatchShortcuts => true;
+
     public bool Watch(string owner, string binding)
     {
-        var name = Keys.ContainsKey(binding) ? binding : "RightOption";
         if (!this.EnsureTap())
             return false;
-        this.Keep(owner, name);
+        var shortcut = KeyShortcuts.Parse(binding);
+        if (shortcut != null && ShortcutCodes.TryGetValue(shortcut.Key, out var code))
+        {
+            lock (this.gate)
+                this.watchers[owner] = new Watcher(KeyShortcuts.Format(shortcut), new Key(code, 0), FlagsOf(shortcut.Modifiers));
+            return true;
+        }
+        this.Keep(owner, Keys.ContainsKey(binding) ? binding : "RightOption");
         return true;
     }
 
@@ -333,10 +389,12 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
             return evt;
         }
 
+        // Whether it's an owner's key is asked before the watchers see it, as a shortcut's key-down marks it held.
+        var watchedKey = type == KeyDown && this.IsWatchedKey(evt);
         var passed = this.HandleWatched(type, evt);
         // An owner's key (kept from the app or not) is never typing; any other key-down passed on may be.
         var typed = this.typing;
-        if (typed == null || type != KeyDown || passed == IntPtr.Zero || this.IsWatchedKey(evt))
+        if (typed == null || type != KeyDown || passed == IntPtr.Zero || watchedKey)
             return passed;
         return typed(this.Read(evt)) ? IntPtr.Zero : passed;
     }
@@ -344,8 +402,9 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
     bool IsWatchedKey(IntPtr evt)
     {
         var code = CGEventGetIntegerValueField(evt, KeycodeField);
+        var flags = CGEventGetFlags(evt);
         lock (this.gate)
-            return this.watchers.Values.Any(w => w.Key.Code == code);
+            return this.watchers.Values.Any(w => w.IsFor(code, KeyDown, flags));
     }
 
     /// <summary>
@@ -381,13 +440,14 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
     IntPtr HandleWatched(uint type, IntPtr evt)
     {
         var code = CGEventGetIntegerValueField(evt, KeycodeField);
+        var flags = CGEventGetFlags(evt);
         lock (this.gate)
         {
             // The owners whose key this is: theirs went down or up, and nobody else hears of it as another key.
-            var mine = this.watchers.Where(w => w.Value.Key.Code == code).ToList();
+            var mine = this.watchers.Where(w => w.Value.IsFor(code, type, flags)).ToList();
             foreach (var (owner, watcher) in mine.Where(w => w.Value.Key.IsModifier && type == FlagsChanged))
             {
-                var down = (CGEventGetFlags(evt) & watcher.Key.Flag) != 0;
+                var down = (flags & watcher.Key.Flag) != 0;
                 if (down != watcher.Held)
                 {
                     watcher.Held = down;
@@ -423,7 +483,7 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
                 NSApplication.SharedApplication.BeginInvokeOnMainThread(() => this.Typed?.Invoke(this, stroke));
             }
 
-            // An F13 to F19 key is kept from the app in front, so it never types; a modifier goes through.
+            // An F13 to F19 key or a shortcut is kept from the app in front, so it never types; a modifier goes through.
             return plain.Count > 0 ? IntPtr.Zero : evt;
         }
     }

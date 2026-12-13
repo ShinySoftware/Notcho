@@ -153,8 +153,11 @@ sealed class DrawTab : VerticalStackLayout
     View Footer(bool noTools)
     {
         var active = this.draw.Active is { } id ? this.draw.Find(id) : null;
+        var modifier = OperatingSystem.IsMacOS() ? "⌥" : "Ctrl";
         var text = active switch
         {
+            { Type: DrawTool.Magnifier } when this.draw.IsPinned => this.l.PinnedHint,
+            { Type: DrawTool.Magnifier } => this.l.MagnifyingHintFormat(modifier),
             { FollowsPointer: true } => this.l.PointingHint,
             not null => this.l.DrawingHint,
             _ when noTools => this.l.NoTools,

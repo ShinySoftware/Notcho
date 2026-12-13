@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Translation · Notcho user guide</title>
+<meta name="description" content="Type, paste or say text in one language and read it in another, in 32 languages, with MyMemory or your own DeepL key.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="translation">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Voice</p>
+      <h1>Translation</h1>
+      <p class="lede">Type, paste or say something in one language and read it in another, right in the notch. Handy for a message in a language you don't read, or a reply in one you don't write.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux (no reading aloud)</li>
+        <li class="needs">Needs an internet connection</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/translation-tab.png" alt="The Translation tab: Detect language, the swap arrows and Spanish along the top with Sent to MyMemory on the right, the Original card with Paste, Speak and clear buttons, and the Spanish card where the translation shows" loading="lazy">
+        <figcaption>The Translation tab, from whatever language it detects into Spanish.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch and go to the <b>Translation</b> tab.</li>
+        <li>Pick the language to translate into from the button at the top. The one on the left can stay on <b>Detect language</b>.</li>
+        <li>Type in the <b>Original</b> card, or press <b>Paste</b> to translate what's on the clipboard straight away.</li>
+        <li>Pause, and the translation appears beside it. Press <b>Copy</b> to put it on the clipboard.</li>
+      </ol>
+
+      <h2>Typing, pasting and speaking</h2>
+      <ul>
+        <li><b>Typing.</b> On a Mac you type right in the notch, in the text's own card: the one place the notch takes the keyboard. On Windows and Linux, <b>Type…</b> opens a small window to type or paste into instead.</li>
+        <li><b>Paste</b> takes whatever's on the clipboard and translates it straight away.</li>
+        <li><b>Speak</b> lets you say the text instead of typing it, with the speech to text picked in Settings ▸ Dictation (Settings ▸ Speech to Text on Linux). With Dictation off in a Mac's System Settings, the tab offers Whisper instead, which doesn't need it. See <a href="dictation.html">Dictation and speech to text</a>.</li>
+        <li>The cross clears the text.</li>
+      </ul>
+
+      <h2>Languages</h2>
+      <p>Click either language to pick from a grid of 32; the source can be <b>Detect language</b>. The arrows between them swap the two, and turn the translation into the text to translate back. The pair of languages is remembered; the text isn't.</p>
+
+      <h2>Reading aloud</h2>
+      <p>On macOS and Windows each side has a speaker button that reads it aloud in a voice for its language. Linux has no speech engine, so there are no speaker buttons there.</p>
+
+      <h2>Which service translates</h2>
+      <p>The top right of the tab says where your text is sent.</p>
+      <table>
+        <tr><th>Service</th><th>What you need</th></tr>
+        <tr><td><b>MyMemory</b></td><td>Nothing: no account. Each network gets a free allowance of about 5,000 characters a day, which resets the next day.</td></tr>
+        <tr><td><b>DeepL</b></td><td>A DeepL API key, saved in Settings ▸ Translation ▸ <b>DeepL API key</b>. The free plan translates 500,000 characters a month. Hebrew, Hindi, Vietnamese and Thai still go to MyMemory.</td></tr>
+      </table>
+      <ol class="steps">
+        <li>In Settings ▸ Translation, click <b>Get a DeepL API key</b> and sign up for DeepL API Free.</li>
+        <li>Copy the key from your account's API Keys page.</li>
+        <li>Paste it into <b>DeepL API key</b> and press Return.</li>
+      </ol>
+      <div class="callout"><span class="callout-title">Privacy</span><p>The text you translate is sent to the service that translates it, and nowhere else, and isn't kept. It's sent when you pause, not on every key, and the same text isn't sent twice. Your DeepL key is kept in the system's secure storage (the Keychain on a Mac), and never in a backup.</p></div>
+
+      <h2>With other features</h2>
+      <p><a href="capture.html">Capture</a>'s <b>Text</b> reads the words off any part of the screen, then offers <b>Translate</b>, which brings them here.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

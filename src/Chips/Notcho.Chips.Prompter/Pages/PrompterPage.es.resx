@@ -28,4 +28,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>guion, velocidad, tamaño de texto, fuente, ancho, alto, seguir la voz, reconocimiento de voz, autocue</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Tu guion desplazándose bajo la cámara: su velocidad, su tamaño y el seguimiento de tu voz.</value>
+  </data>
 </root>

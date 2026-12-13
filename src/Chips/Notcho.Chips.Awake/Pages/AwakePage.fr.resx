@@ -22,4 +22,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>veille, sommeil, écran allumé, au démarrage, tasse, caféine, rester éveillé, inactivité</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Empêcher l'ordinateur, ou juste son écran, de se mettre en veille.</value>
+  </data>
 </root>

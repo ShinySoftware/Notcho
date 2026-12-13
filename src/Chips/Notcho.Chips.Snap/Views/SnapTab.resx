@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoWindow" xml:space="preserve">
+    <value>No window to snap: click on one, then open the notch again</value>
+  </data>
+  <data name="OnDisplay" xml:space="preserve">
+    <value>{0} on {1}</value>
+    <comment>{0} is an app's name, {1} a display's (Safari on Built-in Display)</comment>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Snap needs Accessibility to move other apps' windows.</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Click a layout to snap the window in front.</value>
+  </data>
+  <data name="HintSettings" xml:space="preserve">
+    <value>Click a layout to snap the window in front. Shortcuts and dragging to the edges are in Settings.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+</root>

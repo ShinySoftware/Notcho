@@ -26,4 +26,7 @@
     <value>Your phone's own Contacts app (and macOS, Thunderbird or DAVx5 on Android) syncs with this computer's contacts over CardDAV, on your local network, over HTTPS. Each device signs in with a password of its own, made below. Calendars sync the same way from Settings ▸ Calendar, with the same server and devices.</value>
     <comment>Section footer under the ContactDAV switch.</comment>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Access to your contacts, and ContactDAV for your phone.</value>
+  </data>
 </root>

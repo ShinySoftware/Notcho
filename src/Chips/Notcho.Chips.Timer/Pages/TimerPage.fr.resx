@@ -64,4 +64,7 @@
   <data name="MakeShortcut" xml:space="preserve">
     <value>Créer « {0} » dans Raccourcis</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Les sessions de concentration, leurs pauses, et Ne pas déranger pendant qu'elles durent.</value>
+  </data>
 </root>

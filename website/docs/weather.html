@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Weather · Notcho user guide</title>
+<meta name="description" content="The Weather tab: the conditions now, the next twelve hours and the week, where you are and for every city you add.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="weather">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">At a glance</p>
+      <h1>Weather</h1>
+      <p class="lede">The weather the way your phone's widget shows it: the conditions now, the next twelve hours and the week ahead, for where you are and for any cities you add. The temperature sits on the closed notch, so a glance at the top of the screen is enough.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="needs">Location, only for the weather where you are</li>
+      </ul>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch and pick <b>Weather</b>.</li>
+        <li>Click <b>Use my location</b> to see the weather where you are, and allow location access when the system asks. Or click <b>Add a city</b>.</li>
+        <li>To add more places, open Settings ▸ Weather, type a city under <b>Places</b> (for example, Toronto) and pick it from what's found.</li>
+      </ol>
+
+      <h2>On the tab</h2>
+      <ul>
+        <li><b>Now</b>: the temperature, the conditions and today's high and low.</li>
+        <li><b>The next twelve hours</b>, hour by hour, with the chance of rain under any hour where it's 30% or more.</li>
+        <li><b>7-day forecast</b>: each day's low-to-high bar sits on the week's range, so a warm day stands out. Today's bar has a dot at the temperature now.</li>
+        <li><b>‹ ›</b> step between your places.</li>
+        <li><b>Your places</b>: with more than one place, they're all listed under the forecast, each with its conditions, the temperature now and today's high and low, kept up to date. Click one to see its forecast.</li>
+        <li>Tap the temperature to switch between °C and °F.</li>
+      </ul>
+
+      <h2>Settings ▸ Weather</h2>
+      <table>
+        <tr><th>Setting</th><th>What it does</th></tr>
+        <tr><td>Show the weather where I am</td><td>Uses the computer's location for the first place. Turn it off and only the cities you add are shown, with no location asked for.</td></tr>
+        <tr><td>Temperature</td><td><b>Automatic</b> follows your region. <b>Celsius (°C)</b> or <b>Fahrenheit (°F)</b> picks one. <b>Both</b> shows your region's unit first and the other beside it, as in 21°C · 70°F, on the tab, the closed notch and the plate.</td></tr>
+        <tr><td>Places</td><td>Add a city, and remove any you no longer want.</td></tr>
+      </table>
+
+      <h2>Elsewhere in Notcho</h2>
+      <ul>
+        <li><b>The closed notch</b> shows the weather where you are on its right, when there's no running timer or meeting about to start to show instead. See <a href="the-notch.html">The notch and its panel</a>.</li>
+        <li><b><a href="notcho-plate.html">Notcho Plate</a></b> has a weather tile with the high and low and the next few hours.</li>
+        <li><b><a href="deck.html">NotchoDeck</a></b> has a live <b>Weather now</b> key that shows a place's temperature in large type, for the place the tab shows or one you pick. Pressing it opens the tab.</li>
+      </ul>
+
+      <div class="callout"><span class="callout-title">Where it comes from</span><p>Forecasts come from Open-Meteo and are kept for 20 minutes for each place, so switching places back and forth doesn't fetch them again. Cities you add need no permission at all.</p></div>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

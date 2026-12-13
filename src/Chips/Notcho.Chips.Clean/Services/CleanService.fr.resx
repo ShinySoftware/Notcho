@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="KeyboardOff" xml:space="preserve">
+    <value>Clavier coupé pour le nettoyage</value>
+  </data>
+  <data name="ScreenOff" xml:space="preserve">
+    <value>Nettoyage</value>
+  </data>
+  <data name="EverythingOff" xml:space="preserve">
+    <value>Nettoyage : clavier et souris coupés</value>
+  </data>
+  <data name="HoldEscape" xml:space="preserve">
+    <value>Maintenez Échap 3 secondes pour terminer</value>
+  </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Terminer</value>
+  </data>
+</root>

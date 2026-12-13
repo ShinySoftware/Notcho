@@ -4,32 +4,26 @@ namespace Notcho.Services;
 
 /// <summary>
 /// The Clipboard chip's settings: clipboard sharing, and the snippets with text expansion. The snippets are backed up,
-/// as they're the person's own writing; sharing's pairings are this computer's.
+/// as they're the person's own writing; sharing's switch is this computer's. The computers it shares with are Notcho
+/// pairing's.
 /// </summary>
 public sealed class ClipShareSettings : ChipSettings
 {
-    /// <summary>Never backed up: whether this computer shares, what it's called, and who it's paired with are this computer's.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(ClipShareEnabled), nameof(ClipShareName), nameof(ClipSharePaired)];
+    /// <summary>Never backed up: whether this computer shares, and who clipboard sharing paired it with before Notcho pairing, are this computer's.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(ClipShareEnabled), nameof(ClipSharePaired)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
-    /// <summary>Copies go to paired Notchos and theirs come here. Off stops advertising and listening too.</summary>
+    /// <summary>Copies go to the paired computers with the clipboard switched on, and theirs come here.</summary>
     public bool ClipShareEnabled
     {
         get => this.Bool(nameof(this.ClipShareEnabled), false);
         set => this.Set(nameof(this.ClipShareEnabled), value);
     }
 
-    /// <summary>The name other Notchos list this one by; empty for the computer's name.</summary>
-    public string ClipShareName
-    {
-        get => this.Text(nameof(this.ClipShareName)) ?? "";
-        set => this.Set(nameof(this.ClipShareName), value);
-    }
-
     /// <summary>
-    /// The Notchos paired with, as "fingerprint|id|name|paired (unix seconds)". Matched on the fingerprint of their
-    /// certificate, never the name.
+    /// The Notchos clipboard sharing paired with before Notcho pairing, as "fingerprint|id|name|paired (unix seconds)":
+    /// taken into Notcho pairing at launch, then cleared (see <see cref="ClipShareService"/>). Empty from then on.
     /// </summary>
     public IReadOnlyList<string> ClipSharePaired
     {

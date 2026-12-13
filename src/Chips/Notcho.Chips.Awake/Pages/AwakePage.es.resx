@@ -22,4 +22,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>suspensión, dormir, pantalla encendida, al iniciar, taza, cafeína, mantener despierto, inactividad</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Evita que la computadora, o solo su pantalla, entre en reposo.</value>
+  </data>
 </root>

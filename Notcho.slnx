@@ -13,6 +13,7 @@
     <Project Path="src/Libraries/Notcho.Speech/Notcho.Speech.csproj" />
     <Project Path="src/Libraries/Notcho.Clipboard/Notcho.Clipboard.csproj" />
     <Project Path="src/Libraries/Notcho.Dav/Notcho.Dav.csproj" />
+    <Project Path="src/Libraries/Notcho.Computers/Notcho.Computers.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Calculator/Notcho.Chips.Calculator.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Units/Notcho.Chips.Units.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Passwords/Notcho.Chips.Passwords.csproj" />
@@ -47,6 +48,8 @@
     <Project Path="src/Chips/Notcho.Chips.Dictation/Notcho.Chips.Dictation.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Presentation/Notcho.Chips.Presentation.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Draw/Notcho.Chips.Draw.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Clean/Notcho.Chips.Clean.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Snap/Notcho.Chips.Snap.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Lights/Notcho.Chips.Lights.csproj" />
     <Project Path="src/Libraries/Notcho.Tray/Notcho.Tray.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Weather/Notcho.Chips.Weather.csproj" />
@@ -61,7 +64,7 @@
     <Project Path="src/Notcho.Share.Server/Notcho.Share.Server.csproj" />
     <Project Path="src/Notcho.AirPlay/Notcho.AirPlay.csproj" />
     <Project Path="src/Notcho.Drop/Notcho.Drop.csproj" />
-    <Project Path="src/Notcho.ClipShare/Notcho.ClipShare.csproj" />
+    <Project Path="src/Notcho.Link/Notcho.Link.csproj" />
     <Project Path="src/Notcho.Deck.Web/Notcho.Deck.Web.csproj" />
     <Project Path="src/Notcho.Deck.Web.Sdk/Notcho.Deck.Web.Sdk.csproj" />
     <Folder Name="/DeckPages/">
@@ -69,6 +72,7 @@
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Keys/Notcho.Deck.Pages.Keys.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Remote/Notcho.Deck.Pages.Remote.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Jog/Notcho.Deck.Pages.Jog.csproj" />
+        <Project Path="src/DeckPages/Notcho.Deck.Pages.Draw/Notcho.Deck.Pages.Draw.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Gamepad/Notcho.Deck.Pages.Gamepad.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Prompter/Notcho.Deck.Pages.Prompter.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Music/Notcho.Deck.Pages.Music.csproj" />

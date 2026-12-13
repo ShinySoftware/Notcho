@@ -58,4 +58,7 @@
   <data name="UploadsOff" xml:space="preserve">
     <value>This computer doesn't take files from phones. Turn it on in Notcho first.</value>
   </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>This phone isn't allowed this page. Allow it in Settings ▸ Paired Devices on the computer.</value>
+  </data>
 </root>

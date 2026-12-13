@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clean · Notcho user guide</title>
+<meta name="description" content="Block the keyboard, black out the screen, or stop the mouse too, for long enough to wipe them without typing or clicking on anything.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="clean">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Screen and windows</p>
+      <h1>Clean</h1>
+      <p class="lede">Wipe the keyboard, the screen or the trackpad without typing into something or clicking on it. Pick what to block on the <b>Clean</b> tab, wipe, and it ends by itself.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows (untried on a PC)</li>
+        <li class="no">Not on Linux</li>
+        <li class="needs">Needs Accessibility on a Mac</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/clean-tab.png" alt="The Clean tab: three big buttons, Keyboard (keys off, the rest as usual), Screen (keys off and the screen black) and Everything (keys, screen, mouse and trackpad), the lengths 30 s, 1 min, 2 min and 5 min with 1 min picked, and a note that blocking the keyboard needs Accessibility with an Allow button" loading="lazy">
+        <figcaption>The Clean tab, before Accessibility is allowed.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch and go to the <b>Clean</b> tab.</li>
+        <li>On a Mac, press <b>Allow</b> the first time, and tick Notcho in System Settings ▸ Privacy &amp; Security ▸ Accessibility.</li>
+        <li>Pick how long next to <b>For</b>.</li>
+        <li>Click <b>Keyboard</b>, <b>Screen</b> or <b>Everything</b>. The notch folds away and blocking starts.</li>
+        <li>Wipe. It ends by itself when the time's up.</li>
+      </ol>
+
+      <h2>The three modes</h2>
+      <table>
+        <tr><th>Mode</th><th>What's blocked</th></tr>
+        <tr><td><b>Keyboard</b></td><td>Every key, the media, volume and brightness keys too. The screen and the pointer work as usual. A small pill at the top of the screen says the keyboard's off, counts down, and has a <b>Finish</b> button.</td></tr>
+        <tr><td><b>Screen</b></td><td>Every display goes black, over a slide show and full screen apps too, so smudges and dust show, and the keys are blocked. A faint countdown and "Hold Esc for 3 seconds to finish" sit in the middle, dim enough not to matter.</td></tr>
+        <tr><td><b>Everything</b></td><td>As Screen, and the mouse and trackpad too: clicks, moving, scrolling and gestures.</td></tr>
+      </table>
+
+      <h2>How long</h2>
+      <p>30 seconds, 1, 2 or 5 minutes, on the tab or in Settings ▸ Clean ▸ <b>How long</b>. It's a minute to start with.</p>
+
+      <h2>Finishing</h2>
+      <p>A clean ends by itself when the time's up. To finish early:</p>
+      <ul>
+        <li>Hold <kbd>Esc</kbd> on its own for 3 seconds. The overlay fills as you hold. Any other key pressed with it starts the hold over, so a cloth across the keyboard never ends it.</li>
+        <li>Press <b>Finish</b> on the pill, in Keyboard mode.</li>
+        <li>Press the clean's key on <a href="deck.html">NotchoDeck</a> on your phone, whose keys still work while the computer's are blocked.</li>
+      </ul>
+      <p>It can never get stuck: 5 minutes is the most it can be set to, and the blocking itself stops a few seconds after the time's up even if Notcho stops answering. Quitting Notcho ends it too.</p>
+
+      <figure class="shot narrow">
+        <img src="../assets/docs/settings-clean.png" alt="Settings, Clean: Accessibility isn't allowed, with an Allow Accessibility button, and How long, set to 1 min" loading="lazy">
+        <figcaption>Settings ▸ Clean.</figcaption>
+      </figure>
+
+      <h2>On the Deck</h2>
+      <p>NotchoDeck has a key for each mode: <b>Clean the keyboard</b>, <b>Clean the screen</b> and <b>Clean everything</b>. Pressed again (any of them), it finishes.</p>
+
+      <div class="callout"><span class="callout-title">What can't be blocked</span><p>The power button and Touch ID, and anything the system keeps for itself. On a Mac, the login window, and keys while a password field has Secure Input on, may get through. On Windows, Ctrl+Alt+Del, keys meant for an app run as administrator, and some precision touchpad and touchscreen gestures the shell handles itself.</p></div>
+      <div class="callout warn"><span class="callout-title">Where it runs</span><p>Clean is on macOS and Windows. The Windows version is built but hasn't been tried on a PC yet. It isn't on Linux.</p></div>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

@@ -353,6 +353,8 @@ public sealed class CaptureService
         try
         {
             await Task.Delay(FoldDelay, cancel.Token);
+            // Held still from here until it's taken, the panel already folded away; let go however this ends.
+            using var frozen = window == null ? await this.FreezeAsync(platform, scope, taking, cancel.Token) : null;
             var target = window != null
                 ? new CaptureTarget(CaptureScope.Window, WindowId: window.Id, Name: window.Title)
                 : await platform.ChooseAsync(scope, this.Display?.Id, cancel.Token);
@@ -400,6 +402,38 @@ public sealed class CaptureService
             this.logger.LogWarning(ex, "Capture failed");
             this.Message = ex.Message;
             this.Set(CaptureState.Idle);
+        }
+    }
+
+    /// <summary>The head can hold the screen still while an area is picked: the setting for it is offered.</summary>
+    public bool CanFreeze => this.capture?.CanFreeze == true;
+
+    /// <summary>Whether an area screenshot is picked on the screen held still (Settings ▸ Capture), where the head can.</summary>
+    public bool Freeze
+    {
+        get => this.settings.CaptureFreeze;
+        set => this.Choose(() => this.settings.CaptureFreeze = value);
+    }
+
+    /// <summary>
+    /// The screen held still for an area screenshot or its text taken at once, where the head can and it's wanted
+    /// (<see cref="FrozenScreenGeometry.Freezes"/>); null otherwise, and when it fails, which leaves the live screen to
+    /// pick on rather than no capture at all.
+    /// </summary>
+    async Task<IFrozenScreen?> FreezeAsync(IScreenCapture platform, CaptureScope scope, CaptureMode mode, CancellationToken cancellationToken)
+    {
+        if (!platform.CanFreeze || !this.Freeze || !FrozenScreenGeometry.Freezes(scope, mode, this.Delay))
+            return null;
+        // Text is read without the pointer, as it always is; a screenshot has it as the tab says.
+        var settings = mode == CaptureMode.Text ? new CaptureSettings(false, false, false) : this.Settings(CaptureMode.Screenshot, sound: false);
+        try
+        {
+            return await platform.FreezeAsync(settings, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            this.logger.LogWarning(ex, "Couldn't freeze the screen; picking on the live screen");
+            return null;
         }
     }
 

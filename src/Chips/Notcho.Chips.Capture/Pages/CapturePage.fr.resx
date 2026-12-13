@@ -8,7 +8,7 @@
     <value>Capture</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>raccourci, touche de raccourci, touche, capture d'écran, enregistrement de l'écran, touche de capture, enregistrer, impression écran, pipette, format de couleur, hex, ocr</value>
+    <value>raccourci, touche de raccourci, touche, capture d'écran, enregistrement de l'écran, touche de capture, enregistrer, impression écran, pipette, format de couleur, hex, ocr, figer, geler</value>
   </data>
   <data name="KeyTitle" xml:space="preserve">
     <value>Touche de capture</value>
@@ -87,5 +87,17 @@
   </data>
   <data name="Example" xml:space="preserve">
     <value>Un bleu est copié sous la forme {0}</value>
+  </data>
+  <data name="FreezeTitle" xml:space="preserve">
+    <value>Captures d'une zone</value>
+  </data>
+  <data name="Freeze" xml:space="preserve">
+    <value>Figer l'écran</value>
+  </data>
+  <data name="FreezeFooter" xml:space="preserve">
+    <value>Quand une capture d'une zone commence, l'écran est figé tel qu'il était : les vidéos, les menus et les infobulles restent en place pendant que vous tracez la zone. Désactivé, vous choisissez sur l'écran en direct. Les enregistrements et les captures avec un délai utilisent toujours l'écran en direct.</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>La touche de capture d'écran, les captures de zone et la pipette.</value>
   </data>
 </root>

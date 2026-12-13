@@ -47,6 +47,8 @@ sealed partial class SpeechPage : ChipSettingsPage
 
     public override string Title => this.l.CategorySpeech;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Voice;
 
     public override int Order => 130;
     public override string? Symbol => "waveform";

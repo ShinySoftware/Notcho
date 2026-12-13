@@ -1,5 +1,8 @@
 using Notcho.Lighting;
+using Notcho.Lighting.Elgato;
+using Notcho.Lighting.Govee;
 using Notcho.Lighting.Hue;
+using Notcho.Lighting.Litra;
 using Notcho.Services;
 using Notcho.Views;
 using static Notcho.Chips.SettingsKit;
@@ -10,7 +13,8 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 namespace Notcho.Pages;
 
 /// <summary>
-/// Settings ▸ Lights: pairing the Hue bridge, Govee on the network, and the lights found, each with a switch to try it.
+/// Settings ▸ Lights: pairing the Hue bridge, Govee and Elgato on the network, Logitech Litra on USB, and the lights
+/// found, each with a switch to try it.
 /// The Deck's keys and dials for them are picked in Settings ▸ Deck.
 /// </summary>
 sealed class LightsPage : ChipSettingsPage
@@ -38,6 +42,8 @@ sealed class LightsPage : ChipSettingsPage
     public override string Title => this.l.Lights;
     public override string Keywords => this.l.Keywords;
     public override string? Symbol => "lightbulb.fill";
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Tools;
     public override int Order => 60;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
@@ -46,6 +52,9 @@ sealed class LightsPage : ChipSettingsPage
         this.shown = this.Signature();
         sections.Add(this.HueSection());
         sections.Add(this.GoveeSection());
+        sections.Add(this.ElgatoSection());
+        if (this.lights.CanUseLitra)
+            sections.Add(this.LitraSection());
         sections.Add(this.LightsSection());
     }
 
@@ -61,7 +70,8 @@ sealed class LightsPage : ChipSettingsPage
     }
 
     string Signature() => String.Join(';',
-        this.lights.IsSearching, this.lights.HueBridge, this.lights.HueProblem, this.lights.GoveeProblem, this.settings.LightsGoveeOn,
+        this.lights.IsSearching, this.lights.HueBridge, this.lights.HueProblem, this.lights.GoveeProblem, this.lights.ElgatoProblem, this.lights.LitraProblem,
+        this.settings.LightsGoveeOn, this.settings.LightsElgatoOn, this.settings.LightsLitraOn,
         String.Join(',', this.lights.GoveeMissing),
         String.Join(',', this.lights.Lights.Select(x => x.Key + "=" + this.lights.StateOf(x)?.On)));
 
@@ -148,6 +158,23 @@ sealed class LightsPage : ChipSettingsPage
         return section;
     }
 
+    TableSection ElgatoSection()
+    {
+        var section = Section(this.l.Elgato, this.l.ElgatoFooter);
+        section.Cells.Add(Switch(this.l.ElgatoLights, "lightbulb.fill", Ui.Blue, this.settings.LightsElgatoOn, on => this.settings.LightsElgatoOn = on));
+        section.Cells.Add(DebouncedEntry(this.l.ElgatoAddresses, String.Join(", ", this.settings.LightsElgatoAddresses), this.l.ElgatoAddressesHint, text =>
+            this.settings.LightsElgatoAddresses = text.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()));
+        return section;
+    }
+
+    /// <summary>Litra on USB: its switch, and on Linux the udev rule it needs to be written to.</summary>
+    TableSection LitraSection()
+    {
+        var section = Section(this.l.Litra, OperatingSystem.IsLinux() ? this.l.LitraLinuxFooter : this.l.LitraFooter);
+        section.Cells.Add(Switch(this.l.LitraLights, "lightbulb.fill", Ui.Blue, this.settings.LightsLitraOn, on => this.settings.LightsLitraOn = on));
+        return section;
+    }
+
     TableSection LightsSection()
     {
         var known = this.lights.Lights;
@@ -156,7 +183,13 @@ sealed class LightsPage : ChipSettingsPage
         search.IsEnabled = !this.lights.IsSearching;
         section.Cells.Add(search);
 
-        var problems = new[] { this.lights.HueProblem is { } hue ? this.l.HueProblemFormat(hue) : null, this.lights.GoveeProblem is { } govee ? this.l.GoveeProblemFormat(govee) : null }
+        var problems = new[]
+            {
+                this.lights.HueProblem is { } hue ? this.l.HueProblemFormat(hue) : null,
+                this.lights.GoveeProblem is { } govee ? this.l.GoveeProblemFormat(govee) : null,
+                this.lights.ElgatoProblem is { } elgato ? this.l.ElgatoProblemFormat(elgato) : null,
+                this.lights.LitraProblem is { } litra ? this.l.LitraProblemFormat(litra) : null
+            }
             .Concat(this.lights.GoveeMissing.Select(name => this.l.GoveeMissingFormat(name)))
             .OfType<string>();
         foreach (var problem in problems)
@@ -164,13 +197,23 @@ sealed class LightsPage : ChipSettingsPage
 
         foreach (var light in known)
         {
-            var kind = light.ProviderId == HueLightProvider.ProviderId ? this.l.Hue : this.l.Govee;
+            var kind = this.KindOf(light);
             var cell = Switch(light.Name, "lightbulb.fill", Ui.Yellow, this.lights.StateOf(light)?.On == true, on => _ = this.TurnAsync(light, on));
             cell.Description = light.Room is { } room ? $"{room} · {kind}" : kind;
             section.Cells.Add(cell);
         }
         return section;
     }
+
+    /// <summary>Which kind of light it is, said under its name: Hue, Govee, Elgato or Litra, with the model where known.</summary>
+    string KindOf(Light light) => light.ProviderId switch
+    {
+        HueLightProvider.ProviderId => this.l.Hue,
+        GoveeLightProvider.ProviderId => this.l.Govee,
+        ElgatoLightProvider.ProviderId => light.Model is { } model && model != light.Name ? $"{this.l.Elgato} {model.Replace("Elgato ", "")}" : this.l.Elgato,
+        LitraLightProvider.ProviderId => light.Model is { } model && model != light.Name ? $"Logitech {model}" : this.l.Litra,
+        _ => light.ProviderId
+    };
 
     /// <summary>A light's switch: tried at once, and the page left alone if it fails (the next read puts the switch right).</summary>
     async Task TurnAsync(Light light, bool on)

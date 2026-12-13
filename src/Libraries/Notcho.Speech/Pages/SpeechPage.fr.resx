@@ -94,4 +94,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>dictée, voix, reconnaissance, transcription, whisper, parakeet, modèle, micro, hors ligne, langue</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Le moteur qui transforme la parole en texte, et ses modèles.</value>
+  </data>
 </root>

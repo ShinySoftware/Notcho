@@ -76,4 +76,10 @@
   <data name="Allow" xml:space="preserve">
     <value>Permitir…</value>
   </data>
+  <data name="MagnifyingHint" xml:space="preserve">
+    <value>Lupa: desplázate para ampliar, {0} izquierda y desplazamiento para el tamaño. Esc o el botón otra vez la detiene.</value>
+  </data>
+  <data name="PinnedHint" xml:space="preserve">
+    <value>Fijada: los clics y el desplazamiento van a la app de debajo. Esc la guarda.</value>
+  </data>
 </root>

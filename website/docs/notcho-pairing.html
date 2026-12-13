@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notcho pairing · Notcho user guide</title>
+<meta name="description" content="Pair your computers with Notcho once in Settings ▸ Computers, for clipboard sharing, Notcho Drop and settings sync.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="notcho-pairing">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Your computers</p>
+      <h1>Notcho pairing</h1>
+      <p class="lede">Pair your computers with Notcho once, and they can share a clipboard, send each other files without asking, and keep the same settings. <strong>Settings ▸ Computers</strong> is the one list for all of it: a feature never pairs computers of its own.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="needs">Same network; Local Network on a Mac</li>
+      </ul>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open Notcho on both computers, on the same network.</li>
+        <li>On one, go to <strong>Settings ▸ Computers</strong> and choose <strong>Show a code to pair</strong>.</li>
+        <li>On the other, open <strong>Settings ▸ Computers</strong>. The first computer is listed under <strong>Pair a computer</strong>: type its six digits in the <strong>Code</strong> box beside its name and choose <strong>Pair</strong>.</li>
+        <li>Both now list each other under <strong>Paired computers</strong>, with a switch for each thing they do together.</li>
+      </ol>
+      <div class="callout"><span class="callout-title">The code</span><p>A code works once, for five minutes (the page counts down: <strong>Works for 4:59</strong>), and a few wrong tries replace it. <strong>Stop pairing</strong> takes it away early.</p></div>
+
+      <h2>This computer</h2>
+      <table>
+        <tr><th>Setting</th><th>What it does</th></tr>
+        <tr><td>Pair with my other computers</td><td>On, your other Notchos find this one on the network. Off, nothing is advertised or listened for, and every feature below stops.</td></tr>
+        <tr><td>Name</td><td>What your other computers call this one. The computer's own name to start with.</td></tr>
+      </table>
+      <p>The status under them says <strong>On the network as</strong> its name, or why it couldn't start.</p>
+
+      <h2>Each computer's switches</h2>
+      <p>Under each paired computer is a switch for each feature, and each needs to be on at both ends:</p>
+      <table>
+        <tr><th>Switch</th><th>What it does</th><th>A new computer</th></tr>
+        <tr><td>Clipboard</td><td>Text and images copied on one are ready to paste on the other, while Clipboard Sharing is on. See <a href="clipboard.html">Clipboard and snippets</a>.</td><td>On</td></tr>
+        <tr><td>Notcho Drop</td><td>Files it sends from its tray are taken without asking, as from a trusted machine. See <a href="notcho-drop.html">Notcho Drop</a>.</td><td>On</td></tr>
+        <tr><td>Settings sync</td><td>Your settings, keys and tokens are kept the same on both. See <a href="settings-sync.html">Settings sync</a>.</td><td>Off, as it changes this computer's settings</td></tr>
+      </table>
+      <p>Each computer shows whether it's on the network now, when it was paired, and when settings last synced. <strong>Remove</strong> removes it here, and removes this computer on the other one too.</p>
+
+      <h2>Privacy and the network</h2>
+      <ul>
+        <li>The computers talk over HTTPS on your local network, each showing its own certificate, so one computer can't pass itself off as another.</li>
+        <li>A message for a feature is taken only from a paired computer with that feature on at both ends.</li>
+        <li>On a Mac, macOS asks to allow Local Network access, and incoming connections if the firewall is on, the first time Notcho opens. Windows Defender asks on its own.</li>
+        <li>A firewall that blocks the computers finding each other on the network (mDNS) keeps them apart.</li>
+      </ul>
+      <p>Phones and browsers pair separately, in Settings ▸ Paired Devices: see <a href="phones.html">Paired devices</a>.</p>
+
+      <h2>Older versions</h2>
+      <p>Computers paired for clipboard sharing before Notcho pairing came along carry on as paired computers, with the clipboard on. An older Notcho can't pair or share a clipboard with an updated one until it's updated too; Settings ▸ Computers marks it <strong>Needs a newer Notcho</strong>.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

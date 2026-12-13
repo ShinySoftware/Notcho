@@ -35,6 +35,8 @@ sealed class CalendarPage : ChipSettingsPage
     public override string Id => "Calendar";
     public override string Title => this.l.Title;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Glance;
     public override int Order => 70;
     public override bool IsShown => this.calendar.IsSupported;
 

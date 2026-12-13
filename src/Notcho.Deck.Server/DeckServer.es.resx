@@ -55,4 +55,7 @@
   <data name="UploadsOff" xml:space="preserve">
     <value>Este ordenador no acepta archivos de teléfonos. Actívalo antes en Notcho.</value>
   </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>Este teléfono no tiene permiso para esta página. Permítelo en Ajustes ▸ Dispositivos vinculados en el ordenador.</value>
+  </data>
 </root>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Acoplar</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>ventanas, gestor de ventanas, organizar, mosaico, mitades, cuartos, tercios, maximizar, restaurar, atajos, arrastrar, separación</value>
+  </data>
+  <data name="AccessTitle" xml:space="preserve">
+    <value>Accesibilidad</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Aún no permitido</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Acoplar mueve las ventanas de otras apps, y oye en ellas sus atajos y arrastres, gracias a la Accesibilidad.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Permitir Accesibilidad</value>
+  </data>
+  <data name="ShortcutsTitle" xml:space="preserve">
+    <value>Atajos</value>
+  </data>
+  <data name="ShortcutsFooter" xml:space="preserve">
+    <value>Un atajo para cada disposición, en cualquier app. La app del frente nunca los ve, así que elige teclas que no necesite. Haz clic en una disposición para cambiar su tecla.</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Activado</value>
+  </data>
+  <data name="Hold" xml:space="preserve">
+    <value>Con</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="KeyFor" xml:space="preserve">
+    <value>Tecla para {0}</value>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>{0} es el atajo de otra función: aquí no hace nada</value>
+  </data>
+  <data name="DragTitle" xml:space="preserve">
+    <value>Arrastrar</value>
+  </data>
+  <data name="DragFooter" xml:space="preserve">
+    <value>Mantén la tecla y arrastra una ventana desde cualquier punto para moverla. Suéltala en el borde de una pantalla para esa mitad, en una esquina para un cuarto, o arriba para maximizarla; una vista previa transparente muestra dónde quedará. También las barras de título hace lo mismo con las ventanas arrastradas por su barra de título, sin tecla: desactiva el mosaico de macOS (Ajustes del Sistema ▸ Escritorio y Dock) para que no actúen los dos.</value>
+  </data>
+  <data name="DragFooterOwnSnap" xml:space="preserve">
+    <value>Mantén la tecla y arrastra una ventana desde cualquier punto para moverla. Suéltala en el borde de una pantalla para esa mitad, en una esquina para un cuarto, o arriba para maximizarla; una vista previa transparente muestra dónde quedará. Arrastrar por la barra de título se deja al Acoplar de Windows.</value>
+  </data>
+  <data name="DragKey" xml:space="preserve">
+    <value>Arrastrar con</value>
+  </data>
+  <data name="DragOff" xml:space="preserve">
+    <value>Desactivado</value>
+  </data>
+  <data name="TitleBars" xml:space="preserve">
+    <value>También las barras de título</value>
+  </data>
+  <data name="DragsNotFollowed" xml:space="preserve">
+    <value>El arrastre aún no se sigue: permite la Accesibilidad arriba</value>
+  </data>
+  <data name="GapTitle" xml:space="preserve">
+    <value>Separación</value>
+  </data>
+  <data name="GapFooter" xml:space="preserve">
+    <value>El espacio que queda entre las ventanas, y entre una ventana y los bordes de la pantalla.</value>
+  </data>
+  <data name="Gap" xml:space="preserve">
+    <value>Separación</value>
+  </data>
+  <data name="Points" xml:space="preserve">
+    <value>pt</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Ventanas en mitades, tercios y cuartos, con una tecla o arrastrando.</value>
+  </data>
+</root>

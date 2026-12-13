@@ -66,4 +66,7 @@
     <value>Your phone's own Calendar app (and macOS, Thunderbird or DAVx5 on Android) syncs with this computer's calendars over CalDAV, on your local network, over HTTPS. Each device signs in with a password of its own, made below. Contacts sync the same way from Settings ▸ Contacts, with the same server and devices.</value>
     <comment>Section footer under the CalendarDAV switch.</comment>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Join for meetings, Focus while they run, and CalendarDAV for your phone.</value>
+  </data>
 </root>

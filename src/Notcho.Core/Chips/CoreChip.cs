@@ -16,6 +16,14 @@ public sealed class CoreChip : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Settings<AppSettings>();
+
+        // Settings sync, over Notcho pairing: a switch per computer (off at first), the channel settings arrive on, and
+        // the chips' list in Settings ▸ Computers. Registered by hand, so the class and its interface are one instance.
+        chip.Services.AddSingleton<SettingsSync>();
+        chip.Services.AddSingleton<ISettingsSync>(sp => sp.GetRequiredService<SettingsSync>());
+        chip.NotchoFeature<SyncFeature>();
+        chip.NotchoChannel<SyncChannel>();
+        chip.Lifecycle<SettingsSync>(StartPhase.Late);
         chip.Item<MuteItem>();
         chip.Item<BatteryItem>();
         chip.Item<ClockItem>();

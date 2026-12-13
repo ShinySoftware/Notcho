@@ -16,4 +16,7 @@
     <value>Presentation mode readies the computer to present with one switch, on the Presentation tab, a Deck key or its global key, and puts everything back when it ends. The slide show's settings are in Settings ▸ Deck.</value>
     <comment>Footer under the steps presentation mode takes</comment>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>One switch to get the computer ready to present, and what it changes.</value>
+  </data>
 </root>

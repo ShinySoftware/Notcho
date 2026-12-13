@@ -59,7 +59,7 @@
     <value>X API</value>
   </data>
   <data name="FeedXApiFooter" xml:space="preserve">
-    <value>X has no free way to read posts, so X accounts need a bearer token from an X developer account on a plan that allows reading posts, which X charges for. Each X account is fetched at most every 15 minutes to keep the reads down. Kept in your Keychain, and never in a backup. Bluesky needs nothing.</value>
+    <value>X has no free way to read posts, so X accounts need a bearer token from an X developer account on a plan that allows reading posts, which X charges for. Each X account is fetched at most every 15 minutes to keep the reads down. Kept on this computer, and in a backup only when it has a password. Bluesky needs nothing.</value>
   </data>
   <data name="FeedXPortal" xml:space="preserve">
     <value>Open the X Developer Portal</value>
@@ -74,5 +74,8 @@
   <data name="Keywords" xml:space="preserve">
     <value>bluesky, accounts, follow, handle, feed, categories, sign in, timeline</value>
     <comment>Search keywords for the Social page in Settings, comma separated</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>The accounts you follow, filed by category.</value>
   </data>
 </root>

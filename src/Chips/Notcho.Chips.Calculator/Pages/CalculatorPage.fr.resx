@@ -28,4 +28,7 @@
   <data name="SettingsKeywords" xml:space="preserve">
     <value>séparateur de milliers, regroupement, chiffres, historique, copier le résultat, ruban, effacer, nombres, maths</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Comment les résultats s'affichent et se copient, et le ruban.</value>
+  </data>
 </root>

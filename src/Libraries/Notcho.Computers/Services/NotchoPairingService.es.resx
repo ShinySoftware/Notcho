@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Busy" xml:space="preserve">
+    <value>Demasiados intentos. Espera un minuto y vuelve a intentarlo.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>No se pudo vincular. Vuelve a intentarlo.</value>
+  </data>
+  <data name="NeedsNewer" xml:space="preserve">
+    <value>Ese ordenador necesita antes un Notcho más reciente.</value>
+  </data>
+  <data name="NotPairingFormat" xml:space="preserve">
+    <value>{0} no muestra ningún código. Elige antes Mostrar un código para vincular en ese ordenador.</value>
+  </data>
+  <data name="UnreachableFormat" xml:space="preserve">
+    <value>No se pudo contactar con {0}.</value>
+  </data>
+  <data name="WrongCode" xml:space="preserve">
+    <value>Ese código no ha funcionado. Revísalo y vuelve a intentarlo.</value>
+  </data>
+</root>

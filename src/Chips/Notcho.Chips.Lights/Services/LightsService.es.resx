@@ -13,4 +13,10 @@
   <data name="NoLights" xml:space="preserve">
     <value>No hay luces que cambiar</value>
   </data>
+  <data name="ElgatoOff" xml:space="preserve">
+    <value>Las luces Elgato están desactivadas en Ajustes</value>
+  </data>
+  <data name="LitraOff" xml:space="preserve">
+    <value>Las luces Litra están desactivadas en Ajustes</value>
+  </data>
 </root>

@@ -31,6 +31,8 @@ sealed class TranslationPage : ChipSettingsPage
     public override string Id => "Translation";
     public override string Title => this.l.Translation;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Voice;
     public override int Order => 110;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

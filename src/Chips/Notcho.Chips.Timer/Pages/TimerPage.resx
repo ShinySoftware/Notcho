@@ -84,4 +84,7 @@
     <value>Make "{0}" in Shortcuts</value>
     <comment>{0} is the shortcut's name, e.g. Notcho Focus On</comment>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Focus sessions, their breaks, and Do Not Disturb while they run.</value>
+  </data>
 </root>

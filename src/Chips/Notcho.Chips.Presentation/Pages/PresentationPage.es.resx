@@ -13,4 +13,7 @@
   <data name="Footer" xml:space="preserve">
     <value>El modo presentación prepara el ordenador para presentar con un solo interruptor, en la pestaña Presentación, una tecla del Deck o su tecla global, y lo deja todo como estaba al terminar. Los ajustes de las diapositivas están en Ajustes ▸ Deck.</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Un solo interruptor para preparar la computadora para presentar, y lo que cambia.</value>
+  </data>
 </root>

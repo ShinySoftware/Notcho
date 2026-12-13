@@ -112,4 +112,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>saisie vocale, parole en texte, parler, micro, appuyer pour parler, raccourci, transcrire, whisper, écrire avec la voix</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Maintenez une touche, parlez, et c'est tapé : le moteur, la touche et les remplacements.</value>
+  </data>
 </root>

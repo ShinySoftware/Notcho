@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Clean</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>clean, cleaning, wipe, keyboard, screen, mouse, trackpad, how long, accessibility</value>
+  </data>
+  <data name="AccessTitle" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Accessibility isn't allowed</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho can't block the keyboard or the mouse until it's ticked in System Settings ▸ Privacy &amp; Security ▸ Accessibility.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow Accessibility</value>
+  </data>
+  <data name="CleanTitle" xml:space="preserve">
+    <value>Cleaning</value>
+  </data>
+  <data name="Length" xml:space="preserve">
+    <value>How long</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="FooterMac" xml:space="preserve">
+    <value>Every clean ends by itself, or when Esc is held alone for 3 seconds. The power button and Touch ID still work, and so does anything macOS keeps for itself.</value>
+  </data>
+  <data name="FooterWindows" xml:space="preserve">
+    <value>Every clean ends by itself, or when Esc is held alone for 3 seconds. Ctrl+Alt+Del, the power button and anything Windows keeps for itself still work.</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Block the keyboard and black out the screen to wipe them.</value>
+  </data>
+</root>

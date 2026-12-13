@@ -13,4 +13,7 @@
   <data name="Footer" xml:space="preserve">
     <value>Le mode présentation prépare l'ordinateur à présenter d'un seul interrupteur, dans l'onglet Présentation, une touche du Deck ou sa touche globale, et remet tout en place à la fin. Les réglages du diaporama sont dans Réglages ▸ Deck.</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Un seul interrupteur pour préparer l'ordinateur à présenter, et ce qu'il change.</value>
+  </data>
 </root>

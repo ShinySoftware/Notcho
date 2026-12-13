@@ -13,23 +13,7 @@
 
 @if (this.screen == Screen.Pair)
 {
-    <main class="pair">
-        <img class="pair-icon" src="hat.svg" alt="" />
-        <h1>Notcho Deck</h1>
-        <p class="pair-hello">@L.PairHello</p>
-        <p class="pair-help">@this.PairHelp</p>
-        <SecurityPin @ref="this.pin" Length="6" IsNumeric="true" CellSize="48" CellSpacing="8" FontSize="26"
-                     CellBackgroundColor="#22110A" CellBorderColor="#4A2614" CellFocusedBorderColor="#FFC93C" CellTextColor="#FFF5E1"
-                     @bind-Value="this.code" Completed="this.OnCodeCompleted" />
-        @if (this.pairing)
-        {
-            <p class="pair-status">@L.Pairing</p>
-        }
-        else if (this.pairError != null)
-        {
-            <p class="pair-error">@this.pairError</p>
-        }
-    </main>
+    <PairScreen @ref="this.pin" @bind-Code="this.code" Pair="this.PairAsync" Pairing="this.pairing" Error="this.pairError" />
 }
 else if (this.screen == Screen.Deck && Session.Deck != null && this.Current is { } current)
 {
@@ -52,7 +36,7 @@ else if (this.screen == Screen.Deck)
     enum Screen { Boot, Pair, Deck }
 
     Screen screen = Screen.Boot;
-    SecurityPin? pin;
+    PairScreen? pin;
     string code = "";
     bool pairing;
     string? pairError;
@@ -68,9 +52,6 @@ else if (this.screen == Screen.Deck)
 
     /// <summary>The page picked, or the first one shown while that one is hidden.</summary>
     DeckPageInfo? Current => Pages.Choose(Session.ShownModules, this.chosen);
-
-    /// <summary>The pairing help, with the computer's switch named in bold.</summary>
-    MarkupString PairHelp => new(L.PairHelpFormat($"<b>{System.Net.WebUtility.HtmlEncode(L.RemoteSwitch)}</b>"));
 
     protected override void OnInitialized()
     {
@@ -122,8 +103,6 @@ else if (this.screen == Screen.Deck)
     // ---------------------------------------------------------------------------------------------
     // Pairing
     // ---------------------------------------------------------------------------------------------
-
-    async Task OnCodeCompleted(SecurityPinCompletedEventArgs e) => await this.PairAsync(e.Value);
 
     async Task PairAsync(string value)
     {

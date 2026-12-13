@@ -38,6 +38,9 @@ sealed class FakeModule(string id) : IDeckSocketModule, IDeckFiles
 
     public DeckSocketOptions Socket { get; } = new() { MaxFrame = 1024 };
 
+    /// <summary>What a phone must be allowed for it; none unless a test says.</summary>
+    public string? Grant { get; set; }
+
     /// <summary>The devices it ran for, in order.</summary>
     public IReadOnlyList<string> Met
     {
@@ -78,6 +81,8 @@ public sealed class DeckModuleTests : IAsyncLifetime
     readonly FakeModule other = new("other");
     readonly MemoryDeviceStore store = new();
     readonly FakeTimeProvider time = new(DateTimeOffset.Parse("2026-12-08T12:00:00Z"));
+    /// <summary>The grants phones have, by phone and grant, as Settings ▸ Paired Devices would give them.</summary>
+    readonly HashSet<(string Phone, string Grant)> allowed = [];
     DeckServer server = null!;
     HttpClient http = null!;
     string origin = "";
@@ -91,7 +96,12 @@ public sealed class DeckModuleTests : IAsyncLifetime
             ComputerName = "Test",
             Time = this.time,
             PairAttemptsPerMinute = 50,
-            Pages = [this.fake, this.other]
+            Pages = [this.fake, this.other],
+            Allows = (phone, grant) =>
+            {
+                lock (this.allowed)
+                    return this.allowed.Contains((phone, grant));
+            }
         });
         await this.server.StartAsync();
         this.origin = $"http://127.0.0.1:{this.server.Port}";
@@ -293,6 +303,37 @@ public sealed class DeckModuleTests : IAsyncLifetime
         Assert.Null(await ReceiveAsync(again));
         Assert.Equal(DeckSockets.GoneCode, (int?)again.CloseStatus);
         Assert.Single(this.fake.Met);
+    }
+
+    [Fact]
+    public async Task APageThatNeedsAGrantTurnsAwayAPhoneWithoutItAndLetsGoWhenItsTakenAway()
+    {
+        this.fake.Grant = "draw";
+        var (token, deviceId) = await this.PairAsync();
+
+        using var refused = await this.AuthedAsync("fake", token);
+        Assert.Null(await ReceiveAsync(refused));
+        Assert.Equal(DeckSockets.DeniedCode, (int?)refused.CloseStatus);
+        Assert.Empty(this.fake.Met);
+        // Its files too.
+        using var file = await this.http.SendAsync(this.Authed(HttpMethod.Get, DeckRoutes.File("fake", "thumb.png"), token));
+        Assert.Equal(HttpStatusCode.Forbidden, file.StatusCode);
+
+        lock (this.allowed)
+            this.allowed.Add((deviceId, "draw"));
+        using var let = await this.AuthedAsync("fake", token);
+        Assert.Equal("hello", (await ReceiveAsync(let))?.T);
+        // A page that needs nothing never asks.
+        using var free = await this.AuthedAsync("other", token);
+        Assert.Equal("hello", (await ReceiveAsync(free))?.T);
+
+        lock (this.allowed)
+            this.allowed.Clear();
+        this.server.RefreshGrants();
+        Assert.Null(await ReceiveAsync(let));
+        Assert.Equal(DeckSockets.DeniedCode, (int?)let.CloseStatus);
+        await WaitFor(() => this.fake.Closed == 1);
+        Assert.Equal(0, this.other.Closed);
     }
 
     [Fact]

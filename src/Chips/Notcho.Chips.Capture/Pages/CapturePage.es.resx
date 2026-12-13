@@ -8,7 +8,7 @@
     <value>Captura</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>atajo, tecla rápida, tecla, captura de pantalla, grabación de pantalla, tecla de captura, grabar, imprimir pantalla, cuentagotas, formato de color, hex, ocr</value>
+    <value>atajo, tecla rápida, tecla, captura de pantalla, grabación de pantalla, tecla de captura, grabar, imprimir pantalla, cuentagotas, formato de color, hex, ocr, congelar</value>
   </data>
   <data name="KeyTitle" xml:space="preserve">
     <value>Tecla de captura</value>
@@ -87,5 +87,17 @@
   </data>
   <data name="Example" xml:space="preserve">
     <value>Un azul se copia como {0}</value>
+  </data>
+  <data name="FreezeTitle" xml:space="preserve">
+    <value>Capturas de un área</value>
+  </data>
+  <data name="Freeze" xml:space="preserve">
+    <value>Congelar la pantalla</value>
+  </data>
+  <data name="FreezeFooter" xml:space="preserve">
+    <value>Cuando empieza una captura de un área, la pantalla se queda quieta tal como estaba: los vídeos, los menús y las descripciones emergentes no se mueven mientras arrastras. Desactivado, eliges sobre la pantalla en vivo. Las grabaciones y las capturas con retardo siempre usan la pantalla en vivo.</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>La tecla de captura, las capturas de un área y el cuentagotas.</value>
   </data>
 </root>

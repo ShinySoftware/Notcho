@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Air" xml:space="preserve">
+    <value>Mantén para señalar</value>
+  </data>
+  <data name="AirHint" xml:space="preserve">
+    <value>Mantén el botón e inclina el teléfono para mover el láser.</value>
+  </data>
+  <data name="AirNeedsHttps" xml:space="preserve">
+    <value>Señalar inclinando requiere el Deck por HTTPS (Ajustes ▸ Deck ▸ Usar HTTPS en el ordenador).</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Conectando…</value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Pantalla</value>
+  </data>
+  <data name="MainDisplay" xml:space="preserve">
+    <value>Pantalla</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Empareja primero este teléfono con Notcho.</value>
+  </data>
+  <data name="Pad" xml:space="preserve">
+    <value>La pantalla del ordenador: dibuja aquí</value>
+  </data>
+  <data name="StatusDenied" xml:space="preserve">
+    <value>No permitido</value>
+  </data>
+  <data name="StatusOffline" xml:space="preserve">
+    <value>Sin conexión</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Listo</value>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Dibujo</value>
+  </data>
+  <data name="Tools" xml:space="preserve">
+    <value>Herramientas</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>No se puede conectar con el ordenador. Reintentando…</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>Este teléfono no tiene permiso para dibujar. Permítelo en Ajustes ▸ Dispositivos vinculados en el ordenador.</value>
+  </data>
+</root>

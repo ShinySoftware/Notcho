@@ -45,6 +45,10 @@ public sealed partial class SettingsPage : ContentPage
     static string searchQuery = "";
     /// <summary>The result last opened, by name: the one marked among results opening the same page (Tabs).</summary>
     static string? searchPicked;
+    /// <summary>Where the sidebar was scrolled to on the page being replaced, for the fresh one to carry on from.</summary>
+    static double? keptSidebarScroll;
+    /// <summary>The page's width when last laid out: what the next page is built for, before it has a width of its own.</summary>
+    static double shownWidth;
 
     readonly UpdateService updates;
     readonly Notches notches;
@@ -57,7 +61,7 @@ public sealed partial class SettingsPage : ContentPage
 
     /// <summary>The ids of the chips' pages showing: where a permission that asks for its chip's page can go.</summary>
     IReadOnlyCollection<string> ShownPageIds => this.chipPages.Select(p => p.Id).ToList();
-    /// <summary>Each chip page's symbol in the Features grid, by page id: its chip's tab's.</summary>
+    /// <summary>Each chip page's symbol in the sidebar and over the page, by page id: its own, or its chip's tab's.</summary>
     readonly IReadOnlyDictionary<string, string> pageSymbols;
     /// <summary>The chip page showing, if a chip's page is: told when Settings shows and hides.</summary>
     readonly ChipSettingsPage? chipPage;
@@ -68,6 +72,14 @@ public sealed partial class SettingsPage : ContentPage
     readonly TableView table;
     /// <summary>Everything the search can find, in the order results show.</summary>
     readonly IReadOnlyList<SettingsSearchEntry> searchEntries;
+    /// <summary>Each chip page's sidebar group, by page id.</summary>
+    readonly IReadOnlyDictionary<string, SettingsGroup> pageGroups;
+    /// <summary>The window width the page was built for (see <see cref="OnSizeChanged"/>).</summary>
+    readonly double builtWidth;
+    /// <summary>Counts resizes, so only the last of a drag builds the page again.</summary>
+    int resizes;
+    /// <summary>The sidebar's scroller: what Rebuild reads the sidebar's scroll position from.</summary>
+    ScrollView? sidebarScroll;
 
     public SettingsPage(AppSettings settings, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, IFileDialogs dialogs, DesktopWidgets widgets, TabFactory tabs, TimeProvider time, NotchoPlate plate, ChipRegistry chips, SettingsBackup backup, TourService tours, IServiceProvider services, Notcho.SettingsPageLocalized l)
     {
@@ -77,105 +89,107 @@ public sealed partial class SettingsPage : ContentPage
         this.notches = notch;
         this.chipPages = chips.SettingsPages().Where(p => p.IsShown).ToList();
         this.pageSymbols = this.chipPages.ToDictionary(p => p.Id, p => SymbolOf(chips, p));
+        this.pageGroups = this.chipPages.ToDictionary(p => p.Id, p => p.Group);
         this.searchEntries = this.SearchEntries(chips, services);
         this.host = new SettingsPageHost(keep => this.Rebuild(keep), this.ShowCategory, this.Dispatcher, this);
         this.shownUpdate = updates.Available?.Version;
         this.Title = "Notcho";
         this.BackgroundColor = Ui.Surface;
 
-        var table = this.table = new TableView
+        var table = this.table = NewTable();
+
+        // Only the chosen page's sections, laid out for the width the window has now (see SettingsKit.PageWidth): a
+        // resize that changes it builds the page again (see OnSizeChanged).
+        var width = shownWidth > 0 ? shownWidth : SettingsLayout.Restore(settings.SettingsWindowSize).Width;
+        this.builtWidth = width;
+        var sections = table.Root.Sections;
+        using (SettingsKit.LayoutFor(SettingsLayout.PageWidth(width)))
+        {
+            switch (category)
+            {
+                // About is part of General now (its version, links and credits at the end), so an unknown page (an old
+                // "About", or a feature page that's gone) shows General.
+                case CorePages.General:
+                default:
+                    // A pending update comes first.
+                    if (this.UpdateSection(updates) is { } update)
+                        sections.Add(update);
+                    sections.Add(this.GeneralSection(startup, shell));
+                    sections.Add(this.LanguageSection(settings));
+                    // Those a chip shows on its own page (the calendar's, the contacts') are there instead.
+                    if (chips.PermissionsOn(null, this.ShownPageIds).Where(p => p.IsSupported).ToList() is { Count: > 0 } permissions)
+                        sections.Add(PermissionsSection(permissions, this.l.PermissionsFooter, () => this.Rebuild()));
+                    sections.Add(this.BackupSection(backup, dialogs, time));
+                    if (tours.IsSupported && tours.All.Count > 0)
+                        sections.Add(this.ToursSection(tours));
+                    sections.Add(this.AboutSection(shell, updates));
+                    break;
+                case CorePages.Notch:
+                    // Only with a choice to make: a second display connected.
+                    if (this.DisplaysSection(settings, notch) is { } displays)
+                        sections.Add(displays);
+                    // Only where there's a display to move it on: one without a camera notch.
+                    if (this.PositionSection(settings, notch) is { } position)
+                        sections.Add(position);
+                    sections.Add(this.NotchSection(settings));
+                    sections.Add(this.FillSection(settings, closed: true));
+                    sections.Add(this.FillSection(settings, closed: false));
+                    sections.Add(this.StandInSection(settings));
+                    sections.Add(this.PeekSection(settings, chips.Items()));
+                    break;
+                case CorePages.Tabs:
+                    sections.Add(this.TabsSection(settings, notch.AvailableTabs, widgets.IsSupported, tabs));
+                    break;
+                case CorePages.Plate when plate.IsSupported:
+                    this.AddPlateSections(sections, settings, plate, notch, chips.Items());
+                    break;
+                case var id when this.chipPages.FirstOrDefault(p => p.Id == id) is { } page:
+                    this.chipPage = page;
+                    // What the chip needs the system to allow, first, when it asks to be shown with the chip.
+                    if (chips.PermissionsOn(page.Id, this.ShownPageIds).Where(p => p.IsSupported).ToList() is { Count: > 0 } own)
+                        sections.Add(PermissionsSection(own, null, () => this.Rebuild()));
+                    page.Build(sections, this.host);
+                    break;
+            }
+        }
+
+        // The sidebar on the left, scrolling on its own; the page's header and its table beside it, the table the page's
+        // one scroller.
+        var sidebar = this.Sidebar(updates.Available != null);
+        var header = this.PageHeader();
+        var pane = new Grid
         {
             BackgroundColor = Ui.Surface,
-            CellBackgroundColor = Ui.Raised,
-            CellSelectedColor = Ui.Separator,
-            CellTitleColor = Ui.Text,
-            CellDescriptionColor = Ui.Secondary,
-            CellValueTextColor = Ui.Secondary,
-            CellHintTextColor = Ui.Secondary,
-            CellAccentColor = Ui.Blue,
-            CellIconSize = 18,
-            HeaderBackgroundColor = Ui.Surface,
-            FooterBackgroundColor = Ui.Surface,
-            HeaderTextColor = Ui.Secondary,
-            HeaderFontSize = 12,
-            FooterTextColor = Ui.Tertiary,
-            FooterFontSize = 11,
-            SeparatorColor = Ui.Separator,
-            SectionSeparatorHeight = 18,
-            SectionSeparatorColor = Ui.Surface
+            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
+            Children = { header, table.At(row: 1) }
         };
-
-        // The inset goes inside the scroller, not around it: the rows scroll right to the window's edges
-        // (and under its title bar), and the scroll bar runs down the window's own edge. The table has no
-        // inset of its own, so it goes on the stack of rows it scrolls.
-        if (table.Content is ScrollView { Content: Layout rows } scroll)
-        {
-            rows.Padding = new Thickness(16, 0, 16, 16);
-            // At least as tall as the scroller: AppKit pins content shorter than its scroller to the bottom,
-            // which left a short category (Code, About) halfway down the window under an empty gap.
-            scroll.SizeChanged += (_, _) => rows.MinimumHeightRequest = scroll.Height;
-        }
-
-        // Only the chosen category's sections: the whole lot made one very long page.
-        var sections = table.Root.Sections;
-        switch (category)
-        {
-            // About is part of General now (its version, links and credits at the end), so an unknown page (an old
-            // "About", or a feature page that's gone) shows General.
-            case CorePages.General:
-            default:
-                // A pending update comes first.
-                if (this.UpdateSection(updates) is { } update)
-                    sections.Add(update);
-                sections.Add(this.GeneralSection(startup, shell));
-                sections.Add(this.LanguageSection(settings));
-                // Those a chip shows on its own page (the calendar's, the contacts') are there instead.
-                if (chips.PermissionsOn(null, this.ShownPageIds).Where(p => p.IsSupported).ToList() is { Count: > 0 } permissions)
-                    sections.Add(PermissionsSection(permissions, this.l.PermissionsFooter, () => this.Rebuild()));
-                sections.Add(this.BackupSection(backup, dialogs, time));
-                if (tours.IsSupported && tours.All.Count > 0)
-                    sections.Add(this.ToursSection(tours));
-                sections.Add(this.AboutSection(shell, updates));
-                break;
-            case CorePages.Notch:
-                // Only with a choice to make: a second display connected.
-                if (this.DisplaysSection(settings, notch) is { } displays)
-                    sections.Add(displays);
-                // Only where there's a display to move it on: one without a camera notch.
-                if (this.PositionSection(settings, notch) is { } position)
-                    sections.Add(position);
-                sections.Add(this.NotchSection(settings));
-                sections.Add(this.FillSection(settings, closed: true));
-                sections.Add(this.FillSection(settings, closed: false));
-                sections.Add(this.StandInSection(settings));
-                sections.Add(this.PeekSection(settings, chips.Items()));
-                break;
-            case CorePages.Tabs:
-                sections.Add(this.TabsSection(settings, notch.AvailableTabs, widgets.IsSupported, tabs));
-                break;
-            case CorePages.Plate when plate.IsSupported:
-                this.AddPlateSections(sections, settings, plate, notch, chips.Items());
-                break;
-            case var id when this.chipPages.FirstOrDefault(p => p.Id == id) is { } page:
-                this.chipPage = page;
-                // What the chip needs the system to allow, first, when it asks to be shown with the chip.
-                if (chips.PermissionsOn(page.Id, this.ShownPageIds).Where(p => p.IsSupported).ToList() is { Count: > 0 } own)
-                    sections.Add(PermissionsSection(own, null, () => this.Rebuild()));
-                page.Build(sections, this.host);
-                break;
-        }
-
-        // The header stays put; the table under it is the page's one scroller.
-        var header = this.Header(updates.Available != null);
         this.Content = new Grid
         {
-            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
+            ColumnDefinitions = [new ColumnDefinition(SettingsLayout.SidebarWidth), new ColumnDefinition(1), new ColumnDefinition(GridLength.Star)],
             Children =
             {
-                header,
-                table.At(row: 1)
+                sidebar.At(column: 0),
+                new BoxView { Color = SettingsLook.SidebarEdge, WidthRequest = 1 }.At(column: 1),
+                pane.At(column: 2)
             }
         };
+
+        // The inset goes inside the scroller, not around it: the rows scroll right to the pane's edges, and the scroll
+        // bar runs down the window's own edge. The header keeps the same inset, so its title lines up with the rows; a
+        // wide window centres both at their widest.
+        if (table.Content is ScrollView { Content: Layout rows } scroll)
+        {
+            scroll.SizeChanged += (_, _) =>
+            {
+                var side = SettingsLayout.SideInset(scroll.Width);
+                rows.Padding = new Thickness(side, 4, side, 36);
+                header.Padding = new Thickness(side + 2, 26, side, 18);
+                // At least as tall as the scroller: AppKit pins content shorter than its scroller to the bottom, which
+                // left a short page (Code) halfway down the window under an empty gap.
+                rows.MinimumHeightRequest = scroll.Height;
+            };
+        }
+
         // The table renders its rows on the dispatcher, after the page has loaded (the window is made
         // hidden at startup). The AppKit head sizes the scroller from the first layout and doesn't grow it
         // when the rows arrive, so everything past the first few sections was cut off. Measuring again
@@ -184,6 +198,7 @@ public sealed partial class SettingsPage : ContentPage
         // that height, leaving a gap above the table.
         table.ModelChanged += (_, _) => this.Dispatcher.Dispatch(() =>
         {
+            SettingsLook.RoundSections(table);
             ((IView)header).InvalidateMeasure();
             ((IView)table).InvalidateMeasure();
             ((IView)this).InvalidateMeasure();
@@ -195,7 +210,68 @@ public sealed partial class SettingsPage : ContentPage
                 this.Dispatcher.Dispatch(() => _ = scroller.ScrollToAsync(0, Math.Min(y, FurthestScroll(scroller)), false));
             }
         });
+        this.SizeChanged += (_, _) => this.OnSizeChanged();
     }
+
+    /// <summary>
+    /// The page's table, in Settings' look: rounded cards of rows on the pane's grey, small spaced capitals over each,
+    /// and footers in a grey that can be read rather than squinted at.
+    /// </summary>
+    static TableView NewTable() => new()
+    {
+        BackgroundColor = Ui.Surface,
+        CellBackgroundColor = Ui.Raised,
+        CellSelectedColor = Ui.Separator,
+        CellTitleColor = Ui.Text,
+        CellTitleFontSize = 13,
+        CellDescriptionColor = Ui.Secondary,
+        CellDescriptionFontSize = 11,
+        CellValueTextColor = Ui.Secondary,
+        CellHintTextColor = Ui.Secondary,
+        CellAccentColor = Ui.Blue,
+        CellIconSize = 18,
+        CellPadding = new Thickness(14, 10),
+        HeaderBackgroundColor = Ui.Surface,
+        FooterBackgroundColor = Ui.Surface,
+        HeaderTextColor = SettingsLook.SectionHeading,
+        HeaderFontSize = 11,
+        HeaderFontAttributes = FontAttributes.Bold,
+        HeaderCharacterSpacing = 0.8,
+        HeaderPadding = new Thickness(14, 0, 14, 8),
+        FooterTextColor = SettingsLook.Footer,
+        FooterFontSize = 11.5,
+        FooterPadding = new Thickness(14, 8, 14, 0),
+        SeparatorColor = SettingsLook.RowSeparator,
+        // A whole point: half of one fell between pixels and every other line went missing.
+        SeparatorHeight = 1,
+        // Edge to edge: an indented line showed the pane's grey in its indent, a notch in the card.
+        SeparatorPadding = 0,
+        SectionSeparatorHeight = 30,
+        SectionSeparatorColor = Ui.Surface
+    };
+
+    /// <summary>
+    /// The window was resized: once it settles, a page whose rows would now be a different width is built again for it,
+    /// so content made to <see cref="SettingsKit.PageWidth"/> fits (the AppKit head can't resize what's on screen in
+    /// place). A resize past the rows' widest changes nothing, and isn't built again.
+    /// </summary>
+    void OnSizeChanged()
+    {
+        if (this.Width <= 0)
+            return;
+        shownWidth = this.Width;
+        if (Math.Abs(SettingsLayout.RowsWidth(this.Width) - SettingsLayout.RowsWidth(this.builtWidth)) < RebuildAfterResize)
+            return;
+        var mine = ++this.resizes;
+        this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(350), () =>
+        {
+            if (mine == this.resizes && this.Window != null)
+                this.Rebuild();
+        });
+    }
+
+    /// <summary>How much wider or narrower the rows must get before the page is built again for them.</summary>
+    const double RebuildAfterResize = 12;
 
     /// <summary>
     /// How far a scroller can scroll: its rows' height, measured now as they're laid out at its width, less its own. The
@@ -1032,103 +1108,6 @@ public sealed partial class SettingsPage : ContentPage
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Cells
-    // ---------------------------------------------------------------------------------------------
-
-    /// <summary>
-    /// The app's icon, for the top of the page: embedded in Core rather than taken from the head, so every
-    /// platform has it (the Mac's app icon is an asset catalog, not an image a view can show).
-    /// </summary>
-    static ImageSource AppIcon() => ImageSource.FromStream(() => typeof(SettingsPage).Assembly.GetManifestResourceStream("Notcho.AppIcon.png")!);
-
-    /// <summary>The icon beside the name and slogan, then a line on getting about, then the first section's heading.</summary>
-    /// <summary>
-    /// The logo and name, and a chip per category under them. Outside the table, so it stays at the top
-    /// while the category's settings scroll beneath it.
-    /// </summary>
-    /// <param name="updatePending">General gets a dot while a new version waits there.</param>
-    View Header(bool updatePending)
-    {
-        var top = new Grid
-        {
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
-            ColumnSpacing = 12
-        };
-        top.Children.Add(new Image { Source = AppIcon(), WidthRequest = 56, HeightRequest = 56, VerticalOptions = LayoutOptions.Center }.At(column: 0));
-        top.Children.Add(new VerticalStackLayout
-        {
-            Spacing = 2,
-            VerticalOptions = LayoutOptions.Center,
-            Children =
-            {
-                new Label { Text = "Notcho", FontSize = 24, FontAttributes = FontAttributes.Bold, TextColor = Ui.Text },
-                new Label { Text = "Notcho Notcho Man! We got all the fixins.", FontSize = 12, FontAttributes = FontAttributes.Bold | FontAttributes.Italic, TextColor = Ui.Orange }
-            }
-        }.At(column: 1));
-
-        var (search, results) = this.SearchParts();
-
-        // Settings' own pages on the first row, always in the same place; every feature's page under them, by name, as
-        // many to a row as fit. Packed by width rather than a wrapping layout or a sideways scroller, which measured
-        // short on the AppKit head (see below).
-        var core = new HorizontalStackLayout { Spacing = 6 };
-        foreach (var info in this.CorePageInfo())
-        {
-            var next = info.Category;
-            var name = next == CorePages.General && updatePending ? info.Name + " •" : info.Name;
-            // Its AutomationId is its text (see Ui.Chip), which UI tests find it by.
-            core.Children.Add(Ui.Chip(name, () => this.ShowCategory(next), next == category));
-        }
-        var features = Ui.Caption(this.l.Features);
-        features.Margin = new Thickness(2, 4, 0, -2);
-        var chips = new VerticalStackLayout
-        {
-            Spacing = 8,
-            Children = { core, features, this.FeatureGrid() }
-        };
-
-        var header = new VerticalStackLayout
-        {
-            Spacing = 14,
-            Padding = new Thickness(20, 18, 20, 10),
-            BackgroundColor = Ui.Surface,
-            Children =
-            {
-                top,
-                search,
-                // Plain rows, not a sideways scroller: on the AppKit head that measured short and the
-                // table drew over the chips.
-                chips,
-                results,
-                new BoxView { HeightRequest = 1, Color = Ui.Separator, Margin = new Thickness(-20, 2, -20, 0) }
-            }
-        };
-
-        // While something's typed, its results stand in for the category chips.
-        void Apply()
-        {
-            var searching = this.ShowResults(results);
-            chips.IsVisible = !searching;
-            ((IView)header).InvalidateMeasure();
-        }
-        search.TextChanged += (_, e) =>
-        {
-            searchQuery = e.NewTextValue ?? "";
-            searchPicked = null;
-            Apply();
-        };
-        // Return opens the first result.
-        search.Completed += (_, _) =>
-        {
-            var first = SettingsSearch.Find(this.searchEntries, searchQuery).FirstOrDefault();
-            if (first != null)
-                this.OpenResult(first);
-        };
-        Apply();
-        return header;
-    }
-
-    // ---------------------------------------------------------------------------------------------
     // Search
     // ---------------------------------------------------------------------------------------------
 
@@ -1164,127 +1143,12 @@ public sealed partial class SettingsPage : ContentPage
         return this.chipPages.FirstOrDefault(p => types.Contains(p.GetType()))?.Id ?? CorePages.Tabs;
     }
 
-    /// <summary>
-    /// The search field, and a chip for every result made up front and hidden (shown as the search finds it): the AppKit
-    /// head never realises views added to a page already on screen, but shows and hides the ones it has.
-    /// </summary>
-    (Entry Search, Layout Results) SearchParts()
-    {
-        var search = new Entry
-        {
-            Text = searchQuery,
-            Placeholder = this.l.SearchPlaceholder,
-            FontSize = 13,
-            TextColor = Ui.Text,
-            PlaceholderColor = Ui.Tertiary,
-            ClearButtonVisibility = ClearButtonVisibility.WhileEditing,
-            ReturnType = ReturnType.Search,
-            AutomationId = "SettingsSearch"
-        };
-
-        var results = new FlexLayout
-        {
-            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
-            JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Start,
-            AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start
-        };
-        foreach (var entry in this.searchEntries)
-        {
-            var picked = entry;
-            var marked = entry.Page == category && (searchPicked == null || searchPicked == entry.Name);
-            var chip = Ui.Chip(entry.Name, () => this.OpenResult(picked), marked);
-            chip.Margin = new Thickness(0, 0, 6, 6);
-            chip.BindingContext = entry;
-            results.Children.Add(chip);
-        }
-        results.Children.Add(new Label { Text = this.l.SearchNothingFound, FontSize = 12, TextColor = Ui.Secondary, AutomationId = "SettingsSearchNothing" });
-        return (search, results);
-    }
-
-    /// <summary>Shows the chips of what the search finds, or the line saying nothing was; false with nothing typed.</summary>
-    bool ShowResults(Layout results)
-    {
-        var searching = !String.IsNullOrWhiteSpace(searchQuery);
-        var found = SettingsSearch.Find(this.searchEntries, searchQuery);
-        foreach (var view in results.Children.OfType<View>())
-            view.IsVisible = view.BindingContext is SettingsSearchEntry entry ? found.Contains(entry) : found.Count == 0;
-        results.IsVisible = searching;
-        return searching;
-    }
-
     /// <summary>Opens a result's page, keeping the search so the other results are still there to look through.</summary>
     void OpenResult(SettingsSearchEntry entry)
     {
         searchPicked = entry.Name;
         category = Page(entry.Page);
         this.Rebuild(keepScroll: false);
-    }
-
-    /// <summary>The most feature pages to a row in the Features grid, when every name fits that narrow.</summary>
-    const int MaxFeatureColumns = 5;
-
-    /// <summary>The fewest to a row, however long a name is: a name longer than that is cut short, with its tooltip.</summary>
-    const int MinFeatureColumns = 3;
-
-    /// <summary>What an entry takes besides its name: its padding either side, the symbol and the gap after it.</summary>
-    const double FeatureEntryChrome = 7 + 12 + 6 + 7;
-
-    const double FeatureColumnSpacing = 4;
-
-    /// <summary>
-    /// As many columns as fit the widest name in the language shown, measured bold as the page showing is, up to
-    /// <see cref="MaxFeatureColumns"/>: five to a row in English, fewer where the names run longer (French, Spanish), so
-    /// none is cut short.
-    /// </summary>
-    static int FeatureColumns(IEnumerable<string> names)
-    {
-        var widest = names.Select(n => Math.Ceiling(Ui.Platform.TextWidth(n, 12, bold: true))).DefaultIfEmpty(0).Max();
-        var column = widest + FeatureEntryChrome + FeatureColumnSpacing;
-        var fit = (int)Math.Floor((WindowWidth - 40 + FeatureColumnSpacing) / column);
-        return Math.Clamp(fit, MinFeatureColumns, MaxFeatureColumns);
-    }
-
-    /// <summary>
-    /// Every feature's page as a compact entry, its tab's symbol and its name, in an even grid: lighter than a pill each,
-    /// so two dozen features take a few short rows under Settings' own pages rather than a wall of buttons. The page
-    /// showing is lit; the others light up under the pointer.
-    /// </summary>
-    View FeatureGrid()
-    {
-        var pages = this.FeaturePageInfo().ToList();
-        var columns = FeatureColumns(pages.Select(p => p.Name));
-        var grid = new Grid { ColumnSpacing = FeatureColumnSpacing, RowSpacing = 0 };
-        for (var c = 0; c < columns; c++)
-            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        for (var r = 0; r < (pages.Count + columns - 1) / columns; r++)
-            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        for (var i = 0; i < pages.Count; i++)
-            grid.Children.Add(this.FeatureEntry(pages[i]).At(row: i / columns, column: i % columns));
-        return grid;
-    }
-
-    Border FeatureEntry((string Category, string Name) info)
-    {
-        var next = info.Category;
-        var selected = next == category;
-        var symbol = Ui.Symbol(this.pageSymbols.GetValueOrDefault(next, "gearshape.fill"), 12, selected ? Ui.Orange : Ui.Tertiary);
-        symbol.VerticalOptions = LayoutOptions.Center;
-        var name = Ui.Label(info.Name, 12, bold: selected, color: selected ? Ui.Text : Ui.Secondary);
-        name.LineBreakMode = LineBreakMode.TailTruncation;
-        name.MaxLines = 1;
-        name.VerticalOptions = LayoutOptions.Center;
-        var entry = new Border
-        {
-            // Its name, as the category chips' text is, which UI tests find it by.
-            AutomationId = info.Name,
-            StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 7 },
-            BackgroundColor = selected ? Ui.Raised : Colors.Transparent,
-            Padding = new Thickness(7, 3),
-            Content = new HorizontalStackLayout { Spacing = 6, Children = { symbol, name } }
-        };
-        ToolTipProperties.SetText(entry, info.Name);
-        return entry.Pressable(() => this.ShowCategory(next));
     }
 
     /// <summary>
@@ -1312,16 +1176,13 @@ public sealed partial class SettingsPage : ContentPage
         (CorePages.Plate, this.l.CategoryPlate)
     }.Where(c => c.Category != CorePages.Plate || this.plateAvailable);
 
-    /// <summary>
-    /// Each feature's page, by its name in the language Notcho shows, so one is found where the alphabet says rather
-    /// than where its chip happened to be added.
-    /// </summary>
-    IEnumerable<(string Category, string Name)> FeaturePageInfo() => this.chipPages
-        .Select(p => (Category: p.Id, Name: p.Title))
-        .OrderBy(p => p.Name, StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: true));
+    /// <summary>The features' pages under their sidebar groups, in the order the sidebar lists them (see <see cref="SettingsLayout.Groups"/>).</summary>
+    IReadOnlyList<(SettingsGroup Group, IReadOnlyList<SettingsSidebarPage> Pages)> FeatureGroups()
+        => SettingsLayout.Groups(this.chipPages.Select(p => new SettingsSidebarPage(p.Id, p.Title, p.Group)), CultureInfo.CurrentUICulture);
 
-    /// <summary>How wide the Settings window opens.</summary>
-    public const double WindowWidth = SettingsKit.WindowWidth;
+    /// <summary>Each feature's page, in the sidebar's order.</summary>
+    IEnumerable<(string Category, string Name)> FeaturePageInfo()
+        => this.FeatureGroups().SelectMany(g => g.Pages).Select(p => (p.Id, p.Title));
 
     /// <summary>The next Settings page opens on a category: for automation in debug builds.</summary>
     internal static void StartOn(string next) => category = Page(next);
@@ -1347,12 +1208,13 @@ public sealed partial class SettingsPage : ContentPage
         keptScroll = null;
         if (keepScroll && this.table.Content is ScrollView scroller)
             keptScroll = scroller.ScrollY;
+        keptSidebarScroll = this.sidebarScroll?.ScrollY;
         if (this.Window is { } window && IPlatformApplication.Current?.Services.GetService<SettingsPage>() is { } fresh)
             window.Page = fresh;
     }
 }
 
-/// <summary>Settings' own pages, each a chip under the header. Chips' pages go by their own ids.</summary>
+/// <summary>Settings' own pages, first in the sidebar. Chips' pages go by their own ids.</summary>
 static class CorePages
 {
     public const string General = "General";

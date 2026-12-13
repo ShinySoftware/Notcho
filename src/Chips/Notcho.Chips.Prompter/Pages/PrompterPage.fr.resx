@@ -28,4 +28,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>script, vitesse de défilement, taille du texte, police, largeur, hauteur, suivre la voix, reconnaissance vocale, prompteur</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Votre texte qui défile sous la caméra : sa vitesse, sa taille, et le suivi de votre voix.</value>
+  </data>
 </root>

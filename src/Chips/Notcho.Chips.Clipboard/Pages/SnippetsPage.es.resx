@@ -79,4 +79,7 @@
   <data name="AllowAccess" xml:space="preserve">
     <value>Permitir acceso</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Los textos que usas a menudo y las abreviaturas que los escriben por ti.</value>
+  </data>
 </root>

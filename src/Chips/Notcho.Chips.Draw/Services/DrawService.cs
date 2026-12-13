@@ -9,8 +9,10 @@ namespace Notcho.Services;
 /// stopped again, from a tool's key (drawing while it's held), from the notch's buttons (drawing until a right click or
 /// Esc), what it drew taken away when it stops or kept until it's cleared, as that tool says; and Clear, from its one key
 /// or the notch. Tools are the person's own list: several of a kind, each with its own colour, line, key and keep. The
-/// pointer tools (spotlight, magnifier, laser) start and stop the same way but leave nothing behind. And showing keys and
-/// clicks: while it's on, every shortcut pressed is shown in a pill and every click with a ring, for demos and recordings.
+/// pointer tools (spotlight, magnifier, laser) start and stop the same way but leave nothing behind; their keys can be
+/// held or pressed on and off (<see cref="PointerKey"/>), and the magnifier can be pinned in place, its zoom and lens as
+/// scrolled over it kept for next time. And showing keys and clicks: while it's on, every shortcut pressed is shown in a
+/// pill and every click with a ring, for demos and recordings.
 /// </summary>
 [Singleton]
 public sealed class DrawService : IChipLifecycle
@@ -45,6 +47,10 @@ public sealed class DrawService : IChipLifecycle
     readonly TimeProvider time;
     /// <summary>The owners watched now, so a tool turned off or removed has its key let go.</summary>
     readonly HashSet<string> watching = [];
+    /// <summary>Each pointer tool's key, by the tool's id: how it was last pressed, for a tap, a long press or a toggle.</summary>
+    readonly Dictionary<string, PointerKey> pointerKeys = [];
+    /// <summary>The magnifier's zoom and lens as scrolled over it while it shows, kept on the tool once it stops.</summary>
+    (string Id, DrawStyle Style)? scrolled;
     /// <summary>The pill's text as shortcuts come, counting one pressed again.</summary>
     readonly KeyPill pill = new();
     DateTimeOffset stoppedAt = DateTimeOffset.MinValue;
@@ -87,6 +93,9 @@ public sealed class DrawService : IChipLifecycle
     /// <summary>Drawing was started by holding a tool's key, so letting it go stops it.</summary>
     public bool IsHeld { get; private set; }
 
+    /// <summary>The magnifier showing now is left where it is while the pointer moves on.</summary>
+    public bool IsPinned { get; private set; }
+
     /// <summary>Something is drawn on the screen now.</summary>
     public bool HasDrawing => this.kept || this.drewSinceStart;
 
@@ -109,6 +118,7 @@ public sealed class DrawService : IChipLifecycle
         this.started = true;
         this.drawing.Drawn += (_, _) => this.dispatcher.Dispatch(this.OnDrawn);
         this.drawing.StopRequested += (_, _) => this.dispatcher.Dispatch(this.Stop);
+        this.drawing.Restyled += (_, style) => this.dispatcher.Dispatch(() => this.OnRestyled(style));
         this.key?.Changed += (_, e) => this.OnKey(e);
         this.key?.Typed += (_, stroke) => this.OnTyped(stroke);
         this.settings.Changed += (_, name) => this.SettingChanged(name);
@@ -118,6 +128,9 @@ public sealed class DrawService : IChipLifecycle
 
     public Task StopAsync(CancellationToken ct)
     {
+        // A zoom scrolled to is kept, as it is when the tool stops.
+        if (this.Active is { } id)
+            this.End(id);
         foreach (var owner in this.watching)
             this.key?.Stop(owner);
         this.watching.Clear();
@@ -156,11 +169,40 @@ public sealed class DrawService : IChipLifecycle
         var discard = (this.Find(id)?.Keep ?? DrawKeep.UntilReleased) == DrawKeep.UntilReleased;
         this.Active = null;
         this.IsHeld = false;
+        this.IsPinned = false;
         this.stoppedAt = this.time.GetUtcNow();
         this.kept |= !discard && this.drewSinceStart;
         this.drewSinceStart = false;
+        // Kept once it stops rather than at every notch of the wheel: the next time starts where this one left off.
+        if (this.scrolled is { } s && s.Id == id)
+            this.Update(id, t => t with { Width = s.Style.Width, Lens = s.Style.Lens });
+        this.scrolled = null;
         return discard;
     }
+
+    /// <summary>
+    /// Leaves the magnifier showing now where it is while the pointer moves on, or has it follow the pointer again. Only
+    /// the magnifier pins; clicks and scrolling go through to the app below while it's pinned, and Esc puts it away.
+    /// </summary>
+    public void Pin(bool pinned)
+    {
+        if (this.drawing == null || this.Active is not { } id || this.Find(id) is not { } tool || !tool.Type.Pins() || this.IsPinned == pinned)
+            return;
+        this.IsPinned = pinned;
+        this.drawing.Pin(pinned);
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The magnifier showing now was scrolled over: its zoom or lens changed, to be kept when it stops.</summary>
+    void OnRestyled(DrawStyle style)
+    {
+        if (this.Active is { } id && this.Find(id) is { Type: DrawTool.Magnifier })
+            this.scrolled = (id, style);
+    }
+
+    /// <summary>A tool's style as the overlay should have it now: the magnifier's as scrolled to, while it shows.</summary>
+    DrawStyle StyleOf(DrawToolEntry tool)
+        => this.scrolled is { } s && s.Id == tool.Id ? tool.Style with { Width = s.Style.Width, Lens = s.Style.Lens } : tool.Style;
 
     /// <summary>Takes away everything drawn, by every tool; drawing goes on if it was.</summary>
     public void Clear()
@@ -188,7 +230,7 @@ public sealed class DrawService : IChipLifecycle
             this.drawing.Stop(this.End(other));
         this.Active = id;
         this.IsHeld = held;
-        this.drawing.Start(tool.Type, tool.Style);
+        this.drawing.Start(tool.Type, this.StyleOf(tool));
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -245,7 +287,7 @@ public sealed class DrawService : IChipLifecycle
             case nameof(DrawSettings.DrawTools):
                 if (this.Active is { } id && this.Find(id) is { On: true } tool)
                     // What it draws next is in its new colour and line; what it drew keeps its own.
-                    this.drawing?.Start(tool.Type, tool.Style);
+                    this.drawing?.Start(tool.Type, this.StyleOf(tool));
                 else if (this.Active != null)
                     this.Stop();
                 this.FollowKeys();
@@ -411,6 +453,12 @@ public sealed class DrawService : IChipLifecycle
         if (!this.watching.Contains(e.Owner))
             return;
         var id = e.Owner == ClearOwner ? null : e.Owner[OwnerPrefix.Length..];
+        // A pointer tool's key is held or toggled, and may pin the magnifier: its own rules.
+        if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up && this.Find(id) is { FollowsPointer: true } pointer)
+        {
+            this.OnPointerKey(pointer, e.Event == GlobalKeyEvent.Down);
+            return;
+        }
         switch (e.Event)
         {
             case GlobalKeyEvent.Down when id != null:
@@ -429,6 +477,36 @@ public sealed class DrawService : IChipLifecycle
                     this.Stop();
                 else if (this.HasDrawing && this.time.GetUtcNow() - this.stoppedAt > SamePress)
                     this.Clear();
+                break;
+        }
+    }
+
+    /// <summary>A pointer tool's key went down or up: it shows, goes, pins or unpins as <see cref="PointerKey"/> has it.</summary>
+    void OnPointerKey(DrawToolEntry tool, bool down)
+    {
+        if (!this.pointerKeys.TryGetValue(tool.Id, out var key))
+        {
+            key = new PointerKey();
+            this.pointerKeys[tool.Id] = key;
+        }
+        var shown = this.Active == tool.Id;
+        var now = this.time.GetUtcNow();
+        var action = down
+            ? key.Down(tool.Toggles, shown, this.IsPinned, now)
+            : key.Up(tool.Toggles, tool.Type.Pins(), shown, this.IsPinned, now);
+        switch (action)
+        {
+            case PointerKeyAction.Show:
+                this.Begin(tool.Id, held: !tool.Toggles);
+                break;
+            case PointerKeyAction.Hide:
+                this.Stop();
+                break;
+            case PointerKeyAction.Pin:
+                this.Pin(true);
+                break;
+            case PointerKeyAction.Unpin:
+                this.Pin(false);
                 break;
         }
     }

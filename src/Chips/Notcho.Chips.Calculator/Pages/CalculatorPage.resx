@@ -31,4 +31,7 @@
     <value>thousands separator, grouping, digits, history, copy answer, tape, clear, numbers, math</value>
     <comment>Search keywords for the Calculator page in Settings, comma separated</comment>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>How answers are shown and copied, and the tape.</value>
+  </data>
 </root>

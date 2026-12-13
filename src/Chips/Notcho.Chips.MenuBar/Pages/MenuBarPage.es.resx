@@ -184,4 +184,7 @@
   <data name="PresetFrost" xml:space="preserve">
     <value>Escarcha</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Oculta los elementos de la barra de menús que no necesitas y espacia el resto.</value>
+  </data>
 </root>

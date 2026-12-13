@@ -58,4 +58,7 @@
   <data name="DavFooter" xml:space="preserve">
     <value>L'app Calendrier de votre téléphone (et macOS, Thunderbird ou DAVx5 sur Android) se synchronise avec les calendriers de cet ordinateur via CalDAV, sur votre réseau local, en HTTPS. Chaque appareil se connecte avec son propre mot de passe, créé ci-dessous. Les contacts se synchronisent de la même façon depuis Réglages ▸ Contacts, avec le même serveur et les mêmes appareils.</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Rejoindre les réunions, la concentration pendant qu'elles durent, et CalendarDAV pour votre téléphone.</value>
+  </data>
 </root>

@@ -61,4 +61,7 @@
   <data name="TemperatureBoth" xml:space="preserve">
     <value>Les deux</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Vos lieux, et l'unité des températures.</value>
+  </data>
 </root>

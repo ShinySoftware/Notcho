@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Presentation mode · Notcho user guide</title>
+<meta name="description" content="One switch that gets the computer ready to present and puts everything back afterwards, with slide keys, an edge light and your phone as a remote.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="presentation">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Presenting</p>
+      <h1>Presentation mode</h1>
+      <p class="lede">Presentation mode gets the computer ready to present with one switch: it hides the desktop's clutter, keeps the screen on, quiets notifications, turns on your phone's remote and opens the slide keys. When you're done, it puts back exactly what it changed, and nothing else.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="needs">Slide keys need Accessibility on a Mac</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/presentation-tab.png" alt="The Presentation tab: the Presentation mode button at the top right with a summary of what it does, the Slide show and Audience view cards, and When It Starts with switches for Turn on Remote, Appearance, Hide desktop icons, Hide the Dock, Keep awake, screen on and Open the slide keys" loading="lazy">
+        <figcaption>The Presentation tab: the switch at the top, the Slide show and Audience view cards, then what presentation mode does when it starts.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the <strong>Presentation</strong> tab (it's in All tabs until you star it onto the strip).</li>
+        <li>Under <strong>When It Starts</strong>, turn on the pieces you want for a talk.</li>
+        <li>Click <strong>Presentation mode</strong> at the top of the tab. Each piece is done, and the tab says what it did.</li>
+        <li>After the talk, click it again. Everything goes back as it was.</li>
+      </ol>
+
+      <h2>Starting and stopping</h2>
+      <p>Besides the button on the Presentation tab, presentation mode starts and stops from:</p>
+      <ul>
+        <li>the Deck tab's <strong>Present</strong> button, and a <strong>Presentation mode</strong> key on your deck;</li>
+        <li>the Keep Awake tab's <strong>Present</strong> chip;</li>
+        <li>the Teleprompter's bar.</li>
+      </ul>
+      <p>Changing a piece while it's on applies the next time it starts. The same choices are in Settings ▸ Presentation.</p>
+
+      <h2>The pieces</h2>
+      <table>
+        <tr><th>Piece</th><th>What it does</th></tr>
+        <tr><td>Turn on Remote</td><td>Turns on NotchoDeck's Remote, so your paired phone has its deck, Remote and Prompter pages.</td></tr>
+        <tr><td>Appearance</td><td>Light or Dark for the talk, or Leave it. Your own setting (Auto included) comes back after.</td></tr>
+        <tr><td>Hide desktop icons</td><td>Clears the desktop.</td></tr>
+        <tr><td>Hide the Dock</td><td>The taskbar on Windows, the dock or panel on Linux.</td></tr>
+        <tr><td>Turn on Focus</td><td>On a Mac, runs two shortcuts you make once (see below). <strong>Turn on Do Not Disturb</strong> on GNOME. Not offered on Windows, which has no setting an app can change for it.</td></tr>
+        <tr><td>Keep awake, screen on</td><td>The computer stays awake and the screen stays on.</td></tr>
+        <tr><td>Open the slide keys</td><td>The deck's Presentation folder opens in the notch: Next, Back, Black, End and the rest.</td></tr>
+        <tr><td>Phones use mouse &amp; keyboard</td><td>Lets the phones you've allowed use their Remote page as a touchpad and keyboard.</td></tr>
+        <tr><td>Resolutions</td><td>Each monitor's size for the talk, or Leave. Set at once, with no 15-second check, and put back after. A monitor that isn't plugged in is skipped.</td></tr>
+        <tr><td>Turn on the edge light</td><td>A soft glow round the screen's edges (below).</td></tr>
+        <tr><td>Start the slide show</td><td>Starts the deck open on the tab, or the most recent one, and ends it with the mode. Off to start with. See <a href="present-a-deck.html">Present a deck</a>.</td></tr>
+      </table>
+      <h3>Everything goes back</h3>
+      <p>Stopping puts back only what Notcho changed: icons you'd already hidden stay hidden, and a Remote you'd turned on yourself stays on. Everything it did change goes back to how you had it, even if you changed it again during the talk. Quitting Notcho puts it all back on the way out, and if Notcho is ever stopped mid-talk, it puts things right the next time it starts.</p>
+      <h3>Focus on a Mac</h3>
+      <p>macOS only lets Shortcuts set a Focus, so presentation mode runs two shortcuts you make once in the Shortcuts app: <strong>Notcho Focus On</strong>, with a Set Focus action turning on the Focus you want, and <strong>Notcho Focus Off</strong>, turning it off. The Presentation tab has a button to make each one in Shortcuts. macOS doesn't let Notcho see whether a Focus is on, so one that was on before the talk is turned off after it too.</p>
+
+      <h2>Slide keys</h2>
+      <p>The slide keys are Deck keys that press the keys PowerPoint, Keynote, Google Slides and PDF viewers all share, in whatever app is in front:</p>
+      <table>
+        <tr><th>Key</th><th>Presses</th></tr>
+        <tr><td>Next slide</td><td><kbd>→</kbd></td></tr>
+        <tr><td>Previous slide</td><td><kbd>←</kbd></td></tr>
+        <tr><td>Black screen</td><td><kbd>B</kbd></td></tr>
+        <tr><td>Start the slide show</td><td><kbd>⌘</kbd><kbd>⇧</kbd><kbd>↩</kbd> on a Mac, <kbd>F5</kbd> on Windows</td></tr>
+        <tr><td>End the slide show</td><td><kbd>Esc</kbd></td></tr>
+      </table>
+      <p>Each is a preset of <strong>Press keys</strong>, a key that presses any combination you type, so any of them can be changed. New decks come with a <strong>Presentation</strong> folder holding them all; Settings ▸ Deck adds it to an existing deck. While Notcho's own slide show runs, the slide keys drive it directly, with no Accessibility needed. On a Mac, the slide keys and Press keys ask for Accessibility the first time they're used.</p>
+
+      <h2>The edge light</h2>
+      <p>A soft white glow round the edges of the screen that lights your face on a video call or a talk on camera, as a ring light does. Presentation mode turns it on and off again, and nothing else does. On the Presentation tab, pick its <strong>Brightness</strong> (10 to 100%), <strong>Warmth</strong> (a cool to a warm white), <strong>Width</strong>, and whether it's <strong>On every display</strong> or the main one. Deck keys make it brighter or dimmer, and a dial sets its brightness.</p>
+      <p>Clicks go straight through it. Windows leaves it out of screen shares and recordings; a Mac is asked to, but recent macOS may capture it anyway. On a Mac with an Edge Light of its own (macOS 26.2 and later), Notcho's steps aside while the Mac's is showing and comes back when it stops, and <strong>Open the Edge Light menu</strong> takes you to the Mac's in Control Center's Video Effects.</p>
+      <div class="callout"><span class="callout-title">Linux</span><p>The edge light works under X11. Wayland lets no app keep a click-through window over the others, so it isn't there under Wayland.</p></div>
+
+      <h2>The Remote page: mouse and keyboard from a phone</h2>
+      <p>A paired phone's <strong>Remote</strong> page drives the computer's real pointer and keyboard, so it works in any app:</p>
+      <ul>
+        <li>a touchpad: one finger moves, a tap clicks, a two-finger tap right-clicks, two fingers scroll, and tap then drag (or touch and hold) drags;</li>
+        <li>big <strong>‹ Back</strong> and <strong>Next ›</strong> buttons, with <strong>Start</strong>, <strong>Black</strong> and <strong>End</strong>;</li>
+        <li>a <strong>Keyboard</strong> with a strip of what phones lack: Esc, Tab, the arrows and sticky ⌘/Ctrl, ⌥/Alt and ⇧.</li>
+      </ul>
+      <h3>Only when you say so</h3>
+      <p>A paired phone can press your deck's keys and nothing more. To use the mouse and keyboard, it takes all three of these:</p>
+      <ol class="steps">
+        <li><strong>Let paired phones use the mouse and keyboard</strong> on in Settings ▸ Deck. It's off to start with, and a restored backup never turns it on.</li>
+        <li>That phone's own <strong>Mouse and keyboard</strong> switch on in Settings ▸ Paired Devices (off for a new phone).</li>
+        <li>On a Mac, Notcho allowed in Accessibility.</li>
+      </ol>
+      <p>The Deck tab shows which phone is driving, with <strong>Stop</strong>. Buttons a phone was holding are let go the moment it disconnects.</p>
+      <div class="callout warn"><span class="callout-title">Where it works</span><p>The mouse and keyboard from a phone work on macOS and Windows; on Linux the rest of presentation mode does. On Windows a phone can't reach a window running as administrator.</p></div>
+
+      <h2>Related</h2>
+      <ul>
+        <li><a href="present-a-deck.html">Present a deck</a>: Notcho shows a PowerPoint deck itself, with a presenter window.</li>
+        <li><a href="audience.html">Audience view</a>: the room follows your slides, asks and votes.</li>
+        <li><a href="draw.html">Draw, spotlight and magnifier</a>: point at things over your slides.</li>
+        <li><a href="phones.html">Paired devices</a> and <a href="phone-pages.html">Phone pages</a>.</li>
+      </ul>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

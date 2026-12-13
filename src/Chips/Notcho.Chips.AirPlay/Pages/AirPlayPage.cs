@@ -35,6 +35,8 @@ sealed class AirPlayPage : ChipSettingsPage
     public override string Id => "AirPlay";
     public override string Title => this.l.CategoryAirPlay;
     public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Screen;
     public override int Order => 160;
     public override bool IsShown => this.receiver.IsAvailable;
 

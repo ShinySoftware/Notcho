@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The notch and its panel · Notcho user guide</title>
+<meta name="description" content="How the notch opens, the closed notch's items, the tab strip, favourites and All tabs, pinning, colours and more than one display.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="the-notch">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Getting started</p>
+      <h1>The notch and its panel</h1>
+      <p class="lede">The notch is where everything in Notcho starts. Closed, it shows a few things either side of the camera: what's playing, the weather, a running timer. Open, it becomes a panel with a tab for each feature, your favourites along a strip, and the volume and brightness under every tab.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="no">Frosted glass only on macOS</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/draw-tab.png" alt="The open notch on the Draw tab: tool buttons, the volume and brightness sliders, and the strip of tab icons along the bottom with Draw picked out, a star, All tabs, the pin and Settings" loading="lazy">
+        <figcaption>The open panel: the tab on top, the volume and brightness sliders under it, and the strip along the bottom with All tabs, the pin and Settings at its right.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Move the pointer onto the notch and rest it there for a moment. The panel opens.</li>
+        <li>Click a tab's icon on the strip to switch to it, or <strong>All tabs</strong> to see every tab.</li>
+        <li>Move the pointer away and the panel folds back into the camera.</li>
+        <li>To keep it open while you work, click the pin.</li>
+      </ol>
+
+      <h2>Opening and closing</h2>
+      <p>By default the notch opens when the pointer has rested on it for a moment, so passing over it on the way to the menu bar doesn't open it. Set how long in Settings ▸ Notch ▸ <strong>Hover this long to open</strong>, or turn on <strong>Click the notch to open it</strong> to open it only with a click.</p>
+      <p>The <strong>pin</strong> on the strip (<strong>Keep open</strong>) keeps the panel open when the pointer leaves; click it again to unpin. Some tabs keep the panel open by themselves while they work, such as the teleprompter while its script rolls.</p>
+      <p>The panel is as tall as the tab it shows. Drag its bottom edge to make it taller: every tab gets that height, and the room goes to the tab (the System tab's drives, the Clipboard's cards). Each display remembers its own height, and a double-click on the edge goes back to fitting each tab.</p>
+      <div class="callout"><span class="callout-title">Typing in the notch</span><p>The notch doesn't take the keyboard, so it never steals typing from the app you're in. Where a feature needs text (a task, a contact search, Settings), a small window opens to type in. On a Mac, Translation and Post let you type right in the panel.</p></div>
+
+      <h2>The tab strip</h2>
+      <h3>Favourites</h3>
+      <p>The strip holds your favourite tabs, at full size, up to fourteen, in the order you choose. The open tab is picked out in light blue. A tab you open that isn't a favourite joins the end of the strip while it's showing, with a star: click the star to keep it there.</p>
+      <h3>All tabs</h3>
+      <p><strong>All tabs</strong>, at the end of the strip, shows every other tab as a tile, in five groups: Now, Info, Tools, Files and System. Click a tile to open it, or click its star to put it on the strip. The search field at the top finds tabs by name or by what they do ("camera" finds Mirror, "screenshot" finds Capture), and Return opens the first. On Windows and Linux, <strong>Search</strong> opens a small window to type in, and the tiles follow as you type.</p>
+      <h3>Arranging the strip</h3>
+      <p>Settings ▸ Tabs lists every tab, each either <strong>On the strip</strong> or in <strong>All tabs</strong>, with arrows to change the strip's order. Tabs added in later versions arrive in All tabs, so the strip never grows on its own. The switch at the end of each row also puts that tab on the desktop as a widget, behind your windows and on every desktop. <strong>Strip Along the Bottom</strong> puts the strip under the tab; turn it off to have it across the top.</p>
+
+      <h2>The closed notch</h2>
+      <p>Closed, the notch shows a "wing" either side of the camera. From the left round to the right, it can show:</p>
+      <ul>
+        <li>what's playing: the artwork, and bars in the artwork's colour (flat when paused);</li>
+        <li>music buttons, if you turn them on (previous, play/pause, next);</li>
+        <li>system readings you turn on: CPU, GPU, memory, network, disk;</li>
+        <li>a game's live score, once you pick the game with <strong>Show on notch</strong> in the Sports tab;</li>
+        <li>a cup while Keep Awake is on, and an antenna while NotchoDeck's Remote is on (green once a phone is connected);</li>
+        <li>who's on your share, a speech model downloading, an AirPlay recording;</li>
+        <li>at the right edge: a running timer, a meeting starting in the next 15 minutes, or the weather where you are, in that order.</li>
+      </ul>
+      <p>The items are shared out either side of the camera so neither wing gets crowded. With nothing to show, the notch disappears into the camera housing. Pick the items in Settings ▸ Notch ▸ <strong>Closed Notch</strong>.</p>
+      <p>The music buttons are there when <strong>Click the notch to open it</strong> is on; with hovering, the notch would open before you reached them. With click to open, <strong>Clicking an icon opens its tab</strong> makes the countdown open Timer, the weather open Weather, and so on; turned off, a click anywhere opens the tab you had last.</p>
+      <h3>Its size</h3>
+      <p>Settings ▸ Notch sets how wide the closed notch is either side of the camera (<strong>Left of camera</strong>, <strong>Right of camera</strong>, or <strong>Same width both sides</strong>) and any <strong>Extra height</strong>, with <strong>Reset size</strong> to go back. Each side still grows to fit what it's showing.</p>
+
+      <h2>Controls on every tab</h2>
+      <p>Play/pause, volume and display brightness sit under every tab, and follow the keys and Control Centre. The sliders' colour warms as the level rises. Turn either one off in Settings ▸ Notch (<strong>Volume slider in the open notch</strong>, <strong>Brightness slider in the open notch</strong>) and the other takes the whole width. The brightness slider is the built-in display's; the Display tab reaches external monitors.</p>
+
+      <h2>The volume and brightness HUD</h2>
+      <p>Change the volume or brightness with the keys or Control Centre and the change flashes in the notch. <strong>Show volume changes</strong>, <strong>Show brightness changes</strong> and <strong>Show the new song when it changes</strong> in Settings ▸ Notch turn each of these on or off.</p>
+
+      <h2>Colours and frosted glass</h2>
+      <p>The closed notch and the open panel each have their own style, in Settings ▸ Notch ▸ <strong>Closed Notch Colour</strong> and <strong>Open Notch Colour</strong>:</p>
+      <table>
+        <tr><th>Style</th><th>What it looks like</th></tr>
+        <tr><td>Black</td><td>Like the camera it grows out of. The closed notch's default.</td></tr>
+        <tr><td>Colour</td><td>One colour, from the swatches (Guacamole, Nacho Cheese, Salsa and friends) or any hex colour you type.</td></tr>
+        <tr><td>Gradient</td><td>From a top colour to a bottom one.</td></tr>
+        <tr><td>Frosted Glass</td><td>Blurs what's behind the notch under a light tint you choose. The open panel's default. macOS only.</td></tr>
+      </table>
+      <p>On a MacBook the camera's own cut-out always stays black, so a colour shows either side of it; a gradient that starts from black at the top blends into it. The notch's text is white, so deeper colours read best.</p>
+
+      <h2>Displays without a camera notch</h2>
+      <p>An external monitor, or the screen of a Windows or Linux computer, gets a notch with no gap in the middle: the wings sit side by side. <strong>Without a Camera Notch</strong> in Settings ▸ Notch sets its <strong>Height</strong> and <strong>Narrowest width</strong>, so there's always something to hover even when it has nothing to show.</p>
+      <p>On these displays you can move the notch along the top edge. Turn off <strong>Lock position</strong> in Settings ▸ Notch, then drag the closed notch where you want it. Each display remembers its own spot, and <strong>Move Back to the Middle</strong> centres them all again. While it's unlocked the notch opens on a click rather than a hover, so a drag doesn't pop it open.</p>
+
+      <h2>More than one display</h2>
+      <p>With two or more displays, Settings ▸ Notch ▸ <strong>Displays</strong> lists them all: switch on each one you want a notch on. The main display is on to start with, and at least one stays on. Each notch opens and closes by itself, but they all show the same things: a song change, a finished timer or a volume flash appears on every one. Unplug a display and its notch goes; plug it back in and the notch returns.</p>
+
+      <h2>Related</h2>
+      <p><a href="notcho-plate.html">Notcho Plate</a> shows what the closed notch shows along an edge of the desktop, with room to say more. <a href="settings.html">Settings, search and backups</a> covers the rest of Settings.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

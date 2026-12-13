@@ -40,4 +40,7 @@
   <data name="Keywords" xml:space="preserve">
     <value>rss, flux, sources, réseaux, catégories, ajouter un flux, abonnements, titres, atom</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Les sources, les catégories et les flux RSS d'où viennent vos titres.</value>
+  </data>
 </root>

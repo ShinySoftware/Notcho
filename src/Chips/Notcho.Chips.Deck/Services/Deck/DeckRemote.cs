@@ -27,16 +27,18 @@ public sealed class DeckRemote : IDisposable
     readonly IChipHost chips;
     readonly InputModule inputModule;
     readonly DeckNeighbours neighbours;
+    readonly PhoneGrants grants;
     IDispatcherTimer? clock;
     DateTimeOffset lastActivity;
     TaskCompletionSource<bool>? approval;
 
-    public DeckRemote(DeckService deck, DeckInput input, DeckGamepads gamepads, InputModule inputModule, DeckNeighbours neighbours, IChipHost chips, DeckSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
+    public DeckRemote(DeckService deck, DeckInput input, DeckGamepads gamepads, InputModule inputModule, DeckNeighbours neighbours, PhoneGrants grants, IChipHost chips, DeckSettings settings, Secrets secrets, IDispatcher dispatcher, TimeProvider time, ILogger<DeckRemote> logger)
     {
         this.deck = deck;
         this.Input = input;
         this.inputModule = inputModule;
         this.neighbours = neighbours;
+        this.grants = grants;
         this.chips = chips;
         this.settings = settings;
         this.dispatcher = dispatcher;
@@ -50,8 +52,15 @@ public sealed class DeckRemote : IDisposable
             Logger = logger,
             ApprovePairing = this.ApproveAsync,
             HiddenPages = settings.HiddenPhonePages,
-            OtherComputers = () => neighbours.Computers
+            OtherComputers = () => neighbours.Computers,
+            Allows = grants.IsAllowed
         });
+        // A phone refused a page in Settings ▸ Paired Devices leaves it at once.
+        grants.Changed += (_, _) =>
+        {
+            this.server.RefreshGrants();
+            this.OnMain(() => this.Changed?.Invoke(this, EventArgs.Empty));
+        };
         this.Gamepads = gamepads;
         input.AccessChanged += (_, _) => this.OnMain(() => this.Changed?.Invoke(this, EventArgs.Empty));
         // Who's driving lives in the Remote page's module now: a phone allowed or refused there changes the notch.
@@ -329,9 +338,18 @@ public sealed class DeckRemote : IDisposable
     /// <summary>A new code now, the old one stops working.</summary>
     public void NewCode() => this.server.Pairing.Rotate();
 
-    public void Revoke(string deviceId) => this.server.Revoke(deviceId);
+    /// <summary>Removes a phone, and what it was given with it: pairing again starts afresh.</summary>
+    public void Revoke(string deviceId)
+    {
+        this.server.Revoke(deviceId);
+        this.grants.Forget(deviceId);
+    }
 
-    public void RevokeAll() => this.server.RevokeAll();
+    public void RevokeAll()
+    {
+        this.server.RevokeAll();
+        this.grants.ForgetAll();
+    }
 
     /// <summary>Answers the Allow / Deny the notch shows for <see cref="PendingPairing"/>.</summary>
     public void Approve(bool allow) => this.approval?.TrySetResult(allow);

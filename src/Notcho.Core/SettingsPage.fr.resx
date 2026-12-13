@@ -482,7 +482,7 @@
     <value>Ses jetons et clés ont été laissés de côté : saisissez le mot de passe de la sauvegarde pour les restaurer aussi.</value>
   </data>
   <data name="SearchPlaceholder" xml:space="preserve">
-    <value>Rechercher dans les paramètres, p. ex. caméra, sauvegarde, dock</value>
+    <value>Rechercher</value>
   </data>
   <data name="SearchNothingFound" xml:space="preserve">
     <value>Rien dans les paramètres ne porte ce nom.</value>
@@ -502,7 +502,40 @@
   <data name="AboutKeywords" xml:space="preserve">
     <value>version, notes de version, licence, crédits, site web, aide, commentaires, mises à jour</value>
   </data>
-  <data name="Features" xml:space="preserve">
-    <value>Fonctions</value>
+  <data name="GeneralDescription" xml:space="preserve">
+    <value>Démarrage avec l'ordinateur, langue, autorisations, sauvegardes, visites et mises à jour.</value>
+  </data>
+  <data name="NotchDescription" xml:space="preserve">
+    <value>Sa taille et ses couleurs, comment elle s'ouvre, et ce qu'elle montre fermée.</value>
+  </data>
+  <data name="TabsDescription" xml:space="preserve">
+    <value>Les onglets de la barre, leur ordre, et ceux posés sur le bureau.</value>
+  </data>
+  <data name="PlateDescription" xml:space="preserve">
+    <value>Des tuiles le long d'un bord du bureau, sa place et son apparence.</value>
+  </data>
+  <data name="GroupPresenting" xml:space="preserve">
+    <value>Présenter</value>
+  </data>
+  <data name="GroupDeck" xml:space="preserve">
+    <value>NotchoDeck et téléphones</value>
+  </data>
+  <data name="GroupComputers" xml:space="preserve">
+    <value>Vos ordinateurs</value>
+  </data>
+  <data name="GroupScreen" xml:space="preserve">
+    <value>Écran et fenêtres</value>
+  </data>
+  <data name="GroupVoice" xml:space="preserve">
+    <value>Voix</value>
+  </data>
+  <data name="GroupGlance" xml:space="preserve">
+    <value>En un coup d'œil</value>
+  </data>
+  <data name="GroupTools" xml:space="preserve">
+    <value>Outils</value>
+  </data>
+  <data name="GroupOther" xml:space="preserve">
+    <value>Autres</value>
   </data>
 </root>

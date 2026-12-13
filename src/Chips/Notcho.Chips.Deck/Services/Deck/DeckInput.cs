@@ -16,32 +16,33 @@ public sealed class DeckInput : IDeckInput
 {
     readonly IRemoteInput platform;
     readonly DeckSettings settings;
+    readonly PhoneGrants grants;
     readonly ILogger<DeckInput> logger;
     readonly DeckInputLocalized l;
     readonly Lock gate = new();
     readonly ClickCounter clicks = new();
     readonly long started = Environment.TickCount64;
     volatile bool enabled;
-    volatile IReadOnlySet<string> allowed;
     bool trusted;
 
-    public DeckInput(IRemoteInput platform, DeckSettings settings, ILogger<DeckInput> logger, Notcho.Services.Deck.DeckInputLocalized l)
+    public DeckInput(IRemoteInput platform, DeckSettings settings, PhoneGrants grants, ILogger<DeckInput> logger, Notcho.Services.Deck.DeckInputLocalized l)
     {
         this.l = l;
         this.platform = platform;
         this.settings = settings;
+        this.grants = grants;
         this.logger = logger;
         this.enabled = settings.DeckInputEnabled;
-        this.allowed = settings.DeckInputDevices.ToHashSet();
         this.trusted = platform.IsAvailable && platform.IsTrusted;
         settings.Changed += (_, key) =>
         {
-            if (key is not (nameof(DeckSettings.DeckInputEnabled) or nameof(DeckSettings.DeckInputDevices)))
+            if (key is not nameof(DeckSettings.DeckInputEnabled))
                 return;
             this.enabled = settings.DeckInputEnabled;
-            this.allowed = settings.DeckInputDevices.ToHashSet();
             this.AccessChanged?.Invoke(this, EventArgs.Empty);
         };
+        // A phone given mouse and keyboard, or refused it, in Settings ▸ Paired Devices.
+        grants.Changed += (_, _) => this.AccessChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public bool IsAvailable => this.platform.IsAvailable;
@@ -63,7 +64,7 @@ public sealed class DeckInput : IDeckInput
             return InputAccess.Unsupported;
         if (!this.enabled)
             return InputAccess.Off;
-        if (!this.allowed.Contains(deviceId))
+        if (!this.IsAllowed(deviceId))
             return InputAccess.NotAllowed;
         return this.platform.IsTrusted ? InputAccess.Allowed : InputAccess.NeedsPermission;
     }
@@ -77,16 +78,10 @@ public sealed class DeckInput : IDeckInput
         _ => ""
     };
 
-    /// <summary>Whether a paired phone has been given mouse and keyboard.</summary>
-    public bool IsAllowed(string deviceId) => this.allowed.Contains(deviceId);
+    /// <summary>Whether a paired phone has been given mouse and keyboard (its <see cref="InputGrant"/>).</summary>
+    public bool IsAllowed(string deviceId) => this.grants.IsAllowed(deviceId, InputGrant.GrantId);
 
-    public void Allow(string deviceId, bool allow)
-    {
-        var devices = this.settings.DeckInputDevices.Where(d => d != deviceId).ToList();
-        if (allow)
-            devices.Add(deviceId);
-        this.settings.DeckInputDevices = devices.ToArray();
-    }
+    public void Allow(string deviceId, bool allow) => this.grants.Allow(deviceId, InputGrant.GrantId, allow);
 
     /// <summary>Asks the system to let Notcho control the computer.</summary>
     public void RequestTrust() => this.platform.RequestTrust();

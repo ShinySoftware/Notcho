@@ -76,4 +76,10 @@
   <data name="Allow" xml:space="preserve">
     <value>Autoriser…</value>
   </data>
+  <data name="MagnifyingHint" xml:space="preserve">
+    <value>Loupe : défilez pour zoomer, {0} gauche et défilement pour la taille. Échap ou le bouton à nouveau arrête.</value>
+  </data>
+  <data name="PinnedHint" xml:space="preserve">
+    <value>Épinglée : clics et défilement vont à l'app en dessous. Échap la range.</value>
+  </data>
 </root>

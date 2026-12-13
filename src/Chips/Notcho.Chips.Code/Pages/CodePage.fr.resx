@@ -62,7 +62,7 @@
     <value>Jetons</value>
   </data>
   <data name="FeedTokensFooter" xml:space="preserve">
-    <value>Gardés dans votre trousseau, jamais dans une sauvegarde. La ligne sous chacun ouvre la page qui en crée un, préremplie quand le site le permet. Azure DevOps ne lit rien sans jeton ; les autres n'en ont besoin que pour les dépôts privés et des limites de requêtes plus hautes.</value>
+    <value>Gardés sur cet ordinateur, et dans une sauvegarde seulement si elle a un mot de passe. La ligne sous chacun ouvre la page qui en crée un, préremplie quand le site le permet. Azure DevOps ne lit rien sans jeton ; les autres n'en ont besoin que pour les dépôts privés et des limites de requêtes plus hautes.</value>
   </data>
   <data name="FeedUserOrOrg" xml:space="preserve">
     <value>Utilisateur ou organisation</value>
@@ -75,5 +75,8 @@
   </data>
   <data name="Keywords" xml:space="preserve">
     <value>github, gitlab, gitea, azure devops, comptes, jeton, serveur, connexion, dépôts</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Vos comptes GitHub, GitLab, Gitea et Azure DevOps, et leurs jetons.</value>
   </data>
 </root>

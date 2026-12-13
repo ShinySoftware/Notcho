@@ -218,4 +218,7 @@
     <value>Frost</value>
     <comment>Preset name: light glass</comment>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Hide the menu bar items you don't need, and space out the rest.</value>
+  </data>
 </root>

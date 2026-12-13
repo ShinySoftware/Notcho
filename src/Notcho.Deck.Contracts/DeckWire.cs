@@ -123,6 +123,12 @@ public static class DeckSockets
     /// the phone's socket doesn't. In the private range (4000-4999).
     /// </summary>
     public const int GoneCode = 4404;
+
+    /// <summary>
+    /// The close code for a phone that isn't allowed this page (its grant, in Settings ▸ Paired Devices on the computer): it's tried
+    /// again later, as it may be allowed meanwhile.
+    /// </summary>
+    public const int DeniedCode = 4403;
 }
 
 /// <summary>
@@ -144,6 +150,9 @@ public static class DeckHubs
 
     /// <summary>Refused or disconnected: the module is hidden from phones, or its chip went. Trying again won't help.</summary>
     public const string Gone = "deck:gone";
+
+    /// <summary>Refused or disconnected: this phone isn't allowed the page. It may be allowed later.</summary>
+    public const string Denied = "deck:denied";
 
     /// <summary>The hubs' records, registered with Shiny's serializer (once), on the computer and the phone alike.</summary>
     public static void RegisterContracts()

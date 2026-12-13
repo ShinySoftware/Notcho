@@ -40,7 +40,7 @@
     <value>Phones can't use the mouse and keyboard until Notcho is allowed in Accessibility</value>
   </data>
   <data name="NoPhoneHasInput" xml:space="preserve">
-    <value>No paired phone has Mouse &amp; keyboard: turn it on in Settings ▸ Deck ▸ Paired phones</value>
+    <value>No paired phone has Mouse &amp; keyboard: turn it on in Settings ▸ Paired Devices</value>
   </data>
   <data name="PresentTurnOnRemote" xml:space="preserve">
     <value>Turn on Remote</value>
@@ -65,7 +65,7 @@
     <comment>{0} is where in system settings, e.g. System Settings ▸ Privacy &amp; Security ▸ Accessibility</comment>
   </data>
   <data name="PresentNoPhoneAllowed" xml:space="preserve">
-    <value>No paired phone has Mouse &amp; keyboard yet: turn it on for one in Settings ▸ Deck ▸ Paired phones.</value>
+    <value>No paired phone has Mouse &amp; keyboard yet: turn it on for one in Settings ▸ Paired Devices.</value>
   </data>
   <data name="PresentPhonesAllowed" xml:space="preserve">
     <value>Paired phones you've allowed can use the touchpad and keyboard on their Remote page.</value>

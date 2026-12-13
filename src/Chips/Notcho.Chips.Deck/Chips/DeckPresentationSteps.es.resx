@@ -35,7 +35,7 @@
     <value>Los teléfonos no pueden usar el mouse y el teclado hasta que Notcho esté permitido en Accesibilidad</value>
   </data>
   <data name="NoPhoneHasInput" xml:space="preserve">
-    <value>Ningún teléfono vinculado tiene Mouse y teclado: actívalo en Ajustes ▸ Deck ▸ Teléfonos vinculados</value>
+    <value>Ningún teléfono vinculado tiene Mouse y teclado: actívalo en Ajustes ▸ Dispositivos vinculados</value>
   </data>
   <data name="PresentTurnOnRemote" xml:space="preserve">
     <value>Activar el control remoto</value>
@@ -59,7 +59,7 @@
     <value>Primero el sistema tiene que permitir Notcho: {0}.</value>
   </data>
   <data name="PresentNoPhoneAllowed" xml:space="preserve">
-    <value>Ningún teléfono vinculado tiene aún Mouse y teclado: actívalo para uno en Ajustes ▸ Deck ▸ Teléfonos vinculados.</value>
+    <value>Ningún teléfono vinculado tiene aún Mouse y teclado: actívalo para uno en Ajustes ▸ Dispositivos vinculados.</value>
   </data>
   <data name="PresentPhonesAllowed" xml:space="preserve">
     <value>Los teléfonos vinculados que permitiste pueden usar el touchpad y el teclado en su página de Control remoto.</value>

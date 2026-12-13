@@ -14,6 +14,11 @@ public sealed class DavSettings : ChipSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
+    /// <summary>Backed up but never synced: what this computer serves, and on which port, to the devices it let in.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(DavContacts), nameof(DavCalendars), nameof(DavPort)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
     /// <summary>The contacts are served over CardDAV (ContactDAV, switched in Settings ▸ Contacts).</summary>
     public bool DavContacts
     {

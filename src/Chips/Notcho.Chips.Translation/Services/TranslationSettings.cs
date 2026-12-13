@@ -6,6 +6,10 @@ namespace Notcho.Services;
 /// <summary>Translation's settings, under the names they always had.</summary>
 public sealed class TranslationSettings : ChipSettings
 {
+    /// <summary>Backed up but never synced: the tab as it was last left here.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(TranslationFrom), nameof(TranslationTo)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
 
     /// <summary>
     /// The Translation tab's languages, as last left, by <see cref="TranslationLanguage.Code"/>: from

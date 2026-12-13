@@ -1,0 +1,424 @@
+using Notcho.Chips;
+using Notcho.Services;
+using Notcho.Views;
+using CellBase = Shiny.Maui.Controls.Cells.CellBase;
+using TableView = Shiny.Maui.Controls.TableView;
+
+namespace Notcho;
+
+/// <summary>
+/// Settings' sidebar and the header over each page: the way around Settings, now that there are too many features' pages
+/// for a row of chips. Settings' own pages first, then every feature's under the user guide's groups, each with its symbol
+/// on a tile of its group's colour; the search at the top stands in for the list while something's typed.
+/// </summary>
+public sealed partial class SettingsPage
+{
+    /// <summary>
+    /// The sidebar: Notcho's name, the search, and every page in a list that scrolls on its own. Every row, results
+    /// included, is made here and only shown or hidden after: the AppKit head never realises views added to a page
+    /// already on screen.
+    /// </summary>
+    /// <param name="updatePending">General gets a dot while a new version waits there.</param>
+    View Sidebar(bool updatePending)
+    {
+        var pages = new VerticalStackLayout { Spacing = 1 };
+        foreach (var (id, name) in this.CorePageInfo())
+            pages.Children.Add(this.SidebarRow(id, name, badge: id == CorePages.General && updatePending));
+        foreach (var (group, members) in this.FeatureGroups())
+        {
+            pages.Children.Add(GroupCaption(this.GroupName(group)));
+            foreach (var page in members)
+                pages.Children.Add(this.SidebarRow(page.Id, page.Title));
+        }
+
+        var (search, field, results) = this.SearchParts();
+        var list = new VerticalStackLayout { Padding = new Thickness(10, 2, 10, 18), Children = { pages, results } };
+        var scroll = this.sidebarScroll = new ScrollView { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Never };
+
+        // While something's typed, its results stand in for the list of pages.
+        void Apply()
+        {
+            var searching = this.ShowResults(results);
+            pages.IsVisible = !searching;
+            ((IView)list).InvalidateMeasure();
+            ((IView)scroll).InvalidateMeasure();
+        }
+        search.TextChanged += (_, e) =>
+        {
+            searchQuery = e.NewTextValue ?? "";
+            searchPicked = null;
+            Apply();
+        };
+        // Return opens the first result.
+        search.Completed += (_, _) =>
+        {
+            var first = SettingsSearch.Find(this.searchEntries, searchQuery).FirstOrDefault();
+            if (first != null)
+                this.OpenResult(first);
+        };
+        Apply();
+
+        // Where the sidebar was before the page was built again, and then the page showing brought into view: opened from
+        // a link (a tab's "Add ... in Settings") it may be far down the list.
+        var placed = false;
+        scroll.SizeChanged += (_, _) =>
+        {
+            if (placed || scroll.Height <= 0)
+                return;
+            placed = true;
+            var y = keptSidebarScroll ?? 0;
+            keptSidebarScroll = null;
+            this.Dispatcher.Dispatch(async () =>
+            {
+                await scroll.ScrollToAsync(0, y, false);
+                var shown = pages.Children.OfType<View>().FirstOrDefault(v => v.AutomationId == this.SelectedName());
+                if (shown != null && String.IsNullOrWhiteSpace(searchQuery))
+                    await scroll.ScrollToAsync(shown, ScrollToPosition.MakeVisible, false);
+            });
+        };
+
+        return new Grid
+        {
+            BackgroundColor = SettingsLook.Sidebar,
+            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
+            Children =
+            {
+                this.Brand().At(row: 0),
+                field.At(row: 1),
+                scroll.At(row: 2)
+            }
+        };
+    }
+
+    /// <summary>The name of the page showing, as its sidebar row is named.</summary>
+    string? SelectedName() => this.CategoryInfo().FirstOrDefault(c => c.Category == category).Name;
+
+    /// <summary>
+    /// The icon beside the name and slogan, at the top of the sidebar. The app's icon is embedded in Core rather than taken
+    /// from the head, so every platform has it (the Mac's app icon is an asset catalog, not an image a view can show).
+    /// </summary>
+    View Brand()
+    {
+        var icon = new Image
+        {
+            Source = ImageSource.FromStream(() => typeof(SettingsPage).Assembly.GetManifestResourceStream("Notcho.AppIcon.png")!),
+            WidthRequest = 38,
+            HeightRequest = 38,
+            VerticalOptions = LayoutOptions.Center
+        };
+        var slogan = Ui.Label("Notcho Notcho Man! We got all the fixins.", 10, color: SettingsLook.Cheese);
+        slogan.FontAttributes = FontAttributes.Bold | FontAttributes.Italic;
+        slogan.MaxLines = 2;
+        slogan.LineBreakMode = LineBreakMode.WordWrap;
+        return new Grid
+        {
+            Padding = new Thickness(18, 18, 16, 14),
+            ColumnSpacing = 10,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
+            Children =
+            {
+                icon.At(column: 0),
+                new VerticalStackLayout
+                {
+                    Spacing = 1,
+                    VerticalOptions = LayoutOptions.Center,
+                    Children = { Ui.Label("Notcho", 17, bold: true), slogan }
+                }.At(column: 1)
+            }
+        };
+    }
+
+    /// <summary>A group's small capitals over its pages in the sidebar.</summary>
+    static Label GroupCaption(string name)
+    {
+        var caption = Ui.Label(name.ToUpper(), 10, bold: true, color: SettingsLook.GroupCaption);
+        caption.CharacterSpacing = 0.8;
+        caption.Margin = new Thickness(10, 16, 0, 5);
+        return caption;
+    }
+
+    /// <summary>A group's name, in the language Notcho shows.</summary>
+    string GroupName(SettingsGroup group) => group switch
+    {
+        SettingsGroup.Presenting => this.l.GroupPresenting,
+        SettingsGroup.Deck => this.l.GroupDeck,
+        SettingsGroup.Computers => this.l.GroupComputers,
+        SettingsGroup.Screen => this.l.GroupScreen,
+        SettingsGroup.Voice => this.l.GroupVoice,
+        SettingsGroup.Glance => this.l.GroupGlance,
+        SettingsGroup.Tools => this.l.GroupTools,
+        _ => this.l.GroupOther
+    };
+
+    /// <summary>
+    /// A page's row: its symbol on a tile and its name, filled with cheese when it's the page showing. Named for its
+    /// page's name, as the chips it replaces were, which UI tests find it by.
+    /// </summary>
+    /// <param name="badge">A dot at the end: a new version waits on General.</param>
+    /// <param name="note">A second, smaller line: for a search result, the page it opens.</param>
+    /// <param name="marked">Filled as the page showing: a search result's own rule, rather than its page's.</param>
+    /// <param name="tapped">What a click does: shows the row's page unless given.</param>
+    Border SidebarRow(string id, string name, bool badge = false, string? note = null, bool? marked = null, Action? tapped = null)
+    {
+        var selected = marked ?? id == category;
+        var title = Ui.Label(name, 13, bold: selected, color: selected ? SettingsLook.CheeseInk : Ui.Text);
+        title.VerticalOptions = LayoutOptions.Center;
+        View text = title;
+        if (note != null)
+        {
+            var under = Ui.Label(note, 10, color: selected ? SettingsLook.CheeseInk.WithAlpha(0.7f) : Ui.Secondary);
+            text = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { title, under } };
+        }
+
+        var row = new Grid
+        {
+            ColumnSpacing = 10,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { this.Tile(id, 24).At(column: 0), text.At(column: 1) }
+        };
+        if (badge)
+        {
+            row.Children.Add(new Border
+            {
+                WidthRequest = 8,
+                HeightRequest = 8,
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+                BackgroundColor = selected ? SettingsLook.CheeseInk : SettingsLook.Salsa,
+                VerticalOptions = LayoutOptions.Center
+            }.At(column: 2));
+        }
+
+        var entry = new Border
+        {
+            AutomationId = name,
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
+            BackgroundColor = selected ? SettingsLook.Cheese : Colors.Transparent,
+            Padding = new Thickness(7, 5, 10, 5),
+            Content = row
+        };
+        ToolTipProperties.SetText(entry, name);
+        return entry.Pressable(tapped ?? (() => this.ShowCategory(id)));
+    }
+
+    /// <summary>A page's symbol, white on a rounded tile of its group's colour: the sidebar's and, larger, the header's.</summary>
+    Border Tile(string page, double size)
+    {
+        var symbol = Ui.Symbol(this.SymbolFor(page), Math.Round(size * 0.52), Colors.White);
+        symbol.HorizontalOptions = LayoutOptions.Center;
+        return new Border
+        {
+            WidthRequest = size,
+            HeightRequest = size,
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = Math.Round(size * 0.28) },
+            BackgroundColor = this.TintFor(page),
+            VerticalOptions = LayoutOptions.Center,
+            Content = symbol
+        };
+    }
+
+    /// <summary>A page's symbol: Settings' own pages have theirs; a chip's is its own or its tab's (see <see cref="SymbolOf"/>).</summary>
+    string SymbolFor(string page) => page switch
+    {
+        CorePages.General => "gearshape.fill",
+        CorePages.Notch => "laptopcomputer",
+        CorePages.Tabs => "square.grid.2x2.fill",
+        CorePages.Plate => "dock.rectangle",
+        _ => this.pageSymbols.GetValueOrDefault(page, "gearshape.fill")
+    };
+
+    /// <summary>A page's tile colour: its group's, so each group reads as one band of colour down the sidebar.</summary>
+    Color TintFor(string page) => page switch
+    {
+        CorePages.General => SettingsLook.Graphite,
+        CorePages.Notch => Ui.Purple,
+        CorePages.Tabs => SettingsLook.Cyan,
+        CorePages.Plate => Ui.Orange,
+        _ => SettingsLook.GroupTint(this.pageGroups.GetValueOrDefault(page, SettingsGroup.Other))
+    };
+
+    /// <summary>The line under a page's title: Settings' own pages have theirs; a chip's page says its own, if any.</summary>
+    string? DescriptionFor(string page) => page switch
+    {
+        CorePages.General => this.l.GeneralDescription,
+        CorePages.Notch => this.l.NotchDescription,
+        CorePages.Tabs => this.l.TabsDescription,
+        CorePages.Plate => this.l.PlateDescription,
+        _ => this.chipPage?.Description
+    };
+
+    /// <summary>
+    /// Over the page's sections: its tile, its name, and a line on what it's for. Outside the table, so it stays put while
+    /// the sections scroll under it, as a window's title does.
+    /// </summary>
+    Grid PageHeader()
+    {
+        var shown = this.chipPage?.Id ?? (this.CorePageInfo().Any(c => c.Category == category) ? category : CorePages.General);
+        var name = this.CategoryInfo().FirstOrDefault(c => c.Category == shown).Name ?? this.l.General;
+        var texts = new VerticalStackLayout
+        {
+            Spacing = 3,
+            VerticalOptions = LayoutOptions.Center,
+            Children = { Ui.Label(name, 22, bold: true) }
+        };
+        if (this.DescriptionFor(shown) is { Length: > 0 } description)
+        {
+            var line = Ui.Label(description, 13, color: Ui.Secondary);
+            line.MaxLines = 2;
+            line.LineBreakMode = LineBreakMode.WordWrap;
+            texts.Children.Add(line);
+        }
+
+        return new Grid
+        {
+            BackgroundColor = Ui.Surface,
+            ColumnSpacing = 14,
+            Padding = new Thickness(SettingsLayout.PaneInset + 2, 26, SettingsLayout.PaneInset, 18),
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
+            Children = { this.Tile(shown, 44).At(column: 0), texts.At(column: 1) }
+        };
+    }
+
+    /// <summary>
+    /// The search field, and a row for every result made up front and hidden (shown as the search finds it). A result
+    /// that isn't a page's own name (a tab) says the page it opens under its name.
+    /// </summary>
+    (Entry Search, View Field, Layout Results) SearchParts()
+    {
+        var search = new Entry
+        {
+            Text = searchQuery,
+            Placeholder = this.l.SearchPlaceholder,
+            FontSize = 13,
+            TextColor = Ui.Text,
+            PlaceholderColor = Ui.Tertiary,
+            ClearButtonVisibility = ClearButtonVisibility.WhileEditing,
+            ReturnType = ReturnType.Search,
+            AutomationId = "SettingsSearch"
+        };
+        // The field as the head draws it, with its own focus ring: a frame round it as well drew two.
+        search.Margin = new Thickness(14, 0, 14, 10);
+        View field = search;
+
+        var names = this.CategoryInfo().ToDictionary(c => c.Category, c => c.Name);
+        var results = new VerticalStackLayout { Spacing = 1 };
+        foreach (var entry in this.searchEntries)
+        {
+            var picked = entry;
+            var marked = entry.Page == category && (searchPicked == null || searchPicked == entry.Name);
+            var opens = names.GetValueOrDefault(entry.Page);
+            // Opening a result keeps the search, so the others are still there to look through.
+            var row = this.SidebarRow(entry.Page, entry.Name, note: opens != null && opens != entry.Name ? opens : null, marked: marked, tapped: () => this.OpenResult(picked));
+            row.BindingContext = entry;
+            results.Children.Add(row);
+        }
+        var nothing = Ui.Label(this.l.SearchNothingFound, 12, color: Ui.Secondary);
+        nothing.Margin = new Thickness(10, 8);
+        nothing.MaxLines = 3;
+        nothing.LineBreakMode = LineBreakMode.WordWrap;
+        nothing.AutomationId = "SettingsSearchNothing";
+        results.Children.Add(nothing);
+        return (search, field, results);
+    }
+
+    /// <summary>Shows the rows of what the search finds, or the line saying nothing was; false with nothing typed.</summary>
+    bool ShowResults(Layout results)
+    {
+        var searching = !String.IsNullOrWhiteSpace(searchQuery);
+        var found = SettingsSearch.Find(this.searchEntries, searchQuery);
+        foreach (var view in results.Children.OfType<View>())
+            view.IsVisible = view.BindingContext is SettingsSearchEntry entry ? found.Contains(entry) : found.Count == 0;
+        results.IsVisible = searching;
+        return searching;
+    }
+}
+
+/// <summary>
+/// Settings' look: the notch's dark greys, warmed with the website's cheese, salsa and guac, and the colours of the
+/// sidebar's groups.
+/// </summary>
+static class SettingsLook
+{
+    /// <summary>Nacho cheese: the page showing, in the sidebar.</summary>
+    public static readonly Color Cheese = Color.FromArgb("#FFC93C");
+    /// <summary>Text on cheese: a deep brown rather than black, as the website's buttons have.</summary>
+    public static readonly Color CheeseInk = Color.FromArgb("#2A1704");
+    public static readonly Color Salsa = Color.FromArgb("#FF5A4E");
+    public static readonly Color Guac = Color.FromArgb("#7DB823");
+    /// <summary>The icon's turquoise.</summary>
+    public static readonly Color Cyan = Color.FromArgb("#2EB8AC");
+    public static readonly Color Graphite = Color.FromArgb("#8E8E93");
+    /// <summary>The sidebar: a shade darker than the page, and a touch warm.</summary>
+    public static readonly Color Sidebar = Color.FromArgb("#161514");
+    /// <summary>The line between the sidebar and the page.</summary>
+    public static readonly Color SidebarEdge = Color.FromArgb("#2B2926");
+    public static readonly Color GroupCaption = Color.FromRgba(235, 235, 245, 100);
+    public static readonly Color SectionHeading = Color.FromRgba(235, 235, 245, 140);
+    /// <summary>Footers: dimmer than a row's text, but meant to be read.</summary>
+    public static readonly Color Footer = Color.FromRgba(235, 235, 245, 125);
+    public static readonly Color RowSeparator = Color.FromArgb("#353537");
+
+    /// <summary>A group's tile colour.</summary>
+    public static Color GroupTint(SettingsGroup group) => group switch
+    {
+        SettingsGroup.Presenting => Salsa,
+        SettingsGroup.Deck => Color.FromArgb("#FF9F1C"),
+        SettingsGroup.Computers => Cyan,
+        SettingsGroup.Screen => Ui.Indigo,
+        SettingsGroup.Voice => Ui.Pink,
+        SettingsGroup.Glance => Ui.Blue,
+        SettingsGroup.Tools => Guac,
+        _ => Graphite
+    };
+
+    /// <summary>The corners of a section's card.</summary>
+    const double CardRadius = 12;
+
+    /// <summary>
+    /// Rounds each section's rows into one card: the top corners of its first row showing and the bottom of its last. The
+    /// table draws rows edge to edge, so each row is clipped to its part of the card, and again whenever a row comes or
+    /// goes (see <see cref="SettingsKit.Optional"/>) or changes size.
+    /// </summary>
+    public static void RoundSections(TableView table)
+    {
+        foreach (var section in table.Root.Sections)
+        {
+            var cells = section.Cells.ToList();
+            void Round()
+            {
+                var shown = cells.Where(c => c.IsVisible).ToList();
+                foreach (var cell in cells)
+                    Clip(cell, top: shown.Count > 0 && cell == shown[0], bottom: shown.Count > 0 && cell == shown[^1]);
+            }
+            foreach (var cell in cells.Where(c => !Rounded.TryGetValue(c, out _)))
+            {
+                Rounded.AddOrUpdate(cell, true);
+                cell.MinimumHeightRequest = 44;
+                cell.SizeChanged += (_, _) => Round();
+                cell.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == VisualElement.IsVisibleProperty.PropertyName)
+                        Round();
+                };
+            }
+            Round();
+        }
+    }
+
+    /// <summary>
+    /// The rows already rounded, so a table rendered again doesn't listen to them twice; held weakly, so a closed page's
+    /// rows go with it.
+    /// </summary>
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CellBase, object> Rounded = new();
+
+    static void Clip(CellBase cell, bool top, bool bottom)
+    {
+        if (cell.Width <= 0 || cell.Height <= 0)
+            return;
+        var upper = top ? CardRadius : 0;
+        var lower = bottom ? CardRadius : 0;
+        cell.Clip = new Microsoft.Maui.Controls.Shapes.RoundRectangleGeometry(new CornerRadius(upper, upper, lower, lower), new Rect(0, 0, cell.Width, cell.Height));
+    }
+}

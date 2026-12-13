@@ -28,4 +28,7 @@
   <data name="SettingsKeywords" xml:space="preserve">
     <value>separador de miles, agrupar, dígitos, historial, copiar resultado, cinta, borrar, números, matemáticas</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Cómo se muestran y se copian los resultados, y la cinta.</value>
+  </data>
 </root>

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CodeHint" xml:space="preserve">
+    <value>Saisissez-le sur l'autre ordinateur. Il ne sert qu'une fois.</value>
+  </data>
+  <data name="CodePlaceholder" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Computers" xml:space="preserve">
+    <value>Ordinateurs</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>jumeler, jumelage, ordinateur, Mac, PC, portable, autre ordinateur, à proximité, code, presse-papiers, drop, synchronisation, synchroniser les réglages, appareils</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="NeedsNewer" xml:space="preserve">
+    <value>Nécessite un Notcho plus récent</value>
+  </data>
+  <data name="NoComputers" xml:space="preserve">
+    <value>Aucun ordinateur n'est encore jumelé.</value>
+  </data>
+  <data name="NoneNearby" xml:space="preserve">
+    <value>Aucun autre Notcho à proximité</value>
+  </data>
+  <data name="OfflinePairedFormat" xml:space="preserve">
+    <value>Absent du réseau · jumelé le {0}</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Jumeler avec mes autres ordinateurs</value>
+  </data>
+  <data name="OnlinePairedFormat" xml:space="preserve">
+    <value>Sur le réseau · jumelé le {0}</value>
+  </data>
+  <data name="Pair" xml:space="preserve">
+    <value>Jumeler</value>
+  </data>
+  <data name="PairedFooter" xml:space="preserve">
+    <value>Les interrupteurs sous chaque ordinateur indiquent ce qu'il fait avec celui-ci ; chacun doit être activé des deux côtés. Retirer un ordinateur retire aussi celui-ci de l'autre côté.</value>
+  </data>
+  <data name="PairedFormat" xml:space="preserve">
+    <value>Jumelé avec {0}</value>
+  </data>
+  <data name="PairedTitle" xml:space="preserve">
+    <value>Ordinateurs jumelés</value>
+  </data>
+  <data name="PairFooter" xml:space="preserve">
+    <value>Affichez un code ici et saisissez-le sur l'autre ordinateur, ou saisissez le code que l'autre affiche à côté de son nom ci-dessous. Les deux doivent avoir Notcho ouvert et être sur le même réseau.</value>
+  </data>
+  <data name="Pairing" xml:space="preserve">
+    <value>Jumelage…</value>
+  </data>
+  <data name="PairTitle" xml:space="preserve">
+    <value>Jumeler un ordinateur</value>
+  </data>
+  <data name="RemoveFormat" xml:space="preserve">
+    <value>Retirer {0}</value>
+  </data>
+  <data name="ShowCode" xml:space="preserve">
+    <value>Afficher un code de jumelage</value>
+  </data>
+  <data name="StatusErrorFormat" xml:space="preserve">
+    <value>Impossible de démarrer : {0}</value>
+  </data>
+  <data name="StatusOff" xml:space="preserve">
+    <value>Désactivé : les autres ordinateurs ne voient pas celui-ci</value>
+  </data>
+  <data name="StatusOnFormat" xml:space="preserve">
+    <value>Sur le réseau sous le nom {0}</value>
+  </data>
+  <data name="StatusStarting" xml:space="preserve">
+    <value>Démarrage…</value>
+  </data>
+  <data name="StopPairing" xml:space="preserve">
+    <value>Arrêter le jumelage</value>
+  </data>
+  <data name="SyncedAtFormat" xml:space="preserve">
+    <value>réglages synchronisés à {0}</value>
+  </data>
+  <data name="SyncFooter" xml:space="preserve">
+    <value>Pour chaque ordinateur dont la synchronisation des réglages est activée, ces réglages restent les mêmes des deux côtés : la dernière modification l'emporte. Ce qui ne concerne que cet ordinateur (ses écrans, fenêtres, ports et jumelages) ne voyage jamais. Désactivez un élément ici pour garder ses réglages sur cet ordinateur.</value>
+  </data>
+  <data name="SyncTitle" xml:space="preserve">
+    <value>Synchronisation des réglages</value>
+  </data>
+  <data name="ThisFooter" xml:space="preserve">
+    <value>Vos autres ordinateurs avec Notcho trouvent celui-ci sur le même réseau tant que c'est activé. Chacun se jumelle une fois, avec un code, et ce qu'ils font ensemble s'active ordinateur par ordinateur ci-dessous.</value>
+  </data>
+  <data name="ThisTitle" xml:space="preserve">
+    <value>Cet ordinateur</value>
+  </data>
+  <data name="WorksForFormat" xml:space="preserve">
+    <value>Valable encore {0}:{1}</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Associez vos ordinateurs une fois, pour le presse-papiers, Drop et la synchronisation des paramètres.</value>
+  </data>
+</root>

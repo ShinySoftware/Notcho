@@ -32,7 +32,7 @@
     <value>Présentations</value>
   </data>
   <data name="NotesOff" xml:space="preserve">
-    <value>Les notes ne sont pas envoyées aux téléphones sur cet ordinateur. Activez Notes sur les téléphones jumelés dans les réglages de l'onglet Présentation pour les voir ici.</value>
+    <value>Les notes ne sont pas envoyées aux téléphones sur cet ordinateur. Activez Notes sur les téléphones jumelés dans Réglages ▸ Deck sur l'ordinateur pour les voir ici.</value>
   </data>
   <data name="EndOfShow" xml:space="preserve">
     <value>Fin du diaporama</value>

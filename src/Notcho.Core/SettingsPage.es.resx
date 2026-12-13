@@ -482,7 +482,7 @@
     <value>Sus tokens y claves se dejaron fuera: escribe la contraseña con la que se guardó para restaurarlos también.</value>
   </data>
   <data name="SearchPlaceholder" xml:space="preserve">
-    <value>Buscar en Ajustes, p. ej. cámara, copia, dock</value>
+    <value>Buscar</value>
   </data>
   <data name="SearchNothingFound" xml:space="preserve">
     <value>Nada en Ajustes se llama así.</value>
@@ -502,7 +502,40 @@
   <data name="AboutKeywords" xml:space="preserve">
     <value>versión, notas de la versión, licencia, créditos, sitio web, ayuda, comentarios, actualizaciones</value>
   </data>
-  <data name="Features" xml:space="preserve">
-    <value>Funciones</value>
+  <data name="GeneralDescription" xml:space="preserve">
+    <value>Inicio con la computadora, idioma, permisos, copias de seguridad, recorridos y actualizaciones.</value>
+  </data>
+  <data name="NotchDescription" xml:space="preserve">
+    <value>Su tamaño y sus colores, cómo se abre y lo que muestra cerrada.</value>
+  </data>
+  <data name="TabsDescription" xml:space="preserve">
+    <value>Qué pestañas van en la barra, en qué orden, y cuáles van en el escritorio.</value>
+  </data>
+  <data name="PlateDescription" xml:space="preserve">
+    <value>Mosaicos a lo largo de un borde del escritorio, dónde va y su aspecto.</value>
+  </data>
+  <data name="GroupPresenting" xml:space="preserve">
+    <value>Presentar</value>
+  </data>
+  <data name="GroupDeck" xml:space="preserve">
+    <value>NotchoDeck y teléfonos</value>
+  </data>
+  <data name="GroupComputers" xml:space="preserve">
+    <value>Tus computadoras</value>
+  </data>
+  <data name="GroupScreen" xml:space="preserve">
+    <value>Pantalla y ventanas</value>
+  </data>
+  <data name="GroupVoice" xml:space="preserve">
+    <value>Voz</value>
+  </data>
+  <data name="GroupGlance" xml:space="preserve">
+    <value>De un vistazo</value>
+  </data>
+  <data name="GroupTools" xml:space="preserve">
+    <value>Herramientas</value>
+  </data>
+  <data name="GroupOther" xml:space="preserve">
+    <value>Otros</value>
   </data>
 </root>

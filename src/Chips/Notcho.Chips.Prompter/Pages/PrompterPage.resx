@@ -30,4 +30,7 @@
     <value>script, scrolling speed, text size, font, width, height, follow voice, speech recognition, autocue</value>
     <comment>Search keywords for the Teleprompter page in Settings, comma separated</comment>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>Your script scrolling under the camera: its speed, its size, and following your voice.</value>
+  </data>
 </root>

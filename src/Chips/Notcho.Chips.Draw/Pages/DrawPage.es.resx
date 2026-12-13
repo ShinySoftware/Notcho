@@ -104,7 +104,7 @@
     <value>Punto</value>
   </data>
   <data name="PointerNote" xml:space="preserve">
-    <value>Solo se muestra mientras se mantiene su tecla, o desde el notch hasta Esc, y los clics pasan a través. Nada de lo que muestra se queda, así que no hay nada que conservar ni borrar.</value>
+    <value>Se muestra mientras se mantiene su tecla (o de una pulsación a la siguiente, si su tecla se activa y desactiva), o desde el notch hasta Esc, y los clics pasan a través. Nada de lo que muestra se queda, así que no hay nada que conservar ni borrar.</value>
   </data>
   <data name="MagnifierAccessTitle" xml:space="preserve">
     <value>La lupa necesita la grabación de pantalla</value>
@@ -123,5 +123,32 @@
   </data>
   <data name="KeysNotShown" xml:space="preserve">
     <value>Los clics ya se muestran; las teclas, cuando Notcho tenga Accesibilidad</value>
+  </data>
+  <data name="PhonesTitle" xml:space="preserve">
+    <value>Dibujo desde teléfonos</value>
+  </data>
+  <data name="PhonesFooter" xml:space="preserve">
+    <value>Los teléfonos emparejados dibujan y señalan con estas herramientas desde la página Dibujo del Deck, activadas o no: un dedo en el panel del teléfono es el mismo punto de la pantalla, con la diapositiva detrás durante una presentación, e inclinar el teléfono mueve el láser. Nunca mueve el ratón ni pulsa teclas.</value>
+  </data>
+  <data name="Lens" xml:space="preserve">
+    <value>Lente</value>
+  </data>
+  <data name="KeyPress" xml:space="preserve">
+    <value>Su tecla</value>
+  </data>
+  <data name="KeyHeld" xml:space="preserve">
+    <value>Mantener para mostrar</value>
+  </data>
+  <data name="KeyToggles" xml:space="preserve">
+    <value>Pulsar para mostrar y ocultar</value>
+  </data>
+  <data name="MagnifierNote" xml:space="preserve">
+    <value>Desplázate sobre ella para ampliar, y mantén {0} izquierda al desplazarte para agrandar o reducir la lente; ambos se guardan para la próxima vez. Si su tecla se mantiene, una pulsación breve deja la lente fijada donde está, todavía en vivo, mientras el puntero sigue, y la siguiente pulsación la recoge. Si su tecla se activa y desactiva, mantenerla medio segundo la fija o la suelta. Los clics siempre pasan a través, y Esc la guarda.</value>
+  </data>
+  <data name="ScrollGoesThrough" xml:space="preserve">
+    <value>La app de debajo también puede desplazarse: macOS deja a Notcho ver un desplazamiento, no quedárselo.</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Lápices, formas, foco, lupa y láser, cada uno con su propia tecla.</value>
   </data>
 </root>

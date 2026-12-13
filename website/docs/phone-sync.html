@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contacts and calendars on your phone · Notcho user guide</title>
+<meta name="description" content="CalendarDAV and ContactDAV: this computer's contacts and calendars in your phone's own apps, over your own network.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="phone-sync">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Your computers</p>
+      <h1>Contacts and calendars on your phone</h1>
+      <p class="lede">CalendarDAV and ContactDAV serve this computer's calendars and contacts to the Calendar and Contacts apps on your phone, on your own network, with no cloud account in between. They work with an iPhone or iPad, macOS, Thunderbird, or DAVx5 on Android.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS: contacts and calendars</li>
+        <li class="yes">Windows: calendars</li>
+        <li class="no">Not on Linux</li>
+        <li class="needs">Calendar and contacts access</li>
+      </ul>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>For calendars, go to <strong>Settings ▸ Calendar</strong>; for contacts, <strong>Settings ▸ Contacts</strong>. Allow access under <strong>Permissions</strong> at the top of the page if Notcho asks.</li>
+        <li>Turn on <strong>CalendarDAV</strong> or <strong>ContactDAV</strong> (or both, one on each page).</li>
+        <li>Under <strong>Devices</strong>, type a name for the phone and choose <strong>Add device</strong>.</li>
+        <li>Notcho shows the <strong>Server</strong>, a <strong>User name</strong> and a <strong>Password</strong> for that device, with <strong>Copy</strong> beside each and the steps for an iPhone and for Android. Enter them on the phone.</li>
+      </ol>
+      <div class="callout warn"><span class="callout-title">The password is shown once</span><p>Once you leave the page, the device's password can't be seen again. If you lose it, remove the device and add it again.</p></div>
+
+      <h2>On the phone</h2>
+      <h3>On an iPhone or iPad</h3>
+      <p>Settings ▸ Apps ▸ Contacts (or Calendar) ▸ Accounts ▸ Add Account ▸ Other ▸ Add CardDAV Account (or CalDAV), then the server, user name and password Notcho showed.</p>
+      <h3>On Android</h3>
+      <p>In DAVx5, add an account with a URL and user name: <code>https://</code> then the server Notcho showed, and the user name and password.</p>
+      <p>The phone warns that the certificate isn't trusted. That's this computer's own, so accept it.</p>
+
+      <h2>One server, one list of devices</h2>
+      <p>CalendarDAV and ContactDAV share one server, its port and its devices. A device added on either page syncs both, and both pages show the same devices, each with when it last synced. <strong>Remove</strong> one and only that one stops.</p>
+
+      <h2>What syncs</h2>
+      <ul>
+        <li><strong>Both ways.</strong> A contact or event added, changed or deleted on the phone is changed on the computer, unless you turn <strong>Let devices make changes</strong> off. Read-only calendars stay read-only.</li>
+        <li><strong>Calendars</strong>: every calendar, from 90 days back to a year ahead. A repeating event comes through as each of its days, which can be changed one at a time; a new repeating event made on the phone is refused rather than saved as one day.</li>
+      </ul>
+
+      <h2>Privacy</h2>
+      <ul>
+        <li>On your local network only, and over HTTPS only, since the password goes with every request. It uses the same certificate as the deck's Remote.</li>
+        <li>Each device has its own user name and password, and Notcho keeps only a hash of each password.</li>
+      </ul>
+      <p>See also: <a href="calendar.html">Calendar</a> and <a href="contacts.html">Contacts</a>.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

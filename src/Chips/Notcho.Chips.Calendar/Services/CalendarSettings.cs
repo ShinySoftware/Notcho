@@ -3,6 +3,11 @@ namespace Notcho.Services;
 /// <summary>The calendar's settings: whether a meeting with a link to join it by carries a Join button.</summary>
 public sealed class CalendarSettings : ChipSettings
 {
+    /// <summary>Backed up but never synced: whether this computer still owes Focus a turning off.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(CalendarFocusRestore)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
     /// <summary>Join on the meeting about to start (the closed notch, the plate) and on the tab's events with a meeting link. On unless turned off.</summary>
     public bool CalendarShowJoin
     {

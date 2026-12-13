@@ -35,7 +35,7 @@
     <value>Les téléphones ne peuvent pas utiliser la souris et le clavier tant que Notcho n'est pas autorisé dans Accessibilité</value>
   </data>
   <data name="NoPhoneHasInput" xml:space="preserve">
-    <value>Aucun téléphone jumelé n'a Souris et clavier : activez-le dans Paramètres ▸ Deck ▸ Téléphones jumelés</value>
+    <value>Aucun téléphone jumelé n'a Souris et clavier : activez-le dans Paramètres ▸ Appareils jumelés</value>
   </data>
   <data name="PresentTurnOnRemote" xml:space="preserve">
     <value>Activer la télécommande</value>
@@ -59,7 +59,7 @@
     <value>Le système doit d'abord autoriser Notcho : {0}.</value>
   </data>
   <data name="PresentNoPhoneAllowed" xml:space="preserve">
-    <value>Aucun téléphone jumelé n'a encore Souris et clavier : activez-le pour l'un d'eux dans Paramètres ▸ Deck ▸ Téléphones jumelés.</value>
+    <value>Aucun téléphone jumelé n'a encore Souris et clavier : activez-le pour l'un d'eux dans Paramètres ▸ Appareils jumelés.</value>
   </data>
   <data name="PresentPhonesAllowed" xml:space="preserve">
     <value>Les téléphones jumelés autorisés peuvent utiliser le pavé tactile et le clavier de leur page Télécommande.</value>

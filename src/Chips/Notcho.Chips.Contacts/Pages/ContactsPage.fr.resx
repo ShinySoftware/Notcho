@@ -22,4 +22,7 @@
   <data name="DavFooter" xml:space="preserve">
     <value>L'app Contacts de votre téléphone (et macOS, Thunderbird ou DAVx5 sur Android) se synchronise avec les contacts de cet ordinateur via CardDAV, sur votre réseau local, en HTTPS. Chaque appareil se connecte avec son propre mot de passe, créé ci-dessous. Les calendriers se synchronisent de la même façon depuis Réglages ▸ Calendrier, avec le même serveur et les mêmes appareils.</value>
   </data>
+  <data name="Description" xml:space="preserve">
+    <value>L'accès à vos contacts, et ContactDAV pour votre téléphone.</value>
+  </data>
 </root>

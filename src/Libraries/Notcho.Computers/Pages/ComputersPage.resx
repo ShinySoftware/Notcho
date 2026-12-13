@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CodeHint" xml:space="preserve">
+    <value>Type this on the other computer. It works once.</value>
+  </data>
+  <data name="CodePlaceholder" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Computers" xml:space="preserve">
+    <value>Computers</value>
+    <comment>Settings page: the person's other computers paired with this one (Notcho pairing)</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>pair, pairing, computer, Mac, PC, laptop, other computer, nearby, code, clipboard, drop, sync, settings sync, devices</value>
+    <comment>Search keywords for the Computers page in Settings, comma separated</comment>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="NeedsNewer" xml:space="preserve">
+    <value>Needs a newer Notcho</value>
+  </data>
+  <data name="NoComputers" xml:space="preserve">
+    <value>No computer is paired yet.</value>
+  </data>
+  <data name="NoneNearby" xml:space="preserve">
+    <value>No other Notchos nearby</value>
+  </data>
+  <data name="OfflinePairedFormat" xml:space="preserve">
+    <value>Not on the network now · paired {0}</value>
+    <comment>{0} is a date</comment>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Pair with my other computers</value>
+  </data>
+  <data name="OnlinePairedFormat" xml:space="preserve">
+    <value>On the network · paired {0}</value>
+    <comment>{0} is a date</comment>
+  </data>
+  <data name="Pair" xml:space="preserve">
+    <value>Pair</value>
+  </data>
+  <data name="PairedFooter" xml:space="preserve">
+    <value>The switches under each computer say what it and this one do together; each needs to be on at both ends. Removing a computer removes this one there too.</value>
+  </data>
+  <data name="PairedFormat" xml:space="preserve">
+    <value>Paired with {0}</value>
+    <comment>{0} is the other computer's name</comment>
+  </data>
+  <data name="PairedTitle" xml:space="preserve">
+    <value>Paired computers</value>
+  </data>
+  <data name="PairFooter" xml:space="preserve">
+    <value>Show a code here and type it on the other computer, or type the code the other one shows beside its name below. Both need Notcho open and the same network.</value>
+  </data>
+  <data name="Pairing" xml:space="preserve">
+    <value>Pairing…</value>
+  </data>
+  <data name="PairTitle" xml:space="preserve">
+    <value>Pair a computer</value>
+  </data>
+  <data name="RemoveFormat" xml:space="preserve">
+    <value>Remove {0}</value>
+    <comment>{0} is the computer's name</comment>
+  </data>
+  <data name="ShowCode" xml:space="preserve">
+    <value>Show a code to pair</value>
+  </data>
+  <data name="StatusErrorFormat" xml:space="preserve">
+    <value>Couldn't start: {0}</value>
+    <comment>{0} is the error</comment>
+  </data>
+  <data name="StatusOff" xml:space="preserve">
+    <value>Off: other computers can't see this one</value>
+  </data>
+  <data name="StatusOnFormat" xml:space="preserve">
+    <value>On the network as {0}</value>
+    <comment>{0} is this computer's name</comment>
+  </data>
+  <data name="StatusStarting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="StopPairing" xml:space="preserve">
+    <value>Stop pairing</value>
+  </data>
+  <data name="SyncedAtFormat" xml:space="preserve">
+    <value>settings synced {0}</value>
+    <comment>{0} is a time</comment>
+  </data>
+  <data name="SyncFooter" xml:space="preserve">
+    <value>For each computer with Settings sync on, these settings are kept the same on both: the last change wins. What fits only this computer (its displays, windows, ports and pairings) never travels. Turn a chip off here to keep its settings to this computer.</value>
+  </data>
+  <data name="SyncTitle" xml:space="preserve">
+    <value>Settings sync</value>
+  </data>
+  <data name="ThisFooter" xml:space="preserve">
+    <value>Your other computers with Notcho find this one on the same network while this is on. Each pairs once, with a code, and what they do together is switched computer by computer below.</value>
+  </data>
+  <data name="ThisTitle" xml:space="preserve">
+    <value>This computer</value>
+  </data>
+  <data name="WorksForFormat" xml:space="preserve">
+    <value>Works for {0}:{1}</value>
+    <comment>{0} minutes, {1} seconds</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Pair your computers once, for the clipboard, Drop and Settings sync.</value>
+  </data>
+</root>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clipboard and snippets · Notcho user guide</title>
+<meta name="description" content="What you've copied lately, snippets you paste often, text expansion in any app, and a clipboard shared with your other computers.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="clipboard">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Your computers</p>
+      <h1>Clipboard and snippets</h1>
+      <p class="lede">The <strong>Clipboard</strong> tab keeps what you've copied lately, text and pictures, so you can copy it again with a click. It also holds your snippets, text you paste often, and can share what you copy with your other computers.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux (no text expansion)</li>
+        <li class="needs">Text expansion needs Accessibility on a Mac</li>
+      </ul>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Copy something, as you always do.</li>
+        <li>Open the notch's <strong>Clipboard</strong> tab: it's there, newest first.</li>
+        <li>Click a card to put it back on the clipboard, ready to paste.</li>
+      </ol>
+
+      <h2>History</h2>
+      <p>What you've copied shows as a row of cards that scrolls sideways a page at a time, with <strong>Newer</strong> and <strong>Older</strong>. Text shows a few lines; links, colours and file paths get a look of their own, and pictures show a thumbnail.</p>
+      <ul>
+        <li><strong>All</strong>, <strong>Images</strong>, <strong>Files</strong> and <strong>Text</strong> along the top show one kind at a time.</li>
+        <li><strong>Pin</strong> keeps a card first, and out of reach of <strong>Clear</strong>. Up to 50 others are kept.</li>
+        <li>A link has <strong>Open Link</strong>. Any card can be deleted.</li>
+      </ul>
+      <div class="callout"><span class="callout-title">Passwords stay out</span><p>Copies a password manager marks as concealed are never recorded, nor passwords copied from the <a href="passwords.html">Passwords</a> tab.</p></div>
+      <p>On Linux under Wayland, the desktop only tells the app in front about a copy, so things copied elsewhere show up when you next open the notch, or not at all.</p>
+
+      <h2>Snippets</h2>
+      <p>Text you paste often, a signature, an address, a canned reply, under <strong>Snippets</strong> on the Clipboard tab. Click one to copy it, or <strong>Paste</strong> to paste it straight into the app in front.</p>
+      <ol class="steps">
+        <li>Go to <strong>Settings ▸ Snippets</strong> (or <strong>Add Snippets</strong> on the tab) and choose <strong>Add Snippet</strong>.</li>
+        <li>Give it a <strong>Name</strong>, the <strong>Text</strong> to paste, and if you like an <strong>Abbreviation</strong>, such as <code>;sig</code>.</li>
+        <li>Use <strong>Move Up</strong> and <strong>Move Down</strong> to order them.</li>
+      </ol>
+      <p>These are filled in as the snippet goes in:</p>
+      <table>
+        <tr><th>Placeholder</th><th>Becomes</th></tr>
+        <tr><td><code>{date}</code></td><td>Today's date. <code>{date:yyyy-MM-dd}</code> picks the form.</td></tr>
+        <tr><td><code>{time}</code></td><td>The time now.</td></tr>
+        <tr><td><code>{clipboard}</code></td><td>The text on the clipboard.</td></tr>
+        <tr><td><code>{cursor}</code></td><td>Where the caret ends up.</td></tr>
+      </table>
+      <p>The deck has a <strong>Paste Snippet</strong> key too: see <a href="deck.html">NotchoDeck</a>.</p>
+
+      <h3>Text expansion</h3>
+      <p>Turn on <strong>Expand Abbreviations</strong> in Settings ▸ Snippets, and typing a snippet's abbreviation in any app swaps it for the snippet. <strong>Expand</strong> picks when: <strong>As Soon as It's Typed</strong>, or <strong>After a Space or Punctuation</strong>. If two snippets share an abbreviation, the first in the list wins.</p>
+      <div class="callout"><span class="callout-title">What Notcho sees of your typing</span><p>To spot an abbreviation, Notcho keeps only the last few characters you type, in memory: never saved, logged or sent anywhere. On a Mac, password fields are skipped; on Windows only classic password boxes are, not those in browsers. On a Mac it needs Accessibility (<strong>Allow Access</strong>). Not on Linux.</p></div>
+
+      <h2>Sharing with your other computers</h2>
+      <p>Text and pictures you copy go to your paired computers, and theirs come here, ready to paste. They show in the history with the name of the computer they came from. Files aren't shared.</p>
+      <ol class="steps">
+        <li>Pair the computers in <strong>Settings ▸ Computers</strong> (see <a href="notcho-pairing.html">Notcho pairing</a>), where each has a <strong>Clipboard</strong> switch, on to start with.</li>
+        <li>Turn on <strong>Share clipboard</strong> in <strong>Settings ▸ Clipboard Sharing</strong> on each computer.</li>
+      </ol>
+      <p>Settings ▸ Clipboard Sharing lists the computers that share it, and whether each is on the network now. Both need Notcho open and the same network.</p>
+      <p>Your snippets travel to your other computers with <a href="settings-sync.html">Settings sync</a>.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>
