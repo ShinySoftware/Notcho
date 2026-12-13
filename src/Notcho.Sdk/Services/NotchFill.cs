@@ -12,7 +12,13 @@ public enum NotchFillKind
     /// Only a head that can blur behind its window (<see cref="Platform.IPlatformUi.CanFrost"/>) blurs; the
     /// others show the tint, more solid so the text over it stays readable.
     /// </summary>
-    Glass
+    Glass,
+    /// <summary>
+    /// Liquid Glass: the system's own glass (macOS 26 and later), lensing what's behind the notch under a light tint of
+    /// <see cref="NotchFill.From"/>. Only the closed notch offers it, and only where the head has it
+    /// (<see cref="Platform.IPlatformUi.CanLiquidGlass"/>); elsewhere it's painted black.
+    /// </summary>
+    LiquidGlass
 }
 
 /// <summary>
@@ -24,6 +30,9 @@ public enum NotchFillKind
 public sealed record NotchFill(NotchFillKind Kind, Color From, Color To)
 {
     public static readonly NotchFill Black = new(NotchFillKind.Black, Colors.Black, Colors.Black);
+
+    /// <summary>Liquid Glass with no tint of its own: the closed notch's fill until one is chosen, where the head has it.</summary>
+    public static readonly NotchFill Liquid = new(NotchFillKind.LiquidGlass, Colors.Black, Colors.Black);
 
     /// <summary>Frosted glass with a black tint: the open panel's fill until one is chosen.</summary>
     public static readonly NotchFill Frosted = new(NotchFillKind.Glass, Colors.Black, Colors.Black);
@@ -58,11 +67,15 @@ public sealed record NotchFill(NotchFillKind Kind, Color From, Color To)
 
     public bool IsGlass => this.Kind == NotchFillKind.Glass;
 
+    public bool IsLiquidGlass => this.Kind == NotchFillKind.LiquidGlass;
+
     /// <summary>The colour along the top edge, where the notch meets the menu bar.</summary>
     public Color Top => this.Kind switch
     {
         NotchFillKind.Black => Colors.Black,
         NotchFillKind.Glass => this.From.WithAlpha(GlassOpacity),
+        // The glass is the head's own view, under a clear Border.
+        NotchFillKind.LiquidGlass => Colors.Transparent,
         _ => this.From
     };
 

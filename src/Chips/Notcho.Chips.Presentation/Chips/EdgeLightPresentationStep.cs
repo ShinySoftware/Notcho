@@ -17,20 +17,24 @@ sealed class EdgeLightPresentationStep(EdgeLightService light, DesktopSettings s
     /// <summary>This run lit it.</summary>
     bool turnedOn;
 
+    readonly PresentationOption<bool> include = settings.PresentOptions.Flag(nameof(DesktopSettings.PresentEdgeLight), () => settings.PresentEdgeLight, v => settings.PresentEdgeLight = v);
+
     public string Id => "desktop.edgelight";
     public int Order => 45;
     public int SettingsOrder => 85;
     public bool CanDo => light.IsAvailable;
 
-    public bool IsIncluded(string profileId) => settings.PresentEdgeLight && light.IsAvailable;
+    public IEnumerable<IPresentationOption> Options => [this.include];
+
+    public bool IsIncluded(string profileId) => this.include[profileId] && light.IsAvailable;
 
     public string? Describe(string profileId) => this.IsIncluded(profileId) ? l.TurnsOn : null;
 
     public void BuildSettings(PresentationSettings page)
     {
-        var include = Switch(l.PresentEdgeLight, "lightbulb.fill", Ui.Yellow, settings.PresentEdgeLight, on =>
+        var include = Switch(l.PresentEdgeLight, "lightbulb.fill", Ui.Yellow, this.include[page.ProfileId], on =>
         {
-            settings.PresentEdgeLight = on;
+            this.include.Set(page.ProfileId, on);
             page.Rebuild();
         });
         page.WhenItStarts.Cells.Add(include);

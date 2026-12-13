@@ -89,6 +89,11 @@ img { max-width: 100%; height: auto; }
 .doc strong { color: var(--fg); }
 .doc code, .doc kbd { font: 500 .88em var(--mono); background: var(--night); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
 .doc kbd { border-bottom-width: 2px; }
+.doc pre { margin: 18px 0; padding: 16px 18px; overflow-x: auto; background: var(--night); border: 1px solid var(--line); border-radius: 12px; line-height: 1.5; }
+.doc pre code { padding: 0; border: 0; background: none; font-size: 14px; }
+.d-main { min-width: 0; }
+.doc .libs td code { white-space: nowrap; }
+@media (max-width: 640px) { .doc .libs td code { white-space: normal; overflow-wrap: anywhere; } }
 
 /* Where it runs and what it needs, under the title. */
 .d-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 26px; padding: 0; list-style: none; }

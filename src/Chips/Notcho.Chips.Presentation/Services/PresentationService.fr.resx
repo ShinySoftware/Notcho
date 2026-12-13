@@ -64,4 +64,22 @@
   <data name="CouldntTurnOnDoNotDisturbFormat" xml:space="preserve">
     <value>Impossible d'activer Ne pas déranger. {0}</value>
   </data>
+  <data name="DefaultModeName" xml:space="preserve">
+    <value>Présentation</value>
+  </data>
+  <data name="NewModeNameFormat" xml:space="preserve">
+    <value>Mode {0}</value>
+  </data>
+  <data name="CopyNameFormat" xml:space="preserve">
+    <value>{0} (copie)</value>
+  </data>
+  <data name="StarterTalk" xml:space="preserve">
+    <value>Conférence</value>
+  </data>
+  <data name="StarterVideoCall" xml:space="preserve">
+    <value>Appel vidéo</value>
+  </data>
+  <data name="StarterRecording" xml:space="preserve">
+    <value>Enregistrement</value>
+  </data>
 </root>

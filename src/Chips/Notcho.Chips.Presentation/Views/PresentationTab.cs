@@ -7,8 +7,9 @@ using TableView = Shiny.Maui.Controls.TableView;
 namespace Notcho.Views;
 
 /// <summary>
-/// The Presentation tab: presentation mode's switch and what this run did, over what it does when it starts and puts
-/// back when it stops: a row (or a section) from every chip with a step. It's also started and stopped from the Deck
+/// The Presentation tab: presentation mode's switch and what this run did, over its modes (see
+/// <see cref="PresentModesSection"/>) and what the one picked does when it starts and puts back when it stops: a row (or
+/// a section) from every chip with a step. It's also started and stopped from the Deck
 /// tab's Present button, the Teleprompter's and Keep Awake's, and the deck's Presentation mode key.
 /// </summary>
 /// <remarks>Built again whole whenever presentation mode or a step's rows change, as a Settings page is.</remarks>
@@ -28,7 +29,11 @@ sealed class PresentationTab : Grid
         this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
 
         var on = presentation.IsOn;
-        var title = Ui.Label(on ? l.PresentPresenting : l.PresentModeSwitch, 15, bold: true);
+        // The mode's name too, once there's more than one to start.
+        var named = presentation.Modes.Count > 1;
+        var title = Ui.Label(on
+            ? named ? l.PresentPresentingFormat(presentation.ModeName) : l.PresentPresenting
+            : named ? l.PresentModeSwitchFormat(presentation.ModeName) : l.PresentModeSwitch, 15, bold: true);
         var summary = Ui.Caption(presentation.Summary);
         summary.LineBreakMode = LineBreakMode.WordWrap;
         summary.MaxLines = 2;
@@ -88,9 +93,10 @@ sealed class PresentationTab : Grid
             HeightRequest = RowsHeight
         };
         var sections = table.Root.Sections;
+        sections.Add(PresentModesSection.Build(presentation, l, rebuild));
         var whenItStarts = Section(l.PresentWhenItStarts, on ? l.PresentNextTime : null);
         sections.Add(whenItStarts);
-        var settings = new PresentationSettings(PresentationService.Profile, on, whenItStarts, sections, rebuild, dispatcher);
+        var settings = new PresentationSettings(presentation.Running ?? presentation.Selected, on, whenItStarts, sections, rebuild, dispatcher);
         foreach (var step in presentation.Steps.OrderBy(s => s.SettingsOrder))
             step.BuildSettings(settings);
 

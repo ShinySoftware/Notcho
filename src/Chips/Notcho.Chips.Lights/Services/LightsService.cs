@@ -108,6 +108,12 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
     /// <summary>Why the last search couldn't look for Litra lights (Linux without the udev rule, mostly), or null.</summary>
     public string? LitraProblem { get; private set; }
 
+    /// <summary>
+    /// Lights were found, or there's something to find them by (a paired Hue bridge, Govee or Elgato addresses typed in):
+    /// only then does presentation mode offer to turn lights on.
+    /// </summary>
+    public bool HasSetup => this.lights.Count > 0 || this.hue.IsConfigured || this.settings.LightsGoveeAddresses.Count > 0 || this.settings.LightsElgatoAddresses.Count > 0;
+
     /// <summary>Whether this head can write to USB lights at all: a Litra is looked for only where it can.</summary>
     public bool CanUseLitra => this.litra.IsConfigured;
 
@@ -448,6 +454,17 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable
             return;
         await this.NoticeLitrasAsync().ConfigureAwait(true);
         await this.ReadStatesAsync(ct).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Reads what every light is doing now rather than waiting for the next 30 seconds, Litras plugged in since included:
+    /// for presentation mode, which writes down what it'll put back.
+    /// </summary>
+    public async Task ReadNowAsync()
+    {
+        this.statesRead = DateTimeOffset.MinValue;
+        await this.NoticeLitrasAsync().ConfigureAwait(true);
+        await this.ReadStatesAsync(CancellationToken.None).ConfigureAwait(true);
     }
 
     /// <summary>

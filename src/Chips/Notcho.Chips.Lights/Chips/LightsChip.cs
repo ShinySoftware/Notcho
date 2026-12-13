@@ -5,8 +5,9 @@ using Notcho.Services;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Philips Hue, Govee, Elgato and Logitech Litra lights, for the Deck: its keys and dials, and Settings ▸ Lights, where the
-/// Hue bridge is paired and the lights are found. No tab of its own: lights are for pressing, not for looking at.
+/// Philips Hue, Govee, Elgato and Logitech Litra lights, for the Deck (its keys and dials) and presentation mode (lights on
+/// while presenting, put back after), and Settings ▸ Lights, where the Hue bridge is paired and the lights are found. No
+/// tab of its own: lights are for pressing, not for looking at.
 /// </summary>
 public sealed class LightsChip : NotchoChip
 {
@@ -27,5 +28,7 @@ public sealed class LightsChip : NotchoChip
         // What each light is doing, read every 30 seconds (it decides itself); nothing at all without lights.
         chip.Refresh<LightsService>(TimeSpan.FromSeconds(30));
         chip.DeckActions<LightsDeckActions>();
+        // Presentation mode turning on the key light (or a room, or every light), and putting each back afterwards.
+        chip.PresentationStep<LightsPresentationStep>();
     }
 }

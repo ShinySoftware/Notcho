@@ -538,4 +538,10 @@
   <data name="GroupOther" xml:space="preserve">
     <value>Autres</value>
   </data>
+  <data name="FillLiquidGlass" xml:space="preserve">
+    <value>Liquid Glass</value>
+  </data>
+  <data name="LiquidGlassFooter" xml:space="preserve">
+    <value>Liquid Glass est le verre du système depuis macOS 26, qui courbe ce qui est derrière l'encoche.</value>
+  </data>
 </root>

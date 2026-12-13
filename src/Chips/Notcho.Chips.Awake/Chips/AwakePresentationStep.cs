@@ -14,26 +14,31 @@ sealed class AwakePresentationStep : IPresentationStep
     readonly KeepAwakeService awake;
     readonly AwakeSettings settings;
     readonly AwakePresentationStepLocalized l;
+    readonly PresentationOption<bool> keep;
 
     public AwakePresentationStep(KeepAwakeService awake, AwakeSettings settings, AwakePresentationStepLocalized l)
     {
         this.awake = awake;
         this.settings = settings;
         this.l = l;
+        var store = new PresentationOptionStore(() => settings.AwakePresentProfiles, v => settings.AwakePresentProfiles = v);
+        this.keep = store.Flag(nameof(AwakeSettings.PresentKeepAwake), () => settings.PresentKeepAwake, v => settings.PresentKeepAwake = v);
     }
 
     public string Id => "awake.keep";
     public int Order => 60;
     public bool CanDo => true;
 
-    public bool IsIncluded(string profileId) => this.settings.PresentKeepAwake;
+    public IEnumerable<IPresentationOption> Options => [this.keep];
+
+    public bool IsIncluded(string profileId) => this.keep[profileId];
 
     public string? Describe(string profileId) => this.IsIncluded(profileId) ? this.l.KeepsScreenOn : null;
 
     public void BuildSettings(PresentationSettings page)
-        => page.WhenItStarts.Cells.Add(Switch(this.l.PresentKeepAwake, "cup.and.saucer.fill", Ui.Yellow, this.settings.PresentKeepAwake, on =>
+        => page.WhenItStarts.Cells.Add(Switch(this.l.PresentKeepAwake, "cup.and.saucer.fill", Ui.Yellow, this.keep[page.ProfileId], on =>
         {
-            this.settings.PresentKeepAwake = on;
+            this.keep.Set(page.ProfileId, on);
             page.Rebuild();
         }));
 

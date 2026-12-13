@@ -32,4 +32,57 @@
     <value>focus, do not disturb, dnd, edge light, slides, keynote, powerpoint, talk, meeting, desktop icons, dock, screen sharing</value>
     <comment>Search keywords for the Presentation tab, comma separated</comment>
   </data>
+  <data name="PresentPresentingFormat" xml:space="preserve">
+    <value>Presenting · {0}</value>
+    <comment>The Presentation tab's title while a mode runs; {0} is the mode's name</comment>
+  </data>
+  <data name="PresentModeSwitchFormat" xml:space="preserve">
+    <value>Presentation mode · {0}</value>
+    <comment>The Presentation tab's title; {0} is the mode its switch starts</comment>
+  </data>
+  <data name="PresentModes" xml:space="preserve">
+    <value>Presentation Modes</value>
+  </data>
+  <data name="PresentModesRunningFormat" xml:space="preserve">
+    <value>{0} is running. Stop it to pick or change another mode.</value>
+    <comment>{0} is the running presentation mode's name</comment>
+  </data>
+  <data name="PresentModePick" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="PresentModeName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="PresentModeNamePlaceholder" xml:space="preserve">
+    <value>Talk</value>
+    <comment>An example name for a presentation mode</comment>
+  </data>
+  <data name="PresentModeThis" xml:space="preserve">
+    <value>This mode</value>
+  </data>
+  <data name="PresentModeDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="PresentModeDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="PresentModeDeleteConfirmFormat" xml:space="preserve">
+    <value>Delete {0}</value>
+    <comment>Confirms deleting a presentation mode; {0} is its name</comment>
+  </data>
+  <data name="PresentModeKeep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="PresentModeAdd" xml:space="preserve">
+    <value>Add a mode</value>
+  </data>
+  <data name="PresentModeNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="PresentModeAddNote" xml:space="preserve">
+    <value>A new mode starts with nothing turned on. Talk, Video call and Recording come with what each usually needs, to change as you like.</value>
+  </data>
+  <data name="PresentModesFooter" xml:space="preserve">
+    <value>Each mode keeps its own choices below. The Presentation tab's switch starts the mode picked here; a deck key can start any of them.</value>
+  </data>
 </root>

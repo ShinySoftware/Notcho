@@ -60,4 +60,8 @@
     <value>Code</value>
     <comment>Short label on a deck key.</comment>
   </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Mode</value>
+    <comment>Which presentation mode a deck key starts</comment>
+  </data>
 </root>

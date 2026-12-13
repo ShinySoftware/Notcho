@@ -563,4 +563,11 @@
   <data name="GeneralDescription" xml:space="preserve">
     <value>Starting with your computer, language, permissions, backups, tours and updates.</value>
   </data>
+  <data name="FillLiquidGlass" xml:space="preserve">
+    <value>Liquid Glass</value>
+    <comment>The system's glass from macOS 26, as Apple names it in every language.</comment>
+  </data>
+  <data name="LiquidGlassFooter" xml:space="preserve">
+    <value>Liquid Glass is the system's own glass from macOS 26, bending what's behind the notch.</value>
+  </data>
 </root>

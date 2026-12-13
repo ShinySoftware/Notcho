@@ -46,4 +46,7 @@
   <data name="Code" xml:space="preserve">
     <value>Código</value>
   </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Modo</value>
+  </data>
 </root>

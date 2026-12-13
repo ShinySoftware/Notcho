@@ -56,6 +56,16 @@
       </ul>
       <p>Changing a piece while it's on applies the next time it starts. The same choices are in Settings ▸ Presentation.</p>
 
+      <h2 id="presentation-modes">Presentation modes</h2>
+      <p>A talk, a video call and a screen recording each want different things, so you can keep several presentation modes, each with its own pieces. <strong>Presentation Modes</strong> sits at the top of the tab (and of Settings ▸ Presentation): pick a mode and the pieces below are that mode's.</p>
+      <ul>
+        <li><strong>Add a mode</strong> offers three to start from with one click: <strong>Talk</strong> (Remote and the slide keys, the slide show, hidden icons and Dock, Focus, the lights, awake), <strong>Video call</strong> (the lights, Focus, awake) and <strong>Recording</strong> (hidden icons and Dock, Focus, the lights, awake). Change any of them as you like. <strong>New</strong> starts one with nothing turned on.</li>
+        <li><strong>Duplicate</strong> copies the mode picked, every piece as it has it. Its <strong>Name</strong> is yours to change.</li>
+        <li><strong>Delete</strong> asks once more before it goes. The first mode, <strong>Presentation</strong>, is the one you had before modes came: it can be renamed but not deleted.</li>
+      </ul>
+      <p>The tab's switch starts the mode picked, and its title says which. A <strong>Presentation mode</strong> key on your deck has a <strong>Mode</strong> of its own, so a key each for a talk and a call works; keys made before modes start the first.</p>
+      <p>One mode runs at a time. While one is on, another can't be picked or started from the tab, and pressing another mode's key stops the one that's on (putting everything back) rather than switching; press it again to start it. Each monitor's resolutions and the edge light's look are the same in every mode; each mode only says whether to use them. With Settings sync on, your modes go to your other computers, apart from what's this computer's own: the resolutions, letting phones use the mouse, and which mode is picked.</p>
+
       <h2>The pieces</h2>
       <table>
         <tr><th>Piece</th><th>What it does</th></tr>
@@ -69,6 +79,7 @@
         <tr><td>Phones use mouse &amp; keyboard</td><td>Lets the phones you've allowed use their Remote page as a touchpad and keyboard.</td></tr>
         <tr><td>Resolutions</td><td>Each monitor's size for the talk, or Leave. Set at once, with no 15-second check, and put back after. A monitor that isn't plugged in is skipped.</td></tr>
         <tr><td>Turn on the edge light</td><td>A soft glow round the screen's edges (below).</td></tr>
+        <tr><td>Turn on lights</td><td>Your key light, a room or every light from <a href="lights.html">Lights</a>, at a white and a brightness, each put back as it was afterwards (below).</td></tr>
         <tr><td>Start the slide show</td><td>Starts the deck open on the tab, or the most recent one, and ends it with the mode. Off to start with. See <a href="present-a-deck.html">Present a deck</a>.</td></tr>
       </table>
       <h3>Everything goes back</h3>
@@ -93,6 +104,11 @@
       <p>Clicks go straight through it. Windows leaves it out of screen shares and recordings; a Mac is asked to, but recent macOS may capture it anyway. On a Mac with an Edge Light of its own (macOS 26.2 and later), Notcho's steps aside while the Mac's is showing and comes back when it stops, and <strong>Open the Edge Light menu</strong> takes you to the Mac's in Control Center's Video Effects.</p>
       <div class="callout"><span class="callout-title">Linux</span><p>The edge light works under X11. Wayland lets no app keep a click-through window over the others, so it isn't there under Wayland.</p></div>
 
+      <h2>Lights</h2>
+      <p><strong>Turn on lights</strong> lights you for the camera or the room with the lights you've found in Settings ▸ Lights: an Elgato Key Light, a Litra, a Hue lamp or a Govee strip. Pick <strong>Which lights</strong> (every light, a room, or one), a <strong>Brightness</strong> and a <strong>White</strong> in kelvin, for each mode.</p>
+      <p>When presentation mode starts, Notcho reads what each light is doing and writes it down, then turns them on. When it stops, each goes back as it was: off, or on at its own brightness in its own white or colour. If Notcho quits mid-talk, the lights go back the next time it starts. A Litra can't say what it's doing, so one Notcho hadn't lit before is turned off again afterwards.</p>
+      <p>The row shows once you have lights, or a Hue bridge paired; with none found yet, it has a button to Settings ▸ Lights to find them.</p>
+
       <h2>The Remote page: mouse and keyboard from a phone</h2>
       <p>A paired phone's <strong>Remote</strong> page drives the computer's real pointer and keyboard, so it works in any app:</p>
       <ul>
@@ -113,6 +129,7 @@
       <h2>Related</h2>
       <ul>
         <li><a href="present-a-deck.html">Present a deck</a>: Notcho shows a PowerPoint deck itself, with a presenter window.</li>
+        <li><a href="lights.html">Lights</a>: Hue, Govee, Elgato and Litra lights, found and set up.</li>
         <li><a href="audience.html">Audience view</a>: the room follows your slides, asks and votes.</li>
         <li><a href="draw.html">Draw, spotlight and magnifier</a>: point at things over your slides.</li>
         <li><a href="phones.html">Paired devices</a> and <a href="phone-pages.html">Phone pages</a>.</li>

@@ -17,6 +17,19 @@
   const txHtml = html => { const key = html.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); const said = tx(key); return said === key ? html : said; };
   const siteLang = () => { const l = document.documentElement.lang || 'en'; return l === 'en' ? [] : l; };
 
+  // The home page was once the whole site: an old link to a section that moved (index.html#releases, #deck, #works)
+  // lands on the page that section is on now. The features' cards are still here.
+  (() => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id || document.body.dataset.page !== 'home' || document.getElementById(id) || !/^[\w-]+$/.test(id)) return;
+    const MOVED = {
+      releases: 'releases.html', deck: 'deck.html', phone: 'deck.html', power: 'docs/technology.html', shiny: 'docs/technology.html',
+      headliners: 'features.html', 'share-show': 'features.html', works: 'features.html', plate: 'features.html', gallery: 'features.html', 'new-in-5': 'features.html'
+    };
+    const page = MOVED[id] || (/^v\d/.test(id) ? 'releases.html' : null);
+    if (page) location.replace(page.startsWith('docs/') ? page : `${page}#${id}`);
+  })();
+
   const store = {
     get(k, d) { try { const v = localStorage.getItem('notcho.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem('notcho.' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } }
@@ -1882,7 +1895,7 @@
     () => ({ i: 'rocket', l: 'Spotify', bg: '#1DB954', ink: '#06210f', run: () => toast('On your Mac, this opens Spotify', { icon: 'rocket' }) }),
     () => ({ i: 'layers', l: 'Stand-up', bg: '#C62A1F', run: () => ndStandUp() }),
     () => ({ i: 'presentation', l: PM.on ? 'Presenting' : 'Present', on: PM.on, ink: '#FF9F0A', run: () => presentToggle() }),
-    () => ({ i: 'folder', l: 'More', run: () => { const d = document.getElementById('deck'); if (d) d.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); } })
+    () => ({ i: 'folder', l: 'More', run: () => { const d = document.getElementById('deck'); if (d) d.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); else location.href = 'deck.html'; } })
   ];
   // A multi action: pause the music, start a 15-minute timer, keep awake. Three steps, one key.
   function ndStandUp() {
@@ -3073,8 +3086,11 @@
   addEventListener('dragover', e => { if (isFileDrag(e)) e.preventDefault(); });
   addEventListener('drop', e => { if (isFileDrag(e)) e.preventDefault(); });
 
+  // The desktop's files are the home page's; other pages have none.
+  const desk = $('#deskFiles');
   function renderDesk() {
-    $('#deskFiles').innerHTML = DESK.map(f => `<div class="dfile" data-id="${f.id}" role="button" tabindex="0" aria-label="${esc(tx('{0}: drag onto the notch, or press Enter to shelve it').replace('{0}', f.name))}">
+    if (!desk) return;
+    desk.innerHTML = DESK.map(f => `<div class="dfile" data-id="${f.id}" role="button" tabindex="0" aria-label="${esc(tx('{0}: drag onto the notch, or press Enter to shelve it').replace('{0}', f.name))}">
       <span class="ftype" style="--c:${f.c};${f.thumb ? `background:${f.thumb}` : ''}"><span>${f.ext}</span></span><small>${esc(f.name)}</small></div>`).join('');
   }
   function shelveDesk(el) {
@@ -3093,11 +3109,11 @@
     const r = notch.getBoundingClientRect();
     return x > r.left - pad && x < r.right + pad && y < r.bottom + pad;
   }
-  $('#deskFiles').addEventListener('keydown', e => {
+  if (desk) desk.addEventListener('keydown', e => {
     const el = e.target.closest('.dfile');
     if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openTab('tray'); shelveDesk(el); }
   });
-  $('#deskFiles').addEventListener('pointerdown', e => {
+  if (desk) desk.addEventListener('pointerdown', e => {
     const el = e.target.closest('.dfile');
     if (!el || el.classList.contains('gone')) return;
     e.preventDefault();
@@ -3182,6 +3198,7 @@
   // ======================================================================
   function splitTitle() {
     const h = $('#heroTitle');
+    if (!h) return;
     let i = 0;
     const wrapWords = node => {
       const frag = document.createDocumentFragment();
@@ -3233,6 +3250,7 @@
 
   function spotlight() {
     const hero = $('#hero');
+    if (!hero) return;
     hero.addEventListener('pointermove', e => {
       const r = hero.getBoundingClientRect();
       hero.style.setProperty('--mx', e.clientX - r.left + 'px');
@@ -3247,8 +3265,10 @@
   }
 
   function ticker() {
+    const track = $('#ticker');
+    if (!track) return;
     const chips = TABS.map(t => `<button class="chip" type="button" data-open-tab="${t.id}" style="--c:${t.c}"><span class="ci">${ic(t.icon)}</span>${t.name}</button>`).join('');
-    $('#ticker').innerHTML = chips + chips.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ');
+    track.innerHTML = chips + chips.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ');
   }
 
   function counters() {
@@ -3263,6 +3283,7 @@
 
   function timeline() {
     const poll = $('#tlPoll'), ev = $('#tlEvents');
+    if (!poll) return;
     let visible = false;
     new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe($('.timeline'));
     const spawn = (track, cls, html, c) => {
@@ -3305,6 +3326,7 @@
       ['tray', 'File Tray', 'Drop files on the notch, then copy, AirDrop or reveal them.']
     ];
     const sec = $('#gallery'), tabs = $('#gTabs'), stage = $('#gStage'), cap = $('#gCap');
+    if (!sec) return;
     tabs.innerHTML = SHOTS.map(([k, n], i) => `<button class="g-tab" type="button" role="tab" data-i="${i}">${n}</button>`).join('');
     stage.innerHTML = SHOTS.map(([k, n]) => `<img class="g-shot" src="assets/screens/${k}.png" alt="${esc(tx('Notcho {0} tab, screenshot').replace('{0}', tx(n)))}" loading="lazy" width="640">`).join('');
     let cur = 0, timer = 0, visible = false;
@@ -3630,11 +3652,11 @@
     $('#lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox' || e.target.closest('#lbClose')) lbClose(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lightbox').hidden) lbClose(); });
   }
-  // The hero's neon: 5.4 for a beat, then the last digit flips over to 5. Stays 5.5 with reduced motion.
+  // The hero's neon: 5.5 for a beat, then both digits flip over to 6.0. Stays 6.0 with reduced motion.
   function neonFlip() {
     const el = $('#neonVer');
     if (!el || reduced) return;
-    el.innerHTML = '5.<span class="flip"><span class="d old">4</span><span class="d new">5</span></span>';
+    el.innerHTML = '<span class="flip"><span class="d old">5</span><span class="d new">6</span></span>.<span class="flip"><span class="d old">5</span><span class="d new">0</span></span>';
     setTimeout(() => el.classList.add('flipped'), 1700);
   }
 
@@ -3671,6 +3693,7 @@
   // Papel picado strung either side of the notch, hanging along a sagging cord
   function bunting() {
     const SAG = 40;
+    if (!$('#bunting')) return;
     $('#bunting').innerHTML = ['l', 'r'].map(side =>
       `<div class="str ${side}"><svg class="cord" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 4 Q50 ${4 + 2 * SAG} 100 4" vector-effect="non-scaling-stroke"/></svg></div>`).join('');
     const place = () => $$('.bunting .str').forEach((str, si) => {
@@ -3696,10 +3719,10 @@
       const size = (faint ? 26 : 30) + (i * 13) % 30;
       return `<span class="nacho${faint ? ' faint' : ''}" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;--d:${16 + (i % 9) * 3}s;--dl:-${i * 2}s;--dx:${(i % 2 ? -1 : 1) * (20 + (i % 7) * 6)}px;--dy:${-(30 + (i % 5) * 5)}px;--r0:${i * 40}deg;--r1:${i * 40 + 140}deg">${SCATTER[i % SCATTER.length]}</span>`;
     };
-    $('#floaters').innerHTML = spots.map((s, i) => one(s, i, false)).join('');
+    if ($('#floaters')) $('#floaters').innerHTML = spots.map((s, i) => one(s, i, false)).join('');
 
     // And a sprinkling behind the sections further down, out to the sides where the text isn't.
-    const sections = $$('#headliners, #plate, #features, #power, #platforms, #shiny, #releases, .closer');
+    const sections = $$('#headliners, #plate, #features, #tour, #platforms, #releases, #phone, .order-strip, .closer');
     sections.forEach((sec, si) => {
       const layer = document.createElement('div');
       layer.className = 'floaters';
@@ -3719,7 +3742,8 @@
 
   let raining = false;
   function nachoRain() {
-    $('#hat img').animate([
+    const hat = $('#hat img');
+    if (hat) hat.animate([
       { transform: 'rotate(0) scale(1)' }, { transform: 'rotate(-18deg) scale(1.15)' },
       { transform: 'rotate(14deg) scale(1.1)' }, { transform: 'rotate(0) scale(1)' }
     ], { duration: 700, easing: 'ease-out' });
@@ -3793,8 +3817,7 @@
     bunting();
     floaters();
     parakeet();
-    $('#hat').addEventListener('click', nachoRain);
-    $('#rainBtn').addEventListener('click', nachoRain);
+    $$('#hat, #rainBtn').forEach(b => b.addEventListener('click', nachoRain));
   }
 
   // For the NotchoDeck section (deck.js): the same notch, pressed from further down the page.
@@ -3879,8 +3902,20 @@
     })();
   }
 
+  // The menu bar's Menu: every page of the site, for when the links don't fit beside the notch (always, on a phone).
+  function siteMenu() {
+    const btn = $('#mbMenuBtn'), menu = $('#mbMenu');
+    if (!btn || !menu) return;
+    const show = on => { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    btn.addEventListener('click', e => { e.stopPropagation(); show(menu.hidden); });
+    document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('#mbMenu')) show(false); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { show(false); btn.focus(); } });
+    addEventListener('resize', () => { if (!menu.hidden && getComputedStyle(btn).display === 'none') show(false); });
+  }
+
   function boot() {
     fillIcons();
+    siteMenu();
     renderDesk();
     setBright(S.bright);
     renderPeek();

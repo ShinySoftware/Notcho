@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AllLights" xml:space="preserve">
+    <value>All lights</value>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Brightness</value>
+  </data>
+  <data name="CouldntTurnOnFormat" xml:space="preserve">
+    <value>Couldn't turn on the lights. {0}</value>
+  </data>
+  <data name="FindLights" xml:space="preserve">
+    <value>Find lights in Settings ▸ Lights</value>
+  </data>
+  <data name="LightOnFormat" xml:space="preserve">
+    <value>{0} on</value>
+    <comment>{0} is a light or a room</comment>
+  </data>
+  <data name="LightsOn" xml:space="preserve">
+    <value>Lights on</value>
+  </data>
+  <data name="NoLightsToTurnOn" xml:space="preserve">
+    <value>Couldn't turn on the lights: they weren't found.</value>
+  </data>
+  <data name="NoLightsYet" xml:space="preserve">
+    <value>No lights found yet</value>
+  </data>
+  <data name="PresentLights" xml:space="preserve">
+    <value>Turn on lights</value>
+  </data>
+  <data name="PresentLightsNote" xml:space="preserve">
+    <value>A key light, a room or every light from Settings ▸ Lights, at the white and brightness below. Each is put back as it was when presentation mode stops.</value>
+  </data>
+  <data name="TargetGone" xml:space="preserve">
+    <value>The lights picked before aren't found any more: pick them again.</value>
+  </data>
+  <data name="TheLights" xml:space="preserve">
+    <value>the lights</value>
+  </data>
+  <data name="TurnsOnFormat" xml:space="preserve">
+    <value>turns on {0}</value>
+    <comment>A phrase in presentation mode's summary line; {0} is a light or a room</comment>
+  </data>
+  <data name="TurnsOnLights" xml:space="preserve">
+    <value>turns on the lights</value>
+    <comment>A phrase in presentation mode's summary line</comment>
+  </data>
+  <data name="Warmth" xml:space="preserve">
+    <value>White</value>
+    <comment>A white's colour temperature, in kelvin</comment>
+  </data>
+  <data name="WhichLights" xml:space="preserve">
+    <value>Which lights</value>
+  </data>
+</root>

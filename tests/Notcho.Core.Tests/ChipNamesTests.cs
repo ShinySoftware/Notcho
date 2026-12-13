@@ -13,7 +13,7 @@ namespace Notcho.Core.Tests;
 /// </summary>
 public sealed class ChipNamesTests
 {
-    static ServiceProvider Provider()
+    internal static ServiceProvider Provider()
     {
         var builder = MauiApp.CreateBuilder(useDefaults: false);
         builder.Services.AddLogging().AddLocalization();
@@ -93,7 +93,7 @@ public sealed class ChipNamesTests
     }
 
     /// <summary>Notes each setting's name as it's read; holds nothing, so every setting reads its default.</summary>
-    sealed class Noting : IChipSettingsBackend
+    internal sealed class Noting : IChipSettingsBackend
     {
         public HashSet<string> Keys { get; } = new(StringComparer.Ordinal);
 

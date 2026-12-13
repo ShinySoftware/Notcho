@@ -30,7 +30,7 @@
     <value>Resolutions</value>
   </data>
   <data name="PresentResolutionsFooter" xml:space="preserve">
-    <value>Pick each monitor's size for the talk, or Leave it as it is. Set at once when presentation mode starts, with no 15-second check, and put back when it stops. A monitor that isn't connected is skipped until it is.</value>
+    <value>Pick each monitor's size for the talk, or Leave it as it is. Set at once when presentation mode starts, with no 15-second check, and put back when it stops. A monitor that isn't connected is skipped until it is. The sizes are the same in every presentation mode; each mode says whether to set them.</value>
   </data>
   <data name="PresentSetResolutions" xml:space="preserve">
     <value>Set resolutions</value>

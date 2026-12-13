@@ -76,6 +76,19 @@ public sealed class UpdatePage : ContentPage
                 this.Footer().At(row: 2)
             }
         };
+
+        // The AppKit head lays the page out at the window's size before the title bar is taken off it, and doesn't do it
+        // again until something changes, so the footer's buttons sat half below the window's edge until it was resized.
+        // Measured again once the window is up, the rows fit what's really there.
+        this.Loaded += (_, _) => this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(60), this.Relayout);
+        this.SizeChanged += (_, _) => this.Dispatcher.Dispatch(this.Relayout);
+    }
+
+    void Relayout()
+    {
+        if (this.Content is IView content)
+            content.InvalidateMeasure();
+        ((IView)this).InvalidateMeasure();
     }
 
     /// <summary>The icon on a wash of colour, "Update available", the version and its title, and what you have.</summary>

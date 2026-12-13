@@ -38,4 +38,14 @@ public sealed class AwakeSettings : ChipSettings
         get => this.Bool(nameof(this.PresentKeepAwake), true);
         set => this.Set(nameof(this.PresentKeepAwake), value);
     }
+
+    /// <summary>
+    /// Keeping awake for every presentation mode but the first, "mode|setting|value" (see
+    /// <see cref="PresentationOptionStore"/>); the first mode's is <see cref="PresentKeepAwake"/>.
+    /// </summary>
+    public string[] AwakePresentProfiles
+    {
+        get => this.List(nameof(this.AwakePresentProfiles)) ?? [];
+        set => this.Set(nameof(this.AwakePresentProfiles), value);
+    }
 }

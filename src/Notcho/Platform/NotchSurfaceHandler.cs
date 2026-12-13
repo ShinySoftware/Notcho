@@ -2,6 +2,7 @@ using AppKit;
 using CoreAnimation;
 using CoreGraphics;
 using Foundation;
+using Microsoft.Maui.Controls.Shapes;
 using Microsoft.Maui.Platforms.MacOS.Handlers;
 using Notcho.Views;
 
@@ -10,7 +11,8 @@ namespace Notcho.MacOS;
 /// <summary>
 /// The AppKit head's Border, with what the notch's surfaces need and the platform's own lacks: a gradient
 /// background (it paints solid colours only, and anything else clear), and frosted glass - a blur of
-/// whatever is behind the notch window, under the Border's content and cut to its shape.
+/// whatever is behind the notch window, under the Border's content and cut to its shape - and, from macOS 26, the
+/// system's Liquid Glass in its place.
 /// </summary>
 sealed class NotchSurfaceHandler : BorderHandler
 {
@@ -18,15 +20,22 @@ sealed class NotchSurfaceHandler : BorderHandler
 
     NSVisualEffectView? frost;
     CGSize maskSize;
+    /// <summary>Holds the Liquid Glass, and passes the pointer through it: see <see cref="UpdateLiquid"/>.</summary>
+    NSView? liquid;
 
     public static MauiAppBuilder Register(MauiAppBuilder builder)
     {
         // After the platform's own: it has already cleared the layer when the background isn't solid.
         Mapper.AppendToMapping("Background", (handler, _) => (handler as NotchSurfaceHandler)?.Paint());
         Mapper.AppendToMapping(Frost.FrostedProperty.PropertyName, (handler, _) => (handler as NotchSurfaceHandler)?.Paint());
+        Mapper.AppendToMapping(Frost.LiquidTintProperty.PropertyName, (handler, _) => (handler as NotchSurfaceHandler)?.Paint());
         Mapper.AppendToMapping("Shape", (handler, _) => (handler as NotchSurfaceHandler)?.Reshape());
-        // A new content view takes every subview out with the old one, the blur too.
-        Mapper.AppendToMapping("Content", (handler, _) => (handler as NotchSurfaceHandler)?.UpdateFrost());
+        // A new content view takes every subview out with the old one, the blur and the glass too.
+        Mapper.AppendToMapping("Content", (handler, _) =>
+        {
+            (handler as NotchSurfaceHandler)?.UpdateFrost();
+            (handler as NotchSurfaceHandler)?.UpdateLiquid();
+        });
         builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<Border, NotchSurfaceHandler>());
         return builder;
     }
@@ -51,6 +60,7 @@ sealed class NotchSurfaceHandler : BorderHandler
             this.frost.Frame = view.Bounds;
             this.Mask();
         }
+        this.PlaceLiquid();
     }
 
     void Paint()
@@ -75,6 +85,7 @@ sealed class NotchSurfaceHandler : BorderHandler
             }, 0);
         }
         this.UpdateFrost();
+        this.UpdateLiquid();
     }
 
     void Reshape()
@@ -111,6 +122,70 @@ sealed class NotchSurfaceHandler : BorderHandler
         this.frost.Frame = view.Bounds;
         this.maskSize = CGSize.Empty;
         this.Mask();
+    }
+
+    /// <summary>
+    /// The system's Liquid Glass behind the Border's content, tinted with the fill's colour, while the Border has a
+    /// <see cref="Frost.LiquidTintProperty"/> (only on macOS 26 and later: see <see cref="MacPlatformUi.CanLiquidGlass"/>).
+    /// It sits in a plain view of its own that passes the pointer on, rather than a subclass of the glass, so nothing of
+    /// the glass's class is registered on a macOS that doesn't have it.
+    /// </summary>
+    void UpdateLiquid()
+    {
+        var view = this.PlatformView;
+        if (view == null)
+            return;
+
+        var tint = this.VirtualView is BindableObject bindable ? Frost.GetLiquidTint(bindable) : null;
+        if (tint == null || !OperatingSystem.IsMacOSVersionAtLeast(26))
+        {
+            this.liquid?.RemoveFromSuperview();
+            this.liquid = null;
+            return;
+        }
+
+        if (this.liquid == null)
+        {
+            this.liquid = new PassThroughView { WantsLayer = true };
+            this.liquid.AddSubview(new NSGlassEffectView { Style = NSGlassEffectViewStyle.Regular });
+        }
+        if (this.liquid.Subviews.FirstOrDefault() is NSGlassEffectView glass)
+        {
+            // Black is no tint at all: the plain glass, darkened just enough for the notch's white text.
+            glass.TintColor = tint == Colors.Black
+                ? NSColor.FromRgba(0, 0, 0, 0.22f)
+                : NSColor.FromRgba(tint.Red, tint.Green, tint.Blue, 0.45f);
+            glass.Appearance = NSAppearance.GetAppearance(NSAppearance.NameDarkAqua);
+        }
+        if (this.liquid.Superview != view)
+            view.AddSubview(this.liquid, NSWindowOrderingMode.Below, null);
+        this.PlaceLiquid();
+    }
+
+    /// <summary>
+    /// The glass over the Border, its corners the shape's bottom ones. The glass rounds every corner alike, so it reaches
+    /// above the Border by a corner's height, cut off by its holder: the top stays square, where the notch meets the
+    /// screen's edge.
+    /// </summary>
+    void PlaceLiquid()
+    {
+        var view = this.PlatformView;
+        if (this.liquid == null || view == null || !OperatingSystem.IsMacOSVersionAtLeast(26))
+            return;
+
+        var bounds = view.Bounds;
+        var radius = this.VirtualView?.Shape is RoundRectangle shape ? Math.Max(shape.CornerRadius.BottomLeft, shape.CornerRadius.BottomRight) : 0;
+        CATransaction.Begin();
+        CATransaction.DisableActions = true;
+        this.liquid.Frame = bounds;
+        this.liquid.Layer!.MasksToBounds = true;
+        if (this.liquid.Subviews.FirstOrDefault() is NSGlassEffectView glass)
+        {
+            glass.CornerRadius = (nfloat)radius;
+            // The holder is flipped, so above it is a negative y.
+            glass.Frame = new CGRect(0, -radius, bounds.Width, bounds.Height + radius);
+        }
+        CATransaction.Commit();
     }
 
     /// <summary>
@@ -172,6 +247,14 @@ sealed class NotchSurfaceHandler : BorderHandler
     /// <summary>Only a backdrop: the pointer goes to the content over it, or to the Border it sits in.</summary>
     sealed class FrostView : NSVisualEffectView
     {
+        public override NSView? HitTest(CGPoint point) => null;
+    }
+
+    /// <summary>The Liquid Glass's holder: a backdrop too, flipped like the Border so its top is y = 0.</summary>
+    sealed class PassThroughView : NSView
+    {
+        public override bool IsFlipped => true;
+
         public override NSView? HitTest(CGPoint point) => null;
     }
 }

@@ -13,6 +13,8 @@ sealed class SlideShowPresentationStep(PresenterShowService shows, DesktopSettin
     /// <summary>This run started the show.</summary>
     bool started;
 
+    readonly PresentationOption<bool> include = settings.PresentOptions.Flag(nameof(DesktopSettings.PresentStartSlideShow), () => settings.PresentStartSlideShow, v => settings.PresentStartSlideShow = v);
+
     public string Id => "slides.show";
 
     /// <summary>Last: the desktop is ready (icons, Dock, Focus) before the slides cover a display.</summary>
@@ -20,15 +22,17 @@ sealed class SlideShowPresentationStep(PresenterShowService shows, DesktopSettin
 
     public bool CanDo => shows.CanPresent;
 
-    public bool IsIncluded(string profileId) => settings.PresentStartSlideShow && shows.CanPresent;
+    public IEnumerable<IPresentationOption> Options => [this.include];
+
+    public bool IsIncluded(string profileId) => this.include[profileId] && shows.CanPresent;
 
     public string? Describe(string profileId) => this.IsIncluded(profileId) ? l.StartsShow : null;
 
     public void BuildSettings(PresentationSettings page)
     {
-        var include = Switch(l.StartSlideShow, "play.rectangle.on.rectangle", Ui.Green, settings.PresentStartSlideShow, on =>
+        var include = Switch(l.StartSlideShow, "play.rectangle.on.rectangle", Ui.Green, this.include[page.ProfileId], on =>
         {
-            settings.PresentStartSlideShow = on;
+            this.include.Set(page.ProfileId, on);
             page.Rebuild();
         });
         include.Description = l.StartSlideShowNote;

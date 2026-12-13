@@ -12,4 +12,14 @@ public static class Frost
     public static bool GetFrosted(BindableObject view) => (bool)view.GetValue(FrostedProperty);
 
     public static void SetFrosted(BindableObject view, bool value) => view.SetValue(FrostedProperty, value);
+
+    /// <summary>
+    /// The tint of the Liquid Glass a head backs the surface with, or null for none: set by <see cref="Ui.Paint"/> only
+    /// where <see cref="Platform.IPlatformUi.CanLiquidGlass"/> is true.
+    /// </summary>
+    public static readonly BindableProperty LiquidTintProperty = BindableProperty.CreateAttached("LiquidTint", typeof(Color), typeof(Frost), null);
+
+    public static Color? GetLiquidTint(BindableObject view) => (Color?)view.GetValue(LiquidTintProperty);
+
+    public static void SetLiquidTint(BindableObject view, Color? value) => view.SetValue(LiquidTintProperty, value);
 }

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-The website's translations (website/i18n/<lang>.js), checked against website/index.html.
+The website's translations (website/i18n/<lang>.js), checked against the website's pages (PAGES below: the home page,
+the fixins, NotchoDeck and releases; the user guide in website/docs is English only).
 
 A translatable block is the outermost element with text of its own (a heading, a paragraph, a list item, a button),
 found the same way website/i18n.js finds them in the browser: it's looked up by its English text, whitespace
-collapsed, and its HTML replaced by the translation's. So index.html carries no keys, and a block whose English
+collapsed, and its HTML replaced by the translation's. So a page carries no keys, and a block whose English
 changes shows English until it's translated again, never an old translation. SVG is skipped, except <text> marked
 data-i18n-svg (the neon sign over the notch), translated as plain text. Attributes people read (aria-label,
 title, placeholder, alt, and the description and social card meta tags) are looked up the same way.
@@ -18,6 +19,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / 'website'
+# Every translated page. A new page goes here, and loads i18n.js as index.html does.
+PAGES = ('index.html', 'features.html', 'deck.html', 'releases.html')
 SKIP = {'script', 'style', 'svg', 'noscript', 'template', 'code', 'pre'}
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
 ATTRS = ('aria-label', 'title', 'placeholder', 'alt')
@@ -129,17 +132,27 @@ def attributes(node, found):
     return found
 
 
+CLASHES = []
+PLAIN = set()  # attributes' text, which a translation must give as plain text
+
+
 def strings():
-    source = (SITE / 'index.html').read_text()
-    tree = Tree(source)
+    """Every block's text and HTML. One text is one translation on every page, so it must have the same tags wherever it is."""
     out = {}
-    for block in blocks(tree.root, []):
-        key = collapse(html.unescape(text_of(block)))
-        if key and re.search('[A-Za-z]', key):
-            out.setdefault(key, collapse(source[block.start:block.end]))
-    for key in attributes(tree.root, []):
-        if re.search('[A-Za-z]', key):
-            out.setdefault(key, key)
+    for page in PAGES:
+        source = (SITE / page).read_text()
+        tree = Tree(source)
+        for block in blocks(tree.root, []):
+            key = collapse(html.unescape(text_of(block)))
+            if key and re.search('[A-Za-z]', key):
+                fragment = collapse(source[block.start:block.end])
+                if key in out and tags(out[key]) != tags(fragment):
+                    CLASHES.append(f'{page}: {key[:80]}')
+                out.setdefault(key, fragment)
+        for key in attributes(tree.root, []):
+            if re.search('[A-Za-z]', key):
+                out.setdefault(key, key)
+                PLAIN.add(key)
     # What app.js draws itself (the working notch): plain text, listed by hand in app-strings.json.
     drawn = SITE / 'i18n' / 'app-strings.json'
     if drawn.exists():
@@ -170,14 +183,16 @@ def main(args):
         for lang in args[1:]:
             done = load(lang)
             missing = [k for k in found if k not in done]
-            different = [k for k in found if k in done and tags(found[k]) != tags(done[k])]
+            different = [k for k in found if k in done and (tags(found[k]) != tags(done[k]) or (k in PLAIN and '<' in done[k]))]
             print(f'{lang}: {len(found) - len(missing)} of {len(found)} translated, {len(different)} with different tags')
             for k in missing[:20]:
                 print(f'  missing: {k[:90]}')
             for k in different[:20]:
                 print(f'  tags differ: {k[:90]}')
             failed = failed or bool(missing or different)
-        return 1 if failed else 0
+        for clash in CLASHES:
+            print(f'  tags differ between pages: {clash}')
+        return 1 if failed or CLASHES else 0
     print(__doc__)
     return 2
 

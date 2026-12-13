@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Releases · Notcho</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Every Notcho release, newest first: what came in each version, from 6.0 back to 1.0.">
+<meta name="theme-color" content="#140a05">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Every Notcho release, from 1.0 to now">
+<meta property="og:description" content="Every Notcho release, newest first: what came in each version, from 6.0 back to 1.0.">
+<meta property="og:url" content="https://shinysoftware.github.io/Notcho/releases.html">
+<meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Notcho: a MacBook notch opened into a weather panel, next to the nacho hat logo and the slogan Notcho Notcho Man, we got all the fixins">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Every Notcho release, from 1.0 to now">
+<meta name="twitter:description" content="Every Notcho release, newest first: what came in each version, from 6.0 back to 1.0.">
+<meta name="twitter:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon.png" sizes="256x256">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Lilita+One&family=Monoton&family=Pacifico&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css?v=6.0">
+<link rel="stylesheet" href="deck.css?v=6.0">
+<link rel="canonical" href="https://shinysoftware.github.io/Notcho/releases.html">
+<link rel="alternate" hreflang="en" href="https://shinysoftware.github.io/Notcho/releases.html?lang=en">
+<link rel="alternate" hreflang="fr" href="https://shinysoftware.github.io/Notcho/releases.html?lang=fr">
+<link rel="alternate" hreflang="es" href="https://shinysoftware.github.io/Notcho/releases.html?lang=es">
+<link rel="alternate" hreflang="x-default" href="https://shinysoftware.github.io/Notcho/releases.html">
+<!-- English, French or Spanish (see i18n.js): picks the language and loads its table before the page is drawn. -->
+<script src="i18n.js?v=6.0"></script>
+</head>
+<body data-page="releases">
+
+<div id="progress" aria-hidden="true"></div>
+
+<!-- The site header is a macOS menu bar; the notch in its middle is a working copy of the app -->
+<header class="menubar" id="menubar">
+  <div class="mb-left">
+    <a class="mb-brand" href="./" aria-label="Notcho home">
+      <img src="assets/icon.png" alt="" width="18" height="18">
+      <b>Notcho</b>
+    </a>
+    <button class="mb-menu" type="button" id="mbMenuBtn" aria-expanded="false" aria-controls="mbMenu" aria-label="Menu"><span class="mb-menu-ic" data-ic="menu"></span><span class="mb-menu-txt">Menu</span></button>
+    <nav class="mb-nav" aria-label="Pages">
+      <a href="features.html">In depth</a>
+      <a href="deck.html">NotchoDeck</a>
+      <a href="docs/">Guide</a>
+      <a href="releases.html" aria-current="page">Releases</a>
+    </nav>
+  </div>
+  <div class="mb-right">
+    <span class="mb-status" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.5" fill="currentColor"/></svg>
+      <span class="mb-battery"><i></i></span>
+    </span>
+    <span class="mb-lang" role="group" aria-label="Language"><a data-lang="en" href="?lang=en" hreflang="en" lang="en">EN</a><a data-lang="fr" href="?lang=fr" hreflang="fr" lang="fr">FR</a><a data-lang="es" href="?lang=es" hreflang="es" lang="es">ES</a></span>
+    <span class="mb-clock" id="mbClock">Mon 9:41</span>
+    <a class="mb-cta" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">Download</a>
+  </div>
+</header>
+
+<!-- Every page of the site, from the menu bar's Menu: when the links don't fit beside the notch, and always on a phone -->
+<nav class="mb-drop" id="mbMenu" aria-label="Pages" hidden>
+  <a href="./"><span data-ic="house"></span><span>Home</span></a>
+  <a href="features.html"><span data-ic="sparkles"></span><span>In depth</span></a>
+  <a href="deck.html"><span data-ic="layout-dashboard"></span><span>NotchoDeck</span></a>
+  <a href="docs/"><span data-ic="book-open"></span><span>User guide</span></a>
+  <a href="releases.html" aria-current="page"><span data-ic="history"></span><span>Releases</span></a>
+  <hr>
+  <a class="mb-drop-cta" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener"><span data-ic="download"></span><span>Download</span></a>
+</nav>
+
+<!-- The notch clone. app.js renders the peek, the panel and the HUD into it. -->
+<div class="notch-wrap" id="notchWrap">
+  <div class="notch" id="notch" tabindex="0" role="region" aria-label="Notcho, a working copy. Hover or tap to open.">
+    <div class="notch-layer peek" id="peekLayer"></div>
+    <div class="notch-layer panel" id="panelLayer"></div>
+    <div class="notch-layer hud" id="hudLayer"></div>
+    <div class="drop-glow" aria-hidden="true"></div>
+  </div>
+</div>
+
+<div id="dim" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div>
+
+<main id="top">
+  <!-- RELEASES -->
+  <section class="releases page-first" id="releases">
+    <div class="page-glow" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Every release</p>
+        <h1>One fixin at a time,<br><em>from 1.0 to now.</em></h1>
+        <p class="lede">What came in each version of Notcho, newest first. Every one is on the <a href="https://github.com/ShinySoftware/Notcho/releases" target="_blank" rel="noopener">releases page</a>.</p>
+        <nav class="page-nav rel-jump" aria-label="Versions">
+          <a href="#v6-0">6.0</a>
+          <a href="#v5-5">5.x</a>
+          <a href="#v4-2">4.x</a>
+          <a href="#v3-0">3.0</a>
+          <a href="#v2-1">2.x</a>
+          <a href="#v1-10">1.x</a>
+        </nav>
+      </div>
+      <ol class="rel-list">
+        <li class="rel reveal rel-current" id="v6-0">
+          <div class="rel-ver">6.0</div>
+          <div class="rel-body">
+            <h3>Sync it, snap it, show it<span class="rel-latest">Latest</span></h3>
+            <ul><li><b>Settings sync</b>: your settings, and your keys and tokens, the same on each of your computers; change one and the others follow a moment later, the latest change winning setting by setting, with a switch for each feature; what fits only one computer (its displays, windows, ports, pairings and identity) stays put</li><li><b>Notcho pairing</b>: Settings ▸ Computers pairs your computers once with a six-digit code, with a switch on each for settings sync, clipboard sharing and Notcho Drop</li><li><b>Paired Devices</b>: one place in Settings for every phone and browser, with the QR code, asking before a new one pairs if you like, and what each one may do; Mouse and keyboard and Draw on the screen the first two</li><li><b>Snap</b>: halves, quarters, thirds and two thirds, maximise, centre, restore and the next display, from the Snap tab, shortcuts of your own, a Deck key, or dragging a window to an edge with a preview of where it lands, with gaps between windows; macOS and Windows</li><li><b>Audience view</b>: a QR code over your slides, and the room follows the slide on screen on their own phones, sends questions and answers live polls, with a public link for people off your Wi-Fi</li><li><b>Draw page</b> on the Deck: draw on the screen from your phone with your own tools, the slide behind it, and an air laser by tilting the phone; Draw's <b>magnifier</b> becomes a presenter's lens that zooms, grows, toggles and pins</li><li><b>Clean</b>: block the keyboard and black out every display to wipe them, the trackpad and mouse too if you like</li><li><b>Lights</b>: Philips Hue, Govee, Elgato Key Light and Logitech Litra lights on the Deck, by light, by room or all of them, with brightness and warmth dials</li><li><b>Live keys</b> on the Deck: a place's temperature, a city's time, the next meeting with Join, CPU, memory, the battery and the timer's countdown, drawn large where the icon would be; the <b>Jog</b> page, a wheel for stepping frames; the Slides page's talk and slide <b>timers</b>; and phones that <b>switch between computers</b></li><li><b>Frozen area screenshots</b>, the <b>plate on any edge</b> of the desktop, and a redesigned <b>Settings</b>: bigger and resizable, with a sidebar grouped like the user guide and search</li><li><b>The user guide</b> on the website, a page per feature with screenshots</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v5-5">
+          <div class="rel-ver">5.5</div>
+          <div class="rel-body">
+            <h3>Draw it, play it, edit it</h3>
+            <ul><li><b>Draw</b>: arrows, freehand lines, circles and rectangles over everything on the screen, a slide show too, while you hold a tool's key or from the new <b>Draw</b> tab's buttons; Shift keeps arrows to 45°, circles round and rectangles square; right-click or Esc stops; drawings show in screen shares and never take the slide show's keys; macOS and Windows</li><li><b>Your own tools</b>: Draw, Circle, Arrow and Rectangle to start with, off until you turn them on, and as many more as you like, each with its own colour, line, key and whether its drawings go when you let go or stay until cleared; one <b>Clear</b> with a key of its own</li><li><b>Music page</b>: the Deck's phone app shows what the computer is playing, with the artwork, the title, artist and album, a scrubber, and previous, play/pause and next, from whichever player Now Playing follows</li><li><b>Edit the script</b> on the Prompter page: the teleprompter's script changes right on the phone while it's still</li><li>5.5.1: Settings' own pages (General, Notch, Tabs, the Plate and About) are always the first row of Settings' categories, and every feature's page is in a compact Features grid under them, with its icon, by name</li><li>5.5.2: <b>World Clock</b>, with one city's time spoken aloud; <b>Join</b> for meetings with a link and Focus while they're on; the Timer's <b>focus sessions</b>; the Deck's <b>Sound page</b>; Capture's <b>Text</b> and <b>Colour</b>; Clipboard <b>snippets</b> and text expansion; Draw's <b>spotlight</b>, <b>magnifier</b>, <b>laser</b> and keys and clicks on screen; every weather place listed, and °C and °F together</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v5-4">
+          <div class="rel-ver">5.4</div>
+          <div class="rel-body">
+            <h3>Hide it, find it, dress it</h3>
+            <ul><li><b>Menu Bar</b>: an arrow in the menu bar hides the items ⌘-dragged left of it, and the items past a faint line beyond it stay hidden until everything is shown; click the arrow to show them, ⌥-click for everything, right-click for its menu; they hide again after a few seconds (5 to 60, or never), never while a menu is open</li><li><b>Menu Bar tab</b>: every item, hidden or not, as it looks in the menu bar, in Hidden, Always hidden and In the menu bar; a click opens it, showing it first if it's hidden</li><li><b>Menu bar looks</b>: glass capsules round the menus and the status items in macOS's Liquid Glass, following the menus from app to app, or a colour or gradient, four shapes, a border, a shadow and ten presets; Settings says whether macOS draws the text light or dark over your wallpaper and warns when the colours won't read</li><li><b>Menu Bar's key</b> shows and hides the items from any app, the Deck has keys to show them, and Settings sets the <b>space between menu bar items</b></li><li><b>Settings ▸ Presentation</b> is presentation mode again (light or dark, the desktop icons and the Dock, Focus, the edge light, keeping awake, the displays' resolution and the rest), and <b>the slide show's settings</b> move to Settings ▸ Deck, with the paired phones that drive it</li><li><b>Slides</b> draw PowerPoint's default template: titles and text from the slide master, theme-styled shapes, arrowheads, cropped pictures, overflowing text and italic faces</li><li><b>The Prompter page</b> talks to the computer over hubs, picking up where it was after the phone sleeps or the connection drops</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v5-3">
+          <div class="rel-ver">5.3</div>
+          <div class="rel-body">
+            <h3>Present it, prompt it, pocket it</h3>
+            <ul><li><b>Present a deck</b>: Notcho opens a .pptx or .ppsx itself (drop it on the notch, <b>Open deck…</b> or a recent deck) onto a card, and <b>Start</b> puts the slides full screen on the display you pick with a presenter window on the other (the previous, current and next slides, your notes, a timer and a strip of every slide), or presents in a window to share in a call; every key a clicker sends is Notcho's, the Deck's slide keys drive it, and decks with macros are refused; macOS and Windows</li><li><b>Prompter page</b>: the Deck's phone app gets a <b>Prompter</b> page with <b>Script</b> (the teleprompter's script scrolling in step with the notch, driven from the phone, with Mirror) and <b>Slides</b> (slide x of y, your notes, the previous, current and next slides, the timer, the controls and a slide strip)</li><li><b>Decks from your phone</b>: open one of the computer's recent decks, close it, and set full screen and the display from the phone; sending a deck from the phone is off until you turn it on, resumes after a dropped connection, and is checked like any deck</li><li><b>Phone pages</b>: each feature brings its own page to the phone app, with a switch for each in Settings ▸ Deck ▸ Phone pages; the whole phone app wears Notcho's colours, in portrait and landscape; and a paired phone that scans the QR code again keeps its pairing</li><li><b>Share</b>: the invitation comes in every language Notcho speaks, and the visitors' page shows placeholder rows while a folder loads</li><li><b>Updates</b> install even when macOS runs Notcho from a temporary copy (App Translocation), and <b>Download in Browser</b> follows any failed install</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v5-2">
+          <div class="rel-ver">5.2</div>
+          <div class="rel-body">
+            <h3>Find it, snap it, slim it</h3>
+            <ul><li><b>Settings search</b>: a search field over Settings' categories finds every page and tab by its name or by what it does ("capture" finds Mirror too), ignoring case and accents, in English, French and Spanish; All tabs has one too</li><li><b>Screenshot key</b>: a key of your own in Settings ▸ Capture, picked the way Dictation's is, takes an area, a window, the screen or a recording from any app; pressed as part of a shortcut it does nothing; macOS and Windows</li><li><b>Lighter on memory</b>: Whisper models unload when you change model or engine and after ten idle minutes; Phone Sync lets go of your address book and calendars once a sync is done; dropped files are recognised from their first few kilobytes rather than read in whole; big copied pictures are shrunk as they're read; AirPlay reuses its frame buffers; and the tabs' caches have limits</li><li><b>Shiny Speech 4</b>: Whisper, Parakeet and the audio libraries move to their stable 4.0 release</li><li><b>Share</b>: copy the whole message, an address alone or the code alone; the public link says it needs sharing started first; the log shows each visitor's address (public link visitors too), keeps thousands of requests, can be cleared, and grows when the panel is dragged taller; and the page visitors see is dressed as Notcho, with links to Notcho and Shiny</li><li><b>Safer on your network</b>: AirPlay limits connections and how much it reads before a device is allowed, and Notcho Drop checks a folder's real size as it unpacks</li><li>Fixed: a game's rumble never reached the phone on Linux; the clipboard Dictation put back was saved again and sent to paired Notchos; a leap-day birthday with no year was lost when a phone edited the contact; a restored backup could be overwritten by the Units and Share tabs; starting Keep Awake during a presentation ended with it; the edge light showed in Windows screen shares after a screenshot</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v5-1">
+          <div class="rel-ver">5.1</div>
+          <div class="rel-body">
+            <h3>Light it, play it, sync it</h3>
+            <ul><li><b>Edge light</b>: a soft glow round the edges of the screen, a ring light for calls and talks on camera, lit by presentation mode and by nothing else, with its brightness, warmth, width and displays on the Presentation tab and as Deck keys and a dial; it steps aside while a Mac's own Edge Light is showing; macOS, Windows and Linux (X11)</li><li><b>Game controllers</b>: a <b>Gamepad</b> page in the Deck's phone app makes up to four paired phones into controllers, an Xbox 360 controller on Windows (ViGEmBus) and Linux (uinput) and mapped keys on a Mac, with the game's rumble on Android phones; off until turned on in Settings ▸ Deck</li><li><b>Phone Sync</b>: contacts and calendars served over CardDAV and CalDAV to the Contacts and Calendar apps on phones and computers on your network, changes going both ways, with a password per device, over HTTPS; contacts on macOS, calendars on macOS and Windows</li><li><b>Clipboard sharing</b>: text and pictures copied on one Notcho are ready to paste on the others it's paired with, paired with a one-time code</li><li><b>Tours</b>: a spotlight and a card at a time, for getting started, what's new after an update, and some tabs the first time they open; shown again from Settings ▸ General ▸ Tours</li><li><b>Presentation</b> is a tab of its own, with the switch, what it did and every piece to pick, instead of a page in Settings</li><li><b>Backups with your secrets</b>: your account tokens, keys and device identities move from the Keychain into Notcho's database, and a backup carries them, encrypted with a password you choose</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v5-0">
+          <div class="rel-ver">5.0</div>
+          <div class="rel-body">
+            <h3>Say it, plate it, drop it</h3>
+            <ul><li><b>Dictation</b>: hold right ⌥ (right Ctrl on Windows) in any app, speak, let go, and the words are pasted or typed where the cursor is; double tap for hands free, Esc to call it off, fillers taken out, your replacements made, the last twenty kept, a live level meter in the notch and on the plate, and Deck keys; macOS and Windows</li><li><b>Words as you speak</b>: on a Mac, a pill over everything near the bottom of the screen shows Dictation listening, its level and the words so far, then what went in; it never takes the focus</li><li><b>Notcho Drop</b>: send files and folders from the tray to another Notcho on the network (Mac, Windows or Linux), accepted in its notch, with progress on both sides, trusted computers that skip the question, and Settings ▸ Drop for who to receive from and where files go</li><li><b>Notcho Plate</b>: a bar of tiles along the bottom of the screen, above the Dock or taskbar, for what the closed notch shows with more room, plus Keep Awake, a timer or meeting, a clock and tab shortcuts; click a tile for its tab's widget above it; macOS and Windows</li><li><b>Parakeet</b>: NVIDIA's Parakeet TDT as a third speech to text engine, on every platform, offline and much faster than Whisper</li><li><b>Capture</b> on Windows picks an area, on any monitor</li><li><b>Chips</b>: every tab and feature is a project of its own, with its settings in its own document; the notch looks the same, your settings carry over, and a chip that fails to start is left out with an alert rather than taking the notch down</li><li><b>Notcho Plate</b> follows events alone: a tile changes when what it shows changes (the battery from macOS's own power notifications), with no checking every second</li><li>Fixed: symbols draw again on Windows, the Mirror tab says why a camera won't start, and <b>Add accounts</b> and the like open Settings on that tab's own page</li><li>5.0.1: Settings Tab Fixes</li></ul>
+          </div>
+        </li>
+      </ol>
+      <details class="rel-older" open>
+        <summary><span>Every release from 1.0 to 4.2</span><i data-ic="chevron-down"></i></summary>
+        <ol class="rel-list">
+        <li class="rel reveal" id="v4-2">
+          <div class="rel-ver">4.2</div>
+          <div class="rel-body">
+            <h3>A display that isn't there</h3>
+            <ul><li><b>Virtual displays</b> in the Display tab: add a monitor at 1280 × 720, 1920 × 1080, 2560 × 1440, 3840 × 2160 or 1920 × 1080 HiDPI, which macOS treats like one plugged in; change its size, show it live in a window to share in a call, and bring it back when Notcho starts, where you last arranged it; macOS only for now</li><li><b>Post</b>: <b>Discord</b> joins X, Bluesky, LinkedIn and Facebook (a username, or a user ID mentioned as <code>&lt;@id&gt;</code>), and each network's chip shows the length against its limit, orange near it and red over</li><li><b>Presentation mode</b> turns on <b>Focus</b> on a Mac (through two shortcuts you make once, with a button for each) and Do Not Disturb on GNOME, and turns it off afterwards</li><li><b>AirPlay</b>: the connection code works with iPhones and iPads, which pair with it and aren't asked again; Notcho plays as a Mac's speaker; changing the name, resolution or code keeps the devices connected; a device that sleeps or leaves the network is let go and gets its window back when it returns; and the AirPlay tab can turn the receiver off</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v4-1">
+          <div class="rel-ver">4.1</div>
+          <div class="rel-body">
+            <h3>One post, every network</h3>
+            <ul><li><b>Post</b>: write a social media post once and copy it for X, Bluesky, LinkedIn or Facebook, each chip showing the length as that network counts it (X weighs links at 23 and emoji at 2)</li><li><b>Mentions</b>: @ and an alias becomes the person's handle on X and Bluesky, and their name on LinkedIn and Facebook, with a reminder to type @ before it there; Mention adds anyone with a click</li><li><b>People</b> in Settings ▸ Post: a name, an alias, and a handle or name for each network; paste an X or Bluesky profile link and the handle is taken from it</li><li>Typed right in the notch on a Mac, in a popup on Windows and Linux; the post is kept until you clear it, and nothing is posted for you</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v4-0">
+          <div class="rel-ver">4.0</div>
+          <div class="rel-body">
+            <h3>The works</h3>
+            <ul><li><b>AirPlay</b>: screen mirroring from an iPhone, iPad or Mac (Control Centre ▸ Screen Mirroring ▸ Notcho), each device in its own window that can float on top, with full-resolution screenshots, recordings with sound (the device's original video, or one file on a fixed canvas), its sound on the Mac, an optional connection code and Deck keys; macOS only for now</li><li><b>Presentation</b>: one key gets the computer ready to present (desktop icons hidden, the Dock or taskbar hidden, the screen kept on) and puts it all back afterwards, with slide keys (Next, Previous, Black, Start, End) and a Press keys action on the Deck</li><li><b>Remote page</b> in the Deck's phone app: a touchpad, a keyboard and slide buttons driving the computer's real mouse and keyboard, for the paired phones you allow</li><li><b>Translation</b>: type or dictate text, translated by MyMemory or, with your own key, DeepL, and either side read aloud</li><li><b>Display</b>: brightness, contrast and resolution for each monitor (DDC/CI for external ones), with a keep-or-revert countdown</li><li><b>Speech to Text</b>: the computer's own recognizer or <b>Whisper</b>, on your computer, offline and free, with a model you pick and downloads that resume</li><li><b>Capture</b>, now our own: screenshots, movies and GIFs of an area, a window or a screen; a pick stays highlighted until you click it, and floating Record and Stop controls let you keep working while it records</li><li><b>System</b>: drive space and a network speed test with a revving gauge, side by side</li><li><b>Clipboard</b>: a carousel of cards, pictures included, filtered by All, Images, Files or Text</li><li><b>Converter</b>: size presets, quality, metadata (remove all, remove the location, edit the fields, lossless rewrites in the same format), and animated GIFs in and out</li><li><b>Voice notes</b> transcribed as you record and saved as text beside the note, with a microphone level slider and a delete that asks first</li><li>The panel: drag its bottom edge to make it taller, the tab strip along the bottom or the top, frosted glass by default, and typing right in the notch (Translation, on a Mac)</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v3-0">
+          <div class="rel-ver">3.0</div>
+          <div class="rel-body">
+            <h3>A bigger plate</h3>
+            <ul><li><b>Favourites + All tabs</b>: too many toppings, so we got a bigger plate. Your favourite tabs sit on the strip at full size, up to fourteen</li><li><b>All tabs</b>: every other tab one click away, as tiles in five groups (Now, Info, Tools, Files, System), with a star to put any of them on the strip</li><li>A tab opened from All tabs joins the end of the strip while it's showing</li><li>Settings ▸ Tabs: each tab on the strip, in All tabs, or off, with favourites in the order you choose</li><li><b>Share</b>: share a folder with your network (over HTTPS) or with anyone through a public link, read only or read &amp; write, with an optional access code, a ready-made invitation to copy, and uploads and downloads that pick up where they left off</li><li><b>Passwords</b>: random passwords made to your rules, with at least or exactly so many of each kind, characters to leave out, and a copy that clipboard histories skip</li><li>Who's on your share, on the closed notch</li><li>Volume and brightness sliders you can turn off, the other taking the whole bar</li><li>3.0.1: with click to open, click an icon on the closed notch to open its tab (a reading opens System, the weather opens Weather); anywhere else opens the last tab</li><li>3.0.1: the closed notch's readings and badges no longer cut their text short</li><li>3.0.2: Settings ▸ Tabs is one list, each tab on the strip or in All tabs (tabs can't be turned off any more), with its desktop widget switch beside it; changes show in place, without the window flickering</li><li>3.0.2: Teleprompter, Calculator and Keep Awake have their own Settings categories, and the Settings window is wider</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v2-1">
+          <div class="rel-ver">2.1</div>
+          <div class="rel-body">
+            <h3>Converter and Units</h3>
+            <ul><li><b>Converter</b>: drop a picture, a document or a movie on the notch and turn it into another format, with progress as it goes</li><li>A Convert target beside the File Tray while you drag</li><li><b>Units</b>: fourteen kinds of quantity on a keypad, shown in every unit at once</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v2-0">
+          <div class="rel-ver">2.0</div>
+          <div class="rel-body">
+            <h3>NotchoDeck</h3>
+            <ul><li><b>NotchoDeck</b>: a Stream Deck-style deck of keys and dials in the notch, with faces, folders and multi actions</li><li><b>Remote</b>: the same deck on your phone over Wi-Fi, paired with a QR code, live in both directions, with optional HTTPS</li><li>Desktop widgets sized to their cards, and your battery on the closed notch</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-10">
+          <div class="rel-ver">1.10</div>
+          <div class="rel-body">
+            <h3>Social, Code, Stocks and Contacts</h3>
+            <ul><li><b>Social</b>, <b>Code</b> (pull requests, issues and CI builds), <b>Stocks</b> and <b>Contacts</b> tabs</li><li>Notches on every display you connect</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-9">
+          <div class="rel-ver">1.9</div>
+          <div class="rel-body">
+            <h3>More than one display</h3>
+            <ul><li>The notch on more than one display</li><li>A notch you can drag along the top of a display without a camera</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-8">
+          <div class="rel-ver">1.8</div>
+          <div class="rel-body">
+            <h3>News, RSS and a tidier Settings</h3>
+            <ul><li><b>News</b> and <b>RSS</b> tabs</li><li>Settings split into categories</li><li>Backup and restore of your settings</li><li>1.8.1: Quit moved to Settings ▸ General</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-7">
+          <div class="rel-ver">1.7</div>
+          <div class="rel-body">
+            <h3>Sports</h3>
+            <ul><li><b>Sports</b> tab, with a picked game's live score on the closed notch</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-6">
+          <div class="rel-ver">1.6</div>
+          <div class="rel-body">
+            <h3>Weather where you are, everywhere</h3>
+            <ul><li>Your location for the weather through Shiny.Gps on every platform</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-5">
+          <div class="rel-ver">1.5</div>
+          <div class="rel-body">
+            <h3>.NET 11</h3>
+            <ul><li>Built on .NET 11</li><li>A new social preview card for the website</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-4">
+          <div class="rel-ver">1.4</div>
+          <div class="rel-body">
+            <h3>Notcho!</h3>
+            <ul><li>Shiny Notch becomes <b>Notcho</b>, with the nacho fiesta look</li><li>Colours and gradients for the closed notch and the open panel</li><li><b>Keep Awake</b> tab</li><li>1.4.1: frosted glass for the notch</li><li>1.4.2: steadier system readings</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-3">
+          <div class="rel-ver">1.3</div>
+          <div class="rel-body">
+            <h3>Music on the closed notch</h3>
+            <ul><li>Optional music buttons on the closed notch</li><li>Skipping a song keeps it playing, and the closed notch balances its two sides across the camera</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-2">
+          <div class="rel-ver">1.2</div>
+          <div class="rel-body">
+            <h3>Calendar events and a calmer hover</h3>
+            <ul><li>Create calendar events</li><li>A hover delay before the notch opens, and an even close onto uneven sides</li><li>The closed notch stays above open panels</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-1">
+          <div class="rel-ver">1.1</div>
+          <div class="rel-body">
+            <h3>Processes, Windows and Linux</h3>
+            <ul><li><b>Processes</b> tab</li><li>Windows installers and Linux packages alongside the notarized Mac build</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v1-0">
+          <div class="rel-ver">1.0</div>
+          <div class="rel-body">
+            <h3>The first release</h3>
+            <ul><li><b>The peek</b>: what's playing, system readings and the weather beside the camera, disappearing into it when there's nothing to show</li><li><b>Now Playing</b> for Apple Music and Spotify, with scrubbing</li><li><b>Weather</b>, <b>Calendar</b>, <b>Tasks</b>, <b>Timer</b> and <b>Calculator</b></li><li><b>File Tray</b> for files dropped on the notch, which can also clear an app's quarantine flag</li><li><b>System</b> stats, <b>Clipboard</b> history, <b>Voice Notes</b>, <b>Mirror</b> and <b>Capture</b></li><li><b>Teleprompter</b> under the camera that follows your voice, sized how you like</li><li>Play/pause, volume and brightness under every tab, and a HUD for the volume and brightness keys</li><li>Notch size settings, a stand-in notch on displays without a camera, and automatic updates</li></ul>
+          </div>
+        </li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <!-- ORDER UP: the way to the download, at the end of every page but the home page -->
+  <section class="order-strip">
+    <div class="wrap os-inner reveal">
+      <img class="os-icon" src="assets/icon.svg" alt="" width="96" height="96">
+      <div class="os-copy">
+        <h2>Hungry yet?</h2>
+        <p>Notcho is free for macOS 14 and later, with Windows and Linux builds from the same code.</p>
+      </div>
+      <div class="os-ctas">
+        <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download for macOS
+        </a>
+        <a class="btn btn-ghost" href="./#platforms">Windows and Linux</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a href="https://shinysoft.biz" target="_blank" rel="noopener"><img src="assets/shinysoft-logo.png" alt="ShinySoft Technologies" width="220" height="75"></a>
+      <p class="foot-slogan">Notcho Notcho Man · We got all the “fixins”</p>
+      <p>Designed, built and maintained by ShinySoft Technologies, Ontario, Canada. We build apps like this one for clients, and maintain the open-source libraries that make them possible.</p>
+      <p class="foot-mail">allan@shinysoft.biz</p>
+    </div>
+    <div>
+      <h4>Site</h4>
+      <a href="./">Home</a>
+      <a href="features.html">In depth</a>
+      <a href="deck.html">NotchoDeck</a>
+      <a href="docs/">User guide</a>
+      <a href="releases.html">Releases</a>
+    </div>
+    <div>
+      <h4>App</h4>
+      <a href="https://github.com/ShinySoftware/Notcho/releases" target="_blank" rel="noopener">Downloads</a>
+      <a href="docs/technology.html">How it's made</a>
+      <a href="https://github.com/ShinySoftware/Notcho" target="_blank" rel="noopener">Source on GitHub</a>
+      <a href="https://github.com/ShinySoftware/Notcho/issues" target="_blank" rel="noopener">Report an issue</a>
+    </div>
+    <div>
+      <h4>Shiny</h4>
+      <a href="https://www.shinylib.net" target="_blank" rel="noopener">shinylib.net</a>
+      <a href="https://github.com/shinyorg" target="_blank" rel="noopener">github.com/shinyorg</a>
+      <a href="https://shinysoft.biz/services/" target="_blank" rel="noopener">Work with us</a>
+    </div>
+  </div>
+  <div class="wrap foot-legal">
+    <p>© 2026 ShinySoft Technologies. Notcho is open source under the <a href="https://github.com/ShinySoftware/Notcho/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>. The Shiny .NET libraries are MIT. macOS, MacBook, Apple Music and Spotify are trademarks of their owners. The notch on this page is a browser copy; system stats, processes, the speed test, Whisper's downloads, the displays and some data in it are simulated, and its translations come from a small phrasebook in the page.</p>
+  </div>
+</footer>
+
+<!-- Quick entry popup (the real app types into a popup too; the notch never takes the keyboard) -->
+<div class="entry" id="entry" hidden>
+  <form class="entry-box" id="entryForm" autocomplete="off">
+    <label class="entry-label" id="entryLabel" for="entryInput">New task</label>
+    <input class="entry-input" id="entryInput" type="text" placeholder="What needs doing?">
+    <textarea class="entry-area" id="entryArea" rows="6" hidden></textarea>
+    <div class="entry-extra" id="entryExtra"></div>
+    <p class="entry-hint" id="entryHint">Return adds it and clears the box for the next. Esc closes.</p>
+  </form>
+</div>
+
+<!-- Settings window -->
+<div class="settings" id="settings" hidden>
+  <div class="win" id="settingsWin" role="dialog" aria-labelledby="settingsTitle">
+    <div class="win-bar" id="settingsBar">
+      <span class="lights"><button type="button" class="l-red" id="settingsClose" aria-label="Close settings"></button><i class="l-yel"></i><i class="l-grn"></i></span>
+      <span class="win-title" id="settingsTitle">Notcho Settings</span>
+    </div>
+    <div class="win-body" id="settingsBody"></div>
+  </div>
+</div>
+
+<!-- Capture selection overlay -->
+<div class="snap" id="snap" hidden><div class="snap-rect" id="snapRect"></div><p class="snap-tip" id="snapTip">Drag to select an area · Esc to cancel</p></div>
+
+<!-- The real screenshots, from the 4.0 showcase -->
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-labelledby="lbCap">
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption><button type="button" class="lb-close" id="lbClose" aria-label="Close">×</button></figure>
+</div>
+
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>NotchoI18n.apply();</script>
+<script src="app.js?v=6.0"></script>
+</body>
+</html>

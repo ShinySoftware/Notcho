@@ -14,7 +14,8 @@
       ['present-a-deck', 'Present a deck', 'Show a PowerPoint deck with a presenter window.'],
       ['audience', 'Audience view', 'The room follows your slides, asks and votes.'],
       ['draw', 'Draw, spotlight and magnifier', 'Arrows, circles, a laser and a lens over everything.'],
-      ['teleprompter', 'Teleprompter', 'Your script scrolling under the camera.']
+      ['teleprompter', 'Teleprompter', 'Your script scrolling under the camera.'],
+      ['lights', 'Lights', 'Key lights for your talk, and Hue, Govee, Elgato and Litra on the Deck.']
     ] },
     { title: 'NotchoDeck and phones', pages: [
       ['deck', 'NotchoDeck', 'Keys and dials in the notch, live values on them.'],
@@ -54,13 +55,15 @@
       ['keep-awake', 'Keep Awake', 'Keep the computer up for as long as you like.']
     ] },
     { title: 'Tools', pages: [
-      ['lights', 'Lights', 'Philips Hue and Govee, from the Deck.'],
       ['calculator-units', 'Calculator, Units and Converter', 'Sums, units and file conversions.'],
       ['tasks', 'Tasks', 'Jot it down, tick it off.'],
       ['file-tray', 'File tray', 'A shelf for files on their way somewhere.'],
       ['passwords', 'Passwords', 'Make a strong one in a click.'],
       ['post-social', 'Post, Social and Code', 'One post for every network, and your inbox.'],
       ['contacts', 'Contacts', 'Your people, a hover away.']
+    ] },
+    { title: 'About Notcho', pages: [
+      ['technology', 'How it’s made', 'Native, quiet while idle, and the Shiny .NET libraries.']
     ] }
   ];
 

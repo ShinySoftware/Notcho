@@ -21,11 +21,17 @@ sealed class DisplayPresentationStep(DisplayService displays, DisplaySettings se
     Task running = Task.CompletedTask;
     IReadOnlyList<DisplayChange> changed = [];
 
+    /// <summary>Whether a mode sets the resolutions; which resolutions is the same for every mode (they're this computer's monitors).</summary>
+    readonly PresentationOption<bool> include = new PresentationOptionStore(() => settings.DisplayPresentProfiles, v => settings.DisplayPresentProfiles = v)
+        .Flag(nameof(DisplaySettings.PresentDisplays), () => settings.PresentDisplays, v => settings.PresentDisplays = v);
+
     public string Id => "display.resolutions";
     public int Order => 20;
     public bool CanDo => displays.IsSupported;
 
-    public bool IsIncluded(string profileId) => settings.PresentDisplays && settings.PresentDisplayModes.Count > 0;
+    public IEnumerable<IPresentationOption> Options => [this.include];
+
+    public bool IsIncluded(string profileId) => this.include[profileId] && settings.PresentDisplayModes.Count > 0;
 
     public string? Describe(string profileId)
     {
@@ -122,9 +128,9 @@ sealed class DisplayPresentationStep(DisplayService displays, DisplaySettings se
         displays.RefreshIfStale();
         var section = page.AddSection(l.PresentResolutions, l.PresentResolutionsFooter);
         // The switch sits with the monitors it's about.
-        section.Cells.Add(Switch(l.PresentSetResolutions, "display", Ui.Teal, settings.PresentDisplays, on =>
+        section.Cells.Add(Switch(l.PresentSetResolutions, "display", Ui.Teal, this.include[page.ProfileId], on =>
         {
-            settings.PresentDisplays = on;
+            this.include.Set(page.ProfileId, on);
             page.Rebuild();
         }));
         var monitors = displays.Monitors.Where(m => m.Info.CanChangeResolution).ToList();
@@ -140,7 +146,7 @@ sealed class DisplayPresentationStep(DisplayService displays, DisplaySettings se
             {
                 settings.PresentDisplayModes = DisplayPlan.WithMode(settings.PresentDisplayModes, monitor.Info.Id, monitor.Name, mode);
                 // A size picked is a size wanted; every monitor left as it is means nothing to set.
-                settings.PresentDisplays = settings.PresentDisplayModes.Count > 0;
+                this.include.Set(page.ProfileId, settings.PresentDisplayModes.Count > 0);
                 page.Rebuild();
             }
             var chips = new List<View> { Chip(l.PresentLeave, () => Pick(null), mine == null, Ui.Teal) };

@@ -26,7 +26,7 @@
     <value>Résolutions</value>
   </data>
   <data name="PresentResolutionsFooter" xml:space="preserve">
-    <value>Choisissez la taille de chaque écran pour la présentation, ou Laisser tel quel. Appliquée dès le démarrage du mode présentation, sans vérification de 15 secondes, et rétablie à l'arrêt. Un écran non branché est ignoré jusqu'à ce qu'il le soit.</value>
+    <value>Choisissez la taille de chaque écran pour la présentation, ou Laisser tel quel. Appliquée dès le démarrage du mode présentation, sans vérification de 15 secondes, et rétablie à l'arrêt. Un écran non branché est ignoré jusqu'à ce qu'il le soit. Les tailles sont les mêmes dans chaque mode de présentation ; chaque mode dit s'il faut les appliquer.</value>
   </data>
   <data name="PresentSetResolutions" xml:space="preserve">
     <value>Changer les résolutions</value>

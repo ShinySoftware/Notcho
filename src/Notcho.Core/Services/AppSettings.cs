@@ -20,12 +20,21 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     public const double MinTeleprompterHeight = 80;
     public const double MaxTeleprompterHeight = 400;
 
-    /// <summary>What the closed notch (and the volume/brightness HUD) is painted with. Black unless changed.</summary>
+    /// <summary>
+    /// What the closed notch (and the volume/brightness HUD) is painted with. Unless changed, Liquid Glass where the head
+    /// has it (macOS 26 and later) and black elsewhere: left unset, so each computer synced takes its own.
+    /// </summary>
     public NotchFill ClosedNotchFill
     {
-        get => NotchFill.Parse(this.Text(nameof(this.ClosedNotchFill)));
+        get => this.Text(nameof(this.ClosedNotchFill)) is { Length: > 0 } text ? NotchFill.Parse(text) : DefaultClosedFill;
         set => this.Set(nameof(this.ClosedNotchFill), value.Serialize());
     }
+
+    /// <summary>The closed notch's fill until one is chosen: see <see cref="ClosedNotchFill"/>.</summary>
+    public static NotchFill DefaultClosedFill => Views.Ui.Platform is { CanLiquidGlass: true } ? NotchFill.Liquid : NotchFill.Black;
+
+    /// <summary>Forgets the closed notch's fill, so it's <see cref="DefaultClosedFill"/> again.</summary>
+    public void ResetClosedNotchFill() => this.Set(nameof(this.ClosedNotchFill), "");
 
     /// <summary>
     /// What the open panel is painted with. Frosted glass unless changed; a head that can't blur behind its

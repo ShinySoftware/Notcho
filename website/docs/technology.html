@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How it's made · Notcho user guide</title>
+<meta name="description" content="How Notcho is built: native AppKit on the Mac, nothing polling while nothing changes, and the open-source Shiny .NET libraries anyone can use.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body data-page="technology">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">About Notcho</p>
+      <h1>How it's made</h1>
+      <p class="lede">Notcho is a native app that stays out of the way: it does nothing while nothing changes, and it's built on open-source libraries anyone can use. This page is for the curious: what's under the notch, and where the parts come from.</p>
+      <ul class="d-facts">
+        <li class="yes">.NET 11 and .NET MAUI</li>
+        <li class="yes">Open source, MIT license</li>
+        <li class="yes">macOS, Windows and Linux from one codebase</li>
+      </ul>
+
+      <h2>Nothing polls while nothing changes</h2>
+      <p>A typical menu bar app wakes up every second or so to check whether anything has changed. Notcho waits to be told. Music and Spotify announce every play, pause and track change. CoreAudio reports the volume. DisplayServices reports the brightness. The clock ticks once a second only while something on screen counts seconds, and a countdown is a single timer set for its end.</p>
+      <table>
+        <tr><th>While idle</th><th>Notcho</th></tr>
+        <tr><td>Polling loops</td><td>None</td></tr>
+        <tr><td>Time between ticks when nothing counts seconds</td><td>A minute</td></tr>
+        <tr><td>Desktops from the one codebase</td><td>Three: macOS, Windows and Linux</td></tr>
+      </table>
+
+      <h2>Native, and out of the way</h2>
+      <ul>
+        <li><strong>Native AppKit.</strong> On the Mac, Notcho is .NET 11 and .NET MAUI on the AppKit head, not Mac Catalyst.</li>
+        <li><strong>No icon assets.</strong> SF Symbols are drawn once and cached.</li>
+        <li><strong>No keyboard grabs.</strong> The notch window can never take focus; typing happens in a quick entry popup.</li>
+        <li><strong>No Dock icon.</strong> It's an agent app. Open it again from Finder to get to Settings.</li>
+      </ul>
+      <p>The notch itself is shared code over a small set of platform interfaces. The Mac app is the main one; the Windows and Linux builds come from the same code with every release, and a feature a platform can't do is simply hidden there.</p>
+
+      <h2>The recipe's open</h2>
+      <p>Notcho is a showcase for <a href="https://www.shinylib.net">Shiny .NET</a>, the MIT-licensed libraries for .NET MAUI, Blazor and ASP.NET Core. The morphing notch, the music bars, open at login, the calendar and the weather where you are all come from packages anyone can use. The notch is a control:</p>
+      <pre><code>var notch = new NotchView
+{
+    MinNotchHeight = peekHeight,
+    CornerRadius = 22,
+    Content = panel
+};
+// morphs to fit the peek, the panel and the HUD
+await notchWindows.ShowAsync(notch);</code></pre>
+
+      <h3>The libraries</h3>
+      <table class="libs">
+        <tr><th>Package</th><th>What Notcho uses it for</th></tr>
+        <tr><td><code>Shiny.Maui.Controls</code></td><td>NotchView: the surface that grows out of the camera and morphs to fit.</td></tr>
+        <tr><td><code>Shiny.Maui.Controls.Desktop</code></td><td>The notch window, hover tracking, the cut-out size and file drop.</td></tr>
+        <tr><td><code>Shiny.Core</code></td><td>Hosting, DI, permissions and open at login.</td></tr>
+        <tr><td><code>Shiny.Calendar</code></td><td>Every calendar you have, for the tab and the meeting peek.</td></tr>
+        <tr><td><code>Shiny.Gps</code></td><td>Where you are and what it's called, for the weather: CoreLocation on the Mac, Windows location services, GeoClue on Linux.</td></tr>
+        <tr><td><code>Shiny.Net.HttpServer</code></td><td>NotchoDeck's Remote and the Share tab: pages and APIs on your Wi-Fi, live updates and HTTPS, inside the app.</td></tr>
+        <tr><td><code>Shiny.Net.HttpServer.Tus</code></td><td>The Share tab's uploads, over tus, so a dropped upload carries on from the last byte that arrived.</td></tr>
+        <tr><td><code>Shiny.Net.HttpServer.Ssh</code></td><td>The Share tab's public link: a tunnel to a public HTTPS address, no account needed.</td></tr>
+        <tr><td><code>Shiny.Blazor.Controls</code></td><td>NotchoDeck on your phone: animated Motion Icons, sliders, the pairing code, dialogs and toasts.</td></tr>
+        <tr><td><code>Shiny.ImageConvert</code></td><td>The Converter's pictures: JPEG, PNG, WebP, GIF, BMP, ICO, HEIC and AVIF, resized and the right way up.</td></tr>
+        <tr><td><code>Shiny.DocumentConvert</code></td><td>The Converter's documents: Word, Excel, CSV, HTML, PDF, Markdown and text.</td></tr>
+        <tr><td><code>Shiny.Speech.Whisper</code></td><td>Speech to text on your computer with whisper.cpp: voice notes, Translation's Speak and the Teleprompter.</td></tr>
+        <tr><td><code>Shiny.Net.Http</code></td><td>Whisper's model downloads: resumable, retried when the network comes back, carried on after a restart.</td></tr>
+        <tr><td><code>Shiny.MovieConvert</code></td><td>The Converter's movies: MP4, MOV, M4V, MKV, AVI and WebM, with progress as it goes.</td></tr>
+      </table>
+
+      <div class="callout"><span class="callout-title">Read the source</span><p>Notcho itself is open source under the MIT license, on <a href="https://github.com/ShinySoftware/Notcho">GitHub</a>. The libraries are at <a href="https://github.com/shinyorg">github.com/shinyorg</a>.</p></div>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=1"></script>
+</body>
+</html>

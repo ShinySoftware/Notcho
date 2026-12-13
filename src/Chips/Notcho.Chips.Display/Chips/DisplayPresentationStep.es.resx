@@ -26,7 +26,7 @@
     <value>Resoluciones</value>
   </data>
   <data name="PresentResolutionsFooter" xml:space="preserve">
-    <value>Elige el tamaño de cada monitor para la presentación, o Dejar como está. Se aplica al iniciar el modo presentación, sin la comprobación de 15 segundos, y se restablece al detenerse. Un monitor desconectado se omite hasta que se conecte.</value>
+    <value>Elige el tamaño de cada monitor para la presentación, o Dejar como está. Se aplica al iniciar el modo presentación, sin la comprobación de 15 segundos, y se restablece al detenerse. Un monitor desconectado se omite hasta que se conecte. Los tamaños son los mismos en todos los modos de presentación; cada modo dice si se aplican.</value>
   </data>
   <data name="PresentSetResolutions" xml:space="preserve">
     <value>Cambiar las resoluciones</value>

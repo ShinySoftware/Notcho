@@ -23,12 +23,16 @@ public static class Ui
 
     /// <summary>
     /// Paints a notch surface. Frosted glass is its tint over a blur the head draws natively, behind the
-    /// Border's content and cut to its shape; the mark goes on first, so the head sees it when the
-    /// background lands.
+    /// Border's content and cut to its shape; Liquid Glass is the system's glass under a clear Border, or black on a
+    /// head without it. The marks go on first, so the head sees them when the background lands.
     /// </summary>
     public static void Paint(Border surface, Services.NotchFill fill)
     {
+        var liquid = fill.IsLiquidGlass && Platform.CanLiquidGlass;
+        if (fill.IsLiquidGlass && !liquid)
+            fill = Services.NotchFill.Black;
         Frost.SetFrosted(surface, fill.IsGlass && Platform.CanFrost);
+        Frost.SetLiquidTint(surface, liquid ? fill.From : null);
         surface.Background = fill.ToBrush();
     }
 

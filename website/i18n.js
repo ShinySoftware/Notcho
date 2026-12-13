@@ -1,9 +1,10 @@
 /*
- * The site in English, French or Spanish. English is index.html itself; a translation (i18n/fr.js, i18n/es.js) maps a
- * block's English text to its HTML in that language. A block is the outermost element with text of its own (a heading,
- * a paragraph, a list item, a button), found here as scripts/website-i18n.py finds it, so the page carries no keys and
- * a block whose English changes stays English until it's translated again, never an old translation. SVG is skipped,
- * except a <text> marked data-i18n-svg (the neon sign's words), looked up the same way and swapped as plain text.
+ * The site in English, French or Spanish, on every page that loads this (PAGES in scripts/website-i18n.py). English is
+ * the page itself; a translation (i18n/fr.js, i18n/es.js) maps a block's English text to its HTML in that language. A
+ * block is the outermost element with text of its own (a heading, a paragraph, a list item, a button), found here as
+ * scripts/website-i18n.py finds it, so the page carries no keys and a block whose English changes stays English until
+ * it's translated again, never an old translation. SVG is skipped, except a <text> marked data-i18n-svg (the neon
+ * sign's words), looked up the same way and swapped as plain text.
  *
  * Loaded in <head>: picks the language (?lang=, then the one picked before, then the browser's) and loads its table.
  * NotchoI18n.apply() runs just before app.js, so app.js finds the page already translated; after that, what app.js
@@ -36,7 +37,7 @@
   var lang = pick();
   document.documentElement.lang = lang;
   if (lang !== 'en')
-    document.write('<script src="i18n/' + lang + '.js?v=5.4"><\/script>');
+    document.write('<script src="i18n/' + lang + '.js?v=6.0"><\/script>');
 
   var table = null;
   function dictionary() {
@@ -76,7 +77,7 @@
       ATTRS.forEach(function (name) {
         var value = el.getAttribute(name);
         var said = value && words.get(collapse(value));
-        if (said && said !== value)
+        if (said && said.indexOf('<') < 0 && said !== value)
           el.setAttribute(name, said);
       });
     });

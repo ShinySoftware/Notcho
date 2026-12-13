@@ -399,7 +399,7 @@ public class LightsTests
         Assert.Equal("192.168.1.50:9123", LightsService.ElgatoAddress(service));
     }
 
-    static (LightsService Service, LightsSettings Settings) NewService(IHidDevices hid)
+    internal static (LightsService Service, LightsSettings Settings) NewService(IHidDevices hid)
     {
         var settings = new LightsSettings();
         settings.Bind(new DrawTests.MemorySettings());
@@ -413,7 +413,7 @@ public class LightsTests
     }
 
     /// <summary>USB HID devices plugged in and out by the test, every write kept.</summary>
-    sealed class FakeHid : IHidDevices
+    internal sealed class FakeHid : IHidDevices
     {
         readonly List<HidDeviceInfo> plugged = [];
 

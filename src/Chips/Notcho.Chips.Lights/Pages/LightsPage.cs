@@ -43,7 +43,8 @@ sealed class LightsPage : ChipSettingsPage
     public override string Keywords => this.l.Keywords;
     public override string? Symbol => "lightbulb.fill";
     public override string? Description => this.l.Description;
-    public override SettingsGroup Group => SettingsGroup.Tools;
+    // With presenting: a key light is mostly turned on for a talk or a call (presentation mode's lights).
+    public override SettingsGroup Group => SettingsGroup.Presenting;
     public override int Order => 60;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

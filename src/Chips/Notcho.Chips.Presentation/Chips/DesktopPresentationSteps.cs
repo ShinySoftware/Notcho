@@ -13,22 +13,33 @@ sealed class AppearancePresentationStep(PresentationDesktop desktop, DesktopSett
 {
     DesktopAppearance? was;
 
+    readonly PresentationOption<string> appearance = settings.PresentOptions.Text(nameof(DesktopSettings.PresentAppearance),
+        () => settings.PresentAppearance.ToString(), v => settings.PresentAppearance = Parse(v), nameof(PresentAppearance.Leave));
+
     public string Id => "desktop.appearance";
     public int Order => 30;
     public bool CanDo => desktop.CanSetAppearance;
 
-    public bool IsIncluded(string profileId) => settings.PresentAppearance != PresentAppearance.Leave;
+    public IEnumerable<IPresentationOption> Options => [this.appearance];
 
-    public string? Describe(string profileId) => PresentationPlan.Appearance(settings.PresentAppearance);
+    /// <summary>The appearance a mode asks for.</summary>
+    PresentAppearance AppearanceOf(string profileId) => Parse(this.appearance[profileId]);
+
+    static PresentAppearance Parse(string text) => Enum.TryParse<PresentAppearance>(text, out var parsed) && Enum.IsDefined(parsed) ? parsed : PresentAppearance.Leave;
+
+    public bool IsIncluded(string profileId) => this.AppearanceOf(profileId) != PresentAppearance.Leave;
+
+    public string? Describe(string profileId) => PresentationPlan.Appearance(this.AppearanceOf(profileId));
 
     public void BuildSettings(PresentationSettings page)
     {
+        var chosen = this.AppearanceOf(page.ProfileId);
         var choices = Enum.GetValues<PresentAppearance>()
             .Select(choice => Chip(choice switch { PresentAppearance.Light => s.PresentLight, PresentAppearance.Dark => s.PresentDark, _ => s.PresentLeave }, () =>
             {
-                settings.PresentAppearance = choice;
+                this.appearance.Set(page.ProfileId, choice.ToString());
                 page.Rebuild();
-            }, settings.PresentAppearance == choice, Ui.Purple))
+            }, chosen == choice, Ui.Purple))
             .ToList();
         page.WhenItStarts.Cells.Add(Captioned(s.PresentAppearance, ChipRows(choices), s.PresentAppearanceNote));
     }
@@ -37,7 +48,7 @@ sealed class AppearancePresentationStep(PresentationDesktop desktop, DesktopSett
     {
         this.was = null;
         var before = desktop.ReadAppearance();
-        if (PresentationPlan.AppearanceToSet(settings.PresentAppearance, before, desktop.CanSetAppearance) is not { } appearance)
+        if (PresentationPlan.AppearanceToSet(this.AppearanceOf(profileId), before, desktop.CanSetAppearance) is not { } appearance)
             return Task.CompletedTask;
         if (before is not { } original)
         {
@@ -113,30 +124,36 @@ sealed class AppearancePresentationStep(PresentationDesktop desktop, DesktopSett
 /// </summary>
 sealed class HidePresentationStep(PresentationDesktop desktop, DesktopSettings settings, PresentationServiceLocalized l, DesktopPresentationStepsLocalized s) : IPresentationStep
 {
+    readonly PresentationOption<bool> icons = settings.PresentOptions.Flag(nameof(DesktopSettings.PresentHideIcons), () => settings.PresentHideIcons, v => settings.PresentHideIcons = v);
+    readonly PresentationOption<bool> dock = settings.PresentOptions.Flag(nameof(DesktopSettings.PresentHideDock), () => settings.PresentHideDock, v => settings.PresentHideDock = v);
+
     public string Id => "desktop.hide";
     public int Order => 40;
     public bool CanDo => desktop.CanHideIcons || desktop.CanHideDock;
 
-    bool Icons => settings.PresentHideIcons && desktop.CanHideIcons;
+    public IEnumerable<IPresentationOption> Options => [this.icons, this.dock];
 
-    bool Dock => settings.PresentHideDock && desktop.CanHideDock;
+    bool Icons(string profileId) => this.icons[profileId] && desktop.CanHideIcons;
 
-    public bool IsIncluded(string profileId) => this.Icons || this.Dock;
+    bool Dock(string profileId) => this.dock[profileId] && desktop.CanHideDock;
 
-    public string? Describe(string profileId) => PresentationPlan.Hides(this.Icons, this.Dock, desktop.DockName);
+    public bool IsIncluded(string profileId) => this.Icons(profileId) || this.Dock(profileId);
+
+    public string? Describe(string profileId) => PresentationPlan.Hides(this.Icons(profileId), this.Dock(profileId), desktop.DockName);
 
     public void BuildSettings(PresentationSettings page)
     {
+        var profile = page.ProfileId;
         if (desktop.CanHideIcons)
-            page.WhenItStarts.Cells.Add(Switch(s.PresentHideIcons, "eye.slash", Ui.Orange, settings.PresentHideIcons, on =>
+            page.WhenItStarts.Cells.Add(Switch(s.PresentHideIcons, "eye.slash", Ui.Orange, this.icons[profile], on =>
             {
-                settings.PresentHideIcons = on;
+                this.icons.Set(profile, on);
                 page.Rebuild();
             }));
         if (desktop.CanHideDock)
-            page.WhenItStarts.Cells.Add(Switch(this.HideDockTitle(desktop.DockName), "dock.rectangle", Ui.Orange, settings.PresentHideDock, on =>
+            page.WhenItStarts.Cells.Add(Switch(this.HideDockTitle(desktop.DockName), "dock.rectangle", Ui.Orange, this.dock[profile], on =>
             {
-                settings.PresentHideDock = on;
+                this.dock.Set(profile, on);
                 page.Rebuild();
             }));
     }
@@ -144,9 +161,9 @@ sealed class HidePresentationStep(PresentationDesktop desktop, DesktopSettings s
     public Task StartAsync(string profileId, PresentationReport report, CancellationToken ct)
     {
         desktop.ReadIfStale(force: true);
-        if (this.Icons && !desktop.IconsHidden)
+        if (this.Icons(profileId) && !desktop.IconsHidden)
             Do(report, l.IconsHidden, l.CouldntHideIconsFormat, () => desktop.SetIcons(true));
-        if (this.Dock && !desktop.DockHidden)
+        if (this.Dock(profileId) && !desktop.DockHidden)
             Do(report, desktop.DockHiddenText, reason => l.CouldntHideDockFormat(desktop.DockPhrase, reason), () => desktop.SetDock(true));
         return Task.CompletedTask;
     }
@@ -203,12 +220,16 @@ sealed class FocusPresentationStep(FocusModeService focus, DesktopSettings setti
 
     Task running = Task.CompletedTask;
 
+    readonly PresentationOption<bool> include = settings.PresentOptions.Flag(nameof(DesktopSettings.PresentFocus), () => settings.PresentFocus, v => settings.PresentFocus = v);
+
     public string Id => "desktop.focus";
     public int Order => 50;
     public int SettingsOrder => 90;
     public bool CanDo => focus.IsSupported;
 
-    public bool IsIncluded(string profileId) => settings.PresentFocus && focus.IsSupported;
+    public IEnumerable<IPresentationOption> Options => [this.include];
+
+    public bool IsIncluded(string profileId) => this.include[profileId] && focus.IsSupported;
 
     public string? Describe(string profileId) => this.IsIncluded(profileId) ? PresentationPlan.Focus(focus.Kind) : null;
 
@@ -220,9 +241,10 @@ sealed class FocusPresentationStep(FocusModeService focus, DesktopSettings setti
     {
         var dnd = focus.Kind == DesktopFocus.DoNotDisturb;
         var missing = focus.ShortcutsMissing;
-        var cell = Switch(dnd ? s.PresentDoNotDisturb : s.PresentFocus, "moon.fill", Ui.Purple, settings.PresentFocus, on =>
+        var included = this.include[page.ProfileId];
+        var cell = Switch(dnd ? s.PresentDoNotDisturb : s.PresentFocus, "moon.fill", Ui.Purple, included, on =>
         {
-            settings.PresentFocus = on;
+            this.include.Set(page.ProfileId, on);
             page.Rebuild();
         });
         cell.Description = dnd
@@ -230,7 +252,7 @@ sealed class FocusPresentationStep(FocusModeService focus, DesktopSettings setti
             : missing.Count > 0 ? s.PresentFocusSetUp : s.PresentFocusReady;
         page.WhenItStarts.Cells.Add(cell);
 
-        var buttons = settings.PresentFocus ? missing : [];
+        var buttons = included ? missing : [];
         foreach (var name in buttons)
         {
             page.WhenItStarts.Cells.Add(Button(s.PresentMakeShortcutFormat(name), () =>

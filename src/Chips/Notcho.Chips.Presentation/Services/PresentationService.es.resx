@@ -64,4 +64,22 @@
   <data name="CouldntTurnOnDoNotDisturbFormat" xml:space="preserve">
     <value>No se pudo activar No molestar. {0}</value>
   </data>
+  <data name="DefaultModeName" xml:space="preserve">
+    <value>Presentación</value>
+  </data>
+  <data name="NewModeNameFormat" xml:space="preserve">
+    <value>Modo {0}</value>
+  </data>
+  <data name="CopyNameFormat" xml:space="preserve">
+    <value>{0} (copia)</value>
+  </data>
+  <data name="StarterTalk" xml:space="preserve">
+    <value>Charla</value>
+  </data>
+  <data name="StarterVideoCall" xml:space="preserve">
+    <value>Videollamada</value>
+  </data>
+  <data name="StarterRecording" xml:space="preserve">
+    <value>Grabación</value>
+  </data>
 </root>

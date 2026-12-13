@@ -72,4 +72,28 @@
   <data name="CouldntTurnOnDoNotDisturbFormat" xml:space="preserve">
     <value>Couldn't turn on Do Not Disturb. {0}</value>
   </data>
+  <data name="DefaultModeName" xml:space="preserve">
+    <value>Presentation</value>
+    <comment>The first presentation mode's name until it's renamed</comment>
+  </data>
+  <data name="NewModeNameFormat" xml:space="preserve">
+    <value>Mode {0}</value>
+    <comment>A new presentation mode's name; {0} is its number</comment>
+  </data>
+  <data name="CopyNameFormat" xml:space="preserve">
+    <value>{0} copy</value>
+    <comment>A duplicated presentation mode's name; {0} is the original's</comment>
+  </data>
+  <data name="StarterTalk" xml:space="preserve">
+    <value>Talk</value>
+    <comment>A starter presentation mode: a talk in a room</comment>
+  </data>
+  <data name="StarterVideoCall" xml:space="preserve">
+    <value>Video call</value>
+    <comment>A starter presentation mode</comment>
+  </data>
+  <data name="StarterRecording" xml:space="preserve">
+    <value>Recording</value>
+    <comment>A starter presentation mode: recording the screen</comment>
+  </data>
 </root>

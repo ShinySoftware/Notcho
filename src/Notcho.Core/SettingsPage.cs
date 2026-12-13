@@ -448,10 +448,15 @@ public sealed partial class SettingsPage : ContentPage
                     settings.ClosedNotchFill = fill;
                 else
                     settings.OpenNotchFill = fill;
-            });
+            },
+            liquid: closed);
 
-    /// <summary>A fill's section (see the one above), for any surface: the notch closed or open, or the plate.</summary>
-    TableSection FillSection(string title, string footer, Func<NotchFill> current, Action<NotchFill> save)
+    /// <summary>
+    /// A fill's section (see the one above), for any surface: the notch closed or open, or the plate. Liquid Glass is
+    /// offered only where <paramref name="liquid"/> says (the closed notch: the open panel is built of pieces, and the
+    /// glass would draw its rim round each) and the head has it.
+    /// </summary>
+    TableSection FillSection(string title, string footer, Func<NotchFill> current, Action<NotchFill> save, bool liquid = false)
     {
         NotchFill Current() => current();
         void Save(NotchFill fill) => save(fill);
@@ -459,9 +464,13 @@ public sealed partial class SettingsPage : ContentPage
         // Frosted glass is only offered where the head really blurs behind the window: elsewhere it would be
         // a see-through tint, which reads badly over a busy desktop.
         var canFrost = Ui.Platform.CanFrost;
-        var glass = canFrost ? " " + this.l.FrostedGlassFooter : "";
+        var canLiquid = liquid && Ui.Platform.CanLiquidGlass;
+        var glass = (canFrost ? " " + this.l.FrostedGlassFooter : "") + (canLiquid ? " " + this.l.LiquidGlassFooter : "");
         var section = Section(title, footer + glass);
         var fill = Current();
+        // Liquid Glass saved where it isn't offered (settings brought over from a newer Mac) is black, as it's painted.
+        if (fill.IsLiquidGlass && !canLiquid)
+            Save(fill = NotchFill.Black);
         // Glass saved where it isn't offered (settings brought over from a Mac) becomes its tint, as a colour.
         if (fill.IsGlass && !canFrost)
             Save(fill = fill.From == Colors.Black ? NotchFill.Black : new NotchFill(NotchFillKind.Color, fill.From, fill.From));
@@ -471,7 +480,7 @@ public sealed partial class SettingsPage : ContentPage
         var showTo = Optional(toCell, fill.Kind == NotchFillKind.Gradient);
         void ShowRows(NotchFill shown)
         {
-            fromCell.Title = shown.Kind switch { NotchFillKind.Gradient => this.l.FillTop, NotchFillKind.Glass => this.l.FillTint, _ => this.l.FillColour };
+            fromCell.Title = shown.Kind switch { NotchFillKind.Gradient => this.l.FillTop, NotchFillKind.Glass or NotchFillKind.LiquidGlass => this.l.FillTint, _ => this.l.FillColour };
             showFromColor(shown.From);
             showToColor(shown.To);
             showFrom(shown.Kind != NotchFillKind.Black);
@@ -480,7 +489,7 @@ public sealed partial class SettingsPage : ContentPage
         ShowRows(fill);
 
         section.Cells.Add(ChoiceCell(this.l.FillStyle, "paintbrush.fill", Ui.Pink,
-            [(NotchFillKind.Black, this.l.FillBlack), (NotchFillKind.Color, this.l.FillColour), (NotchFillKind.Gradient, this.l.FillGradient), .. (canFrost ? [(NotchFillKind.Glass, this.l.FillFrostedGlass)] : Array.Empty<(NotchFillKind, string)>())],
+            [(NotchFillKind.Black, this.l.FillBlack), (NotchFillKind.Color, this.l.FillColour), (NotchFillKind.Gradient, this.l.FillGradient), .. (canFrost ? [(NotchFillKind.Glass, this.l.FillFrostedGlass)] : Array.Empty<(NotchFillKind, string)>()), .. (canLiquid ? [(NotchFillKind.LiquidGlass, this.l.FillLiquidGlass)] : Array.Empty<(NotchFillKind, string)>())],
             fill.Kind,
             kind =>
             {
@@ -502,9 +511,15 @@ public sealed partial class SettingsPage : ContentPage
     /// A fill changed to another kind, keeping what colours it can. From black it starts on a colour, and a
     /// new gradient starts from black at the top, so it blends into the camera's cut-out.
     /// </summary>
-    static NotchFill Switched(NotchFill from, NotchFillKind kind) => (from.Kind, kind) switch
+    static NotchFill Switched(NotchFill from, NotchFillKind kind) => from.IsLiquidGlass
+        // Out of Liquid Glass, its tint carries on as the frosted glass's would.
+        ? Switched(@from with { Kind = NotchFillKind.Glass }, kind)
+        : (from.Kind, kind) switch
     {
         (_, NotchFillKind.Black) => NotchFill.Black,
+        // Liquid Glass keeps a glass's tint, and starts from none (black) otherwise.
+        (NotchFillKind.Glass, NotchFillKind.LiquidGlass) => new NotchFill(kind, from.From, from.From),
+        (_, NotchFillKind.LiquidGlass) => new NotchFill(kind, Colors.Black, Colors.Black),
         // Glass starts as a dark tint, the closest to the black notch it replaces; from a colour it keeps it.
         (NotchFillKind.Black, NotchFillKind.Glass) => new NotchFill(kind, Colors.Black, Colors.Black),
         (_, NotchFillKind.Glass) => new NotchFill(kind, from.Kind == NotchFillKind.Gradient ? from.To : from.From, from.To),

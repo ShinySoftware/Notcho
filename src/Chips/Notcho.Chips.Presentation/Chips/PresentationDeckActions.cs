@@ -23,12 +23,21 @@ sealed class PresentationDeckActions : IDeckActionSource
         light.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         this.actions =
         [
+            // Which mode it starts: the first ("default") for a key saved before there were modes. While another mode runs,
+            // a press stops that one (everything put back); the next starts this key's.
             new DeckAction
             {
                 Id = "present.mode", Name = l.PresentMode, Group = l.GroupPresent, Look = Look("window", "window", Orange, stateful: true),
-                Run = (_, _) => Done(presentation.Toggle),
-                State = _ => new DeckActionState(presentation.IsOn),
-                Describe = _ => l.Present
+                Parameters =
+                [
+                    new DeckParameter(ModeParameter, l.Mode, DeckParameterKind.Choice, PresentationProfiles.Default)
+                    {
+                        Choices = () => presentation.Modes.Select(m => new DeckChoice(m.Id, m.Name)).ToList()
+                    }
+                ],
+                Run = (k, _) => Done(() => presentation.Toggle(ModeOf(k))),
+                State = k => new DeckActionState(presentation.IsOn && presentation.Running == ModeOf(k)),
+                Describe = k => ModeOf(k) == PresentationProfiles.Default ? l.Present : presentation.NameOf(ModeOf(k))
             },
             new DeckAction
             {
@@ -93,6 +102,12 @@ sealed class PresentationDeckActions : IDeckActionSource
             }
         ];
     }
+
+    /// <summary>The mode key's parameter, saved in deck layouts: never renamed.</summary>
+    public const string ModeParameter = "profile";
+
+    /// <summary>The mode a key starts: its own, or the first for a key saved before there were modes.</summary>
+    public static string ModeOf(Deck.DeckKey key) => key.Parameter(ModeParameter) is { Length: > 0 } mode ? mode : PresentationProfiles.Default;
 
     public IEnumerable<DeckDialAction> Dials => this.dials;
 

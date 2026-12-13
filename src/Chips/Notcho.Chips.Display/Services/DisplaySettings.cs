@@ -12,7 +12,7 @@ public sealed class DisplaySettings : ChipSettings
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>Backed up but never synced: this computer's virtual displays, and the switch for its monitors' resolutions.</summary>
-    static readonly HashSet<string> NotSynced = [nameof(VirtualDisplays), nameof(PresentDisplays)];
+    static readonly HashSet<string> NotSynced = [nameof(VirtualDisplays), nameof(PresentDisplays), nameof(DisplayPresentProfiles)];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;
 
@@ -42,6 +42,17 @@ public sealed class DisplaySettings : ChipSettings
     {
         get => this.Bool(nameof(this.PresentDisplays), false);
         set => this.Set(nameof(this.PresentDisplays), value);
+    }
+
+    /// <summary>
+    /// Whether each presentation mode but the first sets the resolutions, "mode|setting|value" (see
+    /// <see cref="PresentationOptionStore"/>). Never synced, as <see cref="PresentDisplays"/> isn't: the monitors are this
+    /// computer's. The resolutions themselves are the same in every mode.
+    /// </summary>
+    public string[] DisplayPresentProfiles
+    {
+        get => this.List(nameof(this.DisplayPresentProfiles)) ?? [];
+        set => this.Set(nameof(this.DisplayPresentProfiles), value);
     }
 
     /// <summary>The resolution presentation mode sets on each monitor that has one, by monitor id (see <see cref="SavedDisplayMode"/>).</summary>

@@ -93,6 +93,19 @@ public static class DevFlowActions
         return await PlateState();
     }
 
+    [DevFlowAction("notch-fill", Description = "Sets the closed notch's fill as Settings ▸ Notch does, as kind|#from|#to (LiquidGlass|#FF000000|#FF000000, Black|#FF000000|#FF000000), or empty for the default, and returns what it was")]
+    public static Task<string> NotchFill(string fill)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Services.AppSettings>();
+            var was = settings.ClosedNotchFill.Serialize();
+            if (fill.Length == 0)
+                settings.ResetClosedNotchFill();
+            else
+                settings.ClosedNotchFill = Notcho.Services.NotchFill.Parse(fill);
+            return was;
+        });
+
     [DevFlowAction("plate-state", Description = "The plate: on or off, its frame, its display, the window mode in effect and the tiles it shows")]
     public static Task<string> PlateState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.NotchoPlate>().Describe());

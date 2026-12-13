@@ -20,6 +20,12 @@ public interface IPlatformUi
     /// </summary>
     bool CanFrost => false;
 
+    /// <summary>
+    /// Whether a Border given a <see cref="Views.Frost.LiquidTintProperty"/> is backed by the system's Liquid Glass
+    /// (macOS 26 and later). Without it, a Liquid Glass fill is painted black.
+    /// </summary>
+    bool CanLiquidGlass => false;
+
     /// <summary>The width, in points, of <paramref name="text"/> in the system font as the platform draws it.</summary>
     double TextWidth(string text, double fontSize, bool bold);
 

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NotchoDeck · Notcho</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="NotchoDeck: keys and dials like a Stream Deck, in your MacBook's notch and on your phone. Press them, pair a phone and dress up a key, right in your browser.">
+<meta name="theme-color" content="#140a05">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NotchoDeck: big, beautiful, pressable buttons">
+<meta property="og:description" content="NotchoDeck: keys and dials like a Stream Deck, in your MacBook's notch and on your phone. Press them, pair a phone and dress up a key, right in your browser.">
+<meta property="og:url" content="https://shinysoftware.github.io/Notcho/deck.html">
+<meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Notcho: a MacBook notch opened into a weather panel, next to the nacho hat logo and the slogan Notcho Notcho Man, we got all the fixins">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NotchoDeck: big, beautiful, pressable buttons">
+<meta name="twitter:description" content="NotchoDeck: keys and dials like a Stream Deck, in your MacBook's notch and on your phone. Press them, pair a phone and dress up a key, right in your browser.">
+<meta name="twitter:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon.png" sizes="256x256">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Lilita+One&family=Monoton&family=Pacifico&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css?v=6.0">
+<link rel="stylesheet" href="deck.css?v=6.0">
+<link rel="canonical" href="https://shinysoftware.github.io/Notcho/deck.html">
+<link rel="alternate" hreflang="en" href="https://shinysoftware.github.io/Notcho/deck.html?lang=en">
+<link rel="alternate" hreflang="fr" href="https://shinysoftware.github.io/Notcho/deck.html?lang=fr">
+<link rel="alternate" hreflang="es" href="https://shinysoftware.github.io/Notcho/deck.html?lang=es">
+<link rel="alternate" hreflang="x-default" href="https://shinysoftware.github.io/Notcho/deck.html">
+<!-- English, French or Spanish (see i18n.js): picks the language and loads its table before the page is drawn. -->
+<script src="i18n.js?v=6.0"></script>
+</head>
+<body data-page="deck">
+
+<div id="progress" aria-hidden="true"></div>
+
+<!-- The site header is a macOS menu bar; the notch in its middle is a working copy of the app -->
+<header class="menubar" id="menubar">
+  <div class="mb-left">
+    <a class="mb-brand" href="./" aria-label="Notcho home">
+      <img src="assets/icon.png" alt="" width="18" height="18">
+      <b>Notcho</b>
+    </a>
+    <button class="mb-menu" type="button" id="mbMenuBtn" aria-expanded="false" aria-controls="mbMenu" aria-label="Menu"><span class="mb-menu-ic" data-ic="menu"></span><span class="mb-menu-txt">Menu</span></button>
+    <nav class="mb-nav" aria-label="Pages">
+      <a href="features.html">In depth</a>
+      <a href="deck.html" aria-current="page">NotchoDeck</a>
+      <a href="docs/">Guide</a>
+      <a href="releases.html">Releases</a>
+    </nav>
+  </div>
+  <div class="mb-right">
+    <span class="mb-status" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.5" fill="currentColor"/></svg>
+      <span class="mb-battery"><i></i></span>
+    </span>
+    <span class="mb-lang" role="group" aria-label="Language"><a data-lang="en" href="?lang=en" hreflang="en" lang="en">EN</a><a data-lang="fr" href="?lang=fr" hreflang="fr" lang="fr">FR</a><a data-lang="es" href="?lang=es" hreflang="es" lang="es">ES</a></span>
+    <span class="mb-clock" id="mbClock">Mon 9:41</span>
+    <a class="mb-cta" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">Download</a>
+  </div>
+</header>
+
+<!-- Every page of the site, from the menu bar's Menu: when the links don't fit beside the notch, and always on a phone -->
+<nav class="mb-drop" id="mbMenu" aria-label="Pages" hidden>
+  <a href="./"><span data-ic="house"></span><span>Home</span></a>
+  <a href="features.html"><span data-ic="sparkles"></span><span>In depth</span></a>
+  <a href="deck.html" aria-current="page"><span data-ic="layout-dashboard"></span><span>NotchoDeck</span></a>
+  <a href="docs/"><span data-ic="book-open"></span><span>User guide</span></a>
+  <a href="releases.html"><span data-ic="history"></span><span>Releases</span></a>
+  <hr>
+  <a class="mb-drop-cta" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener"><span data-ic="download"></span><span>Download</span></a>
+</nav>
+
+<!-- The notch clone. app.js renders the peek, the panel and the HUD into it. -->
+<div class="notch-wrap" id="notchWrap">
+  <div class="notch" id="notch" tabindex="0" role="region" aria-label="Notcho, a working copy. Hover or tap to open.">
+    <div class="notch-layer peek" id="peekLayer"></div>
+    <div class="notch-layer panel" id="panelLayer"></div>
+    <div class="notch-layer hud" id="hudLayer"></div>
+    <div class="drop-glow" aria-hidden="true"></div>
+  </div>
+</div>
+
+<div id="dim" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div>
+
+<main id="top">
+  <!-- NOTCHODECK: new in 2.0 -->
+  <section class="deck-sec page-first" id="deck">
+    <div class="page-glow" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow"><span class="new-pill">NEW IN 2.0</span><span class="deck-word">NotchoDeck</span></p>
+        <h1>Buttons. Big, beautiful,<br><em>pressable buttons.</em></h1>
+        <p class="lede">A deck of keys and dials, like a Stream Deck, in your notch. Turn on Remote, scan the QR code, and the same deck is on your phone. No app to install, no account, no cloud: your phone talks to your Mac over your Wi-Fi. Go on, press something. They work.</p>
+      </div>
+
+      <div class="dk-stage" id="dkStage">
+        <div class="dk-mac">
+          <div class="dk-lid"><span class="dk-cam"></span></div>
+          <div class="dk-bezel" id="dkMac"><div class="dk-keys" id="dkMacKeys"></div><div id="dkMacDials"></div></div>
+          <p class="dk-caption">On your MacBook, in the notch's Deck tab</p>
+        </div>
+
+        <div class="dk-link" id="dkLink" aria-hidden="true">
+          <span class="dk-wire"></span>
+          <span class="dk-linklabel">Scan me</span>
+          <div class="dk-qrcard" id="dkQr"></div>
+          <span class="dk-code" id="dkCode">000 000</span>
+          <span class="dk-linklabel">Wi-Fi only</span>
+        </div>
+
+        <div class="dk-phone" id="dkPhone" aria-label="NotchoDeck on a phone">
+          <div class="dk-screen">
+            <span class="dk-island"></span>
+            <div class="dk-statusbar"><span>9:41</span><span>●●● 100%</span></div>
+            <div id="dkPhoneScreen" style="flex:1;display:flex;flex-direction:column"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dk-tools">
+        <button class="btn btn-ghost" type="button" id="dkWiggle"><span class="btn-ic" data-ic="move"></span>Wiggle mode</button>
+        <button class="btn btn-ghost" type="button" id="dkPair"><span class="btn-ic" data-ic="smartphone"></span>Pair the phone again</button>
+        <button class="btn btn-ghost" type="button" id="dkSurprise"><span class="btn-ic" data-ic="palette"></span>Surprise me</button>
+        <button class="btn btn-ghost" type="button" data-open-tab="deck"><span>↑</span> Try it in the notch</button>
+      </div>
+
+      <div class="dk-feats">
+        <article class="dk-feat reveal"><span class="badge" style="--c:#FFC93C" data-ic="layout-grid"></span><h3>3 × 2, 5 × 3 or 8 × 4</h3><p>A grid of square keys, up to four dials under them, and folders for as many more as you like. Each folder's first key is Back.</p></article>
+        <article class="dk-feat reveal"><span class="badge" style="--c:#30D158" data-ic="play"></span><h3>Notcho at a press</h3><p>Play/pause, next, mute, volume, brightness, keep awake, timers, the teleprompter, voice notes, or any tab on the notch.</p></article>
+        <article class="dk-feat reveal"><span class="badge" style="--c:#0A84FF" data-ic="rocket"></span><h3>Apps &amp; websites</h3><p>Open any app (the key wears its icon), file or website. On a Mac, run a Shortcut; anywhere, run a script, once you allow it.</p></article>
+        <article class="dk-feat reveal"><span class="badge" style="--c:#FF453A" data-ic="layers"></span><h3>Multi actions</h3><p>One key, many steps: mute, open the stand-up, start a 15-minute timer. Pause between steps. Every step is checked before any runs.</p></article>
+        <article class="dk-feat reveal"><span class="badge" style="--c:#BF5AF2" data-ic="sliders-horizontal"></span><h3>Dials</h3><p>Volume, brightness, a track's position, a timer, keep awake, prompter speed. Drag or swipe to turn; press to mute, play or start.</p></article>
+        <article class="dk-feat reveal"><span class="badge" style="--c:#FF9F0A" data-ic="palette"></span><h3>Three faces</h3><p>Inactive, Active and Pressed, each with its own icon, colours and label. A timer key counts down right on its face.</p></article>
+        <article class="dk-feat reveal"><span class="badge" style="--c:#64D2FF" data-ic="smartphone"></span><h3>On your phone</h3><p>Scan, pair once, press away. Keys and dials stay in sync both ways. Add it to your home screen for a full-screen deck.</p></article>
+        <article class="dk-feat reveal"><span class="badge" style="--c:#8AC926" data-ic="shield-check"></span><h3>Only your keys</h3><p>A phone can press the keys on your deck and nothing else. Scripts start switched off, codes expire, and HTTPS is a switch away.</p></article>
+      </div>
+
+      <div class="dk-faces reveal" id="dkFaces">
+        <button class="dkk" id="dkFaceKey" type="button" tabindex="-1" aria-hidden="true"></button>
+        <div>
+          <h3>Dress up a key</h3>
+          <div class="dk-states" id="dkFaceStates"><button type="button" data-state="inactive">Inactive</button><button type="button" data-state="active">Active</button><button type="button" data-state="pressed">Pressed</button></div>
+          <div class="dk-swrow"><span>Background</span><span id="dkFaceBg" style="display:contents"></span></div>
+          <div class="dk-swrow"><span>Icon colour</span><span id="dkFaceInk" style="display:contents"></span></div>
+          <p id="dkFaceNote"></p>
+          <button class="try" type="button" id="dkFaceReset">Reset this face <span>↺</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IN YOUR POCKET: the phone pages, each with its card among the fixins -->
+  <section class="deck-more" id="phone">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">In your pocket</p>
+        <h2>A page for every job.<br><em>On the phone you already have.</em></h2>
+        <p class="lede">Pair a phone once and the deck comes with pages for your music, your slides, drawing on the screen and more. Each has its card among the fixins, and a page in the guide.</p>
+      </div>
+      <ul class="pocket reveal">
+        <li><a href="./#present-deck"><span data-ic="presentation"></span><span>Present a deck</span></a></li>
+        <li><a href="./#prompter-page"><span data-ic="scroll-text"></span><span>Prompter page</span></a></li>
+        <li><a href="./#music-page"><span data-ic="music"></span><span>Music page</span></a></li>
+        <li><a href="./#draw-phone"><span data-ic="pen-tool"></span><span>Draw from your phone</span></a></li>
+        <li><a href="./#audience"><span data-ic="users"></span><span>Audience view</span></a></li>
+        <li><a href="./#slide-timers"><span data-ic="timer"></span><span>Slide timers</span></a></li>
+        <li><a href="./#jog"><span data-ic="disc-3"></span><span>Jog page</span></a></li>
+        <li><a href="./#live-keys"><span data-ic="gauge"></span><span>Live keys</span></a></li>
+        <li><a href="./#lights"><span data-ic="lamp"></span><span>Lights</span></a></li>
+        <li><a href="./#game-controllers"><span data-ic="gamepad-2"></span><span>Game controllers</span></a></li>
+        <li><a href="./#web-pairing"><span data-ic="smartphone"></span><span>Paired devices</span></a></li>
+        <li><a href="./#phone-pages"><span data-ic="layout-grid"></span><span>Phone pages</span></a></li>
+      </ul>
+      <div class="guide-ctas reveal"><a class="btn btn-primary magnetic" href="docs/deck.html"><span class="btn-ic" data-ic="book-open"></span><span>NotchoDeck in the guide</span></a><a class="btn btn-ghost" href="docs/phones.html"><span class="btn-ic" data-ic="smartphone"></span><span>Phones in the guide</span></a></div>
+    </div>
+  </section>
+
+
+  <!-- ORDER UP: the way to the download, at the end of every page but the home page -->
+  <section class="order-strip">
+    <div class="wrap os-inner reveal">
+      <img class="os-icon" src="assets/icon.svg" alt="" width="96" height="96">
+      <div class="os-copy">
+        <h2>Hungry yet?</h2>
+        <p>Notcho is free for macOS 14 and later, with Windows and Linux builds from the same code.</p>
+      </div>
+      <div class="os-ctas">
+        <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download for macOS
+        </a>
+        <a class="btn btn-ghost" href="./#platforms">Windows and Linux</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a href="https://shinysoft.biz" target="_blank" rel="noopener"><img src="assets/shinysoft-logo.png" alt="ShinySoft Technologies" width="220" height="75"></a>
+      <p class="foot-slogan">Notcho Notcho Man · We got all the “fixins”</p>
+      <p>Designed, built and maintained by ShinySoft Technologies, Ontario, Canada. We build apps like this one for clients, and maintain the open-source libraries that make them possible.</p>
+      <p class="foot-mail">allan@shinysoft.biz</p>
+    </div>
+    <div>
+      <h4>Site</h4>
+      <a href="./">Home</a>
+      <a href="features.html">In depth</a>
+      <a href="deck.html">NotchoDeck</a>
+      <a href="docs/">User guide</a>
+      <a href="releases.html">Releases</a>
+    </div>
+    <div>
+      <h4>App</h4>
+      <a href="https://github.com/ShinySoftware/Notcho/releases" target="_blank" rel="noopener">Downloads</a>
+      <a href="docs/technology.html">How it's made</a>
+      <a href="https://github.com/ShinySoftware/Notcho" target="_blank" rel="noopener">Source on GitHub</a>
+      <a href="https://github.com/ShinySoftware/Notcho/issues" target="_blank" rel="noopener">Report an issue</a>
+    </div>
+    <div>
+      <h4>Shiny</h4>
+      <a href="https://www.shinylib.net" target="_blank" rel="noopener">shinylib.net</a>
+      <a href="https://github.com/shinyorg" target="_blank" rel="noopener">github.com/shinyorg</a>
+      <a href="https://shinysoft.biz/services/" target="_blank" rel="noopener">Work with us</a>
+    </div>
+  </div>
+  <div class="wrap foot-legal">
+    <p>© 2026 ShinySoft Technologies. Notcho is open source under the <a href="https://github.com/ShinySoftware/Notcho/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>. The Shiny .NET libraries are MIT. macOS, MacBook, Apple Music and Spotify are trademarks of their owners. The notch on this page is a browser copy; system stats, processes, the speed test, Whisper's downloads, the displays and some data in it are simulated, and its translations come from a small phrasebook in the page.</p>
+  </div>
+</footer>
+
+<!-- Quick entry popup (the real app types into a popup too; the notch never takes the keyboard) -->
+<div class="entry" id="entry" hidden>
+  <form class="entry-box" id="entryForm" autocomplete="off">
+    <label class="entry-label" id="entryLabel" for="entryInput">New task</label>
+    <input class="entry-input" id="entryInput" type="text" placeholder="What needs doing?">
+    <textarea class="entry-area" id="entryArea" rows="6" hidden></textarea>
+    <div class="entry-extra" id="entryExtra"></div>
+    <p class="entry-hint" id="entryHint">Return adds it and clears the box for the next. Esc closes.</p>
+  </form>
+</div>
+
+<!-- Settings window -->
+<div class="settings" id="settings" hidden>
+  <div class="win" id="settingsWin" role="dialog" aria-labelledby="settingsTitle">
+    <div class="win-bar" id="settingsBar">
+      <span class="lights"><button type="button" class="l-red" id="settingsClose" aria-label="Close settings"></button><i class="l-yel"></i><i class="l-grn"></i></span>
+      <span class="win-title" id="settingsTitle">Notcho Settings</span>
+    </div>
+    <div class="win-body" id="settingsBody"></div>
+  </div>
+</div>
+
+<!-- Capture selection overlay -->
+<div class="snap" id="snap" hidden><div class="snap-rect" id="snapRect"></div><p class="snap-tip" id="snapTip">Drag to select an area · Esc to cancel</p></div>
+
+<!-- The real screenshots, from the 4.0 showcase -->
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-labelledby="lbCap">
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption><button type="button" class="lb-close" id="lbClose" aria-label="Close">×</button></figure>
+</div>
+
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>NotchoI18n.apply();</script>
+<script src="app.js?v=6.0"></script>
+<script src="deck.js?v=6.0"></script>
+</body>
+</html>

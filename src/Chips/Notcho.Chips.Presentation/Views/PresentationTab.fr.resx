@@ -28,4 +28,52 @@
   <data name="PresentationKeywords" xml:space="preserve">
     <value>concentration, ne pas déranger, éclairage de bord, diapositives, keynote, powerpoint, conférence, réunion, icônes du bureau, dock, partage d'écran</value>
   </data>
+  <data name="PresentPresentingFormat" xml:space="preserve">
+    <value>Présentation en cours · {0}</value>
+  </data>
+  <data name="PresentModeSwitchFormat" xml:space="preserve">
+    <value>Mode présentation · {0}</value>
+  </data>
+  <data name="PresentModes" xml:space="preserve">
+    <value>Modes de présentation</value>
+  </data>
+  <data name="PresentModesRunningFormat" xml:space="preserve">
+    <value>{0} est en cours. Arrêtez-le pour choisir ou modifier un autre mode.</value>
+  </data>
+  <data name="PresentModePick" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="PresentModeName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="PresentModeNamePlaceholder" xml:space="preserve">
+    <value>Conférence</value>
+  </data>
+  <data name="PresentModeThis" xml:space="preserve">
+    <value>Ce mode</value>
+  </data>
+  <data name="PresentModeDuplicate" xml:space="preserve">
+    <value>Dupliquer</value>
+  </data>
+  <data name="PresentModeDelete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="PresentModeDeleteConfirmFormat" xml:space="preserve">
+    <value>Supprimer {0}</value>
+  </data>
+  <data name="PresentModeKeep" xml:space="preserve">
+    <value>Garder</value>
+  </data>
+  <data name="PresentModeAdd" xml:space="preserve">
+    <value>Ajouter un mode</value>
+  </data>
+  <data name="PresentModeNew" xml:space="preserve">
+    <value>Nouveau</value>
+  </data>
+  <data name="PresentModeAddNote" xml:space="preserve">
+    <value>Un nouveau mode commence sans rien d'activé. Conférence, Appel vidéo et Enregistrement arrivent avec ce dont chacun a habituellement besoin, à modifier à votre guise.</value>
+  </data>
+  <data name="PresentModesFooter" xml:space="preserve">
+    <value>Chaque mode garde ses propres choix ci-dessous. L'interrupteur de l'onglet Présentation lance le mode choisi ici ; une touche du Deck peut lancer n'importe lequel.</value>
+  </data>
 </root>

@@ -14,6 +14,47 @@ public sealed class DesktopSettings : ChipSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
+    /// <summary>Backed up but never synced: the mode this computer's Presentation tab starts, a desk's choice.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(PresentProfile)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
+    // ---------------------------------------------------------------------------------------------
+    // Presentation modes
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The presentation modes besides the first, in order, each "id|name" (see <see cref="PresentModes"/>); the first,
+    /// "default", is listed only once it's been renamed. Empty for anyone who never added one: the first alone.
+    /// </summary>
+    public string[] PresentProfiles
+    {
+        get => this.List(nameof(this.PresentProfiles)) ?? [];
+        set => this.Set(nameof(this.PresentProfiles), value);
+    }
+
+    /// <summary>The mode the Presentation tab shows and its switch starts, by id; empty for the first.</summary>
+    public string PresentProfile
+    {
+        get => this.Text(nameof(this.PresentProfile)) ?? "";
+        set => this.Set(nameof(this.PresentProfile), value);
+    }
+
+    /// <summary>
+    /// The desktop's, the edge light's and the slide show's options for every mode but the first, "mode|setting|value"
+    /// (see <see cref="PresentationOptionStore"/>). The first mode's are the settings below, under the names they always had.
+    /// </summary>
+    public string[] PresentProfileOptions
+    {
+        get => this.List(nameof(this.PresentProfileOptions)) ?? [];
+        set => this.Set(nameof(this.PresentProfileOptions), value);
+    }
+
+    /// <summary>Where the presentation options of every mode but the first are kept.</summary>
+    public PresentationOptionStore PresentOptions => this.presentOptions ??= new(() => this.PresentProfileOptions, v => this.PresentProfileOptions = v);
+
+    PresentationOptionStore? presentOptions;
+
     // ---------------------------------------------------------------------------------------------
     // Presentation mode
     // ---------------------------------------------------------------------------------------------

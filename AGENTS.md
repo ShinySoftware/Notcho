@@ -160,13 +160,27 @@ The design, so it isn't redone:
 2. The README: a `> **New in X.Y: …**` block at the top and a `### X.Y: Title` entry at the top of
    `## Release history`, same wording as the website's. Versions only, never dates; point releases are bullets
    under their minor version.
-3. The website (`website/index.html`), changing words and versions only, not the design:
-   - The hero's sign: the `.v2-sticker` ("New! <b>Two words</b> in X.Y"), the `.neon-two` version and the
-     flip in `app.js` (`neonFlip`, previous version to this one), and the eyebrow "Version X.Y · …".
-   - A **New in X.Y** block of three `wn-card`s with their CSS mockups and a `wn-list`. The previous release's cards
-     move into **New in 5** and its list goes.
-   - "NEW IN X.Y" pills on the new feature cards, and the `#releases` entry (`rel-current` and "Latest" move to it).
-   - The nav link, the meta description and social tags, and the `?v=` on `styles.css`, `i18n.js` and `app.js`.
-   - Then `python3 scripts/website-i18n.py extract` and `check fr es`, and translate everything it lists.
+3. The website, changing words and versions only, not the design. It's four pages under one menu bar, each with
+   the working notch: `index.html` (the pitch and every fixin), `features.html` (In depth: the headliners, 4.0's
+   demos, the plate, screenshots, New in 5), `deck.html` (NotchoDeck) and `releases.html`; the technology is the
+   guide's `docs/technology.html`.
+   - The home page's hero sign: the `.v2-sticker` ("New! <b>Two words</b> in X.Y"), the `.neon-two` version and
+     the flip in `app.js` (`neonFlip`, previous version to this one), and the eyebrow "Version X.Y · …".
+   - The home page's **New in X.Y** block: three `wn-card`s with their CSS mockups and a `wn-list` linking to the
+     feature cards below it. The previous release's cards move into **New in 5** at the end of `features.html`
+     (`#new-in-5`), and its list goes.
+   - The home page's `.rel-strip` (the version and the release's title, under the cards for each page), and the
+     closer's "Version X.Y …" and "Download Notcho X.Y".
+   - The home page's feature list (`.flist`): a nacho chip (`fcard wn-card`) per new feature under the "NEW IN X.Y"
+     rule, with its pill, and the previous release's chips moved below "The rest of the plate" (their pills stay).
+     Each chip has a thumbnail (a guide screenshot from `assets/docs`, or a site one, made 264px wide into
+     `assets/thumbs`; else the card's icon as `.fc-icon`) whose `alt` is the feature's name, and its `fc-how` link to
+     the guide's page for it.
+   - On `releases.html`, the release's entry at the top of the list with `id="vX-Y"` (`rel-current` and "Latest"
+     move to it), and its major version in the `.rel-jump` links.
+   - On every page: the meta description and social tags where they name the version, and the `?v=` on
+     `styles.css`, `deck.css`, `i18n.js`, `app.js` (and `deck.js` on `deck.html`), and on the table in `i18n.js`.
+   - Then `python3 scripts/website-i18n.py extract` and `check fr es`, and translate everything it lists. A new
+     page goes in its `PAGES`.
 4. Push, then `gh workflow run release.yml --ref main -f version=X.Y.Z`. It tags, builds and publishes, then deploys
    the website, so the site never announces a version that can't be downloaded yet.

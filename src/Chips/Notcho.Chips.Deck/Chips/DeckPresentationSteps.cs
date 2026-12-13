@@ -12,18 +12,23 @@ sealed class RemotePresentationStep(DeckRemote remote, DeckSettings settings, ID
 {
     bool turnedOn;
 
+    readonly PresentationOption<bool> include = new PresentationOptionStore(() => settings.DeckPresentProfiles, v => settings.DeckPresentProfiles = v)
+        .Flag(nameof(DeckSettings.PresentRemote), () => settings.PresentRemote, v => settings.PresentRemote = v);
+
     public string Id => "deck.remote";
     public int Order => 10;
     public bool CanDo => true;
 
-    public bool IsIncluded(string profileId) => settings.PresentRemote;
+    public IEnumerable<IPresentationOption> Options => [this.include];
+
+    public bool IsIncluded(string profileId) => this.include[profileId];
 
     public string? Describe(string profileId) => this.IsIncluded(profileId) ? l.TurnsOnRemote : null;
 
     public void BuildSettings(PresentationSettings page)
-        => page.WhenItStarts.Cells.Add(Switch(l.PresentTurnOnRemote, "dot.radiowaves.up.forward", Ui.Green, settings.PresentRemote, on =>
+        => page.WhenItStarts.Cells.Add(Switch(l.PresentTurnOnRemote, "dot.radiowaves.up.forward", Ui.Green, this.include[page.ProfileId], on =>
         {
-            settings.PresentRemote = on;
+            this.include.Set(page.ProfileId, on);
             page.Rebuild();
         }));
 
@@ -72,19 +77,24 @@ sealed class SlideKeysPresentationStep(DeckService deck, DeckSettings settings, 
     bool opened;
     string? folderWas;
 
+    readonly PresentationOption<bool> include = new PresentationOptionStore(() => settings.DeckPresentProfiles, v => settings.DeckPresentProfiles = v)
+        .Flag(nameof(DeckSettings.PresentSlideKeys), () => settings.PresentSlideKeys, v => settings.PresentSlideKeys = v);
+
     public string Id => "deck.slidekeys";
     public int Order => 70;
     public bool CanDo => true;
 
-    public bool IsIncluded(string profileId) => settings.PresentSlideKeys;
+    public IEnumerable<IPresentationOption> Options => [this.include];
+
+    public bool IsIncluded(string profileId) => this.include[profileId];
 
     public string? Describe(string profileId) => this.IsIncluded(profileId) ? l.OpensSlideKeys : null;
 
     public void BuildSettings(PresentationSettings page)
     {
-        var slides = Switch(l.PresentSlideKeys, "square.grid.2x2.fill", Ui.Blue, settings.PresentSlideKeys, on =>
+        var slides = Switch(l.PresentSlideKeys, "square.grid.2x2.fill", Ui.Blue, this.include[page.ProfileId], on =>
         {
-            settings.PresentSlideKeys = on;
+            this.include.Set(page.ProfileId, on);
             page.Rebuild();
         });
         slides.Description = DeckDefaults.PresentationFolderId(deck.Layout) != null
@@ -139,11 +149,17 @@ sealed class PhoneInputPresentationStep(DeckRemote remote, DeckSettings settings
 {
     bool turnedOn;
 
+    /// <summary>In a store of its own, never backed up or synced: letting a phone at the mouse is only ever this computer's choice.</summary>
+    readonly PresentationOption<bool> include = new PresentationOptionStore(() => settings.DeckPresentProfilesLocal, v => settings.DeckPresentProfilesLocal = v)
+        .Flag(nameof(DeckSettings.PresentPhoneInput), () => settings.PresentPhoneInput, v => settings.PresentPhoneInput = v);
+
     public string Id => "deck.phoneinput";
     public int Order => 80;
     public bool CanDo => remote.Input.IsAvailable;
 
-    public bool IsIncluded(string profileId) => settings.PresentPhoneInput && remote.Input.IsAvailable;
+    public IEnumerable<IPresentationOption> Options => [this.include];
+
+    public bool IsIncluded(string profileId) => this.include[profileId] && remote.Input.IsAvailable;
 
     public string? Describe(string profileId) => this.IsIncluded(profileId) ? l.LetsPhonesInput : null;
 
@@ -151,9 +167,10 @@ sealed class PhoneInputPresentationStep(DeckRemote remote, DeckSettings settings
     {
         var input = remote.Input;
         input.CheckTrust();
-        var phones = Switch(l.PresentPhoneInput, "keyboard", Ui.Orange, settings.PresentPhoneInput, on =>
+        var included = this.include[page.ProfileId];
+        var phones = Switch(l.PresentPhoneInput, "keyboard", Ui.Orange, included, on =>
         {
-            settings.PresentPhoneInput = on;
+            this.include.Set(page.ProfileId, on);
             page.Rebuild();
         });
         phones.Description = !input.IsTrusted
@@ -162,7 +179,7 @@ sealed class PhoneInputPresentationStep(DeckRemote remote, DeckSettings settings
                 ? l.PresentNoPhoneAllowed
                 : l.PresentPhonesAllowed;
         page.WhenItStarts.Cells.Add(phones);
-        if (settings.PresentPhoneInput && !input.IsTrusted)
+        if (included && !input.IsTrusted)
             page.WhenItStarts.Cells.Add(Button(l.PresentAllowNotcho, () =>
             {
                 input.RequestTrust();

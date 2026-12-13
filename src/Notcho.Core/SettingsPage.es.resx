@@ -538,4 +538,10 @@
   <data name="GroupOther" xml:space="preserve">
     <value>Otros</value>
   </data>
+  <data name="FillLiquidGlass" xml:space="preserve">
+    <value>Liquid Glass</value>
+  </data>
+  <data name="LiquidGlassFooter" xml:space="preserve">
+    <value>Liquid Glass es el cristal del propio sistema desde macOS 26, que curva lo que hay detrás de la muesca.</value>
+  </data>
 </root>

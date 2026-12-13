@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AllLights" xml:space="preserve">
+    <value>Toutes les lumières</value>
+  </data>
+  <data name="Brightness" xml:space="preserve">
+    <value>Luminosité</value>
+  </data>
+  <data name="CouldntTurnOnFormat" xml:space="preserve">
+    <value>Impossible d'allumer les lumières. {0}</value>
+  </data>
+  <data name="FindLights" xml:space="preserve">
+    <value>Trouver des lumières dans Réglages ▸ Lumières</value>
+  </data>
+  <data name="LightOnFormat" xml:space="preserve">
+    <value>{0} allumé</value>
+  </data>
+  <data name="LightsOn" xml:space="preserve">
+    <value>Lumières allumées</value>
+  </data>
+  <data name="NoLightsToTurnOn" xml:space="preserve">
+    <value>Impossible d'allumer les lumières : elles sont introuvables.</value>
+  </data>
+  <data name="NoLightsYet" xml:space="preserve">
+    <value>Aucune lumière trouvée pour l'instant</value>
+  </data>
+  <data name="PresentLights" xml:space="preserve">
+    <value>Allumer les lumières</value>
+  </data>
+  <data name="PresentLightsNote" xml:space="preserve">
+    <value>Une lumière d'appoint, une pièce ou toutes les lumières de Réglages ▸ Lumières, au blanc et à la luminosité ci-dessous. Chacune est remise comme elle était quand le mode présentation s'arrête.</value>
+  </data>
+  <data name="TargetGone" xml:space="preserve">
+    <value>Les lumières choisies avant ne sont plus trouvées : choisissez-les à nouveau.</value>
+  </data>
+  <data name="TheLights" xml:space="preserve">
+    <value>les lumières</value>
+  </data>
+  <data name="TurnsOnFormat" xml:space="preserve">
+    <value>allume {0}</value>
+  </data>
+  <data name="TurnsOnLights" xml:space="preserve">
+    <value>allume les lumières</value>
+  </data>
+  <data name="Warmth" xml:space="preserve">
+    <value>Blanc</value>
+  </data>
+  <data name="WhichLights" xml:space="preserve">
+    <value>Quelles lumières</value>
+  </data>
+</root>

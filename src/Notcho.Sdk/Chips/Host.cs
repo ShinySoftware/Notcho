@@ -118,12 +118,16 @@ public interface IPresentationMode
     /// <summary>What starting it does, in a line: "Hides the Dock and icons, keeps the Mac awake".</summary>
     string Summary { get; }
 
+    /// <summary>The name of the mode that's running, or of the one the switch starts while none is.</summary>
+    string ModeName { get; }
+
     /// <summary>What this run did, while it's on.</summary>
     IReadOnlyList<string> Done { get; }
 
     /// <summary>What this run couldn't do, while it's on.</summary>
     IReadOnlyList<string> Problems { get; }
 
+    /// <summary>Stops the mode that's running, or starts the one picked on the Presentation tab.</summary>
     void Toggle();
 
     event EventHandler? Changed;
@@ -144,13 +148,19 @@ public interface IPresentationStep
     /// <summary>This computer can do it at all (a monitor that changes resolution, a Dock to hide).</summary>
     bool CanDo { get; }
 
-    /// <summary>The profile asks for it. Read from the chip's own settings.</summary>
+    /// <summary>
+    /// The options it keeps for each presentation mode (see <see cref="IPresentationOption"/>), so a mode can be added from
+    /// a starter (by option name), duplicated and deleted without the step being asked. None for a step with no choices.
+    /// </summary>
+    IEnumerable<IPresentationOption> Options => [];
+
+    /// <summary>The mode asks for it. Read from the chip's own settings, the mode's own (see <see cref="IPresentationOption"/>).</summary>
     bool IsIncluded(string profileId);
 
     /// <summary>Its phrase in the summary line ("hides the Dock"), or null when not included.</summary>
     string? Describe(string profileId);
 
-    /// <summary>Its rows on the Presentation tab, or a section of its own.</summary>
+    /// <summary>Its rows on the Presentation tab, or a section of its own, for the mode being edited (<see cref="PresentationSettings.ProfileId"/>).</summary>
     void BuildSettings(PresentationSettings settings);
 
     /// <summary>
@@ -218,6 +228,7 @@ public sealed class PresentationSettings
         this.Dispatcher = dispatcher;
     }
 
+    /// <summary>The presentation mode whose options are shown and changed: <see cref="PresentationProfiles.Default"/> or another's id.</summary>
     public string ProfileId { get; }
 
     /// <summary>Presenting now: a change applies next time.</summary>

@@ -14,6 +14,11 @@ public sealed class LightsSettings : ChipSettings
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;
 
+    /// <summary>Never backed up: what presentation mode has to put back, this computer's bookkeeping.</summary>
+    static readonly HashSet<string> NotBackedUp = [nameof(LightsPresentRestore)];
+
+    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
+
     /// <summary>The paired Hue bridge's address; null when none is paired. Its key is in <see cref="Secrets"/>.</summary>
     public string? LightsHueBridge
     {
@@ -64,6 +69,58 @@ public sealed class LightsSettings : ChipSettings
     {
         get => (this.List(nameof(this.LightsKnown)) ?? []).Select(Parse).OfType<Light>().ToList();
         set => this.Set(nameof(this.LightsKnown), value.Select(Format).ToArray());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Presentation mode
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>Presentation mode (its first mode) turns on <see cref="LightsPresentTarget"/>'s lights. Off until turned on.</summary>
+    public bool LightsPresent
+    {
+        get => this.Bool(nameof(this.LightsPresent), false);
+        set => this.Set(nameof(this.LightsPresent), value);
+    }
+
+    /// <summary>Which lights presentation mode turns on: every light, a room ("room:&lt;name&gt;") or one light's key.</summary>
+    public string LightsPresentTarget
+    {
+        get => this.Text(nameof(this.LightsPresentTarget)) is { Length: > 0 } target ? target : LightsService.All;
+        set => this.Set(nameof(this.LightsPresentTarget), value);
+    }
+
+    /// <summary>How bright presentation mode sets them, 0.01 to 1.</summary>
+    public double LightsPresentBrightness
+    {
+        get => Math.Clamp(this.Double(nameof(this.LightsPresentBrightness), LightsPresentPlan.DefaultBrightness), LightsPresentPlan.MinimumBrightness, 1);
+        set => this.Set(nameof(this.LightsPresentBrightness), Math.Clamp(value, LightsPresentPlan.MinimumBrightness, 1));
+    }
+
+    /// <summary>The white presentation mode sets them to, in kelvin.</summary>
+    public double LightsPresentKelvin
+    {
+        get => Math.Clamp(this.Double(nameof(this.LightsPresentKelvin), LightsPresentPlan.DefaultKelvin), LightsPresentPlan.MinimumKelvin, LightsPresentPlan.MaximumKelvin);
+        set => this.Set(nameof(this.LightsPresentKelvin), Math.Clamp(value, LightsPresentPlan.MinimumKelvin, LightsPresentPlan.MaximumKelvin));
+    }
+
+    /// <summary>
+    /// The lights' presentation options for every mode but the first, "mode|setting|value" (see
+    /// <see cref="PresentationOptionStore"/>); the first mode's are the four settings above.
+    /// </summary>
+    public string[] LightsPresentProfiles
+    {
+        get => this.List(nameof(this.LightsPresentProfiles)) ?? [];
+        set => this.Set(nameof(this.LightsPresentProfiles), value);
+    }
+
+    /// <summary>
+    /// What each light presentation mode changed was doing before, one line each (see <see cref="LightsPresentPlan"/>),
+    /// written before the change: put back when it stops, or at the next launch after a quit mid-talk.
+    /// </summary>
+    public string[] LightsPresentRestore
+    {
+        get => this.List(nameof(this.LightsPresentRestore)) ?? [];
+        set => this.Set(nameof(this.LightsPresentRestore), value, notify: false);
     }
 
     internal static string Format(Light light) => String.Join('|',

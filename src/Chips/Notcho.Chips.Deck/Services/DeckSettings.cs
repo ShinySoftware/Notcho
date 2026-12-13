@@ -7,7 +7,7 @@ namespace Notcho.Services;
 public sealed class DeckSettings : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices), nameof(DeckPhoneGrants), nameof(PresentRestoreInput), nameof(PresentPhoneInput), nameof(DeckGamepadsEnabled)];
+    static readonly HashSet<string> NotBackedUp = [nameof(DeckDevices), nameof(DeckScriptsEnabled), nameof(DeckInputEnabled), nameof(DeckInputDevices), nameof(DeckPhoneGrants), nameof(PresentRestoreInput), nameof(PresentPhoneInput), nameof(DeckPresentProfilesLocal), nameof(DeckGamepadsEnabled)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
@@ -217,6 +217,26 @@ public sealed class DeckSettings : ChipSettings
     {
         get => this.Bool(nameof(this.PresentPhoneInput), false);
         set => this.Set(nameof(this.PresentPhoneInput), value);
+    }
+
+    /// <summary>
+    /// Remote and the slide keys for every presentation mode but the first, "mode|setting|value" (see
+    /// <see cref="PresentationOptionStore"/>); the first mode's are <see cref="PresentRemote"/> and <see cref="PresentSlideKeys"/>.
+    /// </summary>
+    public string[] DeckPresentProfiles
+    {
+        get => this.List(nameof(this.DeckPresentProfiles)) ?? [];
+        set => this.Set(nameof(this.DeckPresentProfiles), value);
+    }
+
+    /// <summary>
+    /// Phones' mouse and keyboard for every presentation mode but the first: never backed up or synced, as
+    /// <see cref="PresentPhoneInput"/> isn't.
+    /// </summary>
+    public string[] DeckPresentProfilesLocal
+    {
+        get => this.List(nameof(this.DeckPresentProfilesLocal)) ?? [];
+        set => this.Set(nameof(this.DeckPresentProfilesLocal), value);
     }
 
     /// <summary>Presentation mode turned on phones' mouse and keyboard and hasn't turned it off again yet.</summary>
