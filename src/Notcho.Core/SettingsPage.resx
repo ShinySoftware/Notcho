@@ -627,4 +627,10 @@
   <data name="NotchSounds" xml:space="preserve">
     <value>Sound when it opens and folds</value>
   </data>
+  <data name="UpdatePreviews" xml:space="preserve">
+    <value>Get previews of new versions</value>
+  </data>
+  <data name="UpdatePreviewsNote" xml:space="preserve">
+    <value>Betas of the next Notcho, offered as updates before they're released. They can be rough; turn this off to go back to releases only.</value>
+  </data>
 </root>

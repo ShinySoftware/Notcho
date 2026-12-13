@@ -598,4 +598,10 @@
   <data name="NotchSounds" xml:space="preserve">
     <value>Son à l'ouverture et à la fermeture</value>
   </data>
+  <data name="UpdatePreviews" xml:space="preserve">
+    <value>Recevoir les préversions</value>
+  </data>
+  <data name="UpdatePreviewsNote" xml:space="preserve">
+    <value>Les bêtas du prochain Notcho, proposées comme mises à jour avant leur sortie. Elles peuvent être imparfaites ; désactivez ceci pour revenir aux seules versions publiées.</value>
+  </data>
 </root>

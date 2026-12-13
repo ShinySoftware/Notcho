@@ -169,7 +169,7 @@ sealed class MeetingItem : NotchItem
         if (button == null || part.View is not Layout row)
             return part;
         row.Add(button);
-        return part with { Width = part.Width + PeekKit.RightSpacing + Ui.SymbolBox(JoinSize) + JoinPadding.HorizontalThickness };
+        return part with { Width = part.Width + PeekKit.IconSpacing + Ui.SymbolBox(JoinSize) + JoinPadding.HorizontalThickness };
     }
 
     public override View? Plate(PlateKit kit)

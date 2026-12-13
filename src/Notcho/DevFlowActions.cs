@@ -144,6 +144,21 @@ public static class DevFlowActions
         return await PlateState();
     }
 
+    [DevFlowAction("peek-items", Description = "Sets the closed notch's items, in order, by name (comma separated: Music,Weather,Cpu,NetworkIn,Battery,KeepAwake...), as Settings ▸ Notch does, and returns what they were; empty only returns them")]
+    public static async Task<string> PeekItems(string items = "")
+    {
+        var was = await Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Services.AppSettings>();
+            var before = String.Join(',', settings.PeekItems);
+            if (items.Length > 0)
+                settings.PeekItems = items.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return before;
+        });
+        await Task.Delay(800);
+        return was;
+    }
+
     [DevFlowAction("plate-open-tile", Description = "Clicks a plate tile by its item name (opens its tab's widget above it, or toggles it)")]
     public static Task<string> PlateOpenTile(string item = "Weather")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

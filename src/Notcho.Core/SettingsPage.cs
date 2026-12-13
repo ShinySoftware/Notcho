@@ -122,7 +122,7 @@ public sealed partial class SettingsPage : ContentPage
                     sections.Add(this.BackupSection(backup, dialogs, time));
                     if (tours.IsSupported && tours.All.Count > 0)
                         sections.Add(this.ToursSection(tours));
-                    sections.Add(this.AboutSection(shell, updates));
+                    sections.Add(this.AboutSection(shell, updates, settings));
                     break;
                 case CorePages.Notch:
                     // Only with a choice to make: a second display connected.
@@ -1061,7 +1061,7 @@ public sealed partial class SettingsPage : ContentPage
     /// Check for Updates says how it went in the version row. A newer release rebuilds the page (see
     /// <see cref="OnUpdatesChanged"/>) with the Update section at the top.
     /// </summary>
-    TableSection AboutSection(IPlatformShell shell, UpdateService updates)
+    TableSection AboutSection(IPlatformShell shell, UpdateService updates, AppSettings settings)
     {
         var section = Section(this.l.About, this.l.AboutFooter);
         var version = new LabelCell { Title = this.l.Version, ValueText = updates.CurrentVersion, Description = "", IconSource = Ui.SymbolSource("info.circle.fill", 16, Ui.Secondary), IsSelectable = false };
@@ -1082,6 +1082,16 @@ public sealed partial class SettingsPage : ContentPage
                 check.IsEnabled = true;
             });
             section.Cells.Add(check);
+
+            // Previews: betas offered as updates too. Turning it on or off looks again at once, so a preview shows up (or
+            // goes) without waiting for the hourly check.
+            var previews = Switch(this.l.UpdatePreviews, "sparkles", Ui.Purple, settings.UpdatePreviews, on =>
+            {
+                settings.UpdatePreviews = on;
+                _ = updates.CheckAsync();
+            });
+            previews.Description = this.l.UpdatePreviewsNote;
+            section.Cells.Add(previews);
         }
         section.Cells.Add(new CommandCell
         {

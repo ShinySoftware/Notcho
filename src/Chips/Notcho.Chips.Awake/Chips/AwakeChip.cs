@@ -63,7 +63,6 @@ sealed class AwakeAtLaunch(KeepAwakeService awake) : IChipLifecycle
 /// <summary>A cup on the closed notch while keeping awake, unless Settings has turned it off.</summary>
 sealed class AwakeCup : NotchItem
 {
-    const double CupSize = 12;
     readonly KeepAwakeService awake;
     readonly AwakeSettings settings;
     readonly AwakeChipLocalized l;
@@ -97,9 +96,7 @@ sealed class AwakeCup : NotchItem
     {
         if (!this.Shows)
             return null;
-        var cup = Ui.Symbol("cup.and.saucer.fill", CupSize, Ui.Yellow);
-        cup.VerticalOptions = LayoutOptions.Center;
-        return new PeekPart(cup, Ui.SymbolBox(CupSize));
+        return PeekKit.GlyphPart("cup.and.heat.waves.fill", Ui.Yellow);
     }
 }
 

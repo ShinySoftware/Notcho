@@ -137,8 +137,8 @@ sealed class DictationItem : NotchItem
                 var label = PeekKit.Text(Length(), PeekKit.RightTextSize, Ui.Red, textWidth);
                 label.VerticalOptions = LayoutOptions.Center;
                 kit.Tick(label, Length);
-                var width = Ui.SymbolBox(PeekKit.BadgeSymbolSize) + PeekKit.RightSpacing + LevelWidth + PeekKit.RightSpacing + textWidth;
-                var view = new HorizontalStackLayout { Spacing = PeekKit.RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { PeekKit.Glyph(dictation.IsHandsFree ? "mic.circle.fill" : "mic.fill", Ui.Red), graph, label } };
+                var width = PeekKit.IconWidth + PeekKit.RightSpacing + LevelWidth + PeekKit.RightSpacing + textWidth;
+                var view = new HorizontalStackLayout { Spacing = PeekKit.RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { PeekKit.Icon(dictation.IsHandsFree ? "mic.circle.fill" : "mic.fill", Ui.Red), graph, label } };
                 return new PeekPart(view, width);
             }
             case VoiceTypingState.Working:

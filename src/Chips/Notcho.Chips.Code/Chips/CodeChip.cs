@@ -76,7 +76,7 @@ sealed class BuildsItem : NotchItem
             BuildState.Running or BuildState.Queued => ("arrow.triangle.2.circlepath", Ui.Yellow),
             BuildState.Failed => ("xmark.circle.fill", Ui.Red),
             BuildState.Succeeded => ("checkmark.circle.fill", Ui.Green),
-            _ => ("minus.circle", Ui.Secondary)
+            _ => ("minus.circle.fill", Ui.Secondary)
         };
         return summary.Going > 1 ? PeekKit.BadgePart(symbol, color, summary.Going.ToString(), Ui.Text) : PeekKit.GlyphPart(symbol, color);
     }

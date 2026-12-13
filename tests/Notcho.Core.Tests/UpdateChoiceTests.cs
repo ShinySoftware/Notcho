@@ -72,7 +72,7 @@ public sealed class UpdateChoiceTests
     [InlineData("5.0.1")]
     public void AnOlderVersionIsOfferedTheNewest(string current)
     {
-        var offered = UpdateService.ToOffer(Real(), Updater, current);
+        var offered = UpdateService.ToOffer(Real(), Updater, current, previews: true);
 
         Assert.NotNull(offered);
         Assert.Equal("5.1.0", offered.Version);
@@ -84,12 +84,12 @@ public sealed class UpdateChoiceTests
     [InlineData("5.1.0+abc123")]
     [InlineData("5.2.0")]
     [InlineData("6.0.0-beta1")]
-    public void TheNewestOrLaterIsOfferedNothing(string current) => Assert.Null(UpdateService.ToOffer(Real(), Updater, current));
+    public void TheNewestOrLaterIsOfferedNothing(string current) => Assert.Null(UpdateService.ToOffer(Real(), Updater, current, previews: true));
 
     [Fact]
     public void WhatWasMissedRunsNewestFirstFromTheOneAfterTheRunningOne()
     {
-        var offered = UpdateService.ToOffer(Real(), Updater, "4.1.0")!;
+        var offered = UpdateService.ToOffer(Real(), Updater, "4.1.0", previews: true)!;
 
         Assert.Equal(["5.1.0", "5.0.1", "5.0.0", "4.2.0"], offered.Missed.Select(m => m.Version));
     }
@@ -100,17 +100,33 @@ public sealed class UpdateChoiceTests
         // 5.3.0 is still building (no zip yet): 5.2.0 is the one to offer.
         var list = List(("v5.3.0", false, false), ("v5.2.0", false, true), ("v5.1.0", false, true));
 
-        Assert.Equal("5.2.0", UpdateService.ToOffer(list, Updater, "5.1.0")?.Version);
+        Assert.Equal("5.2.0", UpdateService.ToOffer(list, Updater, "5.1.0", previews: true)?.Version);
+    }
+
+    [Fact]
+    public void WithoutPreviewsAPrereleaseIsNeverOffered()
+    {
+        var beta = List(("v5.2.0-beta1", true, true), ("v5.1.0", false, true));
+        Assert.Null(UpdateService.ToOffer(beta, Updater, "5.1.0", previews: false));
+        // An older release than the running one, newer than a preview: the newest release still wins.
+        Assert.Equal("5.1.0", UpdateService.ToOffer(beta, Updater, "5.0.0", previews: false)?.Version);
+    }
+
+    [Fact]
+    public void OnAPreviewWithPreviewsOffTheNextReleaseIsOffered()
+    {
+        var list = List(("v5.3.0-beta1", true, true), ("v5.2.0", false, true), ("v5.2.0-beta1", true, true));
+        Assert.Equal("5.2.0", UpdateService.ToOffer(list, Updater, "5.2.0-beta1", previews: false)?.Version);
     }
 
     [Fact]
     public void ANewerPrereleaseIsOfferedAndItsReleaseBeatsIt()
     {
         var beta = List(("v5.2.0-beta1", true, true), ("v5.1.0", false, true));
-        Assert.Equal("5.2.0-beta1", UpdateService.ToOffer(beta, Updater, "5.1.0")?.Version);
+        Assert.Equal("5.2.0-beta1", UpdateService.ToOffer(beta, Updater, "5.1.0", previews: true)?.Version);
 
         var released = List(("v5.2.0", false, true), ("v5.2.0-beta1", true, true), ("v5.1.0", false, true));
-        Assert.Equal("5.2.0", UpdateService.ToOffer(released, Updater, "5.2.0-beta1")?.Version);
+        Assert.Equal("5.2.0", UpdateService.ToOffer(released, Updater, "5.2.0-beta1", previews: true)?.Version);
     }
 
     [Fact]
@@ -118,6 +134,6 @@ public sealed class UpdateChoiceTests
     {
         var shuffled = List(("v1.4.1", false, true), ("v5.1.0", false, true), ("v3.0.0", false, true), ("v1.10.0", false, true));
 
-        Assert.Equal("5.1.0", UpdateService.ToOffer(shuffled, Updater, "1.4.0")?.Version);
+        Assert.Equal("5.1.0", UpdateService.ToOffer(shuffled, Updater, "1.4.0", previews: true)?.Version);
     }
 }

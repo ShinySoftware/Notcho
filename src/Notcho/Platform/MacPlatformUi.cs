@@ -23,6 +23,10 @@ sealed class MacPlatformUi : IPlatformUi
     public ImageSource? Symbol(string name, double size, Color ink, bool multicolor, bool bold)
         => RenderSymbol(name, size, ink, multicolor, bold) is { } png ? ImageSource.FromStream(() => new MemoryStream(png)) : null;
 
+    /// <summary>An SF Symbol drawn with a palette, every layer at full strength: the first in ink, the rest in fill.</summary>
+    public ImageSource? PaletteSymbol(string name, double size, Color ink, Color fill, bool bold)
+        => RenderSymbol(name, size, ink, false, bold, fill) is { } png ? ImageSource.FromStream(() => new MemoryStream(png)) : null;
+
     public double TextWidth(string text, double fontSize, bool bold)
     {
         var font = bold ? NSFont.BoldSystemFontOfSize((nfloat)fontSize) : NSFont.SystemFontOfSize((nfloat)fontSize);
@@ -255,7 +259,11 @@ sealed class MacPlatformUi : IPlatformUi
         return rep.RepresentationUsingTypeProperties(NSBitmapImageFileType.Png)?.ToArray();
     }
 
-    static byte[]? RenderSymbol(string name, double size, Color ink, bool multicolor, bool bold)
+    /// <param name="fill">
+    /// Draws with a palette instead, every layer at full strength: the first layer in <paramref name="ink"/> and the
+    /// rest in this.
+    /// </param>
+    static byte[]? RenderSymbol(string name, double size, Color ink, bool multicolor, bool bold, Color? fill = null)
     {
         using var symbol = NSImage.GetSystemSymbol(name, null);
         if (symbol == null)
@@ -264,9 +272,11 @@ sealed class MacPlatformUi : IPlatformUi
         using var shape = NSImageSymbolConfiguration.Create((NFloat)size, bold ? NSFontWeight.Bold : NSFontWeight.Semibold);
         // Hierarchical rather than one flat colour: a two-layer symbol (an arrow in a circle) keeps its
         // inner shape, drawn at full strength over a fainter outer one.
-        using var colour = multicolor
-            ? NSImageSymbolConfiguration.Create()
-            : NSImageSymbolConfiguration.Create(NSColor.FromSrgb((NFloat)ink.Red, (NFloat)ink.Green, (NFloat)ink.Blue, (NFloat)ink.Alpha));
+        using var colour = fill != null
+            ? NSImageSymbolConfiguration.Create([Srgb(ink), Srgb(fill)])
+            : multicolor
+                ? NSImageSymbolConfiguration.Create()
+                : NSImageSymbolConfiguration.Create(Srgb(ink));
         using var config = shape.Create(colour);
         using var image = symbol.GetImage(config);
         if (image == null)
@@ -298,6 +308,8 @@ sealed class MacPlatformUi : IPlatformUi
         using var data = rep.RepresentationUsingTypeProperties(NSBitmapImageFileType.Png);
         return data?.ToArray();
     }
+
+    static NSColor Srgb(Color c) => NSColor.FromSrgb((NFloat)c.Red, (NFloat)c.Green, (NFloat)c.Blue, (NFloat)c.Alpha);
 }
 
 /// <summary>

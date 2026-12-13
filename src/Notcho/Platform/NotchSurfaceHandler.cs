@@ -187,10 +187,8 @@ sealed class NotchSurfaceHandler : BorderHandler
         }
         // Cut to the Border's own outline as well: the open panel's pieces have top corners of their own (the card) or
         // aren't rectangles at all (the curves either side of the neck), which the glass's one radius can't make.
-        var outline = bounds.Width > 0 && bounds.Height > 0
-            ? this.VirtualView?.Shape?.PathForBounds(new Rect(0, 0, bounds.Width, bounds.Height))?.GetFlattenedPath()
-            : null;
-        this.liquid.Layer.Mask = outline == null ? null : new CAShapeLayer { Path = ToCGPath(outline), Frame = new CGRect(0, 0, bounds.Width, bounds.Height) };
+        var outline = bounds.Width > 0 && bounds.Height > 0 ? this.Outline(bounds.Size) : null;
+        this.liquid.Layer.Mask = outline == null ? null : new CAShapeLayer { Path = outline, Frame = new CGRect(0, 0, bounds.Width, bounds.Height) };
         CATransaction.Commit();
     }
 
@@ -206,7 +204,7 @@ sealed class NotchSurfaceHandler : BorderHandler
             return;
 
         this.maskSize = size;
-        var outline = this.VirtualView?.Shape?.PathForBounds(new Rect(0, 0, size.Width, size.Height))?.GetFlattenedPath();
+        var outline = this.Outline(size);
         if (outline == null)
         {
             // No shape: the whole rectangle. The binding says non-null, but AppKit takes nil for no mask.
@@ -220,11 +218,45 @@ sealed class NotchSurfaceHandler : BorderHandler
             var context = NSGraphicsContext.CurrentContext?.CGContext;
             if (context == null)
                 return false;
-            context.AddPath(ToCGPath(outline));
+            context.AddPath(outline);
             context.SetFillColor(new CGColor(0, 0, 0, 1));
             context.FillPath();
             return true;
         });
+    }
+
+    /// <summary>
+    /// The Border's outline at <paramref name="size"/>, in its own (flipped) coordinates, or null for none. A rounded
+    /// rectangle is drawn with true arcs, each corner its own radius: flattened into straight lines, its corners came out
+    /// as visible diagonal cuts across the glass (a slant at the open panel's bottom corner). Any other shape (the curves
+    /// beside the neck, a few points across) is flattened.
+    /// </summary>
+    CGPath? Outline(CGSize size)
+    {
+        var shape = this.VirtualView?.Shape;
+        if (shape is RoundRectangle round)
+            return Rounded(size.Width, size.Height, round.CornerRadius);
+        var flat = shape?.PathForBounds(new Rect(0, 0, size.Width, size.Height))?.GetFlattenedPath();
+        return flat == null ? null : ToCGPath(flat);
+    }
+
+    /// <summary>A rectangle with each corner rounded by its own radius, clockwise from the top-left, y downwards.</summary>
+    static CGPath Rounded(nfloat width, nfloat height, CornerRadius radii)
+    {
+        nfloat Fit(double r) => (nfloat)Math.Clamp(r, 0, Math.Min(width, height) / 2);
+        var (tl, tr, br, bl) = (Fit(radii.TopLeft), Fit(radii.TopRight), Fit(radii.BottomRight), Fit(radii.BottomLeft));
+        var path = new CGPath();
+        path.MoveToPoint(tl, 0);
+        path.AddLineToPoint(width - tr, 0);
+        path.AddArcToPoint(width, 0, width, tr, tr);
+        path.AddLineToPoint(width, height - br);
+        path.AddArcToPoint(width, height, width - br, height, br);
+        path.AddLineToPoint(bl, height);
+        path.AddArcToPoint(0, height, 0, height - bl, bl);
+        path.AddLineToPoint(0, tl);
+        path.AddArcToPoint(0, 0, tl, 0, tl);
+        path.CloseSubpath();
+        return path;
     }
 
     /// <summary>A flattened path: moves, lines and closes only.</summary>

@@ -85,6 +85,7 @@ static class SymbolGlyphs
         // World Clock (and Settings' Language row, which used it without one).
         ["globe"] = "\uE774",
         ["minus.circle"] = "\uECC9",
+        ["minus.circle.fill"] = "\uECC9",
         ["questionmark.circle"] = "\uE9CE",
         ["externaldrive.fill"] = "\uEDA2",
         ["arrow.counterclockwise"] = "\uE7A7",
@@ -211,6 +212,7 @@ static class SymbolGlyphs
 
         // Keep awake: a cup (Cafe), repeat for "until I stop", and a monitor for the screen.
         ["cup.and.saucer.fill"] = "\uEC32",
+        ["cup.and.heat.waves.fill"] = "\uEC32",
         ["infinity"] = "\uE8EE",
         ["display"] = "\uE7F4",
         ["lightbulb.fill"] = "\uE82F",

@@ -212,6 +212,21 @@ public static class Ui
         return source ?? new FileImageSource();
     }
 
+    /// <summary>
+    /// An icon with every layer at full strength: its first layer in <paramref name="ink"/>, the rest in
+    /// <paramref name="fill"/> (see <see cref="IPlatformUi.PaletteSymbol"/>). Cached as <see cref="SymbolSource"/> is.
+    /// </summary>
+    public static ImageSource PaletteSource(string name, double size, Color ink, Color fill)
+    {
+        var key = $"{name}|{size}|{ink.ToArgbHex(true)}|{fill.ToArgbHex(true)}|palette";
+        if (!SymbolCache.TryGetValue(key, out var source))
+        {
+            source = Platform.PaletteSymbol(name, size, ink, fill, false);
+            SymbolCache[key] = source;
+        }
+        return source ?? new FileImageSource();
+    }
+
     public static double SymbolBox(double size) => Math.Ceiling(size * 1.3);
 
     public static Image Symbol(string name, double size, Color? color = null, bool multicolor = false, bool bold = false)

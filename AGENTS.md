@@ -187,3 +187,8 @@ The design, so it isn't redone:
    it if it changed (`--check` only says whether it would). A piece that isn't a package goes in its `bundled()`.
 5. Push, then `gh workflow run release.yml --ref main -f version=X.Y.Z`. It tags, builds and publishes, then deploys
    the website, so the site never announces a version that can't be downloaded yet.
+
+**A preview** (a beta of the next version) is the same run with a label: `-f version=X.Y.Z-beta1` (then `-beta2`, or
+`-rc1`). It needs its own `release-notes/X.Y.Z-beta1.md`, is published as a GitHub prerelease, and leaves the website,
+the README's "New in" block and the release history alone. Only people who turned on **Get previews of new versions**
+(Settings ▸ General) are offered it; the release X.Y.Z then replaces it for them, and is everyone else's update.

@@ -10,7 +10,8 @@ namespace Notcho.Services;
 /// hour after (the app starts at login and can run for weeks), or on demand from Settings.
 /// </summary>
 /// <remarks>
-/// Prereleases count. A release is only offered when it carries this head's download (see
+/// Prereleases (6.1.0-beta1) count only for someone who asked for previews (<see cref="AppSettings.UpdatePreviews"/>);
+/// everyone else is offered releases alone. A release is only offered when it carries this head's download (see
 /// <see cref="IAppUpdater.AssetName"/>), so a release still being built isn't. Without an
 /// <see cref="IAppUpdater"/> (Windows, Linux) nothing is ever checked.
 /// </remarks>
@@ -138,7 +139,7 @@ public sealed class UpdateService
     async Task<AppRelease?> FetchAvailableAsync(IAppUpdater updater)
     {
         using var doc = JsonDocument.Parse(await this.http.GetStringAsync(ReleasesUrl).ConfigureAwait(true));
-        return ToOffer(doc.RootElement, updater, this.CurrentVersion);
+        return ToOffer(doc.RootElement, updater, this.CurrentVersion, this.settings.UpdatePreviews);
     }
 
     /// <summary>
@@ -146,9 +147,10 @@ public sealed class UpdateService
     /// carrying this head's download, when it's newer than what's running; otherwise null. Apart from the network so the
     /// choice can be tested against a real list.
     /// </summary>
-    internal static AppRelease? ToOffer(JsonElement releases, IAppUpdater updater, string currentVersion)
+    /// <param name="previews">Prereleases are offered too: the person asked for previews.</param>
+    internal static AppRelease? ToOffer(JsonElement releases, IAppUpdater updater, string currentVersion, bool previews)
     {
-        var newest = Newest(releases, updater, currentVersion);
+        var newest = Newest(releases, updater, currentVersion, previews);
         return newest != null && ReleaseVersion.Compare(newest.Version, currentVersion) > 0 ? newest : null;
     }
 
@@ -156,13 +158,15 @@ public sealed class UpdateService
     /// The newest published release carrying this head's download (a release still being built has none yet), with the
     /// notes of every release someone on <paramref name="currentVersion"/> missed on the way to it; null when there's none.
     /// </summary>
-    internal static AppRelease? Newest(JsonElement list, IAppUpdater updater, string currentVersion)
+    internal static AppRelease? Newest(JsonElement list, IAppUpdater updater, string currentVersion, bool previews)
     {
+        // Without previews, someone on one (from before, or turned off since) is offered the next release, not another preview.
         var releases = list.EnumerateArray()
             .Where(r => !r.GetProperty("draft").GetBoolean() && r.GetProperty("tag_name").GetString() is { Length: > 0 })
             .Select(r => Parse(r, updater))
             .OfType<AppRelease>()
             .Where(r => ReleaseVersion.Compare(r.Version, "0") != null)
+            .Where(r => previews || !r.IsPrerelease)
             .ToList();
 
         var newest = releases.Aggregate((AppRelease?)null, (best, r) => best == null || ReleaseVersion.Compare(r.Version, best.Version) > 0 ? r : best);

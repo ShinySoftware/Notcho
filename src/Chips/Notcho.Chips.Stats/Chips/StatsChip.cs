@@ -97,33 +97,18 @@ abstract class ReadingItem(SystemStatsService stats, ReadingHistory history, Sta
     }
 
     /// <summary>
-    /// Its tag ("CPU") or symbol, then the value. The value is as wide as the widest it can be, so ticking in place
-    /// (which doesn't rebuild the wing) never outgrows the room it was given.
+    /// Its tag ("CPU", in a pill) or icon, then the value. The value is as wide as the widest it can be, so ticking in
+    /// place (which doesn't rebuild the wing) never outgrows the room it was given.
     /// </summary>
     public override PeekPart? Peek(PeekKit kit)
     {
         // Carries on from the Stats tab or the last peek when that was a moment ago; else "—" for a second.
         stats.Begin();
-        View label;
-        double labelWidth;
-        if (this.Tag is { } tag)
-        {
-            labelWidth = PeekKit.TextWidth(tag, PeekKit.ReadingTagSize);
-            label = PeekKit.Text(tag, PeekKit.ReadingTagSize, this.Color, labelWidth);
-        }
-        else
-        {
-            labelWidth = Ui.SymbolBox(PeekKit.ReadingSymbolSize);
-            label = Ui.Symbol(this.Symbol, PeekKit.ReadingSymbolSize, this.Color);
-        }
-
+        View lead = this.Tag is { } tag ? PeekKit.Tag(tag, this.Color) : PeekKit.Icon(this.Symbol, this.Color);
         var widest = this.Tag != null ? "888%" : SystemStatsService.CompactWidest;
-        var valueWidth = PeekKit.TextWidth(widest);
-        // Hard by its tag or symbol: the room for a wider value trails after it, not between them.
-        var value = PeekKit.Text(this.Value(stats.Current), PeekKit.RightTextSize, Ui.Text, valueWidth);
+        var row = PeekKit.Row(lead, this.Value(stats.Current), Ui.Text, out var width, out var value, widest);
         kit.Tick(() => value.Text = this.Value(stats.Sample()));
-        var row = new HorizontalStackLayout { Spacing = PeekKit.ReadingSpacing, VerticalOptions = LayoutOptions.Center, Children = { label, value } };
-        return new PeekPart(row, labelWidth + PeekKit.ReadingSpacing + valueWidth);
+        return new PeekPart(row, width);
     }
 
     public override View? Plate(PlateKit kit)

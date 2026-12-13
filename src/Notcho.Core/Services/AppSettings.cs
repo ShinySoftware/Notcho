@@ -219,6 +219,16 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.PeekItems), value.Distinct().ToArray());
     }
 
+    /// <summary>
+    /// Previews of new versions (betas, prereleases on GitHub) are offered as updates, as well as releases. Off unless
+    /// turned on: a preview can be rough.
+    /// </summary>
+    public bool UpdatePreviews
+    {
+        get => this.Bool(nameof(this.UpdatePreviews), false);
+        set => this.Set(nameof(this.UpdatePreviews), value);
+    }
+
     /// <summary>A soft sound as the notch opens and folds away. On unless turned off.</summary>
     public bool NotchSounds
     {

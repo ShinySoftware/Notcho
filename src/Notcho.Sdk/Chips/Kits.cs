@@ -10,12 +10,25 @@ namespace Notcho.Chips;
 public sealed class PeekKit
 {
     public const double RightTextSize = 12;
+    /// <summary>Between the pieces of a part that aren't an icon and its text (a team's logo and the score).</summary>
     public const double RightSpacing = 4;
+    /// <summary>
+    /// Between a part's icon and its text: the icon's box has a little air round its glyph already, so this reads
+    /// as the same gap as <see cref="RightSpacing"/>.
+    /// </summary>
+    public const double IconSpacing = 2;
     public const double WingSpacing = 8;
-    public const double BadgeSymbolSize = 11;
-    public const double ReadingTagSize = 9;
-    public const double ReadingSymbolSize = 10;
-    public const double ReadingSpacing = 3;
+    /// <summary>
+    /// Every icon on the closed notch is drawn at this one size, the same as its text, so icons and numbers share a
+    /// height and a weight across every part.
+    /// </summary>
+    public const double IconSize = RightTextSize;
+    /// <summary>A reading's short name ("CPU") in its pill.</summary>
+    public const double TagSize = 8;
+    /// <summary>The pill round a reading's short name: as tall as an icon's glyph.</summary>
+    const double TagHeight = 13;
+    /// <summary>Either side of a reading's short name, inside its pill.</summary>
+    const double TagPadding = 3;
     /// <summary>
     /// Room past a text's measured width: a native label pads its text a little (AppKit's line fragment padding), so
     /// one sized to the bare measure cuts off its last letter.
@@ -57,31 +70,82 @@ public sealed class PeekKit
     /// <summary>Something done whenever the notch's clock ticks, every second or every minute.</summary>
     public void Follow(Action follow) => this.follows.Add(follow);
 
-    /// <summary>A symbol alone, as a part.</summary>
-    public static Image Glyph(string symbol, Color color)
+    /// <summary>The room an icon takes along the notch.</summary>
+    public static double IconWidth => Ui.SymbolBox(IconSize);
+
+    /// <summary>
+    /// An icon, drawn the one way every part's are: at <see cref="IconSize"/>, every layer at full strength, so none
+    /// turns to murk against black, a colour or glass. A filled shape with a glyph cut into it
+    /// (<c>arrow.down.circle.fill</c>, <c>arrow.up.doc.fill</c>, <c>exclamationmark.triangle.fill</c>) is the tint with
+    /// the glyph in white, or in black on a light tint; anything else is flat in the tint.
+    /// <paramref name="multicolor"/> draws the symbol's own colours instead (the weather's).
+    /// </summary>
+    public static Image Icon(string symbol, Color tint, bool multicolor = false)
     {
-        var image = Ui.Symbol(symbol, BadgeSymbolSize, color);
-        image.VerticalOptions = LayoutOptions.Center;
+        var box = IconWidth;
+        var image = new Image { WidthRequest = box, HeightRequest = box, Aspect = Aspect.AspectFit, VerticalOptions = LayoutOptions.Center };
+        SetIcon(image, symbol, tint, multicolor);
         return image;
     }
 
-    /// <summary>A symbol alone, as a part with its width.</summary>
-    public static PeekPart GlyphPart(string symbol, Color color) => new(Glyph(symbol, color), Ui.SymbolBox(BadgeSymbolSize));
+    /// <summary>Swaps an <see cref="Icon"/>'s symbol or tint in place, doing nothing when it already shows them.</summary>
+    public static void SetIcon(Image image, string symbol, Color tint, bool multicolor = false)
+    {
+        var key = $"peek|{symbol}|{tint.ToArgbHex(true)}|{multicolor}";
+        if (image.StyleId == key)
+            return;
+        image.StyleId = key;
+        image.Source = multicolor
+            ? Ui.SymbolSource(symbol, IconSize, tint, multicolor: true)
+            : Ui.PaletteSource(symbol, IconSize, HasCutOut(symbol) ? CutOutInk(tint) : tint, tint);
+    }
+
+    /// <summary>
+    /// Whether a symbol is a filled shape with a glyph cut into it, by SF Symbols' naming: the glyph, then the shape
+    /// (<c>circle</c>, <c>square</c>, <c>doc</c>, <c>triangle</c>, <c>shield</c>), then <c>fill</c>.
+    /// </summary>
+    public static bool HasCutOut(string symbol)
+        => symbol.EndsWith(".circle.fill", StringComparison.Ordinal)
+            || symbol.EndsWith(".square.fill", StringComparison.Ordinal)
+            || symbol.EndsWith(".doc.fill", StringComparison.Ordinal)
+            || symbol.EndsWith(".triangle.fill", StringComparison.Ordinal)
+            || symbol.EndsWith(".shield.fill", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The glyph cut into a tinted shape: white, or black where the tint is too light for white to show (the yellow,
+    /// the teal), by the tint's relative luminance.
+    /// </summary>
+    public static Color CutOutInk(Color tint) => IsLight(tint) ? Colors.Black : Colors.White;
+
+    static bool IsLight(Color tint) => 0.2126 * Linear(tint.Red) + 0.7152 * Linear(tint.Green) + 0.0722 * Linear(tint.Blue) > 0.5;
+
+    /// <summary>An sRGB channel in linear light, as relative luminance is reckoned.</summary>
+    static double Linear(float c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+
+    /// <summary>An icon alone, as a part.</summary>
+    public static PeekPart GlyphPart(string symbol, Color color) => new(Icon(symbol, color), IconWidth);
 
     public static View Badge(string symbol, Color color, string text, Color ink, out double width, string? widest = null)
         => Badge(symbol, color, text, ink, out width, out _, widest);
 
     /// <summary>
-    /// A symbol and a short text after it ("3", "85%"). <paramref name="widest"/> is the widest the text can grow to
+    /// An icon and a short text after it ("3", "85%"). <paramref name="widest"/> is the widest the text can grow to
     /// while ticking in place, which doesn't rebuild the wing.
     /// </summary>
     public static View Badge(string symbol, Color color, string text, Color ink, out double width, out Label label, string? widest = null)
+        => Row(Icon(symbol, color), text, ink, out width, out label, widest);
+
+    /// <summary>
+    /// A lead (an <see cref="Icon"/>, a <see cref="Tag"/>) and a short text after it, hard by it: the room for a wider
+    /// text trails after it, not between them.
+    /// </summary>
+    public static View Row(View lead, string text, Color ink, out double width, out Label label, string? widest = null)
     {
         var textWidth = TextWidth(widest ?? text);
         label = Text(text, RightTextSize, ink, textWidth);
         label.VerticalOptions = LayoutOptions.Center;
-        width = Ui.SymbolBox(BadgeSymbolSize) + RightSpacing + textWidth;
-        return new HorizontalStackLayout { Spacing = RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { Glyph(symbol, color), label } };
+        width = (lead.WidthRequest > 0 ? lead.WidthRequest : IconWidth) + IconSpacing + textWidth;
+        return new HorizontalStackLayout { Spacing = IconSpacing, VerticalOptions = LayoutOptions.Center, Children = { lead, label } };
     }
 
     /// <summary>A badge as a part.</summary>
@@ -99,17 +163,43 @@ public sealed class PeekKit
         return new PeekPart(view, width);
     }
 
-    /// <summary>A symbol (multicoloured, or tinted) and a text after it: what the right end of the wing shows.</summary>
+    /// <summary>An icon (multicoloured, or tinted) and a text after it: what the right end of the wing shows.</summary>
+    /// <remarks>The text is white whatever the icon's tint: the colour is the icon's to carry.</remarks>
     public static PeekPart RightEnd(string symbol, bool multicolor, string text, Color color, out Label label)
     {
-        label = Text(text, RightTextSize, color, TextWidth(text));
-        var part = new HorizontalStackLayout
+        var view = Row(Icon(symbol, color, multicolor), text, Ui.Text, out var width, out label);
+        return new PeekPart(view, width);
+    }
+
+    /// <summary>
+    /// A reading's short name ("CPU") where an icon would be: dark letters on a pill of its tint, as tall as an icon's
+    /// glyph, so it weighs the same as the icons beside it.
+    /// </summary>
+    public static Border Tag(string text, Color tint)
+    {
+        var width = Math.Ceiling(Ui.Platform.TextWidth(text, TagSize, bold: true)) + 2 * TagPadding;
+        return new Border
         {
-            Spacing = RightSpacing,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 3.5 },
+            BackgroundColor = tint,
+            Padding = 0,
+            WidthRequest = width,
+            HeightRequest = TagHeight,
             VerticalOptions = LayoutOptions.Center,
-            Children = { multicolor ? Ui.Symbol(symbol, 12, multicolor: true) : Ui.Symbol(symbol, 11, color), label }
+            Content = new Label
+            {
+                Text = text,
+                FontSize = TagSize,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = IsLight(tint) ? Color.FromRgba(0, 0, 0, 0.85) : Colors.White,
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center,
+                HorizontalOptions = LayoutOptions.Fill,
+                VerticalOptions = LayoutOptions.Center,
+                LineBreakMode = LineBreakMode.NoWrap
+            }
         };
-        return new PeekPart(part, RightTextSize + RightSpacing + label.WidthRequest);
     }
 
     /// <summary>A count for a badge: 99+ past 99, so it stays small.</summary>

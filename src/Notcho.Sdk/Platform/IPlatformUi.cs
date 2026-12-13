@@ -15,6 +15,15 @@ public interface IPlatformUi
     ImageSource? Symbol(string name, double size, Color ink, bool multicolor, bool bold);
 
     /// <summary>
+    /// An icon as <see cref="Symbol"/> draws it, but with every layer at full strength: the symbol's first layer (the
+    /// arrow in <c>arrow.down.circle.fill</c>) in <paramref name="ink"/> and the rest (the circle) in
+    /// <paramref name="fill"/>. Passing the same colour for both draws the whole symbol flat in it. The closed notch
+    /// draws its icons this way, because the default's fainter outer layers turn to murk at its size. A head whose
+    /// icons are one layer draws the whole icon in <paramref name="fill"/>.
+    /// </summary>
+    ImageSource? PaletteSymbol(string name, double size, Color ink, Color fill, bool bold) => this.Symbol(name, size, fill, false, bold);
+
+    /// <summary>
     /// Whether a Border marked with <see cref="Views.Frost"/> is backed by a real blur of what's behind the
     /// window. Without one, frosted glass is just its tint.
     /// </summary>

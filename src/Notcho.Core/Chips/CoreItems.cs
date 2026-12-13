@@ -26,7 +26,7 @@ sealed class MuteItem : NotchItem
     public override int? PlateSettingsOrder => 18;
     public override string Key => this.controls.IsMuted.ToString();
 
-    public override PeekPart? Peek(PeekKit kit) => this.controls.IsMuted ? PeekKit.GlyphPart("speaker.slash.fill", Ui.Secondary) : null;
+    public override PeekPart? Peek(PeekKit kit) => this.controls.IsMuted ? PeekKit.GlyphPart("speaker.slash.fill", Ui.Text) : null;
 
     public override View? Plate(PlateKit kit)
     {
