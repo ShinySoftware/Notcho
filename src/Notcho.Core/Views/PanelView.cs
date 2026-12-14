@@ -69,6 +69,13 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     const double TabTextGap = 6;
     /// <summary>The selected tab's pill's padding either side.</summary>
     const double SelectedPadding = 8;
+    /// <summary>The open tab's outline, which its pill's Border counts in its width.</summary>
+    const double SelectedStroke = 1;
+    /// <summary>
+    /// How long a strip button's press shows before its tab is built: building happens on the UI thread and throws
+    /// the strip away, so straight away the press never showed, and a tab slow to build (All tabs) looked unclicked.
+    /// </summary>
+    static readonly TimeSpan PressShows = TimeSpan.FromMilliseconds(30);
     const double MaxTabInset = 6;
     const double MinTabInset = 1;
     /// <summary>Below this, All tabs gives up its name so the favourites keep their room.</summary>
@@ -415,6 +422,16 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     }
 
     /// <summary>
+    /// Opens a tab from the strip once the press has been drawn (see <see cref="PressShows"/>), unless the panel
+    /// has folded away in the meantime: a click on a panel that's gone shouldn't open it again.
+    /// </summary>
+    void Choose(string tab) => this.Dispatcher.DispatchDelayed(PressShows, () =>
+    {
+        if (this.Handler != null)
+            this.select(tab);
+    });
+
+    /// <summary>
     /// The strip: the favourites, then a visiting tab (open, but not a favourite) with a star to keep it,
     /// then All tabs; the pin and Settings at the far end.
     /// </summary>
@@ -452,10 +469,13 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         // The padding each side of a plain button at this symbol size, once the fixed parts have their room.
         double InsetFor(double symbol)
         {
+            // An open pill's outline is inside its Border's measure, either side: left out, a tight strip could come out
+            // wider than its room, and All tabs, last on the left, would go under the pin, which is drawn over it.
             var pill = 2 * SelectedPadding + Ui.SymbolBox(symbol);
-            var fixedWidth = (selectedInfo != null ? pill + NameWidth(selectedInfo.Name) : 0)
-                + (visiting != null ? pill + NameWidth(visiting.Name) + Ui.SymbolBox(symbol) + 2 * MinTabInset + DividerWidth : 0)
-                + (allLabel > 0 ? pill + allLabel : 0) + (tabs.Count > 0 && visiting == null ? DividerWidth : 0);
+            var open = pill + 2 * SelectedStroke;
+            var fixedWidth = (selectedInfo != null ? open + NameWidth(selectedInfo.Name) : 0)
+                + (visiting != null ? open + NameWidth(visiting.Name) + Ui.SymbolBox(symbol) + 2 * MinTabInset + DividerWidth : 0)
+                + (allLabel > 0 ? (allSelected ? open : pill) + allLabel : 0) + (tabs.Count > 0 && visiting == null ? DividerWidth : 0);
             var plain = others + (allLabel > 0 ? 0 : 1);
             return Math.Min(MaxTabInset, Math.Floor(((room - fixedWidth) / plain - Ui.SymbolBox(symbol)) / 2));
         }
@@ -476,7 +496,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             var pill = new Border
             {
                 AutomationId = t.Id,
-                StrokeThickness = on ? 1 : 0,
+                StrokeThickness = on ? SelectedStroke : 0,
                 Stroke = on ? Ui.Teal.WithAlpha(0.6f) : Colors.Transparent,
                 StrokeShape = new RoundRectangle { CornerRadius = 8 },
                 BackgroundColor = on ? Ui.Raised : Colors.Transparent,
@@ -484,7 +504,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
                 VerticalOptions = LayoutOptions.Center,
                 Content = row
             };
-            return pill.Pressable(() => this.select(t.Id));
+            return pill.Pressable(() => this.Choose(t.Id));
         }
 
         // Light enough to show on any fill: black, a colour or frosted glass.
@@ -495,7 +515,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         foreach (var t in tabs)
         {
             var tab = t.Id;
-            left.Children.Add(tab == selected ? Named(t, on: true) : Tab(t.Symbol, () => this.select(tab), false, t.Name));
+            left.Children.Add(tab == selected ? Named(t, on: true) : Tab(t.Symbol, () => this.Choose(tab), false, t.Name));
         }
 
         // Open from All tabs, not a favourite: here while it shows, outlined, with a star to keep it on the strip.
@@ -517,7 +537,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             left.Children.Add(Divider());
         left.Children.Add(labelAll
             ? Named(HostTabs.AllTabs, on: allSelected)
-            : Tab(HostTabs.AllTabs.Symbol, () => this.select(NotchTabInfo.AllTabsId), false, HostTabs.AllTabs.Name));
+            : Tab(HostTabs.AllTabs.Symbol, () => this.Choose(NotchTabInfo.AllTabsId), false, HostTabs.AllTabs.Name));
 
         var right = new HorizontalStackLayout { Spacing = 0, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
         right.Children.Add(Tab(pinned ? "pin.fill" : "pin", this.togglePin, pinned, pinned ? L.Unpin : L.KeepOpen, Ui.Orange).Tour("panel.pin"));

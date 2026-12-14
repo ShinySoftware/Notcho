@@ -73,50 +73,74 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
         // Each group in its order, each tab in its place in the group.
         var groups = Enum.GetValues<TabGroup>()
             .Select(g => (Name: HostTabs.GroupName(g), Tabs: usable.Where(t => t.Group == g).OrderBy(t => t.GroupOrder).ToList()))
-            .Where(g => g.Tabs.Count > 0);
+            .Where(g => g.Tabs.Count > 0)
+            .ToList();
 
+        // One tile per tab, in one grid with the groups' headings: the search shows and moves these same tiles rather
+        // than a second set. Two sets built every tile, star and hover twice each time All tabs opened, all before the
+        // panel could show anything, which held up the click on the strip long enough to feel like it had missed.
+        var board = new Grid { ColumnSpacing = 6, RowSpacing = 6 };
+        for (var c = 0; c < Columns; c++)
+            board.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        var sections = new List<(Label Heading, List<(string Id, View Tile)> Tiles)>();
         foreach (var (name, tabs) in groups)
         {
             var heading = Ui.Label(name.ToUpper(), 9, bold: true, color: Ui.Secondary);
-            var grid = new Grid { ColumnSpacing = 6, RowSpacing = 6 };
-            for (var c = 0; c < Columns; c++)
-                grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            for (var i = 0; i < tabs.Count; i++)
-            {
-                if (i % Columns == 0)
-                    grid.RowDefinitions.Add(new RowDefinition(TileHeight));
-                var on = strip.Contains(tabs[i].Id);
-                grid.Children.Add(this.Tile(tabs[i], on, full, Open, toggle).At(row: i / Columns, column: i % Columns));
-            }
-            this.Children.Add(new VerticalStackLayout { Spacing = 4, Children = { heading, grid } });
+            // The room above a group and a heading's closeness to its tiles, as when each group had a stack of its own.
+            heading.Margin = new Thickness(0, sections.Count == 0 ? 0 : 3, 0, -2);
+            board.Children.Add(heading.At(columnSpan: Columns));
+            var tiles = tabs.Select(t => (t.Id, this.Tile(t, strip.Contains(t.Id), full, Open, toggle))).ToList();
+            tiles.ForEach(t => board.Children.Add(t.Item2));
+            sections.Add((heading, tiles));
         }
+        var nothingFound = Ui.Label(l.NothingFound, 11, color: Ui.Secondary);
+        board.Children.Add(nothingFound.At(columnSpan: Columns));
+        this.Children.Add(board);
 
-        // The search's results: every tab's tile again, in the same order, in one wrapping row, each shown while it matches.
-        var ordered = groups.SelectMany(g => g.Tabs).ToList();
-        var entries = ordered.ToDictionary(t => t.Id, t => new SettingsSearchEntry(t.Name, t.Id, keywordsOf(t.Id)));
-        this.Entries = entries.Values.ToList();
-        var results = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignContent = Microsoft.Maui.Layouts.FlexAlignContent.Start };
-        foreach (var info in ordered)
-        {
-            var tile = this.Tile(info, strip.Contains(info.Id), full, Open, toggle);
-            tile.HeightRequest = TileHeight;
-            tile.Margin = new Thickness(0, 0, 6, 6);
-            tile.BindingContext = entries[info.Id];
-            FlexLayout.SetBasis(tile, new Microsoft.Maui.Layouts.FlexBasis(1f / Columns, true));
-            results.Children.Add(tile);
-        }
-        results.Children.Add(Ui.Label(l.NothingFound, 11, color: Ui.Secondary));
-        this.Children.Add(results);
+        this.Entries = groups.SelectMany(g => g.Tabs).Select(t => new SettingsSearchEntry(t.Name, t.Id, keywordsOf(t.Id))).ToList();
 
-        var sections = this.Children.Skip(1).Where(v => v != results).OfType<View>().ToList();
+        // The groups under their headings, or only the tiles found, in the same order, row after row. Only the grid's
+        // rows and the tiles' places change, never its children: the AppKit head never realises views added on screen.
         void Apply()
         {
             var searching = !String.IsNullOrWhiteSpace(query);
-            var found = SettingsSearch.Find(entries.Values, query);
-            sections.ForEach(v => v.IsVisible = !searching);
-            foreach (var view in results.Children.OfType<View>())
-                view.IsVisible = view.BindingContext is SettingsSearchEntry entry ? found.Contains(entry) : found.Count == 0;
-            results.IsVisible = searching;
+            var found = SettingsSearch.Find(this.Entries, query).Select(e => e.Page).ToHashSet();
+            board.RowDefinitions.Clear();
+            var column = Columns;
+
+            int NewRow(GridLength height)
+            {
+                board.RowDefinitions.Add(new RowDefinition(height));
+                return board.RowDefinitions.Count - 1;
+            }
+
+            foreach (var (heading, tiles) in sections)
+            {
+                heading.IsVisible = !searching;
+                if (!searching)
+                {
+                    Grid.SetRow(heading, NewRow(GridLength.Auto));
+                    column = Columns;
+                }
+                foreach (var (id, tile) in tiles)
+                {
+                    tile.IsVisible = !searching || found.Contains(id);
+                    if (tile.IsVisible)
+                    {
+                        if (column == Columns)
+                        {
+                            NewRow(new GridLength(TileHeight));
+                            column = 0;
+                        }
+                        Grid.SetRow(tile, board.RowDefinitions.Count - 1);
+                        Grid.SetColumn(tile, column++);
+                    }
+                }
+            }
+
+            nothingFound.IsVisible = searching && found.Count == 0;
+            if (nothingFound.IsVisible)
+                Grid.SetRow(nothingFound, NewRow(GridLength.Auto));
         }
         this.apply = Apply;
         QueryChanged += this.apply;
