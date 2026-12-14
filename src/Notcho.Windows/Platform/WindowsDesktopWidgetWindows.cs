@@ -76,13 +76,7 @@ sealed partial class WindowsDesktopWidgetWindows : IDesktopWidgetWindows
             return;
 
         var app = native.AppWindow;
-        if (app.Presenter is OverlappedPresenter presenter)
-        {
-            presenter.SetBorderAndTitleBar(false, false);
-            presenter.IsResizable = false;
-            presenter.IsMaximizable = false;
-            presenter.IsMinimizable = false;
-        }
+        BorderlessWindow.Apply(native);
         app.IsShownInSwitchers = false;
         native.SystemBackdrop = new Microsoft.UI.Xaml.Media.DesktopAcrylicBackdrop();
 

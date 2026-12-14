@@ -63,7 +63,8 @@ sealed class PlateView : ContentView, ILiveView
         this.Plate = new Border
         {
             StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = this.m.Corner },
+            // Windows rounds the window itself, to its own radius: a rounder plate inside it left the backdrop showing at the corners.
+            StrokeShape = new RoundRectangle { CornerRadius = OperatingSystem.IsWindows() ? 0 : this.m.Corner },
             Padding = context.Vertical ? new Thickness(this.m.Inset) : new Thickness(this.m.Inset, 0),
             Content = this.row
         };

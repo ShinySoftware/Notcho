@@ -122,6 +122,9 @@ public sealed class NotchoPlate
             else if (key is nameof(AppSettings.PlateItems) or nameof(AppSettings.PlateSize) or nameof(AppSettings.PlateFill) or nameof(AppSettings.PlateTileBackgrounds)
                 or nameof(AppSettings.PlateDisplay) or nameof(AppSettings.PlateWindowMode) or nameof(AppSettings.PlateHideInFullScreen) or nameof(AppSettings.StripTabs))
                 this.Restyle();
+            else if (key is nameof(AppSettings.StandInCameraHeight) or nameof(AppSettings.NotchExtraHeight) or nameof(AppSettings.NotchDisplays))
+                // A plate along the top sits below the notch. Once the notches have followed the change themselves.
+                this.dispatcher.DispatchDelayed(ScreensSettleDelay, this.Place);
         };
         this.shell.ScreensChanged += (_, _) =>
         {
@@ -298,7 +301,9 @@ public sealed class NotchoPlate
         var edge = this.settings.PlateEdge;
         var size = PlateLayout.SizeFor(screen, edge, this.settings.PlateSize, this.view.WantedSize);
         var saved = this.settings.PlateFloatingPositions.TryGetValue(screen.Id ?? "", out var at) ? at : (Point?)null;
-        var frame = PlateLayout.Place(screen, position, size.Width, size.Height, saved, edge);
+        // Along the top, below the notch; the band kept clear of windows still starts at the top of the display.
+        var room = edge == PlateEdge.Top ? PlateLayout.BelowNotch(screen, this.notches.ClosedHeight(screen.Id)) : screen;
+        var frame = PlateLayout.Place(room, position, size.Width, size.Height, saved, edge);
         this.screen = screen;
         this.frame = frame;
         this.windows.SetFrame(this.window, frame);

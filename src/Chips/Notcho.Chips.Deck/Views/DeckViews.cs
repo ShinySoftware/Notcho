@@ -124,7 +124,10 @@ sealed class DeckKeyView : Border
             Color = Colors.White.WithAlpha((float)DeckStyle.HighlightOpacity),
             InputTransparent = true
         };
-        this.Content = new Grid { InputTransparent = key == null, Children = { highlight, face, this.badge } };
+        // An empty slot shows none of it, and never will (a key put there builds the grid again), so it gets no native views:
+        // most of a new deck's slots are empty.
+        if (key != null)
+            this.Content = new Grid { Children = { highlight, face, this.badge } };
         this.Show();
     }
 
@@ -639,8 +642,9 @@ sealed class DeckGridView : Border, IDisposable
         }
         this.Content = stack;
 
-        // Listening only while on screen: a grid that's been swapped out stops, one put back starts again.
-        this.Subscribe(true);
+        // Listening only while on screen: a grid that's been swapped out stops, one put back starts again. Just drawn, so
+        // there's nothing to catch up with yet.
+        this.Subscribe(true, catchUp: false);
         this.Loaded += (_, _) => this.Subscribe(true);
         this.Unloaded += (_, _) => this.Subscribe(false);
     }
@@ -651,7 +655,7 @@ sealed class DeckGridView : Border, IDisposable
     /// </summary>
     public void Listen(bool on) => this.Subscribe(on);
 
-    void Subscribe(bool on)
+    void Subscribe(bool on, bool catchUp = true)
     {
         if (on == this.subscribed || (on && this.disposed))
             return;
@@ -660,6 +664,8 @@ sealed class DeckGridView : Border, IDisposable
         {
             this.deck.KeyChanged += this.OnKeyChanged;
             this.deck.DialChanged += this.OnDialChanged;
+            if (!catchUp)
+                return;
             // Anything that changed while it was away.
             foreach (var key in this.keyViews.Values)
                 key.Show();

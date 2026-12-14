@@ -204,6 +204,17 @@ public class PlateLayoutTests
         => Assert.Equal(new Rect(500, 25 + PlateLayout.Gap, 800, 64), PlateLayout.Docked(Mac, 800, 64, PlateEdge.Top));
 
     [Fact]
+    public void WithNoMenuBarAPlateAtTheTopSitsAGapBelowTheNotch()
+    {
+        var windows = new PlateScreen(null, new Rect(0, 0, 1800, 937), new Rect(0, 0, 1800, 889), false);
+        Assert.Equal(new Rect(500, 32 + PlateLayout.Gap, 800, 64), PlateLayout.Docked(PlateLayout.BelowNotch(windows, 32), 800, 64, PlateEdge.Top));
+    }
+
+    [Fact]
+    public void AMenuBarDeeperThanTheNotchIsAllAPlateAtTheTopKeepsClearOf()
+        => Assert.Equal(Mac, PlateLayout.BelowNotch(Mac, 20));
+
+    [Fact]
     public void DockedOnTheLeftSitsAGapInCentredDown()
         => Assert.Equal(new Rect(PlateLayout.Gap, 360, 200, 400), PlateLayout.Docked(Mac, 200, 400, PlateEdge.Left));
 

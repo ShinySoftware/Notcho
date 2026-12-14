@@ -77,6 +77,13 @@ public sealed class Notches : INotches
     /// <summary>The displays connected now, the primary first.</summary>
     public IReadOnlyList<NotchDisplay> Displays => this.factory.GetDisplays();
 
+    /// <summary>How deep the closed notch on a display is (the primary, for null); 0 when there's none on it.</summary>
+    public double ClosedHeight(string? displayId)
+    {
+        var primary = this.Displays.FirstOrDefault(d => d.IsPrimary)?.Id;
+        return this.notches.FirstOrDefault(n => (n.DisplayId ?? primary) == (displayId ?? primary))?.PeekHeight ?? 0;
+    }
+
     /// <summary>Displays came or went, and the notches have caught up. Settings lists them again.</summary>
     public event EventHandler? DisplaysChanged;
 

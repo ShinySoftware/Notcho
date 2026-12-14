@@ -123,6 +123,17 @@ public static class PlateLayout
     }
 
     /// <summary>
+    /// The display with the closed notch's depth off the top of its usable area, for a plate along the top to go below it. A
+    /// Mac's menu bar is as deep as that already; Windows has none, so the plate was drawn over the notch.
+    /// </summary>
+    public static PlateScreen BelowNotch(PlateScreen screen, double notchHeight)
+    {
+        var usable = screen.Usable;
+        var top = Math.Min(Math.Max(usable.Y, screen.Frame.Y + notchHeight), usable.Bottom);
+        return screen with { Usable = new Rect(usable.X, top, usable.Width, usable.Bottom - top) };
+    }
+
+    /// <summary>
     /// Docked on its edge: a gap in from that side of the usable area (above the Dock or taskbar at the bottom, below the
     /// menu bar at the top, beside a Dock on the left or right), centred along it.
     /// </summary>
