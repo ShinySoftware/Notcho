@@ -133,12 +133,13 @@ sealed class WorldClockPage : ChipSettingsPage
         };
         box.Completed += (_, _) =>
         {
-            searchText = box.ValueText ?? "";
+            // Searched for as trimmed, front and back: spaces alone search for nothing.
+            searchText = (box.ValueText ?? "").Trim();
             this.page.RebuildPage();
         };
         section.Cells.Add(box);
 
-        if (searchText.Trim().Length == 0)
+        if (searchText.Length == 0)
             return;
         var found = WorldCities.Search(searchText, MostResults);
         if (found.Count == 0)

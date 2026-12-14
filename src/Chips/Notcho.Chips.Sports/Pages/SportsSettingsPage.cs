@@ -193,7 +193,9 @@ sealed class SportsSettingsPage : ChipSettingsPage
         async void Search(string text)
         {
             var search = ++searches;
-            var found = text.Trim().Length == 0 ? [] : await sports.SearchTeamsAsync(text);
+            // Searched for as trimmed, front and back: spaces alone search for nothing.
+            text = text.Trim();
+            var found = text.Length == 0 ? [] : await sports.SearchTeamsAsync(text);
             // Typing moved on while this one was out.
             if (search != searches)
                 return;
@@ -212,8 +214,8 @@ sealed class SportsSettingsPage : ChipSettingsPage
                     SetSuggestionLogo(sports, rows[index], team, () => shown[index]);
                 }
             }
-            none.Title = this.l.NoTeamCalledFormat(text.Trim());
-            showNone(text.Trim().Length > 0 && teams.Count == 0);
+            none.Title = this.l.NoTeamCalledFormat(text);
+            showNone(text.Length > 0 && teams.Count == 0);
         }
 
         var edits = 0;

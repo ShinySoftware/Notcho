@@ -52,7 +52,7 @@ public sealed partial class SettingsPage
         // Return opens the first result.
         search.Completed += (_, _) =>
         {
-            var first = SettingsSearch.Find(this.searchEntries, searchQuery).FirstOrDefault();
+            var first = SettingsSearch.Find(this.searchEntries, searchQuery.Trim()).FirstOrDefault();
             if (first != null)
                 this.OpenResult(first);
         };
@@ -355,8 +355,8 @@ public sealed partial class SettingsPage
     /// <summary>Shows the rows of what the search finds, or the line saying nothing was; false with nothing typed.</summary>
     bool ShowResults(Layout results)
     {
-        var searching = !String.IsNullOrWhiteSpace(searchQuery);
-        var found = SettingsSearch.Find(this.searchEntries, searchQuery);
+        var searching = SettingsSearch.IsSearch(searchQuery);
+        var found = SettingsSearch.Find(this.searchEntries, searchQuery.Trim());
         foreach (var view in results.Children.OfType<View>())
             view.IsVisible = view.BindingContext is SettingsSearchEntry entry ? found.Contains(entry) : found.Count == 0;
         results.IsVisible = searching;

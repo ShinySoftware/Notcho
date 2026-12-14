@@ -44,6 +44,16 @@ public sealed class SettingsSearchTests
     public void FindsNothing(string? query)
         => Assert.Empty(SettingsSearch.Find(Entries, query));
 
+    [Theory]
+    [InlineData("camera", true)]
+    [InlineData("  cam  ", true)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    [InlineData(" - . ", false)]
+    [InlineData(null, false)]
+    public void OnlyLettersOrDigitsMakeASearch(string? query, bool search)
+        => Assert.Equal(search, SettingsSearch.IsSearch(query));
+
     [Fact]
     public void ATabNamedAsItsPageIsOneResultWithBothKeywords()
     {

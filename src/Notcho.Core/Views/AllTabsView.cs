@@ -58,7 +58,7 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
         var count = Ui.Label(full ? l.StripFullFormat(strip.Count, AppSettings.MaxStripTabs) : l.OnTheStripFormat(strip.Count, AppSettings.MaxStripTabs), 11, bold: true, color: full ? Ui.Orange : Ui.Secondary);
         count.HorizontalTextAlignment = TextAlignment.End;
         count.VerticalOptions = LayoutOptions.Center;
-        var firstResult = () => SettingsSearch.Find(this.Entries, query).FirstOrDefault()?.Page;
+        var firstResult = () => SettingsSearch.Find(this.Entries, query.Trim()).FirstOrDefault()?.Page;
         View searchView = Ui.Platform.CanTypeInPanel
             ? this.search = this.SearchField(firstResult, Open)
             : Ui.Chip(l.Search, () => this.ShowSearchPopup(firstResult, Open), symbol: "magnifyingglass");
@@ -103,8 +103,8 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
         // rows and the tiles' places change, never its children: the AppKit head never realises views added on screen.
         void Apply()
         {
-            var searching = !String.IsNullOrWhiteSpace(query);
-            var found = SettingsSearch.Find(this.Entries, query).Select(e => e.Page).ToHashSet();
+            var searching = SettingsSearch.IsSearch(query);
+            var found = SettingsSearch.Find(this.Entries, query.Trim()).Select(e => e.Page).ToHashSet();
             board.RowDefinitions.Clear();
             var column = Columns;
 

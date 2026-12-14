@@ -28,6 +28,12 @@ public static class SettingsSearch
         return Merge(entries).Where(e => Matches(e, terms)).ToList();
     }
 
+    /// <summary>
+    /// Whether <paramref name="query"/> is a search at all: it has a letter or digit in it once trimmed. Spaces or
+    /// punctuation alone search for nothing, so the list shows as it was rather than "nothing found".
+    /// </summary>
+    public static bool IsSearch(string? query) => Words(query ?? "").Count > 0;
+
     /// <summary>One entry per name and page, keeping the first's place and adding the others' keywords to it.</summary>
     public static IReadOnlyList<SettingsSearchEntry> Merge(IEnumerable<SettingsSearchEntry> entries)
     {

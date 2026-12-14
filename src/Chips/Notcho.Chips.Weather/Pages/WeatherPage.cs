@@ -114,8 +114,9 @@ sealed class WeatherPage : ChipSettingsPage
         var search = new EntryCell { Title = this.l.AddCity, Placeholder = this.l.AddCityPlaceholder, ValueText = searchText, IconSource = Ui.SymbolSource("magnifyingglass", 16, Ui.Secondary) };
         async void Search()
         {
-            searchText = search.ValueText ?? "";
-            if (searchText.Trim().Length == 0)
+            // Searched for as trimmed, front and back: spaces alone search for nothing.
+            searchText = (search.ValueText ?? "").Trim();
+            if (searchText.Length == 0)
                 return;
             searchResults = await weather.SearchAsync(searchText);
             if (searchResults.Count == 0)
