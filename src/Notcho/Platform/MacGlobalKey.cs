@@ -196,7 +196,17 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
     /// <summary>The process the last key typed went to, on the tap's thread: a key for another app starts afresh.</summary>
     long typedInto;
 
-    public MacGlobalKey(IRemoteInput input) => this.input = input;
+    public MacGlobalKey(IRemoteInput input)
+    {
+        this.input = input;
+        // Accessibility taken away: the tap goes at once, keeping who watches what; given back, it's made again for them.
+        MacTapGuard.Lost += this.TakeDown;
+        MacTapGuard.Regained += () =>
+        {
+            if (this.IsWanted())
+                this.EnsureTap();
+        };
+    }
 
     public event EventHandler<GlobalKeyEventArgs>? Changed;
 
@@ -318,12 +328,14 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
         CGEventTapEnable(port, true);
         this.loop = runLoop;
         this.tap = port;
+        MacTapGuard.Add(this, port);
         ready.Set();
 
         // In slices rather than CFRunLoopRun, so a stop asked for before the loop got going is still seen.
         while (!this.stopping)
             CFRunLoopRunInMode(defaultMode.Handle, 1.0, false);
 
+        MacTapGuard.Remove(this);
         CGEventTapEnable(port, false);
         CFRunLoopRemoveSource(runLoop, source, defaultMode.Handle);
         CFMachPortInvalidate(port);
@@ -341,12 +353,21 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
     /// <summary>Takes the tap down once no owner watches a key or every key, and text expansion isn't watching typing.</summary>
     void StopIfIdle()
     {
+        // Anyone still watching keeps the tap.
+        if (!this.IsWanted())
+            this.TakeDown();
+    }
+
+    /// <summary>Someone watches a key or every key, or text expansion is watching typing.</summary>
+    bool IsWanted()
+    {
         lock (this.gate)
-        {
-            // Anyone still watching keeps the tap.
-            if (this.watchers.Count > 0 || this.listeners.Count > 0 || this.typing != null)
-                return;
-        }
+            return this.watchers.Count > 0 || this.listeners.Count > 0 || this.typing != null;
+    }
+
+    /// <summary>Takes the tap down, whoever still wants it: when it's idle, or when Accessibility has gone.</summary>
+    void TakeDown()
+    {
         if (this.tap == IntPtr.Zero)
             return;
         this.stopping = true;
@@ -378,7 +399,8 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
     {
         if (type is TapDisabledByTimeout or TapDisabledByUserInput)
         {
-            if (this.tap != IntPtr.Zero)
+            // Never armed again once Notcho isn't allowed: macOS would hold every key and click for it (see MacTapGuard).
+            if (this.tap != IntPtr.Zero && MacTapGuard.Allowed)
                 CGEventTapEnable(this.tap, true);
             return evt;
         }

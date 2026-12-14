@@ -105,7 +105,18 @@ sealed class MacInputBlocker : IInputBlocker
     CleanFace? face;
     NSObject? screensObserver;
 
-    public MacInputBlocker(IRemoteInput input) => this.input = input;
+    public MacInputBlocker(IRemoteInput input)
+    {
+        this.input = input;
+        // Accessibility taken away mid-clean: it ends at once, as if its time were up, rather than hold the input.
+        MacTapGuard.Lost += () =>
+        {
+            if (this.tap == IntPtr.Zero)
+                return;
+            this.Stop();
+            this.Ended?.Invoke(this, EventArgs.Empty);
+        };
+    }
 
     public event EventHandler<CleanKey>? Key;
 
@@ -205,6 +216,7 @@ sealed class MacInputBlocker : IInputBlocker
         CGEventTapEnable(port, true);
         this.loop = runLoop;
         this.tap = port;
+        MacTapGuard.Add(this, port);
         ready.Set();
 
         // In short slices, so the limit is seen within a quarter of a second whatever the main thread is doing.
@@ -215,6 +227,7 @@ sealed class MacInputBlocker : IInputBlocker
             expired = Environment.TickCount64 >= Interlocked.Read(ref this.deadline);
         }
 
+        MacTapGuard.Remove(this);
         CGEventTapEnable(port, false);
         CFRunLoopRemoveSource(runLoop, source, defaultMode.Handle);
         CFMachPortInvalidate(port);
@@ -257,7 +270,8 @@ sealed class MacInputBlocker : IInputBlocker
     {
         if (type is TapDisabledByTimeout or TapDisabledByUserInput)
         {
-            if (this.tap != IntPtr.Zero)
+            // Never armed again once Notcho isn't allowed: macOS would hold every key and click for it (see MacTapGuard).
+            if (this.tap != IntPtr.Zero && MacTapGuard.Allowed)
                 CGEventTapEnable(this.tap, true);
             return evt;
         }
