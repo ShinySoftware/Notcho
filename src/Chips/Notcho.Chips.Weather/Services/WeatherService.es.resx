@@ -61,4 +61,28 @@
   <data name="ThunderstormsHail" xml:space="preserve">
     <value>Tormentas, granizo</value>
   </data>
+  <data name="LocationUnavailable" xml:space="preserve">
+    <value>Agrega cualquier ciudad en Ajustes para ver su clima aquí.</value>
+  </data>
+  <data name="LocationOff" xml:space="preserve">
+    <value>El acceso a la ubicación está desactivado. Agrega una ciudad en Ajustes o actívalo en la configuración de privacidad del sistema.</value>
+  </data>
+  <data name="LocationNoAnswer" xml:space="preserve">
+    <value>El servicio de ubicación de tu computadora no responde. Inténtalo de nuevo o agrega una ciudad.</value>
+  </data>
+  <data name="LocationNotFound" xml:space="preserve">
+    <value>Tu computadora no pudo determinar dónde estás. Inténtalo de nuevo o agrega una ciudad.</value>
+  </data>
+  <data name="LinuxLocationMissing" xml:space="preserve">
+    <value>Para saber dónde estás hace falta GeoClue, que no está en esta computadora. Instálalo (geoclue-2.0 en Ubuntu y Debian, geoclue2 en Fedora) e inténtalo de nuevo. O agrega una ciudad.</value>
+  </data>
+  <data name="LinuxLocationOff" xml:space="preserve">
+    <value>Tu escritorio tiene la ubicación desactivada. Actívala en su configuración de privacidad (en GNOME, Configuración ▸ Privacidad y seguridad ▸ Ubicación) e inténtalo de nuevo. O agrega una ciudad.</value>
+  </data>
+  <data name="LinuxLocationNoAnswer" xml:space="preserve">
+    <value>El servicio de ubicación de tu escritorio dejó de responder. Ejecuta este comando en una terminal para reiniciarlo, o cierra la sesión y vuelve a entrar, e inténtalo de nuevo. O agrega una ciudad.</value>
+  </data>
+  <data name="LinuxLocationNotFound" xml:space="preserve">
+    <value>La ubicación está activada, pero tu escritorio no pudo determinar dónde estás. Se guía por las redes Wi-Fi cercanas o tu dirección de internet: comprueba que tienes conexión e inténtalo de nuevo. O agrega una ciudad.</value>
+  </data>
 </root>

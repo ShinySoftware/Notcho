@@ -61,4 +61,28 @@
   <data name="ThunderstormsHail" xml:space="preserve">
     <value>Orages, grêle</value>
   </data>
+  <data name="LocationUnavailable" xml:space="preserve">
+    <value>Ajoutez une ville dans Paramètres pour voir sa météo ici.</value>
+  </data>
+  <data name="LocationOff" xml:space="preserve">
+    <value>L'accès à la position est désactivé. Ajoutez une ville dans Paramètres, ou autorisez-le dans les réglages de confidentialité du système.</value>
+  </data>
+  <data name="LocationNoAnswer" xml:space="preserve">
+    <value>Le service de localisation de votre ordinateur ne répond pas. Réessayez, ou ajoutez une ville.</value>
+  </data>
+  <data name="LocationNotFound" xml:space="preserve">
+    <value>Votre ordinateur n'a pas pu déterminer votre position. Réessayez, ou ajoutez une ville.</value>
+  </data>
+  <data name="LinuxLocationMissing" xml:space="preserve">
+    <value>Pour trouver votre position, il faut GeoClue, qui n'est pas sur cet ordinateur. Installez-le (geoclue-2.0 sur Ubuntu et Debian, geoclue2 sur Fedora), puis réessayez. Ou ajoutez une ville.</value>
+  </data>
+  <data name="LinuxLocationOff" xml:space="preserve">
+    <value>La localisation est désactivée sur votre bureau. Activez-la dans ses paramètres de confidentialité (sous GNOME, Paramètres ▸ Confidentialité et sécurité ▸ Localisation), puis réessayez. Ou ajoutez une ville.</value>
+  </data>
+  <data name="LinuxLocationNoAnswer" xml:space="preserve">
+    <value>Le service de localisation de votre bureau ne répond plus. Lancez cette commande dans un terminal pour le redémarrer, ou fermez la session et rouvrez-la, puis réessayez. Ou ajoutez une ville.</value>
+  </data>
+  <data name="LinuxLocationNotFound" xml:space="preserve">
+    <value>La localisation est activée, mais votre bureau n'a pas pu déterminer votre position. Il se sert des réseaux Wi-Fi proches ou de votre adresse Internet : vérifiez que vous êtes en ligne, puis réessayez. Ou ajoutez une ville.</value>
+  </data>
 </root>

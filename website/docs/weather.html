@@ -59,6 +59,29 @@
         <tr><td>Places</td><td>Add a city, and remove any you no longer want.</td></tr>
       </table>
 
+      <h2 id="location-trouble">If it can't find where you are</h2>
+      <p>The Weather tab and Settings ▸ Weather say what's wrong. Adding a city always works, with no location needed.</p>
+      <ul>
+        <li><b>On a Mac</b>, allow Notcho in System Settings ▸ Privacy &amp; Security ▸ Location Services.</li>
+        <li><b>On Windows</b>, turn on location, and let desktop apps use it, in Settings ▸ Privacy &amp; security ▸ Location.</li>
+        <li><b>On Linux</b>, see below.</li>
+      </ul>
+
+      <h3 id="linux-location">On Linux</h3>
+      <p>Notcho asks GeoClue, the desktop's location service. After each fix, click <b>Try again</b> on the tab: there's no need to start Notcho again.</p>
+      <table>
+        <tr><th>What Notcho says</th><th>What to do</th></tr>
+        <tr><td>The location service has stopped answering</td><td>Restart the service with the command below, or log out and back in. <b>Copy command</b> on the tab copies it.</td></tr>
+        <tr><td>Location is turned off</td><td>Turn it on in your desktop's privacy settings. On GNOME, that's Settings ▸ Privacy &amp; Security ▸ Location.</td></tr>
+        <tr><td>GeoClue isn't on this computer</td><td>Install it: <code>sudo apt install geoclue-2.0</code> on Ubuntu and Debian, <code>sudo dnf install geoclue2</code> on Fedora.</td></tr>
+        <tr><td>The desktop couldn't tell where you are</td><td>Check that you're online. GeoClue goes by nearby Wi-Fi networks, or your internet address where there's no Wi-Fi.</td></tr>
+      </table>
+      <pre><code>sudo systemctl restart geoclue</code></pre>
+      <p>The service can stop answering when a second desktop session of yours, such as a remote or nested one, is closed while you're still using the first. It then keeps every app waiting, not only Notcho, until it's restarted. Restarting it changes none of your settings.</p>
+      <p>If it still doesn't answer, check that the service is running:</p>
+      <pre><code>systemctl status geoclue</code></pre>
+      <div class="callout"><span class="callout-title">The wrong city?</span><p>On a virtual machine, or a computer with no Wi-Fi, the location comes from your internet address and can be a city or two out, or wherever your VPN is. Turn off <b>Show the weather where I am</b> and add your city instead.</p></div>
+
       <h2>Elsewhere in Notcho</h2>
       <ul>
         <li><b>The closed notch</b> shows the weather where you are on its right, when there's no running timer or meeting about to start to show instead. See <a href="the-notch.html">The notch and its panel</a>.</li>

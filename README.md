@@ -884,7 +884,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | [Shiny.Maui.Controls.Analysis.Barcode](https://www.nuget.org/packages/Shiny.Maui.Controls.Analysis.Barcode) | 3.1.5 | The mirror's QR reader: spots a web link in view and offers to open it |
 | [Shiny.Audio](https://www.nuget.org/packages/Shiny.Audio) | 4.0.0 | Voice notes: recording from a chosen microphone, and playback; the microphone Whisper, Parakeet and Dictation listen to |
 | [Shiny.Gps](https://www.nuget.org/packages/Shiny.Gps) | 7.3.1 | The weather's "where I am": `IGpsManager` for the fix (CoreLocation on macOS) and `IGeocoder` to name it (MapKit on macOS 26+, OpenStreetMap Nominatim on Windows and Linux) |
-| [Shiny.Gps.Linux](https://www.nuget.org/packages/Shiny.Gps.Linux) | 7.3.1 | The GTK head's `IGpsManager`, over GeoClue |
+| [Shiny.Gps.Linux](https://www.nuget.org/packages/Shiny.Gps.Linux) | 7.3.1 | Meant as the GTK head's `IGpsManager`, over GeoClue; the head has its own (`LinuxGps`) until its D-Bus calls with arguments are fixed |
 | [Shiny.Hosting.Maui](https://www.nuget.org/packages/Shiny.Hosting.Maui) | 7.3.1 | `UseShiny()`: Shiny's host, stores and startup tasks |
 | [Shiny.Extensions.Stores](https://www.nuget.org/packages/Shiny.Extensions.Stores) | 6.0.3 | The settings from before 5.0, and the access tokens and identities from before 5.1 (the Keychain on macOS, DPAPI on Windows), each read once when they move to Notcho's database |
 | [Shiny.DocumentDb.Sqlite](https://www.nuget.org/packages/Shiny.DocumentDb.Sqlite) | 15.1.0 | Settings: each chip's document in `chips.db`, a SQLite file |
@@ -946,7 +946,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | Feature | Asks for | Notes |
 |---|---|---|
 | Now Playing | Automation (Music, Spotify) | Asked once per player, the first time it's running. A player that isn't running is never contacted, because asking it would launch it. |
-| Weather | Location | Only when "Show the weather where I am" is on. Cities you add need nothing. |
+| Weather | Location | Only when "Show the weather where I am" is on. Cities you add need nothing. On Linux it's GeoClue's to give; if it stops answering, `sudo systemctl restart geoclue` ([more in the guide](https://shinysoftware.github.io/Notcho/docs/weather.html#linux-location)). |
 | Calendar | Calendars, full access | From the Calendar tab or Settings ▸ Calendar. |
 | Mirror | Camera | The first time the Mirror tab opens. |
 | Voice Notes | Microphone | The first time you record. |
