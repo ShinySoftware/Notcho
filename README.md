@@ -250,7 +250,7 @@ While collapsed, the notch shows a "wing" either side of the camera. From the le
 - a badge while a device mirroring over AirPlay is recording, or a connection code is waiting (new in 4.0);
 - last, at the right edge: a running timer, a meeting starting in the next 15 minutes, or the weather where you are, in that order.
 
-A new install starts with what's playing, the memory in use and the battery (and the recordings and the teleprompter while they run); one from before 6.1 keeps what it showed.
+A new install starts with what's playing, the memory in use and the battery (and the recordings and the teleprompter while they run); one from before 6.0.1 keeps what it showed.
 
 They're split across the camera so the two wings come out as even as they can, so one side never gets crowded while the other sits empty. With nothing to show, the notch disappears into the camera housing.
 
@@ -657,6 +657,7 @@ What came in each version, newest first. Downloads for every one are on the [rel
 - **Get previews of new versions** in Settings ▸ General, and the closed notch's icons redrawn in one style
 - **The user guide** on the website, a page per feature with screenshots
 - Fixed: Settings and file pickers stay in front of a notch kept open on macOS; the Teleprompter's script follows the panel's handle as it's dragged; the phone's tab bar scrolls; Draw on the phone no longer sticks on Connecting, and every phone page works before the computer's certificate is trusted; Hold to point says why when it can't; the Presentation tab fits the panel; a crash in Deck folders
+- 6.0.1: Notcho pairing works on Windows and Linux networks that pass its messages back changed; Settings ▸ Computers shows each pairing's result; clipboard sharing is one switch per computer; crash and error reports; a new install's closed notch shows what's playing, memory and the battery; the battery shows how it's powered; Use my location says how it's getting on, and works on Linux; fixes for Windows' plate and widgets, Linux's notch and a Mac's Accessibility
 
 ### 5.5: Draw it, play it, edit it
 - **Draw**: arrows, freehand lines, circles and rectangles over everything on the screen, a slide show too, while you hold a tool's key or from the new **Draw** tab's buttons; Shift keeps arrows to 45°, circles round and rectangles square; right-click or Esc stops; drawings show in screen shares and never take the slide show's keys; macOS and Windows

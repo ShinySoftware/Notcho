@@ -211,8 +211,8 @@ public sealed class AppSettings : ChipSettings, INotchSettings
 
     /// <summary>
     /// What the closed notch shows, by <c>PeekItem</c> name. A new install starts with what's playing, the memory in use
-    /// and the battery, and the recordings and the teleprompter, which show only while they run. Before 6.1 the default
-    /// was what's playing and the weather (<see cref="PeekItemsBefore61"/>), which an install from then keeps
+    /// and the battery, and the recordings and the teleprompter, which show only while they run. Before 6.0.1 the default
+    /// was what's playing and the weather (<see cref="PeekItemsBefore601"/>), which an install from then keeps
     /// (<see cref="SettlePeekItems"/>).
     /// </summary>
     public IReadOnlyList<string> PeekItems
@@ -221,8 +221,8 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.PeekItems), value.Distinct().ToArray());
     }
 
-    /// <summary>What the closed notch showed by default before 6.1.</summary>
-    public static readonly IReadOnlyList<string> PeekItemsBefore61 = ["Music", "Weather", "VoiceRecording", "ScreenRecording", "Teleprompter"];
+    /// <summary>What the closed notch showed by default before 6.0.1.</summary>
+    public static readonly IReadOnlyList<string> PeekItemsBefore601 = ["Music", "Weather", "VoiceRecording", "ScreenRecording", "Teleprompter"];
 
     /// <summary>Whether <see cref="SettlePeekItems"/> has run here. This computer's own: never backed up or synced.</summary>
     public bool PeekItemsSettled
@@ -242,7 +242,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
             return;
         var usedBefore = this.HasOpenedATab() || this.ToursVersion.Length > 0;
         if (usedBefore && !this.Contains(nameof(this.PeekItems)))
-            this.PeekItems = PeekItemsBefore61;
+            this.PeekItems = PeekItemsBefore601;
         this.PeekItemsSettled = true;
     }
 
