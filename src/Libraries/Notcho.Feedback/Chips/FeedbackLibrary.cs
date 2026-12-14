@@ -7,9 +7,9 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Feedback and crash reports, sent to Glint by its client (<see cref="GlintClient"/>, from lib/): Settings ▸ Feedback to
-/// write to Shiny Software, and errors and crashes as they happen while its switch is on. The client works out the
-/// session (one per run of Notcho), the app and the computer itself; this chip says where to send, whether reports are on,
-/// and starts and ends the session. No tab; Settings ▸ General ▸ About opens its page.
+/// write to Shiny Software, and errors and crashes as they happen, always (there's no switch). The client works out the
+/// session (one per run of Notcho), the app and the computer itself; this chip says where to send, and starts and ends the
+/// session. No tab; Settings ▸ General ▸ About opens its page.
 /// </summary>
 public sealed class FeedbackLibrary : NotchoChip
 {
@@ -20,7 +20,7 @@ public sealed class FeedbackLibrary : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Services.AddStronglyTypedLocalizations();
-        chip.Services.AddGlint((sp, o) =>
+        chip.Services.AddGlint((_, o) =>
         {
             // The ingest key is given to the build (GLINT_INGEST_KEY), never kept in the repo. Reports go to the client's own
             // endpoint (glint.acrhome.ca) unless the build names another (GLINT_ENDPOINT).
@@ -31,8 +31,6 @@ public sealed class FeedbackLibrary : NotchoChip
                 o.Endpoint = endpoint;
             o.DataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho", "Glint");
             o.InAppPrefixes.Add("Notcho");
-            // Asked each time, so the switch in Settings ▸ Feedback takes effect at once.
-            o.IsEnabled = () => sp.GetRequiredService<FeedbackSettings>().FeedbackSendReports;
         });
         chip.Settings<FeedbackSettings>();
         chip.SettingsPage<FeedbackPage>();

@@ -10,8 +10,8 @@ namespace Notcho.Pages;
 
 /// <summary>
 /// Settings ▸ Feedback: a message to Shiny Software (with a name and email if given, kept for the next), sent to Glint
-/// with Notcho's version and the computer's system, and the switch for crash and error reports. Opened from Settings ▸
-/// General ▸ About too.
+/// with Notcho's version and the computer's system. Crash and error reports are always sent, and the footer says so.
+/// Opened from Settings ▸ General ▸ About too.
 /// </summary>
 sealed class FeedbackPage(FeedbackSettings settings, GlintClient glint, FeedbackPageLocalized l) : ChipSettingsPage
 {
@@ -30,7 +30,6 @@ sealed class FeedbackPage(FeedbackSettings settings, GlintClient glint, Feedback
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         sections.Add(this.MessageSection());
-        sections.Add(this.ReportsSection());
     }
 
     TableSection MessageSection()
@@ -99,12 +98,5 @@ sealed class FeedbackPage(FeedbackSettings settings, GlintClient glint, Feedback
         status.Title = text;
         status.TitleColor = color;
         status.IsVisible = true;
-    }
-
-    TableSection ReportsSection()
-    {
-        var section = Section(l.Reports, l.ReportsFooter);
-        section.Cells.Add(Switch(l.SendReports, "exclamationmark.triangle.fill", Ui.Red, settings.FeedbackSendReports, on => settings.FeedbackSendReports = on));
-        return section;
     }
 }

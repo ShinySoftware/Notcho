@@ -17,7 +17,7 @@
     <value>Send feedback</value>
   </data>
   <data name="SendFeedbackFooter" xml:space="preserve">
-    <value>Goes to Shiny Software with Notcho's version and your computer's system and its version. Your name and email go only if you give them, so we can write back.</value>
+    <value>Goes to Shiny Software with Notcho's version and your computer's system and its version. Your name and email go only if you give them, so we can write back. Notcho also sends crash and error reports on its own: where in Notcho it went wrong and the system it ran on, never your files, your typing or what's on screen.</value>
   </data>
   <data name="Message" xml:space="preserve">
     <value>Message</value>
@@ -54,14 +54,5 @@
   </data>
   <data name="NotSetUp" xml:space="preserve">
     <value>Feedback can't be sent from this build of Notcho.</value>
-  </data>
-  <data name="Reports" xml:space="preserve">
-    <value>Crash and error reports</value>
-  </data>
-  <data name="SendReports" xml:space="preserve">
-    <value>Send crash and error reports</value>
-  </data>
-  <data name="ReportsFooter" xml:space="preserve">
-    <value>When Notcho runs into an error or crashes, what went wrong (where in Notcho, and the system it ran on) goes to Shiny Software so it can be fixed. Never your files, your typing or what's on screen. A crash is sent the next time Notcho opens.</value>
   </data>
 </root>

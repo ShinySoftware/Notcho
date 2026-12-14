@@ -17,7 +17,7 @@
     <value>Enviar comentarios</value>
   </data>
   <data name="SendFeedbackFooter" xml:space="preserve">
-    <value>Se envía a Shiny Software con la versión de Notcho y el sistema de tu ordenador y su versión. Tu nombre y tu correo solo se envían si los escribes, para poder responderte.</value>
+    <value>Se envía a Shiny Software con la versión de Notcho y el sistema de tu ordenador y su versión. Tu nombre y tu correo solo se envían si los escribes, para poder responderte. Notcho también envía por su cuenta informes de fallos y errores: en qué parte de Notcho falló y en qué sistema, nunca tus archivos, lo que escribes ni lo que hay en pantalla.</value>
   </data>
   <data name="Message" xml:space="preserve">
     <value>Mensaje</value>
@@ -54,14 +54,5 @@
   </data>
   <data name="NotSetUp" xml:space="preserve">
     <value>Esta versión de Notcho no puede enviar comentarios.</value>
-  </data>
-  <data name="Reports" xml:space="preserve">
-    <value>Informes de fallos y errores</value>
-  </data>
-  <data name="SendReports" xml:space="preserve">
-    <value>Enviar informes de fallos y errores</value>
-  </data>
-  <data name="ReportsFooter" xml:space="preserve">
-    <value>Cuando Notcho tiene un error o se cierra de golpe, lo que pasó (en qué parte de Notcho y en qué sistema) se envía a Shiny Software para corregirlo. Nunca tus archivos, lo que escribes ni lo que hay en pantalla. Un fallo se envía la próxima vez que se abre Notcho.</value>
   </data>
 </root>
