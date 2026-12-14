@@ -14,6 +14,7 @@
     <Project Path="src/Libraries/Notcho.Clipboard/Notcho.Clipboard.csproj" />
     <Project Path="src/Libraries/Notcho.Dav/Notcho.Dav.csproj" />
     <Project Path="src/Libraries/Notcho.Computers/Notcho.Computers.csproj" />
+    <Project Path="src/Libraries/Notcho.Feedback/Notcho.Feedback.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Calculator/Notcho.Chips.Calculator.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Units/Notcho.Chips.Units.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Passwords/Notcho.Chips.Passwords.csproj" />

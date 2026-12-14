@@ -1,0 +1,14 @@
+<Project>
+    <!-- Glint's client and its wire format (see README.md): referenced by every project that loads the feedback chip (the
+         library itself, each head, the tests that load every chip), not only the library. A plain reference isn't carried
+         on to projects built on it, and without one of its own a project's dependency list leaves them out and .NET won't
+         load them. -->
+    <ItemGroup>
+        <Reference Include="Shiny.Glint.Client">
+            <HintPath>$(MSBuildThisFileDirectory)Shiny.Glint.Client.dll</HintPath>
+        </Reference>
+        <Reference Include="Shiny.Glint.Protocol">
+            <HintPath>$(MSBuildThisFileDirectory)Shiny.Glint.Protocol.dll</HintPath>
+        </Reference>
+    </ItemGroup>
+</Project>

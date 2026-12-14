@@ -1,0 +1,201 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Shiny.Glint.Client</name>
+    </assembly>
+    <members>
+        <member name="T:Shiny.Glint.Client.GlintClient">
+            <summary>
+            An app's Glint client: one session per run of the app, its app and device details found on its own
+            (<see cref="T:Shiny.Glint.Client.GlintEnvironment"/>), errors and crashes, and user feedback.
+            </summary>
+            <remarks>
+            <para>
+            <b>The session is the run.</b> <see cref="M:Shiny.Glint.Client.GlintClient.Start"/> at launch begins it (a new session id every time) and sends its
+            context: the app, the device, the OS, the runtime and every loaded assembly. It ends at quit with <see cref="M:Shiny.Glint.Client.GlintClient.EndAsync(System.Threading.CancellationToken)"/>,
+            or if the app never says, on .NET's process exit: ok, or errored when it reported errors. A crash can't wait for the
+            network: it's written to a file as it happens, its session ended as crashed, and sent at the next <see cref="M:Shiny.Glint.Client.GlintClient.Start"/>.
+            A run killed outright never sends an end, which the server counts as abnormal.
+            </para>
+            <para>
+            Errors and crashes are sent while <see cref="P:Shiny.Glint.Client.GlintOptions.IsEnabled"/> says so, once per type and message, up to
+            <see cref="P:Shiny.Glint.Client.GlintOptions.MaxErrorsPerSession"/> a session. Feedback is sent whenever it's asked for. Nothing is ever
+            thrown at the app: a report that can't be sent is dropped.
+            </para>
+            </remarks>
+        </member>
+        <member name="F:Shiny.Glint.Client.GlintClient.sent">
+            <summary>The errors already sent this session, by type and message.</summary>
+        </member>
+        <member name="F:Shiny.Glint.Client.GlintClient.pendingContexts">
+            <summary>Contexts of earlier sessions still to send (a crashed run's), with the next batch.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintClient.IsConfigured">
+            <summary>Knows where to send: feedback can go, and reports while they're enabled.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintClient.SessionId">
+            <summary>This run's session: a new one every time the app starts.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintClient.InstallId">
+            <summary>This install of the app: made on first run and kept in the data folder.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.Start">
+            <summary>
+            Begins this run's session: hears crashes and unobserved task faults from now, ends the session at process exit if
+            nothing ends it before, and sends its start with the last run's crash, if there was one. Once per run.
+            </summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.EndAsync(System.Threading.CancellationToken)">
+            <summary>Ends this run's session (at quit): ok, or errored if it reported errors. Only the first call sends.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.SendFeedbackAsync(System.String,System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Sends what someone wrote, with this session's context, whether or not reports are enabled. Null when it went;
+            otherwise why not, in the server's words or the network's.
+            </summary>
+            <param name="message">What they wrote: required.</param>
+            <param name="name">Their name, if they gave it.</param>
+            <param name="email">Their email, if they gave it, for a reply.</param>
+            <param name="eventId">The error or crash it's about, when it's sent from a report.</param>
+            <param name="ct">Stops waiting for the server.</param>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.ErrorOf(System.Net.Http.HttpResponseMessage,System.Threading.CancellationToken)">
+            <summary>The server's reason (<c>{"error": "..."}</c>), or the status when it gave none.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.CaptureException(System.Exception,System.Boolean,System.String,System.String)">
+            <summary>
+            An error to report: an exception the app logged (<paramref name="logger"/> its category) or a task's fault nobody
+            awaited. Sent while reports are enabled, once per type and message, up to the session's limit.
+            </summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.Crashed(System.Exception)">
+            <summary>The app is going down: the crash and the session's end are written to a file, for the next run to send.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.TakeCrash">
+            <summary>The last run's crash, taken from its file (the file deleted, sent or not); null when there was none.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.SendAsync(Shiny.Glint.Protocol.TelemetryBatch,System.Boolean,System.Threading.CancellationToken)">
+            <summary>Sends a batch, never throwing. With <paramref name="withContext"/>, this session's context goes in the first batch to need it.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.Context">
+            <summary>This session's context: everything the client found out about the app, the device and the runtime.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.Chain(System.Exception,System.Boolean)">
+            <summary>The exception and every one inside it, outermost first, each pointing at the one it came from.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.Frames(System.Exception)">
+            <summary>
+            The exception's stack, innermost call last, with what the server needs to put the lines back from the PDBs (the
+            module's MVID, the method's token, the IL offset). The app's own frames (<see cref="P:Shiny.Glint.Client.GlintOptions.InAppPrefixes"/>)
+            are marked in-app.
+            </summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.ReadInstallId">
+            <summary>The install's id from the data folder, made and written there on first run.</summary>
+        </member>
+        <member name="T:Shiny.Glint.Client.GlintEnvironment">
+            <summary>
+            What the client finds out about the app and the device on its own: MAUI's <c>AppInfo</c>, <c>DeviceInfo</c>,
+            <c>DeviceDisplay</c>, <c>Battery</c> and <c>Connectivity</c>, which each head supplies (the macOS AppKit, Windows and
+            Linux heads too), filled out with what .NET knows itself. Anything a head doesn't supply is left out rather than
+            failing the report: each is read on its own.
+            </summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintEnvironment.Try``1(System.Func{``0})">
+            <summary>Reads a value, or null when the head doesn't supply it (or it throws for any other reason).</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintEnvironment.Platform">
+            <summary>The platform as Glint names it: ios, android, windows, macos, maccatalyst, linux, tvos.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintEnvironment.Version">
+            <summary>The app's version as it's shipped: the entry assembly's informational version (a prerelease tag kept), else AppInfo's.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintEnvironment.DefaultEnvironment">
+            <summary>development while a debugger is attached, else production.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintEnvironment.DefaultRelease">
+            <summary>The release when the app names none: <c>{package}@{version}+{build}</c>.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintEnvironment.Assemblies">
+            <summary>
+            Every assembly loaded now, with its MVID: what the server needs to find the right PDB for each frame. Dynamic
+            assemblies have no file and no PDB, so they're left out.
+            </summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintEnvironment.Now(System.String)">
+            <summary>What changes while the app runs, as it is at the moment of a report.</summary>
+        </member>
+        <member name="T:Shiny.Glint.Client.GlintLoggerProvider">
+            <summary>
+            Errors the app logs, reported to Glint: anything at Error or Critical with an exception, with the message it was
+            logged with and its category. Anything less, or without an exception, stays in the log alone. HttpClient's categories
+            and <see cref="P:Shiny.Glint.Client.GlintOptions.IgnoredLoggers"/> are left out.
+            </summary>
+            <remarks>
+            The client is looked up the first time an error is logged, not when logging is built: building the client reads the
+            app's settings, which mustn't be pulled in with the logger factory.
+            </remarks>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintLoggerProvider.#ctor(System.IServiceProvider,System.Func{Shiny.Glint.Client.GlintOptions})">
+            <summary>
+            Errors the app logs, reported to Glint: anything at Error or Critical with an exception, with the message it was
+            logged with and its category. Anything less, or without an exception, stays in the log alone. HttpClient's categories
+            and <see cref="P:Shiny.Glint.Client.GlintOptions.IgnoredLoggers"/> are left out.
+            </summary>
+            <remarks>
+            The client is looked up the first time an error is logged, not when logging is built: building the client reads the
+            app's settings, which mustn't be pulled in with the logger factory.
+            </remarks>
+        </member>
+        <member name="T:Shiny.Glint.Client.GlintOptions">
+            <summary>Where a <see cref="T:Shiny.Glint.Client.GlintClient"/> sends, and what it sends.</summary>
+        </member>
+        <member name="F:Shiny.Glint.Client.GlintOptions.DefaultEndpoint">
+            <summary>Shiny Software's Glint, where reports go unless an app says otherwise.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.Endpoint">
+            <summary>The Glint server's ingest address (its public ingest host): <see cref="F:Shiny.Glint.Client.GlintOptions.DefaultEndpoint"/> unless set.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.ApiKey">
+            <summary>The project's ingest key, sent as <c>X-Glint-Key</c>. Without it, nothing is sent.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.Release">
+            <summary>
+            The release reports are filed under. Null makes one from the app: <c>{package}@{version}+{build}</c>, from
+            <c>AppInfo</c>, or the entry assembly's informational version where that says more (a prerelease tag).
+            </summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.Environment">
+            <summary>production, staging, development... Null is development while a debugger is attached, else production.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.DataFolder">
+            <summary>Where the install id and a crash waiting to be sent are kept. Null is the app's own data folder.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.InAppPrefixes">
+            <summary>Assembly name prefixes whose stack frames are the app's own (marked in-app, for grouping).</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.IsEnabled">
+            <summary>
+            Whether errors and crashes are sent now: the app's own switch, asked each time. Feedback is always sent, because
+            it was asked to be. Null is always.
+            </summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.MaxErrorsPerSession">
+            <summary>Errors sent in one session at most, so a fault that repeats can't flood the server.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.IgnoredLoggers">
+            <summary>
+            Logging categories (prefixes) never reported. HttpClient's are always left out, so a report that can't be sent never
+            becomes another report.
+            </summary>
+        </member>
+        <member name="M:Microsoft.Extensions.DependencyInjection.GlintServiceCollectionExtensions.AddGlint(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{System.IServiceProvider,Shiny.Glint.Client.GlintOptions})">
+            <summary>
+            Adds the Glint client (<see cref="T:Shiny.Glint.Client.GlintClient"/>, a singleton) and reports errors the app logs. Call
+            <see cref="M:Shiny.Glint.Client.GlintClient.Start"/> at launch to begin the run's session, and <see cref="M:Shiny.Glint.Client.GlintClient.EndAsync(System.Threading.CancellationToken)"/> at quit.
+            </summary>
+            <param name="services">The app's services.</param>
+            <param name="configure">Fills the options, with the app's services (its settings, for <see cref="P:Shiny.Glint.Client.GlintOptions.IsEnabled"/>).</param>
+        </member>
+    </members>
+</doc>

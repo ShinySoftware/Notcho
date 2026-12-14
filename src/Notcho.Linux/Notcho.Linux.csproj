@@ -82,4 +82,6 @@
         <ProjectReference Include="$(ShinyAudioLinuxProject)" />
         <ProjectReference Include="$(ShinySpeechWhisperProject)" />
     </ItemGroup>
+    <!-- Glint's client, loaded with the feedback chip (see lib/Glint.props). -->
+    <Import Project="../../lib/Glint.props" />
 </Project>

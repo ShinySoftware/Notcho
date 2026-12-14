@@ -639,4 +639,7 @@
   <data name="TabWidgetTip" xml:space="preserve">
     <value>Also show {0} on the desktop as a widget</value>
   </data>
+  <data name="SendFeedback" xml:space="preserve">
+    <value>Send feedback…</value>
+  </data>
 </root>

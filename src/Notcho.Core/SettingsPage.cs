@@ -1072,6 +1072,9 @@ public sealed partial class SettingsPage : ContentPage
     /// Check for Updates says how it went in the version row. A newer release rebuilds the page (see
     /// <see cref="OnUpdatesChanged"/>) with the Update section at the top.
     /// </summary>
+    /// <summary>The feedback chip's Settings page (Notcho.Feedback's FeedbackPage.PageId), which About opens.</summary>
+    const string FeedbackPageId = "Feedback";
+
     TableSection AboutSection(IPlatformShell shell, UpdateService updates, AppSettings settings)
     {
         var section = Section(this.l.About, this.l.AboutFooter);
@@ -1103,6 +1106,17 @@ public sealed partial class SettingsPage : ContentPage
             });
             previews.Description = this.l.UpdatePreviewsNote;
             section.Cells.Add(previews);
+        }
+        // The feedback chip's page, by its id (Core never references a chip), where this build has it.
+        if (this.chipPages.Any(p => p.Id == FeedbackPageId))
+        {
+            section.Cells.Add(new CommandCell
+            {
+                Title = this.l.SendFeedback,
+                IconSource = Ui.SymbolSource("bubble.left.and.bubble.right.fill", 16, Ui.Blue),
+                AutomationId = "SendFeedback",
+                Command = new Command(() => this.ShowCategory(FeedbackPageId))
+            });
         }
         section.Cells.Add(new CommandCell
         {

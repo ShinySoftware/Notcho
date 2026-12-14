@@ -20,6 +20,7 @@
         <ProjectReference Include="../Libraries/Notcho.Capture/Notcho.Capture.csproj" />
         <ProjectReference Include="../Libraries/Notcho.Dav/Notcho.Dav.csproj" />
         <ProjectReference Include="../Libraries/Notcho.Computers/Notcho.Computers.csproj" />
+        <ProjectReference Include="../Libraries/Notcho.Feedback/Notcho.Feedback.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Media/Notcho.Chips.Media.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Sound/Notcho.Chips.Sound.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Deck/Notcho.Chips.Deck.csproj" />

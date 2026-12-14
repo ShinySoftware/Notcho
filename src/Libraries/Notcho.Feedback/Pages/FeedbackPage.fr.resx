@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Feedback" xml:space="preserve">
+    <value>Avis</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Dites à Shiny Software ce que vous en pensez, ou ce qui n'a pas marché.</value>
+  </data>
+  <data name="SettingsKeywords" xml:space="preserve">
+    <value>avis, bogue, signaler, plantage, assistance, contact, suggestion, idée, problème</value>
+  </data>
+  <data name="SendFeedback" xml:space="preserve">
+    <value>Envoyer un avis</value>
+  </data>
+  <data name="SendFeedbackFooter" xml:space="preserve">
+    <value>Envoyé à Shiny Software avec la version de Notcho et le système de votre ordinateur et sa version. Votre nom et votre adresse ne sont envoyés que si vous les donnez, pour qu'on puisse vous répondre.</value>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="MessagePlaceholder" xml:space="preserve">
+    <value>Une idée, quelque chose qui ne va pas, ou ce que vous aimez</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>Facultatif</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>Courriel</value>
+  </data>
+  <data name="EmailPlaceholder" xml:space="preserve">
+    <value>Facultatif, pour une réponse</value>
+  </data>
+  <data name="Send" xml:space="preserve">
+    <value>Envoyer l'avis</value>
+  </data>
+  <data name="Sending" xml:space="preserve">
+    <value>Envoi…</value>
+  </data>
+  <data name="Sent" xml:space="preserve">
+    <value>Merci ! Votre avis a été envoyé.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Envoi impossible : {0}</value>
+  </data>
+  <data name="WriteFirst" xml:space="preserve">
+    <value>Écrivez d'abord un message.</value>
+  </data>
+  <data name="NotSetUp" xml:space="preserve">
+    <value>Cette version de Notcho ne peut pas envoyer d'avis.</value>
+  </data>
+  <data name="Reports" xml:space="preserve">
+    <value>Rapports de plantage et d'erreur</value>
+  </data>
+  <data name="SendReports" xml:space="preserve">
+    <value>Envoyer les rapports de plantage et d'erreur</value>
+  </data>
+  <data name="ReportsFooter" xml:space="preserve">
+    <value>Quand Notcho rencontre une erreur ou plante, ce qui s'est passé (où dans Notcho, et sur quel système) est envoyé à Shiny Software pour être corrigé. Jamais vos fichiers, ce que vous tapez ni ce qui est à l'écran. Un plantage est envoyé à la prochaine ouverture de Notcho.</value>
+  </data>
+</root>

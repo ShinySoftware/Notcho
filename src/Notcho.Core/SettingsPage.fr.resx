@@ -610,4 +610,7 @@
   <data name="TabWidgetTip" xml:space="preserve">
     <value>Afficher aussi {0} sur le bureau comme widget</value>
   </data>
+  <data name="SendFeedback" xml:space="preserve">
+    <value>Envoyer un avis…</value>
+  </data>
 </root>

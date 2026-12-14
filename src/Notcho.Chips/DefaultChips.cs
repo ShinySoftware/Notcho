@@ -17,6 +17,7 @@ public static class DefaultChips
         builder.AddNotchoChip<CaptureLibrary>();
         builder.AddNotchoChip<DavLibrary>();
         builder.AddNotchoChip<ComputersLibrary>();
+        builder.AddNotchoChip<FeedbackLibrary>();
         builder.AddNotchoChip<PresentationChip>();
         builder.AddNotchoChip<DrawChip>();
         builder.AddNotchoChip<SnapChip>();

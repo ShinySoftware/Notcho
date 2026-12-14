@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Feedback" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Tell Shiny Software what you think, or what went wrong.</value>
+  </data>
+  <data name="SettingsKeywords" xml:space="preserve">
+    <value>feedback, bug, report, crash, support, contact, suggestion, idea, problem</value>
+  </data>
+  <data name="SendFeedback" xml:space="preserve">
+    <value>Send feedback</value>
+  </data>
+  <data name="SendFeedbackFooter" xml:space="preserve">
+    <value>Goes to Shiny Software with Notcho's version and your computer's system and its version. Your name and email go only if you give them, so we can write back.</value>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="MessagePlaceholder" xml:space="preserve">
+    <value>An idea, something that's wrong, or what you like</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="EmailPlaceholder" xml:space="preserve">
+    <value>Optional, for a reply</value>
+  </data>
+  <data name="Send" xml:space="preserve">
+    <value>Send feedback</value>
+  </data>
+  <data name="Sending" xml:space="preserve">
+    <value>Sending…</value>
+  </data>
+  <data name="Sent" xml:space="preserve">
+    <value>Thank you! Your feedback was sent.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Couldn't send it: {0}</value>
+  </data>
+  <data name="WriteFirst" xml:space="preserve">
+    <value>Write a message first.</value>
+  </data>
+  <data name="NotSetUp" xml:space="preserve">
+    <value>Feedback can't be sent from this build of Notcho.</value>
+  </data>
+  <data name="Reports" xml:space="preserve">
+    <value>Crash and error reports</value>
+  </data>
+  <data name="SendReports" xml:space="preserve">
+    <value>Send crash and error reports</value>
+  </data>
+  <data name="ReportsFooter" xml:space="preserve">
+    <value>When Notcho runs into an error or crashes, what went wrong (where in Notcho, and the system it ran on) goes to Shiny Software so it can be fixed. Never your files, your typing or what's on screen. A crash is sent the next time Notcho opens.</value>
+  </data>
+</root>

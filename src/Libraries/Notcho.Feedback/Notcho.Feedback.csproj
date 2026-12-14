@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Feedback and crash reports, sent to Glint (the error, crash and trace monitor in Shiny Site Manager): Settings ▸
+         Feedback, and errors and crashes as they happen. A library, with a chip of its own (no tab) for its settings, its page
+         and its start and stop. -->
+    <PropertyGroup>
+        <ShinyDIExtensionMethodName>AddFeedbackServices</ShinyDIExtensionMethodName>
+    </PropertyGroup>
+
+    <!-- Glint's client and its wire format. Not on a feed: built from bizsites (src/Glint) and kept in lib/. -->
+    <Import Project="../../../lib/Glint.props" />
+
+    <ItemGroup>
+        <!-- The project's ingest key, given to the build (GLINT_INGEST_KEY in the environment, or -p:), never kept in the
+             repo: a build without it sends nothing. GLINT_ENDPOINT only to send somewhere other than the client's own
+             default (glint.acrhome.ca). -->
+        <AssemblyMetadata Include="GlintEndpoint" Value="$(GLINT_ENDPOINT)" />
+        <AssemblyMetadata Include="GlintIngestKey" Value="$(GLINT_INGEST_KEY)" />
+    </ItemGroup>
+</Project>

@@ -36,4 +36,6 @@
         <!-- GitHub's real list of Notcho releases, for the update choice tests. -->
         <None Include="Fixtures/**/*.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
+    <!-- Glint's client, loaded with the feedback chip (see lib/Glint.props). -->
+    <Import Project="../../lib/Glint.props" />
 </Project>

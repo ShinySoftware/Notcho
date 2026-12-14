@@ -23,4 +23,6 @@
     <ItemGroup>
         <Using Include="Xunit" />
     </ItemGroup>
+    <!-- Glint's client, loaded with the feedback chip (see lib/Glint.props). -->
+    <Import Project="../../lib/Glint.props" />
 </Project>
