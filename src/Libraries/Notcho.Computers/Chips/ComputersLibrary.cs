@@ -17,6 +17,9 @@ public sealed class ComputersLibrary : NotchoChip
     /// <summary>Settings ▸ Computers, for a feature's own page to open.</summary>
     public const string PageId = "Computers";
 
+    /// <summary>The tour anchor on the page's On switch, where a feature's tour points to start sharing with another computer.</summary>
+    public const string OnTour = "computers.on";
+
     public override string Id => ChipId;
 
     public override void Configure(ChipBuilder chip)

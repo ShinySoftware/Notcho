@@ -9,12 +9,16 @@ namespace Notcho.Services;
 /// </summary>
 public sealed class ClipShareSettings : ChipSettings
 {
-    /// <summary>Never backed up: whether this computer shares, and who clipboard sharing paired it with before Notcho pairing, are this computer's.</summary>
+    /// <summary>Never backed up: whether this computer shared, and who clipboard sharing paired it with before Notcho pairing, are this computer's.</summary>
     static readonly HashSet<string> NotBackedUp = [nameof(ClipShareEnabled), nameof(ClipSharePaired)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
-    /// <summary>Copies go to the paired computers with the clipboard switched on, and theirs come here.</summary>
+    /// <summary>
+    /// Clipboard sharing's own switch, from before the clipboard was only each paired computer's switch: read once at
+    /// launch, where off (or never set) turns the clipboard off for every computer paired then, so nobody starts sharing
+    /// by updating; then set on for good (see <see cref="ClipShareService"/>). Never renamed.
+    /// </summary>
     public bool ClipShareEnabled
     {
         get => this.Bool(nameof(this.ClipShareEnabled), false);

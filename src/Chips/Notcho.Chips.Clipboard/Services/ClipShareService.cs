@@ -10,8 +10,8 @@ namespace Notcho.Services;
 /// Clipboard sharing: text and images copied here go to the computers paired through Notcho pairing with the clipboard
 /// switched on for them, and theirs are put on the clipboard here, into the history with the name of the computer they
 /// came from. Pairing, finding the others and the link itself are Notcho pairing's (<see cref="INotchoPairing"/>); this
-/// is only what's copied, on the "clipboard" channel (<see cref="ClipboardChannel"/>), while
-/// <see cref="ClipShareSettings.ClipShareEnabled"/> is on.
+/// is only what's copied, on the "clipboard" channel (<see cref="ClipboardChannel"/>). Each computer's Clipboard switch in
+/// Settings ▸ Computers is the only switch.
 /// </summary>
 [Singleton]
 public sealed class ClipShareService
@@ -41,30 +41,22 @@ public sealed class ClipShareService
         this.pairing = pairing;
         this.dispatcher = dispatcher;
         this.logger = logger;
-        pairing.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
-        settings.Changed += (_, key) =>
-        {
-            if (key == nameof(ClipShareSettings.ClipShareEnabled))
-                this.dispatcher.Dispatch(() => this.Changed?.Invoke(this, EventArgs.Empty));
-        };
     }
 
-    /// <summary>Sharing was turned on or off, or the computers it reaches changed. On the main thread.</summary>
-    public event EventHandler? Changed;
-
-    /// <summary>Copies go out and come in now: sharing is on, and Notcho pairing is on the network.</summary>
-    public bool IsOn => this.settings.ClipShareEnabled && this.pairing.IsOn;
+    /// <summary>Copies go out and come in now: Notcho pairing is on the network.</summary>
+    public bool IsOn => this.pairing.IsOn;
 
     /// <summary>The paired computers with the clipboard switched on, whether or not they're on the network now.</summary>
     public IReadOnlyList<NotchoComputer> SharingWith => this.pairing.Computers.Where(c => this.pairing.IsFeatureOn(c.Id, ClipboardFeature.FeatureId)).ToList();
 
-    /// <summary>Takes in clipboard sharing's own pairings, then follows what's copied. Once, at startup.</summary>
+    /// <summary>Takes in clipboard sharing's own pairings and its old switch, then follows what's copied. Once, at startup.</summary>
     public void Start()
     {
         if (this.started)
             return;
         this.started = true;
         this.Adopt();
+        this.RetireSwitch();
         this.clipboard.Copied += (_, copy) => _ = this.ShareAsync(copy);
     }
 
@@ -80,6 +72,20 @@ public sealed class ClipShareService
         foreach (var parts in paired.Select(p => p.Split('|')).Where(p => p.Length == 4 && p[0].Length > 0))
             this.pairing.Adopt(parts[0], parts[1], parts[2], [ClipboardFeature.FeatureId]);
         this.settings.ClipSharePaired = [];
+    }
+
+    /// <summary>
+    /// Clipboard sharing had a switch of its own, off until turned on, as well as each computer's. With it gone, a computer
+    /// that never turned it on would start sharing with every computer it had paired (for Notcho Drop or Settings sync), so
+    /// its clipboard switches are turned off here, once. One that had it on keeps its computers' switches as they were.
+    /// </summary>
+    void RetireSwitch()
+    {
+        if (this.settings.ClipShareEnabled)
+            return;
+        foreach (var computer in this.pairing.Computers)
+            this.pairing.Set(computer.Id, ClipboardFeature.FeatureId, false);
+        this.settings.ClipShareEnabled = true;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -123,7 +129,7 @@ public sealed class ClipShareService
     /// <summary>A copy from a paired computer, on a network thread: put on the clipboard here, on the main thread.</summary>
     internal Task<byte[]?> ReceiveAsync(NotchoComputer from, byte[] body)
     {
-        if (!this.settings.ClipShareEnabled || Decode(body) is not { } copy)
+        if (Decode(body) is not { } copy)
             return Task.FromResult<byte[]?>(null);
         // Hashed here, on the network's thread: an image can be megabytes, too slow for the main thread.
         var hash = Hash(body);

@@ -7,7 +7,7 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Clipboard: what you've copied, as cards to copy again or pin, and shared with the computers paired through Notcho
-/// pairing (text and images, with its page in Settings and a switch per computer in Settings ▸ Computers); and the
+/// pairing (text and images, with a switch per computer in Settings ▸ Computers); and the
 /// person's snippets, copied or pasted from the tab or a deck key, and swapped in for their abbreviations as they're
 /// typed where the head can watch typing (macOS, Windows).
 /// </summary>
@@ -25,27 +25,25 @@ public sealed class ClipboardChip : NotchoChip
         chip.NotchoFeature<ClipboardFeature>();
         chip.NotchoChannel<ClipboardChannel>();
         chip.Settings<ClipShareSettings>();
-        // Snippets' page first: it's the one the tab's Edit opens (the chip's first page shown).
         chip.SettingsPage<SnippetsPage>();
-        chip.SettingsPage<ClipSharePage>();
         chip.Tour("clipboard", 1, t =>
         {
             t.Trigger = TourTrigger.FirstTabOpen("Clipboard");
             t.Named<ClipboardChipLocalized>(l => l.TourName);
             t.Step("clipboard.tab", s => s.Title<ClipboardChipLocalized>(l => l.Clipboard).Text<ClipboardChipLocalized>(l => l.TourClipboard).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
-            t.Step("clipshare.switch", s => s
+            t.Step(ComputersLibrary.OnTour, s => s
                 .Title<ClipboardChipLocalized>(l => l.TourSharingTitle)
                 .Text<ClipboardChipLocalized>(l => l.TourSharing)
-                .Prepare((tour, ct) => tour.OpenSettingsAsync("ClipShare", ct)));
+                .Prepare((tour, ct) => tour.OpenSettingsAsync(ComputersLibrary.PageId, ct)));
         });
         chip.Tour("whats-new", 1, t =>
         {
             t.Trigger = TourTrigger.WhatsNew;
-            t.Step("clipshare.switch", s => s
+            t.Step(ComputersLibrary.OnTour, s => s
                 .Since("5.1")
                 .Title<ClipboardChipLocalized>(l => l.TourSharingTitle)
                 .Text<ClipboardChipLocalized>(l => l.TourSharing)
-                .Prepare((tour, ct) => tour.OpenSettingsAsync("ClipShare", ct)));
+                .Prepare((tour, ct) => tour.OpenSettingsAsync(ComputersLibrary.PageId, ct)));
         });
         chip.Services.AddSingleton<ClipShareStart>();
         chip.Lifecycle<ClipShareStart>();

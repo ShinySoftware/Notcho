@@ -73,11 +73,11 @@ For a release with something worth showing:
 chip.Tour("whats-new", 1, t =>
 {
     t.Trigger = TourTrigger.WhatsNew;
-    t.Step("clipshare.switch", s => s
+    t.Step(ComputersLibrary.OnTour, s => s
         .Since("5.1")
         .Title<ClipboardChipLocalized>(l => l.TourSharingTitle)
         .Text<ClipboardChipLocalized>(l => l.TourSharing)
-        .Prepare((tour, ct) => tour.OpenSettingsAsync("ClipShare", ct)));
+        .Prepare((tour, ct) => tour.OpenSettingsAsync(ComputersLibrary.PageId, ct)));
 });
 ```
 

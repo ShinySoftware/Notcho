@@ -126,7 +126,7 @@ sealed class ComputersPage : ChipSettingsPage
     TableSection ThisSection()
     {
         var section = Section(this.l.ThisTitle, this.l.ThisFooter);
-        section.Cells.Add(Switch(this.l.On, "laptopcomputer", Ui.Blue, this.settings.ComputersEnabled, on => this.settings.ComputersEnabled = on));
+        section.Cells.Add(Switch(this.l.On, "laptopcomputer", Ui.Blue, this.settings.ComputersEnabled, on => this.settings.ComputersEnabled = on).Tour(ComputersLibrary.OnTour));
         section.Cells.Add(DebouncedEntry(this.l.Name, this.settings.ComputersName, NotchoPairingService.ComputerName, name => this.settings.ComputersName = name.Trim()));
         section.Cells.Add(new LabelCell
         {
