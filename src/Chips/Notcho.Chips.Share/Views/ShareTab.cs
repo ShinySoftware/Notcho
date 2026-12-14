@@ -7,10 +7,11 @@ using Notcho.Share.Server;
 namespace Notcho.Views;
 
 /// <summary>
-/// Sharing a folder, or a set of files. The controls on the left: on or off, the folder or the files, which folder
-/// (or how many files, and adding more), read only or read and write (a set is always read only), the
-/// access code, the two addresses (this network, and the public link) with a copy button each, and what to copy to
-/// send someone: the whole message, the address alone or the code alone. On the
+/// Sharing a folder, or a set of files. The controls on the left come in two states. Before sharing, a small form:
+/// the folder or the files (which folder, or how many files and adding more), read only or read and write (a set is
+/// always read only) and the access code, each a labelled row of choices, then one button to start. While sharing,
+/// what to give someone: what's shared and how, with Stop; this network's address or the public link, picked as a
+/// choice, in a field with its copy button; the code; and the whole message to copy. On the
 /// right, what's happening: files going either way with their progress, speed and time left, then every
 /// request since sharing started, with who made it (their address; through the public link, the address the tunnel
 /// saw). The log can run to thousands, so it only draws the rows in view, and can be cleared; dragging the panel
@@ -28,7 +29,9 @@ sealed class ShareTab : Grid, ILiveView
     const int FilesShown = 3;
     const double FileRowHeight = 22;
     const double CodeSize = 150;
-    const double ControlsWidth = 300;
+    const double ControlsWidth = 316;
+    /// <summary>The column of the form's row names: Share, Access, Code.</summary>
+    const double LabelWidth = 46;
     const int MaxTransfersShown = 2;
     const double LogRowHeight = 20;
     /// <summary>How much taller dragging can make the tab: plenty of log, without a panel taller than a screen.</summary>
@@ -116,152 +119,305 @@ sealed class ShareTab : Grid, ILiveView
     // The controls
     // ---------------------------------------------------------------------------------------------
 
-    View Controls()
-    {
-        var rows = new VerticalStackLayout { Spacing = RowSpacing, VerticalOptions = LayoutOptions.Start };
+    View Controls() => this.share.IsRunning ? this.Sharing() : this.Setup();
 
-        // On or off, and how it's going.
-        var running = this.share.IsRunning;
-        var toggle = Ui.Chip(running ? this.l.StopSharing : this.l.StartSharing, () => _ = running ? this.share.StopAsync() : this.share.StartAsync(),
-            selected: true, tint: running ? Ui.Red : Ui.Green, symbol: running ? "stop.fill" : "play.fill");
-        if (this.share.IsBusy)
+    /// <summary>
+    /// Before sharing: what to share, who may change it and whether it takes a code, each a labelled row of choices,
+    /// and one button to start. Each choice is a segmented control, so what's picked reads apart from what's a button.
+    /// </summary>
+    View Setup()
+    {
+        var form = new Grid
         {
-            toggle.Opacity = 0.5;
-            toggle.InputTransparent = true;
-        }
-        var status = Ui.Label(this.StatusText(), 11, color: this.share.Error != null ? Ui.Orange : running ? Ui.Green : Ui.Secondary);
-        status.HorizontalTextAlignment = TextAlignment.End;
-        rows.Children.Add(Row(toggle, status));
+            RowSpacing = RowSpacing,
+            ColumnSpacing = 10,
+            ColumnDefinitions = [new ColumnDefinition(LabelWidth), new ColumnDefinition(GridLength.Star)],
+            RowDefinitions = [new RowDefinition(RowHeight), new RowDefinition(RowHeight), new RowDefinition(RowHeight), new RowDefinition(RowHeight)]
+        };
 
         // The folder, or a set of files: one at a time, and a tap moves between them at once.
         var files = this.share.SharesFiles;
-        var folderChip = Ui.Chip(this.l.Folder, () => _ = this.share.ShareFolderAsync(), selected: !files, tint: Ui.Blue, symbol: "folder.fill", id: "ShareFolder");
-        var filesChip = Ui.Chip(this.l.Files, () => _ = this.share.ShareFilesAsync(), selected: files, tint: Ui.Blue, symbol: "doc.on.doc.fill", id: "ShareFiles");
-        ToolTipProperties.SetText(folderChip, this.l.FolderHint);
-        ToolTipProperties.SetText(filesChip, this.l.FilesHint);
-        rows.Children.Add(new HorizontalStackLayout { Spacing = 6, HeightRequest = RowHeight, Children = { folderChip, filesChip } });
+        var what = Segmented(
+            new Segment(this.l.Folder, "folder.fill", !files, Ui.Blue, () => _ = this.share.ShareFolderAsync(), this.l.FolderHint, "ShareFolder"),
+            new Segment(this.l.Files, "doc.on.doc.fill", files, Ui.Blue, () => _ = this.share.ShareFilesAsync(), this.l.FilesHint, "ShareFiles"));
+        form.Children.Add(FormLabel(this.l.ShareLabel).At(row: 0));
+        form.Children.Add(what.At(row: 0, column: 1));
 
         if (files)
         {
             // How many files, and more to add; each is listed beside, where it can be taken off.
             var count = this.share.Files.Count;
-            var what = Ui.Label(count == 0 ? this.l.NoFiles : this.share.SharedName, 12, bold: true, color: count == 0 ? Ui.Tertiary : Ui.Text);
-            what.LineBreakMode = LineBreakMode.MiddleTruncation;
-            ToolTipProperties.SetText(what, String.Join(Environment.NewLine, this.share.Files.Select(f => f.Path)));
-            rows.Children.Add(Row(Ui.Symbol("doc.on.doc.fill", 14, Ui.Blue), what, Ui.Chip(this.l.AddFiles, () => _ = this.share.AddFilesAsync(), id: "ShareAddFiles")));
+            var name = Ui.Label(count == 0 ? this.l.NoFiles : this.share.SharedName, 12, bold: true, color: count == 0 ? Ui.Tertiary : Ui.Text);
+            name.LineBreakMode = LineBreakMode.MiddleTruncation;
+            ToolTipProperties.SetText(name, String.Join(Environment.NewLine, this.share.Files.Select(f => f.Path)));
+            form.Children.Add(Row(Ui.Symbol("doc.on.doc.fill", 13, Ui.Blue), name, Ui.Chip(this.l.AddFiles, () => _ = this.share.AddFilesAsync(), id: "ShareAddFiles")).At(row: 1, column: 1));
 
             // Always read only: said, rather than offered.
-            var readOnlyNote = Ui.Label(this.l.FilesReadOnly, 11, color: Ui.Secondary);
-            readOnlyNote.LineBreakMode = LineBreakMode.TailTruncation;
-            rows.Children.Add(Row(Ui.Symbol("arrow.down.circle.fill", 14, Ui.Teal), readOnlyNote));
+            var note = Ui.Label(this.l.FilesReadOnly, 11, color: Ui.Secondary);
+            note.LineBreakMode = LineBreakMode.TailTruncation;
+            note.VerticalOptions = LayoutOptions.Center;
+            ToolTipProperties.SetText(note, this.l.FilesReadOnly);
+            form.Children.Add(note.At(row: 2, column: 1));
         }
         else
         {
-            // The folder.
-            var folderIcon = Ui.Symbol("folder.fill", 14, Ui.Blue);
-            var folder = Ui.Label(this.share.FolderName, 12, bold: true, color: String.IsNullOrEmpty(this.share.Folder) ? Ui.Tertiary : Ui.Text);
-            folder.LineBreakMode = LineBreakMode.MiddleTruncation;
-            ToolTipProperties.SetText(folder, this.share.Folder);
-            rows.Children.Add(Row(folderIcon, folder, Ui.Chip(this.l.Choose, () => _ = this.share.ChooseFolderAsync())));
+            var name = Ui.Label(this.share.FolderName, 12, bold: true, color: String.IsNullOrEmpty(this.share.Folder) ? Ui.Tertiary : Ui.Text);
+            name.LineBreakMode = LineBreakMode.MiddleTruncation;
+            ToolTipProperties.SetText(name, this.share.Folder);
+            form.Children.Add(Row(Ui.Symbol("folder.fill", 13, Ui.Blue), name, Ui.Chip(this.l.Choose, () => _ = this.share.ChooseFolderAsync())).At(row: 1, column: 1));
 
             // Read only, or read and write.
-            var readOnly = Ui.Chip(this.l.ReadOnly, () => this.share.SetAllowWrite(false), selected: !this.share.AllowWrite, tint: Ui.Teal, symbol: "arrow.down.circle.fill");
-            var readWrite = Ui.Chip(this.l.ReadWrite, () => this.share.SetAllowWrite(true), selected: this.share.AllowWrite, tint: Ui.Orange, symbol: "arrow.up.circle.fill");
-            SemanticProperties.SetDescription(readOnly, this.l.ReadOnlyHint);
-            SemanticProperties.SetDescription(readWrite, this.l.ReadWriteHint);
-            rows.Children.Add(new HorizontalStackLayout { Spacing = 6, HeightRequest = RowHeight, Children = { readOnly, readWrite } });
+            var access = Segmented(
+                new Segment(this.l.ReadOnly, null, !this.share.AllowWrite, Ui.Teal, () => this.share.SetAllowWrite(false), this.l.ReadOnlyHint),
+                new Segment(this.l.ReadWrite, null, this.share.AllowWrite, Ui.Orange, () => this.share.SetAllowWrite(true), this.l.ReadWriteHint));
+            form.Children.Add(access.At(row: 2, column: 1));
         }
+        form.Children.Add(FormLabel(this.l.AccessLabel).At(row: 2));
 
-        // The access code.
-        var codeChip = Ui.Chip(this.share.UseCode ? this.l.Code : this.l.NoCode, this.share.ToggleCode, selected: this.share.UseCode, tint: Ui.Yellow, symbol: "lock.fill");
-        SemanticProperties.SetDescription(codeChip, this.share.UseCode ? this.l.CodeOnHint : this.l.CodeOffHint);
-        var code = new Label
-        {
-            Text = this.share.UseCode ? this.share.Code : this.l.AnyoneWithAddress,
-            FontFamily = this.share.UseCode ? Monospace : null,
-            FontSize = this.share.UseCode ? 15 : 11,
-            FontAttributes = this.share.UseCode ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = this.share.UseCode ? Ui.Text : Ui.Orange,
-            VerticalTextAlignment = TextAlignment.Center,
-            LineBreakMode = LineBreakMode.TailTruncation,
-            MaxLines = 1
-        };
-        View? newCode = null;
-        if (this.share.UseCode)
-        {
-            var button = Ui.SymbolButton("arrow.clockwise", this.share.NewCode, 11, Ui.Secondary, this.l.NewCode, Ui.Raised, new Thickness(7));
-            button.StrokeShape = new RoundRectangle { CornerRadius = 7 };
-            newCode = button;
-        }
-        rows.Children.Add(Row(codeChip, code, newCode));
+        form.Children.Add(FormLabel(this.l.Code).At(row: 3));
+        form.Children.Add(this.CodeRow().At(row: 3, column: 1));
 
-        // This network's address.
-        var local = this.share.LocalUrl;
-        rows.Children.Add(Row(Pill(this.l.ThisNetwork, Ui.Blue), UrlLabel(local ?? this.l.StartToGetAddress), local != null ? this.CopyButton(local, this.l.CopyLocalInvite) : null));
-
-        // The public link.
-        var tunnel = this.share.TunnelState;
-        var open = tunnel is QuickTunnelState.Connected or QuickTunnelState.Connecting or QuickTunnelState.Reconnecting;
-        var linkChip = Ui.Chip(this.l.PublicLink, this.share.ToggleTunnel, selected: open, tint: Ui.Purple, symbol: "link");
-        if (!running)
+        // One way in: the button, and under it only what's wrong or what's happening.
+        var start = Ui.Chip(this.l.StartSharing, () => _ = this.share.StartAsync(), selected: true, tint: Ui.Green, symbol: "play.fill");
+        start.HeightRequest = 32;
+        if (this.share.IsBusy)
         {
-            linkChip.Opacity = 0.4;
-            linkChip.InputTransparent = true;
-            ToolTipProperties.SetText(linkChip, this.l.StartForPublicLink);
+            start.Opacity = 0.5;
+            start.InputTransparent = true;
         }
-        else
+        var layout = new VerticalStackLayout { Spacing = RowSpacing, VerticalOptions = LayoutOptions.Start, Children = { form, new BoxView { HeightRequest = 4, Color = Colors.Transparent }, start } };
+        if (this.share.Error != null || this.share.IsBusy)
         {
-            // Said before it's opened: a public link lasts an hour, and visitors see the tunnel's own warning page first.
-            ToolTipProperties.SetText(linkChip, this.l.PublicLinkNote);
+            var status = Ui.Label(this.StatusText(), 11, color: this.share.Error != null ? Ui.Orange : Ui.Secondary);
+            status.LineBreakMode = LineBreakMode.WordWrap;
+            status.MaxLines = 2;
+            status.HorizontalTextAlignment = TextAlignment.Center;
+            layout.Children.Add(status);
         }
-        var publicUrl = this.share.PublicUrl;
-        // Not sharing yet: the link can't open, and the row says so rather than just "Off", on two lines if it needs them.
-        var linkText = UrlLabel(this.TunnelText(publicUrl), !running ? Ui.Yellow : publicUrl == null && this.share.TunnelError != null ? Ui.Orange : null);
-        if (!running)
-        {
-            linkText.LineBreakMode = LineBreakMode.WordWrap;
-            linkText.MaxLines = 2;
-            linkText.FontSize = 10;
-        }
-        rows.Children.Add(Row(linkChip, linkText, publicUrl != null && tunnel == QuickTunnelState.Connected ? this.CopyButton(publicUrl, this.l.CopyPublicInvite) : null));
-
-        rows.Children.Add(this.CopyRow());
-        return rows;
+        return layout;
     }
 
     /// <summary>
-    /// What to copy to send someone, as small buttons like the rest of the copy buttons: the message (the public link
-    /// while it's open, this network's address otherwise, and the code when there is one), and the code alone while
-    /// there is one. Each address alone is the copy button at the end of its own row. Each says what it copies when
-    /// pointed at, and shows a tick once it has.
+    /// While sharing: what's shared and how, with Stop; which address to give (this network's, or the public link,
+    /// which opening is all it takes); that address with its copy button and the code; and what to send.
     /// </summary>
-    View CopyRow()
+    View Sharing()
+    {
+        var rows = new VerticalStackLayout { Spacing = RowSpacing + 2, VerticalOptions = LayoutOptions.Start };
+
+        // What's shared, and how: a dot, the name, the way it's shared under it, and Stop.
+        var dot = new Ellipse { Fill = this.share.Error != null ? Ui.Orange : Ui.Green, WidthRequest = 8, HeightRequest = 8, VerticalOptions = LayoutOptions.Center };
+        var name = Ui.Label(this.share.SharedName, 13, bold: true);
+        name.LineBreakMode = LineBreakMode.MiddleTruncation;
+        ToolTipProperties.SetText(name, this.share.SharesFiles ? String.Join(Environment.NewLine, this.share.Files.Select(f => f.Path)) : this.share.Folder);
+        var how = Ui.Label(this.SharingText(), 10, color: this.share.Error != null || this.share.TunnelState == QuickTunnelState.Failed ? Ui.Orange : Ui.Secondary);
+        how.LineBreakMode = LineBreakMode.TailTruncation;
+        ToolTipProperties.SetText(how, how.Text);
+        // Outlined rather than filled: the button to reach for while sharing is Copy invitation.
+        var stop = Ui.Chip(this.l.StopSharing, () => _ = this.share.StopAsync(), tint: Ui.Red, symbol: "stop.fill");
+        if (this.share.IsBusy)
+        {
+            stop.Opacity = 0.5;
+            stop.InputTransparent = true;
+        }
+        rows.Children.Add(new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                dot.At(column: 0),
+                new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { name, how } }.At(column: 1),
+                stop.CenteredVertically().At(column: 2)
+            }
+        });
+
+        // Which address: this network's, or the public link (choosing it opens it; going back closes it).
+        var tunnel = this.share.TunnelState;
+        var open = tunnel is QuickTunnelState.Connected or QuickTunnelState.Connecting or QuickTunnelState.Reconnecting;
+        rows.Children.Add(Segmented(
+            new Segment(this.l.ThisNetwork, "wifi", !open, Ui.Blue, () => { if (open) this.share.ToggleTunnel(); }, this.l.CopyLocalInvite),
+            new Segment(this.l.PublicLink, "link", open, Ui.Purple, () => { if (!open) this.share.ToggleTunnel(); }, this.l.PublicLinkNote)));
+
+        // The address itself, in a field, with its copy button.
+        var url = open ? (tunnel == QuickTunnelState.Connected ? this.share.PublicUrl : null) : this.share.LocalUrl;
+        var text = UrlLabel(url ?? (open ? this.TunnelText(this.share.PublicUrl) : this.l.StartToGetAddress), url == null ? Ui.Tertiary : Ui.Text);
+        text.FontFamily = url == null ? null : Monospace;
+        var field = new Grid
+        {
+            ColumnSpacing = 6,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { text.CenteredVertically().At(column: 0) }
+        };
+        if (url != null)
+            field.Children.Add(this.CopyButton(url, open ? this.l.CopyPublicInvite : this.l.CopyLocalInvite).At(column: 1));
+        rows.Children.Add(new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 8 },
+            BackgroundColor = Ui.Raised,
+            HeightRequest = 32,
+            Padding = new Thickness(10, 0, 3, 0),
+            Content = field
+        });
+
+        // The code, beside its own label, as before sharing.
+        rows.Children.Add(new Grid
+        {
+            ColumnSpacing = 10,
+            ColumnDefinitions = [new ColumnDefinition(LabelWidth), new ColumnDefinition(GridLength.Star)],
+            Children = { FormLabel(this.l.Code).At(column: 0), this.CodeRow().At(column: 1) }
+        });
+
+        rows.Children.Add(this.SendRow());
+        return rows;
+    }
+
+    /// <summary>The code on or off, and the code itself with a button for a new one; or who can open it without one.</summary>
+    View CodeRow()
+    {
+        var use = this.share.UseCode;
+        var toggle = Segmented(
+            new Segment(this.l.CodeOn, "lock.fill", use, Ui.Yellow, () => { if (!use) this.share.ToggleCode(); }, this.l.CodeOffHint),
+            new Segment(this.l.CodeOff, null, !use, Ui.Orange, () => { if (use) this.share.ToggleCode(); }, this.l.CodeOnHint));
+        toggle.WidthRequest = 116;
+        var value = new Label
+        {
+            Text = use ? this.share.Code : this.l.AnyoneWithAddress,
+            FontFamily = use ? Monospace : null,
+            FontSize = use ? 13 : 10,
+            FontAttributes = use ? FontAttributes.Bold : FontAttributes.None,
+            TextColor = use ? Ui.Text : Ui.Orange,
+            VerticalTextAlignment = TextAlignment.Center,
+            // Without a code, who can open it, on two lines when it needs them.
+            LineBreakMode = use ? LineBreakMode.TailTruncation : LineBreakMode.WordWrap,
+            MaxLines = use ? 1 : 2
+        };
+        View? newCode = null;
+        if (use)
+        {
+            var button = Ui.SymbolButton("arrow.clockwise", this.share.NewCode, 10, Ui.Secondary, this.l.NewCode, padding: new Thickness(5));
+            ToolTipProperties.SetText(button, this.l.NewCode);
+            newCode = button;
+        }
+        return Row(toggle, value, newCode);
+    }
+
+    /// <summary>
+    /// What to send someone: the whole message (the public link while it's open, this network's address otherwise,
+    /// and the code when there is one), the code alone while there is one, and the address as a QR code in the
+    /// activity's place. Each says what it does when pointed at, and the copies show a tick once they have.
+    /// </summary>
+    View SendRow()
     {
         var address = this.share.Address;
-        var caption = Ui.Label(this.l.CopyCaption, 11, color: Ui.Secondary);
-        var buttons = new HorizontalStackLayout { Spacing = 6 };
+        var buttons = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.End };
 
         var messageHint = address is { IsPublic: true }
             ? (this.share.UseCode ? this.l.CopyMessagePublicCodeHint : this.l.CopyMessagePublicHint)
             : (this.share.UseCode ? this.l.CopyMessageLocalCodeHint : this.l.CopyMessageLocalHint);
-        // No address until sharing starts: nothing to send yet but the code.
-        buttons.Children.Add(this.CopySymbol("envelope.fill", address == null ? this.l.StartToGetAddress : messageHint,
-            address == null ? null : () => this.share.Invitation(address.Value.Url, address.Value.IsPublic)));
+        View invite = this.CopyChip(this.l.CopyInvitation, "envelope.fill", messageHint,
+            address == null ? null : () => this.share.Invitation(address.Value.Url, address.Value.IsPublic));
+
         if (this.share.UseCode)
             buttons.Children.Add(this.CopySymbol("key.fill", this.l.CopyCodeHint, () => this.share.Code));
-        // The address as a QR code, in the activity's place, while there's an address to show.
         var showing = this.share.ShowingCode && address != null;
         var qr = Ui.SymbolButton("qrcode", this.share.ToggleCodeShown, 11, showing ? Ui.Blue : Ui.Text, showing ? this.l.HideCodeHint : this.l.ShowCodeHint, showing ? Ui.Blue.WithAlpha(0.22f) : Ui.Raised, new Thickness(7));
         qr.StrokeShape = new RoundRectangle { CornerRadius = 7 };
-        ToolTipProperties.SetText(qr, address == null ? this.l.StartToGetAddress : showing ? this.l.HideCodeHint : this.l.ShowCodeHint);
-        if (address == null)
-        {
-            qr.Opacity = 0.4;
-            qr.InputTransparent = true;
-        }
+        ToolTipProperties.SetText(qr, showing ? this.l.HideCodeHint : this.l.ShowCodeHint);
         buttons.Children.Add(qr);
-        // In the end column, lined up under the copy buttons above them.
-        return Row(caption, new ContentView(), buttons);
+
+        return new Grid
+        {
+            ColumnSpacing = 6,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { invite.At(column: 0), buttons.At(column: 1) }
+        };
+    }
+
+    /// <summary>A labelled copy button, filled: copies what <paramref name="text"/> gives, then says so for a moment.</summary>
+    View CopyChip(string label, string symbol, string hint, Func<string>? text)
+    {
+        var icon = Ui.Symbol(symbol, 11, Colors.Black);
+        var caption = new Label { Text = label, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = Colors.Black, VerticalTextAlignment = TextAlignment.Center };
+        var chip = new Border
+        {
+            AutomationId = "ShareCopyInvitation",
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 7 },
+            BackgroundColor = Ui.Blue,
+            HeightRequest = 28,
+            Padding = new Thickness(12, 0),
+            Content = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Children = { icon, caption } }
+        };
+        ToolTipProperties.SetText(chip, hint);
+        SemanticProperties.SetDescription(chip, hint);
+        chip.Pressable(() =>
+        {
+            if (text == null)
+                return;
+            this.share.CopyText(text());
+            icon.SetSymbol("checkmark", 11, Colors.Black);
+            chip.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(1.2), () => icon.SetSymbol(symbol, 11, Colors.Black));
+        });
+        if (text == null)
+        {
+            chip.Opacity = 0.4;
+            chip.InputTransparent = true;
+        }
+        return chip;
+    }
+
+    /// <summary>One choice of a <see cref="Segmented"/> control.</summary>
+    sealed record Segment(string Text, string? Symbol, bool Selected, Color Tint, Action Tapped, string? Hint = null, string? Id = null);
+
+    /// <summary>
+    /// Choices side by side in one rounded track, the one picked filled in its colour: so a choice never looks like a
+    /// button that does something, and a button never looks like a choice.
+    /// </summary>
+    static Border Segmented(params Segment[] segments)
+    {
+        var track = new Grid { ColumnSpacing = 2 };
+        for (var i = 0; i < segments.Length; i++)
+        {
+            var segment = segments[i];
+            var ink = segment.Selected ? Colors.Black : Ui.Secondary;
+            var content = new HorizontalStackLayout { Spacing = 5, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+            if (segment.Symbol != null)
+                content.Children.Add(Ui.Symbol(segment.Symbol, 10, ink));
+            content.Children.Add(new Label { Text = segment.Text, FontSize = 11.5, FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 });
+            var part = new Border
+            {
+                AutomationId = segment.Id ?? segment.Text,
+                StrokeThickness = 0,
+                StrokeShape = new RoundRectangle { CornerRadius = 11 },
+                BackgroundColor = segment.Selected ? segment.Tint : Colors.Transparent,
+                Padding = new Thickness(6, 0),
+                Content = content
+            }.Pressable(segment.Tapped);
+            if (segment.Hint != null)
+                ToolTipProperties.SetText(part, segment.Hint);
+            track.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            track.Children.Add(part.At(column: i));
+        }
+        return new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 13 },
+            BackgroundColor = Ui.Raised,
+            HeightRequest = RowHeight,
+            Padding = 2,
+            Content = track
+        };
+    }
+
+    /// <summary>A form row's name, small and quiet, so the eye goes to the choices.</summary>
+    static Label FormLabel(string text)
+    {
+        var label = Ui.Label(text.ToUpper(System.Globalization.CultureInfo.CurrentUICulture), 9.5, bold: true, color: Ui.Tertiary);
+        label.VerticalOptions = LayoutOptions.Center;
+        label.LineBreakMode = LineBreakMode.TailTruncation;
+        return label;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -298,7 +454,17 @@ sealed class ShareTab : Grid, ILiveView
             ? WrappedNote(this.l.NoFilesHint)
             : new ScrollView { Content = list, HeightRequest = Math.Min(shared.Count, FilesShown) * FileRowHeight };
         var title = Ui.Label(shared.Count == 1 ? this.l.SharedFileOne : this.l.SharedFilesFormat(shared.Count), 12, bold: true);
-        return Ui.Card(new VerticalStackLayout { Spacing = 4, Children = { title, body } }, new Thickness(10, 8));
+        title.VerticalOptions = LayoutOptions.Center;
+        // More can be added while sharing too, where the form's Add files isn't.
+        var add = Ui.SymbolButton("plus", () => _ = this.share.AddFilesAsync(), 10, Ui.Secondary, this.l.AddFiles, Ui.Raised, new Thickness(6));
+        add.StrokeShape = new RoundRectangle { CornerRadius = 7 };
+        ToolTipProperties.SetText(add, this.l.AddFiles);
+        var heading = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { title.At(column: 0), add.At(column: 1) }
+        };
+        return Ui.Card(new VerticalStackLayout { Spacing = 4, Children = { heading, body } }, new Thickness(10, 8));
     }
 
     /// <summary>The address as a QR code for a phone's camera, with the address under it and which one it is.</summary>
@@ -383,6 +549,11 @@ sealed class ShareTab : Grid, ILiveView
         return row;
     }
 
+    /// <summary>How it's being shared, under its name: or what's wrong, the public link's trouble included.</summary>
+    string SharingText() => this.share.Error == null && !this.share.IsBusy && this.share.TunnelState == QuickTunnelState.Failed
+        ? this.share.TunnelError ?? this.l.LinkFailed
+        : this.StatusText();
+
     string StatusText()
     {
         if (this.share.Error is { } error)
@@ -400,27 +571,8 @@ sealed class ShareTab : Grid, ILiveView
         QuickTunnelState.Connected when url != null => url,
         QuickTunnelState.Connecting => this.l.OpeningLink,
         QuickTunnelState.Reconnecting => this.l.Reconnecting,
-        QuickTunnelState.Failed => this.share.TunnelError ?? this.l.LinkFailed,
-        _ when !this.share.IsRunning => this.l.StartForPublicLink,
-        _ when this.share.TunnelError is { } error => error,
-        _ => this.share.UseCode ? this.l.OffAnyoneWithCode : this.l.OffAnyone
+        _ => this.share.TunnelError ?? this.l.LinkFailed
     };
-
-    static View Pill(string text, Color tint)
-    {
-        var label = Ui.Label(text, 10, bold: true, color: tint).Centered();
-        label.VerticalOptions = LayoutOptions.Center;
-        return new Border
-        {
-            StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
-            BackgroundColor = tint.WithAlpha(0.16f),
-            HeightRequest = 20,
-            Padding = new Thickness(8, 0),
-            VerticalOptions = LayoutOptions.Center,
-            Content = label
-        };
-    }
 
     static Label UrlLabel(string text, Color? color = null)
     {

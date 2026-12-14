@@ -85,12 +85,6 @@
   <data name="LinkFailed" xml:space="preserve">
     <value>No se pudo abrir el enlace público</value>
   </data>
-  <data name="OffAnyoneWithCode" xml:space="preserve">
-    <value>Desactivado · cualquiera en internet, con el código</value>
-  </data>
-  <data name="OffAnyone" xml:space="preserve">
-    <value>Desactivado · cualquiera en internet</value>
-  </data>
   <data name="ActivityTransfer" xml:space="preserve">
     <value>Actividad · 1 transferencia en curso</value>
   </data>
@@ -193,9 +187,6 @@
   <data name="HoursLeft" xml:space="preserve">
     <value>quedan {0} h {1} min</value>
   </data>
-  <data name="StartForPublicLink" xml:space="preserve">
-    <value>Empieza a compartir para abrirlo</value>
-  </data>
   <data name="CopyMessagePublicCodeHint" xml:space="preserve">
     <value>Copiar un mensaje con el enlace público y el código</value>
   </data>
@@ -216,9 +207,6 @@
   </data>
   <data name="ViaPublicLink" xml:space="preserve">
     <value>{0} · enlace público</value>
-  </data>
-  <data name="CopyCaption" xml:space="preserve">
-    <value>Copiar para enviar</value>
   </data>
   <data name="PublicLinkNote" xml:space="preserve">
     <value>Un enlace público dura 60 minutos, y los visitantes ven la página de aviso del servicio de túnel antes de tu carpeta.</value>
@@ -276,5 +264,20 @@
   </data>
   <data name="ScanPublic" xml:space="preserve">
     <value>Escanea para abrir lo compartido con el enlace público</value>
+  </data>
+  <data name="ShareLabel" xml:space="preserve">
+    <value>Compartir</value>
+  </data>
+  <data name="AccessLabel" xml:space="preserve">
+    <value>Acceso</value>
+  </data>
+  <data name="CodeOn" xml:space="preserve">
+    <value>Sí</value>
+  </data>
+  <data name="CodeOff" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="CopyInvitation" xml:space="preserve">
+    <value>Copiar invitación</value>
   </data>
 </root>

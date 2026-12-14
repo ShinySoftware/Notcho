@@ -87,12 +87,6 @@
   <data name="LinkFailed" xml:space="preserve">
     <value>The public link couldn't open</value>
   </data>
-  <data name="OffAnyoneWithCode" xml:space="preserve">
-    <value>Off · anyone on the internet, with the code</value>
-  </data>
-  <data name="OffAnyone" xml:space="preserve">
-    <value>Off · anyone on the internet</value>
-  </data>
   <data name="ActivityTransfer" xml:space="preserve">
     <value>Activity · 1 transfer going</value>
   </data>
@@ -199,10 +193,6 @@
   <data name="HoursLeft" xml:space="preserve">
     <value>{0} h {1} min left</value>
   </data>
-  <data name="StartForPublicLink" xml:space="preserve">
-    <value>Start sharing to open it</value>
-    <comment>Beside the dimmed Public link chip while not sharing: the link can't open until sharing starts</comment>
-  </data>
   <data name="CopyMessagePublicCodeHint" xml:space="preserve">
     <value>Copy a message with the public link and the code</value>
     <comment>Tooltip</comment>
@@ -230,10 +220,6 @@
   <data name="ViaPublicLink" xml:space="preserve">
     <value>{0} · public link</value>
     <comment>Who made a request through the public link: {0} is the address the tunnel saw</comment>
-  </data>
-  <data name="CopyCaption" xml:space="preserve">
-    <value>Copy to send</value>
-    <comment>Before the small buttons that copy the message, the link or the code</comment>
   </data>
   <data name="PublicLinkNote" xml:space="preserve">
     <value>A public link lasts 60 minutes, and visitors see the tunnel service's warning page before your share.</value>
@@ -297,5 +283,25 @@
   </data>
   <data name="ScanPublic" xml:space="preserve">
     <value>Scan to open the share through the public link</value>
+  </data>
+  <data name="ShareLabel" xml:space="preserve">
+    <value>Share</value>
+    <comment>Names the form's row for what's shared: a folder or files</comment>
+  </data>
+  <data name="AccessLabel" xml:space="preserve">
+    <value>Access</value>
+    <comment>Names the form's row for read only or read and write</comment>
+  </data>
+  <data name="CodeOn" xml:space="preserve">
+    <value>On</value>
+    <comment>The access code is asked for</comment>
+  </data>
+  <data name="CodeOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>No access code: anyone with the address can open it</comment>
+  </data>
+  <data name="CopyInvitation" xml:space="preserve">
+    <value>Copy invitation</value>
+    <comment>Copies a message with the address, and the code when there is one, to send someone</comment>
   </data>
 </root>
