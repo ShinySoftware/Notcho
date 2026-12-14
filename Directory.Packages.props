@@ -24,7 +24,7 @@
         <!-- The AirPlay (screen mirroring from an iPhone, iPad or Mac): pairing's Ed25519 / X25519, which the BCL
              doesn't have, and advertising on the network (Bonjour on macOS). -->
         <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
-        <PackageVersion Include="Shiny.Net.Discovery" Version="7.3.1" />
+        <PackageVersion Include="Shiny.Net.Discovery" Version="7.3.2" />
         <!-- The Units tab. -->
         <PackageVersion Include="UnitsNet" Version="5.75.1" />
         <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.20" />
@@ -42,16 +42,16 @@
         <PackageVersion Include="Shiny.Blazor.Controls" Version="3.1.5" />
         <!-- The phone app's Gamepad page: Shiny's on-screen controller. -->
         <PackageVersion Include="Shiny.Blazor.Controls.Gamepad" Version="3.1.5" />
-        <PackageVersion Include="Shiny.Calendar" Version="7.3.1" />
-        <PackageVersion Include="Shiny.Contacts" Version="7.3.1" />
-        <PackageVersion Include="Shiny.Core" Version="7.3.1" />
+        <PackageVersion Include="Shiny.Calendar" Version="7.3.2" />
+        <PackageVersion Include="Shiny.Contacts" Version="7.3.2" />
+        <PackageVersion Include="Shiny.Core" Version="7.3.2" />
         <PackageVersion Include="Shiny.DocumentDb" Version="15.1.0" />
         <PackageVersion Include="Shiny.DocumentDb.Sqlite" Version="15.1.0" />
         <PackageVersion Include="Shiny.Extensions.DependencyInjection" Version="6.0.3" />
         <PackageVersion Include="Shiny.Extensions.Stores" Version="6.0.3" />
-        <PackageVersion Include="Shiny.Gps" Version="7.3.1" />
-        <PackageVersion Include="Shiny.Gps.Linux" Version="7.3.1" />
-        <PackageVersion Include="Shiny.Hosting.Maui" Version="7.3.1" />
+        <PackageVersion Include="Shiny.Gps" Version="7.3.2" />
+        <PackageVersion Include="Shiny.Gps.Linux" Version="7.3.2" />
+        <PackageVersion Include="Shiny.Hosting.Maui" Version="7.3.2" />
         <PackageVersion Include="Shiny.Maui.Controls" Version="3.1.5" />
         <PackageVersion Include="Shiny.Maui.Controls.Analysis.Barcode" Version="3.1.5" />
         <PackageVersion Include="Shiny.Maui.Controls.Barcodes" Version="3.1.5" />
@@ -65,7 +65,7 @@
         <PackageVersion Include="Shiny.Controls.Office.Skia" Version="3.1.5" />
         <PackageVersion Include="SkiaSharp.Views.Maui.Controls" Version="4.159.0" />
         <!-- Whisper model downloads: resumable, persisted across restarts. -->
-        <PackageVersion Include="Shiny.Net.Http" Version="7.3.1" />
+        <PackageVersion Include="Shiny.Net.Http" Version="7.3.2" />
         <PackageVersion Include="Shiny.Net.HttpServer" Version="3.3.0" />
         <!-- The Deck's hub modules (the Prompter page's Script and Slides modes) and the phone's hub clients, over HTTP only.
              Built against the local shinyorg/hubs checkout when it's there (Directory.Build.props). 3.2.0 is the first with
@@ -79,8 +79,8 @@
         <PackageVersion Include="Shiny.Net.HttpServer.Testing" Version="3.3.0" />
         <PackageVersion Include="Shiny.Net.HttpServer.Tus" Version="3.3.0" />
         <!-- The Capture tab's recordings on Windows and Linux (macOS goes to ScreenCaptureKit itself). -->
-        <PackageVersion Include="Shiny.ScreenRecorder" Version="7.3.1" />
-        <PackageVersion Include="Shiny.ScreenRecorder.Linux" Version="7.3.1" />
+        <PackageVersion Include="Shiny.ScreenRecorder" Version="7.3.2" />
+        <PackageVersion Include="Shiny.ScreenRecorder.Linux" Version="7.3.2" />
         <PackageVersion Include="Shiny.Speech" Version="4.0.0" />
         <!-- Speech to text on every head without the OS recognizer: on-device Whisper (whisper.cpp). -->
         <PackageVersion Include="Shiny.Speech.Whisper" Version="4.0.0" />
