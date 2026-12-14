@@ -61,17 +61,9 @@ sealed class StatsDeckActions : IDeckActionSource
 
     /// <summary>
     /// A reading, shared with the tab and the closed notch when they're sampling too (the service gives the same one to
-    /// asks within half a second). The first ask after a while only takes the baseline, so its CPU shows from the next.
+    /// asks within half a second). The first ask only takes the baseline, so its CPU shows from one a moment later.
     /// </summary>
-    SystemStats? Sample()
-    {
-        if (this.stats.Current == null)
-        {
-            this.stats.Begin();
-            return null;
-        }
-        return this.stats.Sample();
-    }
+    SystemStats? Sample() => this.stats.SampleOrBegin();
 
     Task OpenTab() => Done(() => this.services.GetRequiredService<INotches>().OpenPinned("Stats"));
 

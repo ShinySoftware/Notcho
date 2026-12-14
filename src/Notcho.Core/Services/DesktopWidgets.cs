@@ -277,7 +277,8 @@ public sealed class DesktopWidgets
             this.card = new Border
             {
                 StrokeThickness = 0,
-                StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
+                // Windows rounds the window itself, to its own radius: a rounder card inside it left the backdrop showing at the corners.
+                StrokeShape = new RoundRectangle { CornerRadius = OperatingSystem.IsWindows() ? 0 : CardRadius },
                 WidthRequest = Ui.PanelWidth,
                 Padding = new Thickness(Ui.PanelPadding / 2, 10, Ui.PanelPadding / 2, 16),
                 VerticalOptions = LayoutOptions.Start,

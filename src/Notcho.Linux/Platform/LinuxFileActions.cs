@@ -48,7 +48,7 @@ sealed class LinuxFileActions : IFileActions
                 "org.freedesktop.FileManager1",
                 "ShowItems",
                 "ass",
-                w =>
+                (ref w) =>
                 {
                     w.WriteArray(paths.Select(p => new Uri(p).AbsoluteUri).ToArray());
                     w.WriteString("");

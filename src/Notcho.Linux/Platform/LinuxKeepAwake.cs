@@ -93,7 +93,7 @@ sealed class LinuxKeepAwake : IKeepAwake
         {
             var connection = DBusConnection.System;
             return await connection.CallMethodAsync(
-                DBus.Call(connection, "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "Inhibit", "ssss", w =>
+                DBus.Call(connection, "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "Inhibit", "ssss", (ref w) =>
                 {
                     w.WriteString("sleep");
                     w.WriteString(App);
@@ -116,7 +116,7 @@ sealed class LinuxKeepAwake : IKeepAwake
         try
         {
             var cookie = await connection.CallMethodAsync(
-                DBus.Call(connection, "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "Inhibit", "ss", w =>
+                DBus.Call(connection, "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "Inhibit", "ss", (ref w) =>
                 {
                     w.WriteString(App);
                     w.WriteString(Reason);
@@ -133,7 +133,7 @@ sealed class LinuxKeepAwake : IKeepAwake
         try
         {
             var cookie = await connection.CallMethodAsync(
-                DBus.Call(connection, "org.gnome.SessionManager", "/org/gnome/SessionManager", "org.gnome.SessionManager", "Inhibit", "susu", w =>
+                DBus.Call(connection, "org.gnome.SessionManager", "/org/gnome/SessionManager", "org.gnome.SessionManager", "Inhibit", "susu", (ref w) =>
                 {
                     w.WriteString(App);
                     w.WriteUInt32(0);
@@ -157,8 +157,8 @@ sealed class LinuxKeepAwake : IKeepAwake
         {
             var connection = DBusConnection.Session;
             var message = held.Gnome
-                ? DBus.Call(connection, "org.gnome.SessionManager", "/org/gnome/SessionManager", "org.gnome.SessionManager", "Uninhibit", "u", w => w.WriteUInt32(held.Cookie))
-                : DBus.Call(connection, "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "UnInhibit", "u", w => w.WriteUInt32(held.Cookie));
+                ? DBus.Call(connection, "org.gnome.SessionManager", "/org/gnome/SessionManager", "org.gnome.SessionManager", "Uninhibit", "u", (ref w) => w.WriteUInt32(held.Cookie))
+                : DBus.Call(connection, "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "UnInhibit", "u", (ref w) => w.WriteUInt32(held.Cookie));
             await connection.CallMethodAsync(message).ConfigureAwait(false);
         }
         catch

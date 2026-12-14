@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using Nefarius.ViGEm.Client;
@@ -91,6 +92,17 @@ sealed class WindowsVirtualGamepads(ILogger<WindowsVirtualGamepads> logger, Notc
             this.problem = l.NoArm;
             return;
         }
+        this.OpenBus();
+    }
+
+    /// <summary>
+    /// Everything that needs the ViGEm library, on its own and never inlined: .NET loads a library to compile a method that uses
+    /// it, and this one unpacks its files as it loads. In with the rest, an ARM PC did all that to be told there's no driver for
+    /// it, with Settings' Deck page waiting on it.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    void OpenBus()
+    {
         try
         {
             this.client = new ViGEmClient();

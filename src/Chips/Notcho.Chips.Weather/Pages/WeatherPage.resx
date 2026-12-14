@@ -19,9 +19,6 @@
   <data name="Fahrenheit" xml:space="preserve">
     <value>Fahrenheit (°F)</value>
   </data>
-  <data name="LocationOff" xml:space="preserve">
-    <value>Location access is off: allow it in your system's privacy settings.</value>
-  </data>
   <data name="NoPlaces" xml:space="preserve">
     <value>No other places yet.</value>
   </data>
@@ -66,5 +63,8 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Your places, and the unit temperatures are shown in.</value>
+  </data>
+  <data name="LookingForYou" xml:space="preserve">
+    <value>Looking for where you are…</value>
   </data>
 </root>

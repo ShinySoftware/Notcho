@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Text;
 using Microsoft.Maui.Platform;
@@ -30,6 +31,15 @@ sealed class WindowsPlatformUi : IPlatformUi
     static readonly Color Cloud = Color.FromArgb("#D1D1D6");
 
     /// <summary>
+    /// The icons drawn so far, as PNGs. Drawing one makes the window wait, and Settings asks for every icon on a page (and in
+    /// its sidebar) again each time it changes page.
+    /// </summary>
+    static readonly ConcurrentDictionary<(string Glyph, double Size, global::Windows.UI.Color Color, bool Bold, double Scale), byte[]> Drawn = new();
+
+    /// <summary>Started over at this many, far more than Notcho shows, so colours that keep changing can't fill the memory.</summary>
+    const int MaxDrawn = 1000;
+
+    /// <summary>
     /// The glyph drawn here with Win2D into a PNG the size of the symbol's box, at the screen's scale, ink centred -
     /// as the Linux head does with its icons. Not a FontImageSource: in an unpackaged app MAUI's Windows
     /// FontImageSourceService takes a system font's name for a file path (new Uri("Segoe Fluent Icons").LocalPath,
@@ -43,6 +53,10 @@ sealed class WindowsPlatformUi : IPlatformUi
         var scale = Math.Max(1, PointerInterop.GetDpiForSystem() / 96.0);
         var box = (float)Math.Ceiling(Notcho.Views.Ui.SymbolBox(size) * scale);
         var color = (multicolor ? Tint(name) : ink).ToWindowsColor();
+
+        var key = (glyph, size, color, bold, scale);
+        if (Drawn.TryGetValue(key, out var drawn))
+            return ImageSource.FromStream(() => new MemoryStream(drawn));
 
         var png = Run(async () =>
         {
@@ -72,7 +86,12 @@ sealed class WindowsPlatformUi : IPlatformUi
             return bytes;
         });
 
-        return png == null ? null : ImageSource.FromStream(() => new MemoryStream(png));
+        if (png == null)
+            return null;
+        if (Drawn.Count >= MaxDrawn)
+            Drawn.Clear();
+        Drawn[key] = png;
+        return ImageSource.FromStream(() => new MemoryStream(png));
     }
 
     /// <summary>

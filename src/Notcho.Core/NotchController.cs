@@ -466,7 +466,7 @@ public sealed class NotchController : INotch, IDisposable
     /// The collapsed notch's height: exactly the camera's, plus whatever was asked for in Settings. With no
     /// camera notch (an external display), a menu bar's height.
     /// </summary>
-    double PeekHeight => this.Cutout.Height + this.settings.NotchExtraHeight;
+    public double PeekHeight => this.Cutout.Height + this.settings.NotchExtraHeight;
 
     /// <summary>
     /// The camera cut-out the notch is built around. A display without one (an external monitor) has no

@@ -41,7 +41,7 @@ sealed class WeatherPage : ChipSettingsPage
     {
         this.page = page;
         // Nothing to ask for where the platform can't locate: the places are the whole story.
-        if (!this.weather.IsLocationUnavailable)
+        if (!this.weather.IsLocationUnavailable || this.weather.LocationProblem is { CanRetry: true })
             sections.Add(this.WeatherSection(this.settings, this.weather));
         sections.Add(this.TemperatureSection(this.settings, this.weather));
         sections.Add(this.PlacesSection(this.settings, this.weather));
@@ -57,22 +57,35 @@ sealed class WeatherPage : ChipSettingsPage
         // it's shown. The Mac names it with Apple's geocoder.
         var section = Section(this.l.Weather, OperatingSystem.IsMacOS() ? null : this.l.WeatherAttributionFormat(Shiny.Locations.NominatimOptions.Attribution));
 
-        var allow = Button(this.l.AllowLocation, weather.RequestLocationAccess);
+        // Set once what it changes is made, below.
+        Func<Task> ask = () => Task.CompletedTask;
+        var allow = Button(this.l.AllowLocation, () => _ = ask());
         var showAllow = Optional(allow, false);
         SwitchCell? here = null;
         // The location access note and button that go with the switch.
         void ShowAccess(bool on)
         {
-            here!.Description = on && weather.IsLocationDenied ? this.l.LocationOff : "";
-            showAllow(on && !weather.IsLocationDenied && !weather.IsLocationAuthorized);
+            var problem = on ? weather.LocationProblem : null;
+            // With the command to run, where there's one: the tab has it to copy.
+            here!.Description = String.Join("\n", new[] { problem?.Text, problem?.Command }.OfType<string>());
+            showAllow(on && (problem?.CanRetry ?? !weather.IsLocationAuthorized));
         }
+        async Task Ask()
+        {
+            here!.Description = this.l.LookingForYou;
+            showAllow(false);
+            await weather.UseMyLocationAsync();
+            ShowAccess(settings.WeatherUseCurrentLocation);
+        }
+        ask = Ask;
         here = Switch(this.l.WeatherHere, "location.fill", Ui.Blue, settings.WeatherUseCurrentLocation, v =>
         {
             settings.WeatherUseCurrentLocation = v;
-            if (v)
-                weather.RequestLocationAccess();
             _ = weather.RefreshAsync(force: true);
-            ShowAccess(v);
+            if (v)
+                _ = Ask();
+            else
+                ShowAccess(v);
         });
         ShowAccess(settings.WeatherUseCurrentLocation);
         section.Cells.Add(here);

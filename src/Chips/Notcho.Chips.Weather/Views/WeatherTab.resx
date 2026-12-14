@@ -10,12 +10,6 @@
   <data name="Weather" xml:space="preserve">
     <value>Weather</value>
   </data>
-  <data name="AddAnyCity" xml:space="preserve">
-    <value>Add any city in Settings to see its weather here.</value>
-  </data>
-  <data name="LocationOff" xml:space="preserve">
-    <value>Location access is off. Add a city in Settings, or allow it in your system's privacy settings.</value>
-  </data>
   <data name="ShowWhereYouAre" xml:space="preserve">
     <value>Show the weather where you are, or for any city you add.</value>
   </data>
@@ -58,5 +52,17 @@
   </data>
   <data name="AllPlaces" xml:space="preserve">
     <value>Your places</value>
+  </data>
+  <data name="LookingForYou" xml:space="preserve">
+    <value>Looking for where you are…</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="CopyCommand" xml:space="preserve">
+    <value>Copy command</value>
+  </data>
+  <data name="HowToFix" xml:space="preserve">
+    <value>How to fix it</value>
   </data>
 </root>

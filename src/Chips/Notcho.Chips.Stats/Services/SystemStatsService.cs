@@ -133,6 +133,23 @@ public sealed class SystemStatsService
     /// </summary>
     static readonly TimeSpan ShareWindow = TimeSpan.FromMilliseconds(500);
 
+    /// <summary>
+    /// A reading for something asked often with no start of its own (a deck key, drawn whenever it might have changed):
+    /// the first ask takes the baseline, and null is given until it's old enough to measure from. Asking again doesn't
+    /// take it again, or there would never be a reading, and the counters would be read at every ask.
+    /// </summary>
+    public SystemStats? SampleOrBegin()
+    {
+        if (this.Current != null)
+            return this.Sample();
+        if (this.lastSample == default)
+        {
+            this.Begin();
+            return null;
+        }
+        return this.time.GetUtcNow() - this.lastSample < ShareWindow ? null : this.Sample();
+    }
+
     public SystemStats Sample()
     {
         var now = this.time.GetUtcNow();

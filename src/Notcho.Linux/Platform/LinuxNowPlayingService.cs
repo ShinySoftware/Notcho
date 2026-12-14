@@ -81,10 +81,10 @@ sealed class LinuxNowPlayingService : INowPlayingService, IDisposable
     public void Seek(double seconds)
     {
         var offset = (long)((Math.Max(0, seconds) - this.Position) * 1_000_000);
-        this.Command("Seek", "x", w => w.WriteInt64(offset));
+        this.Command("Seek", "x", (ref w) => w.WriteInt64(offset));
     }
 
-    void Command(string method, string? signature = null, Action<MessageWriter>? write = null)
+    void Command(string method, string? signature = null, DBus.BodyWriter? write = null)
     {
         if (this.currentBusName is not { } name)
             return;
