@@ -80,4 +80,28 @@
     <value>Thunderstorms, Hail</value>
     <comment>Weather condition</comment>
   </data>
+  <data name="LocationUnavailable" xml:space="preserve">
+    <value>Add any city in Settings to see its weather here.</value>
+  </data>
+  <data name="LocationOff" xml:space="preserve">
+    <value>Location access is off. Add a city in Settings, or allow it in your system's privacy settings.</value>
+  </data>
+  <data name="LocationNoAnswer" xml:space="preserve">
+    <value>Your computer's location service isn't answering. Try again, or add a city.</value>
+  </data>
+  <data name="LocationNotFound" xml:space="preserve">
+    <value>Your computer couldn't tell where you are. Try again, or add a city.</value>
+  </data>
+  <data name="LinuxLocationMissing" xml:space="preserve">
+    <value>Finding where you are needs GeoClue, which isn't on this computer. Install it (geoclue-2.0 on Ubuntu and Debian, geoclue2 on Fedora), then try again. Or add a city.</value>
+  </data>
+  <data name="LinuxLocationOff" xml:space="preserve">
+    <value>Your desktop has location turned off. Turn it on in its privacy settings (on GNOME, Settings ▸ Privacy &amp; Security ▸ Location), then try again. Or add a city.</value>
+  </data>
+  <data name="LinuxLocationNoAnswer" xml:space="preserve">
+    <value>Your desktop's location service has stopped answering. Run this in a terminal to restart it, or log out and back in, then try again. Or add a city.</value>
+  </data>
+  <data name="LinuxLocationNotFound" xml:space="preserve">
+    <value>Location is on, but your desktop couldn't tell where you are. It goes by nearby Wi-Fi or your internet address: check that you're online, then try again. Or add a city.</value>
+  </data>
 </root>

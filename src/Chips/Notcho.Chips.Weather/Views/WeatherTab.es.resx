@@ -10,12 +10,6 @@
   <data name="Weather" xml:space="preserve">
     <value>Tiempo</value>
   </data>
-  <data name="AddAnyCity" xml:space="preserve">
-    <value>Agrega cualquier ciudad en Ajustes para ver su clima aquí.</value>
-  </data>
-  <data name="LocationOff" xml:space="preserve">
-    <value>El acceso a la ubicación está desactivado. Agrega una ciudad en Ajustes o actívalo en la configuración de privacidad del sistema.</value>
-  </data>
   <data name="ShowWhereYouAre" xml:space="preserve">
     <value>Muestra el clima donde estás o en cualquier ciudad que agregues.</value>
   </data>
@@ -54,5 +48,17 @@
   </data>
   <data name="AllPlaces" xml:space="preserve">
     <value>Tus lugares</value>
+  </data>
+  <data name="LookingForYou" xml:space="preserve">
+    <value>Buscando dónde estás…</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Intentar de nuevo</value>
+  </data>
+  <data name="CopyCommand" xml:space="preserve">
+    <value>Copiar el comando</value>
+  </data>
+  <data name="HowToFix" xml:space="preserve">
+    <value>Cómo solucionarlo</value>
   </data>
 </root>

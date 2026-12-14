@@ -28,6 +28,25 @@ public sealed record WeatherReport(
     DateTime FetchedUtc
 );
 
+/// <summary>How "Use my location" is getting on, so the tab can say: a press that shows nothing looks broken.</summary>
+public enum LocationSearch
+{
+    /// <summary>Not asked for, or done: found, or turned down (<see cref="WeatherService.IsLocationDenied"/>).</summary>
+    None,
+    Looking,
+    /// <summary>The system hasn't said yes or no. It may yet: Linux's location service can keep an app waiting for good.</summary>
+    NoAnswer,
+    /// <summary>Allowed, but the system didn't know where this is.</summary>
+    NotFound
+}
+
+/// <summary>Why the weather can't show where you are, and what to do about it.</summary>
+/// <param name="Text">What's wrong and how to put it right, for this system.</param>
+/// <param name="CanRetry">Asking again could go differently, without starting Notcho again.</param>
+/// <param name="Command">What to run in a terminal to put it right, when that's the way.</param>
+/// <param name="Help">The user guide's page on it, when there's more to say.</param>
+public record LocationProblem(string Text, bool CanRetry, string? Command = null, string? Help = null);
+
 /// <summary>
 /// Forecasts for where you are and any places you add, from Open-Meteo (free, no API key).
 /// </summary>
@@ -42,6 +61,14 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
     static readonly WeatherServiceLocalized L = new(Strings.For<WeatherService>());
     static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(20);
     static readonly TimeSpan FixTimeout = TimeSpan.FromSeconds(10);
+    const string LinuxHelp = "https://shinysoftware.github.io/Notcho/docs/weather.html#linux-location";
+    /// <summary>
+    /// GeoClue forgets the desktop it asks for permission when a second one for the same person closes (a remote or nested
+    /// one), then keeps every app waiting. Started again, the desktop makes itself known to it again.
+    /// </summary>
+    const string LinuxRestart = "sudo systemctl restart geoclue";
+    /// <summary>How long "Use my location" waits for the system's yes or no before it says there's been none.</summary>
+    static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(12);
 
     readonly WeatherSettings settings;
     readonly TimeProvider time;
@@ -56,6 +83,8 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
     int unitVersion;
     /// <summary>Asked for location access this session: a refresh doesn't ask again while the answer is pending.</summary>
     bool askedForLocation;
+    /// <summary>The system being asked now: another ask waits for the same answer, rather than in line behind it.</summary>
+    Task? asking;
 
     /// <param name="gps">Null where Shiny.Gps has no GPS for the platform: only places added by hand then.</param>
     public WeatherService(WeatherSettings settings, TimeProvider time, IGeocoder geocoder, IGpsManager? gps = null)
@@ -133,6 +162,9 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
     /// <summary>The platform can't locate at all: no "where I am", only places added by hand.</summary>
     public bool IsLocationUnavailable => this.LocationStatus == AccessState.NotSupported;
 
+    /// <summary>How the last <see cref="UseMyLocation"/> is getting on.</summary>
+    public LocationSearch LocationSearch { get; private set; }
+
     /// <summary>Where you are (when allowed and turned on), then the places you added.</summary>
     public IReadOnlyList<WeatherPlace> Places
     {
@@ -192,8 +224,67 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
 
     public void RequestLocationAccess() => _ = this.RequestLocationAccessAsync();
 
+    /// <summary>
+    /// "Use my location": turned on if it was off, asked for, and <see cref="LocationSearch"/> kept up to date. Done once
+    /// there's something to say; an answer that comes after that still counts.
+    /// </summary>
+    public async Task UseMyLocationAsync()
+    {
+        this.settings.WeatherUseCurrentLocation = true;
+        this.ShowSearch(LocationSearch.Looking);
+        var found = this.FindMeAsync();
+        var first = await Task.WhenAny(found, Task.Delay(AnswerTimeout, this.time)).ConfigureAwait(true);
+        // Allowed by now, it's the fix or the forecast that's taking its time.
+        if (first != found && !this.IsLocationAuthorized)
+            this.ShowSearch(LocationSearch.NoAnswer);
+        else
+            await found.ConfigureAwait(true);
+    }
+
+    async Task FindMeAsync()
+    {
+        await this.RequestLocationAccessAsync().ConfigureAwait(true);
+        if (this.current != null || this.IsLocationDenied || this.IsLocationUnavailable)
+            this.ShowSearch(LocationSearch.None);
+        else
+            this.ShowSearch(this.IsLocationAuthorized ? LocationSearch.NotFound : LocationSearch.NoAnswer);
+    }
+
+    /// <summary>What's keeping the weather from showing where you are, or null when nothing is (or it's still looking).</summary>
+    public LocationProblem? LocationProblem => ProblemFor(this.LocationSearch, this.LocationStatus, OperatingSystem.IsLinux());
+
+    /// <summary>
+    /// Linux gets its own words and a way to try again: the desktop's location service is a separate program that can be
+    /// missing or stuck, and its answer is only learned by asking. A Mac's and Windows' are read fresh from their settings.
+    /// </summary>
+    internal static LocationProblem? ProblemFor(LocationSearch search, AccessState status, bool linux) => (search, status) switch
+    {
+        (LocationSearch.Looking, _) => null,
+        // Before what was learned last: asked again and met with silence, that's the trouble now.
+        (LocationSearch.NoAnswer, _) => linux ? new(L.LinuxLocationNoAnswer, true, LinuxRestart, LinuxHelp) : new(L.LocationNoAnswer, true),
+        (_, AccessState.NotSupported) => linux ? new(L.LinuxLocationMissing, true, Help: LinuxHelp) : new(L.LocationUnavailable, false),
+        (_, AccessState.Denied or AccessState.Disabled) => linux ? new(L.LinuxLocationOff, true, Help: LinuxHelp) : new(L.LocationOff, false),
+        (LocationSearch.NotFound, _) => linux ? new(L.LinuxLocationNotFound, true, Help: LinuxHelp) : new(L.LocationNotFound, true),
+        _ => null
+    };
+
+    void ShowSearch(LocationSearch search)
+    {
+        if (search == this.LocationSearch)
+            return;
+        this.LocationSearch = search;
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Asks, then shows the answer: a refresh with where you are when it's yes.</summary>
     async Task RequestLocationAccessAsync()
+    {
+        if (this.asking is not { IsCompleted: false })
+            this.asking = this.AskForLocationAsync();
+        await this.asking.ConfigureAwait(true);
+    }
+
+    async Task AskForLocationAsync()
     {
         if (this.gps == null)
             return;
@@ -353,10 +444,11 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
         if (this.gps == null)
             return null;
 
+        // Waited on as well as passed in: starting to listen can hang before the token is looked at (Linux).
         using var timeout = new CancellationTokenSource(FixTimeout);
         try
         {
-            var reading = await this.gps.GetCurrentPosition(timeout.Token).ConfigureAwait(true);
+            var reading = await this.gps.GetCurrentPosition(timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(true);
             return reading?.Position;
         }
         catch

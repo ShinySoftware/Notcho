@@ -114,7 +114,7 @@ sealed class LinuxScreenCapture(IScreenRecorder recorder) : IScreenCapture
             emitOnCapturedContext: false
         );
 
-        await connection.CallMethodAsync(DBus.Call(connection, Portal, PortalPath, "org.freedesktop.portal.Screenshot", "Screenshot", "sa{sv}", w =>
+        await connection.CallMethodAsync(DBus.Call(connection, Portal, PortalPath, "org.freedesktop.portal.Screenshot", "Screenshot", "sa{sv}", (ref w) =>
         {
             w.WriteString("");
             var options = w.WriteDictionaryStart();

@@ -58,19 +58,17 @@ sealed class WeatherTab : VerticalStackLayout
         };
 
         var actions = new HorizontalStackLayout { Spacing = 8 };
-        if (weather.IsLocationUnavailable)
-        {
-            content.Children.Add(Ui.Label(this.l.AddAnyCity, 12, color: Ui.Secondary));
-        }
-        else if (weather.IsLocationDenied)
-        {
-            content.Children.Add(Ui.Label(this.l.LocationOff, 12, color: Ui.Secondary));
-        }
-        else
-        {
-            content.Children.Add(Ui.Label(this.l.ShowWhereYouAre, 12, color: Ui.Secondary));
-            actions.Children.Add(Ui.Chip(this.l.UseMyLocation, weather.RequestLocationAccess, selected: true, symbol: "location.fill"));
-        }
+        var problem = weather.LocationProblem;
+        var looking = weather.LocationSearch == LocationSearch.Looking;
+        content.Children.Add(Ui.Label(looking ? this.l.LookingForYou : problem?.Text ?? this.l.ShowWhereYouAre, 12, color: Ui.Secondary));
+        if (problem?.Command is { } command)
+            content.Children.Add(Ui.Label(command, 12, bold: true));
+        if (!looking && problem is not { CanRetry: false })
+            actions.Children.Add(Ui.Chip(problem == null ? this.l.UseMyLocation : this.l.TryAgain, () => _ = weather.UseMyLocationAsync(), selected: true, symbol: "location.fill"));
+        if (problem?.Command is { } copied)
+            actions.Children.Add(Ui.Chip(this.l.CopyCommand, () => _ = Clipboard.Default.SetTextAsync(copied), symbol: "doc.on.doc"));
+        if (problem?.Help is { } help)
+            actions.Children.Add(Ui.Chip(this.l.HowToFix, () => _ = Launcher.Default.OpenAsync(help), symbol: "questionmark.circle"));
         actions.Children.Add(Ui.Chip(this.l.AddACity, openSettings, symbol: "plus"));
         content.Children.Add(actions);
         return Ui.Card(content, new Thickness(14, 12));
