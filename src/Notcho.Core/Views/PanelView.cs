@@ -247,6 +247,13 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     }
 
     /// <summary>
+    /// The strip again, with the body left as it is: a star in All tabs changes only which tabs are on it, and
+    /// building the whole panel again for that was slow enough to make the stars feel hard to click.
+    /// </summary>
+    public void ShowStrip(IReadOnlyList<NotchTabInfo> tabs, NotchTabInfo? visiting, bool pinned)
+        => this.Replace(this.strip, this.strip = this.Strip(this.selected, tabs, visiting, this.width, pinned), this.StripRow);
+
+    /// <summary>
     /// The handle shows where dragging can do something: the Teleprompter's window, or a list with more in it than
     /// shows. Anything else is already as tall as it needs to be.
     /// </summary>

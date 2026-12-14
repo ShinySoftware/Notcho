@@ -167,16 +167,28 @@ public static class Ui
     /// </summary>
     /// <remarks>
     /// Hover comes from the head (<see cref="IPlatformUi.TrackHover"/>): on AppKit a PointerGestureRecognizer
-    /// never fires here (dotnet/maui-labs#744).
+    /// never fires here (dotnet/maui-labs#744). The colour to lighten is read as the pointer arrives, not when the
+    /// button was made, so a button restyled in place (All tabs' tiles as a star changes) keeps its new colour; one
+    /// restyled while the pointer is over it keeps that colour when the pointer leaves.
     /// </remarks>
     public static T Pressable<T>(this T button, Action tapped) where T : Border
     {
-        var rest = button.BackgroundColor ?? Colors.Transparent;
-        var hover = rest.Alpha < 0.05f
-            ? Colors.White.WithAlpha(0.1f)
-            : new Color(rest.Red + (1 - rest.Red) * 0.12f, rest.Green + (1 - rest.Green) * 0.12f, rest.Blue + (1 - rest.Blue) * 0.12f, rest.Alpha);
-
-        Platform.TrackHover(button, over => button.BackgroundColor = over ? hover : rest);
+        Color? rest = null;
+        Color? lit = null;
+        Platform.TrackHover(button, over =>
+        {
+            var now = button.BackgroundColor ?? Colors.Transparent;
+            if (over && !now.Equals(lit))
+            {
+                rest = now;
+                lit = Lighten(now);
+                button.BackgroundColor = lit;
+            }
+            else if (!over && rest != null && now.Equals(lit))
+            {
+                button.BackgroundColor = rest;
+            }
+        });
 
         button.GestureRecognizers.Add(new TapGestureRecognizer
         {
@@ -189,6 +201,11 @@ public static class Ui
         });
         return button;
     }
+
+    /// <summary>A colour as it shows under the pointer: a faint white on nothing, else a little lighter.</summary>
+    static Color Lighten(Color rest) => rest.Alpha < 0.05f
+        ? Colors.White.WithAlpha(0.1f)
+        : new Color(rest.Red + (1 - rest.Red) * 0.12f, rest.Green + (1 - rest.Green) * 0.12f, rest.Blue + (1 - rest.Blue) * 0.12f, rest.Alpha);
 
     // ---------------------------------------------------------------------------------------------
     // SF Symbols

@@ -358,6 +358,13 @@ public sealed class NotchController : INotch, IDisposable
             this.reseat = this.mode == Mode.Panel;
             _ = this.RenderAsync();
         }
+        // A star in All tabs: its tiles and the strip change in place, rather than the whole panel built again.
+        else if (key is nameof(AppSettings.StripTabs) && this.mode == Mode.Panel && this.live is PanelView { Body: AllTabsView all } panel)
+        {
+            var strip = this.StripTabs;
+            all.ShowStrip(strip.Select(t => t.Id).ToList());
+            panel.ShowStrip(strip, null, this.pinnedByUser);
+        }
         // The strip changes.
         else if (key is nameof(AppSettings.StripTabs) or nameof(AppSettings.TabStripAtBottom) && this.mode == Mode.Panel)
             _ = this.RenderAsync();
