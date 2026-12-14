@@ -10,6 +10,15 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const uid = () => Math.random().toString(36).slice(2, 9);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Christmas, in December by the visitor's own calendar; ?theme=xmas or ?theme=none tries it either way. Every bit of
+  // the theme's CSS hangs off this one class on <html>, so the rest of the year the site is exactly as it was.
+  const xmas = (() => {
+    const theme = new URLSearchParams(location.search).get('theme');
+    if (theme === 'xmas') return true;
+    if (theme === 'none') return false;
+    return new Date().getMonth() === 11;
+  })();
+  document.documentElement.classList.toggle('xmas', xmas);
   // The site's language (i18n.js): a phrase app.js builds itself, in French or Spanish when it's showing.
   const tx = s => (window.NotchoI18n ? window.NotchoI18n.t(s) : s);
   // Dates in the site's language; in English, the browser's own locale as before.
@@ -3820,6 +3829,89 @@
     $$('#hat, #rainBtn').forEach(b => b.addEventListener('click', nachoRain));
   }
 
+  // ======================================================================
+  //  CHRISTMAS: lights under the notch, a hat on the neon, and a little snow
+  // ======================================================================
+  const SANTA_HAT_SVG = '<svg viewBox="0 0 60 60"><path d="M8 46 C10 30 20 12 38 9 C48 8 55 14 54 24 C50 18 44 17 40 22 C36 28 38 38 40 46 Z" fill="#e63946" stroke="#8e1b24" stroke-width="2" stroke-linejoin="round"/>'
+    + '<path d="M20 20 C26 14 32 12 38 12" stroke="#ff8a8f" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>'
+    + '<rect x="4" y="42" width="40" height="11" rx="5.5" fill="#f6f1e7" stroke="#cfc4b2" stroke-width="1.5"/>'
+    + '<circle cx="54" cy="25" r="6" fill="#f6f1e7" stroke="#cfc4b2" stroke-width="1.5"/></svg>';
+  const LIGHTS = ['#e63946', '#ffc93c', '#2a9d55', '#64d2ff', '#ff7eb6'];
+
+  function christmas() {
+    if (!xmas) return;
+    // Fairy lights strung under the notch, hanging from a sagging cord; they follow the notch's width as it changes.
+    const wrap = $('#notchWrap');
+    if (wrap) {
+      const n = 9, sag = 7;
+      const bulbs = Array.from({ length: n }, (_, i) => {
+        const t = (i + .5) / n;
+        return `<i style="left:${(t * 100).toFixed(2)}%;top:${(4 * sag * t * (1 - t)).toFixed(1)}px;--c:${LIGHTS[i % LIGHTS.length]};animation-delay:${(-(i * .53) % 2.4).toFixed(2)}s"></i>`;
+      }).join('');
+      wrap.insertAdjacentHTML('beforeend', `<span class="xmas-lights" aria-hidden="true"><svg viewBox="0 0 100 8" preserveAspectRatio="none"><path d="M0 0 Q50 ${2 * sag} 100 0" vector-effect="non-scaling-stroke"/></svg>${bulbs}</span>`);
+    }
+    // The hero's neon sign gets a Santa hat (the home page only has the sign).
+    const stage = $('.neon-stage');
+    if (stage) stage.insertAdjacentHTML('beforeend', `<span class="xmas-hat" aria-hidden="true">${SANTA_HAT_SVG}</span>`);
+    snow();
+  }
+
+  // A few flakes drifting down on a canvas: none with reduced motion, and none drawn while the tab is hidden.
+  function snow() {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const cv = document.createElement('canvas');
+    cv.className = 'xmas-snow';
+    cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv);
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    let W = 0, H = 0, flakes = [], raf = 0, last = 0;
+    // Bigger flakes fall a little faster; a new one starts just above the top once one has gone.
+    const flake = top => {
+      const r = rnd(.8, 2.6);
+      return { x: rnd(0, W), y: top ? rnd(-H * .1, -4) : rnd(0, H), r, vy: 14 + r * 12, sway: rnd(0, 6.3), sw: rnd(.4, 1.1), a: rnd(.3, .75) };
+    };
+    function size() {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      W = innerWidth; H = innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(clamp(W / 26, 16, 60));
+      flakes = flakes.slice(0, count).concat(Array.from({ length: Math.max(0, count - flakes.length) }, () => flake(false)));
+    }
+    function frame(now) {
+      const dt = Math.min(.05, (now - (last || now)) / 1000);
+      last = now;
+      flakes = flakes.map(f => {
+        f.sway += dt * f.sw;
+        f.y += f.vy * dt;
+        f.x += Math.sin(f.sway) * 14 * dt;
+        return f.y > H + 4 || f.x < -6 || f.x > W + 6 ? flake(true) : f;
+      });
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#fff';
+      flakes.forEach(f => {
+        ctx.globalAlpha = f.a;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, 6.2832);
+        ctx.fill();
+      });
+      raf = requestAnimationFrame(frame);
+    }
+    function run() {
+      const go = !document.hidden && !motion.matches;
+      if (go && !raf) { last = 0; raf = requestAnimationFrame(frame); }
+      if (!go && raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (motion.matches) ctx.clearRect(0, 0, W, H);
+    }
+    size();
+    run();
+    let t;
+    addEventListener('resize', () => { clearTimeout(t); t = setTimeout(size, 150); });
+    document.addEventListener('visibilitychange', run);
+    if (motion.addEventListener) motion.addEventListener('change', run);
+  }
+
   // For the NotchoDeck section (deck.js): the same notch, pressed from further down the page.
   window.notcho = {
     toast,
@@ -3938,6 +4030,7 @@
     whatsNew();
     whatsNewDrop();
     fiesta();
+    christmas();
   }
   if (window.lucide) boot();
   else addEventListener('load', boot);

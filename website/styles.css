@@ -2530,3 +2530,57 @@ section.page-first { position: relative; isolation: isolate; padding-top: calc(v
   .fc-thumb { width: 92px; height: 62px; }
   .fc-icon svg { width: 26px; height: 26px; }
 }
+
+/* ================================================================================================ */
+/* Christmas: December only. app.js puts .xmas on <html> by the visitor's own date (?theme=xmas or   */
+/* ?theme=none forces it either way), and everything here is scoped under it: decorative,           */
+/* aria-hidden and never in the way of a click, so the site is exactly as it was the rest of the year. */
+/* ================================================================================================ */
+.xmas { --xm-red: #e63946; --xm-green: #2a9d55; --xm-gold: #ffc93c; --xm-snow: #f6f1e7; }
+
+/* the scroll bar along the top goes red, gold and green */
+.xmas #progress { background: linear-gradient(90deg, var(--xm-red), var(--xm-gold) 50%, var(--xm-green)); }
+
+/* snow: a light canvas over the page, under the menus, the notch and everything that opens from it */
+.xmas-snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 810; pointer-events: none; }
+
+/* fairy lights hanging under the notch while it peeks; packed away while the panel is open */
+.xmas-lights { position: absolute; top: 100%; left: 8px; right: 8px; height: 22px; pointer-events: none; transition: opacity .25s var(--ease); }
+.notch.is-panel + .xmas-lights { opacity: 0; }
+.xmas-lights svg { position: absolute; left: 0; top: -1px; width: 100%; height: 8px; overflow: visible; }
+.xmas-lights path { fill: none; stroke: rgba(255, 245, 225, .4); stroke-width: 1.2; }
+.xmas-lights i {
+  position: absolute; width: 6px; height: 9px; margin-left: -3px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--c); box-shadow: 0 0 6px 1px var(--c), 0 0 14px var(--c);
+  animation: xm-twinkle 2.4s ease-in-out infinite alternate;
+}
+.xmas-lights i::before { content: ""; position: absolute; left: 1px; top: -2px; width: 4px; height: 3px; border-radius: 1px; background: #5b4a3a; }
+@keyframes xm-twinkle { from { opacity: .45; } to { opacity: 1; } }
+
+/* a Santa hat on the hero's neon sign, cocked over the first digit */
+.xmas-hat {
+  position: absolute; z-index: 2; pointer-events: none;
+  font-size: clamp(64px, 10vw, 136px); width: .6em; height: .6em;
+  left: calc(40px + .08em); top: calc(6px - .32em);
+  transform: rotate(-22deg); transform-origin: 50% 90%;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45));
+}
+.xmas-hat svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@media (max-width: 640px) { .xmas-hat { left: calc(28px + .08em); top: calc(4px - .32em); } }
+
+/* papel picado in Christmas colours, with a sprig of holly where each string is tied at the window's edge */
+.xmas .bunting .flag:nth-of-type(4n + 1) { background: var(--xm-red); }
+.xmas .bunting .flag:nth-of-type(4n + 2) { background: var(--xm-green); }
+.xmas .bunting .flag:nth-of-type(4n + 3) { background: var(--xm-gold); }
+.xmas .bunting .flag:nth-of-type(4n + 4) { background: var(--xm-snow); }
+.xmas .bunting .str::after {
+  content: ""; position: absolute; top: -2px; z-index: 1; width: 34px; height: 26px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26'%3E%3Cpath d='M17 13 C12 6 6 9 1 4 C3 9 2 12 5 14 C3 16 4 19 2 22 C8 19 12 20 17 13 Z' fill='%232a9d55' stroke='%23175c33' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M17 13 C22 6 28 9 33 4 C31 9 32 12 29 14 C31 16 30 19 32 22 C26 19 22 20 17 13 Z' fill='%23349e5e' stroke='%23175c33' stroke-width='1.2' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='15' r='3.2' fill='%23e63946'/%3E%3Ccircle cx='20' cy='15' r='3.2' fill='%23d62839'/%3E%3Ccircle cx='17' cy='19.5' r='3.2' fill='%23e63946'/%3E%3Ccircle cx='13' cy='14' r='.9' fill='%23fff' opacity='.7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.xmas .bunting .str.l::after { left: -4px; }
+.xmas .bunting .str.r::after { right: -4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-lights i { animation: none; }
+  .xmas-snow { display: none; }
+}
