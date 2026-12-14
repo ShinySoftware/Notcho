@@ -16,6 +16,9 @@ public sealed class CoreChip : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Settings<AppSettings>();
+        // Before anything reads what the closed notch shows, and before Settings sync can bring a value in.
+        chip.Services.AddSingleton<PeekItemsStart>();
+        chip.Lifecycle<PeekItemsStart>(StartPhase.Early);
 
         // Settings sync, over Notcho pairing: a switch per computer (off at first), the channel settings arrive on, and
         // the chips' list in Settings ▸ Computers. Registered by hand, so the class and its interface are one instance.
@@ -69,3 +72,13 @@ public sealed class CoreChip : NotchoChip
 
 /// <summary>The strings of Notcho's own tours (CoreTours.resx).</summary>
 sealed class CoreTours;
+
+/// <summary>Keeps an earlier install's closed notch as it was when the default changed (see <see cref="AppSettings.SettlePeekItems"/>).</summary>
+sealed class PeekItemsStart(AppSettings settings) : IChipLifecycle
+{
+    public Task StartAsync(CancellationToken ct)
+    {
+        settings.SettlePeekItems();
+        return Task.CompletedTask;
+    }
+}

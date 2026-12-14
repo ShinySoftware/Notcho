@@ -250,6 +250,8 @@ While collapsed, the notch shows a "wing" either side of the camera. From the le
 - a badge while a device mirroring over AirPlay is recording, or a connection code is waiting (new in 4.0);
 - last, at the right edge: a running timer, a meeting starting in the next 15 minutes, or the weather where you are, in that order.
 
+A new install starts with what's playing, the memory in use and the battery (and the recordings and the teleprompter while they run); one from before 6.1 keeps what it showed.
+
 They're split across the camera so the two wings come out as even as they can, so one side never gets crowded while the other sits empty. With nothing to show, the notch disappears into the camera housing.
 
 The music buttons are there when **Click the notch to open it** is on (Settings ▸ Notch). With hovering, the notch would open before you could reach them. Clicking a button never opens the notch, and skipping to the next song doesn't pop Now Playing open.

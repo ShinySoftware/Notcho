@@ -210,13 +210,40 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     }
 
     /// <summary>
-    /// What the closed notch shows, by <c>PeekItem</c> name. What's playing and the weather unless changed;
-    /// the system readings only when asked for, since they keep the app sampling every second.
+    /// What the closed notch shows, by <c>PeekItem</c> name. A new install starts with what's playing, the memory in use
+    /// and the battery, and the recordings and the teleprompter, which show only while they run. Before 6.1 the default
+    /// was what's playing and the weather (<see cref="PeekItemsBefore61"/>), which an install from then keeps
+    /// (<see cref="SettlePeekItems"/>).
     /// </summary>
     public IReadOnlyList<string> PeekItems
     {
-        get => this.List(nameof(this.PeekItems)) ?? ["Music", "Weather", "VoiceRecording", "ScreenRecording", "Teleprompter"];
+        get => this.List(nameof(this.PeekItems)) ?? ["Music", "Memory", "Battery", "VoiceRecording", "ScreenRecording", "Teleprompter"];
         set => this.Set(nameof(this.PeekItems), value.Distinct().ToArray());
+    }
+
+    /// <summary>What the closed notch showed by default before 6.1.</summary>
+    public static readonly IReadOnlyList<string> PeekItemsBefore61 = ["Music", "Weather", "VoiceRecording", "ScreenRecording", "Teleprompter"];
+
+    /// <summary>Whether <see cref="SettlePeekItems"/> has run here. This computer's own: never backed up or synced.</summary>
+    public bool PeekItemsSettled
+    {
+        get => this.Bool(nameof(this.PeekItemsSettled), false);
+        set => this.Set(nameof(this.PeekItemsSettled), value, notify: false);
+    }
+
+    /// <summary>
+    /// Once, at the first launch that has the new default: someone who used Notcho before and never chose what the closed
+    /// notch shows has the old default written down, so an update doesn't change their notch; a new install is left
+    /// with the new one.
+    /// </summary>
+    public void SettlePeekItems()
+    {
+        if (this.PeekItemsSettled)
+            return;
+        var usedBefore = this.HasOpenedATab() || this.ToursVersion.Length > 0;
+        if (usedBefore && !this.Contains(nameof(this.PeekItems)))
+            this.PeekItems = PeekItemsBefore61;
+        this.PeekItemsSettled = true;
     }
 
     /// <summary>
@@ -571,7 +598,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     /// </summary>
     static readonly HashSet<string> NotBackedUp =
     [
-        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(ToursSeen), nameof(ToursVersion), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
+        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(ToursSeen), nameof(ToursVersion), nameof(PeekItemsSettled), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
         nameof(SettingsWindowSize)
     ];
 
