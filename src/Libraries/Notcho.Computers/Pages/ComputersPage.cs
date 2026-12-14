@@ -23,12 +23,31 @@ sealed class ComputersPage : ChipSettingsPage
     readonly ComputersSettings settings;
     readonly ISettingsSync? sync;
     readonly ComputersPageLocalized l;
-    readonly Dictionary<string, string> typed = [];
     SettingsPageHost? page;
     IDispatcherTimer? clock;
     Label? countdown;
-    string? message;
-    bool busy;
+
+    // Settings makes this page afresh every time it's drawn again (a code appearing, a result to show), so what has to
+    // outlive that is kept here rather than on the page: the codes being typed, the last result, and whether a pairing is
+    // under way.
+    static readonly Dictionary<string, string> typed = [];
+    static string? message;
+    static bool busy;
+
+    /// <summary>
+    /// How many of this page are showing. Drawing it again shows the fresh one and lets go of the old, in either order, so
+    /// leaving the page is when this stays at none for a moment, not any one <see cref="Disappearing"/>.
+    /// </summary>
+    static int showing;
+
+    /// <summary>
+    /// The page showing now. A pairing outlives the page that started it (it draws the page again as it starts), so its
+    /// result is shown on whichever is showing when it ends, not on the one that's gone.
+    /// </summary>
+    static SettingsPageHost? current;
+
+    /// <summary>How long none may be showing before the page counts as left (well past a redraw).</summary>
+    static readonly TimeSpan LeftAfter = TimeSpan.FromSeconds(1);
 
     public ComputersPage(NotchoPairingService pairing, ComputersSettings settings, IEnumerable<ISettingsSync> sync, ComputersPageLocalized l)
     {
@@ -61,6 +80,8 @@ sealed class ComputersPage : ChipSettingsPage
     public override void Appearing(SettingsPageHost page)
     {
         this.page = page;
+        current = page;
+        showing++;
         this.pairing.Changed += this.OnChanged;
         if (this.sync != null)
             this.sync.Changed += this.OnChanged;
@@ -78,9 +99,20 @@ sealed class ComputersPage : ChipSettingsPage
             this.sync.Changed -= this.OnChanged;
         this.clock?.Stop();
         this.clock = null;
-        // A code nobody's looking at shouldn't stay usable.
-        this.pairing.EndPairing();
-        this.message = null;
+        showing = Math.Max(0, showing - 1);
+        // Left for good (Settings closed, or another page opened), not just drawn again: a code nobody's looking at
+        // shouldn't stay usable, and the next visit starts clean. Ending it on every Disappearing ended the code the moment
+        // the page was drawn again to show it, and lost each pairing's result the same way.
+        var pairing = this.pairing;
+        this.page?.Dispatcher.DispatchDelayed(LeftAfter, () =>
+        {
+            if (showing > 0)
+                return;
+            pairing.EndPairing();
+            message = null;
+            typed.Clear();
+            current = null;
+        });
     }
 
     void OnChanged(object? sender, EventArgs e) => this.page?.RebuildPage();
@@ -147,7 +179,7 @@ sealed class ComputersPage : ChipSettingsPage
             section.Cells.Add(Button(this.l.ShowCode, this.pairing.BeginPairing));
         }
 
-        if (this.message is { } shown)
+        if (message is { } shown)
             section.Cells.Add(new LabelCell { Title = shown, TitleColor = Ui.Secondary, IsSelectable = false });
 
         var nearby = this.pairing.Nearby.Where(n => !n.IsPaired).ToList();
@@ -173,22 +205,22 @@ sealed class ComputersPage : ChipSettingsPage
         var entry = new Entry
         {
             Placeholder = this.l.CodePlaceholder,
-            Text = this.typed.GetValueOrDefault(computer.Key, ""),
+            Text = typed.GetValueOrDefault(computer.Key, ""),
             Keyboard = Keyboard.Numeric,
             MaxLength = 7,
             WidthRequest = 90,
             FontSize = 13,
             VerticalOptions = LayoutOptions.Center,
-            IsEnabled = !this.busy
+            IsEnabled = !busy
         };
-        entry.TextChanged += (_, e) => this.typed[computer.Key] = e.NewTextValue ?? "";
+        entry.TextChanged += (_, e) => typed[computer.Key] = e.NewTextValue ?? "";
         var pair = new Button
         {
-            Text = this.busy ? this.l.Pairing : this.l.Pair,
+            Text = busy ? this.l.Pairing : this.l.Pair,
             FontSize = 12,
             Padding = new Thickness(10, 2),
             VerticalOptions = LayoutOptions.Center,
-            IsEnabled = !this.busy
+            IsEnabled = !busy
         };
         pair.Clicked += async (_, _) => await this.PairAsync(computer, entry.Text ?? "");
         entry.Completed += async (_, _) => await this.PairAsync(computer, entry.Text ?? "");
@@ -198,17 +230,17 @@ sealed class ComputersPage : ChipSettingsPage
 
     async Task PairAsync(NearbyComputer computer, string code)
     {
-        if (this.busy)
+        if (busy)
             return;
-        this.busy = true;
-        this.message = null;
+        busy = true;
+        message = null;
         this.page?.RebuildPage();
         var reason = await this.pairing.PairAsync(computer.Key, code);
-        this.busy = false;
+        busy = false;
         if (reason == null)
-            this.typed.Remove(computer.Key);
-        this.message = reason ?? this.l.PairedFormat(computer.Name);
-        this.page?.RebuildPage();
+            typed.Remove(computer.Key);
+        message = reason ?? this.l.PairedFormat(computer.Name);
+        current?.RebuildPage();
     }
 
     /// <summary>Each computer paired, on the network first, with a switch for each feature and Remove.</summary>
