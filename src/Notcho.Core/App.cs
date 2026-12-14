@@ -65,6 +65,9 @@ public sealed class App : Application
             if (this.started)
                 return;
             this.started = true;
+            // GTK shows every window it makes, after its handler is set: hidden again here, before it's ever drawn.
+            if (OperatingSystem.IsLinux())
+                this.shell.Hide(window);
             // Each on its own: one that fails is logged, and the rest still start. An exception let out of this
             // handler would take the app down at launch.
             try

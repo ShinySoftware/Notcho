@@ -113,6 +113,8 @@ public sealed class NotchController : INotch, IDisposable
     /// <summary>Files are being dragged onto a tab that takes every drop itself (the Converter's), which was showing.</summary>
     IFileDropTarget? droppingStraightTo;
     bool pinnedByUser;
+    /// <summary>The pointer was found to be elsewhere, though the window still says it's over the notch (see <see cref="IPointerPresence"/>).</summary>
+    bool pointerAway;
     /// <summary>The panel's handle is being dragged: it stays open, even with the pointer outside for a moment.</summary>
     bool resizing;
     /// <summary>The tab to go back to once a pop-open (a new song) folds away, so it doesn't change the user's tab.</summary>
@@ -206,6 +208,9 @@ public sealed class NotchController : INotch, IDisposable
             this.settings.StripTabs = strip.Append(tab).ToList();
     }
 
+    /// <summary>The pointer is over the notch, as far as anything can tell.</summary>
+    bool IsPointerOver => this.notch.IsPointerOver && !this.pointerAway;
+
     /// <summary>The notch should stay open even when the pointer leaves.</summary>
     bool IsPinned => this.pinnedByUser || this.resizing || this.dragging || this.behaviours.Any(b => b.HoldsOpen(this));
 
@@ -219,7 +224,7 @@ public sealed class NotchController : INotch, IDisposable
 
     View? INotch.Body => (this.live as PanelView)?.Body;
 
-    bool INotch.IsPointerOver => this.notch.IsPointerOver;
+    bool INotch.IsPointerOver => this.IsPointerOver;
 
     void INotch.Open(string tab) => this.Open(tab);
 
@@ -256,8 +261,16 @@ public sealed class NotchController : INotch, IDisposable
 
     public async Task StartAsync()
     {
-        this.notch.PointerEntered += (_, _) => this.OnPointer(true);
-        this.notch.PointerExited += (_, _) => this.OnPointer(false);
+        this.notch.PointerEntered += (_, _) =>
+        {
+            this.pointerAway = false;
+            this.OnPointer(true);
+        };
+        this.notch.PointerExited += (_, _) =>
+        {
+            this.pointerAway = false;
+            this.OnPointer(false);
+        };
         this.notch.Tapped += (_, _) => this.OnTapped();
         // Grabbed to move: a hover that was about to open it is called off.
         this.notch.DragStarted += (_, _) => ++this.hoverToken;
@@ -315,6 +328,16 @@ public sealed class NotchController : INotch, IDisposable
         this.UpdateDraggable();
         await this.notch.ShowAsync(this.BuildPeek(), this.ConfigurePeek);
         this.shownKey = this.Key();
+        // Where the window system can lose a pointer that left: found out another way, and taken as the leave it was.
+        if (this.notch.Window is { } window && this.services.GetService<IPointerPresence>() is { } presence)
+        {
+            var tracking = presence.Track(window, here =>
+            {
+                this.pointerAway = !here;
+                this.OnPointer(here);
+            });
+            this.unsubscribe.Add(tracking.Dispose);
+        }
     }
 
     void OnSettingChanged(string key)
@@ -538,7 +561,7 @@ public sealed class NotchController : INotch, IDisposable
             this.dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(this.settings.HoverOpenDelay), () =>
             {
                 var justFolded = this.time.GetUtcNow() - this.foldedAt < HoverAfterFold;
-                if (token == this.hoverToken && this.notch.IsPointerOver && !this.notch.IsDragging && this.mode != Mode.Panel && !justFolded)
+                if (token == this.hoverToken && this.IsPointerOver && !this.notch.IsDragging && this.mode != Mode.Panel && !justFolded)
                     this.Open(this.tab);
             });
         }
@@ -619,7 +642,7 @@ public sealed class NotchController : INotch, IDisposable
         var token = ++this.hoverToken;
         this.dispatcher.DispatchDelayed(delay ?? HoverCloseDelay, () =>
         {
-            if (token == this.hoverToken && !this.notch.IsPointerOver && !this.IsPinned && this.mode == Mode.Panel)
+            if (token == this.hoverToken && !this.IsPointerOver && !this.IsPinned && this.mode == Mode.Panel)
                 this.Show(Mode.Peek);
         });
     }
@@ -968,7 +991,7 @@ public sealed class NotchController : INotch, IDisposable
         else
             this.settings.SetPanelHeight(this.DisplayId, to);
 
-        if (!this.notch.IsPointerOver)
+        if (!this.IsPointerOver)
             this.ScheduleClose();
     }
 

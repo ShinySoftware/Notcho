@@ -20,8 +20,11 @@ public static class MauiProgram
             .AddLinuxGtk4Essentials()
             .UseNotcho()
             .AddNotchoDefaultChips();
-        // Gradient backgrounds for the notch's surfaces.
+        // Gradient backgrounds and the neck's curves for the notch's surfaces, and round corners while it opens.
         NotchSurfaceHandler.Register(builder);
+        NotchWindowCorners.Register(builder);
+        // Hidden scroll bars that still scroll (Settings' sidebar, the tabs' lists).
+        ScrollBars.Register(builder);
 
         // GeoClue for the weather's "where I am": after the Weather chip's AddGps, which has no GPS for plain net11.0.
         // The desktop id is what the location agent shows and remembers its answer by: the app's .desktop name.
