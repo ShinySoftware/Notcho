@@ -1,4 +1,5 @@
 using AppKit;
+using CoreFoundation;
 using CoreAnimation;
 using CoreGraphics;
 using Foundation;
@@ -288,11 +289,21 @@ sealed class NotchSurfaceHandler : BorderHandler
         public override NSView? HitTest(CGPoint point) => null;
     }
 
-    /// <summary>The Liquid Glass's holder: a backdrop too, flipped like the Border so its top is y = 0.</summary>
+    /// <summary>
+    /// The Liquid Glass's holder: a backdrop too, flipped like the Border so its top is y = 0. The window it's put in is
+    /// kept looking inactive (<see cref="MacInactiveLook"/>), so the glass looks the same whichever app is in front.
+    /// </summary>
     sealed class PassThroughView : NSView
     {
         public override bool IsFlipped => true;
 
         public override NSView? HitTest(CGPoint point) => null;
+
+        public override void ViewDidMoveToWindow()
+        {
+            base.ViewDidMoveToWindow();
+            if (this.Window is { } window)
+                MacInactiveLook.Keep(window);
+        }
     }
 }
