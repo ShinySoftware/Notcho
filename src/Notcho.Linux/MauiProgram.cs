@@ -29,6 +29,9 @@ public static class MauiProgram
 
         // Before anything else from Shiny.Audio: PulseAudio/PipeWire capture and playback for voice notes.
         builder.Services.AddLinuxAudio();
+        // Voice notes' recorder, over the capture above: AddLinuxAudio registers none, and without it the Speech
+        // library's services can't be made, so the notch never started.
+        builder.Services.AddAudioRecorder();
         // Speech to text is Whisper only (from the Speech chip): Linux has no OS recognizer. It listens through the
         // IAudioSource registered above. Its model downloads: resumable, and carried on after a restart.
         builder.Services.AddHttpClientTransfers<Services.SpeechModelDownloads>();
@@ -39,9 +42,9 @@ public static class MauiProgram
         // Everything marked [Singleton] in this head: the Platform implementations, and a calendar store
         // that says there's no calendar (Shiny.Calendar has none for plain net11.0).
         builder.Services.AddPlatformServices();
-        // The edge light only on X11: Wayland lets no app keep a click-through window over the others, and with none
-        // registered the Presentation chip hides the light.
-        if (!X11.IsWaylandSession)
+        // The edge light only with GTK on X11 (XWayland included): Wayland lets no app keep a click-through window over
+        // the others, and with none registered the Presentation chip hides the light.
+        if (WindowBackend.IsX11)
             builder.Services.AddSingleton<IEdgeLight, LinuxEdgeLight>();
         // This head's own strings (Linux/*.resx), for the classes above. Core's generator made a class of the same
         // name in the same namespace, which InternalsVisibleTo shows here, so the extension method call would be

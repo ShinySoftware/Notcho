@@ -25,5 +25,10 @@ public class Program : GtkMauiApplication
     }
 #endif
 
-    public static void Main(string[] args) => new Program().Run(args);
+    public static void Main(string[] args)
+    {
+        // Before GTK opens its display: under Wayland the notch can't be pinned to the top of the screen.
+        Notcho.Linux.WindowBackend.PreferXWayland();
+        new Program().Run(args);
+    }
 }
