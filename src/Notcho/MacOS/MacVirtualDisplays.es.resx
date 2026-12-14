@@ -10,4 +10,13 @@
   <data name="DisplayGone" xml:space="preserve">
     <value>La pantalla ya no está.</value>
   </data>
+  <data name="PointerHint" xml:space="preserve">
+    <value>⌘-clic para poner el puntero en este punto de la pantalla</value>
+  </data>
+  <data name="DropToMove" xml:space="preserve">
+    <value>Suelta para mover la ventana a esta pantalla</value>
+  </data>
+  <data name="DropNeedsAccessibility" xml:space="preserve">
+    <value>Suelta y luego permite Notcho en Accesibilidad para mover ventanas aquí</value>
+  </data>
 </root>

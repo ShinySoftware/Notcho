@@ -42,8 +42,14 @@ sealed class MacVirtualDisplays : IVirtualDisplays, IDisposable
 
     readonly Dictionary<uint, IntPtr> displays = [];
     readonly MacVirtualDisplaysLocalized l;
+    /// <summary>Moves windows dropped on a display's window onto the display.</summary>
+    readonly IWindowSnapper snapper;
 
-    public MacVirtualDisplays(Notcho.MacOS.MacVirtualDisplaysLocalized l) => this.l = l;
+    public MacVirtualDisplays(Notcho.MacOS.MacVirtualDisplaysLocalized l, IWindowSnapper snapper)
+    {
+        this.l = l;
+        this.snapper = snapper;
+    }
 
     [DllImport(ObjCLib, EntryPoint = "objc_msgSend")]
     static extern IntPtr Send(IntPtr receiver, IntPtr selector);
@@ -146,7 +152,7 @@ sealed class MacVirtualDisplays : IVirtualDisplays, IDisposable
     }
 
     public IVirtualDisplayWindow OpenWindow(VirtualDisplaySpec spec)
-        => new MacVirtualDisplayWindow(this.DisplayId(spec.Serial), spec, this.l);
+        => new MacVirtualDisplayWindow(this.DisplayId(spec.Serial), spec, this.l, this.snapper);
 
     static IntPtr New(string className) => Send(Send(Cls(className), Sel("alloc")), Sel("init"));
 

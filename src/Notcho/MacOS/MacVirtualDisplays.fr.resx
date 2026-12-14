@@ -10,4 +10,13 @@
   <data name="DisplayGone" xml:space="preserve">
     <value>L'écran n'est plus là.</value>
   </data>
+  <data name="PointerHint" xml:space="preserve">
+    <value>⌘-clic pour mettre le pointeur à cet endroit de l'écran</value>
+  </data>
+  <data name="DropToMove" xml:space="preserve">
+    <value>Déposez pour déplacer la fenêtre sur cet écran</value>
+  </data>
+  <data name="DropNeedsAccessibility" xml:space="preserve">
+    <value>Déposez, puis autorisez Notcho dans Accessibilité pour déplacer des fenêtres ici</value>
+  </data>
 </root>

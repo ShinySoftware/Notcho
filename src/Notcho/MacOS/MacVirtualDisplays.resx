@@ -10,4 +10,16 @@
   <data name="DisplayGone" xml:space="preserve">
     <value>The display isn't there to show any more.</value>
   </data>
+  <data name="PointerHint" xml:space="preserve">
+    <value>⌘-click to put the pointer on this spot of the display</value>
+    <comment>The virtual display window's tooltip</comment>
+  </data>
+  <data name="DropToMove" xml:space="preserve">
+    <value>Drop to move the window to this display</value>
+    <comment>Over the virtual display's window while another window is dragged onto it</comment>
+  </data>
+  <data name="DropNeedsAccessibility" xml:space="preserve">
+    <value>Drop, then allow Notcho under Accessibility to move windows here</value>
+    <comment>Over the virtual display's window during a drag, before Accessibility is allowed</comment>
+  </data>
 </root>

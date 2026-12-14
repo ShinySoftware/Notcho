@@ -171,7 +171,23 @@ sealed class MacWindowSnapper : IWindowSnapper
         public SnapWindow? Snap { get; set; }
     }
 
-    public MacWindowSnapper(IRemoteInput input) => this.input = input;
+    public MacWindowSnapper(IRemoteInput input)
+    {
+        this.input = input;
+        // Accessibility taken away: the tap goes at once, keeping what's followed; given back, it's made again for that.
+        MacTapGuard.Lost += () =>
+        {
+            this.TakeDownTap();
+            lock (this.gate)
+                this.drag = null;
+            this.Preview(null);
+        };
+        MacTapGuard.Regained += () =>
+        {
+            if (this.dragFlags != 0 || this.titleBars)
+                this.EnsureTap();
+        };
+    }
 
     public event EventHandler<SnapDrag>? Dragging;
 
@@ -274,9 +290,39 @@ sealed class MacWindowSnapper : IWindowSnapper
     static CgWindow? WindowAt(CGPoint point)
     {
         var me = Environment.ProcessId;
-        var top = OnScreen().FirstOrDefault(w => w.Layer >= 0 && w.Bounds.Contains(point));
+        var displays = NSScreen.Screens.Select(s => s.Frame.Size).ToList();
+        var top = OnScreen().FirstOrDefault(w => w.Layer >= 0 && w.Bounds.Contains(point) && !IsDockOverlay(w, displays) && w.App != WindowServer);
         return top is { Layer: 0 } && top.Pid != me ? top : null;
     }
+
+    /// <summary>
+    /// The window server's own windows: the pointer itself is one, listed right where it points (once Notcho may record
+    /// the screen), so it's under every point asked about and never a window to stop at.
+    /// </summary>
+    const string WindowServer = "Window Server";
+
+    /// <summary>
+    /// The Dock's see-through window over a whole display (there at times, for its gestures and Mission Control): clicks
+    /// go through it, so it's no window to stop at when looking for the one under the pointer.
+    /// </summary>
+    static bool IsDockOverlay(CgWindow window, IReadOnlyList<CGSize> displays)
+        => window.App == "Dock" && window.Layer > 0 && displays.Any(d => Math.Abs(d.Width - window.Bounds.Width) < 1 && Math.Abs(d.Height - window.Bounds.Height) < 1);
+
+    /// <summary>
+    /// Another app's ordinary window under a point (from the primary display's top-left corner), with its number to
+    /// follow it by: for the virtual display's window, which takes windows dropped on it and moves them with <see cref="Move"/>.
+    /// </summary>
+    internal static (SnapWindow Window, uint Number)? WindowUnder(CGPoint point)
+        => WindowAt(point) is { } window ? (ToSnap(window), window.Number) : null;
+
+    /// <summary>
+    /// A window by its number as it is now, for moving: its handle finds its Accessibility element by the frame it has
+    /// now, not where it was when it was first found (a window dragged since would match nothing). Null once it's gone.
+    /// </summary>
+    internal static SnapWindow? WindowNow(uint number) => List(IncludingWindow, number).FirstOrDefault(w => w.Number == number) is { } window ? ToSnap(window) : null;
+
+    /// <summary>A window's frame now by its number, as <see cref="WindowUnder"/> gave it, or null once it's gone.</summary>
+    internal static CGRect? FrameOf(uint number) => BoundsOf(number);
 
     /// <summary>A window's frame now, from the window server, or null once it's gone.</summary>
     static CGRect? BoundsOf(uint number) => List(IncludingWindow, number).FirstOrDefault(w => w.Number == number)?.Bounds;
@@ -420,6 +466,15 @@ sealed class MacWindowSnapper : IWindowSnapper
     {
         this.dragFlags = 0;
         this.titleBars = false;
+        this.TakeDownTap();
+        lock (this.gate)
+            this.drag = null;
+        this.Preview(null);
+    }
+
+    /// <summary>Takes the tap down, whatever's followed: on a stop, or when Accessibility has gone.</summary>
+    void TakeDownTap()
+    {
         if (this.tap != IntPtr.Zero)
         {
             this.stopping = true;
@@ -431,9 +486,6 @@ sealed class MacWindowSnapper : IWindowSnapper
         this.loop = IntPtr.Zero;
         if (current == this)
             current = null;
-        lock (this.gate)
-            this.drag = null;
-        this.Preview(null);
     }
 
     /// <summary>The tap, made on a thread of its own when there's none yet. False when macOS won't allow it (Accessibility).</summary>
@@ -478,11 +530,13 @@ sealed class MacWindowSnapper : IWindowSnapper
         CGEventTapEnable(port, true);
         this.loop = runLoop;
         this.tap = port;
+        MacTapGuard.Add(this, port);
         ready.Set();
 
         while (!this.stopping)
             CFRunLoopRunInMode(defaultMode.Handle, 1.0, false);
 
+        MacTapGuard.Remove(this);
         CGEventTapEnable(port, false);
         CFRunLoopRemoveSource(runLoop, source, defaultMode.Handle);
         CFMachPortInvalidate(port);
@@ -514,7 +568,8 @@ sealed class MacWindowSnapper : IWindowSnapper
     {
         if (type is TapDisabledByTimeout or TapDisabledByUserInput)
         {
-            if (this.tap != IntPtr.Zero)
+            // Never armed again once Notcho isn't allowed: macOS would hold every key and click for it (see MacTapGuard).
+            if (this.tap != IntPtr.Zero && MacTapGuard.Allowed)
                 CGEventTapEnable(this.tap, true);
             return evt;
         }
