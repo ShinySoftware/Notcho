@@ -33,4 +33,10 @@
   <data name="Spotlight" xml:space="preserve">
     <value>Spotlight</value>
   </data>
+  <data name="MagnifierNeeds" xml:space="preserve">
+    <value>The magnifier can't see the screen yet: allow Notcho in {0} on the computer, then open this page again.</value>
+  </data>
+  <data name="ScreenAccess" xml:space="preserve">
+    <value>the system's screen recording settings</value>
+  </data>
 </root>

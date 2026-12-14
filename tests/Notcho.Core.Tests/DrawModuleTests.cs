@@ -162,15 +162,110 @@ public sealed class DrawModuleTests
         Assert.Equal((DrawFrame.MaxBatch - 1) * 3, pen.Points[^1].X, 3);
     }
 
+    [Fact]
+    public async Task APhoneMagnifiesWhereItsFingerIsAtItsOwnZoomAndLensKeptToTheLoupes()
+    {
+        var (module, drawing, _) = Make();
+        var phone = new Phone(module);
+
+        var magnifier = (await phone.Next()).Magnifier!;
+        Assert.True(magnifier.Can);
+        Assert.Null(magnifier.Why);
+        Assert.Equal((2, 1.5, 6, PointerTools.LoupeRadius), (magnifier.Zoom, magnifier.MinZoom, magnifier.MaxZoom, magnifier.Lens));
+
+        phone.Say(new DrawFrame(DrawMessages.Magnify, X: 0.5, Y: 0.5, Zoom: 3, Lens: 150));
+        phone.Say(new DrawFrame(DrawMessages.Magnify, X: 0.25, Y: 0.5, Zoom: 40, Lens: 1));
+        phone.Say(new DrawFrame(DrawMessages.Hide));
+
+        Assert.Equal((DrawTool.Magnifier, new DrawPoint(500, 250)), (drawing.Pointed[0].Tool, drawing.Pointed[0].At));
+        Assert.Equal((3, 150), (drawing.Pointed[0].Style.Width, drawing.Pointed[0].Style.Lens));
+        // Past what the loupe draws: kept to its most and least.
+        Assert.Equal((6, PointerTools.Lens.Min), (drawing.Pointed[1].Style.Width, drawing.Pointed[1].Style.Lens));
+        Assert.Equal(new DrawPoint(250, 250), drawing.Pointed[1].At);
+        Assert.Null(drawing.Pointed[2].Tool);
+    }
+
+    [Fact]
+    public async Task APhoneStartsFromTheComputersMagnifierWhichIsntAmongItsTools()
+    {
+        var (module, drawing, service, _) = MakeWithService();
+        var added = service.Add(DrawTool.Magnifier);
+        service.Update(added.Id, t => t with { Width = 3.5, Lens = 180 });
+        var phone = new Phone(module);
+
+        var ready = await phone.Next();
+        Assert.DoesNotContain(ready.Tools!, t => t.Kind == nameof(DrawTool.Magnifier));
+        Assert.Equal((3.5, 180), (ready.Magnifier!.Zoom, ready.Magnifier.Lens));
+
+        // A magnify frame with no zoom or lens of its own has the magnifier's.
+        phone.Say(new DrawFrame(DrawMessages.Magnify, X: 0.5, Y: 0.5));
+        Assert.Equal(3.5, drawing.Pointed[0].Style.Width);
+    }
+
+    [Fact]
+    public async Task APhoneLeavingWhileMagnifyingPutsTheLoupeAway()
+    {
+        var (module, drawing, _) = Make();
+        var phone = new Phone(module);
+        await phone.Next();
+
+        phone.Say(new DrawFrame(DrawMessages.Magnify, X: 0.5, Y: 0.5, Zoom: 2, Lens: 110));
+        phone.End();
+
+        Assert.Equal(DrawTool.Magnifier, drawing.Pointed[0].Tool);
+        Assert.Null(drawing.Pointed[^1].Tool);
+    }
+
+    [Fact]
+    public async Task WithoutScreenRecordingThePhoneIsToldWhyAndNothingIsMagnifiedUntilItsAllowed()
+    {
+        var capture = new DrawTests.FakeCapture(CapturePermission.Denied);
+        var (module, drawing, service, _) = MakeWithService(capture);
+        var phone = new Phone(module);
+
+        var magnifier = (await phone.Next()).Magnifier!;
+        Assert.False(magnifier.Can);
+        Assert.Contains("Screen Recording", magnifier.Why);
+
+        // Tried anyway (a page from before it was told): nothing shows, and it's told again why.
+        phone.Say(new DrawFrame(DrawMessages.Magnify, X: 0.5, Y: 0.5, Zoom: 2, Lens: 110));
+        Assert.Empty(drawing.Pointed);
+        Assert.False((await phone.Next()).Magnifier!.Can);
+
+        // Allowed, as Draw asked for it: the phone hears at once.
+        capture.Permission = CapturePermission.Granted;
+        await service.RequestMagnifierAccessAsync();
+        var now = await phone.Next();
+        Assert.Equal(DrawMessages.Ready, now.T);
+        Assert.True(now.Magnifier!.Can);
+        phone.Say(new DrawFrame(DrawMessages.Magnify, X: 0.5, Y: 0.5, Zoom: 2, Lens: 110));
+        Assert.Equal(DrawTool.Magnifier, drawing.Pointed[0].Tool);
+    }
+
+    [Fact]
+    public void ThePhonesZoomAndLensAreTakenOnlyWhenTheyreNumbers()
+    {
+        var style = DrawModule.MagnifierStyle(null, Double.NaN, Double.PositiveInfinity);
+        Assert.Equal((PointerTools.Size(DrawTool.Magnifier).Default, PointerTools.LoupeRadius), (style.Width, style.Lens));
+    }
+
     static (DrawModule Module, DrawTests.FakeDrawing Drawing, DrawSettings Settings) Make()
+    {
+        var made = MakeWithService();
+        return (made.Module, made.Drawing, made.Settings);
+    }
+
+    /// <summary>The module with Draw's own service, for what the computer does there; with a capture that may see the screen or not.</summary>
+    static (DrawModule Module, DrawTests.FakeDrawing Drawing, DrawService Service, DrawSettings Settings) MakeWithService(IScreenCapture? capture = null)
     {
         var settings = new DrawSettings();
         settings.Bind(new DrawTests.MemorySettings());
         var drawing = new DrawTests.FakeDrawing();
-        var service = new DrawService([drawing], [], [], settings, new Inline(), NullLogger<DrawService>.Instance);
+        IScreenCapture[] captures = capture == null ? [] : [capture];
+        var service = new DrawService([drawing], [], captures, settings, new Inline(), NullLogger<DrawService>.Instance);
         var module = new DrawModule(service, settings, [drawing], [new TwoDisplays()], new ServiceCollection().BuildServiceProvider(), new Inline(),
             NullLogger<DrawModule>.Instance, new DrawModuleLocalized(Strings.For<DrawModule>()));
-        return (module, drawing, settings);
+        return (module, drawing, service, settings);
     }
 
     /// <summary>A paired phone on the hub: what it says goes to the module as the hub would send it, what it's told is kept in order.</summary>

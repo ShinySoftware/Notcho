@@ -18,6 +18,23 @@
 
     <div class="drawpad-tools" role="radiogroup" aria-label="@L.Tools"></div>
 
+    @* The magnifier's controls while Magnify is picked, and why not when the computer can't: data-magnify (draw.js). *@
+    <div class="drawpad-lens" role="group" aria-label="@L.Magnify">
+        <div class="drawpad-stepper">
+            <button class="drawpad-step" data-step="zoom" data-by="-1" aria-label="@L.ZoomOut">−</button>
+            <output class="drawpad-zoom" aria-label="@L.Zoom">2×</output>
+            <button class="drawpad-step" data-step="zoom" data-by="1" aria-label="@L.ZoomIn">+</button>
+        </div>
+        <div class="drawpad-stepper">
+            <button class="drawpad-step" data-step="lens" data-by="-1" aria-label="@L.LensSmaller">−</button>
+            <span class="drawpad-lens-name">@L.Lens</span>
+            <button class="drawpad-step" data-step="lens" data-by="1" aria-label="@L.LensBigger">+</button>
+        </div>
+        <button class="drawpad-pin" aria-pressed="false">@L.Pin</button>
+    </div>
+    <p class="drawpad-note magnify-on">@L.MagnifyHint</p>
+    <p class="drawpad-note drawpad-air-warn drawpad-magnify-why magnify-off"></p>
+
     <div class="drawpad-well">
         <div class="drawpad-pad" aria-label="@L.Pad">
             <img class="drawpad-slide" alt="" draggable="false" />
@@ -37,10 +54,19 @@
 
     <div class="drawpad-actions">
         <button class="drawpad-clear">@L.Clear</button>
-        <button class="drawpad-air" aria-label="@L.AirHint">@L.Air</button>
+        @* What the button says, and the note under it, follow data-air (draw.js): yes, https, ask, refused or none. *@
+        <button class="drawpad-air">
+            <span class="air-yes">@L.Air</span>
+            <span class="air-https">@L.AirNeedsHttpsButton</span>
+            <span class="air-ask">@L.AirAsk</span>
+            <span class="air-off">@L.AirOff</span>
+        </button>
     </div>
-    <p class="drawpad-note drawpad-air-note">@L.AirNeedsHttps</p>
-    <p class="drawpad-note drawpad-air-hint">@L.AirHint</p>
+    <p class="drawpad-note air-yes">@L.AirHint</p>
+    <p class="drawpad-note drawpad-air-warn air-https">@L.AirNeedsHttps</p>
+    <p class="drawpad-note air-ask">@L.AirAskHint</p>
+    <p class="drawpad-note drawpad-air-warn air-refused">@L.AirRefused</p>
+    <p class="drawpad-note drawpad-air-warn air-none">@L.AirNone</p>
 </div>
 
 @code {
@@ -94,7 +120,7 @@
             this.module = module;
             // The strings as plain arguments: an anonymous object can't be serialized in the trimmed app (its
             // constructor's parameter names are trimmed away), and the start would fail with the page on Connecting.
-            await module.InvokeVoidAsync("start", this.root, this.self, L.MainDisplay, L.NotAllowed);
+            await module.InvokeVoidAsync("start", this.root, this.self, L.MainDisplay, L.NotAllowed, L.Magnify, L.CantMagnify);
             this.Connect();
         }
         catch (Exception ex) when (ex is JSException or NotSupportedException)

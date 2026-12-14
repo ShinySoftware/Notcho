@@ -31,4 +31,10 @@
   <data name="Spotlight" xml:space="preserve">
     <value>Projecteur</value>
   </data>
+  <data name="MagnifierNeeds" xml:space="preserve">
+    <value>La loupe ne voit pas encore l’écran : autorisez Notcho dans {0} sur l’ordinateur, puis rouvrez cette page.</value>
+  </data>
+  <data name="ScreenAccess" xml:space="preserve">
+    <value>les réglages d’enregistrement de l’écran du système</value>
+  </data>
 </root>

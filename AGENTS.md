@@ -140,6 +140,12 @@ The design, so it isn't redone:
   The overlay hears the scroll (macOS: a global scroll monitor, which can't swallow it; Windows: the low-level mouse
   hook, which does) and raises `Restyled`; `DrawService` keeps it on the tool only once it stops. `Toggles` and `Lens`
   are written at the end of a tool's line only when not the defaults, so a tool without them stays seven parts.
+- **The phone's magnifier** (the Deck's Draw page, **Magnify**) is the same loupe shown through `IScreenDrawing.PointAt`,
+  as the phone's laser is, never `Start`: it sits where the finger is, not the mouse. Frames `magnify` (x, y, zoom, lens)
+  and `hide`; the zoom and lens are the phone's own (kept in its browser), starting from the first magnifier tool's, and
+  nothing is written back to the tool. Magnifier tools aren't in the phone's tool list. `ready` carries
+  `DrawMagnifierView` (can, why, ranges); without `CanMagnify` the page says why and `DrawModule` shows nothing. Pin is
+  the page not sending `hide` on lift.
 - **Show keys and clicks** is one setting (`DrawShowInput`), not a tool. Keys come from the same tap or hook as the
   watched keys (`IGlobalKey.WatchAll`/`Typed`, owner `Draw.ShowInput`), never a second one; only shortcuts and keys
   that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself

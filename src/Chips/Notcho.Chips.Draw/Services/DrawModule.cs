@@ -12,7 +12,7 @@ namespace Notcho.Services;
 
 /// <summary>
 /// The Draw page's module (<c>/api/p/draw</c>, a hub: <see cref="IDrawHub"/>): a paired phone drawing on this computer's screen with Draw's own tools,
-/// and pointing with a laser or spotlight, by finger or by tilting the phone. It goes straight to the overlay
+/// pointing with a laser or spotlight, by finger or by tilting the phone, and magnifying with the loupe where its finger is. It goes straight to the overlay
 /// (<see cref="IScreenDrawing.Sketch"/>, <see cref="IScreenDrawing.PointAt"/>), never through the mouse, so nothing below
 /// is clicked and it needs none of the Remote page's mouse and keyboard permission. The phone's pad is the display in
 /// miniature: a point on it is the same point on the screen, with the slide behind it while Notcho's slide show fills that
@@ -23,7 +23,10 @@ namespace Notcho.Services;
 /// the page), and goes when another is picked or the page is left, as letting go of the tool's key does at the computer.
 /// One phone's shape is drawn at a time: a second phone drawing at once takes over the shape in progress. A hub rather than
 /// a socket of its own, so a phone whose browser won't open a WebSocket to the computer (iOS, with the Deck's certificate
-/// not trusted) still draws, over the hub's server-sent events.
+/// not trusted) still draws, over the hub's server-sent events. The phone's magnifier is Draw's own loupe, shown through
+/// <see cref="IScreenDrawing.PointAt"/> as the laser is, so it sits where the finger is rather than following the mouse;
+/// it needs what the magnifier key needs (<see cref="DrawService.CanMagnify"/>), and the page is told why when that's
+/// missing. Its zoom and lens are the phone's own, starting from the computer's magnifier tool's.
 /// </remarks>
 public sealed class DrawModule : IDeckHubModule
 {
@@ -44,6 +47,8 @@ public sealed class DrawModule : IDeckHubModule
     readonly ConcurrentDictionary<string, Connection> connections = new();
     /// <summary>The displays, read on the main thread whenever they change (AppKit only answers there).</summary>
     volatile IReadOnlyList<ShowDisplay> displays = [];
+    /// <summary>Whether the phones were last told the magnifier can see the screen, so a change to it is told at once.</summary>
+    volatile bool toldCanMagnify;
 
     public DrawModule(
         DrawService draw,
@@ -75,6 +80,13 @@ public sealed class DrawModule : IDeckHubModule
             });
         if (this.shows != null)
             this.shows.Changed += (_, _) => this.TellAll(full: false);
+        this.toldCanMagnify = draw.CanMagnify;
+        // Screen Recording allowed (or taken away) as Draw asked for it: the phones' Magnify follows.
+        draw.Changed += (_, _) =>
+        {
+            if (draw.CanMagnify != this.toldCanMagnify)
+                this.TellAll(full: true);
+        };
         settings.Changed += (_, key) =>
         {
             if (key is nameof(DrawSettings.DrawFromPhones) or nameof(DrawSettings.DrawTools))
@@ -187,6 +199,9 @@ public sealed class DrawModule : IDeckHubModule
                     break;
                 case DrawMessages.Hide:
                     Hide(c, overlay);
+                    break;
+                case DrawMessages.Magnify:
+                    this.Magnify(c, overlay, frame);
                     break;
                 case DrawMessages.Clear:
                     // Draw's own Clear, so its tab and keys know there's nothing drawn.
@@ -302,6 +317,52 @@ public sealed class DrawModule : IDeckHubModule
             overlay.PointAt(DrawTool.Laser, DefaultLaser, at);
     }
 
+    /// <summary>
+    /// The phone's magnifier at a spot: Draw's loupe there, at the phone's zoom and lens, kept to what the overlay draws.
+    /// A computer that can't see the screen shows nothing, and the phone is told again why, in case it missed it.
+    /// </summary>
+    void Magnify(Connection c, IScreenDrawing overlay, DrawFrame frame)
+    {
+        if (!this.draw.CanMagnify)
+        {
+            this.Tell(c, full: true);
+            return;
+        }
+        var style = MagnifierStyle(this.MagnifierTool(), frame.Zoom, frame.Lens);
+        lock (c)
+            c.Pointing = true;
+        overlay.PointAt(DrawTool.Magnifier, style, this.At(c, frame));
+    }
+
+    /// <summary>
+    /// The loupe's style for a phone: the computer's magnifier tool's (or the magnifier's defaults) with the phone's zoom
+    /// and lens where it gave them, kept to what the overlay draws.
+    /// </summary>
+    internal static DrawStyle MagnifierStyle(DrawToolEntry? tool, double? zoom, double? lens)
+    {
+        static double? Finite(double? value) => value is { } v && Double.IsFinite(v) ? v : null;
+        var start = tool?.Style ?? new DrawStyle(DrawStyle.Default.Colour, PointerTools.Size(DrawTool.Magnifier).Default);
+        return (start with { Width = Finite(zoom) ?? start.Width, Lens = Finite(lens) ?? start.Lens }).Clamped(DrawTool.Magnifier);
+    }
+
+    /// <summary>The computer's own magnifier, whose zoom and lens the phone starts from: the first that's on, else the first.</summary>
+    DrawToolEntry? MagnifierTool()
+    {
+        var magnifiers = this.draw.Tools.Where(t => t.Type == DrawTool.Magnifier).ToList();
+        return magnifiers.FirstOrDefault(t => t.On) ?? magnifiers.FirstOrDefault();
+    }
+
+    /// <summary>The magnifier as the phone shows it: whether it works here and why not, where it starts, and how far it goes.</summary>
+    DrawMagnifierView MagnifierView()
+    {
+        var can = this.draw.CanMagnify;
+        var style = MagnifierStyle(this.MagnifierTool(), null, null);
+        var zoom = PointerTools.Size(DrawTool.Magnifier);
+        var lens = PointerTools.Lens;
+        var why = can ? null : this.l.MagnifierNeedsFormat(this.draw.MagnifierAccessName ?? this.l.ScreenAccess);
+        return new DrawMagnifierView(can, why, style.Width, zoom.Min, zoom.Max, zoom.Step, style.Lens, lens.Min, lens.Max, lens.Step);
+    }
+
     static void Hide(Connection c, IScreenDrawing overlay)
     {
         lock (c)
@@ -367,8 +428,11 @@ public sealed class DrawModule : IDeckHubModule
     // What the phone's told
     // ---------------------------------------------------------------------------------------------
 
-    /// <summary>The tools a phone can pick: every one, on or off (a phone has no keys to watch), but a magnifier that can't see the screen.</summary>
-    IReadOnlyList<DrawToolEntry> Tools() => this.draw.Tools.Where(t => t.Type != DrawTool.Magnifier || this.draw.CanMagnify).ToList();
+    /// <summary>
+    /// The tools a phone can pick: every one, on or off (a phone has no keys to watch), but the magnifiers: the page has
+    /// its own Magnify, with a zoom and a lens to change and a pin, which starts from the first magnifier's.
+    /// </summary>
+    IReadOnlyList<DrawToolEntry> Tools() => this.draw.Tools.Where(t => t.Type != DrawTool.Magnifier).ToList();
 
     /// <summary>The phone's tool: its pick, or the first that draws.</summary>
     DrawToolEntry? ToolOf(Connection c)
@@ -409,6 +473,8 @@ public sealed class DrawModule : IDeckHubModule
             c.Told = screen;
         }
 
+        if (full)
+            this.toldCanMagnify = this.draw.CanMagnify;
         var frame = full
             ? new DrawFrame(
                 DrawMessages.Ready,
@@ -416,7 +482,8 @@ public sealed class DrawModule : IDeckHubModule
                 Screens: [.. this.displays.Select(d => new DrawScreenView(d.Id, d.Name, d.Frame.Width, d.Frame.Height))],
                 Screen: target?.Id,
                 Deck: behind.Item1,
-                Slide: behind.Item2)
+                Slide: behind.Item2,
+                Magnifier: this.MagnifierView())
             : new DrawFrame(DrawMessages.Screen, Screen: target?.Id, Deck: behind.Item1, Slide: behind.Item2);
         // Queued, never awaited on the network: the connection's outbox drops the oldest for a slow phone.
         c.Post(frame);

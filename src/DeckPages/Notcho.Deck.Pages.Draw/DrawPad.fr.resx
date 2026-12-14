@@ -58,4 +58,52 @@
   <data name="Reload" xml:space="preserve">
     <value>Recharger</value>
   </data>
+  <data name="AirNeedsHttpsButton" xml:space="preserve">
+    <value>Pointer demande HTTPS</value>
+  </data>
+  <data name="AirAsk" xml:space="preserve">
+    <value>Autoriser l'inclinaison</value>
+  </data>
+  <data name="AirAskHint" xml:space="preserve">
+    <value>Touchez une fois pour laisser cette page lire l'orientation du téléphone, puis maintenez pour pointer.</value>
+  </data>
+  <data name="AirOff" xml:space="preserve">
+    <value>Impossible de pointer ici</value>
+  </data>
+  <data name="AirRefused" xml:space="preserve">
+    <value>L'accès aux mouvements a été refusé. Rechargez la page et autorisez-le à la demande.</value>
+  </data>
+  <data name="AirNone" xml:space="preserve">
+    <value>Ce navigateur ne donne pas l'orientation du téléphone à la page : impossible de pointer.</value>
+  </data>
+  <data name="Magnify" xml:space="preserve">
+    <value>Loupe</value>
+  </data>
+  <data name="CantMagnify" xml:space="preserve">
+    <value>Cet ordinateur ne peut pas agrandir l’écran.</value>
+  </data>
+  <data name="Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="ZoomIn" xml:space="preserve">
+    <value>Zoomer</value>
+  </data>
+  <data name="ZoomOut" xml:space="preserve">
+    <value>Dézoomer</value>
+  </data>
+  <data name="Lens" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="LensBigger" xml:space="preserve">
+    <value>Loupe plus grande</value>
+  </data>
+  <data name="LensSmaller" xml:space="preserve">
+    <value>Loupe plus petite</value>
+  </data>
+  <data name="Pin" xml:space="preserve">
+    <value>Épingler</value>
+  </data>
+  <data name="MagnifyHint" xml:space="preserve">
+    <value>Touchez le pavé pour agrandir cet endroit de l’écran, pincez pour zoomer. Épingler la garde en place quand vous levez le doigt.</value>
+  </data>
 </root>

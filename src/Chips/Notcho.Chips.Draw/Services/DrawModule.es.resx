@@ -31,4 +31,10 @@
   <data name="Spotlight" xml:space="preserve">
     <value>Foco</value>
   </data>
+  <data name="MagnifierNeeds" xml:space="preserve">
+    <value>La lupa aún no puede ver la pantalla: permite Notcho en {0} en el ordenador y vuelve a abrir esta página.</value>
+  </data>
+  <data name="ScreenAccess" xml:space="preserve">
+    <value>los ajustes de grabación de pantalla del sistema</value>
+  </data>
 </root>

@@ -3,8 +3,8 @@ using Shiny.UniversalHubs;
 
 namespace Notcho.Deck;
 
-// The Draw page's hub: a paired phone drawing on the computer's screen with the Draw chip's tools, and pointing with its
-// laser or spotlight, without the mouse. Frames either way, "t" first; the phone's pad is a plain script (draw.js), so the
+// The Draw page's hub: a paired phone drawing on the computer's screen with the Draw chip's tools, pointing with its
+// laser or spotlight, and magnifying with its loupe, without the mouse. Frames either way, "t" first; the phone's pad is a plain script (draw.js), so the
 // names here are the ones it writes. Points are shares of the display, 0 to 1 across and down. A hub, not a socket of its
 // own, so a phone that can't open a WebSocket to the computer (iOS with the Deck's certificate not trusted) still draws,
 // over the hub's server-sent events.
@@ -40,6 +40,9 @@ public interface IDrawHub
 /// <param name="Deck">Computer to phone: the slide show's deck while it fills that display, for the slide behind the finger.</param>
 /// <param name="Slide">Computer to phone: the slide on screen, with <paramref name="Deck"/>.</param>
 /// <param name="Message">Computer to phone: why drawing is refused.</param>
+/// <param name="Zoom">Phone to computer, with <see cref="DrawMessages.Magnify"/>: how much the loupe enlarges (2 is twice as big).</param>
+/// <param name="Lens">Phone to computer, with <see cref="DrawMessages.Magnify"/>: the loupe's radius, in the display's points.</param>
+/// <param name="Magnifier">Computer to phone, with <see cref="DrawMessages.Ready"/>: whether the phone can magnify, and how.</param>
 public sealed record DrawFrame(
     string T,
     string? Token = null,
@@ -51,7 +54,10 @@ public sealed record DrawFrame(
     string? Screen = null,
     string? Deck = null,
     int? Slide = null,
-    string? Message = null)
+    string? Message = null,
+    double? Zoom = null,
+    double? Lens = null,
+    DrawMagnifierView? Magnifier = null)
 {
     /// <summary>The most frames taken from one <see cref="IDrawHub.Send"/>: a second's worth of moves and then some.</summary>
     public const int MaxBatch = 256;
@@ -65,10 +71,33 @@ public sealed record DrawFrame(
 /// <param name="Points">It points (follows the finger) rather than drawing.</param>
 public sealed record DrawToolView(string Id, string Name, string Kind, string Colour, double Width, bool Lasts, bool Points);
 
+/// <summary>
+/// The magnifier as the phone shows it: whether the computer can magnify (it sees the screen: Screen Recording on a Mac),
+/// why not when it can't, the zoom and lens it starts from (the computer's own magnifier tool's, or the defaults) and how
+/// far each goes, so the page's controls stop where the computer's loupe does.
+/// </summary>
+/// <param name="Can">The computer can show the loupe now.</param>
+/// <param name="Why">Why it can't, in the computer's words, while <paramref name="Can"/> is false.</param>
+/// <param name="Zoom">The zoom it starts from (2 is twice as big), between <paramref name="MinZoom"/> and <paramref name="MaxZoom"/>.</param>
+/// <param name="ZoomStep">How far a tap on the page's zoom buttons goes.</param>
+/// <param name="Lens">The loupe's radius it starts from, in the display's points, between <paramref name="MinLens"/> and <paramref name="MaxLens"/>.</param>
+/// <param name="LensStep">How far a tap on the page's lens buttons goes, in points.</param>
+public sealed record DrawMagnifierView(
+    bool Can,
+    string? Why,
+    double Zoom,
+    double MinZoom,
+    double MaxZoom,
+    double ZoomStep,
+    double Lens,
+    double MinLens,
+    double MaxLens,
+    double LensStep);
+
 /// <summary>A display the phone can draw on, with its size in points, so the pad has its shape.</summary>
 public sealed record DrawScreenView(string Id, string Name, double Width, double Height);
 
-/// <summary>The kinds of frame on the draw socket.</summary>
+/// <summary>The kinds of frame on the draw hub.</summary>
 public static class DrawMessages
 {
     /// <summary>Computer to phone: drawing works; with the tools, the displays, and what's on the one drawn on.</summary>
@@ -91,6 +120,12 @@ public static class DrawMessages
     /// <summary>Phone to computer: point with the tool (a finger on the pad, or the phone tilted) at a spot; <see cref="Hide"/> stops.</summary>
     public const string Point = "point";
     public const string Hide = "hide";
+
+    /// <summary>
+    /// Phone to computer: the magnifier's loupe at a spot (<see cref="DrawFrame.X"/>, <see cref="DrawFrame.Y"/>), enlarged
+    /// by <see cref="DrawFrame.Zoom"/> in a lens of <see cref="DrawFrame.Lens"/>; <see cref="Hide"/> puts it away. Never renamed.
+    /// </summary>
+    public const string Magnify = "magnify";
 
     /// <summary>Phone to computer: take away everything drawn, as Draw's Clear does.</summary>
     public const string Clear = "clear";

@@ -1,6 +1,6 @@
-/* The Draw page: the tools along the top, the pad (the display in miniature, the slide behind it) as big as the room
-   allows, and Clear and the air laser under a thumb. draw.js adds the tools, the pad's shape and data-state, data-air,
-   data-screens and data-slide. The colours are app.css's (:root). */
+/* The Draw page: the tools along the top (Magnify last, with its zoom, lens and pin under them while it's picked), the
+   pad (the display in miniature, the slide behind it) as big as the room allows, and Clear and the air laser under a
+   thumb. draw.js adds the tools, the pad's shape and data-state, data-air, data-magnify, data-screens and data-slide. The colours are app.css's (:root). */
 
 .drawpad {
     flex: 1;
@@ -199,16 +199,138 @@
     text-align: center;
 }
 
-/* Which note shows depends on whether the phone can tilt to point here. */
-.drawpad-air-note,
-.drawpad[data-air="no"] .drawpad-air-hint {
+/* What the air button and its note say follows data-air (draw.js): "yes" (hold to point), "https" (the page isn't
+   secure, so the phone won't say how it's turned), "ask" (iOS: a tap to allow motion first), "refused" or "none". */
+.drawpad .air-yes,
+.drawpad .air-https,
+.drawpad .air-ask,
+.drawpad .air-off,
+.drawpad .air-refused,
+.drawpad .air-none {
     display: none;
 }
 
-.drawpad[data-air="no"] .drawpad-air-note {
+.drawpad[data-air="yes"] .air-yes,
+.drawpad[data-air="https"] .air-https,
+.drawpad[data-air="ask"] .air-ask,
+.drawpad[data-air="refused"] .air-off,
+.drawpad[data-air="refused"] .air-refused,
+.drawpad[data-air="none"] .air-off,
+.drawpad[data-air="none"] .air-none {
+    display: inline;
+}
+
+
+.drawpad[data-air="yes"] p.air-yes,
+.drawpad[data-air="ask"] p.air-ask,
+.drawpad[data-air="https"] p.air-https,
+.drawpad[data-air="refused"] p.air-refused,
+.drawpad[data-air="none"] p.air-none {
     display: block;
 }
 
-.drawpad[data-air="no"] .drawpad-air {
-    opacity: 0.45;
+.drawpad-air-warn {
+    color: var(--warning, #ffb020);
+}
+
+.drawpad-air-warn.flash {
+    animation: drawpad-flash 0.6s ease-out;
+}
+
+@keyframes drawpad-flash {
+    from { color: #fff; transform: scale(1.04); }
+    to { color: var(--warning, #ffb020); transform: none; }
+}
+
+.drawpad[data-air="https"] .drawpad-air,
+.drawpad[data-air="refused"] .drawpad-air,
+.drawpad[data-air="none"] .drawpad-air {
+    border: 1.5px solid rgba(255, 176, 32, 0.6);
+    color: var(--warning, #ffb020);
+}
+
+/* Magnify, after the tools: a glass for a dot, dimmed while the computer can't magnify (a tap says why). */
+::deep .drawpad-glass {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px currentColor;
+}
+
+::deep .drawpad-glass::after {
+    content: "";
+    position: absolute;
+    right: -4px;
+    bottom: -3px;
+    width: 6px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transform: rotate(45deg);
+}
+
+::deep .drawpad-magnify.cant {
+    opacity: 0.55;
+}
+
+/* The magnifier's controls, only while Magnify is picked and the computer can magnify. */
+.drawpad-lens {
+    display: none;
+    align-items: center;
+    gap: 8px;
+}
+
+.drawpad[data-magnify="on"] .drawpad-lens {
+    display: flex;
+}
+
+.drawpad-stepper {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border-radius: var(--radius);
+    background: var(--raised);
+    box-shadow: var(--edge);
+}
+
+.drawpad .drawpad-step {
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+    line-height: 1;
+    background: transparent;
+    box-shadow: none;
+}
+
+.drawpad-zoom,
+.drawpad-lens-name {
+    min-width: 40px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.drawpad .drawpad-pin {
+    margin-left: auto;
+    height: 38px;
+    padding: 0 14px;
+    font-size: 14px;
+}
+
+.drawpad .drawpad-pin.on {
+    background: var(--cheese);
+    color: var(--cheese-ink);
+    box-shadow: var(--lip-cheese);
+}
+
+.drawpad .magnify-on,
+.drawpad .magnify-off {
+    display: none;
+}
+
+.drawpad[data-magnify="on"] p.magnify-on,
+.drawpad[data-magnify="off"] p.magnify-off {
+    display: block;
 }

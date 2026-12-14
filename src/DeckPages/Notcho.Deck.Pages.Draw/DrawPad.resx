@@ -62,4 +62,52 @@
   <data name="Reload" xml:space="preserve">
     <value>Reload</value>
   </data>
+  <data name="AirNeedsHttpsButton" xml:space="preserve">
+    <value>Pointing needs HTTPS</value>
+  </data>
+  <data name="AirAsk" xml:space="preserve">
+    <value>Allow tilting to point</value>
+  </data>
+  <data name="AirAskHint" xml:space="preserve">
+    <value>Tap once to let this page read how the phone is turned, then hold to point.</value>
+  </data>
+  <data name="AirOff" xml:space="preserve">
+    <value>Can't point from here</value>
+  </data>
+  <data name="AirRefused" xml:space="preserve">
+    <value>Motion access was refused. Reload the page and allow it when asked.</value>
+  </data>
+  <data name="AirNone" xml:space="preserve">
+    <value>This browser isn't telling the page how the phone is turned, so it can't point.</value>
+  </data>
+  <data name="Magnify" xml:space="preserve">
+    <value>Magnify</value>
+  </data>
+  <data name="CantMagnify" xml:space="preserve">
+    <value>This computer can't magnify the screen.</value>
+  </data>
+  <data name="Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="ZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="ZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="Lens" xml:space="preserve">
+    <value>Lens</value>
+  </data>
+  <data name="LensBigger" xml:space="preserve">
+    <value>Bigger lens</value>
+  </data>
+  <data name="LensSmaller" xml:space="preserve">
+    <value>Smaller lens</value>
+  </data>
+  <data name="Pin" xml:space="preserve">
+    <value>Pin</value>
+  </data>
+  <data name="MagnifyHint" xml:space="preserve">
+    <value>Touch the pad to magnify that spot on the screen, pinch to zoom. Pin keeps it there when you lift.</value>
+  </data>
 </root>
