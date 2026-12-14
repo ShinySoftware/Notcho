@@ -27,11 +27,9 @@ sealed class ComputersPage : ChipSettingsPage
     IDispatcherTimer? clock;
     Label? countdown;
 
-    // Settings makes this page afresh every time it's drawn again (a code appearing, a result to show), so what has to
-    // outlive that is kept here rather than on the page: the codes being typed, the last result, and whether a pairing is
-    // under way.
+    // Settings makes this page afresh every time it's drawn again (a code appearing, a pairing under way), so what has to
+    // outlive that is kept here rather than on the page: the codes being typed, and whether a pairing is under way.
     static readonly Dictionary<string, string> typed = [];
-    static string? message;
     static bool busy;
 
     /// <summary>
@@ -109,7 +107,6 @@ sealed class ComputersPage : ChipSettingsPage
             if (showing > 0)
                 return;
             pairing.EndPairing();
-            message = null;
             typed.Clear();
             current = null;
         });
@@ -160,27 +157,27 @@ sealed class ComputersPage : ChipSettingsPage
         {
             this.countdown = Ui.Label("", 12, color: Ui.Secondary);
             this.ShowCountdown();
+            this.countdown.HorizontalTextAlignment = TextAlignment.Center;
+            // Centred across the whole cell: a custom cell's content otherwise sits on its value side, to the right.
             var words = new VerticalStackLayout
             {
                 Spacing = 6,
-                Padding = new Thickness(0, 8),
+                Padding = new Thickness(0, 12),
+                HorizontalOptions = LayoutOptions.Center,
                 Children =
                 {
-                    Ui.Label(this.l.CodeHint, 13, color: Ui.Secondary),
-                    Ui.Label($"{code[..3]} {code[3..]}", 30, bold: true),
+                    Ui.Label(this.l.CodeHint, 13, color: Ui.Secondary).Centered(),
+                    Ui.Label($"{code[..3]} {code[3..]}", 30, bold: true).Centered(),
                     this.countdown
                 }
             };
-            section.Cells.Add(new CustomCell { CustomContent = words, IsSelectable = false });
+            section.Cells.Add(new CustomCell { CustomContent = words, UseFullSize = true, IsSelectable = false });
             section.Cells.Add(Button(this.l.StopPairing, this.pairing.EndPairing));
         }
         else
         {
             section.Cells.Add(Button(this.l.ShowCode, this.pairing.BeginPairing));
         }
-
-        if (message is { } shown)
-            section.Cells.Add(new LabelCell { Title = shown, TitleColor = Ui.Secondary, IsSelectable = false });
 
         var nearby = this.pairing.Nearby.Where(n => !n.IsPaired).ToList();
         if (nearby.Count == 0)
@@ -233,14 +230,17 @@ sealed class ComputersPage : ChipSettingsPage
         if (busy)
             return;
         busy = true;
-        message = null;
         this.page?.RebuildPage();
         var reason = await this.pairing.PairAsync(computer.Key, code);
         busy = false;
         if (reason == null)
             typed.Remove(computer.Key);
-        message = reason ?? this.l.PairedFormat(computer.Name);
         current?.RebuildPage();
+        // How it went, as a toast: it outlives the page being drawn again, which an inline line didn't.
+        if (reason == null)
+            current?.Toast(this.l.PairedFormat(computer.Name), SettingsToastKind.Success);
+        else
+            current?.Toast(reason, SettingsToastKind.Error);
     }
 
     /// <summary>Each computer paired, on the network first, with a switch for each feature and Remove.</summary>

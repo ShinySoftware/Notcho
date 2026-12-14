@@ -91,7 +91,7 @@ public sealed partial class SettingsPage : ContentPage
         this.pageSymbols = this.chipPages.ToDictionary(p => p.Id, p => SymbolOf(chips, p));
         this.pageGroups = this.chipPages.ToDictionary(p => p.Id, p => p.Group);
         this.searchEntries = this.SearchEntries(chips, services);
-        this.host = new SettingsPageHost(keep => this.Rebuild(keep), this.ShowCategory, this.Dispatcher, this);
+        this.host = new SettingsPageHost(keep => this.Rebuild(keep), this.ShowCategory, this.Dispatcher, this) { ShowToast = this.ShowToast };
         this.shownUpdate = updates.Available?.Version;
         this.Title = "Notcho";
         this.BackgroundColor = Ui.Surface;
@@ -164,7 +164,7 @@ public sealed partial class SettingsPage : ContentPage
         {
             BackgroundColor = Ui.Surface,
             RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
-            Children = { header, table.At(row: 1) }
+            Children = { header, table.At(row: 1), this.toast.At(row: 1) }
         };
         this.Content = new Grid
         {
@@ -964,9 +964,98 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // Toasts
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>How long a toast stays up.</summary>
+    static readonly TimeSpan ToastFor = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// The toast showing, and until when: kept here rather than on a page, because the page is made afresh to show a change
+    /// and a toast is often raised just as that happens. Each new page shows what's left of it.
+    /// </summary>
+    static (string Text, SettingsToastKind Kind, DateTimeOffset Until, int Id)? toastShowing;
+    static int toastIds;
+
+    /// <summary>The toast at the foot of the pane, over the rows: drawn only while there's one to show, and never in the mouse's way.</summary>
+    readonly Border toast = new()
+    {
+        IsVisible = false,
+        Opacity = 0,
+        InputTransparent = true,
+        HorizontalOptions = LayoutOptions.Center,
+        VerticalOptions = LayoutOptions.End,
+        Margin = new Thickness(24, 0, 24, 22),
+        Padding = new Thickness(14, 10),
+        StrokeThickness = 1,
+        Stroke = Ui.Separator,
+        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+        BackgroundColor = Ui.Raised,
+        Shadow = new Shadow { Brush = Colors.Black, Opacity = 0.35f, Radius = 14, Offset = new Point(0, 4) }
+    };
+
+    /// <summary>The Settings page on screen now, if any: what a toast raised from outside a page (a DevFlow action) shows on.</summary>
+    static SettingsPage? onScreen;
+
+    /// <summary>Shows a toast in the Settings window, if it's open: for DevFlow, to see one without a pairing to fail.</summary>
+    internal static bool Toast(string text, SettingsToastKind kind)
+    {
+        if (onScreen is not { } page)
+            return false;
+        page.ShowToast(text, kind);
+        return true;
+    }
+
+    void ShowToast(string text, SettingsToastKind kind)
+    {
+        var id = ++toastIds;
+        toastShowing = (text, kind, DateTimeOffset.UtcNow + ToastFor, id);
+        this.DrawToast(fadeIn: true);
+    }
+
+    /// <summary>The toast showing now, if any, for what's left of its time; then gone, unless a newer one has taken its place.</summary>
+    void DrawToast(bool fadeIn)
+    {
+        if (toastShowing is not { } shown || shown.Until <= DateTimeOffset.UtcNow)
+            return;
+        var (symbol, tint) = shown.Kind switch
+        {
+            SettingsToastKind.Success => ("checkmark.circle.fill", Ui.Green),
+            SettingsToastKind.Error => ("xmark.circle.fill", Ui.Red),
+            _ => ("info.circle.fill", Ui.Blue)
+        };
+        var label = Ui.Label(shown.Text, 13, color: Ui.Text);
+        label.LineBreakMode = LineBreakMode.WordWrap;
+        label.MaxLines = 3;
+        label.VerticalOptions = LayoutOptions.Center;
+        this.toast.Content = new HorizontalStackLayout
+        {
+            Spacing = 10,
+            Children = { Ui.Symbol(symbol, 16, tint).CenteredVertically(), label }
+        };
+        this.toast.IsVisible = true;
+        if (fadeIn)
+            _ = this.toast.FadeToAsync(1, 160);
+        else
+            this.toast.Opacity = 1;
+        var left = shown.Until - DateTimeOffset.UtcNow;
+        this.Dispatcher.DispatchDelayed(left, async () =>
+        {
+            if (toastShowing?.Id != shown.Id)
+                return;
+            toastShowing = null;
+            await this.toast.FadeToAsync(0, 200);
+            this.toast.IsVisible = false;
+        });
+    }
+
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        onScreen = this;
+        // A toast raised as the page before this one was being replaced: what's left of it.
+        this.DrawToast(fadeIn: false);
         this.updates.Changed += this.OnUpdatesChanged;
         this.notches.DisplaysChanged += this.OnDisplaysChanged;
         this.chipPage?.Appearing(this.host);
@@ -977,6 +1066,8 @@ public sealed partial class SettingsPage : ContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+        if (onScreen == this)
+            onScreen = null;
         this.updates.Changed -= this.OnUpdatesChanged;
         this.notches.DisplaysChanged -= this.OnDisplaysChanged;
         this.chipPage?.Disappearing();

@@ -100,6 +100,24 @@ public enum SettingsGroup
 public sealed record SettingsPageHost(Action<bool> Rebuild, Action<string> ShowPage, IDispatcher Dispatcher, Page Page)
 {
     public void RebuildPage() => this.Rebuild(true);
+
+    /// <summary>What shows a toast in Settings' window (see <see cref="Toast"/>); set by Settings.</summary>
+    public Action<string, SettingsToastKind>? ShowToast { get; init; }
+
+    /// <summary>
+    /// A short message at the foot of Settings' window, gone again after a few seconds: how something the person started
+    /// turned out (a computer paired, a code that was wrong). It outlives the page being built again, so it can be shown
+    /// just before or after a <see cref="RebuildPage"/>.
+    /// </summary>
+    public void Toast(string text, SettingsToastKind kind = SettingsToastKind.Info) => this.ShowToast?.Invoke(text, kind);
+}
+
+/// <summary>How a Settings toast looks: a plain note, something that worked (green tick), or something that didn't (red).</summary>
+public enum SettingsToastKind
+{
+    Info,
+    Success,
+    Error
 }
 
 /// <summary>

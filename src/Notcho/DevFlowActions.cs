@@ -439,6 +439,11 @@ public static class DevFlowActions
     public static Task OpenSettings([Description("The page's id, e.g. About")] string category = "General")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Chips.INotches>().OpenSettings(category));
 
+    [DevFlowAction("settings-toast", Description = "Shows a toast at the foot of Settings (Info, Success or Error), as a page's result does; false when Settings isn't open")]
+    public static Task<bool> SettingsToast(string text = "Paired with Example", string kind = "Success")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+            SettingsPage.Toast(text, Enum.TryParse<Notcho.Chips.SettingsToastKind>(kind, true, out var parsed) ? parsed : Notcho.Chips.SettingsToastKind.Info));
+
     [DevFlowAction("drop-state", Description = "Notcho Drop: receiving or not and as what, the offer waiting, the picker and the Notchos it sees, and each transfer")]
     public static Task<string> DropState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
