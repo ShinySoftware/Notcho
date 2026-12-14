@@ -91,32 +91,106 @@ sealed class BatteryItem : NotchItem
         return this.last.Reading;
     }
 
+    /// <summary>
+    /// The battery's look, then its charge: a bolt while charging, a plug inside it on the charger but not charging
+    /// (full, or held below full), and the battery alone on battery, orange then red as it runs low. The charge is
+    /// given the room of "100%" whatever it says, so the wing keeps its width as the number changes.
+    /// </summary>
     public override PeekPart? Peek(PeekKit kit)
     {
         if (this.Read() is not { } battery)
             return null;
-        var low = battery.Percent <= 20 && !battery.OnPower;
-        var ink = battery.Charging ? Ui.Green : low ? Ui.Red : Ui.Text;
-        return PeekKit.BadgePart(SymbolOf(battery), ink, $"{Math.Clamp(battery.Percent, 0, 100):0}%", low ? Ui.Red : Ui.Text, widest: "888%");
+        var look = BatteryLook.Of(battery);
+        View lead = PeekKit.Icon(look.Symbol, look.Tint);
+        if (look.Plugged)
+            lead = WithPlug(lead, BatteryLook.PlugInk(battery), PeekKit.IconWidth, PeekKit.IconSize);
+        var row = PeekKit.Row(lead, BatteryLook.Percent(battery), look.Ink, out var width, out _, widest: "888%");
+        return new PeekPart(row, width);
     }
 
     public override View? Plate(PlateKit kit)
     {
         if (this.Read() is not { } battery)
             return null;
-        var low = battery.Percent <= 20 && !battery.OnPower;
-        var ink = battery.Charging ? Ui.Green : low ? Ui.Red : Ui.Text;
+        var look = BatteryLook.Of(battery);
         var state = battery.Charging ? this.l.Charging : battery.OnPower ? this.l.OnPower : this.l.OnBattery;
-        return kit.Tile(this, kit.Row(kit.Symbol(SymbolOf(battery), ink), kit.Lines(kit.Main($"{Math.Clamp(battery.Percent, 0, 100):0}%", low ? Ui.Red : Ui.Text), kit.Sub(state))));
+        View symbol = kit.Symbol(look.Symbol, look.Tint);
+        if (look.Plugged)
+            symbol = WithPlug(symbol, BatteryLook.PlugInk(battery), Ui.SymbolBox(kit.M.Symbol), kit.M.Symbol);
+        return kit.Tile(this, kit.Row(symbol, kit.Lines(kit.Main(BatteryLook.Percent(battery), look.Ink), kit.Sub(state))));
     }
 
-    static string SymbolOf(BatteryReading b) => b switch
+    /// <summary>
+    /// The battery with a small plug in the middle of its body, as macOS draws it on the charger: SF Symbols have no
+    /// such battery, so the plug is laid over it, a touch left of centre to miss the battery's tip.
+    /// </summary>
+    static View WithPlug(View battery, Color ink, double box, double size)
     {
-        { Charging: true } => "battery.100percent.bolt",
-        { Percent: >= 88 } => "battery.100percent",
-        { Percent: >= 63 } => "battery.75percent",
-        { Percent: >= 38 } => "battery.50percent",
-        { Percent: >= 13 } => "battery.25percent",
+        var plug = new Image
+        {
+            Source = Ui.SymbolSource(BatteryLook.PlugSymbol, size * 0.5, ink),
+            WidthRequest = box * 0.45,
+            HeightRequest = box * 0.45,
+            Aspect = Aspect.AspectFit,
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center,
+            TranslationX = -box * 0.05,
+            InputTransparent = true
+        };
+        return new Grid { WidthRequest = box, HeightRequest = box, VerticalOptions = LayoutOptions.Center, Children = { battery, plug } };
+    }
+}
+
+/// <summary>
+/// How the battery is drawn, worked out from a reading alone so it can be tested: which symbol (its fill as near the
+/// charge as SF Symbols have it, or the bolt while charging), whether a plug goes inside it, and its colours.
+/// </summary>
+/// <param name="Symbol">The battery symbol: <c>battery.100percent.bolt</c> while charging, else the level nearest the charge.</param>
+/// <param name="Tint">The symbol's colour: green while charging, orange at 20% or less on battery, red at 10% or less, else white.</param>
+/// <param name="Ink">The charge's colour: white, or the battery's orange or red when it's running low.</param>
+/// <param name="Plugged">On the charger but not charging (full, or held below full), so a plug goes inside the battery.</param>
+readonly record struct BatteryLook(string Symbol, Color Tint, Color Ink, bool Plugged)
+{
+    /// <summary>The plug drawn inside the battery when it's on the charger but not charging.</summary>
+    public const string PlugSymbol = "powerplug.fill";
+
+    /// <summary>At or below this on battery, the battery turns orange.</summary>
+    public const double Low = 20;
+
+    /// <summary>At or below this on battery, the battery turns red, as the menu bar's does.</summary>
+    public const double VeryLow = 10;
+
+    /// <summary>The look for a reading. Low colours only on battery: on the charger, a low charge is on its way up.</summary>
+    public static BatteryLook Of(BatteryReading reading)
+    {
+        var percent = Math.Clamp(reading.Percent, 0, 100);
+        if (reading.Charging)
+            return new BatteryLook("battery.100percent.bolt", Ui.Green, Ui.Text, false);
+        if (reading.OnPower)
+            return new BatteryLook(Level(percent), Ui.Text, Ui.Text, true);
+        var ink = percent <= VeryLow ? Ui.Red : percent <= Low ? Ui.Orange : Ui.Text;
+        return new BatteryLook(Level(percent), ink, ink, false);
+    }
+
+    /// <summary>
+    /// The plug's colour inside the battery: black where the fill is under it (half charged or more, as the fill runs
+    /// from the left past the middle), white over the empty part, so it reads either way.
+    /// </summary>
+    public static Color PlugInk(BatteryReading reading) => Math.Clamp(reading.Percent, 0, 100) >= 50 ? Colors.Black : Ui.Text;
+
+    /// <summary>The charge as the notch and plate say it: "85%".</summary>
+    public static string Percent(BatteryReading reading) => $"{Math.Clamp(reading.Percent, 0, 100):0}%";
+
+    /// <summary>
+    /// The battery symbol whose fill is nearest the charge. SF Symbols draw it in quarters, and the bolt only on a full
+    /// one, so charging can't show its level in the symbol: the number beside it does.
+    /// </summary>
+    public static string Level(double percent) => percent switch
+    {
+        >= 88 => "battery.100percent",
+        >= 63 => "battery.75percent",
+        >= 38 => "battery.50percent",
+        >= 13 => "battery.25percent",
         _ => "battery.0percent"
     };
 }
