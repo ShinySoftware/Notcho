@@ -261,16 +261,9 @@ public sealed class NotchController : INotch, IDisposable
 
     public async Task StartAsync()
     {
-        this.notch.PointerEntered += (_, _) =>
-        {
-            this.pointerAway = false;
-            this.OnPointer(true);
-        };
-        this.notch.PointerExited += (_, _) =>
-        {
-            this.pointerAway = false;
-            this.OnPointer(false);
-        };
+        // Neither says the pointer is back once it's been found to be away: only IPointerPresence does.
+        this.notch.PointerEntered += (_, _) => this.OnPointer(true);
+        this.notch.PointerExited += (_, _) => this.OnPointer(false);
         this.notch.Tapped += (_, _) => this.OnTapped();
         // Grabbed to move: a hover that was about to open it is called off.
         this.notch.DragStarted += (_, _) => ++this.hoverToken;

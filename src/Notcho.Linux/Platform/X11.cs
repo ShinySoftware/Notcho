@@ -59,6 +59,9 @@ static class X11
     static extern bool XTranslateCoordinates(IntPtr display, ulong src, ulong dest, int x, int y, out int destX, out int destY, out ulong child);
 
     [DllImport(Xlib)]
+    static extern bool XQueryPointer(IntPtr display, ulong window, out ulong root, out ulong child, out int rootX, out int rootY, out int x, out int y, out uint mask);
+
+    [DllImport(Xlib)]
     static extern int XFlush(IntPtr display);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -165,6 +168,18 @@ static class X11
             return null;
         XTranslateCoordinates(h.Display, h.Window, XDefaultRootWindow(h.Display), 0, 0, out var x, out var y, out _);
         return new Point((double)x / h.Scale, (double)y / h.Scale);
+    }
+
+    /// <summary>
+    /// Where X last saw the pointer, on the whole desktop and in its own pixels; null off X11. Under XWayland it stays
+    /// where it was while the pointer is over a Wayland window.
+    /// </summary>
+    public static (int X, int Y)? Pointer(Gtk.Window native)
+    {
+        if (Handles(native) is not { } h)
+            return null;
+        XQueryPointer(h.Display, XDefaultRootWindow(h.Display), out _, out _, out var x, out var y, out _, out _, out _);
+        return (x, y);
     }
 
     public static void Move(Gtk.Window native, Point topLeft)

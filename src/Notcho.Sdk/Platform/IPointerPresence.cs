@@ -8,7 +8,8 @@ public interface IPointerPresence
 {
     /// <summary>
     /// Follows the notch's window until disposed. <paramref name="changed"/> is called on the main thread with false once
-    /// the pointer is found to be elsewhere without having been seen to leave, and with true when it's next over the notch.
+    /// the pointer is found to be elsewhere though the window says it's over the notch, and with true once the person has
+    /// really moved it back. In between, the window's own enters and leaves aren't to be believed.
     /// </summary>
     IDisposable Track(Window notch, Action<bool> changed);
 }
