@@ -62,7 +62,7 @@ public sealed class PhoneGrants
     }
 }
 
-/// <summary>A paired phone driving this computer's mouse and keyboard from the Remote page (and the Jog page). Off for a new phone.</summary>
+/// <summary>A paired phone driving this computer's mouse and keyboard from the Remote page. Off for a new phone.</summary>
 sealed class InputGrant(IEnumerable<Notcho.Platform.IRemoteInput> input, InputGrantLocalized l) : IWebGrant
 {
     /// <summary>Stored with each phone's grants: never renamed.</summary>

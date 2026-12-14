@@ -168,6 +168,27 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js, DeckClientLocaliz
         }
     }
 
+    /// <summary>
+    /// Turns a relative dial (a jog wheel) by some notches, positive clockwise. A computer from before relative dials
+    /// takes it as a value of 0, which only a dial it has can't be; it has none of these.
+    /// </summary>
+    /// <returns>Null when it turned; otherwise why not.</returns>
+    public async Task<string?> TurnDialAsync(string id, int notches)
+    {
+        try
+        {
+            using var request = this.Request(HttpMethod.Post, DeckRoutes.Dial(id));
+            request.Content = JsonContent.Create(new DialRequest(Turn: notches), DeckJson.Default.DialRequest);
+            using var response = await http.SendAsync(request);
+            await ThrowIfUnauthorized(response);
+            return response.IsSuccessStatusCode ? null : await this.ErrorAsync(response);
+        }
+        catch (HttpRequestException)
+        {
+            return l.CantReach;
+        }
+    }
+
     /// <summary>A key image as a data URL, fetched once (images need the token, which an img tag can't send).</summary>
     public async Task<string?> ImageAsync(string imageId)
     {

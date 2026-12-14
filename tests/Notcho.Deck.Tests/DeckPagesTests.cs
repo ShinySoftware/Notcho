@@ -49,6 +49,10 @@ public class DeckPagesTests
         => Assert.Equal("remote", Today().Choose(null, "nope", "remote")?.Id);
 
     [Fact]
+    public void APhoneLastOnTheRetiredJogPageOpensTheDeck()
+        => Assert.Equal("deck", Today().Choose(null, null, "jog")?.Id);
+
+    [Fact]
     public void TheFirstPageWhenNothingIsAskedOrSaved()
         => Assert.Equal("deck", Today().Choose(null, null, null)?.Id);
 

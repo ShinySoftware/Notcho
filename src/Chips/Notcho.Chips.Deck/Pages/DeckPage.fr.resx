@@ -418,4 +418,10 @@
   <data name="DeckUndoReset" xml:space="preserve">
     <value>Annuler la réinitialisation</value>
   </data>
+  <data name="DeckWheelFooter" xml:space="preserve">
+    <value>Une molette sans fin : faites-la glisser ou défiler dans l’encoche, ou tournez-la du pouce sur un téléphone. Chaque cran fait un pas dans l’app au premier plan. Appuyer dessus lance son action.</value>
+  </data>
+  <data name="DeckWheelColour" xml:space="preserve">
+    <value>Couleur de la molette</value>
+  </data>
 </root>

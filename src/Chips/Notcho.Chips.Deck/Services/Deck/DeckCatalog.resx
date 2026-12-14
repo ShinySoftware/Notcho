@@ -480,4 +480,32 @@
   <data name="SoundGone" xml:space="preserve">
     <value>The sound file isn't there any more.</value>
   </data>
+  <data name="JogFrames" xml:space="preserve">
+    <value>Jog: frames</value>
+    <comment>A deck dial, an endless wheel: each notch steps one frame with the arrow keys.</comment>
+  </data>
+  <data name="JogScroll" xml:space="preserve">
+    <value>Jog: scroll</value>
+    <comment>A deck dial, an endless wheel: each notch scrolls a few lines.</comment>
+  </data>
+  <data name="JogShuttle" xml:space="preserve">
+    <value>Jog: shuttle</value>
+    <comment>A deck dial, an endless wheel: J, K and L, the shuttle keys of video editors.</comment>
+  </data>
+  <data name="JogSlides" xml:space="preserve">
+    <value>Jog: slides</value>
+    <comment>A deck dial, an endless wheel: each notch the next or previous slide.</comment>
+  </data>
+  <data name="ShuttleStopped" xml:space="preserve">
+    <value>Stopped</value>
+    <comment>The shuttle dial's reading: not playing.</comment>
+  </data>
+  <data name="ShuttleForwardFormat" xml:space="preserve">
+    <value>▶ {0}×</value>
+    <comment>The shuttle dial's reading: playing forward at {0} times.</comment>
+  </data>
+  <data name="ShuttleBackwardFormat" xml:space="preserve">
+    <value>◀ {0}×</value>
+    <comment>The shuttle dial's reading: playing backward at {0} times.</comment>
+  </data>
 </root>

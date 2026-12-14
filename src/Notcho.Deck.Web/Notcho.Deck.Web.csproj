@@ -42,7 +42,6 @@
              page added there rebuilds the zip. -->
         <ProjectReference Include="../DeckPages/Notcho.Deck.Pages.Keys/Notcho.Deck.Pages.Keys.csproj" />
         <ProjectReference Include="../DeckPages/Notcho.Deck.Pages.Remote/Notcho.Deck.Pages.Remote.csproj" />
-        <ProjectReference Include="../DeckPages/Notcho.Deck.Pages.Jog/Notcho.Deck.Pages.Jog.csproj" />
         <ProjectReference Include="../DeckPages/Notcho.Deck.Pages.Draw/Notcho.Deck.Pages.Draw.csproj" />
         <ProjectReference Include="../DeckPages/Notcho.Deck.Pages.Gamepad/Notcho.Deck.Pages.Gamepad.csproj" />
         <ProjectReference Include="../DeckPages/Notcho.Deck.Pages.Prompter/Notcho.Deck.Pages.Prompter.csproj" />

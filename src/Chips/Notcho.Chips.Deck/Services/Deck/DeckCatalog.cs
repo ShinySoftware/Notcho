@@ -43,6 +43,8 @@ public sealed class DeckCatalog : IDisposable
     /// <summary>The deck's own keys in three blocks, each placed among the chips' (see <see cref="IDeckActionSource.Order"/>).</summary>
     readonly IReadOnlyList<(int Order, IReadOnlyList<DeckAction> Actions)> own;
     readonly IReadOnlyList<DeckDialAction> ownDials;
+    /// <summary>Where the shuttle dial has the editor playing, so each notch presses only what changes.</summary>
+    readonly ShuttleState shuttle = new();
     /// <summary>The scripts running now, by key, so their keys show Active.</summary>
     readonly HashSet<string> runningScripts = [];
     /// <summary>The sounds playing now, by key, so their keys show Active and a second press stops them. Locked: a layout
@@ -510,6 +512,64 @@ public sealed class DeckCatalog : IDisposable
             Set = v => Done(() => c.controls.SetBrightness((float)(v / 100))),
             DefaultPressActionId = DeckActionIds.None
         };
+
+        // The jog dials: endless wheels that press keys in the app in front, a notch at a time.
+        yield return new DeckDialAction
+        {
+            Id = JogDials.Frames, Name = c.l.JogFrames, Look = Look("video", null, Orange),
+            Available = () => c.input.IsAvailable,
+            Turn = steps => Done(() => c.input.Press(JogDials.FrameKeys(steps))),
+            Press = () => Done(() => c.input.Press(JogDials.PlayPause))
+        };
+        yield return new DeckDialAction
+        {
+            Id = JogDials.Scroll, Name = c.l.JogScroll, Look = Look("sort", null, Blue), DefaultStep = 3,
+            Available = () => c.input.IsAvailable,
+            Turn = lines => Done(() => c.input.Scroll(0, JogDials.ScrollPixels(lines))),
+            DefaultPressActionId = DeckActionIds.None
+        };
+        yield return new DeckDialAction
+        {
+            Id = JogDials.Shuttle, Name = c.l.JogShuttle, Look = Look("skip-forward", null, Orange),
+            Available = () => c.input.IsAvailable,
+            Turn = steps => Done(() => c.input.Press(c.shuttle.Turn(steps))),
+            Reading = () => c.shuttle.Speed switch
+            {
+                0 => c.l.ShuttleStopped,
+                > 0 => c.l.ShuttleForwardFormat(ShuttleState.Times(c.shuttle.Speed)),
+                _ => c.l.ShuttleBackwardFormat(ShuttleState.Times(c.shuttle.Speed))
+            },
+            IsActive = () => c.shuttle.Speed != 0,
+            Press = () => Done(() => c.input.Press(c.shuttle.Halt()))
+        };
+        yield return new DeckDialAction
+        {
+            Id = JogDials.Slides, Name = c.l.JogSlides, Look = Look("image", null, Green),
+            Available = () => c.input.IsAvailable || SlideKeys.CanDrive(c.shows),
+            Turn = steps => c.TurnSlidesAsync(steps),
+            Reading = () => SlideKeys.Label(c.shows, "slides.next") ?? "",
+            Press = () => c.PressSlidesAsync()
+        };
+    }
+
+    /// <summary>
+    /// The slides dial turned: the next or previous slide a step, through Notcho's own show while one runs, else the slide
+    /// keys' keystrokes, as the slide keys do.
+    /// </summary>
+    async Task TurnSlidesAsync(int steps)
+    {
+        var id = steps > 0 ? "slides.next" : "slides.previous";
+        var action = this.Action(id)!;
+        var key = new DeckKey { Id = $"{JogDials.Slides}.{id}", ActionId = id };
+        foreach (var _ in Enumerable.Range(0, Math.Min(Math.Abs(steps), JogDials.MaxPresses)))
+            await action.Run(key, CancellationToken.None);
+    }
+
+    /// <summary>The slides dial pressed: the screen black (or back) while Notcho's show runs, else the show started.</summary>
+    Task PressSlidesAsync()
+    {
+        var id = this.shows?.Current != null ? "slides.black" : "slides.start";
+        return this.Action(id)!.Run(new DeckKey { Id = $"{JogDials.Slides}.{id}", ActionId = id }, CancellationToken.None);
     }
 
     /// <summary>A number parameter's text, as stored.</summary>

@@ -10,22 +10,28 @@ namespace Notcho.Deck.Tests;
 /// <summary>
 /// A phone on a hub module, through the real Deck server: Shiny.UniversalHubs' HTTP client by address, with the token in
 /// the handshake as the phone app sends it, and the page's Origin on the upgrade as a browser would (or none, to be refused).
+/// Or over the hub without WebSockets (Server-Sent Events down, POSTs up), as a phone whose browser won't open the
+/// WebSocket falls back to.
 /// </summary>
 sealed class HubPhone<T> : IAsyncDisposable where T : class
 {
     readonly ServiceProvider services;
 
-    HubPhone(string hub, string? origin)
+    HubPhone(string hub, string? origin, bool sse)
     {
         var services = new ServiceCollection();
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
-        services.AddUniversalHubClient<T>(hub, o => o.UseHttp(configure: h =>
+        void Configure(HttpClientTransportOptions h)
         {
-            // A browser always sends the page's Origin on an upgrade; .NET's WebSocket doesn't, so it's added here.
+            // A browser always sends the page's Origin on an upgrade and a POST; .NET doesn't, so it's added here.
             if (origin != null)
                 h.MessageHandlerFactory = () => new OriginHandler(origin);
-        }));
+        }
+        if (sse)
+            services.AddUniversalHubClient<T>(hub, o => o.UseHttpSse(configure: Configure));
+        else
+            services.AddUniversalHubClient<T>(hub, o => o.UseHttp(configure: Configure));
         this.services = services.BuildServiceProvider();
         this.Client = this.services.GetRequiredService<IUniversalHubClient<T>>();
         this.Client.Disconnected += (_, disconnect) => this.Ended.TrySetResult(disconnect);
@@ -39,8 +45,9 @@ sealed class HubPhone<T> : IAsyncDisposable where T : class
     public TaskCompletionSource<HubDisconnect> Ended { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>A phone that hasn't connected yet: subscribe to its hub's events, then <see cref="ConnectAsync(DeckServer, string?)"/>.</summary>
-    public static HubPhone<T> For(string hub, DeckServer server, bool origin = true)
-        => new(hub, origin ? $"http://127.0.0.1:{server.Port}" : null);
+    /// <param name="sse">Over the hub's event stream rather than its WebSocket.</param>
+    public static HubPhone<T> For(string hub, DeckServer server, bool origin = true, bool sse = false)
+        => new(hub, origin ? $"http://127.0.0.1:{server.Port}" : null, sse);
 
     public Task ConnectAsync(DeckServer server, string? token)
     {

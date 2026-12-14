@@ -335,7 +335,9 @@ sealed class DeckFacePreview : Border
 
 /// <summary>
 /// A dial tile: icon, label and value along the top, a slider along the bottom. Dragging the slider turns
-/// it; tapping the top runs its press. The value follows the computer, except just after a turn here.
+/// it; tapping the top runs its press. The value follows the computer, except just after a turn here. A relative dial
+/// (a jog wheel) has a thumb wheel in place of the slider, turned by dragging across it or scrolling over the tile, a
+/// notch at a time.
 /// </summary>
 sealed class DeckDialView : Border
 {
@@ -348,6 +350,16 @@ sealed class DeckDialView : Border
     readonly Label value;
     readonly Slider slider;
     readonly Grid head;
+    /// <summary>A relative dial's wheel, and how it's drawn; null for a slider.</summary>
+    readonly GraphicsView? wheel;
+    readonly DeckWheelDrawable? wheelDrawing;
+    /// <summary>A drag across the wheel: a notch every rib that passes the mark.</summary>
+    readonly NotchCounter dragNotches = new(1);
+    /// <summary>A scroll over the tile: a notch every notch of the mouse wheel, or a trackpad's worth.</summary>
+    readonly NotchCounter scrollNotches = new(1);
+    double dragFrom;
+    /// <summary>Notches turned here and not yet sent.</summary>
+    int turned;
     bool syncing;
     DateTime lastLocal = DateTime.MinValue;
     double? pending;
@@ -389,14 +401,69 @@ sealed class DeckDialView : Border
                 this.Turn(v);
         };
 
+        if (dial != null && deck.Catalog.Dial(dial.ActionId) is { IsRelative: true })
+        {
+            this.wheelDrawing = new DeckWheelDrawable { Mark = track };
+            this.wheel = new GraphicsView { Drawable = this.wheelDrawing, HeightRequest = 24, BackgroundColor = Colors.Transparent };
+            var pan = new PanGestureRecognizer();
+            pan.PanUpdated += (_, e) => this.OnWheelPan(e);
+            this.wheel.GestureRecognizers.Add(pan);
+            Ui.Platform.TrackScroll(this, notches => this.TurnBy(this.scrollNotches.Add(notches), notches * this.RibWidth));
+        }
+
+        View control = this.wheel ?? (View)this.slider;
         this.Content = dial == null
             ? new Grid()
             : new Grid
             {
                 RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)],
-                Children = { this.head.At(row: 0), this.slider.At(row: 1) }
+                RowSpacing = this.wheel != null ? 3 : 0,
+                Children = { this.head.At(row: 0), control.At(row: 1) }
             };
         this.Show();
+    }
+
+    /// <summary>How far across the wheel one rib (and one notch) is, at the middle, in points.</summary>
+    double RibWidth => Math.Max(6, (this.WidthRequest - 20) / 2 * DeckWheelDrawable.RibAngle);
+
+    void OnWheelPan(PanUpdatedEventArgs e)
+    {
+        switch (e.StatusType)
+        {
+            case GestureStatus.Started:
+                this.dragFrom = 0;
+                this.dragNotches.Reset();
+                break;
+            case GestureStatus.Running:
+                // Right is forward, as the page moves under a wheel turned towards you.
+                var moved = e.TotalX - this.dragFrom;
+                this.dragFrom = e.TotalX;
+                this.TurnBy(this.dragNotches.Add(moved / this.RibWidth), moved);
+                break;
+        }
+    }
+
+    /// <summary>The wheel moved by some points: it's drawn turned, and whole notches go to the computer.</summary>
+    void TurnBy(int notches, double points)
+    {
+        if (this.wheel == null || this.wheelDrawing == null || this.Dial == null || !this.wheelDrawing.Enabled)
+            return;
+        this.wheelDrawing.Angle += points / Math.Max(1, (this.WidthRequest - 20) / 2);
+        this.wheel.Invalidate();
+        if (notches == 0)
+            return;
+        this.turned += notches;
+        if (this.sendScheduled)
+            return;
+        this.sendScheduled = true;
+        this.Dispatcher.DispatchDelayed(SendEvery, async () =>
+        {
+            this.sendScheduled = false;
+            var send = this.turned;
+            this.turned = 0;
+            if (send != 0 && this.Dial != null)
+                await this.deck.TurnDialAsync(this.Dial.Id, send);
+        });
     }
 
     public DeckDial? Dial { get; }
@@ -438,6 +505,11 @@ sealed class DeckDialView : Border
         this.value.Text = state.Display;
         this.slider.IsEnabled = state.Enabled;
         this.Opacity = state.Enabled ? 1 : 0.5;
+        if (this.wheelDrawing != null && this.wheelDrawing.Enabled != state.Enabled)
+        {
+            this.wheelDrawing.Enabled = state.Enabled;
+            this.wheel?.Invalidate();
+        }
         if (DateTime.UtcNow - this.lastLocal < EchoWindow)
             return;
 

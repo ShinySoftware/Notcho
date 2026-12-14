@@ -119,7 +119,8 @@ public sealed partial class DeckServer
 
     /// <summary>
     /// The module a path names, and what of it: the file it asks for, its uploads (the tus endpoint or one upload under
-    /// it), or else its socket; null for a path that isn't a module's.
+    /// it), a hub's event stream or line (<see cref="DeckRoutes.SseSegment"/>), a socket's conversation over plain HTTP
+    /// (<see cref="DeckRoutes.OpenSegment"/> and the rest), or else its socket; null for a path that isn't a module's.
     /// </summary>
     static ModuleTarget? ModuleRoute(string path)
     {
@@ -132,15 +133,26 @@ public sealed partial class DeckServer
         if (slash == 0)
             return null;
 
+        var id = rest[..slash];
         var tail = rest[slash..];
         if (tail == DeckRoutes.UploadSegment || tail.StartsWith(DeckRoutes.UploadSegment + "/", StringComparison.Ordinal))
-            return new ModuleTarget(rest[..slash], null, true);
+            return new ModuleTarget(id, null, true);
+        if (tail == DeckRoutes.SseSegment || tail.StartsWith(DeckRoutes.SseSegment + "/", StringComparison.Ordinal))
+            return new ModuleTarget(id, null, false, Sse: tail);
+        if (tail is DeckRoutes.OpenSegment or DeckRoutes.StreamSegment or DeckRoutes.SendSegment)
+            return new ModuleTarget(id, null, false, Fallback: tail);
         if (!tail.StartsWith(DeckRoutes.FileSegment, StringComparison.Ordinal))
             return null;
-        return new ModuleTarget(rest[..slash], Uri.UnescapeDataString(tail[DeckRoutes.FileSegment.Length..]), false);
+        return new ModuleTarget(id, Uri.UnescapeDataString(tail[DeckRoutes.FileSegment.Length..]), false);
     }
 
-    readonly record struct ModuleTarget(string Id, string? File, bool Upload);
+    /// <param name="Sse">A hub's event stream (<c>/sse</c>) or one of its lines (<c>/sse/{line}</c>).</param>
+    /// <param name="Fallback">A socket's conversation over plain HTTP: <c>/open</c>, <c>/stream</c> or <c>/send</c>.</param>
+    readonly record struct ModuleTarget(string Id, string? File, bool Upload, string? Sse = null, string? Fallback = null)
+    {
+        /// <summary>The module's socket (or hub) itself, at <c>/api/p/{id}</c>.</summary>
+        public bool IsSocket => this.File == null && !this.Upload && this.Sse == null && this.Fallback == null;
+    }
 
     /// <summary>
     /// One phone's socket on a module, from the upgrade to the close: the module's own socket, or its hub. The token is the
@@ -198,20 +210,37 @@ public sealed partial class DeckServer
         }
 
         using var life = CancellationTokenSource.CreateLinkedTokenSource(aborted);
-        var peer = new Peer(moduleId, device, socket, limits, life);
-        this.peers[peer.Key] = peer;
-        // Revoked, or hidden, between the token and being in the table: closed as if it had been there already.
-        if (!this.IsPaired(device.Id))
-            peer.Close();
-        else if (!this.IsShown(moduleId))
-            peer.Gone();
-        this.Changed?.Invoke(this, EventArgs.Empty);
-
+        var peer = new SocketPeer(moduleId, device, socket, limits, life);
         var reader = Task.Run(peer.ReadAsync, CancellationToken.None);
         var pump = Task.Run(peer.PumpAsync, CancellationToken.None);
         try
         {
-            await module.RunAsync(peer, life.Token);
+            await this.RunPeerAsync(module, peer);
+        }
+        finally
+        {
+            await Task.WhenAll(reader, pump);
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// A phone known and allowed, on a module, by socket or over HTTP: in the table (so revoking, hiding and refusing reach
+    /// it), the module run for it until it ends, and out of the table again.
+    /// </summary>
+    async Task RunPeerAsync(IDeckSocketModule module, Peer peer)
+    {
+        this.peers[peer.Key] = peer;
+        // Revoked, or hidden, between the token and being in the table: closed as if it had been there already.
+        if (!this.IsPaired(peer.DeviceId))
+            peer.Close(DeckSockets.UnpairedCode);
+        else if (!this.IsShown(peer.ModuleId))
+            peer.Gone();
+        this.Changed?.Invoke(this, EventArgs.Empty);
+
+        try
+        {
+            await module.RunAsync(peer, peer.Closed);
         }
         catch (OperationCanceledException)
         {
@@ -219,14 +248,12 @@ public sealed partial class DeckServer
         }
         catch (Exception ex)
         {
-            this.logger.LogWarning(ex, "The {Module} module failed for a phone", moduleId);
+            this.logger.LogWarning(ex, "The {Module} module failed for a phone", peer.ModuleId);
         }
         finally
         {
             this.peers.TryRemove(peer.Key, out _);
             peer.Close();
-            await Task.WhenAll(reader, pump);
-            this.Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -337,13 +364,14 @@ public sealed partial class DeckServer
             && !name.Any(Char.IsControl);
 
     /// <summary>
-    /// One phone on one module's socket: the server reads the socket into an inbox the module takes frames from, and sends
-    /// from a bounded outbox, so a slow phone never holds the module up. However it ends, <c>life</c> is cancelled.
+    /// One phone on one module, by socket (<see cref="SocketPeer"/>) or over plain HTTP (<see cref="HttpPeer"/>): the module
+    /// takes the phone's frames from an inbox and sends into a bounded outbox, so a slow phone never holds the module up.
+    /// However it ends, <c>life</c> is cancelled.
     /// </summary>
-    sealed class Peer(string moduleId, DeckDevice device, Shiny.Net.HttpServer.WebSockets.WebSocket socket, DeckSocketOptions limits, CancellationTokenSource life) : IDeckPeer
+    abstract class Peer(string moduleId, DeckDevice device, DeckSocketOptions limits, CancellationTokenSource life) : IDeckPeer
     {
-        readonly Channel<string> inbox = Channel.CreateBounded<string>(new BoundedChannelOptions(Inbox) { SingleReader = true, SingleWriter = true, FullMode = BoundedChannelFullMode.Wait });
-        readonly Channel<string> outbox = Channel.CreateBounded<string>(new BoundedChannelOptions(Math.Max(1, limits.Outbox)) { SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest });
+        protected readonly Channel<string> Inbox = Channel.CreateBounded<string>(new BoundedChannelOptions(DeckServer.Inbox) { SingleReader = true, SingleWriter = true, FullMode = BoundedChannelFullMode.Wait });
+        protected readonly Channel<string> Outbox = Channel.CreateBounded<string>(new BoundedChannelOptions(Math.Max(1, limits.Outbox)) { SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest });
         int gone;
 
         public Guid Key { get; } = Guid.NewGuid();
@@ -354,9 +382,16 @@ public sealed partial class DeckServer
 
         public string DeviceName => device.Name;
 
+        public DeckSocketOptions Limits => limits;
+
+        /// <summary>Cancelled however the phone's time on the module ends.</summary>
+        public CancellationToken Closed => life.Token;
+
+        protected CancellationTokenSource Life => life;
+
         public ValueTask SendAsync<T>(T frame, JsonTypeInfo<T> type)
         {
-            this.outbox.Writer.TryWrite(JsonSerializer.Serialize(frame, type));
+            this.Outbox.Writer.TryWrite(JsonSerializer.Serialize(frame, type));
             return ValueTask.CompletedTask;
         }
 
@@ -364,7 +399,7 @@ public sealed partial class DeckServer
         {
             while (await this.WaitAsync())
             {
-                while (this.inbox.Reader.TryRead(out var text))
+                while (this.Inbox.Reader.TryRead(out var text))
                 {
                     var frame = Read(text, type);
                     if (frame is { } parsed)
@@ -373,12 +408,12 @@ public sealed partial class DeckServer
             }
         }
 
-        /// <summary>Whether there's more to read: false once the socket has ended (and everything it sent is read) or it's closed.</summary>
+        /// <summary>Whether there's more to read: false once the phone's side has ended (and everything it sent is read) or it's closed.</summary>
         async ValueTask<bool> WaitAsync()
         {
             try
             {
-                return await this.inbox.Reader.WaitToReadAsync(life.Token);
+                return await this.Inbox.Reader.WaitToReadAsync(life.Token);
             }
             catch (OperationCanceledException)
             {
@@ -398,6 +433,64 @@ public sealed partial class DeckServer
             }
         }
 
+        /// <summary>
+        /// Its page is gone (hidden, or its chip off): the phone is told with <see cref="DeckSockets.GoneCode"/>, so it
+        /// doesn't try again, and its line is torn down if it doesn't answer soon.
+        /// </summary>
+        public void Gone() => this.Refuse(DeckSockets.GoneCode, "Not shown.");
+
+        /// <summary>
+        /// The phone isn't allowed the page any more: told with <see cref="DeckSockets.DeniedCode"/>, and torn down if it
+        /// doesn't answer soon.
+        /// </summary>
+        public void Denied() => this.Refuse(DeckSockets.DeniedCode, "Not allowed.");
+
+        void Refuse(int code, string reason)
+        {
+            if (Interlocked.Exchange(ref this.gone, 1) == 1)
+                return;
+            this.Tell(code, reason);
+            try
+            {
+                life.CancelAfter(GoneGrace);
+            }
+            catch (ObjectDisposedException)
+            {
+                // Already closed.
+            }
+        }
+
+        /// <summary>Tells the phone why its line is ending, with the socket's close code.</summary>
+        protected abstract void Tell(int code, string reason);
+
+        /// <summary>
+        /// Ends the line from here: the phone was revoked (<see cref="DeckSockets.UnpairedCode"/>), the server is stopping,
+        /// or the module let go. A socket is torn down without a close handshake, as it always was; the HTTP fallback says
+        /// the code on its stream.
+        /// </summary>
+        public virtual void Close(int code = 1000)
+        {
+            this.Outbox.Writer.TryComplete();
+            this.Cancel();
+        }
+
+        protected void Cancel()
+        {
+            try
+            {
+                life.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Already closed.
+            }
+        }
+    }
+
+    /// <summary>One phone on one module's socket: the server reads the socket into the inbox, and sends the outbox onto it.</summary>
+    sealed class SocketPeer(string moduleId, DeckDevice device, Shiny.Net.HttpServer.WebSockets.WebSocket socket, DeckSocketOptions limits, CancellationTokenSource life)
+        : Peer(moduleId, device, limits, life)
+    {
         /// <summary>The socket into the inbox, until it closes; then the module is told, through <c>life</c>.</summary>
         public async Task ReadAsync()
         {
@@ -405,7 +498,7 @@ public sealed partial class DeckServer
             {
                 var texts = this.ReadSocketAsync();
                 await foreach (var text in texts)
-                    await this.inbox.Writer.WriteAsync(text, life.Token);
+                    await this.Inbox.Writer.WriteAsync(text, this.Closed);
             }
             catch (Exception)
             {
@@ -414,14 +507,14 @@ public sealed partial class DeckServer
             }
             finally
             {
-                this.inbox.Writer.TryComplete();
+                this.Inbox.Writer.TryComplete();
                 this.Cancel();
             }
         }
 
         async IAsyncEnumerable<string> ReadSocketAsync()
         {
-            while (await socket.ReceiveAsync(life.Token) is { } message)
+            while (await socket.ReceiveAsync(this.Closed) is { } message)
             {
                 if (message.Type == WebSocketOpcode.Text)
                     yield return message.Text;
@@ -433,8 +526,8 @@ public sealed partial class DeckServer
         {
             try
             {
-                await foreach (var text in this.outbox.Reader.ReadAllAsync(life.Token))
-                    await socket.SendAsync(text, life.Token);
+                await foreach (var text in this.Outbox.Reader.ReadAllAsync(this.Closed))
+                    await socket.SendAsync(text, this.Closed);
             }
             catch (Exception)
             {
@@ -442,61 +535,6 @@ public sealed partial class DeckServer
             }
         }
 
-        /// <summary>
-        /// Its page is gone (hidden, or its chip off): the phone is told with <see cref="DeckSockets.GoneCode"/>, so it
-        /// doesn't try again, and the socket is torn down if it doesn't answer soon.
-        /// </summary>
-        public void Gone()
-        {
-            if (Interlocked.Exchange(ref this.gone, 1) == 1)
-                return;
-            _ = CloseQuietly(socket, (WebSocketCloseStatus)DeckSockets.GoneCode, "Not shown.");
-            try
-            {
-                life.CancelAfter(GoneGrace);
-            }
-            catch (ObjectDisposedException)
-            {
-                // Already closed.
-            }
-        }
-
-        /// <summary>
-        /// The phone isn't allowed the page any more: told with <see cref="DeckSockets.DeniedCode"/>, and torn down if it
-        /// doesn't answer soon.
-        /// </summary>
-        public void Denied()
-        {
-            if (Interlocked.Exchange(ref this.gone, 1) == 1)
-                return;
-            _ = CloseQuietly(socket, (WebSocketCloseStatus)DeckSockets.DeniedCode, "Not allowed.");
-            try
-            {
-                life.CancelAfter(GoneGrace);
-            }
-            catch (ObjectDisposedException)
-            {
-                // Already closed.
-            }
-        }
-
-        /// <summary>Ends the socket from here: the phone was revoked, the server is stopping, or the module let go.</summary>
-        public void Close()
-        {
-            this.outbox.Writer.TryComplete();
-            this.Cancel();
-        }
-
-        void Cancel()
-        {
-            try
-            {
-                life.Cancel();
-            }
-            catch (ObjectDisposedException)
-            {
-                // Already closed.
-            }
-        }
+        protected override void Tell(int code, string reason) => _ = CloseQuietly(socket, (WebSocketCloseStatus)code, reason);
     }
 }

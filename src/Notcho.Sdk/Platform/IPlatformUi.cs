@@ -42,6 +42,14 @@ public interface IPlatformUi
     void TrackHover(View view, Action<bool> changed);
 
     /// <summary>
+    /// Reports the mouse wheel or the trackpad scrolling while the pointer is over <paramref name="view"/>, in notches of a
+    /// wheel (a trackpad's points over <see cref="PointerTools.PointsPerNotch"/>), positive forward: the page moving down
+    /// or right under it. The scroll is the view's, so nothing behind it scrolls too. For the deck's jog dials; a head
+    /// that can't does nothing, and they're dragged instead.
+    /// </summary>
+    void TrackScroll(View view, Action<double> scrolled) { }
+
+    /// <summary>
     /// Where the pointer is on screen, top to bottom, in points: only the change between two readings means
     /// anything. Null where the head can't say (Wayland keeps the pointer to itself), and drags use the
     /// gesture's own offsets.

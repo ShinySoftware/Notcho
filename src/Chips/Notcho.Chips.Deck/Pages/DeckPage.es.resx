@@ -418,4 +418,10 @@
   <data name="DeckUndoReset" xml:space="preserve">
     <value>Deshacer el restablecimiento</value>
   </data>
+  <data name="DeckWheelFooter" xml:space="preserve">
+    <value>Una rueda sin fin: arrástrala o desplázate sobre ella en el notch, o gírala con el pulgar en un teléfono. Cada muesca es un paso en la app en primer plano. Pulsarla ejecuta su acción.</value>
+  </data>
+  <data name="DeckWheelColour" xml:space="preserve">
+    <value>Color de la rueda</value>
+  </data>
 </root>

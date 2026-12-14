@@ -1,15 +1,17 @@
 using System.Collections.Concurrent;
+using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shiny;
 using Notcho.Deck;
 using Notcho.Deck.Modules;
 using Notcho.Platform;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Services;
 
 /// <summary>
-/// The Draw page's module (<c>/api/p/draw</c>): a paired phone drawing on this computer's screen with Draw's own tools,
+/// The Draw page's module (<c>/api/p/draw</c>, a hub: <see cref="IDrawHub"/>): a paired phone drawing on this computer's screen with Draw's own tools,
 /// and pointing with a laser or spotlight, by finger or by tilting the phone. It goes straight to the overlay
 /// (<see cref="IScreenDrawing.Sketch"/>, <see cref="IScreenDrawing.PointAt"/>), never through the mouse, so nothing below
 /// is clicked and it needs none of the Remote page's mouse and keyboard permission. The phone's pad is the display in
@@ -19,11 +21,14 @@ namespace Notcho.Services;
 /// <remarks>
 /// A shape drawn with a tool whose drawings stay "until released" stays while the phone holds that tool (it's picked on
 /// the page), and goes when another is picked or the page is left, as letting go of the tool's key does at the computer.
-/// One phone's shape is drawn at a time: a second phone drawing at once takes over the shape in progress.
+/// One phone's shape is drawn at a time: a second phone drawing at once takes over the shape in progress. A hub rather than
+/// a socket of its own, so a phone whose browser won't open a WebSocket to the computer (iOS, with the Deck's certificate
+/// not trusted) still draws, over the hub's server-sent events.
 /// </remarks>
-public sealed class DrawModule : IDeckSocketModule
+public sealed class DrawModule : IDeckHubModule
 {
-    static readonly DeckSocketOptions SocketOptions = new() { MaxFrame = 4 * 1024, Outbox = 32 };
+    /// <summary>Frames waiting to go to a slow phone; past this, the oldest are dropped, as the socket's outbox did.</summary>
+    const int Outbox = 32;
 
     /// <summary>The air laser's look when there's no laser among the tools: Draw's red, at the laser's own size.</summary>
     static readonly DrawStyle DefaultLaser = new(DrawStyle.Default.Colour, PointerTools.Size(DrawTool.Laser).Default);
@@ -36,7 +41,7 @@ public sealed class DrawModule : IDeckSocketModule
     readonly IDispatcher dispatcher;
     readonly ILogger logger;
     readonly DrawModuleLocalized l;
-    readonly ConcurrentDictionary<Connection, byte> connections = new();
+    readonly ConcurrentDictionary<string, Connection> connections = new();
     /// <summary>The displays, read on the main thread whenever they change (AppKit only answers there).</summary>
     volatile IReadOnlyList<ShowDisplay> displays = [];
 
@@ -58,6 +63,8 @@ public sealed class DrawModule : IDeckSocketModule
         this.dispatcher = dispatcher;
         this.logger = logger;
         this.l = l;
+        // The hub reaches this module through the hub server's DI.
+        this.Hub = DeckHub.For<DrawHub>(services => services.AddSingleton(this));
 
         this.OnMain(this.ReadDisplays);
         if (this.windows != null)
@@ -102,26 +109,48 @@ public sealed class DrawModule : IDeckSocketModule
         remove { }
     }
 
-    public DeckSocketOptions Socket => SocketOptions;
+    public DeckHub Hub { get; }
 
     /// <summary>Each phone is allowed it (or not) in Settings ▸ Paired Devices; the server turns away one that isn't.</summary>
     public string? Grant => DrawGrant.GrantId;
 
-    public async Task RunAsync(IDeckPeer peer, CancellationToken closed)
+    /// <summary>The phones joined now.</summary>
+    public int Listeners => this.connections.Count;
+
+    /// <summary>A phone joined: it's told where it stands now, then every change. Joining again starts it over.</summary>
+    internal void Join(IDrawListener listener)
     {
-        var connection = new Connection(peer);
-        this.connections[connection] = 0;
+        var connection = new Connection(listener);
+        if (this.connections.TryRemove(listener.Id, out var before))
+            this.End(before);
+        this.connections[listener.Id] = connection;
+        connection.Start();
         this.Tell(connection, full: true);
-        try
-        {
-            await foreach (var frame in peer.ReceiveAsync(DrawJson.Default.DrawFrame))
-                this.Handle(connection, frame);
-        }
-        finally
-        {
-            this.connections.TryRemove(connection, out _);
-            this.LetGo(connection);
-        }
+    }
+
+    /// <summary>
+    /// A phone's frames, oldest first, from one call: drawn in order. A phone that hasn't joined (or has left) draws nothing,
+    /// and only the first <see cref="DrawFrame.MaxBatch"/> of a call are taken.
+    /// </summary>
+    internal void Send(string id, IReadOnlyList<DrawFrame>? frames)
+    {
+        if (frames == null || !this.connections.TryGetValue(id, out var connection))
+            return;
+        foreach (var frame in frames.Take(DrawFrame.MaxBatch).Where(f => f != null))
+            this.Handle(connection, frame);
+    }
+
+    /// <summary>A phone's connection ended (it went, was revoked, its page was hidden, or the server stopped).</summary>
+    internal void Leave(string id)
+    {
+        if (this.connections.TryRemove(id, out var connection))
+            this.End(connection);
+    }
+
+    void End(Connection connection)
+    {
+        connection.Close();
+        this.LetGo(connection);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -353,7 +382,7 @@ public sealed class DrawModule : IDeckSocketModule
 
     void TellAll(bool full)
     {
-        foreach (var connection in this.connections.Keys)
+        foreach (var connection in this.connections.Values)
             this.Tell(connection, full);
     }
 
@@ -365,7 +394,7 @@ public sealed class DrawModule : IDeckSocketModule
     {
         if (!this.settings.DrawFromPhones)
         {
-            _ = c.Peer.SendAsync(new DrawFrame(DrawMessages.Denied, Message: this.l.Refused), DrawJson.Default.DrawFrame);
+            c.Post(new DrawFrame(DrawMessages.Denied, Message: this.l.Refused));
             return;
         }
 
@@ -389,8 +418,8 @@ public sealed class DrawModule : IDeckSocketModule
                 Deck: behind.Item1,
                 Slide: behind.Item2)
             : new DrawFrame(DrawMessages.Screen, Screen: target?.Id, Deck: behind.Item1, Slide: behind.Item2);
-        // Queued, never awaited on the network: the server's outbox drops the oldest for a slow phone.
-        _ = c.Peer.SendAsync(frame, DrawJson.Default.DrawFrame);
+        // Queued, never awaited on the network: the connection's outbox drops the oldest for a slow phone.
+        c.Post(frame);
     }
 
     DrawToolView View(DrawToolEntry tool) => new(
@@ -436,10 +465,15 @@ public sealed class DrawModule : IDeckSocketModule
         public DrawShape Shape => new(this.Tool.Type, this.Tool.Style, [.. this.Points]);
     }
 
-    /// <summary>One phone on the socket, and what it's doing. Its fields are read and written under its own lock.</summary>
-    sealed class Connection(IDeckPeer peer)
+    /// <summary>
+    /// One phone on the hub, and what it's doing. Its fields are read and written under its own lock. What goes to it waits
+    /// in a bounded outbox, the oldest dropped when it's full, and is pushed one at a time, in order, so a slow phone never
+    /// holds the module (or another phone) up.
+    /// </summary>
+    sealed class Connection(IDrawListener listener)
     {
-        public IDeckPeer Peer { get; } = peer;
+        readonly Channel<DrawFrame> outbox = Channel.CreateBounded<DrawFrame>(new BoundedChannelOptions(Outbox) { SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest });
+
         public string? ToolId { get; set; }
         public string? ScreenId { get; set; }
         public Stroke? Stroke { get; set; }
@@ -448,5 +482,69 @@ public sealed class DrawModule : IDeckSocketModule
         public bool Holding { get; set; }
         /// <summary>The display and slide it was last told of.</summary>
         public (string? Screen, string? Deck, int? Slide)? Told { get; set; }
+
+        public void Post(DrawFrame frame) => this.outbox.Writer.TryWrite(frame);
+
+        public void Start() => _ = Task.Run(this.PumpAsync);
+
+        public void Close() => this.outbox.Writer.TryComplete();
+
+        async Task PumpAsync()
+        {
+            await foreach (var frame in this.outbox.Reader.ReadAllAsync())
+            {
+                try
+                {
+                    await listener.ToldAsync(frame);
+                }
+                catch (Exception)
+                {
+                    // The phone's link went mid-push: leaving ends this, and a phone that comes back is told afresh.
+                }
+            }
+        }
+    }
+}
+
+/// <summary>One phone on the Draw page, as the module pushes to it: its hub connection (or the tests' memory).</summary>
+interface IDrawListener
+{
+    /// <summary>Its connection id.</summary>
+    string Id { get; }
+
+    /// <summary>Done once the frame has gone out (or been kept for a phone that dropped and may come back).</summary>
+    Task ToldAsync(DrawFrame frame);
+}
+
+/// <summary>
+/// The draw hub: a new one for every call, in the hub server's DI (the Deck server's, which checked the phone and its grant
+/// before it got here). Everything it does is the module's.
+/// </summary>
+sealed class DrawHub(DrawModule module, IHubContext<DrawHub> context) : UniversalHub<IDrawHub>
+{
+    public Task Join()
+    {
+        module.Join(new Listener(this.Context.ConnectionId, context));
+        return Task.CompletedTask;
+    }
+
+    public Task Send(DrawFrame[] frames)
+    {
+        module.Send(this.Context.ConnectionId, frames);
+        return Task.CompletedTask;
+    }
+
+    public override Task OnDisconnectedAsync(HubConnection connection, HubDisconnect disconnect)
+    {
+        module.Leave(connection.Id);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A phone's connection, pushed to through the hub's context (a hub itself lasts one call).</summary>
+    sealed class Listener(string id, IHubContext<DrawHub> context) : IDrawListener
+    {
+        public string Id => id;
+
+        public Task ToldAsync(DrawFrame frame) => context.Clients.Client(id).Told(frame);
     }
 }

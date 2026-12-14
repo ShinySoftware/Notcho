@@ -13,9 +13,9 @@ public static class SoundPageExtensions
     public static IServiceCollection AddSoundPage(this IServiceCollection services)
     {
         services.AddStronglyTypedLocalizations();
-        // Over HTTP by address only (the computer the page came from; a browser has no mDNS).
+        // Over HTTP by address only (the computer the page came from; a browser has no mDNS), with the event stream when the WebSocket won't open.
         DeckHubs.RegisterContracts();
-        services.AddUniversalHubClient<ISoundHub>(SoundRoutes.Module, o => o.UseHttp());
+        services.AddUniversalHubClient<ISoundHub>(SoundRoutes.Module, o => o.UseDeckHttp());
         return services.AddDeckPage<SoundPage>(p =>
         {
             p.Id = SoundPage.PageId;

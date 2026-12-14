@@ -13,9 +13,9 @@ public static class MusicPageExtensions
     public static IServiceCollection AddMusicPage(this IServiceCollection services)
     {
         services.AddStronglyTypedLocalizations();
-        // Over HTTP by address only (the computer the page came from; a browser has no mDNS).
+        // Over HTTP by address only (the computer the page came from; a browser has no mDNS), with the event stream when the WebSocket won't open.
         DeckHubs.RegisterContracts();
-        services.AddUniversalHubClient<IMusicHub>(MusicRoutes.Module, o => o.UseHttp());
+        services.AddUniversalHubClient<IMusicHub>(MusicRoutes.Module, o => o.UseDeckHttp());
         return services.AddDeckPage<MusicPage>(p =>
         {
             p.Id = MusicPage.PageId;

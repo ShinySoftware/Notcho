@@ -1,10 +1,15 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject DrawPadLocalized L
+@inject IUniversalHubClient<IDrawHub> Client
+@inject DeckSession Session
+@inject NavigationManager Navigation
 
-@* The Draw page. draw.js owns the socket, the tools, the pad and the phone's tilt: what comes from the computer (its tools,
-   its displays, the slide behind the pad) is drawn there, and every touch goes straight to the socket. This draws the
-   page and shows where the computer stands. Its look is DrawPad.razor.css, apart from the status pill (app.css). *@
+@* The Draw page. draw.js owns the tools, the pad and the phone's tilt: what comes from the computer (its tools, its
+   displays, the slide behind the pad) is drawn there. This holds the line to the draw hub (DeckHubLink, which falls back
+   to server-sent events where the phone won't open a WebSocket), hands draw.js what the computer says, and sends what
+   draw.js gives it, several frames as one call while the last is on its way. It also draws the page and the status. Its
+   look is DrawPad.razor.css, apart from the status pill (app.css). *@
 <div class="drawpad" @ref="this.root">
     <div class="drawpad-top">
         <div class="remote-status @this.StatusClass">@this.StatusText</div>
@@ -45,6 +50,10 @@
     ElementReference root;
     DotNetObjectReference<DrawPad>? self;
     IJSObjectReference? module;
+    DeckHubLink<IDrawHub>? link;
+    /// <summary>Frames draw.js gave while a call was on its way, oldest first, for the next call. Only on the page's thread.</summary>
+    readonly List<DrawFrame> outgoing = [];
+    bool sending;
     bool disposed;
     string state = "connecting";
     string? message;
@@ -83,15 +92,114 @@
                 return;
             }
             this.module = module;
-            await module.InvokeVoidAsync("start", this.root, this.self, new { mainDisplay = L.MainDisplay, notAllowed = L.NotAllowed });
+            // The strings as plain arguments: an anonymous object can't be serialized in the trimmed app (its
+            // constructor's parameter names are trimmed away), and the start would fail with the page on Connecting.
+            await module.InvokeVoidAsync("start", this.root, this.self, L.MainDisplay, L.NotAllowed);
+            this.Connect();
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or NotSupportedException)
         {
             // The script didn't load or start (an app kept open across an update holding old files): said so, with a
             // reload, rather than Connecting for ever.
             this.state = "failed";
             this.message = null;
             StateHasChanged();
+        }
+    }
+
+    /// <summary>The line to the draw hub, once draw.js is there to hear it: joined on every fresh connection.</summary>
+    void Connect()
+    {
+        var link = new DeckHubLink<IDrawHub>(Client, Session, new Uri(Navigation.BaseUri), hub => hub.Join());
+        link.Hub.Told += this.OnTold;
+        link.StatusChanged += this.OnLink;
+        this.link = link;
+        link.Start();
+        this.OnLink();
+    }
+
+    /// <summary>Where the line stands, for draw.js, which says what the page shows.</summary>
+    void OnLink()
+    {
+        if (this.link is not { } link)
+            return;
+        var status = link.Status;
+        _ = InvokeAsync(async () =>
+        {
+            if (status != DeckLinkStatus.Live)
+                this.outgoing.Clear();
+            await this.CallAsync("link", status);
+        });
+    }
+
+    /// <summary>A frame from the computer, handed to draw.js as JSON (it parses its own).</summary>
+    void OnTold(DrawFrame frame)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(frame, DrawJson.Default.DrawFrame);
+        _ = InvokeAsync(() => this.CallAsync("told", json));
+    }
+
+    async Task CallAsync(string name, string arg)
+    {
+        if (this.module is not { } module || this.disposed)
+            return;
+        try
+        {
+            await module.InvokeVoidAsync(name, arg);
+        }
+        catch (Exception)
+        {
+            // The page is going away.
+        }
+    }
+
+    /// <summary>
+    /// A frame from draw.js for the computer. Sent at once when nothing is on its way; otherwise kept, and everything kept
+    /// goes as one call when the last comes back, in order, so a slow line (server-sent events, a weak network) takes
+    /// fewer, bigger calls rather than falling behind.
+    /// </summary>
+    [JSInvokable]
+    public void Send(string json)
+    {
+        DrawFrame? frame;
+        try
+        {
+            frame = System.Text.Json.JsonSerializer.Deserialize(json, DrawJson.Default.DrawFrame);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return;
+        }
+        if (frame == null || this.link is not { Status: DeckLinkStatus.Live })
+            return;
+        this.outgoing.Add(frame);
+        if (!this.sending)
+            _ = this.PumpAsync();
+    }
+
+    async Task PumpAsync()
+    {
+        this.sending = true;
+        try
+        {
+            while (this.outgoing.Count > 0 && this.link is { Status: DeckLinkStatus.Live } link)
+            {
+                var batch = this.outgoing.Take(DrawFrame.MaxBatch).ToArray();
+                this.outgoing.RemoveRange(0, batch.Length);
+                try
+                {
+                    await link.Hub.Send(batch);
+                }
+                catch (Exception)
+                {
+                    // The line dropped under it: the status says so, and drawing starts over on the line that comes back.
+                    this.outgoing.Clear();
+                }
+            }
+        }
+        finally
+        {
+            this.sending = false;
         }
     }
 
@@ -109,6 +217,13 @@
     public async ValueTask DisposeAsync()
     {
         this.disposed = true;
+        if (this.link is { } link)
+        {
+            this.link = null;
+            link.Hub.Told -= this.OnTold;
+            link.StatusChanged -= this.OnLink;
+            await link.DisposeAsync();
+        }
         try
         {
             if (this.module != null)

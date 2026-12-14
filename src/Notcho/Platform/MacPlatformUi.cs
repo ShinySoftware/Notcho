@@ -201,6 +201,47 @@ sealed class MacPlatformUi : IPlatformUi
         };
     }
 
+    /// <summary>The views a scroll is reported for, held weakly so a deck grid that's gone isn't kept by its dials.</summary>
+    readonly List<(WeakReference<View> View, Action<double> Scrolled)> scrollViews = [];
+    NSObject? scrollMonitor;
+
+    /// <summary>
+    /// One local monitor for every view, rather than a view of our own: the notch's window is never key, and AppKit still
+    /// sends it scrolls (to the window under the pointer), which the monitor sees first and takes for the view under it.
+    /// </summary>
+    public void TrackScroll(View view, Action<double> scrolled)
+    {
+        this.scrollViews.Add((new WeakReference<View>(view), scrolled));
+        this.scrollMonitor ??= NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.ScrollWheel, this.OnScroll);
+    }
+
+    NSEvent OnScroll(NSEvent e)
+    {
+        this.scrollViews.RemoveAll(r => !r.View.TryGetTarget(out _));
+        var over = this.scrollViews.FirstOrDefault(r => IsOver(r.View, e));
+        if (over.Scrolled == null)
+            return e;
+
+        // The bigger of the two ways, forward being the page moving down or right: AppKit's deltas are the way the
+        // content moves, already turned round for natural scrolling.
+        var dy = e.HasPreciseScrollingDeltas ? e.ScrollingDeltaY / PointerTools.PointsPerNotch : e.ScrollingDeltaY;
+        var dx = e.HasPreciseScrollingDeltas ? e.ScrollingDeltaX / PointerTools.PointsPerNotch : e.ScrollingDeltaX;
+        var notches = Math.Abs(dx) > Math.Abs(dy) ? -dx : -dy;
+        if (notches != 0)
+            over.Scrolled(notches);
+        // Null swallows it: the binding says otherwise, but AppKit takes nil to mean the event is handled.
+        return null!;
+    }
+
+    /// <summary>Whether the event's pointer is inside the view, in the view's own window.</summary>
+    static bool IsOver(WeakReference<View> reference, NSEvent e)
+    {
+        if (!reference.TryGetTarget(out var view) || view.Handler?.PlatformView is not NSView native || native.Window == null || native.Window != e.Window || native.Hidden)
+            return false;
+        var point = native.ConvertPointFromView(e.LocationInWindow, null);
+        return native.Bounds.Contains(point);
+    }
+
     public byte[]? Pixels(byte[] encoded, int size)
     {
         using var data = NSData.FromArray(encoded);

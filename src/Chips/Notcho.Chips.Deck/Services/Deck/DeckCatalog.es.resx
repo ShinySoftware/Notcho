@@ -370,4 +370,25 @@
   <data name="SoundGone" xml:space="preserve">
     <value>El archivo de sonido ya no está.</value>
   </data>
+  <data name="JogFrames" xml:space="preserve">
+    <value>Jog: fotogramas</value>
+  </data>
+  <data name="JogScroll" xml:space="preserve">
+    <value>Jog: desplazar</value>
+  </data>
+  <data name="JogShuttle" xml:space="preserve">
+    <value>Jog: shuttle</value>
+  </data>
+  <data name="JogSlides" xml:space="preserve">
+    <value>Jog: diapositivas</value>
+  </data>
+  <data name="ShuttleStopped" xml:space="preserve">
+    <value>Parado</value>
+  </data>
+  <data name="ShuttleForwardFormat" xml:space="preserve">
+    <value>▶ {0}×</value>
+  </data>
+  <data name="ShuttleBackwardFormat" xml:space="preserve">
+    <value>◀ {0}×</value>
+  </data>
 </root>

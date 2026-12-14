@@ -15,7 +15,7 @@
             <span class="bar-title">@folder.Name</span>
         </SectionContent>
     }
-    <div class="bezel" style="--cols:@deck.Columns;--rows:@deck.Rows;--portrait-cols:@PortraitColumns(deck.Columns);--portrait-rows:@PortraitRows(deck.Columns, deck.Rows);--dial-rows:@(deck.DialCount > 0 ? 1 : 0);--dial-count:@Math.Max(1, deck.DialCount)">
+    <div class="bezel" style="--cols:@deck.Columns;--rows:@deck.Rows;--portrait-cols:@PortraitColumns(deck.Columns);--portrait-rows:@PortraitRows(deck.Columns, deck.Rows);--dial-rows:@(deck.DialCount > 0 ? 1 : 0);--dial-count:@Math.Max(1, deck.DialCount);--portrait-dial-cols:@Math.Min(2, Math.Max(1, deck.DialCount));--portrait-dial-rows:@((deck.DialCount + 1) / 2)">
         <div class="tray">
             <div class="keys">
                 @for (var i = 0; i < folder.Keys.Count; i++)
@@ -35,7 +35,7 @@
             </div>
             @if (deck.DialCount > 0)
             {
-                <div class="dials">
+                <div class="dials @(deck.DialCount <= 3 ? "roomy" : "")">
                     @foreach (var dial in folder.Dials)
                     {
                         if (dial == null)
@@ -47,7 +47,7 @@
                             var live = State.States.GetValueOrDefault(dial.Id);
                             <DialTile @key="dial.Id" Dial="dial" Live="State.DialValues.GetValueOrDefault(dial.Id)" DeviceId="@this.Context.DeviceId"
                                       IsActive="live?.IsActive ?? dial.IsActive" Connected="this.Context.IsConnected"
-                                      Turn="this.TurnDialAsync" Press="this.PressDialAsync" />
+                                      Turn="this.TurnDialAsync" TurnBy="this.TurnDialByAsync" Press="this.PressDialAsync" />
                         }
                     }
                 </div>
@@ -99,6 +99,13 @@
     async Task TurnDialAsync(DialView dial, double value)
     {
         var error = await this.Context.Client.SetDialAsync(dial.Id, value);
+        if (error != null)
+            await Toasts.DangerAsync(error, null);
+    }
+
+    async Task TurnDialByAsync(DialView dial, int notches)
+    {
+        var error = await this.Context.Client.TurnDialAsync(dial.Id, notches);
         if (error != null)
             await Toasts.DangerAsync(error, null);
     }

@@ -132,6 +132,42 @@ public sealed class DeckInput : IDeckInput
     /// </summary>
     public void Press(KeyCombo combo)
     {
+        this.EnsureCanPress();
+        var key = InputKeys.Find(combo.Code) ?? throw new InvalidOperationException(this.l.NotAKey);
+        this.logger.LogDebug("Pressing {Keys}", combo.Format(OperatingSystem.IsMacOS()));
+        lock (this.gate)
+            this.platform.Key(key, combo.Modifiers);
+    }
+
+    /// <summary>
+    /// Presses several combinations one after another, for a jog dial turned a few notches at once. Throws, as
+    /// <see cref="Press"/> does, before pressing any when they can't be pressed.
+    /// </summary>
+    public void Press(IReadOnlyList<KeyCombo> combos)
+    {
+        this.EnsureCanPress();
+        var keys = combos.Select(c => (Combo: c, Key: InputKeys.Find(c.Code) ?? throw new InvalidOperationException(this.l.NotAKey))).ToList();
+        lock (this.gate)
+        {
+            foreach (var (combo, key) in keys)
+                this.platform.Key(key, combo.Modifiers);
+        }
+    }
+
+    /// <summary>
+    /// Scrolls whatever is under the pointer, for the deck's scroll dial: positive is down and right. Like the keystroke
+    /// keys, it needs the system's permission but not the phone switch.
+    /// </summary>
+    public void Scroll(double dx, double dy)
+    {
+        this.EnsureCanPress();
+        lock (this.gate)
+            this.platform.Wheel(dx, dy);
+    }
+
+    /// <summary>Throws, with what to do, when the deck can't press keys or scroll here (asking the system once more).</summary>
+    void EnsureCanPress()
+    {
         if (!this.platform.IsAvailable)
             throw new InvalidOperationException(this.l.CantPressKeys);
         if (!this.platform.IsTrusted)
@@ -139,9 +175,5 @@ public sealed class DeckInput : IDeckInput
             this.platform.RequestTrust();
             throw new InvalidOperationException(this.l.NeedsKeyPermissionFormat(this.platform.TrustLocation ?? this.l.SystemSettings));
         }
-        var key = InputKeys.Find(combo.Code) ?? throw new InvalidOperationException(this.l.NotAKey);
-        this.logger.LogDebug("Pressing {Keys}", combo.Format(OperatingSystem.IsMacOS()));
-        lock (this.gate)
-            this.platform.Key(key, combo.Modifiers);
     }
 }

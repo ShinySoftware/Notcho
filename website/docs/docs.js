@@ -18,9 +18,9 @@
       ['lights', 'Lights', 'Key lights for your talk, and Hue, Govee, Elgato and Litra on the Deck and your phone.']
     ] },
     { title: 'NotchoDeck and phones', pages: [
-      ['deck', 'NotchoDeck', 'Keys and dials in the notch, live values on them, and the starting deck.'],
+      ['deck', 'NotchoDeck', 'Keys and dials in the notch, live values on them, jog wheels, and the starting deck.'],
       ['phones', 'Paired devices', 'Settings ▸ Paired Devices, and what each one may do.'],
-      ['phone-pages', 'Phone pages', 'Keys, Remote, Jog, Draw, Prompter, Music, Sound and Lights.'],
+      ['phone-pages', 'Phone pages', 'Keys, Remote, Draw, Prompter, Music, Sound and Lights.'],
       ['game-controllers', 'Game controllers', 'Phones as controllers every game sees.']
     ] },
     { title: 'Your computers', pages: [

@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization.Metadata;
 using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -30,8 +29,7 @@ public sealed class DrawModuleTests
     public async Task APhoneIsToldTheToolsAndDisplaysThenDrawsOnThePickedDisplay()
     {
         var (module, drawing, _) = Make();
-        var phone = new Phone();
-        var run = module.RunAsync(phone, CancellationToken.None);
+        var phone = new Phone(module);
 
         var ready = await phone.Next();
         Assert.Equal(DrawMessages.Ready, ready.T);
@@ -45,7 +43,6 @@ public sealed class DrawModuleTests
         phone.Say(new DrawFrame(DrawMessages.Move, X: 0.5, Y: 0.5));
         phone.Say(new DrawFrame(DrawMessages.Up));
         phone.End();
-        await run;
 
         var drawn = drawing.Sketches.OfType<DrawShape>().Last();
         Assert.Equal(DrawTool.Pen, drawn.Tool);
@@ -60,8 +57,7 @@ public sealed class DrawModuleTests
     public async Task PickingAnotherToolLetsGoOfWhatTheLastHeldAndAShapeIsKeptToTwoPoints()
     {
         var (module, drawing, _) = Make();
-        var phone = new Phone();
-        var run = module.RunAsync(phone, CancellationToken.None);
+        var phone = new Phone(module);
         await phone.Next();
 
         phone.Say(new DrawFrame(DrawMessages.Down, X: 0.1, Y: 0.1));
@@ -71,7 +67,6 @@ public sealed class DrawModuleTests
         phone.Say(new DrawFrame(DrawMessages.Move, X: 0.3, Y: 0.2));
         phone.Say(new DrawFrame(DrawMessages.Move, X: 0.6, Y: 0.4));
         phone.End();
-        await run;
 
         // Picking the arrow let go of the pen's line; the arrow never finished, so leaving has nothing held to let go of.
         Assert.Equal(1, drawing.LetGos);
@@ -87,14 +82,12 @@ public sealed class DrawModuleTests
     public async Task TiltingPointsWithALaserEvenWithNoLaserAmongTheTools()
     {
         var (module, drawing, _) = Make();
-        var phone = new Phone();
-        var run = module.RunAsync(phone, CancellationToken.None);
+        var phone = new Phone(module);
         await phone.Next();
 
         phone.Say(new DrawFrame(DrawMessages.Point, X: 0.5, Y: 0.5));
         phone.Say(new DrawFrame(DrawMessages.Hide));
         phone.End();
-        await run;
 
         Assert.Equal((DrawTool.Laser, new DrawPoint(500, 250)), (drawing.Pointed[0].Tool, drawing.Pointed[0].At));
         Assert.Null(drawing.Pointed[1].Tool);
@@ -105,15 +98,68 @@ public sealed class DrawModuleTests
     {
         var (module, drawing, settings) = Make();
         settings.DrawFromPhones = false;
-        var phone = new Phone();
-        var run = module.RunAsync(phone, CancellationToken.None);
+        var phone = new Phone(module);
 
         Assert.Equal(DrawMessages.Denied, (await phone.Next()).T);
         phone.Say(new DrawFrame(DrawMessages.Down, X: 0.5, Y: 0.5));
         phone.End();
-        await run;
 
         Assert.Empty(drawing.Sketches.OfType<DrawShape>());
+    }
+
+    [Fact]
+    public async Task FramesSentTogetherAreDrawnInTheOrderTheyHappened()
+    {
+        var (module, drawing, _) = Make();
+        var phone = new Phone(module);
+        await phone.Next();
+
+        // One call, as the page sends what piled up while the last was on its way.
+        phone.Say(
+            new DrawFrame(DrawMessages.Tool, Id: "rectangle"),
+            new DrawFrame(DrawMessages.Down, X: 0.1, Y: 0.2),
+            new DrawFrame(DrawMessages.Move, X: 0.2, Y: 0.3),
+            new DrawFrame(DrawMessages.Move, X: 0.4, Y: 0.6),
+            new DrawFrame(DrawMessages.Up));
+
+        var shape = drawing.Sketches.OfType<DrawShape>().Last();
+        Assert.Equal(DrawTool.Rectangle, shape.Tool);
+        Assert.Equal(new DrawPoint(100, 100), shape.Points[0]);
+        Assert.Equal(new DrawPoint(400, 300), shape.Points[1]);
+        Assert.Equal([false], drawing.Ends);
+        Assert.Equal(1, module.Listeners);
+        phone.End();
+        Assert.Equal(0, module.Listeners);
+    }
+
+    [Fact]
+    public void APhoneThatHasntJoinedOrHasLeftDrawsNothing()
+    {
+        var (module, drawing, _) = Make();
+        module.Send("stranger", [new DrawFrame(DrawMessages.Down, X: 0.5, Y: 0.5), new DrawFrame(DrawMessages.Up)]);
+        module.Send("stranger", null);
+
+        var phone = new Phone(module);
+        phone.End();
+        phone.Say(new DrawFrame(DrawMessages.Down, X: 0.5, Y: 0.5));
+
+        Assert.Empty(drawing.Sketches.OfType<DrawShape>());
+    }
+
+    [Fact]
+    public void OnlyTheFirstBatchsWorthOfFramesIsTakenFromOneCall()
+    {
+        var (module, drawing, _) = Make();
+        var phone = new Phone(module);
+
+        // The pen keeps a point only when it moved enough: each one here moves along.
+        var frames = new List<DrawFrame> { new(DrawMessages.Down, X: 0, Y: 0) };
+        frames.AddRange(Enumerable.Range(1, DrawFrame.MaxBatch + 50).Select(i => new DrawFrame(DrawMessages.Move, X: i * 3 / 1000.0, Y: 0)));
+        phone.Say([.. frames]);
+
+        var pen = drawing.Sketches.OfType<DrawShape>().Last();
+        // The down and the first 255 moves, three points apart: the last taken is 765 points across.
+        Assert.Equal((DrawFrame.MaxBatch - 1) * 3, pen.Points[^1].X, 3);
     }
 
     static (DrawModule Module, DrawTests.FakeDrawing Drawing, DrawSettings Settings) Make()
@@ -127,33 +173,30 @@ public sealed class DrawModuleTests
         return (module, drawing, settings);
     }
 
-    /// <summary>A paired phone: what it says is queued, what it's told is kept in order.</summary>
-    sealed class Phone : IDeckPeer
+    /// <summary>A paired phone on the hub: what it says goes to the module as the hub would send it, what it's told is kept in order.</summary>
+    sealed class Phone : IDrawListener
     {
-        readonly Channel<DrawFrame> said = Channel.CreateUnbounded<DrawFrame>();
+        readonly DrawModule module;
         readonly Channel<DrawFrame> told = Channel.CreateUnbounded<DrawFrame>();
 
-        public string DeviceId => "d1";
+        public Phone(DrawModule module)
+        {
+            this.module = module;
+            module.Join(this);
+        }
 
-        public string DeviceName => "Phone";
+        public string Id => "c1";
 
-        public void Say(DrawFrame frame) => this.said.Writer.TryWrite(frame);
+        public void Say(params DrawFrame[] frames) => this.module.Send(this.Id, frames);
 
-        public void End() => this.said.Writer.TryComplete();
+        public void End() => this.module.Leave(this.Id);
 
         public async Task<DrawFrame> Next() => await this.told.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
 
-        public ValueTask SendAsync<T>(T frame, JsonTypeInfo<T> type)
+        public Task ToldAsync(DrawFrame frame)
         {
-            if (frame is DrawFrame f)
-                this.told.Writer.TryWrite(f);
-            return ValueTask.CompletedTask;
-        }
-
-        public async IAsyncEnumerable<T> ReceiveAsync<T>(JsonTypeInfo<T> type)
-        {
-            await foreach (var frame in this.said.Reader.ReadAllAsync())
-                yield return (T)(object)frame;
+            this.told.Writer.TryWrite(frame);
+            return Task.CompletedTask;
         }
     }
 

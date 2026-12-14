@@ -284,6 +284,9 @@ public sealed class DeckService : IDeckHost
         if (this.catalog.Dial(dial.ActionId) is not { } action)
             return new DialEvent(dial.Id, 0, 1, null, this.l.NotAvailable, false, source);
         var available = action.IsAvailable;
+        // An endless wheel has no value: it reads what it's doing, and can be turned whenever it's available.
+        if (action.IsRelative)
+            return new DialEvent(dial.Id, 0, 1, null, available ? action.Reading() : this.l.NotAvailable, available, source);
         var value = available ? action.Value() : null;
         var min = action.Minimum();
         var max = Math.Max(action.Maximum(), min + 1e-6);
@@ -379,6 +382,40 @@ public sealed class DeckService : IDeckHost
         try
         {
             await action.Set(clamped);
+            return PressResult.Ok;
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Deck dial {Dial} failed", dial.ActionId);
+            return new PressResult(PressStatus.Failed, ex.Message);
+        }
+        finally
+        {
+            this.Refresh(source: deviceId);
+        }
+    }
+
+    public Task<PressResult> TurnDialAsync(string dialId, int notches, string deviceId, CancellationToken cancellationToken)
+        => this.dispatcher.DispatchAsync(() => this.TurnDialAsync(dialId, notches, (string?)deviceId));
+
+    /// <summary>
+    /// Turns a relative dial by some notches, positive clockwise: its action is turned by the notches times the dial's
+    /// step. <paramref name="deviceId"/> is null for the notch.
+    /// </summary>
+    public async Task<PressResult> TurnDialAsync(string dialId, int notches, string? deviceId = null)
+    {
+        if (this.Layout.FindDial(dialId) is not { } at)
+            return PressResult.NotFound;
+        var dial = at.Folder.Dials[at.Slot]!;
+        if (this.catalog.Dial(dial.ActionId) is not { Turn: { } turn } action || !action.IsAvailable)
+            return new PressResult(PressStatus.Disabled, this.l.DialCantTurn);
+        var steps = JogDials.Steps(notches, this.StepOf(dial));
+        if (steps == 0)
+            return PressResult.Ok;
+
+        try
+        {
+            await turn(steps);
             return PressResult.Ok;
         }
         catch (Exception ex)
@@ -515,7 +552,8 @@ public sealed class DeckService : IDeckHost
                 value.Value,
                 value.Display,
                 dial.TrackColor ?? DeckStyle.DefaultTrackColor,
-                dial.Label ?? action?.Name ?? this.l.Dial);
+                dial.Label ?? action?.Name ?? this.l.Dial,
+                action?.IsRelative == true);
         }
 
         var folders = this.Layout.Folders.Select(folder =>

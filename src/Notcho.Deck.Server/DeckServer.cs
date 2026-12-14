@@ -264,7 +264,7 @@ public sealed partial class DeckServer : IAsyncDisposable
         foreach (var connection in this.connections.Values)
             connection.Channel.Writer.TryComplete();
         foreach (var peer in this.peers.Values)
-            peer.Close();
+            peer.Close(1001);
         await this.StopHubsAsync();
 
         var running = this.server;
@@ -300,7 +300,7 @@ public sealed partial class DeckServer : IAsyncDisposable
         }
         // Every module's socket for the device, torn down: no close handshake for a phone that isn't paired any more.
         foreach (var peer in this.peers.Values.Where(p => p.DeviceId == deviceId))
-            peer.Close();
+            peer.Close(DeckSockets.UnpairedCode);
         this.RevokeHubs(deviceId);
         // And whatever it was uploading: nothing it started is kept for it to finish.
         _ = this.ForgetUploadsAsync(deviceId);
@@ -434,9 +434,16 @@ public sealed partial class DeckServer : IAsyncDisposable
         // A module's socket: a WebSocket can't carry the token in a header, so it comes as the socket's first frame, read
         // there. A module's files carry it as a header, like the rest of the API.
         var module = ModuleRoute(path);
-        if (module is { File: null, Upload: false })
+        if (module is { IsSocket: true })
         {
             await this.ModuleSocketAsync(ctx, module.Value.Id);
+            return;
+        }
+        // A hub's event stream and its line, for a phone that can't open the hub's WebSocket: the token comes in the hub's
+        // handshake on the stream, as it does on the socket.
+        if (module is { Sse: { } sse })
+        {
+            await this.HubEventsAsync(ctx, module.Value.Id, sse);
             return;
         }
 
@@ -474,6 +481,8 @@ public sealed partial class DeckServer : IAsyncDisposable
             await this.ModuleFileAsync(ctx, module.Value.Id, file, device);
         else if (module is { Upload: true })
             await this.ModuleUploadAsync(ctx, module.Value.Id, device, next);
+        else if (module is { Fallback: { } fallback })
+            await this.ModuleFallbackAsync(ctx, module.Value.Id, fallback, device);
         else
             await SendError(ctx, 404, L.NothingHere);
     }
@@ -591,8 +600,10 @@ public sealed partial class DeckServer : IAsyncDisposable
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// A drag sends many values. One set runs at a time per dial; values arriving meanwhile replace each
-    /// other, and the newest is set when the running one finishes, so a burst becomes a few sets.
+    /// A drag sends many values, and a spin many turns. One set runs at a time per dial; values arriving meanwhile replace
+    /// each other, and turns add up, so the newest value (or every notch turned since, as one turn) goes when the running
+    /// one finishes, and a burst becomes a few calls. A request with a <see cref="DialRequest.Turn"/> is a turn of a
+    /// relative dial; one without is a value, as phones from before send.
     /// </summary>
     async Task DialAsync(HttpContext ctx, string dialId, DeckDevice device)
     {
@@ -606,7 +617,10 @@ public sealed partial class DeckServer : IAsyncDisposable
         var slot = this.dials.GetOrAdd(dialId, _ => new DialSlot());
         lock (slot)
         {
-            slot.Pending = request.Value;
+            if (request.Turn is { } turn)
+                slot.Turned = DialSlot.Add(slot.Turned, turn);
+            else
+                slot.Pending = request.Value;
             slot.DeviceId = device.Id;
             if (slot.Running)
             {
@@ -620,24 +634,29 @@ public sealed partial class DeckServer : IAsyncDisposable
         var isFirst = true;
         while (true)
         {
-            double value;
+            double? value;
+            int turned;
             string deviceId;
             lock (slot)
             {
-                if (slot.Pending is not { } pending)
+                if (slot.Pending == null && slot.Turned == 0)
                 {
                     slot.Running = false;
                     break;
                 }
-                value = pending;
+                value = slot.Pending;
+                turned = slot.Turned;
                 deviceId = slot.DeviceId!;
                 slot.Pending = null;
+                slot.Turned = 0;
             }
 
             PressResult result;
             try
             {
-                result = await this.host.SetDialAsync(dialId, value, deviceId, CancellationToken.None);
+                result = value is { } v
+                    ? await this.host.SetDialAsync(dialId, v, deviceId, CancellationToken.None)
+                    : await this.host.TurnDialAsync(dialId, turned, deviceId, CancellationToken.None);
             }
             catch
             {
@@ -653,11 +672,19 @@ public sealed partial class DeckServer : IAsyncDisposable
         await Respond(ctx, first);
     }
 
+    /// <summary>What's waiting to be set on one dial while a set runs.</summary>
     sealed class DialSlot
     {
+        /// <summary>The most notches one turn carries: a phone can't spin further than this between two sets.</summary>
+        public const int MaxTurn = 200;
+
         public double? Pending;
+        /// <summary>The notches turned since the last set, added up, positive clockwise.</summary>
+        public int Turned;
         public string? DeviceId;
         public bool Running;
+
+        public static int Add(int turned, int more) => Math.Clamp(turned + Math.Clamp(more, -MaxTurn, MaxTurn), -MaxTurn, MaxTurn);
     }
 
     async Task ImageAsync(HttpContext ctx, string imageId)

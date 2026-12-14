@@ -12,12 +12,16 @@ namespace Notcho.Deck.Server;
 // module's own route. The hubs never get a server, route or mDNS advertisement of their own (ExternalServer): this server
 // checks the Origin and hands the upgrade over, and the hub handshake brings the token (a browser can't put it in a
 // WebSocket's headers), checked here too, in ValidateClient, before the hub hears of the phone. The device it names is the
-// connection's user, so revoking a phone and hiding a page close its connections the same way the sockets' are.
+// connection's user, so revoking a phone and hiding a page close its connections the same way the sockets' are. Each hub is
+// also served without WebSockets (Server-Sent Events down, POSTs up, at the module's route + /sse), for a phone whose
+// browser won't open the WebSocket: iOS, with the Deck's certificate accepted for the page but not trusted, refuses a
+// WebSocket to it outright. The phone's hub client falls back to it on its own.
 public sealed partial class DeckServer
 {
     /// <summary>The hub server, while it runs: built when this server starts with hub modules, gone when it stops.</summary>
     ServiceProvider? hubServices;
     HttpHostTransport? hubTransport;
+    HttpSseHostTransport? hubEvents;
     IReadOnlyList<IDeckHubModule> hubModules = [];
 
     /// <summary>The phones on the hub modules now, every connection counted.</summary>
@@ -48,7 +52,7 @@ public sealed partial class DeckServer
                 })
                 .Http(o => o.ExternalServer = true);
             foreach (var module in hubModules)
-                module.Hub.Add(services, server, module.Id, hub => hub.ValidateClient(info => this.ValidateHub(module.Id, info)).UseHttp());
+                module.Hub.Add(services, server, module.Id, hub => hub.ValidateClient(info => this.ValidateHub(module.Id, info)).UseHttp(serverSentEvents: true));
         });
 
         var provider = services.BuildServiceProvider();
@@ -67,6 +71,7 @@ public sealed partial class DeckServer
 
         this.hubModules = hubModules;
         this.hubTransport = provider.GetRequiredService<HttpHostTransport>();
+        this.hubEvents = provider.GetRequiredService<HttpSseHostTransport>();
         this.hubServices = provider;
     }
 
@@ -76,6 +81,7 @@ public sealed partial class DeckServer
         var provider = this.hubServices;
         this.hubServices = null;
         this.hubTransport = null;
+        this.hubEvents = null;
         this.hubModules = [];
         if (provider == null)
             return;
@@ -112,6 +118,46 @@ public sealed partial class DeckServer
             return;
         }
         await hubs.AcceptAsync(ctx, module.Id, null, ctx.RequestAborted);
+    }
+
+    /// <summary>
+    /// A hub module without WebSockets: <c>GET …/sse</c> opens the phone's line (its event stream, which carries the hub's
+    /// handshake, and so the token, checked in <see cref="ValidateHub"/> as on the socket), and <c>POST</c> or <c>DELETE
+    /// …/sse/{line}</c> is the phone sending on it or hanging up. A browser sends the page's Origin on a POST and a DELETE,
+    /// and a cross-site page could only ever reach a line by guessing its id; a GET from the page may come without one, but
+    /// one that names another site is refused.
+    /// </summary>
+    async Task HubEventsAsync(HttpContext ctx, string moduleId, string tail)
+    {
+        if (!this.modules.TryGetValue(moduleId, out var found) || found is not IDeckHubModule || this.hubEvents is not { } events)
+        {
+            await SendError(ctx, 404, L.NothingHere);
+            return;
+        }
+        var get = String.Equals(ctx.Request.Method, "GET", StringComparison.OrdinalIgnoreCase);
+        var origin = ctx.Request.Headers.GetFirst("Origin");
+        if ((origin != null || !get) && !InputOrigin.IsSameOrigin(origin, ctx.Request.Host))
+        {
+            await SendError(ctx, 403, L.OnlyDeckPage);
+            return;
+        }
+
+        if (tail == DeckRoutes.SseSegment)
+        {
+            if (get)
+                await events.OpenAsync(ctx, moduleId, null, ctx.RequestAborted);
+            else
+                await SendError(ctx, 405, "Open with GET.");
+            return;
+        }
+
+        var line = tail[(DeckRoutes.SseSegment.Length + 1)..];
+        if (String.Equals(ctx.Request.Method, "POST", StringComparison.OrdinalIgnoreCase))
+            await events.PostAsync(ctx, moduleId, line);
+        else if (String.Equals(ctx.Request.Method, "DELETE", StringComparison.OrdinalIgnoreCase))
+            await events.HangUpAsync(ctx, moduleId, line);
+        else
+            await SendError(ctx, 405, "Send with POST.");
     }
 
     /// <summary>

@@ -13,7 +13,7 @@
 
 @if (this.screen == Screen.Pair)
 {
-    <PairScreen @ref="this.pin" @bind-Code="this.code" Pair="this.PairAsync" Pairing="this.pairing" Error="this.pairError" />
+    <PairScreen @ref="this.pin" @bind-Code="this.code" Pair="this.PairAsync" Pairing="this.pairing" Error="@this.pairError" />
 }
 else if (this.screen == Screen.Deck && Session.Deck != null && this.Current is { } current)
 {

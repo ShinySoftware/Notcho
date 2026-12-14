@@ -95,7 +95,10 @@ public sealed class DeckAction
     }
 }
 
-/// <summary>Something a dial controls: a value in a range, and something a press does.</summary>
+/// <summary>
+/// Something a dial controls: a value in a range (an absolute dial, drawn as a slider), or an endless wheel that steps
+/// something each notch it's turned (a relative dial, set by <see cref="Turn"/>), and something a press does.
+/// </summary>
 public sealed class DeckDialAction
 {
     public required string Id { get; init; }
@@ -106,18 +109,39 @@ public sealed class DeckDialAction
 
     public Func<bool> Available { get; init; } = () => true;
 
-    public required Func<double> Minimum { get; init; }
+    /// <summary>The lowest value of an absolute dial; a relative dial has no range.</summary>
+    public Func<double> Minimum { get; init; } = () => 0;
 
-    public required Func<double> Maximum { get; init; }
+    /// <summary>The highest value of an absolute dial; a relative dial has no range.</summary>
+    public Func<double> Maximum { get; init; } = () => 1;
 
+    /// <summary>
+    /// How far one step moves an absolute dial, unless the dial says otherwise; for a relative dial, how many steps each
+    /// notch of the wheel takes (frames, lines, slides).
+    /// </summary>
     public double DefaultStep { get; init; } = 1;
 
-    /// <summary>The value now; null when it can't be read (nothing playing, no volume control).</summary>
-    public required Func<double?> Value { get; init; }
+    /// <summary>The value now; null when it can't be read (nothing playing, no volume control), and always for a relative dial.</summary>
+    public Func<double?> Value { get; init; } = () => null;
 
-    public required Func<double, string> Format { get; init; }
+    /// <summary>An absolute dial's value as text ("62%").</summary>
+    public Func<double, string> Format { get; init; } = _ => "";
 
-    public required Func<double, Task> Set { get; init; }
+    /// <summary>Sets an absolute dial's value, already clamped to its range.</summary>
+    public Func<double, Task> Set { get; init; } = _ => Task.CompletedTask;
+
+    /// <summary>
+    /// Makes the dial relative, an endless wheel: called with the steps it was turned since last time (the notches times
+    /// the dial's step), positive clockwise (forward: the next frame, further down, faster), negative the other way. A
+    /// fast spin arrives as one call of several steps. Null for an absolute dial.
+    /// </summary>
+    public Func<int, Task>? Turn { get; init; }
+
+    /// <summary>What a relative dial shows beside its name now (the shuttle's speed, "4 / 12"); empty for nothing.</summary>
+    public Func<string> Reading { get; init; } = () => "";
+
+    /// <summary>Whether it's an endless wheel (<see cref="Turn"/>) rather than a value in a range.</summary>
+    public bool IsRelative => this.Turn != null;
 
     public Func<bool> IsActive { get; init; } = () => false;
 

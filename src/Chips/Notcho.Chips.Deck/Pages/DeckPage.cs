@@ -944,7 +944,8 @@ public sealed partial class DeckPage : ChipSettingsPage
             return empty;
         }
 
-        var section = Section(action?.Name ?? this.l.DeckDial, this.l.DeckDialFooter);
+        var relative = action?.IsRelative == true;
+        var section = Section(action?.Name ?? this.l.DeckDial, relative ? this.l.DeckWheelFooter : this.l.DeckDialFooter);
         section.Cells.Add(new CustomCell
         {
             Title = this.l.DeckControls,
@@ -976,7 +977,7 @@ public sealed partial class DeckPage : ChipSettingsPage
             this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { PressActionId = a.Id })), press == a.Id)));
         section.Cells.Add(Captioned(this.l.DeckWhenPressed, ChipRows(presses)));
 
-        section.Cells.Add(this.ColorCell(this.l.DeckSliderColour, dial.TrackColor, color => this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { TrackColor = color }))));
+        section.Cells.Add(this.ColorCell(relative ? this.l.DeckWheelColour : this.l.DeckSliderColour, dial.TrackColor, color => this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { TrackColor = color }))));
 
         this.AddFaceEditor(section, deck, deck.LookOf(dial).Stateful,
             state => deck.FaceOf(dial, state, state == KeyState.Active),

@@ -1,7 +1,8 @@
+@implements IAsyncDisposable
 @inject DeckClient Client
 @inject IJSRuntime JS
 
-<div class="dial @(this.pressing ? "pressed" : "") @(this.Enabled ? "" : "disabled")" style="background-color:@this.Face.BackgroundColor">
+<div class="dial @(this.Dial.Relative ? "relative" : "") @(this.pressing ? "pressed" : "") @(this.Enabled ? "" : "disabled")" style="background-color:@this.Face.BackgroundColor">
     <div class="dial-head" @ref="this.head"
          @onpointerdown="this.OnDown" @onpointermove="this.OnMove" @onpointerup="this.OnUp" @onpointercancel="this.OnCancel"
          @oncontextmenu:preventDefault="true">
@@ -12,18 +13,34 @@
             }
             else if (this.Face.Icon != null)
             {
-                <MotionIcon @ref="this.icon" Icon="@this.Face.Icon" Color="@this.Face.IconColor" Size="24" Trigger="MotionTrigger.Manual" CssClass="key-icon" />
+                <MotionIcon @ref="this.icon" Icon="@this.Face.Icon" Color="@this.Face.IconColor" Size="20" Trigger="MotionTrigger.Manual" CssClass="key-icon" />
             }
         </span>
         <span class="dial-label">@(this.Face.Label ?? this.Dial.Name)</span>
-        <span class="dial-value">@this.Display</span>
     </div>
-    <div class="dial-track">
-        <Slider Value="this.value" ValueChanged="this.OnSlide" DragCompleted="this.OnSlideDone"
-                Minimum="this.Minimum" Maximum="this.Maximum" Step="this.Dial.Step"
-                ColdColor="@this.Track" HotColor="@this.Track" TrackHeight="6" ThumbSize="18" ThumbColor="#FFFFFF" ThumbBorderWidth="0"
-                ShowTooltip="false" IsEnabled="this.Enabled" />
-    </div>
+    @if (this.Dial.Relative)
+    {
+        @* A jog wheel: wheel.js turns and draws it, and a tap on it presses the dial as a tap on the head does. Its reading
+           (the shuttle's speed, "4 / 12") over the wheel's end, so the name keeps its room. *@
+        <div class="dial-wheel-row">
+            <canvas class="dial-wheel" @ref="this.wheelCanvas" data-mark="@this.Track"></canvas>
+            @if (this.Display.Length > 0)
+            {
+                <span class="dial-value dial-reading">@this.Display</span>
+            }
+        </div>
+    }
+    else
+    {
+        @* The value at the end of the track rather than beside the name, so a dial half a phone wide keeps its whole name. *@
+        <div class="dial-track">
+            <span class="dial-value">@this.Display</span>
+            <Slider Value="this.value" ValueChanged="this.OnSlide" DragCompleted="this.OnSlideDone"
+                    Minimum="this.Minimum" Maximum="this.Maximum" Step="this.Dial.Step"
+                    ColdColor="@this.Track" HotColor="@this.Track" TrackHeight="8" ThumbSize="26" ThumbColor="#FFF5E1" ThumbBorderWidth="0"
+                    ShowTooltip="false" IsEnabled="this.Enabled" />
+        </div>
+    }
 </div>
 
 @code {
@@ -41,6 +58,20 @@
     [Parameter, EditorRequired] public Func<DialView, double, Task> Turn { get; set; } = null!;
 
     [Parameter, EditorRequired] public Func<DialView, Task<bool?>> Press { get; set; } = null!;
+
+    /// <summary>A relative dial (a jog wheel) turned by some notches, positive clockwise.</summary>
+    [Parameter, EditorRequired] public Func<DialView, int, Task> TurnBy { get; set; } = null!;
+
+    /// <summary>The wheel's own script, an ES module: imported the first time a jog wheel shows.</summary>
+    const string WheelScript = "./_content/Notcho.Deck.Pages.Keys/wheel.js";
+
+    ElementReference wheelCanvas;
+    DotNetObjectReference<DialTile>? self;
+    IJSObjectReference? wheelModule;
+    IJSObjectReference? wheel;
+    bool wheelEnabled = true;
+    string? wheelMark;
+    bool disposed;
 
     /// <summary>Values from Notcho are ignored this long after a local change, so the slider doesn't jump back under the finger.</summary>
     static readonly TimeSpan EchoWindow = TimeSpan.FromMilliseconds(900);
@@ -69,7 +100,8 @@
 
     double Maximum => Math.Max(this.Live?.Maximum ?? this.Dial.Maximum, this.Minimum + this.Dial.Step);
 
-    bool Enabled => this.Connected && (this.Live?.Enabled ?? this.Dial.Enabled) && (this.Live?.Value ?? this.Dial.Value) != null;
+    /// <summary>Whether it can be turned: connected, and the computer says so; a slider also needs a value to start from.</summary>
+    bool Enabled => this.Connected && (this.Live?.Enabled ?? this.Dial.Enabled) && (this.Dial.Relative || (this.Live?.Value ?? this.Dial.Value) != null);
 
     string Display => this.Live?.Display ?? this.Dial.Display;
 
@@ -141,7 +173,8 @@
 
     void OnMove(PointerEventArgs e)
     {
-        if (this.pointer != e.PointerId || this.width <= 0)
+        // A jog wheel's head only presses: it turns on its wheel.
+        if (this.pointer != e.PointerId || this.width <= 0 || this.Dial.Relative)
             return;
         var dx = e.ClientX - this.startX;
         if (!this.moved && Math.Abs(dx) < 8)
@@ -179,5 +212,85 @@
             await Task.Delay(left);
         this.pressing = false;
         StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!this.Dial.Relative)
+        {
+            // Changed to a slider in Settings: the wheel's canvas has gone, and its script with it.
+            if (this.wheel != null)
+            {
+                await this.wheelModule!.InvokeVoidAsync("stop", this.wheel);
+                await this.wheel.DisposeAsync();
+                this.wheel = null;
+            }
+            return;
+        }
+        if (this.wheel == null)
+        {
+            this.self ??= DotNetObjectReference.Create(this);
+            this.wheelModule ??= await JS.InvokeAsync<IJSObjectReference>("import", WheelScript);
+            // Gone before the script came: nothing to start.
+            if (this.disposed)
+                return;
+            this.wheel = await this.wheelModule.InvokeAsync<IJSObjectReference>("start", this.wheelCanvas, this.self);
+            this.wheelEnabled = this.Enabled;
+            this.wheelMark = this.Track;
+            return;
+        }
+        // Drawn dimmer while it can't be turned, and in a new colour when it's changed.
+        if (this.wheelEnabled != this.Enabled || this.wheelMark != this.Track)
+        {
+            this.wheelEnabled = this.Enabled;
+            this.wheelMark = this.Track;
+            await this.wheelModule!.InvokeVoidAsync("redraw", this.wheel);
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnWheelTurn(int notches)
+    {
+        if (this.Enabled && notches != 0)
+            await this.TurnBy(this.Dial, notches);
+    }
+
+    [JSInvokable]
+    public async Task OnWheelTap()
+    {
+        if (!this.Enabled || !this.Dial.HasPress)
+            return;
+        this.pressing = true;
+        StateHasChanged();
+        this.icon?.Play();
+        var since = DateTime.UtcNow;
+        await this.Press(this.Dial);
+        var left = TimeSpan.FromMilliseconds(DeckStyle.MinPressedMs) - (DateTime.UtcNow - since);
+        if (left > TimeSpan.Zero)
+            await Task.Delay(left);
+        this.pressing = false;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        this.disposed = true;
+        try
+        {
+            if (this.wheelModule != null)
+            {
+                if (this.wheel != null)
+                {
+                    await this.wheelModule.InvokeVoidAsync("stop", this.wheel);
+                    await this.wheel.DisposeAsync();
+                }
+                await this.wheelModule.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
+        this.self?.Dispose();
     }
 }

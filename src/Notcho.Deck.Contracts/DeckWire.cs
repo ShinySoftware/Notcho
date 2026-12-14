@@ -41,7 +41,12 @@ public sealed record KeyView(
 
 /// <summary>A dial, with its faces and its value.</summary>
 /// <param name="Value">Null when it can't be read (nothing playing): the slider disables.</param>
-/// <param name="Display">The value as text ("62%", "1:24 / 3:40").</param>
+/// <param name="Display">The value as text ("62%", "1:24 / 3:40"); for a relative dial, what it reads now (the shuttle's speed).</param>
+/// <param name="Relative">
+/// An endless wheel rather than a value in a range: the phone draws a wheel and sends the notches it's turned
+/// (<see cref="DialRequest.Turn"/>), and the range and value mean nothing. A phone from before draws a slider that can't
+/// be moved, since the value is null.
+/// </param>
 public sealed record DialView(
     string Id,
     ResolvedFace Inactive,
@@ -57,7 +62,8 @@ public sealed record DialView(
     double? Value,
     string Display,
     string TrackColor,
-    string Name);
+    string Name,
+    bool Relative = false);
 
 /// <summary>A key or dial changed state (event <see cref="DeckEvents.State"/>).</summary>
 /// <param name="Value">The key's live value, drawn large in place of its icon (see <see cref="KeyView.Value"/>).</param>
@@ -93,7 +99,10 @@ public sealed record PairRequest(string Code, string DeviceName);
 /// <param name="Token">Sent as "Authorization: Bearer …" from now on.</param>
 public sealed record PairResponse(string Token, string DeviceId, string ComputerName);
 
-public sealed record DialRequest(double Value);
+/// <summary>A dial turned from a phone: to a value (an absolute dial), or by some notches (a relative one).</summary>
+/// <param name="Value">Where an absolute dial was turned to; what phones from before always send.</param>
+/// <param name="Turn">The notches a relative dial was turned since the last request, positive clockwise; null for an absolute dial.</param>
+public sealed record DialRequest(double Value = 0, int? Turn = null);
 
 public sealed record ErrorResponse(string Error);
 
@@ -129,7 +138,36 @@ public static class DeckSockets
     /// again later, as it may be allowed meanwhile.
     /// </summary>
     public const int DeniedCode = 4403;
+
+    /// <summary>
+    /// The close code for a phone that sent a frame over the module's limit: the socket's own "message too big", which the
+    /// HTTP fallback says too.
+    /// </summary>
+    public const int TooBigCode = 1009;
+
+    /// <summary>
+    /// The close code for a phone that isn't (or is no longer) paired: the socket's "policy violation", which the HTTP
+    /// fallback says too. Trying again finds it unpaired.
+    /// </summary>
+    public const int UnpairedCode = 1008;
+
+    /// <summary>
+    /// The event that ends a module's HTTP fallback stream (<see cref="DeckRoutes.StreamSegment"/>), its data the close code
+    /// the socket would have closed with: <see cref="GoneCode"/>, <see cref="DeniedCode"/>, <see cref="TooBigCode"/>,
+    /// <see cref="UnpairedCode"/>, or 1000 / 1001 when the module or the server let go.
+    /// </summary>
+    public const string CloseEvent = "close";
+
+    /// <summary>The most frames one POST to <see cref="DeckRoutes.SendSegment"/> may carry; each is still held to the module's frame limit.</summary>
+    public const int MaxBatch = 64;
 }
+
+/// <summary>
+/// A module's socket conversation over plain HTTP (<see cref="DeckRoutes.OpenSegment"/>), for a phone that can't open a
+/// WebSocket to the computer (iOS, with the Deck's certificate accepted for the page but not trusted).
+/// </summary>
+/// <param name="Session">Names the conversation in the stream and the sends that follow (<see cref="DeckRoutes.SessionQuery"/>).</param>
+public sealed record ModuleSession(string Session);
 
 /// <summary>
 /// What every hub module shares (a module whose phone side is a Shiny.UniversalHubs hub rather than a socket of its own):
@@ -165,6 +203,7 @@ public static class DeckHubs
         Shiny.Json.AddContext(MusicJson.Default);
         Shiny.Json.AddContext(SoundJson.Default);
         Shiny.Json.AddContext(LightsJson.Default);
+        Shiny.Json.AddContext(DrawJson.Default);
     }
 
     static int registered;
@@ -203,8 +242,9 @@ public static class DeckRoutes
     public const string Computers = "/api/computers";
 
     /// <summary>
-    /// Where a module lives: <c>/api/p/{id}</c> is its socket, <c>/api/p/{id}/f/{name}</c> its files, and
-    /// <c>/api/p/{id}/u</c> its tus (resumable) uploads.
+    /// Where a module lives: <c>/api/p/{id}</c> is its socket (or hub), <c>/api/p/{id}/f/{name}</c> its files,
+    /// <c>/api/p/{id}/u</c> its tus (resumable) uploads, <c>/api/p/{id}/sse</c> a hub's event stream, and
+    /// <c>/api/p/{id}/open</c>, <c>/stream</c> and <c>/send</c> a socket's conversation over plain HTTP.
     /// </summary>
     public const string ModulePrefix = "/api/p/";
 
@@ -213,6 +253,30 @@ public static class DeckRoutes
 
     /// <summary>The part of a module's route after its id for its uploads: the tus endpoint, and each upload under it.</summary>
     public const string UploadSegment = "/u";
+
+    /// <summary>
+    /// The part of a hub module's route after its id for the hub without WebSockets (Shiny.UniversalHubs' Server-Sent Events
+    /// fallback): <c>GET …/sse</c> is its event stream, <c>POST</c> and <c>DELETE …/sse/{line}</c> what the phone sends.
+    /// </summary>
+    public const string SseSegment = "/sse";
+
+    /// <summary>
+    /// The part of a socket module's route after its id that starts its conversation over plain HTTP: <c>POST</c>, with the
+    /// token, answered with a <see cref="ModuleSession"/>.
+    /// </summary>
+    public const string OpenSegment = "/open";
+
+    /// <summary>
+    /// The fallback's frames for the phone: <c>GET …/stream?s={session}</c>, an event stream, one frame per event;
+    /// <c>DELETE</c> ends the session (the page went).
+    /// </summary>
+    public const string StreamSegment = "/stream";
+
+    /// <summary>The fallback's frames from the phone: <c>POST …/send?s={session}</c>, a JSON array of frames, in order.</summary>
+    public const string SendSegment = "/send";
+
+    /// <summary>The query parameter naming the fallback's session.</summary>
+    public const string SessionQuery = "s";
 
     public static string Module(string moduleId) => ModulePrefix + moduleId;
 
@@ -240,4 +304,5 @@ public static class DeckRoutes
 [JsonSerializable(typeof(PageState[]))]
 [JsonSerializable(typeof(DeckComputer[]))]
 [JsonSerializable(typeof(SocketAuth))]
+[JsonSerializable(typeof(ModuleSession))]
 public sealed partial class DeckJson : JsonSerializerContext;

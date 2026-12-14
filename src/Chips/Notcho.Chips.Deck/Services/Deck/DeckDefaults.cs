@@ -4,16 +4,17 @@ namespace Notcho.Services.Deck;
 
 /// <summary>
 /// The deck Notcho starts with, 8 × 4 with a volume and a brightness dial: media, sound and brightness; the timer, focus,
-/// voice and the teleprompter; live keys, lights and the menu bar; window snapping; then a Presentation folder and a More
-/// folder of the next keys along.
+/// voice and the teleprompter; live keys, lights and the menu bar; window snapping; then a Presentation folder with a
+/// slides wheel, and a More folder of the next keys along with the jog wheels for frames and scrolling.
 /// </summary>
 public static class DeckDefaults
 {
     /// <summary>
     /// Raised when the starting deck gains keys, so a deck someone has already changed is topped up once (see
-    /// <see cref="TopUp"/>). 3: the More folder filled and the Presentation folder's audience and poll keys.
+    /// <see cref="TopUp"/>). 3: the More folder filled and the Presentation folder's audience and poll keys. 4: the jog
+    /// dials, in the More and Presentation folders' empty dial slots, as the phone's Jog page went.
     /// </summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     public static DeckLayout Create(DeckCatalog catalog)
     {
@@ -40,6 +41,9 @@ public static class DeckDefaults
         layout = DeckLayoutEditor.AddFolder(layout, new DeckSlot(root, 31), catalog.Localized.MoreFolder, out var moreId);
         layout = DressFolderKey(layout, new DeckSlot(root, 31), MoreFolderFace);
         layout = Fill(layout, catalog, moreId, MoreKeysBeyond(layout));
+        layout = FillDials(layout, catalog.Dial, moreId, MoreDials);
+        if (PresentationFolderId(layout) is { } presentation)
+            layout = FillDials(layout, catalog.Dial, presentation, PresentationDials);
 
         // The dials: the volume, and the display's brightness beside it.
         var dials = StartingDials.Select(catalog.Dial).Where(d => d is { IsAvailable: true }).ToList();
@@ -50,6 +54,35 @@ public static class DeckDefaults
 
     /// <summary>The starting deck's dials, in order.</summary>
     static readonly string[] StartingDials = ["dial.volume", "dial.brightness"];
+
+    /// <summary>The More folder's dials: the jog wheels, stepping frames and scrolling, in the app in front.</summary>
+    public static readonly IReadOnlyList<string> MoreDials = [JogDials.Frames, JogDials.Scroll];
+
+    /// <summary>The Presentation folder's dials: a wheel for the slides.</summary>
+    public static readonly IReadOnlyList<string> PresentationDials = [JogDials.Slides];
+
+    /// <summary>
+    /// Puts dials for these actions in the folder's empty dial slots, in order, skipping any this computer can't do and any
+    /// the folder already has; nothing already there is moved or replaced, and a deck without dials gets none.
+    /// </summary>
+    public static DeckLayout FillDials(DeckLayout layout, Func<string, DeckDialAction?> dials, string folderId, IEnumerable<string> wanted)
+    {
+        var folder = layout.Folder(folderId);
+        if (folder == null)
+            return layout;
+        var fresh = wanted
+            .Select(dials)
+            .OfType<DeckDialAction>()
+            .Where(d => d.IsAvailable && !folder.Dials.Any(f => f?.ActionId == d.Id));
+        foreach (var action in fresh)
+        {
+            var current = layout.Folder(folderId)!;
+            var empty = Enumerable.Range(0, current.Dials.Count).FirstOrDefault(i => current.Dials[i] == null, -1);
+            if (empty >= 0)
+                layout = DeckLayoutEditor.SetDial(layout, new DeckSlot(folderId, empty, IsDial: true), NewDial(action));
+        }
+        return layout;
+    }
 
     /// <summary>
     /// What the More folder holds, in order after its Back key: on a deck of today, the next keys along from the first page
@@ -101,7 +134,7 @@ public static class DeckDefaults
 
     /// <summary>
     /// A deck someone has changed, given what the starting deck has gained since: its More folder (the one Notcho made,
-    /// known by its face) and Presentation folder get the new keys in their empty slots. Nothing is moved, replaced or
+    /// known by its face) and Presentation folder get the new keys and dials in their empty slots. Nothing is moved, replaced or
     /// added anywhere else, and a folder that's been taken away isn't put back.
     /// </summary>
     public static DeckLayout TopUp(DeckLayout layout, DeckCatalog catalog)
@@ -112,9 +145,15 @@ public static class DeckDefaults
             && (k.Inactive.Icon == MoreFolderFace.Icon || folder.Name == catalog.Localized.MoreFolder);
         var more = layout.Folders.SelectMany(f => f.Keys).FirstOrDefault(IsMore)?.FolderId;
         if (more != null)
+        {
             layout = Fill(layout, catalog, more, MoreKeysBeyond(layout));
+            layout = FillDials(layout, catalog.Dial, more, MoreDials);
+        }
         if (PresentationFolderId(layout) is { } presentation)
+        {
             layout = Fill(layout, catalog, presentation, PresentationKeys.Select(a => (a, (Dictionary<string, string>?)null)));
+            layout = FillDials(layout, catalog.Dial, presentation, PresentationDials);
+        }
         return layout;
     }
 

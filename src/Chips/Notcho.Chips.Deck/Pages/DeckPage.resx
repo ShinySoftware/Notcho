@@ -451,4 +451,12 @@
   <data name="DeckUndoReset" xml:space="preserve">
     <value>Undo the reset</value>
   </data>
+  <data name="DeckWheelFooter" xml:space="preserve">
+    <value>An endless wheel: drag across it or scroll over it in the notch, or spin it with a thumb on a phone. Each notch is a step in the app in front. Pressing it runs its press.</value>
+    <comment>The footer under a jog dial's settings.</comment>
+  </data>
+  <data name="DeckWheelColour" xml:space="preserve">
+    <value>Wheel colour</value>
+    <comment>The colour of a jog dial's mark.</comment>
+  </data>
 </root>

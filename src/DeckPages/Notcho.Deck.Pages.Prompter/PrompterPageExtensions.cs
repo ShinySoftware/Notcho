@@ -14,10 +14,10 @@ public static class PrompterPageExtensions
     public static IServiceCollection AddPrompterPage(this IServiceCollection services)
     {
         services.AddStronglyTypedLocalizations();
-        // Both modes' hubs, over HTTP by address only (the computer the page came from; a browser has no mDNS).
+        // Both modes' hubs, over HTTP by address only (the computer the page came from; a browser has no mDNS), with the event stream when the WebSocket won't open.
         DeckHubs.RegisterContracts();
-        services.AddUniversalHubClient<ITeleprompterHub>(TeleprompterRoutes.Module, o => o.UseHttp());
-        services.AddUniversalHubClient<IPresenterHub>(PresenterRoutes.Module, o => o.UseHttp());
+        services.AddUniversalHubClient<ITeleprompterHub>(TeleprompterRoutes.Module, o => o.UseDeckHttp());
+        services.AddUniversalHubClient<IPresenterHub>(PresenterRoutes.Module, o => o.UseDeckHttp());
         return services.AddDeckPage<PrompterPage>(p =>
         {
             p.Id = PrompterPage.PageId;

@@ -13,9 +13,9 @@ public static class LightsPageExtensions
     public static IServiceCollection AddLightsPage(this IServiceCollection services)
     {
         services.AddStronglyTypedLocalizations();
-        // Over HTTP by address only (the computer the page came from; a browser has no mDNS).
+        // Over HTTP by address only (the computer the page came from; a browser has no mDNS), with the event stream when the WebSocket won't open.
         DeckHubs.RegisterContracts();
-        services.AddUniversalHubClient<ILightsHub>(LightsRoutes.Module, o => o.UseHttp());
+        services.AddUniversalHubClient<ILightsHub>(LightsRoutes.Module, o => o.UseDeckHttp());
         return services.AddDeckPage<LightsPad>(p =>
         {
             p.Id = LightsPad.PageId;

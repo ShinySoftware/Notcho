@@ -15,7 +15,10 @@ agents alike. The README's **How it works** has the detail of each feature; this
   lifecycle and strings. `src/Notcho.Chips` lists every default chip (`DefaultChips.cs`, and a `ProjectReference` in
   its csproj). Shared services that several chips use are under `src/Libraries`.
 - **NotchoDeck**: `Notcho.Deck.Contracts`, `.Server`, `.Modules`, `.Web` (the phone app, Blazor WebAssembly) and
-  `src/DeckPages` (its pages).
+  `src/DeckPages` (its pages). A page reaches its module through a hub (`IDeckHubModule`, the client registered with
+  `UseDeckHttp()`) or the shared `deck-socket.js` (`IDeckSocketModule`), never a WebSocket of its own: iOS won't open a
+  WebSocket to the Deck's certificate until it's trusted, and both fall back to plain HTTP on their own (the hub's
+  Server-Sent Events at `/api/p/{id}/sse`, the socket's `/open`, `/stream` and `/send`). A new page prefers a hub.
 - **Platform services** are an interface in `Notcho.Sdk/Platform` and a `[Singleton]` class per head that can do it. A
   chip takes `IEnumerable<IThing>` and uses the first, so a head without one (Linux, mostly) just hides the feature
   (`IsSupported`, the tab's `IsAvailable`, the Settings page's `IsShown`).

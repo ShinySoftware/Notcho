@@ -3,7 +3,7 @@
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
         <!-- Shiny.UniversalHubs and .Http, together (see their PackageVersions below). -->
-        <ShinyHubsVersion>3.2.0</ShinyHubsVersion>
+        <ShinyHubsVersion>3.2.2</ShinyHubsVersion>
     </PropertyGroup>
 
     <ItemGroup>

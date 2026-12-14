@@ -86,6 +86,10 @@ html, body {
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
+    /* Text at the sizes set here: a phone's browser otherwise enlarges some of it on its own (iOS on its side, Chrome's
+       font boosting), and the keys' labels, sized to fit across a key, would break in the middle of a word. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;
     user-select: none;
@@ -454,14 +458,18 @@ button {
    would outrank Shiny's own on the icons and sliders inside the tiles (.shiny-motion-icon beats .key-icon today), and
    the keys would look different. The grid's size comes in on the element (--cols, --rows...). */
 .bezel {
-    --rows-total: calc(var(--rows) + var(--dial-rows));
     /* The black bezel the keys sit in, as on the notch: its padding comes off the room for keys. */
     --rim: calc(var(--gap) + 2px);
-    /* Square keys as big as fit: limited by the width, or by the height left under the bar. */
-    --size: min(
-        calc((100vw - 2 * var(--pad) - 2 * var(--rim) - env(safe-area-inset-left) - env(safe-area-inset-right) - (var(--cols) - 1) * var(--gap)) / var(--cols)),
-        calc((100dvh - var(--bar) - 2 * var(--pad) - 2 * var(--rim) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - (var(--rows-total) - 1) * var(--gap)) / var(--rows-total)),
-        140px);
+    /* The dials: a row of their own under the keys (two to a row upright, beside the keys on a phone on its side), each
+       DeckStyle.DialHeight tall whatever the keys' size, so a thumb has a track to hold. */
+    --dial-h: 72px;
+    --dial-lines: var(--dial-rows);
+    --dial-block: calc(var(--dial-lines) * (var(--dial-h) + var(--gap)));
+    --dial-side: 0px;
+    /* Square keys as big as fit: limited by the width, or by the height left under the bar and the dials. */
+    --size-across: calc((100vw - 2 * var(--pad) - 2 * var(--rim) - env(safe-area-inset-left) - env(safe-area-inset-right) - var(--dial-side) - (var(--cols) - 1) * var(--gap)) / var(--cols));
+    --size-down: calc((100dvh - var(--bar) - 2 * var(--pad) - 2 * var(--rim) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--dial-block) - (var(--rows) - 1) * var(--gap)) / var(--rows));
+    --size: min(var(--size-across), var(--size-down), 140px);
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -538,7 +546,8 @@ button {
     align-items: center;
     justify-content: center;
     gap: calc(var(--size) * 0.05);
-    padding: calc(var(--size) * 0.08);
+    /* Narrower at the sides: a label has the key's width, less a sliver. */
+    padding: calc(var(--size) * 0.08) calc(var(--size) * 0.04);
     box-sizing: border-box;
     pointer-events: none;
 }
@@ -558,7 +567,9 @@ button {
 .key-value {
     position: relative;
     max-width: 100%;
-    font-size: calc(var(--size) * 0.3);
+    /* The step for its length, or smaller until it fits across the key (--value-fit is its width in ems, see TextFit). */
+    --value-step: 0.3;
+    font-size: min(calc(var(--size) * var(--value-step)), calc(var(--size) * 0.82 / var(--value-fit, 1)));
     font-weight: 700;
     line-height: 1;
     white-space: nowrap;
@@ -568,11 +579,11 @@ button {
 }
 
 .key-value.medium {
-    font-size: calc(var(--size) * 0.24);
+    --value-step: 0.24;
 }
 
 .key-value.long {
-    font-size: calc(var(--size) * 0.18);
+    --value-step: 0.18;
 }
 
 .key-image {
@@ -586,7 +597,9 @@ button {
 .key-label {
     position: relative;
     max-width: 100%;
-    font-size: clamp(9px, calc(var(--size) * 0.15), 14px);
+    /* The key's size, or smaller until the longest word fits across the face (--label-fit is its width in ems, see
+       TextFit): "Presentation" on a small key shrinks a little rather than breaking, as on the notch. Never under 6pt. */
+    font-size: max(8px, min(clamp(9px, calc(var(--size) * 0.15), 14px), calc(var(--size) * 0.86 / var(--label-fit, 1))));
     font-weight: 600;
     line-height: 1.15;
     text-align: center;
@@ -594,9 +607,9 @@ button {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-    /* A word too long for the key breaks rather than being cut off at the edge. */
-    overflow-wrap: anywhere;
-    hyphens: auto;
+    /* Only a word too long even at the smallest size breaks, rather than being cut off at the edge. */
+    overflow-wrap: break-word;
+    hyphens: manual;
     font-variant-numeric: tabular-nums;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
@@ -616,23 +629,25 @@ button {
 
 .dials {
     display: grid;
-    grid-template-columns: repeat(var(--dial-count), 1fr);
+    grid-template-columns: repeat(var(--dial-count), minmax(0, 1fr));
     gap: var(--gap);
     width: calc(var(--cols) * var(--size) + (var(--cols) - 1) * var(--gap));
 }
 
+/* A dial: its icon, name and value on one line, a thick track with a big thumb under them. A drag across the head turns
+   it too, and a tap there presses it. */
 .dial {
-    height: var(--size);
-    min-height: 64px;
+    height: var(--dial-h);
     box-sizing: border-box;
-    border-radius: calc(var(--size) * 0.14);
+    border-radius: min(calc(var(--size) * 0.14), 14px);
     background: var(--key);
     color: #FFFFFF;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -2px 6px rgba(0, 0, 0, 0.45), 0 2px 0 rgba(0, 0, 0, 0.7), 0 3px 6px rgba(0, 0, 0, 0.4);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 8px 10px 6px;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 14px 4px;
     transition: transform 90ms ease-out, background-color 150ms ease;
     overflow: hidden;
 }
@@ -653,37 +668,99 @@ button {
 .dial-head {
     display: flex;
     align-items: center;
-    gap: 6px;
-    min-height: 28px;
+    gap: 8px;
+    min-height: 24px;
     touch-action: none;
     cursor: ew-resize;
 }
 
+.dial-icon {
+    display: flex;
+    flex: none;
+}
+
 .dial-icon .key-icon, .dial-icon .key-icon svg, .dial-icon .key-image {
     position: static;
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
 }
 
 .dial-label {
     flex: 1;
     min-width: 0;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 .dial-value {
-    font-size: 12px;
-    font-weight: 600;
+    flex: none;
+    order: 2;
+    min-width: 3.1em;
+    text-align: right;
+    font-size: 14px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: rgba(255, 245, 225, 0.7);
+    color: var(--cheese);
 }
 
+/* The slider's row: tall enough for a thumb (a 44 point target with the head above it), the track inset by half a thumb
+   so the thumb never sticks out at the ends. */
 .dial-track {
-    padding: 0 2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    padding: 0 0 0 4px;
+    touch-action: none;
+}
+
+.dial-track > :not(.dial-value) {
+    flex: 1;
+    min-width: 0;
+}
+
+/* A jog wheel in place of the slider: the canvas wheel.js draws and turns, as wide as the card, with its reading (the
+   shuttle's speed, "4 / 12") over the end of the wheel. */
+.dial-wheel-row {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 34px;
+    max-height: 40px;
+}
+
+.dial-wheel {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+
+.dial-wheel.turning {
+    cursor: grabbing;
+}
+
+.dial-reading {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    translate: 0 -50%;
+    min-width: 0;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: rgba(10, 7, 5, 0.8);
+    font-size: 12px;
+    pointer-events: none;
+}
+
+.dial.relative .dial-head {
+    cursor: pointer;
 }
 
 @keyframes shake {
@@ -736,23 +813,33 @@ button {
         --cols: var(--portrait-cols) !important;
         --rows: var(--portrait-rows) !important;
         --rim: 8px;
+        /* Two dials to a row, under the keys. */
+        --dial-lines: var(--portrait-dial-rows);
+        /* Keys stay big enough to read and hit: a phone too short for them all scrolls a little, rather than shrinking
+           them further. */
+        --size: min(var(--size-across), max(var(--size-down), 60px), 140px);
+    }
+
+    .dials {
+        grid-template-columns: repeat(var(--portrait-dial-cols), minmax(0, 1fr));
+    }
+
+    /* Two to a row on a phone's width: a little tighter, so the name has the room. */
+    .dial {
+        padding: 6px 10px 4px;
+    }
+
+    .dial-head {
+        gap: 6px;
+    }
+
+    .dial-track {
+        gap: 6px;
     }
 
     .key-icon, .key-icon svg {
         width: calc(var(--size) * 0.36);
         height: calc(var(--size) * 0.36);
-    }
-
-    /* Narrow dials: the name gets a line of its own under the icon and the value. */
-    .dial-head {
-        flex-wrap: wrap;
-        justify-content: space-between;
-        row-gap: 2px;
-    }
-
-    .dial-label {
-        order: 3;
-        flex: 1 0 100%;
     }
 
     .bar {
@@ -802,6 +889,35 @@ button {
 
     .bezel {
         --rim: 8px;
+        /* The dials beside the keys rather than under them: a phone on its side has width to spare, not height. */
+        --dial-block: 0px;
+        --dial-side: calc(var(--dials-width) + var(--gap));
+        --dials-width: 184px;
+    }
+
+    .tray {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .dials {
+        grid-template-columns: 1fr;
+        width: var(--dials-width);
+    }
+
+    /* Room down the side for a bigger wheel (three dials or fewer): a jog wheel's card grows, and its wheel turns round. */
+    .dials.roomy .dial.relative {
+        height: calc(var(--dial-h) * 1.8);
+    }
+
+    .dials.roomy .dial-wheel-row {
+        max-height: none;
+    }
+
+    .dials.roomy .dial-reading {
+        top: auto;
+        bottom: 0;
+        translate: none;
     }
 
     .pair {

@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.JSInterop;
 using Notcho.Deck.Pages.Draw;
 using Notcho.Deck.Pages.Gamepad;
-using Notcho.Deck.Pages.Jog;
 using Notcho.Deck.Pages.Keys;
 using Notcho.Deck.Pages.Lights;
 using Notcho.Deck.Pages.Music;
@@ -26,13 +25,12 @@ builder.Services.AddLocalization();
 builder.Services.AddStronglyTypedLocalizations();
 builder.Services.AddDeckSession();
 // The pages, in no particular order (each says where it goes in the bar). A new page is a library under src/DeckPages
-// and a line here.
+// and a line here. Retired ids stay retired: "jog" was the Jog page, now the Deck's jog dials, and isn't reused.
 builder.Services.AddKeysPage();
 builder.Services.AddMusicPage();
 builder.Services.AddSoundPage();
 builder.Services.AddLightsPage();
 builder.Services.AddRemotePage();
-builder.Services.AddJogPage();
 builder.Services.AddDrawPage();
 builder.Services.AddGamepadPage();
 builder.Services.AddPrompterPage();

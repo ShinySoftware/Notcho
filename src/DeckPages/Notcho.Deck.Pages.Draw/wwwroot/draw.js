@@ -1,14 +1,10 @@
 // The Draw page: the computer's display in miniature, drawn on with the Draw chip's tools, and a laser pointed by tilting
-// the phone. This script owns the draw socket, the tools, the pad, the slide behind it and the phone's tilt, so a
-// finger's movement never goes through Blazor. Points go to the computer as shares of the display (0 to 1), so the pad
-// only has to have the display's shape. What's drawn is also drawn here, faintly, so the finger can see its line. Blazor
-// draws the page and hears the status. An ES module, which DrawPad imports the first time the page shows.
-// The whole module, not named bindings: a phone that kept the app open across an update can hold an older copy of the
-// socket script, and a binding it doesn't export would stop this module loading at all (the page stuck on Connecting).
-import * as Sockets from '../Notcho.Deck.Web.Sdk/deck-socket.js';
-
-var DeckSocket = Sockets.DeckSocket;
-var DeniedCode = Sockets.DeniedCode || 4403;
+// the phone. This script owns the tools, the pad, the slide behind it and the phone's tilt; the line to the computer is
+// the draw hub, held by DrawPad (DeckHubLink, so it falls back to server-sent events where the phone won't open a
+// WebSocket). Frames go out through DrawPad's Send, moves at most once an animation frame (the last place the finger got
+// to), and come in through told(). Points go to the computer as shares of the display (0 to 1), so the pad only has to
+// have the display's shape. What's drawn is also drawn here, faintly, so the finger can see its line. An ES module, which
+// DrawPad imports the first time the page shows.
 
 var TokenKey = 'notcho.deck.token';
 
@@ -63,10 +59,10 @@ function DrawPage(root, dotnet, strings) {
     this.air = null;             // the tilt the laser started from, while the button's held
     this.airPending = null;
     this.cleanups = [];
-    this.socket = this.createSocket();
+    this.live = false;           // the hub's line is up
+    this.refusal = null;         // why drawing was refused, while it is
     this.listen();
     this.layout();
-    this.socket.connect();
     this.showAirAvailability();
 }
 
@@ -75,43 +71,57 @@ DrawPage.prototype.status = function (state, message) {
     try { this.dotnet.invokeMethodAsync('OnStatus', state, message || null); } catch (e) { }
 };
 
-DrawPage.prototype.createSocket = function () {
-    var self = this;
-    return new DeckSocket('/api/p/draw', {
-        unpaired: function () { self.status('unpaired'); },
-        connecting: function () { self.status('connecting'); },
-        frame: function (frame) { self.onFrame(frame); },
-        closed: function (code) {
-            self.ready = false;
-            if (self.stopped) return false;
-            // Not allowed this page (Settings ▸ Paired Devices on the computer): said so, and tried again now and then, as it may be.
-            if (code === DeniedCode) self.status('denied', self.strings.notAllowed);
-            else self.status('offline');
-            return true;
-        }
-    }, 10000);
+/**
+ * Where DrawPad's line to the hub stands (DeckLinkStatus): live, connecting, offline, unpaired, denied or gone. Only live
+ * and told it's ready does the pad draw; a line that drops mid-stroke lets go of the finger.
+ */
+DrawPage.prototype.link = function (state) {
+    this.live = state === 'live';
+    if (this.live) {
+        // Told it was ready before the line counted as live (the join's answer can beat it): the pick is said now.
+        if (this.ready && this.tool) this.send({ t: 'tool', id: this.tool.id });
+        if (this.ready) this.status('ready');
+        else if (this.refusal !== null) this.status('denied', this.refusal);
+        else this.status('connecting');
+        return;
+    }
+    this.finger = null;
+    this.current = null;
+    this.pending = null;
+    this.paint();
+    if (state === 'connecting') this.status('connecting');
+    else if (state === 'unpaired') this.status('unpaired');
+    // Not allowed this page (Settings ▸ Paired Devices on the computer): said so, and tried again now and then, as it may be.
+    else if (state === 'denied') this.status('denied', this.strings.notAllowed);
+    else this.status('offline');
 };
 
+/** A frame for the computer, through DrawPad's Send (which sends what piles up meanwhile as one call); false when it can't go. */
 DrawPage.prototype.send = function (frame) {
-    if (!this.ready) return false;
-    return this.socket.send(frame);
+    if (!this.ready || !this.live || this.stopped) return false;
+    try {
+        this.dotnet.invokeMethodAsync('Send', JSON.stringify(frame)).catch(function () { });
+    } catch (e) {
+        return false;
+    }
+    return true;
 };
 
 DrawPage.prototype.onFrame = function (frame) {
     if (frame.t === 'denied') {
         this.ready = false;
-        this.socket.resetBackoff();
+        this.refusal = frame.message || this.strings.notAllowed || '';
         this.status('denied', frame.message);
         return;
     }
     if (frame.t === 'ready') {
         this.ready = true;
-        this.socket.resetBackoff();
+        this.refusal = null;
         this.tools = frame.tools || [];
         this.screens = frame.screens || [];
         this.drawTools();
         this.drawScreens();
-        this.status('ready');
+        if (this.live) this.status('ready');
         // The pick made before a reconnect still holds here: the computer hears it again.
         if (this.tool) this.send({ t: 'tool', id: this.tool.id });
     }
@@ -445,14 +455,27 @@ DrawPage.prototype.stop = function () {
     this.cleanups.forEach(function (c) { c(); });
     this.cleanups = [];
     this.setSlide(null);
-    this.socket.close();
 };
 
 var current = null;
 
-export function start(root, dotnet, strings) {
+/** Starts the page: the strings it shows come as plain arguments (the display's name, the not-allowed message). */
+export function start(root, dotnet, mainDisplay, notAllowed) {
     if (current) current.stop();
-    current = new DrawPage(root, dotnet, strings);
+    current = new DrawPage(root, dotnet, { mainDisplay: mainDisplay, notAllowed: notAllowed });
+}
+
+/** A frame from the computer, as DrawPad heard it from the hub (JSON). */
+export function told(json) {
+    if (!current) return;
+    var frame;
+    try { frame = JSON.parse(json); } catch (e) { return; }
+    current.onFrame(frame);
+}
+
+/** Where DrawPad's line to the hub stands now. */
+export function link(state) {
+    if (current) current.link(state);
 }
 
 export function stop() {

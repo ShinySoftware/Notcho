@@ -1,7 +1,7 @@
 @inject DeckClient Client
 
 <button class="key @(this.pressing ? "pressed" : "") @(this.flash) @(this.Enabled ? "" : "disabled")"
-        style="background-color:@this.Face.BackgroundColor"
+        style="background-color:@this.Face.BackgroundColor;--label-fit:@TextFit.Css(TextFit.LongestWord(this.Label));--value-fit:@TextFit.Css(TextFit.Width(this.Value))"
         aria-label="@this.Key.Name"
         @onpointerdown="this.OnDown" @onpointerup="this.OnUp" @onpointercancel="this.OnCancel" @onpointerleave="this.OnCancel"
         @oncontextmenu:preventDefault="true">

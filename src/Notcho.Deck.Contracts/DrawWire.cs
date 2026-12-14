@@ -1,14 +1,36 @@
 using System.Text.Json.Serialization;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Deck;
 
-// The Draw page's socket: a paired phone drawing on the computer's screen with the Draw chip's tools, and pointing with
-// its laser or spotlight, without the mouse. JSON text frames, "t" first; the phone side is a plain script (draw.js), so
-// the names here are the ones it writes. Points are shares of the display, 0 to 1 across and down.
+// The Draw page's hub: a paired phone drawing on the computer's screen with the Draw chip's tools, and pointing with its
+// laser or spotlight, without the mouse. Frames either way, "t" first; the phone's pad is a plain script (draw.js), so the
+// names here are the ones it writes. Points are shares of the display, 0 to 1 across and down. A hub, not a socket of its
+// own, so a phone that can't open a WebSocket to the computer (iOS with the Deck's certificate not trusted) still draws,
+// over the hub's server-sent events.
 
-/// <summary>A frame on the draw socket, either way. Which fields mean anything depends on <see cref="T"/>.</summary>
+/// <summary>
+/// The Draw page at <c>/api/p/draw</c> (<see cref="DrawRoutes.Module"/>). The phone joins once connected and is told
+/// <see cref="Told"/> where it stands (<see cref="DrawMessages.Ready"/> or <see cref="DrawMessages.Denied"/>), then what's on
+/// the display drawn on as it changes. It sends its touches with <see cref="Send"/>, several at once when they piled up
+/// while the last call was on its way, in the order they happened.
+/// </summary>
+[UniversalHubContract]
+public interface IDrawHub
+{
+    /// <summary>Start drawing: the tools, the displays and what's on the one drawn on come at once, as <see cref="Told"/>.</summary>
+    Task Join();
+
+    /// <summary>The phone's frames, oldest first; at most <see cref="DrawFrame.MaxBatch"/> are taken from one call.</summary>
+    Task Send(DrawFrame[] frames);
+
+    /// <summary>A frame for the phone.</summary>
+    event Action<DrawFrame> Told;
+}
+
+/// <summary>A frame on the draw hub, either way. Which fields mean anything depends on <see cref="T"/>.</summary>
 /// <param name="T">What it is: one of <see cref="DrawMessages"/>.</param>
-/// <param name="Token">The device token, in the first frame (<see cref="DeckSockets.Auth"/>).</param>
+/// <param name="Token">Unused since the page moved onto a hub (the token travels in the hub's handshake); kept so an older page's frames still read.</param>
 /// <param name="Id">A tool's id (<see cref="DrawMessages.Tool"/>) or a display's (<see cref="DrawMessages.Screen"/>).</param>
 /// <param name="X">Across the display, 0 to 1.</param>
 /// <param name="Y">Down the display, 0 to 1.</param>
@@ -29,7 +51,11 @@ public sealed record DrawFrame(
     string? Screen = null,
     string? Deck = null,
     int? Slide = null,
-    string? Message = null);
+    string? Message = null)
+{
+    /// <summary>The most frames taken from one <see cref="IDrawHub.Send"/>: a second's worth of moves and then some.</summary>
+    public const int MaxBatch = 256;
+}
 
 /// <summary>A drawing tool as the phone shows it.</summary>
 /// <param name="Kind">What it draws: <c>Pen</c>, <c>Arrow</c>, <c>Circle</c>, <c>Rectangle</c>, <c>Spotlight</c>, <c>Magnifier</c> or <c>Laser</c>.</param>
@@ -72,10 +98,11 @@ public static class DrawMessages
 
 public static class DrawRoutes
 {
-    /// <summary>The draw module's id: the Draw page's.</summary>
+    /// <summary>The draw module's id: the Draw page's, and its hub's name. Never renamed.</summary>
     public const string Module = "draw";
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(DrawFrame))]
+[JsonSerializable(typeof(DrawFrame[]))]
 public sealed partial class DrawJson : JsonSerializerContext;

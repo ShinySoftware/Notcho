@@ -471,6 +471,50 @@ public sealed class LightsHubTests : IAsyncLifetime
         Assert.Equal(("room:Living room", new LightCommand { On = true, ColorTemperatureKelvin = 3000 }), this.lights.Sent[0]);
     }
 
+    [Fact]
+    public async Task APhoneThatCantOpenTheWebSocketGetsTheHubOverItsEventStream()
+    {
+        var (token, deviceId) = await this.server.PairAsync(this.http);
+        await using var phone = HubPhone<ILightsHub>.For(LightsRoutes.Module, this.server, sse: true);
+        var views = new List<LightsView>();
+        phone.Hub.Changed += view =>
+        {
+            lock (views)
+                views.Add(view);
+        };
+        await phone.ConnectAsync(this.server, token);
+        await phone.Hub.Join();
+        await TestPairing.WaitFor(() => Count(views) == 1);
+
+        await phone.Hub.Do(new LightsCommand(LightsAction.Power, "all", On: false));
+        await TestPairing.WaitFor(() => this.lights.Sent.Count == 1);
+        Assert.Equal(1, this.server.HubConnections);
+
+        // Revoked: the line ends, as the socket would, with why.
+        this.server.Revoke(deviceId);
+        var ended = await phone.EndedAsync();
+        Assert.EndsWith(DeckHubs.Unpaired, ended.Message);
+    }
+
+    [Fact]
+    public async Task TheEventStreamTurnsAwayAnUnpairedPhoneAndAnotherSitesPage()
+    {
+        await using var stranger = HubPhone<ILightsHub>.For(LightsRoutes.Module, this.server, sse: true);
+        var refused = await stranger.RefusedAsync(this.server, "not-a-token");
+        Assert.Contains(DeckHubs.Unpaired, refused.Message);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, DeckRoutes.Module(LightsRoutes.Module) + DeckRoutes.SseSegment + "/0123456789abcdef");
+        request.Headers.TryAddWithoutValidation("Origin", "https://elsewhere.example");
+        request.Content = new ByteArrayContent([0, 0, 0, 1, 1]);
+        Assert.Equal(HttpStatusCode.Forbidden, (await this.http.SendAsync(request)).StatusCode);
+
+        // A line that isn't there, from the page itself.
+        using var mine = new HttpRequestMessage(HttpMethod.Post, DeckRoutes.Module(LightsRoutes.Module) + DeckRoutes.SseSegment + "/0123456789abcdef");
+        mine.Headers.TryAddWithoutValidation("Origin", $"http://127.0.0.1:{this.server.Port}");
+        mine.Content = new ByteArrayContent([0, 0, 0, 1, 1]);
+        Assert.Equal(HttpStatusCode.NotFound, (await this.http.SendAsync(mine)).StatusCode);
+    }
+
     static int Count<T>(List<T> list)
     {
         lock (list)

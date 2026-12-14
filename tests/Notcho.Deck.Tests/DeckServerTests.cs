@@ -12,6 +12,7 @@ sealed class FakeHost : IDeckHost
 {
     public readonly List<string> Pressed = [];
     public readonly List<double> DialValues = [];
+    public readonly List<int> DialTurns = [];
     public TimeSpan DialDelay = TimeSpan.Zero;
 
     public event EventHandler<DeckHostEvent>? Changed;
@@ -43,6 +44,16 @@ sealed class FakeHost : IDeckHost
         await Task.Delay(this.DialDelay, cancellationToken);
         lock (this.DialValues)
             this.DialValues.Add(Math.Clamp(value, 0, 100));
+        return PressResult.Ok;
+    }
+
+    public async Task<PressResult> TurnDialAsync(string dialId, int notches, string deviceId, CancellationToken cancellationToken)
+    {
+        if (dialId != "jog")
+            return PressResult.NotFound;
+        await Task.Delay(this.DialDelay, cancellationToken);
+        lock (this.DialTurns)
+            this.DialTurns.Add(notches);
         return PressResult.Ok;
     }
 
@@ -188,6 +199,59 @@ public sealed class DeckServerTests : IAsyncLifetime
             Assert.True(this.host.DialValues.Count < 20, $"{this.host.DialValues.Count} sets for 20 values");
             Assert.Equal(100, this.host.DialValues[^1]);
         }
+    }
+
+    [Fact]
+    public async Task A_fast_spin_of_a_jog_wheel_adds_up_into_a_few_turns()
+    {
+        var token = await this.PairAsync();
+        this.host.DialDelay = TimeSpan.FromMilliseconds(80);
+
+        // Ten notches forward and three back, sent as fast as a thumb spins.
+        var sends = Enumerable.Range(1, 13).Select(async i =>
+        {
+            var request = this.Authed(HttpMethod.Post, DeckRoutes.Dial("jog"), token);
+            request.Content = JsonContent.Create(new DialRequest(Turn: i <= 10 ? 1 : -1), DeckJson.Default.DialRequest);
+            await Task.Delay(i * 5);
+            using var response = await this.http.SendAsync(request);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        });
+        await Task.WhenAll(sends);
+
+        lock (this.host.DialTurns)
+        {
+            Assert.True(this.host.DialTurns.Count < 13, $"{this.host.DialTurns.Count} turns for 13 notches");
+            Assert.Equal(7, this.host.DialTurns.Sum());
+        }
+        Assert.Empty(this.host.DialValues);
+    }
+
+    [Fact]
+    public async Task A_dial_value_from_a_phone_from_before_is_still_a_value()
+    {
+        var token = await this.PairAsync();
+        var request = this.Authed(HttpMethod.Post, DeckRoutes.Dial("volume"), token);
+        request.Content = new StringContent("{\"value\":40}", Encoding.UTF8, "application/json");
+
+        using var response = await this.http.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal([40d], this.host.DialValues);
+        Assert.Empty(this.host.DialTurns);
+    }
+
+    [Fact]
+    public async Task A_dial_turn_is_a_turn_not_a_value()
+    {
+        var token = await this.PairAsync();
+        var request = this.Authed(HttpMethod.Post, DeckRoutes.Dial("jog"), token);
+        request.Content = new StringContent("{\"turn\":-4}", Encoding.UTF8, "application/json");
+
+        using var response = await this.http.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal([-4], this.host.DialTurns);
+        Assert.Empty(this.host.DialValues);
     }
 
     [Fact]

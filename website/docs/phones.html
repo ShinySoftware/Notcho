@@ -58,7 +58,7 @@
       <p>Every paired phone can press your deck's keys and use the phone pages. Some pages do more than that, so each phone has a switch for each, under its name in <strong>Paired phones</strong>:</p>
       <table>
         <tr><th>Switch</th><th>For</th><th>A new phone</th></tr>
-        <tr><td>Mouse and keyboard</td><td>Moves the pointer and types from the Remote and Jog pages.</td><td>Off</td></tr>
+        <tr><td>Mouse and keyboard</td><td>Moves the pointer and types from the Remote page.</td><td>Off</td></tr>
         <tr><td>Draw on the screen</td><td>Draws and points with the laser from the Draw page.</td><td>On</td></tr>
         <tr><td>Control the lights</td><td>Turns your lights on and off and sets their brightness, colour and scenes from the Lights page. Shown once you have lights set up.</td><td>On</td></tr>
       </table>
@@ -75,6 +75,7 @@
 
       <h2 id="https">The HTTPS certificate</h2>
       <p>Turn on <strong>Use HTTPS</strong> in Settings ▸ Deck to encrypt the deck on the network, with a certificate of this computer's own. Phones warn about it until you trust it there. Settings ▸ Deck shows the address to get it from (it ends <code>/notcho-deck.cer</code>) and its fingerprint: check the one on the phone starts the same.</p>
+      <p>Every page works before you trust it, once you've told the browser to visit the site anyway: a page that can't open its live connection to the computer (an iPhone won't, to a certificate it hasn't been told to trust) carries on over plain requests instead, on its own. Trusting the certificate is still best: live drawing and the Remote's pointer are smoothest over the live connection, and it stops the warning.</p>
       <h3>On an iPhone or iPad</h3>
       <ol class="steps">
         <li>Open the certificate's address in Safari and allow the download.</li>

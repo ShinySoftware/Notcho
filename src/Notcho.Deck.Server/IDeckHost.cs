@@ -12,6 +12,12 @@ public interface IDeckHost
     /// <summary>Turns a dial to a value, for a device. The host clamps it to the dial's range.</summary>
     Task<PressResult> SetDialAsync(string dialId, double value, string deviceId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Turns a relative dial (an endless wheel) by some notches, positive clockwise, for a device. Turning an absolute dial
+    /// this way does nothing.
+    /// </summary>
+    Task<PressResult> TurnDialAsync(string dialId, int notches, string deviceId, CancellationToken cancellationToken);
+
     /// <summary>A key image by the id a face carries; null when there's none.</summary>
     ImageResponse? Image(string imageId);
 

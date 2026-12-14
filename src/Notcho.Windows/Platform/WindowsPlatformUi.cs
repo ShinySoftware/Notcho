@@ -123,6 +123,39 @@ sealed class WindowsPlatformUi : IPlatformUi
         };
     }
 
+    /// <summary>
+    /// The native element's own wheel events, as for hover: a notch of a wheel is 120, and a precision touchpad sends
+    /// smaller amounts as it goes. Marked handled, so nothing behind the view scrolls too.
+    /// </summary>
+    public void TrackScroll(View view, Action<double> scrolled)
+    {
+        UIElement? attached = null;
+        void Wheel(object _, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+        {
+            if (attached == null)
+                return;
+            var properties = e.GetCurrentPoint(attached).Properties;
+            var notches = properties.MouseWheelDelta / 120.0;
+            // A wheel turned away from you scrolls up (back); a tilt or a sideways swipe right scrolls right (forward).
+            scrolled(properties.IsHorizontalMouseWheel ? notches : -notches);
+            e.Handled = true;
+        }
+
+        view.HandlerChanged += (_, _) =>
+        {
+            if (attached != null)
+            {
+                attached.PointerWheelChanged -= Wheel;
+                attached = null;
+            }
+            if (view.Handler?.PlatformView is UIElement element)
+            {
+                element.PointerWheelChanged += Wheel;
+                attached = element;
+            }
+        };
+    }
+
     public byte[]? Pixels(byte[] encoded, int size) => Run(async () =>
     {
         using var stream = new InMemoryRandomAccessStream();
