@@ -34,6 +34,9 @@ env:
   WINDOWS_PROJECT: src/Notcho.Windows/Notcho.Windows.csproj
   LINUX_PROJECT: src/Notcho.Linux/Notcho.Linux.csproj
   NFPM_VERSION: 2.48.0
+  # Glint's ingest key for Notcho's project: the builds read it as an MSBuild property (Notcho.Feedback), so feedback and
+  # crash reports are sent to glint.acrhome.ca. A secret, never in the repo.
+  GLINT_INGEST_KEY: ${{ secrets.GLINT_INGEST_KEY }}
   APP_PATH: src/Notcho/bin/Release/net11.0-macos/osx-arm64/Notcho.app
 
 jobs:
