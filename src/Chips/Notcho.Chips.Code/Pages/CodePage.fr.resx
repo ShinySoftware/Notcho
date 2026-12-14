@@ -5,16 +5,16 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
     <data name="FeedAzureExample" xml:space="preserve">
-    <value>organisation/projet, ex. contoso/website</value>
+    <value>ex. contoso/website</value>
   </data>
   <data name="FeedCodeAccounts" xml:space="preserve">
     <value>Comptes de code</value>
   </data>
   <data name="FeedCodeEmpty" xml:space="preserve">
-    <value>Aucun compte pour l'instant. Choisissez où vit votre code, tapez le compte et appuyez sur Retour. L'onglet Code liste ses tickets ouverts, pull requests et builds CI, et avec un jeton, votre boîte de notifications.</value>
+    <value>Choisissez le service, saisissez le compte, collez un jeton si vous en avez un, puis Ajouter le compte. L'onglet Code liste alors ses tickets ouverts, pull requests et builds CI, et avec un jeton, votre boîte de réception.</value>
   </data>
   <data name="FeedCodeFooter" xml:space="preserve">
-    <value>Chaque compte est une puce dans l'onglet Code, après Tout, avec ses tickets ouverts, pull requests et builds CI. La boîte de réception demande un jeton pour le serveur (ci-dessous).</value>
+    <value>Chaque compte est une puce dans l'onglet Code, après Tout, avec ses tickets ouverts, pull requests et builds CI. Un compte sur un serveur qui a déjà un jeton l'utilise.</value>
   </data>
   <data name="FeedCreateToken" xml:space="preserve">
     <value>Créer un jeton sur {0}</value>
@@ -35,7 +35,7 @@
     <value>Recherche…</value>
   </data>
   <data name="FeedProject" xml:space="preserve">
-    <value>Projet</value>
+    <value>Organisation/projet</value>
   </data>
   <data name="FeedProviderToken" xml:space="preserve">
     <value>Jeton {0}</value>
@@ -55,20 +55,8 @@
   <data name="FeedTokenPlaceholder" xml:space="preserve">
     <value>{0}, puis Retour</value>
   </data>
-  <data name="FeedTokenSaved" xml:space="preserve">
-    <value>{0} : jeton enregistré</value>
-  </data>
-  <data name="FeedTokens" xml:space="preserve">
-    <value>Jetons</value>
-  </data>
-  <data name="FeedTokensFooter" xml:space="preserve">
-    <value>Gardés sur cet ordinateur, et dans une sauvegarde seulement si elle a un mot de passe. La ligne sous chacun ouvre la page qui en crée un, préremplie quand le site le permet. Azure DevOps ne lit rien sans jeton ; les autres n'en ont besoin que pour les dépôts privés et des limites de requêtes plus hautes.</value>
-  </data>
   <data name="FeedUserOrOrg" xml:space="preserve">
     <value>Utilisateur ou organisation</value>
-  </data>
-  <data name="FeedWhere" xml:space="preserve">
-    <value>Où</value>
   </data>
   <data name="Code" xml:space="preserve">
     <value>Code</value>
@@ -78,5 +66,44 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Vos comptes GitHub, GitLab, Gitea et Azure DevOps, et leurs jetons.</value>
+  </data>
+  <data name="AddAccount" xml:space="preserve">
+    <value>Ajouter un compte</value>
+  </data>
+  <data name="AddFirstAccount" xml:space="preserve">
+    <value>Ajoutez votre premier compte</value>
+  </data>
+  <data name="Service" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="TokenOptional" xml:space="preserve">
+    <value>Facultatif : pour les dépôts privés et la boîte de réception</value>
+  </data>
+  <data name="TokenNeeded" xml:space="preserve">
+    <value>Requis : Azure DevOps ne lit rien sans</value>
+  </data>
+  <data name="CreateTokenLink" xml:space="preserve">
+    <value>Créer un jeton</value>
+  </data>
+  <data name="CreateTokenHint" xml:space="preserve">
+    <value>Ouvre la page qui en crée un, avec ce dont Notcho a besoin déjà rempli quand le site le permet.</value>
+  </data>
+  <data name="UsesSavedToken" xml:space="preserve">
+    <value>Utilise le jeton enregistré pour {0}</value>
+  </data>
+  <data name="AddButton" xml:space="preserve">
+    <value>Ajouter le compte</value>
+  </data>
+  <data name="TypeAccountFirst" xml:space="preserve">
+    <value>Saisissez d'abord le compte.</value>
+  </data>
+  <data name="TokenSaved" xml:space="preserve">
+    <value>Jeton enregistré</value>
+  </data>
+  <data name="TokenKept" xml:space="preserve">
+    <value>Les jetons restent sur cet ordinateur et ne vont dans une sauvegarde que si elle a un mot de passe.</value>
+  </data>
+  <data name="TokenTitle" xml:space="preserve">
+    <value>Jeton</value>
   </data>
 </root>

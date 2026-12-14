@@ -25,7 +25,11 @@ public enum MenuBarShape
 /// <param name="Opacity">How much of the colour shows, 0 to 1: under 1 the wallpaper shows through it.</param>
 /// <param name="Border">The border's colour, or null for none.</param>
 /// <param name="Glass">Drawn as macOS's own glass, tinted with <paramref name="From"/> at <paramref name="Opacity"/>, rather than as paint.</param>
-public sealed record MenuBarLook(Color From, Color To, double Opacity, MenuBarShape Shape, Color? Border, bool Shadow, bool Glass = false);
+/// <param name="Clear">
+/// No colour at all: the wallpaper drawn over the menu bar's own backdrop, edge to edge, so the menu bar looks see-through.
+/// The colours, opacity, shape, border and shadow don't apply.
+/// </param>
+public sealed record MenuBarLook(Color From, Color To, double Opacity, MenuBarShape Shape, Color? Border, bool Shadow, bool Glass = false, bool Clear = false);
 
 /// <summary>
 /// Colours the menu bar: a window behind it on every display that has one. One per head

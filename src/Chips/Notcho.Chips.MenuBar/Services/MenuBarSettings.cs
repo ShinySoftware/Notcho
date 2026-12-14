@@ -8,7 +8,9 @@ public enum MenuBarFill
     /// <summary>From one colour on the left to another on the right.</summary>
     Gradient,
     /// <summary>macOS's own glass, tinted with the colour.</summary>
-    Glass
+    Glass,
+    /// <summary>No colour: the wallpaper shows through the menu bar, as if it had no backdrop.</summary>
+    Clear
 }
 
 /// <summary>Menu Bar's settings.</summary>
@@ -70,7 +72,7 @@ public sealed class MenuBarSettings : ChipSettings
         set => this.Set(nameof(this.MenuBarLookTo), value);
     }
 
-    /// <summary>A <see cref="MenuBarFill"/> name: one colour, a gradient across the menu bar, or macOS's glass.</summary>
+    /// <summary>A <see cref="MenuBarFill"/> name: one colour, a gradient across the menu bar, macOS's glass, or clear.</summary>
     public string MenuBarLookFill
     {
         get => this.Text(nameof(this.MenuBarLookFill)) ?? nameof(MenuBarFill.Glass);

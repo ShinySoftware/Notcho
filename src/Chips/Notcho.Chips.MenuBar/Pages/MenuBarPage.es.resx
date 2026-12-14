@@ -187,4 +187,16 @@
   <data name="Description" xml:space="preserve">
     <value>Oculta los elementos de la barra de menús que no necesitas y espacia el resto.</value>
   </data>
+  <data name="FillClear" xml:space="preserve">
+    <value>Transparente</value>
+  </data>
+  <data name="PresetClear" xml:space="preserve">
+    <value>Transparente</value>
+  </data>
+  <data name="ClearTitle" xml:space="preserve">
+    <value>Se ve el fondo de pantalla</value>
+  </data>
+  <data name="ClearNote" xml:space="preserve">
+    <value>El fondo de la barra de menús se cubre con tu fondo de pantalla, así que parece transparente. Con la grabación de pantalla permitida (Ajustes ▸ General ▸ Permisos) es el fondo tal como se ve en pantalla, aunque se mueva o cambie; sin ella, la imagen del fondo de pantalla.</value>
+  </data>
 </root>

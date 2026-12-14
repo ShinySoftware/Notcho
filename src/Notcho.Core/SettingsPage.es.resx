@@ -604,4 +604,10 @@
   <data name="UpdatePreviewsNote" xml:space="preserve">
     <value>Las betas del próximo Notcho, ofrecidas como actualizaciones antes de su lanzamiento. Pueden no estar pulidas; desactívalo para volver solo a las versiones publicadas.</value>
   </data>
+  <data name="TabsWidgetColumn" xml:space="preserve">
+    <value>Widget de escritorio</value>
+  </data>
+  <data name="TabWidgetTip" xml:space="preserve">
+    <value>Mostrar también {0} en el escritorio como widget</value>
+  </data>
 </root>

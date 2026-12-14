@@ -157,11 +157,17 @@ sealed class MenuBarPage : ChipSettingsPage
 
         var fill = this.look.Fill;
         section.Cells.Add(ChoiceCell(this.l.Fill, "paintpalette.fill", Ui.Orange,
-            [(MenuBarFill.Glass, this.l.FillGlass), (MenuBarFill.Colour, this.l.OneColour), (MenuBarFill.Gradient, this.l.Gradient)], fill, v =>
+            [(MenuBarFill.Glass, this.l.FillGlass), (MenuBarFill.Colour, this.l.OneColour), (MenuBarFill.Gradient, this.l.Gradient), (MenuBarFill.Clear, this.l.FillClear)], fill, v =>
             {
                 s.MenuBarLookFill = v.ToString();
                 this.page.RebuildPage();
             }));
+        // Clear has no colour, shape, border or shadow to choose: only what it needs to show the wallpaper as it is.
+        if (fill == MenuBarFill.Clear)
+        {
+            section.Cells.Add(new LabelCell { Title = this.l.ClearTitle, Description = this.l.ClearNote, IconSource = Ui.SymbolSource("photo", 16, Ui.Teal), IsSelectable = false });
+            return section;
+        }
         var fromTitle = fill switch
         {
             MenuBarFill.Gradient => this.l.LeftColour,
@@ -221,6 +227,7 @@ sealed class MenuBarPage : ChipSettingsPage
 
     string PresetName(string id) => id switch
     {
+        "Clear" => this.l.PresetClear,
         "Glass" => this.l.PresetGlass,
         "Frost" => this.l.PresetFrost,
         "Black" => this.l.PresetBlack,

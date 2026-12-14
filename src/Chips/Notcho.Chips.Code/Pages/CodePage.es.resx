@@ -5,16 +5,16 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
     <data name="FeedAzureExample" xml:space="preserve">
-    <value>organización/proyecto, p. ej. contoso/website</value>
+    <value>p. ej. contoso/website</value>
   </data>
   <data name="FeedCodeAccounts" xml:space="preserve">
     <value>Cuentas de código</value>
   </data>
   <data name="FeedCodeEmpty" xml:space="preserve">
-    <value>Aún no hay cuentas. Elige dónde está tu código, escribe la cuenta y presiona Retorno. La pestaña Código muestra sus issues abiertos, pull requests y builds de CI, y con un token, tu bandeja de notificaciones.</value>
+    <value>Elige el servicio, escribe la cuenta, pega un token si tienes uno y pulsa Añadir cuenta. La pestaña Código lista entonces sus issues abiertos, pull requests y builds de CI, y con un token, tu bandeja de entrada.</value>
   </data>
   <data name="FeedCodeFooter" xml:space="preserve">
-    <value>Cada cuenta es un chip en la pestaña Código, después de Todo, con sus issues abiertos, pull requests y builds de CI. La bandeja de entrada necesita un token del servidor (abajo).</value>
+    <value>Cada cuenta es un chip en la pestaña Código, después de Todo, con sus issues abiertos, pull requests y builds de CI. Una cuenta en un servidor que ya tiene token lo usa.</value>
   </data>
   <data name="FeedCreateToken" xml:space="preserve">
     <value>Crear un token en {0}</value>
@@ -35,7 +35,7 @@
     <value>Buscando…</value>
   </data>
   <data name="FeedProject" xml:space="preserve">
-    <value>Proyecto</value>
+    <value>Organización/proyecto</value>
   </data>
   <data name="FeedProviderToken" xml:space="preserve">
     <value>Token de {0}</value>
@@ -55,20 +55,8 @@
   <data name="FeedTokenPlaceholder" xml:space="preserve">
     <value>{0} y luego Retorno</value>
   </data>
-  <data name="FeedTokenSaved" xml:space="preserve">
-    <value>{0}: token guardado</value>
-  </data>
-  <data name="FeedTokens" xml:space="preserve">
-    <value>Tokens</value>
-  </data>
-  <data name="FeedTokensFooter" xml:space="preserve">
-    <value>Se guardan en este ordenador, y en una copia de seguridad solo si tiene contraseña. La fila debajo de cada uno abre la página que lo crea, con lo necesario ya completado si el sitio lo permite. Azure DevOps no lee nada sin uno; los demás solo lo necesitan para repositorios privados y límites de solicitudes más altos.</value>
-  </data>
   <data name="FeedUserOrOrg" xml:space="preserve">
     <value>Usuario u organización</value>
-  </data>
-  <data name="FeedWhere" xml:space="preserve">
-    <value>Dónde</value>
   </data>
   <data name="Code" xml:space="preserve">
     <value>Código</value>
@@ -78,5 +66,44 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Tus cuentas de GitHub, GitLab, Gitea y Azure DevOps, y sus tokens.</value>
+  </data>
+  <data name="AddAccount" xml:space="preserve">
+    <value>Añadir una cuenta</value>
+  </data>
+  <data name="AddFirstAccount" xml:space="preserve">
+    <value>Añade tu primera cuenta</value>
+  </data>
+  <data name="Service" xml:space="preserve">
+    <value>Servicio</value>
+  </data>
+  <data name="TokenOptional" xml:space="preserve">
+    <value>Opcional: para repositorios privados y la bandeja de entrada</value>
+  </data>
+  <data name="TokenNeeded" xml:space="preserve">
+    <value>Necesario: Azure DevOps no lee nada sin uno</value>
+  </data>
+  <data name="CreateTokenLink" xml:space="preserve">
+    <value>Crear un token</value>
+  </data>
+  <data name="CreateTokenHint" xml:space="preserve">
+    <value>Abre la página que lo crea, con lo que Notcho necesita ya rellenado cuando el sitio lo permite.</value>
+  </data>
+  <data name="UsesSavedToken" xml:space="preserve">
+    <value>Usa el token guardado para {0}</value>
+  </data>
+  <data name="AddButton" xml:space="preserve">
+    <value>Añadir cuenta</value>
+  </data>
+  <data name="TypeAccountFirst" xml:space="preserve">
+    <value>Escribe primero la cuenta.</value>
+  </data>
+  <data name="TokenSaved" xml:space="preserve">
+    <value>Token guardado</value>
+  </data>
+  <data name="TokenKept" xml:space="preserve">
+    <value>Los tokens se guardan en este ordenador y solo van en una copia de seguridad si tiene contraseña.</value>
+  </data>
+  <data name="TokenTitle" xml:space="preserve">
+    <value>Token</value>
   </data>
 </root>

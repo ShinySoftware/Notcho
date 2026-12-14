@@ -5,16 +5,16 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
     <data name="FeedAzureExample" xml:space="preserve">
-    <value>organisation/project, e.g. contoso/website</value>
+    <value>e.g. contoso/website</value>
   </data>
   <data name="FeedCodeAccounts" xml:space="preserve">
     <value>Code accounts</value>
   </data>
   <data name="FeedCodeEmpty" xml:space="preserve">
-    <value>No accounts yet. Pick where your code lives, type the account and press Return. The Code tab lists its open issues, pull requests and CI builds, and with a token, your notifications inbox.</value>
+    <value>Pick the service, type the account, paste a token if you have one, and Add account. The Code tab then lists its open issues, pull requests and CI builds, and with a token, your notifications inbox.</value>
   </data>
   <data name="FeedCodeFooter" xml:space="preserve">
-    <value>Each account is a chip on the Code tab, after All, with its open issues, pull requests and CI builds. The Inbox needs a token for the server (below).</value>
+    <value>Each account is a chip on the Code tab, after All, with its open issues, pull requests and CI builds. An account on a server that already has a token uses it.</value>
   </data>
   <data name="FeedCreateToken" xml:space="preserve">
     <value>Create a token on {0}</value>
@@ -36,7 +36,7 @@
     <value>Looking it up…</value>
   </data>
   <data name="FeedProject" xml:space="preserve">
-    <value>Project</value>
+    <value>Organisation/project</value>
   </data>
   <data name="FeedProviderToken" xml:space="preserve">
     <value>{0} token</value>
@@ -60,21 +60,8 @@
     <value>{0}, then Return</value>
     <comment>{0} is what to paste, e.g. Bearer token</comment>
   </data>
-  <data name="FeedTokenSaved" xml:space="preserve">
-    <value>{0}: token saved</value>
-    <comment>{0} is a service name</comment>
-  </data>
-  <data name="FeedTokens" xml:space="preserve">
-    <value>Tokens</value>
-  </data>
-  <data name="FeedTokensFooter" xml:space="preserve">
-    <value>Kept on this computer, and in a backup only when it has a password. The row under each opens the page that makes one, with what it needs filled in where the site allows. Azure DevOps reads nothing without one; the others only need one for private repositories and higher rate limits.</value>
-  </data>
   <data name="FeedUserOrOrg" xml:space="preserve">
     <value>User or organisation</value>
-  </data>
-  <data name="FeedWhere" xml:space="preserve">
-    <value>Where</value>
   </data>
   <data name="Code" xml:space="preserve">
     <value>Code</value>
@@ -86,5 +73,44 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Your GitHub, GitLab, Gitea and Azure DevOps accounts, and their tokens.</value>
+  </data>
+  <data name="AddAccount" xml:space="preserve">
+    <value>Add an account</value>
+  </data>
+  <data name="AddFirstAccount" xml:space="preserve">
+    <value>Add your first account</value>
+  </data>
+  <data name="Service" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="TokenOptional" xml:space="preserve">
+    <value>Optional: for private repositories and the Inbox</value>
+  </data>
+  <data name="TokenNeeded" xml:space="preserve">
+    <value>Needed: Azure DevOps reads nothing without one</value>
+  </data>
+  <data name="CreateTokenLink" xml:space="preserve">
+    <value>Create a token</value>
+  </data>
+  <data name="CreateTokenHint" xml:space="preserve">
+    <value>Opens the page that makes one, with what Notcho needs filled in where the site allows.</value>
+  </data>
+  <data name="UsesSavedToken" xml:space="preserve">
+    <value>Uses the token saved for {0}</value>
+  </data>
+  <data name="AddButton" xml:space="preserve">
+    <value>Add account</value>
+  </data>
+  <data name="TypeAccountFirst" xml:space="preserve">
+    <value>Type the account first.</value>
+  </data>
+  <data name="TokenSaved" xml:space="preserve">
+    <value>Token saved</value>
+  </data>
+  <data name="TokenKept" xml:space="preserve">
+    <value>Tokens are kept on this computer, and go in a backup only when it has a password.</value>
+  </data>
+  <data name="TokenTitle" xml:space="preserve">
+    <value>Token</value>
   </data>
 </root>

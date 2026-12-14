@@ -20,6 +20,8 @@ public sealed class MenuBarLookService : IChipLifecycle
     /// <summary>Settings' presets: dark ones for light text first, then light ones for dark text.</summary>
     public static readonly IReadOnlyList<MenuBarPreset> Presets =
     [
+        // No backdrop at all: the wallpaper through the menu bar.
+        new("Clear", "#000000", "#000000", MenuBarFill.Clear, 1, MenuBarShape.Full, "", false, true),
         // Dark glass hugging the menus and the status items.
         new("Glass", "#000000", "#000000", MenuBarFill.Glass, 0.55, MenuBarShape.Fit, Subtle, false, true),
         new("Black", "#000000", "#000000", MenuBarFill.Colour, 1, MenuBarShape.Full, "", false, true),
@@ -98,7 +100,7 @@ public sealed class MenuBarLookService : IChipLifecycle
             var to = fill == MenuBarFill.Gradient ? Parse(s.MenuBarLookTo, from) : from;
             var shape = Enum.TryParse<MenuBarShape>(s.MenuBarLookShape, out var parsed) ? parsed : MenuBarShape.Fit;
             Color? border = NotchFill.TryColor(s.MenuBarLookBorder, out var b) && s.MenuBarLookBorder.Length > 0 ? b : null;
-            return new MenuBarLook(from, to, Math.Clamp(s.MenuBarLookOpacity, 0.2, 1), shape, border, s.MenuBarLookShadow, fill == MenuBarFill.Glass);
+            return new MenuBarLook(from, to, Math.Clamp(s.MenuBarLookOpacity, 0.2, 1), shape, border, s.MenuBarLookShadow, fill == MenuBarFill.Glass, fill == MenuBarFill.Clear);
         }
     }
 
@@ -127,6 +129,9 @@ public sealed class MenuBarLookService : IChipLifecycle
         get
         {
             var s = this.settings;
+            // Clear has nothing else to match: its colours, shape and the rest are left as they were.
+            if (this.Fill == MenuBarFill.Clear)
+                return Presets.FirstOrDefault(p => p.Fill == MenuBarFill.Clear);
             return Presets.FirstOrDefault(p =>
                 Same(p.From, s.MenuBarLookFrom) && p.Fill == this.Fill && (p.Fill != MenuBarFill.Gradient || Same(p.To, s.MenuBarLookTo))
                 && Math.Abs(p.Opacity - s.MenuBarLookOpacity) < 0.01 && p.Shape.ToString() == s.MenuBarLookShape
@@ -147,6 +152,9 @@ public sealed class MenuBarLookService : IChipLifecycle
             if (this.TextIsLight is not { } light)
                 return null;
             var look = this.Current;
+            // Clear is the wallpaper, which macOS picks the text's colour for.
+            if (look.Clear)
+                return false;
             // Glass blurs what's behind it, and a light tint under half shows mostly that.
             if (look.Opacity < 0.5)
                 return false;

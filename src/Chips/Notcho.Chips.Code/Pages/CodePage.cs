@@ -38,38 +38,62 @@ sealed class CodePage : ChipSettingsPage
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         this.page = page;
-        sections.Add(this.CodeAccountsSection(this.code));
-        sections.Add(this.CodeTokensSection(this.code));
+        // A section per server: its accounts, and the one token they all read with.
+        foreach (var (provider, host) in this.Servers())
+            sections.Add(this.ServerSection(provider, host));
+        sections.Add(this.AddSection());
     }
-    // Kept across rebuilds, like the RSS box: what each box last typed, and why it couldn't be added.
+
+    // Kept across rebuilds: what the add form last had typed, and why it couldn't be added.
     static CodeProvider codeProvider = CodeProvider.GitHub;
     static string codeHost = "";
     static string codeText = "";
     static string? codeError;
-    /// <summary>An Azure DevOps organisation asked about before it has a token, so the token rows offer one for it.</summary>
-    static (CodeProvider, string)? codePendingServer;
+    static bool codeAdding;
 
-    TableSection CodeAccountsSection(CodeService code)
+    /// <summary>
+    /// The servers with accounts, in the order they were first added, and GitHub's when it has a token (its Inbox reads
+    /// without an account).
+    /// </summary>
+    IReadOnlyList<(CodeProvider Provider, string Host)> Servers()
+        => this.code.TokenServers()
+            .Where(s => this.code.Accounts.Any(a => a.Provider == s.Provider && a.Host == s.Host) || this.code.HasToken(s.Provider, s.Host))
+            .ToList();
+
+    /// <summary>One server: each account on it with Remove, then its token (saved, or a box to paste one) and where to make one.</summary>
+    TableSection ServerSection(CodeProvider provider, string host)
     {
-        var accounts = code.Accounts;
-        var section = Section(this.l.FeedCodeAccounts, accounts.Count == 0
-            ? this.l.FeedCodeEmpty
-            : this.l.FeedCodeFooter);
-
-        foreach (var account in accounts)
+        var source = CodeSources.For(provider);
+        var section = Section($"{CodeSources.Name(provider)} · {host}", $"{source.TokenHint} {this.l.TokenKept}");
+        foreach (var account in this.code.Accounts.Where(a => a.Provider == provider && a.Host == host))
         {
             section.Cells.Add(new CustomCell
             {
                 Title = account.Display,
-                Description = $"{CodeSources.Name(account.Provider)} · {account.Scope}",
+                Description = account.Scope,
                 IconSource = Ui.SymbolSource("chevron.left.forwardslash.chevron.right", 16, Ui.Purple),
                 IsSelectable = false,
-                CustomContent = this.RemoveButton(() => code.Remove(account))
+                CustomContent = this.RemoveButton(() => this.code.Remove(account))
             });
         }
+        var hasToken = this.code.HasToken(provider, host);
+        this.AddTokenCells(section, this.l.FeedProviderTokenFormat(CodeSources.Name(provider)), hasToken, token => this.code.SetToken(provider, host, token));
+        if (!hasToken)
+            section.Cells.Add(Link(this.l.FeedCreateTokenFormat(host), this.l.CreateTokenHint, source.TokenPage(host)));
+        return section;
+    }
 
-        // Picking another provider builds the page again, for its own boxes and examples.
-        section.Cells.Add(ChoiceCell(this.l.FeedWhere, "network", Ui.Purple,
+    /// <summary>
+    /// The add form, top to bottom as it's filled in: the service, its server where there's a choice, the account, and a
+    /// token when the server has none yet, with where to make one beside it; then Add (Return in any box does too).
+    /// </summary>
+    TableSection AddSection()
+    {
+        var empty = this.code.Accounts.Count == 0;
+        var section = Section(empty ? this.l.AddFirstAccount : this.l.AddAccount, empty ? this.l.FeedCodeEmpty : this.l.FeedCodeFooter);
+
+        // Picking another service builds the page again, for its own boxes and examples.
+        section.Cells.Add(ChoiceCell(this.l.Service, "network", Ui.Purple,
             [(CodeProvider.GitHub, "GitHub"), (CodeProvider.GitLab, "GitLab"), (CodeProvider.AzureDevOps, "Azure DevOps"), (CodeProvider.Gitea, "Gitea")],
             codeProvider,
             p =>
@@ -82,68 +106,137 @@ sealed class CodePage : ChipSettingsPage
                 this.page.Dispatcher.Dispatch(() => this.page.RebuildPage());
             }));
 
-        EntryCell? server = null;
-        if (codeProvider is CodeProvider.GitLab or CodeProvider.Gitea)
+        var provider = codeProvider;
+        Entry? server = null;
+        if (provider is CodeProvider.GitLab or CodeProvider.Gitea)
         {
-            server = new EntryCell
-            {
-                Title = this.l.FeedServer,
-                Placeholder = codeProvider == CodeProvider.Gitea ? this.l.FeedServerGiteaFormat(CodeSources.DefaultHost(codeProvider)) : this.l.FeedServerOwnFormat(CodeSources.DefaultHost(codeProvider)),
-                ValueText = codeHost,
-                IconSource = Ui.SymbolSource("network", 16, Ui.Secondary)
-            };
-            section.Cells.Add(server);
+            var placeholder = provider == CodeProvider.Gitea ? this.l.FeedServerGiteaFormat(CodeSources.DefaultHost(provider)) : this.l.FeedServerOwnFormat(CodeSources.DefaultHost(provider));
+            server = Field(section, "server.rack", this.l.FeedServer, placeholder, codeHost);
         }
 
-        var (title, example) = codeProvider switch
+        var (title, example) = provider switch
         {
             CodeProvider.GitLab => (this.l.FeedGroupOrProject, this.l.FeedGitLabExample),
             CodeProvider.AzureDevOps => (this.l.FeedProject, this.l.FeedAzureExample),
             CodeProvider.Gitea => (this.l.FeedUserOrOrg, this.l.FeedGiteaExample),
             _ => (this.l.FeedUserOrOrg, this.l.FeedGitHubExample)
         };
-        var add = new EntryCell { Title = title, Placeholder = example, ValueText = codeText, IconSource = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green) };
+        var account = Field(section, "person.crop.circle", title, example, codeText);
+
+        // The server as the boxes have it now: Azure DevOps's is the organisation typed.
+        string Host()
+        {
+            if (provider == CodeProvider.AzureDevOps)
+                return AzureDevOpsSource.Split(account.Text ?? "").Org is { } org ? AzureDevOpsSource.OrgHost(org) : CodeSources.DefaultHost(provider);
+            var typed = server?.Text ?? "";
+            return CodeSource.CleanHost(typed.Trim().Length > 0 ? typed : CodeSources.DefaultHost(provider));
+        }
+
+        // A token box only while the server has none: a server's token is shared by its accounts. Azure DevOps reads
+        // nothing without one; for the others it's for private repositories and the Inbox.
+        var needsBox = provider == CodeProvider.AzureDevOps || !this.code.HasToken(provider, Host());
+        Entry? token = null;
+        if (needsBox)
+        {
+            token = Field(section, "key.fill", this.l.TokenTitle, provider == CodeProvider.AzureDevOps ? this.l.TokenNeeded : this.l.TokenOptional, "");
+            token.IsPassword = true;
+            // Read when clicked, so it's the server typed by then (an Azure DevOps organisation, a GitLab of your own).
+            section.Cells.Add(new CommandCell
+            {
+                Title = this.l.CreateTokenLink,
+                Description = CodeSources.For(provider).TokenHint,
+                IconSource = Ui.SymbolSource("arrow.up.right", 16, Ui.Blue),
+                Command = new Command(() => TabParts.Open(CodeSources.For(provider).TokenPage(Host())))
+            });
+        }
+        else
+        {
+            section.Cells.Add(new LabelCell { Title = this.l.UsesSavedTokenFormat(Host()), IconSource = Ui.SymbolSource("key.fill", 16, Ui.Yellow), IsSelectable = false });
+        }
+
         async void Add()
         {
-            codeText = add.ValueText ?? "";
-            codeHost = server?.ValueText ?? "";
-            if (codeText.Trim().Length == 0)
+            if (codeAdding)
                 return;
-            add.Description = this.l.FeedLookingUp;
-            codeError = await code.AddAsync(codeProvider, codeHost, codeText);
+            codeText = account.Text ?? "";
+            codeHost = server?.Text ?? "";
+            if (codeText.Trim().Length == 0)
+            {
+                codeError = this.l.TypeAccountFirst;
+                this.page.RebuildPage();
+                return;
+            }
+            var host = Host();
+            var typedToken = token?.Text?.Trim() ?? "";
+            var hadToken = this.code.HasToken(provider, host);
+            // Saved first so the look-up reads with it; taken back out if the account isn't found, unless one was there.
+            if (typedToken.Length > 0)
+                this.code.SetToken(provider, host, typedToken);
+            codeAdding = true;
+            codeError = null;
+            this.page.RebuildPage();
+            try
+            {
+                codeError = await this.code.AddAsync(provider, codeHost, codeText);
+            }
+            finally
+            {
+                codeAdding = false;
+            }
             if (codeError == null)
-            {
                 codeText = "";
-                codePendingServer = null;
-            }
-            else if (codeProvider == CodeProvider.AzureDevOps && AzureDevOpsSource.Split(codeText).Org is { } org)
-            {
-                // Its first project can't be looked up without a token, so offer the token row for the organisation.
-                codePendingServer = (CodeProvider.AzureDevOps, AzureDevOpsSource.OrgHost(org));
-            }
+            else if (typedToken.Length > 0 && !hadToken)
+                this.code.SetToken(provider, host, null);
             this.page.RebuildPage();
         }
-        add.Completed += (_, _) => Add();
+        account.Completed += (_, _) => Add();
         server?.Completed += (_, _) => Add();
-        section.Cells.Add(add);
+        token?.Completed += (_, _) => Add();
 
+        var button = Button(codeAdding ? this.l.FeedLookingUp : this.l.AddButton, Add);
+        button.IsEnabled = !codeAdding;
+        section.Cells.Add(button);
         if (codeError != null)
-            section.Cells.Add(new LabelCell { Title = codeError, IsSelectable = false, TitleColor = Ui.Orange });
+            section.Cells.Add(new LabelCell { Title = codeError, IsSelectable = false, TitleColor = Ui.Orange, IconSource = Ui.SymbolSource("exclamationmark.triangle.fill", 16, Ui.Orange) });
         return section;
     }
 
-    /// <summary>A token row per server the accounts are on, each with a link to the page that makes one.</summary>
-    TableSection CodeTokensSection(CodeService code)
+    /// <summary>
+    /// A labelled box across the whole row: an <see cref="EntryCell"/>'s box is too narrow to show an example, which is
+    /// most of what says what to type.
+    /// </summary>
+    static Entry Field(TableSection section, string symbol, string title, string placeholder, string text)
     {
-        var section = Section(this.l.FeedTokens, this.l.FeedTokensFooter);
-        foreach (var (provider, host) in code.TokenServers(codePendingServer))
+        var box = new Entry
         {
-            var source = CodeSources.For(provider);
-            var name = $"{CodeSources.Name(provider)} ({host})";
-            this.AddTokenCells(section, name, this.l.FeedProviderTokenFormat(CodeSources.Name(provider)), code.HasToken(provider, host), token => code.SetToken(provider, host, token));
-            section.Cells.Add(Link(this.l.FeedCreateTokenFormat(host), source.TokenHint, source.TokenPage(host)));
-        }
-        return section;
+            Text = text,
+            Placeholder = placeholder,
+            PlaceholderColor = Ui.Secondary,
+            TextColor = Ui.Text,
+            BackgroundColor = Colors.Transparent,
+            FontSize = 13,
+            VerticalOptions = LayoutOptions.Center
+        };
+        var label = Ui.Label(title, 13, color: Ui.Text);
+        label.VerticalOptions = LayoutOptions.Center;
+        section.Cells.Add(new CustomCell
+        {
+            UseFullSize = true,
+            IsSelectable = false,
+            CustomContent = new Grid
+            {
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(new GridLength(150)), new ColumnDefinition(GridLength.Star) },
+                ColumnSpacing = 10,
+                Padding = new Thickness(14, 8),
+                Children =
+                {
+                    new Image { Source = Ui.SymbolSource(symbol, 16, Ui.Secondary), WidthRequest = 18, HeightRequest = 18, VerticalOptions = LayoutOptions.Center },
+                    label.At(column: 1),
+                    box.At(column: 2)
+                }
+            }
+        });
+        return box;
     }
 
     /// <summary>A row that opens a page in the browser: where an account or a token is made.</summary>
@@ -171,13 +264,13 @@ sealed class CodePage : ChipSettingsPage
     /// A token: a hidden box to paste it into and Return to save it, or - once saved - that it is, and a
     /// button to remove it. The token itself is never shown again.
     /// </summary>
-    void AddTokenCells(TableSection section, string name, string placeholder, bool saved, Action<string?> save)
+    void AddTokenCells(TableSection section, string placeholder, bool saved, Action<string?> save)
     {
         if (saved)
         {
             section.Cells.Add(new CustomCell
             {
-                Title = this.l.FeedTokenSavedFormat(name),
+                Title = this.l.TokenSaved,
                 IconSource = Ui.SymbolSource("key.fill", 16, Ui.Yellow),
                 IsSelectable = false,
                 CustomContent = this.RemoveButton(() => save(null))

@@ -595,6 +595,16 @@ public sealed partial class SettingsPage : ContentPage
         var rows = new List<TabRow>();
         // Ahead of the slots, so it's never one of them.
         section.Cells.Add(Switch(this.l.StripAlongBottom, "dock.rectangle", Ui.Blue, settings.TabStripAtBottom, bottom => settings.TabStripAtBottom = bottom));
+        // The widget switches' column says what it is: a switch at the end of a row says nothing on its own.
+        if (widgetsSupported)
+        {
+            var heading = Ui.Label(this.l.TabsWidgetColumn, 11, bold: true, color: Ui.Secondary);
+            heading.HorizontalOptions = LayoutOptions.End;
+            heading.VerticalOptions = LayoutOptions.Center;
+            var head = new CustomCell { AutomationId = "TabRowsHeading", Description = "", IsSelectable = false, CustomContent = heading };
+            head.GestureRecognizers.Clear();
+            section.Cells.Add(head);
+        }
 
         void Show()
         {
@@ -773,6 +783,7 @@ public sealed partial class SettingsPage : ContentPage
                 this.widget.IsVisible = this.canBeWidget(tab.Id);
                 this.widget.IsToggled = isWidget;
                 SemanticProperties.SetDescription(this.widget, this.l.TabOnDesktopFormat(tab.Name));
+                ToolTipProperties.SetText(this.widget, this.l.TabWidgetTipFormat(tab.Name));
             }
             this.showing = false;
         }

@@ -633,4 +633,10 @@
   <data name="UpdatePreviewsNote" xml:space="preserve">
     <value>Betas of the next Notcho, offered as updates before they're released. They can be rough; turn this off to go back to releases only.</value>
   </data>
+  <data name="TabsWidgetColumn" xml:space="preserve">
+    <value>Desktop widget</value>
+  </data>
+  <data name="TabWidgetTip" xml:space="preserve">
+    <value>Also show {0} on the desktop as a widget</value>
+  </data>
 </root>

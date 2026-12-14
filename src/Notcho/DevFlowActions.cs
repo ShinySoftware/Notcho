@@ -93,6 +93,20 @@ public static class DevFlowActions
         return await PlateState();
     }
 
+    [DevFlowAction("menubar-look", Description = "Uses one of Settings ▸ Menu Bar's look presets by id (Clear, Glass, Black, Midnight...), or Off to turn the look off, and returns the fill and on/off it had")]
+    public static Task<string> MenuBarLook([Description("A preset id, or Off")] string preset)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Notcho.Services.MenuBarSettings>();
+            var was = $"{settings.MenuBarLookFill}|{(settings.MenuBarLookOn ? "on" : "off")}";
+            var chosen = Notcho.Services.MenuBarLookService.Presets.FirstOrDefault(p => String.Equals(p.Id, preset, StringComparison.OrdinalIgnoreCase));
+            if (chosen != null)
+                Services.GetRequiredService<Notcho.Services.MenuBarLookService>().Use(chosen);
+            else
+                settings.MenuBarLookOn = false;
+            return was;
+        });
+
     [DevFlowAction("notch-fill", Description = "Sets the closed notch's fill as Settings ▸ Notch does, as kind|#from|#to (LiquidGlass|#FF000000|#FF000000, Black|#FF000000|#FF000000), or empty for the default, and returns what it was")]
     public static Task<string> NotchFill(string fill, [Description("True for the open panel's fill rather than the closed notch's")] bool open = false)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

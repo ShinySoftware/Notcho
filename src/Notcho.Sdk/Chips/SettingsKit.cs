@@ -77,7 +77,7 @@ public enum SettingsGroup
 {
     /// <summary>Presentation mode, Draw and the Teleprompter.</summary>
     Presenting,
-    /// <summary>NotchoDeck and pairing phones.</summary>
+    /// <summary>NotchoDeck, pairing phones, and the lights its keys and dials control.</summary>
     Deck,
     /// <summary>What your computers do together: pairing, the clipboard, snippets, Drop.</summary>
     Computers,
@@ -87,7 +87,7 @@ public enum SettingsGroup
     Voice,
     /// <summary>What the notch shows: weather, calendar, clocks, timers, scores, stocks, news.</summary>
     Glance,
-    /// <summary>Everything else that's a tool: the calculator, lights, posting, code, contacts.</summary>
+    /// <summary>Everything else that's a tool: the calculator, posting, code, contacts.</summary>
     Tools,
     /// <summary>A page that names no group: listed after all the others.</summary>
     Other

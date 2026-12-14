@@ -187,4 +187,16 @@
   <data name="Description" xml:space="preserve">
     <value>Masquez les éléments de la barre des menus inutiles, et espacez les autres.</value>
   </data>
+  <data name="FillClear" xml:space="preserve">
+    <value>Transparent</value>
+  </data>
+  <data name="PresetClear" xml:space="preserve">
+    <value>Transparent</value>
+  </data>
+  <data name="ClearTitle" xml:space="preserve">
+    <value>Le fond d'écran transparaît</value>
+  </data>
+  <data name="ClearNote" xml:space="preserve">
+    <value>Le fond de la barre des menus est recouvert par votre fond d'écran : elle paraît transparente. Avec l'enregistrement de l'écran autorisé (Réglages ▸ Général ▸ Autorisations), c'est le fond d'écran tel qu'il est à l'écran, même animé ou changeant ; sans, l'image du fond d'écran.</value>
+  </data>
 </root>

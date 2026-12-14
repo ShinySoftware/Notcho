@@ -14,12 +14,12 @@
       ['present-a-deck', 'Present a deck', 'Show a PowerPoint deck on one screen or several, with a presenter window.'],
       ['audience', 'Audience view', 'The room follows your slides, asks and votes, from an invite on the screen.'],
       ['draw', 'Draw, spotlight and magnifier', 'Arrows, circles, a laser and a lens over everything.'],
-      ['teleprompter', 'Teleprompter', 'Your script scrolling under the camera.'],
-      ['lights', 'Lights', 'Key lights for your talk, and Hue, Govee, Elgato and Litra on the Deck and your phone.']
+      ['teleprompter', 'Teleprompter', 'Your script scrolling under the camera.']
     ] },
     { title: 'NotchoDeck and phones', pages: [
       ['deck', 'NotchoDeck', 'Keys and dials in the notch, live values on them, jog wheels, and the starting deck.'],
       ['phones', 'Paired devices', 'Settings ▸ Paired Devices, and what each one may do.'],
+      ['lights', 'Lights', 'Hue, Govee, Elgato and Litra on the Deck and your phone, and key lights for your talk.'],
       ['phone-pages', 'Phone pages', 'Keys, Remote, Draw, Prompter, Music, Sound and Lights.'],
       ['game-controllers', 'Game controllers', 'Phones as controllers every game sees.']
     ] },

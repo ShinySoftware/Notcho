@@ -1,7 +1,9 @@
+using System.Runtime.InteropServices;
 using AppKit;
 using CoreAnimation;
 using CoreGraphics;
 using Foundation;
+using ObjCRuntime;
 using Shiny;
 using Notcho.Platform;
 using static Notcho.MacOS.MacAx;
@@ -20,6 +22,11 @@ namespace Notcho.MacOS;
 /// menu bar to colour. A display whose menu bar hides itself has none either. The menu bar's text colour is read from a
 /// status item of Notcho's (its effective appearance is the menu bar's), which is all that says whether macOS draws the
 /// text light or dark: it decides from the wallpaper, and nothing drawn behind the menu bar changes it.
+/// <para>
+/// Clear covers the menu bar's backdrop with the wallpaper's strip under it: a capture of the desktop picture's windows
+/// alone when Screen Recording is allowed (so a moving or changing wallpaper is right), otherwise the wallpaper's file,
+/// laid out as macOS lays it out. It's taken again as the Space or the wallpaper changes and on the text check.
+/// </para>
 /// <para>
 /// The fitted shape measures the front app's menus and the status items through Accessibility (<see cref="MacAx"/>), again
 /// when the front app changes and every couple of seconds for the items, and draws again only when they've moved.
@@ -43,6 +50,38 @@ sealed class MacMenuBarLook : IMenuBarLook, IDisposable
     const string ProbeName = "NotchoMenuBarLookProbe";
     static readonly TimeSpan TextCheck = TimeSpan.FromSeconds(3);
     static readonly TimeSpan FitCheck = TimeSpan.FromSeconds(2);
+
+    const string CoreGraphicsLib = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
+    const string CoreFoundationLib = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
+    /// <summary>kCGDesktopWindowLevelKey and kCGDesktopIconWindowLevelKey: the wallpaper is drawn below the desktop's icons.</summary>
+    const int DesktopLevelKey = 2;
+    const int DesktopIconLevelKey = 18;
+
+    [DllImport(CoreGraphicsLib)]
+    static extern int CGWindowLevelForKey(int key);
+
+    [DllImport(CoreGraphicsLib)]
+    static extern IntPtr CGWindowListCopyWindowInfo(uint option, uint relativeToWindow);
+
+    // Deprecated since macOS 14 and still there: ScreenCaptureKit's screenshot is asynchronous and slow for a strip.
+    [DllImport(CoreGraphicsLib)]
+    static extern IntPtr CGWindowListCreateImageFromArray(CGRect bounds, IntPtr windowArray, uint imageOption);
+
+    [DllImport(CoreGraphicsLib)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    static extern bool CGPreflightScreenCaptureAccess();
+
+    [DllImport(CoreFoundationLib)]
+    static extern IntPtr CFArrayCreate(IntPtr allocator, IntPtr[] values, nint count, IntPtr callbacks);
+
+    [DllImport(CoreFoundationLib)]
+    static extern void CFRelease(IntPtr handle);
+
+    static readonly NSString NumberKey = new("kCGWindowNumber");
+    static readonly NSString LayerKey = new("kCGWindowLayer");
+    // NSWorkspaceDesktopImageScalingKey and NSWorkspaceDesktopImageAllowClippingKey: their values are their names.
+    static readonly NSString ScalingKey = new("NSWorkspaceDesktopImageScalingKey");
+    static readonly NSString ClippingKey = new("NSWorkspaceDesktopImageAllowClippingKey");
 
     readonly List<(NSWindow Window, NSScreen Screen, double Bar)> windows = [];
     readonly List<NSObject> observers = [];
@@ -121,10 +160,17 @@ sealed class MacMenuBarLook : IMenuBarLook, IDisposable
     void Start()
     {
         this.observers.Add(NSNotificationCenter.DefaultCenter.AddObserver(NSApplication.DidChangeScreenParametersNotification, _ => this.Layout()));
+        // Clear shows the wallpaper, which can differ from Space to Space.
+        this.observers.Add(NSWorkspace.SharedWorkspace.NotificationCenter.AddObserver(NSWorkspace.ActiveSpaceDidChangeNotification, _ => this.LayoutIfClear()));
         // A status item that takes no room, only for its appearance: the menu bar's.
         this.probe = NSStatusBar.SystemStatusBar.CreateStatusItem((nfloat)0);
         this.probe.AutosaveName = ProbeName;
-        this.textTimer = NSTimer.CreateRepeatingScheduledTimer(TextCheck, _ => this.CheckText());
+        this.textTimer = NSTimer.CreateRepeatingScheduledTimer(TextCheck, _ =>
+        {
+            this.CheckText();
+            // A new wallpaper, or one that changes by itself: taken again.
+            this.LayoutIfClear();
+        });
         this.CheckText();
     }
 
@@ -148,6 +194,12 @@ sealed class MacMenuBarLook : IMenuBarLook, IDisposable
         if (this.probe != null)
             NSStatusBar.SystemStatusBar.RemoveStatusItem(this.probe);
         this.probe = null;
+    }
+
+    void LayoutIfClear()
+    {
+        if (this.look?.Clear == true)
+            this.Layout();
     }
 
     void CheckText()
@@ -315,6 +367,16 @@ sealed class MacMenuBarLook : IMenuBarLook, IDisposable
         var view = new NSView(bounds) { WantsLayer = true };
         // The menu bar's strip, at the top of the window (AppKit's y runs up).
         var strip = new CGRect(0, ShadowRoom, size.Width, bar);
+        if (look.Clear)
+        {
+            if (Wallpaper(screen, bar) is { } layer)
+            {
+                layer.Frame = strip;
+                view.Layer!.AddSublayer(layer);
+            }
+            window.ContentView = view;
+            return;
+        }
         var parts = Parts(screen, strip, look.Shape, fitted).ToList();
         foreach (var part in parts)
             AddFill(view, part, look);
@@ -327,6 +389,99 @@ sealed class MacMenuBarLook : IMenuBarLook, IDisposable
             view.AddSubview(over);
         }
         window.ContentView = view;
+    }
+
+    /// <summary>
+    /// The wallpaper under the display's menu bar, as a layer the strip's size: captured when Screen Recording allows it,
+    /// else drawn from the wallpaper's file. Null when neither can be had, and the menu bar is left as macOS draws it.
+    /// </summary>
+    static CALayer? Wallpaper(NSScreen screen, double bar)
+    {
+        var frame = screen.Frame;
+        if (CGPreflightScreenCaptureAccess() && Captured(frame, bar) is { } picture)
+            return new CALayer { Contents = picture, ContentsGravity = CALayer.GravityResize };
+        return FromFile(screen, bar);
+    }
+
+    /// <summary>The desktop picture's windows alone, over the strip: what's on screen, without the menu bar's backdrop.</summary>
+    static CGImage? Captured(CGRect frame, double bar)
+    {
+        var ids = DesktopPictureWindows();
+        if (ids.Count == 0)
+            return null;
+        // The display's coordinates run down from the top of the main display.
+        var top = NSScreen.Screens.FirstOrDefault()?.Frame.GetMaxY() ?? 0;
+        var rect = new CGRect(frame.X, top - frame.GetMaxY(), frame.Width, bar);
+        var values = ids.Select(id => (IntPtr)id).ToArray();
+        var array = CFArrayCreate(IntPtr.Zero, values, values.Length, IntPtr.Zero);
+        if (array == IntPtr.Zero)
+            return null;
+        try
+        {
+            var handle = CGWindowListCreateImageFromArray(rect, array, 0);
+            return handle == IntPtr.Zero ? null : Runtime.GetINativeObject<CGImage>(handle, true);
+        }
+        finally
+        {
+            CFRelease(array);
+        }
+    }
+
+    /// <summary>The windows on screen at the wallpaper's level: below the desktop's icons, which the strip never shows.</summary>
+    static List<uint> DesktopPictureWindows()
+    {
+        var ids = new List<uint>();
+        var below = CGWindowLevelForKey(DesktopIconLevelKey);
+        var desktop = CGWindowLevelForKey(DesktopLevelKey);
+        var handle = CGWindowListCopyWindowInfo(1, 0);
+        if (handle == IntPtr.Zero)
+            return ids;
+        using var windows = Runtime.GetNSObject<NSArray>(handle, true);
+        if (windows == null)
+            return ids;
+        for (nuint i = 0; i < windows.Count; i++)
+        {
+            using var info = windows.GetItem<NSDictionary>(i);
+            using var number = info?[NumberKey] as NSNumber;
+            using var layer = info?[LayerKey] as NSNumber;
+            var level = layer?.Int32Value ?? 0;
+            if (number != null && level >= desktop && level < below)
+                ids.Add(number.UInt32Value);
+        }
+        return ids;
+    }
+
+    /// <summary>
+    /// The wallpaper's file laid out as macOS lays it on the display (filled and cropped, fitted, stretched or centred), as
+    /// a layer the display's size, its top in the strip. A moving wallpaper's file is its still.
+    /// </summary>
+    static CALayer? FromFile(NSScreen screen, double bar)
+    {
+        var url = NSWorkspace.SharedWorkspace.DesktopImageUrl(screen);
+        var image = url == null ? null : new NSImage(url);
+        var rect = new CGRect(CGPoint.Empty, screen.Frame.Size);
+        var picture = image?.AsCGImage(ref rect, null, null);
+        if (picture == null)
+            return null;
+        var options = NSWorkspace.SharedWorkspace.DesktopImageOptions(screen);
+        var scaling = (options?[ScalingKey] as NSNumber)?.Int32Value ?? (int)NSImageScale.ProportionallyUpOrDown;
+        var clipping = (options?[ClippingKey] as NSNumber)?.BoolValue ?? true;
+        var gravity = (NSImageScale)scaling switch
+        {
+            NSImageScale.AxesIndependently => CALayer.GravityResize,
+            NSImageScale.None => CALayer.GravityCenter,
+            _ => clipping ? CALayer.GravityResizeAspectFill : CALayer.GravityResizeAspect
+        };
+        var holder = new CALayer { MasksToBounds = true };
+        var size = screen.Frame.Size;
+        // AppKit's y runs up: the display's top is at the strip's top.
+        holder.AddSublayer(new CALayer
+        {
+            Frame = new CGRect(0, bar - size.Height, size.Width, size.Height),
+            Contents = picture,
+            ContentsGravity = gravity
+        });
+        return holder;
     }
 
     /// <summary>The rectangles the look is cut into, with their corner radius, in the window's coordinates.</summary>
