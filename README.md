@@ -642,7 +642,7 @@ What came in each version, newest first. Downloads for every one are on the [rel
 - **Saved polls** written before the talk in Settings ▸ Polls, loaded from the audience card or the Deck's Open a saved poll, Next poll and Poll results on the slides keys, and **Save for later** for one made on the spot
 - **Invite screen**: the code and a big link full screen on the displays you pick, for the lobby or the projector before the talk, from the card, a Deck key or the phone
 - **Slides on one screen or several**, and the presenter window on the display you pick, or none, from the slide show's card, Settings ▸ Deck or the phone's Slides page
-- **Draw page** on the Deck: draw on the screen from your phone with your own tools, the slide behind it, and an air laser by tilting the phone; Draw's **magnifier** becomes a presenter's lens that zooms, grows, toggles and pins
+- **Draw page** on the Deck: draw on the screen from your phone with your own tools, the slide behind it, an air laser by tilting the phone, and the magnifier from the phone; Draw's **magnifier** becomes a presenter's lens that zooms, grows, toggles and pins
 - **Clean**: block the keyboard and black out every display to wipe them, the trackpad and mouse too if you like
 - **Lights**: Philips Hue, Govee, Elgato Key Light and Logitech Litra lights on the Deck, by light, by room or all of them: any colour, any white, light scenes of your own and the Hue app's scenes, with brightness, warmth and colour dials; and the Deck's **Lights page** on your phone, every room and light with its switch, brightness, colour, white and scenes
 - **Live keys** on the Deck: a place's temperature, a city's time, the next meeting with Join, CPU, memory, the battery and the timer's countdown, drawn large where the icon would be; **jog dials**, endless wheels for frames, scrolling, the shuttle and the slides, in the notch and on your phone; the Slides page's talk and slide **timers**; and phones that **switch between computers**
@@ -650,8 +650,11 @@ What came in each version, newest first. Downloads for every one are on the [rel
 - **Liquid Glass** for the closed notch and the open panel on macOS 26 and later, the closed notch's style there; and a soft **sound** as the notch opens and folds (Settings ▸ Notch), on macOS and Windows
 - **A fuller starting deck**: a More folder with the live keys, Dictation, focus, lights, Clean, the menu bar and window snapping, and the Presentation folder gains the audience view, the invite screen, the next poll and its results; a changed deck gets them once in its empty slots; **Reset the deck** asks first, and can be undone
 - **Share files from the file tray**, and Settings ▸ General's **Open source licenses**
+- **Clear** for the menu bar: your wallpaper over its backdrop, so the menu bar looks see-through
+- **Code accounts** in Settings: each server with its accounts and its token together, and a new account added in one form, token included
+- **Get previews of new versions** in Settings ▸ General, and the closed notch's icons redrawn in one style
 - **The user guide** on the website, a page per feature with screenshots
-- Fixed: Settings and file pickers stay in front of a notch kept open on macOS; the Teleprompter's script follows the panel's handle as it's dragged; the phone's tab bar scrolls; Draw on the phone no longer sticks on Connecting; the Presentation tab fits the panel; a crash in Deck folders
+- Fixed: Settings and file pickers stay in front of a notch kept open on macOS; the Teleprompter's script follows the panel's handle as it's dragged; the phone's tab bar scrolls; Draw on the phone no longer sticks on Connecting, and every phone page works before the computer's certificate is trusted; Hold to point says why when it can't; the Presentation tab fits the panel; a crash in Deck folders
 
 ### 5.5: Draw it, play it, edit it
 - **Draw**: arrows, freehand lines, circles and rectangles over everything on the screen, a slide show too, while you hold a tool's key or from the new **Draw** tab's buttons; Shift keeps arrows to 45°, circles round and rectangles square; right-click or Esc stops; drawings show in screen shares and never take the slide show's keys; macOS and Windows
@@ -664,7 +667,7 @@ What came in each version, newest first. Downloads for every one are on the [rel
 ### 5.4: Hide it, find it, dress it
 - **Menu Bar**: an arrow in the menu bar hides the items ⌘-dragged left of it, and the items past a faint line beyond it stay hidden until everything is shown; click the arrow to show them, ⌥-click for everything, right-click for its menu; they hide again after a few seconds (5 to 60, or never), never while a menu is open
 - **Menu Bar tab**: every item, hidden or not, as it looks in the menu bar, in Hidden, Always hidden and In the menu bar; a click opens it, showing it first if it's hidden
-- **Menu bar looks**: glass capsules round the menus and the status items in macOS's Liquid Glass, following the menus from app to app, a see-through Clear, or a colour or gradient, four shapes, a border, a shadow and eleven presets; Settings says whether macOS draws the text light or dark over your wallpaper and warns when the colours won't read
+- **Menu bar looks**: glass capsules round the menus and the status items in macOS's Liquid Glass, following the menus from app to app, or a colour or gradient, four shapes, a border, a shadow and ten presets; Settings says whether macOS draws the text light or dark over your wallpaper and warns when the colours won't read
 - **Menu Bar's key** shows and hides the items from any app, the Deck has keys to show them, and Settings sets the **space between menu bar items**
 - **Settings ▸ Presentation** is presentation mode again (light or dark, the desktop icons and the Dock, Focus, the edge light, keeping awake, the displays' resolution and the rest), and **the slide show's settings** move to Settings ▸ Deck, with the paired phones that drive it
 - **Slides** draw PowerPoint's default template: titles and text from the slide master, theme-styled shapes, arrowheads, cropped pictures, overflowing text and italic faces
