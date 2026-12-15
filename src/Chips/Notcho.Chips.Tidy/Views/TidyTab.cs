@@ -14,6 +14,12 @@ sealed class TidyTab : VerticalStackLayout
     /// <summary>Rows shown before the list scrolls.</summary>
     const int RowsShown = 9;
 
+    /// <summary>
+    /// Where the list was scrolled to: kept across rebuilds, since the tab is built again whole on every tick, and a tick
+    /// far down the list shouldn't send it back to the top.
+    /// </summary>
+    static double scrolledTo;
+
     readonly TidyService tidy;
     readonly ChipTabHost host;
     readonly TidyTabLocalized l;
@@ -45,7 +51,7 @@ sealed class TidyTab : VerticalStackLayout
         View status = this.tidy.Cleaning is { } cleaning
             ? Ui.Label(this.l.CleaningFormat(this.Name(cleaning), this.tidy.Step.At, this.tidy.Step.Of), 11, color: Ui.Tertiary)
             : this.tidy.Scanning
-                ? Ui.Label(this.l.Scanning, 11, color: Ui.Tertiary)
+                ? Ui.Label(this.tidy.Last == null ? "" : this.l.Scanning, 11, color: Ui.Tertiary)
                 : Ui.Chip(this.l.ScanAgain, () => _ = this.tidy.ScanAsync(), symbol: "arrow.clockwise");
         status.VerticalOptions = LayoutOptions.Center;
         return new Grid
@@ -59,7 +65,8 @@ sealed class TidyTab : VerticalStackLayout
     View List(IReadOnlyList<TidyRow> rows)
     {
         var chosen = this.tidy.Chosen;
-        var list = new VerticalStackLayout { Spacing = 0 };
+        // Clear of the scroll bar, which is drawn over the content at the right.
+        var list = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 0, 16, 0) };
         var lines = 0;
         foreach (var group in rows.GroupBy(r => r.Group))
         {
@@ -76,7 +83,21 @@ sealed class TidyTab : VerticalStackLayout
             HeightRequest = Math.Min(lines, RowsShown) * RowHeight,
             VerticalScrollBarVisibility = ScrollBarVisibility.Default
         };
-        return Ui.Card(scroller, new Thickness(12, 4, 8, 4));
+        // Put back where it was once it's laid out (AppKit's scroll views otherwise start wherever they like).
+        var restored = false;
+        scroller.SizeChanged += (_, _) =>
+        {
+            if (restored || scroller.Height <= 0)
+                return;
+            restored = true;
+            var to = scrolledTo;
+            this.Dispatcher.Dispatch(() =>
+            {
+                _ = scroller.ScrollToAsync(0, to, false);
+                scroller.Scrolled += (_, e) => scrolledTo = e.ScrollY;
+            });
+        };
+        return Ui.Card(scroller, new Thickness(12, 4, 4, 4));
     }
 
     /// <summary>A row: its tick, name and where it is, and its size; tapping anywhere on it ticks or unticks it.</summary>
@@ -107,7 +128,7 @@ sealed class TidyTab : VerticalStackLayout
             Content = new Grid
             {
                 ColumnSpacing = 8,
-                ColumnDefinitions = [new ColumnDefinition(18), new ColumnDefinition(GridLength.Star), new ColumnDefinition(68)],
+                ColumnDefinitions = [new ColumnDefinition(18), new ColumnDefinition(GridLength.Star), new ColumnDefinition(80)],
                 Children = { tick.At(column: 0), text.At(column: 1), size.At(column: 2) }
             }
         };
@@ -185,7 +206,7 @@ sealed class TidyTab : VerticalStackLayout
             size.HorizontalTextAlignment = TextAlignment.End;
             list.Children.Add(new Grid
             {
-                ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(68)],
+                ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(80)],
                 Children = { name.At(column: 0), size.At(column: 1) }
             });
         }
@@ -226,7 +247,7 @@ sealed class TidyTab : VerticalStackLayout
     string GroupName(TidyGroup group) => group switch
     {
         TidyGroup.Projects => this.l.GroupProjects,
-        TidyGroup.Xcode => "Xcode",
+        TidyGroup.Xcode => "XCODE",
         TidyGroup.Caches => this.l.GroupCaches,
         _ => this.l.GroupSystem
     };

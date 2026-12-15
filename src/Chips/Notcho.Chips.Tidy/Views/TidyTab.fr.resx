@@ -116,7 +116,7 @@
     <value>Supprimer définitivement ?</value>
   </data>
   <data name="ConfirmNote" xml:space="preserve">
-    <value>Rien ne passe par la Corbeille. Les builds les refont et les outils les téléchargent à nouveau : le build suivant est plus lent.</value>
+    <value>Rien ne passe par la Corbeille, et rien ne peut être remis. Ce dont un build ou un outil a besoin est refait ou téléchargé à nouveau : le build suivant peut être plus lent.</value>
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Annuler</value>

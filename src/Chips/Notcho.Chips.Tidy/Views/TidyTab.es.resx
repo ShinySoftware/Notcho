@@ -116,7 +116,7 @@
     <value>¿Borrar esto para siempre?</value>
   </data>
   <data name="ConfirmNote" xml:space="preserve">
-    <value>No pasan por la Papelera. Las compilaciones los vuelven a crear y las herramientas los descargan de nuevo, así que la siguiente compilación es más lenta.</value>
+    <value>No pasan por la Papelera y no se pueden recuperar. Lo que una compilación o una herramienta necesite se vuelve a crear o a descargar, así que la siguiente compilación puede ser más lenta.</value>
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancelar</value>

@@ -116,7 +116,7 @@
     <value>Delete these for good?</value>
   </data>
   <data name="ConfirmNote" xml:space="preserve">
-    <value>They aren't put in the Trash. Builds make them again and tools download them again, so the next build after cleaning is slower.</value>
+    <value>They aren't put in the Trash, and can't be put back. Whatever a build or a tool needs from them is made or downloaded again, so the next build may be slower.</value>
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
