@@ -778,8 +778,9 @@
     background: var(--well);
 }
 
-/* A phone on its side: the slides and controls on the left, the notes filling the right. */
-@media (orientation: landscape) and (max-height: 500px) {
+/* Wider than tall with room for both (a phone on its side, a tablet, a monitor): the slides and controls on the left,
+   the notes filling the right. */
+@container page (orientation: landscape) and (min-width: 600px) {
     .slides-mode {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -868,5 +869,83 @@
 
     .deck-card .picture {
         grid-row: span 5;
+    }
+}
+
+/* A tablet, an unfolded foldable or a monitor: the strip, the timers and Back and Next a size to read and hit from a
+   lectern. */
+@container page (min-width: 600px) and (min-height: 480px) {
+    .slides-strip {
+        gap: 8px;
+    }
+
+    .slides-strip .title {
+        font-size: 17px;
+    }
+
+    .slides-strip .clock {
+        font-size: 15px;
+    }
+
+    .pill {
+        height: 44px;
+        padding: 0 14px;
+        font-size: 15px;
+    }
+
+    .pill[aria-label] {
+        font-size: 19px;
+    }
+
+    .pill-caption {
+        font-size: 10px;
+    }
+
+    .next-title {
+        font-size: 15px;
+    }
+
+    .slides-controls .big button {
+        height: 84px;
+        font-size: 24px;
+    }
+
+    .slides-controls .small button {
+        height: 54px;
+        font-size: 16px;
+    }
+}
+
+/* A tablet on its side or a monitor, as a presenter view: the slide on the room's screen big, the one before and the one
+   after stacked beside it, and the notes a column of their own. */
+@container page (orientation: landscape) and (min-width: 1024px) and (min-height: 600px) {
+    .slides-mode {
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+        column-gap: calc(var(--gap) * 1.5);
+        row-gap: 10px;
+    }
+
+    .slides-pictures {
+        grid-template-columns: 2fr 1fr;
+        grid-template-rows: auto auto;
+        gap: 10px;
+    }
+
+    .slides-pictures .main {
+        grid-column: 1;
+        grid-row: 1 / 3;
+    }
+
+    .slides-pictures .side {
+        grid-column: 2;
+    }
+
+    .slides-pictures .side:first-child {
+        grid-row: 1;
+    }
+
+    .slides-pictures .side:last-child {
+        grid-row: 2;
+        opacity: 0.85;
     }
 }

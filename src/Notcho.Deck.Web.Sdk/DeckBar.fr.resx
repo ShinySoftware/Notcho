@@ -16,4 +16,10 @@
   <data name="PairOnceNote" xml:space="preserve">
     <value>Chaque ordinateur demande son propre code la première fois.</value>
   </data>
+  <data name="TwoPages" xml:space="preserve">
+    <value>Afficher deux pages côte à côte</value>
+  </data>
+  <data name="OnePage" xml:space="preserve">
+    <value>Afficher une seule page</value>
+  </data>
 </root>

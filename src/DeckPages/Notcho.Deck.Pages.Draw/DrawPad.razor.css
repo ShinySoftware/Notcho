@@ -11,6 +11,12 @@
     min-height: 0;
 }
 
+/* Over and under the pad on a phone held upright: their parts sit in the page's column as if they weren't there. */
+.drawpad-head,
+.drawpad-foot {
+    display: contents;
+}
+
 .drawpad-top {
     display: flex;
     align-items: center;
@@ -333,4 +339,80 @@
 .drawpad[data-magnify="on"] p.magnify-on,
 .drawpad[data-magnify="off"] p.magnify-off {
     display: block;
+}
+
+/* Wider than tall with room for both (a phone on its side, a tablet, a monitor): the pad the page's height on the left,
+   the tools down a column on the right with Clear and the air laser at its foot, under a thumb. */
+@container page (orientation: landscape) and (min-width: 600px) {
+    .drawpad {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(220px, 30%, 360px);
+        grid-template-rows: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "well head"
+            "well foot";
+        column-gap: max(12px, var(--gap));
+        row-gap: 10px;
+    }
+
+    .drawpad-head,
+    .drawpad-foot {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+    }
+
+    .drawpad-head {
+        grid-area: head;
+        overflow-y: auto;
+        scrollbar-width: none;
+    }
+
+    .drawpad-foot {
+        grid-area: foot;
+    }
+
+    .drawpad-well {
+        grid-area: well;
+    }
+
+    /* Down the column, as many to a row as fit, rather than scrolling sideways out of sight. */
+    .drawpad-tools {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+
+    .drawpad-lens {
+        flex-wrap: wrap;
+    }
+
+    .drawpad-actions {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Short (a phone on its side): Clear and the air laser side by side and slimmer, so the tools keep the column. */
+@container page (max-height: 479px) {
+    .drawpad-actions {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .drawpad-actions button {
+        height: 46px;
+    }
+}
+
+/* A tablet, an unfolded foldable or a monitor: the buttons a size to hit without looking. */
+@container page (min-width: 600px) and (min-height: 480px) {
+    .drawpad-actions button {
+        height: 68px;
+        font-size: 18px;
+    }
+
+    ::deep .drawpad-tool {
+        height: 44px;
+        padding: 0 14px;
+        font-size: 15px;
+    }
 }

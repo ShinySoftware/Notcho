@@ -238,11 +238,42 @@ button {
 
 /* The page under the bar, whichever it is. The safe areas are taken here, once: pages fill what's left. */
 .deck {
-    min-height: 100dvh;
+    height: 100dvh;
     box-sizing: border-box;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     display: flex;
     flex-direction: column;
+}
+
+/* The room a page has: everything under the bar, inside the safe areas. It's a size container named page, so a page
+   lays itself out by the room it was given (cqw, cqh, @container page), never by the screen's (vw, dvh, @media): the
+   same page then fits a phone, a tablet, a monitor, half of one in split view, or one side of a fold. A page too tall
+   for it scrolls here. */
+.deck-page {
+    container: page / size;
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* The size classes. Every page reads them from @container page, at these widths: compact under 600 (a phone), medium to
+   1024 (a tablet upright, an unfolded foldable, a split half), expanded from there (a tablet on its side, a monitor).
+   Short is under 480 high whatever the width (a phone on its side). The page's spacing grows with them. */
+@container page (min-width: 600px) and (min-height: 480px) {
+    .deck-page > * {
+        --pad: 20px;
+        --gap: 12px;
+    }
+}
+
+@container page (min-width: 1024px) and (min-height: 600px) {
+    .deck-page > * {
+        --pad: 28px;
+        --gap: 14px;
+    }
 }
 
 .bar {
@@ -466,10 +497,13 @@ button {
     --dial-lines: var(--dial-rows);
     --dial-block: calc(var(--dial-lines) * (var(--dial-h) + var(--gap)));
     --dial-side: 0px;
-    /* Square keys as big as fit: limited by the width, or by the height left under the bar and the dials. */
-    --size-across: calc((100vw - 2 * var(--pad) - 2 * var(--rim) - env(safe-area-inset-left) - env(safe-area-inset-right) - var(--dial-side) - (var(--cols) - 1) * var(--gap)) / var(--cols));
-    --size-down: calc((100dvh - var(--bar) - 2 * var(--pad) - 2 * var(--rim) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--dial-block) - (var(--rows) - 1) * var(--gap)) / var(--rows));
-    --size: min(var(--size-across), var(--size-down), 140px);
+    /* Square keys as big as fit the page's room (.deck-page): limited by its width, or by its height less the dials.
+       Never bigger than --key-max, which grows with the size class: a key on a tablet is bigger than on a phone, but
+       not the size of a coaster. */
+    --key-max: 140px;
+    --size-across: calc((100cqw - 2 * var(--pad) - 2 * var(--rim) - var(--dial-side) - (var(--cols) - 1) * var(--gap)) / var(--cols));
+    --size-down: calc((100cqh - 2 * var(--pad) - 2 * var(--rim) - var(--dial-block) - (var(--rows) - 1) * var(--gap)) / var(--rows));
+    --size: min(var(--size-across), var(--size-down), var(--key-max));
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -599,7 +633,7 @@ button {
     max-width: 100%;
     /* The key's size, or smaller until the longest word fits across the face (--label-fit is its width in ems, see
        TextFit): "Presentation" on a small key shrinks a little rather than breaking, as on the notch. Never under 6pt. */
-    font-size: max(8px, min(clamp(9px, calc(var(--size) * 0.15), 14px), calc(var(--size) * 0.86 / var(--label-fit, 1))));
+    font-size: max(8px, min(clamp(9px, calc(var(--size) * 0.15), var(--label-max, 14px)), calc(var(--size) * 0.86 / var(--label-fit, 1))));
     font-weight: 600;
     line-height: 1.15;
     text-align: center;
@@ -796,50 +830,266 @@ button {
 }
 
 /* ------------------------------------------------------------------------------------------- */
-/* Phones held upright                                                                          */
+/* Split view, and the fold                                                                     */
 /* ------------------------------------------------------------------------------------------- */
 
-/* Five keys across a phone's width came out about 60 points: small icons, labels cut off, and most of the
-   screen empty under them. Upright, the keys flow into three (or four) wider columns in the same order. */
+/* Everything under the bar: one page, or split view's two. */
+.deck-panes {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.deck.split.columns .deck-panes {
+    flex-direction: row;
+    gap: var(--gap);
+    padding: 0 var(--gap) var(--gap);
+}
+
+.deck.split.rows .deck-panes {
+    gap: var(--gap);
+}
+
+.deck.split .deck-panes > .deck-page,
+.deck-second {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* The second pane: a card of its own, its tabs over it. */
+.deck-second {
+    display: flex;
+    flex-direction: column;
+    border-radius: 22px;
+    background: rgba(255, 245, 225, 0.025);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow: hidden;
+}
+
+.deck.split.columns .deck-panes > .deck-page:first-child {
+    border-radius: 22px;
+}
+
+.pane-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 6px 8px 0 12px;
+}
+
+.pane-tabs {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 14px;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.pane-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.pane-tabs button {
+    flex: 1 0 auto;
+    height: 34px;
+    border: 0;
+    border-radius: 11px;
+    padding: 0 12px;
+    background: transparent;
+    color: var(--secondary);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pane-tabs button.on {
+    background: var(--raised);
+    color: var(--cheese);
+    box-shadow: var(--edge), 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* A Keys folder's way back and name, before the tabs: the bar's look, a size smaller. */
+.pane-bar .bar-back {
+    width: 34px;
+    height: 34px;
+    font-size: 22px;
+}
+
+.pane-bar .bar-title {
+    flex: 0 1 auto;
+    font-size: 18px;
+}
+
+.pane-close {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 17px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font-size: 22px;
+    line-height: 1;
+    padding: 0 0 2px;
+}
+
+/* The bar's split button: two panes, lit while split. */
+.bar-split {
+    flex: none;
+    width: 38px;
+    height: 30px;
+    border: 0;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bar-split svg {
+    width: 20px;
+    height: 20px;
+}
+
+.bar-split.on {
+    background: rgba(255, 201, 60, 0.2);
+    color: var(--cheese);
+}
+
+/* Two screens side by side, or a foldable open like a book (Chromium's viewport segments): a page to each screen, the
+   first exactly as wide as the left one, and nothing on the hinge between them. */
+@media (horizontal-viewport-segments: 2) {
+    .deck.split.columns .deck-panes {
+        gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+        padding: 0;
+    }
+
+    .deck.split.columns .deck-panes > .deck-page:first-child {
+        flex: none;
+        width: calc(env(viewport-segment-width 0 0) - env(safe-area-inset-left));
+        border-radius: 0;
+    }
+
+    .deck.split.columns .deck-second {
+        border-radius: 0;
+        box-shadow: none;
+        background: none;
+    }
+}
+
+/* A foldable half shut like a laptop: a page above the fold, one below, and nothing on the crease. */
+@media (vertical-viewport-segments: 2) {
+    .deck.split.rows .deck-panes {
+        gap: calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0));
+    }
+
+    .deck.split.rows .deck-panes > .deck-page:first-child {
+        flex: none;
+        height: calc(env(viewport-segment-bottom 0 0) - var(--bar) - env(safe-area-inset-top));
+    }
+
+    .deck.split.rows .deck-second {
+        border-radius: 0;
+        box-shadow: none;
+        background: none;
+    }
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* The bar as a rail (a wide screen, while both looks are offered: ?bar=rail)                   */
+/* ------------------------------------------------------------------------------------------- */
+
+.deck.rail {
+    flex-direction: row;
+}
+
+.deck.rail .bar {
+    flex: none;
+    width: 168px;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 18px 12px 16px;
+    border-right: 1px solid var(--line);
+}
+
+.deck.rail .bar-title {
+    flex: none;
+    white-space: normal;
+    font-size: 22px;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+.deck.rail .bar-tabs {
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+}
+
+.deck.rail .bar-tabs button {
+    height: 46px;
+    text-align: left;
+    padding: 0 14px;
+    font-size: 16px;
+}
+
+/* The connection and the switches at the rail's foot. */
+.deck.rail .bar-status {
+    order: 10;
+    align-self: start;
+}
+
+/* The split button is always there on a rail (a rail is only on a wide screen): it starts the foot. */
+.deck.rail .bar-split,
+.deck.rail .bar-switch {
+    order: 9;
+    align-self: start;
+}
+
+.deck.rail .bar-split {
+    margin-top: auto;
+}
+
+.deck.rail .bar-computers {
+    top: auto;
+    bottom: 60px;
+    left: 180px;
+    right: auto;
+}
+
+.deck.rail .deck-panes {
+    padding-top: var(--gap);
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* The bar, by the screen                                                                       */
+/* ------------------------------------------------------------------------------------------- */
+
+/* The bar spans the screen, so it goes by the screen (@media); everything under it goes by the page's room
+   (@container page, below). */
+
+/* A phone held upright: two rows, the computer and the connection, then the pages as big tabs across. */
 @media (orientation: portrait) and (max-width: 600px) {
     .deck {
         --gap: 8px;
         --pad: 12px;
-        /* Two rows: the computer and the connection, then the pages as big tabs across. */
         --bar: 102px;
-    }
-
-    .bezel {
-        --cols: var(--portrait-cols) !important;
-        --rows: var(--portrait-rows) !important;
-        --rim: 8px;
-        /* Two dials to a row, under the keys. */
-        --dial-lines: var(--portrait-dial-rows);
-        /* Keys stay big enough to read and hit: a phone too short for them all scrolls a little, rather than shrinking
-           them further. */
-        --size: min(var(--size-across), max(var(--size-down), 60px), 140px);
-    }
-
-    .dials {
-        grid-template-columns: repeat(var(--portrait-dial-cols), minmax(0, 1fr));
-    }
-
-    /* Two to a row on a phone's width: a little tighter, so the name has the room. */
-    .dial {
-        padding: 6px 10px 4px;
-    }
-
-    .dial-head {
-        gap: 6px;
-    }
-
-    .dial-track {
-        gap: 6px;
-    }
-
-    .key-icon, .key-icon svg {
-        width: calc(var(--size) * 0.36);
-        height: calc(var(--size) * 0.36);
     }
 
     .bar {
@@ -879,20 +1129,72 @@ button {
     }
 }
 
-/* A phone on its side: every point of height counts. The keys' bezel and margins slim down, and the pairing screen
-   goes into two columns, the hat on the left and the code on the right. */
+/* A phone on its side: every point of height counts. */
 @media (orientation: landscape) and (max-height: 500px) {
     .deck {
         --pad: 8px;
         --bar: 50px;
     }
+}
 
+/* ------------------------------------------------------------------------------------------- */
+/* The keys, by the page's room                                                                 */
+/* ------------------------------------------------------------------------------------------- */
+
+/* Compact and upright (a phone held upright, a narrow split half): five keys across came out about 60 points, small
+   icons and labels cut off with most of the room empty under them. The keys flow into three (or four) wider columns
+   in the same order, the dials two to a row under them. */
+@container page (max-width: 599px) and (orientation: portrait) {
     .bezel {
+        --gap: 8px;
+        --pad: 12px;
+        --cols: var(--portrait-cols) !important;
+        --rows: var(--portrait-rows) !important;
         --rim: 8px;
-        /* The dials beside the keys rather than under them: a phone on its side has width to spare, not height. */
+        --dial-lines: var(--portrait-dial-rows);
+        /* Keys stay big enough to read and hit: a phone too short for them all scrolls a little, rather than shrinking
+           them further. */
+        --size: min(var(--size-across), max(var(--size-down), 60px), var(--key-max));
+    }
+
+    .dials {
+        grid-template-columns: repeat(var(--portrait-dial-cols), minmax(0, 1fr));
+    }
+
+    /* Two to a row on a phone's width: a little tighter, so the name has the room. */
+    .dial {
+        padding: 6px 10px 4px;
+    }
+
+    .dial-head {
+        gap: 6px;
+    }
+
+    .dial-track {
+        gap: 6px;
+    }
+
+    .key-icon, .key-icon svg {
+        width: calc(var(--size) * 0.36);
+        height: calc(var(--size) * 0.36);
+    }
+}
+
+/* Short (a phone on its side): the bezel slims down. */
+@container page (max-height: 479px) {
+    .bezel {
+        --pad: 8px;
+        --rim: 8px;
+    }
+}
+
+/* On its side with the width to spare (a phone on its side, a tablet on its side, a monitor): the dials beside the keys
+   rather than under them, where they'd take height from every key. */
+@container page (orientation: landscape) and (min-width: 600px) {
+    .bezel {
         --dial-block: 0px;
         --dial-side: calc(var(--dials-width) + var(--gap));
-        --dials-width: 184px;
+        --dials-width: clamp(184px, 22cqw, 300px);
     }
 
     .tray {
@@ -919,7 +1221,45 @@ button {
         bottom: 0;
         translate: none;
     }
+}
 
+/* A tablet or an unfolded foldable: bigger keys with labels to match, and dials a thumb can find without looking. */
+@container page (min-width: 600px) and (min-height: 480px) {
+    .bezel {
+        --key-max: 180px;
+        --label-max: 18px;
+        --dial-h: 84px;
+    }
+
+    .dial-label, .dial-value {
+        font-size: 16px;
+    }
+}
+
+/* A tablet on its side or a monitor. */
+@container page (min-width: 1024px) and (min-height: 600px) {
+    .bezel {
+        --key-max: 220px;
+        --label-max: 21px;
+        --dial-h: 96px;
+    }
+}
+
+/* A tablet held upright (clearly taller than wide, so not an unfolded foldable, which is near square): a wide deck flows
+   into fewer columns, as on a phone (KeysPage's TallColumns), rather than a strip of small keys across the middle. */
+@container page (min-width: 600px) and (max-aspect-ratio: 4 / 5) {
+    .bezel {
+        --cols: var(--tall-cols) !important;
+        --rows: var(--tall-rows) !important;
+    }
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* Pairing on a phone on its side                                                               */
+/* ------------------------------------------------------------------------------------------- */
+
+/* Two columns, the hat on the left and the code on the right. */
+@media (orientation: landscape) and (max-height: 500px) {
     .pair {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -948,6 +1288,15 @@ button {
 
     .pair-help {
         margin: 0;
+    }
+}
+
+/* A mouse (a monitor, a laptop, a tablet with a trackpad): whatever can be pressed lights a little under the pointer, as
+   the finger's press does on a phone. Never on touch, where a hover sticks after the tap. */
+@media (hover: hover) and (pointer: fine) {
+    .deck button:not(:disabled):hover,
+    .deck .key:not(.empty):not(.disabled):hover {
+        filter: brightness(1.15);
     }
 }
 

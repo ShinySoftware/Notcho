@@ -170,3 +170,94 @@
     width: 30px;
     height: 30px;
 }
+
+/* A tablet or an unfolded foldable: bigger artwork, titles and buttons. */
+@container page (min-width: 600px) and (min-height: 480px) {
+    .artwork {
+        width: min(100%, 560px);
+    }
+
+    .music-titles .title {
+        font-size: 30px;
+    }
+
+    .music-titles .artist {
+        font-size: 18px;
+    }
+
+    .transport .ctl {
+        height: 72px;
+    }
+
+    .transport .ctl svg {
+        width: 30px;
+        height: 30px;
+    }
+
+    .transport .play svg {
+        width: 36px;
+        height: 36px;
+    }
+
+    .times {
+        font-size: 14px;
+    }
+}
+
+/* Wider than tall with room for both (a phone on its side, a tablet on its side, a monitor): the artwork the page's
+   height down the left, the titles and the controls beside it, the controls at the bottom under a thumb. */
+@container page (orientation: landscape) and (min-width: 600px) {
+    .music-page {
+        display: grid;
+        grid-template-columns: auto minmax(0, 640px);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "art top"
+            "art now"
+            "art controls";
+        justify-content: center;
+        column-gap: calc(var(--pad) * 1.5);
+    }
+
+    .music-top {
+        grid-area: top;
+    }
+
+    /* Its artwork and titles go into the grid on their own. */
+    .music-now {
+        display: contents;
+    }
+
+    .artwork {
+        grid-area: art;
+        align-self: center;
+        width: min(52cqw, calc(100cqh - var(--pad) - 6px));
+        max-height: none;
+    }
+
+    .music-titles,
+    .music-note {
+        grid-area: now;
+        align-self: center;
+    }
+
+    .music-note {
+        padding: 0;
+    }
+
+    .music-controls {
+        grid-area: controls;
+    }
+}
+
+/* A tablet on its side or a monitor: the titles read across the room. */
+@container page (min-width: 1024px) and (min-height: 600px) {
+    .music-titles .title {
+        font-size: 38px;
+    }
+
+    .music-titles .artist {
+        margin-top: 8px;
+        font-size: 21px;
+    }
+}

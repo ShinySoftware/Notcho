@@ -19,4 +19,7 @@
   <data name="PageGoneFormat" xml:space="preserve">
     <value>{0} ya no está disponible en este ordenador</value>
   </data>
+  <data name="OnePage" xml:space="preserve">
+    <value>Mostrar una sola página</value>
+  </data>
 </root>

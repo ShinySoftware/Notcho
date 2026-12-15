@@ -19,6 +19,13 @@
             }
         </span>
     }
+    @if (this.CanSplit)
+    {
+        @* Two pages side by side, where there's the room (a tablet on its side, a monitor, a spanned fold). *@
+        <button class="bar-split @(this.IsSplit ? "on" : "")" aria-pressed="@(this.IsSplit ? "true" : "false")" aria-label="@(this.IsSplit ? L.OnePage : L.TwoPages)" title="@(this.IsSplit ? L.OnePage : L.TwoPages)" @onclick="() => this.ToggleSplit.InvokeAsync()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 5v14" stroke="currentColor" stroke-width="2" /></svg>
+        </button>
+    }
     @if (this.computers.Count > 0)
     {
         <button class="bar-switch @(this.switching ? "on" : "")" aria-expanded="@(this.switching ? "true" : "false")" aria-label="@L.OtherComputers" @onclick="this.ToggleSwitcher">⇄</button>
@@ -48,6 +55,14 @@
     [Parameter, EditorRequired] public DeckPageInfo Current { get; set; } = null!;
 
     [Parameter] public EventCallback<DeckPageInfo> Select { get; set; }
+
+    /// <summary>Whether there's the room for split view now: the button only shows then.</summary>
+    [Parameter] public bool CanSplit { get; set; }
+
+    /// <summary>Whether split view is on: the button then puts it back to one page.</summary>
+    [Parameter] public bool IsSplit { get; set; }
+
+    [Parameter] public EventCallback ToggleSplit { get; set; }
 
     string StatusText => Session.IsConnected ? L.Connected : L.Reconnecting;
 

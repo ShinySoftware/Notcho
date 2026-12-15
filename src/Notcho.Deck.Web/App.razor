@@ -17,11 +17,38 @@
 }
 else if (this.screen == Screen.Deck && Session.Deck != null && this.Current is { } current)
 {
-    <main class="deck">
-        <DeckBar Pages="this.Shown" Current="current" Select="this.ShowAsync" />
-        <CascadingValue Value="new DeckPageContext(Session, current)">
-            <DynamicComponent Type="current.Component" />
-        </CascadingValue>
+    var second = this.Second;
+    <main class="@this.DeckClass(second)">
+        <DeckBar Pages="this.Shown" Current="current" Select="this.ShowAsync" CanSplit="this.CanSplit" IsSplit="second != null" ToggleSplit="this.ToggleSplitAsync" />
+        <div class="deck-panes">
+            <div class="deck-page">
+                <CascadingValue Value="new DeckPageContext(Session, current)">
+                    <DynamicComponent Type="current.Component" />
+                </CascadingValue>
+            </div>
+            @if (second != null)
+            {
+                @* Split view's second page: its own tabs over it (every page shown but the first pane's), and a way back
+                   to one page. A page that puts a title of its own (Keys in a folder) puts it here. *@
+                <section class="deck-second">
+                    <header class="pane-bar">
+                        <SectionOutlet SectionName="@DeckPageContext.SecondTitleSection" />
+                        <span class="pane-tabs" role="tablist">
+                            @foreach (var tab in this.Shown.Where(p => p != current))
+                            {
+                                <button role="tab" aria-selected="@(tab == second ? "true" : "false")" class="@(tab == second ? "on" : "")" @onclick="() => this.ShowSecondAsync(tab)">@tab.Title(Services)</button>
+                            }
+                        </span>
+                        <button class="pane-close" aria-label="@L.OnePage" title="@L.OnePage" @onclick="this.ToggleSplitAsync">×</button>
+                    </header>
+                    <div class="deck-page">
+                        <CascadingValue Value="new DeckPageContext(Session, second, true)">
+                            <DynamicComponent Type="second.Component" />
+                        </CascadingValue>
+                    </div>
+                </section>
+            }
+        </div>
     </main>
 }
 else if (this.screen == Screen.Deck)
@@ -53,6 +80,80 @@ else if (this.screen == Screen.Deck)
     /// <summary>The page picked, or the first one shown while that one is hidden.</summary>
     DeckPageInfo? Current => Pages.Choose(Session.ShownModules, this.chosen);
 
+    /// <summary>Where split view's second page is saved, in localStorage: its id, or empty when it was turned off.</summary>
+    const string SecondKey = "notcho.deck.second";
+
+    /// <summary>Where the bar's look is saved while both are offered: "rail" down the side on a wide screen, else the top.</summary>
+    const string BarKey = "notcho.deck.bar";
+
+    /// <summary>Split view's second page as saved: null when it was never chosen, empty when it was turned off.</summary>
+    string? secondChosen;
+
+    /// <summary>Whether the screen has the room for two pages side by side (or the bar as a rail), as deck.js says.</summary>
+    bool wide;
+
+    /// <summary>How a fold splits the screen: "columns", "rows", or empty for none (or a browser that can't tell).</summary>
+    string fold = "";
+
+    bool rail;
+
+    DotNetObjectReference<App>? self;
+
+    /// <summary>Split view is offered on a wide screen, and on a fold spanned either way.</summary>
+    bool CanSplit => this.wide || this.fold.Length > 0;
+
+    /// <summary>
+    /// Split view's second page, or null for one page: never the first pane's, and never while there isn't the room.
+    /// Spanned across a fold with nothing chosen yet, it starts split, a page to each screen, since one page would lie
+    /// across the hinge.
+    /// </summary>
+    DeckPageInfo? Second
+    {
+        get
+        {
+            var current = this.Current;
+            if (!this.CanSplit || current == null || this.secondChosen == "")
+                return null;
+            if (this.secondChosen == null && this.fold.Length == 0)
+                return null;
+            var others = this.Shown.Where(p => p != current).ToArray();
+            return others.FirstOrDefault(p => String.Equals(p.Id, this.secondChosen, StringComparison.OrdinalIgnoreCase)) ?? others.FirstOrDefault();
+        }
+    }
+
+    string DeckClass(DeckPageInfo? second)
+    {
+        var classes = "deck";
+        if (this.wide && this.rail)
+            classes += " rail";
+        if (second != null)
+            classes += this.fold == "rows" ? " split rows" : " split columns";
+        if (this.fold.Length > 0)
+            classes += " spanned";
+        return classes;
+    }
+
+    [JSInvokable]
+    public void OnLayout(bool wide, string fold) => _ = InvokeAsync(() =>
+    {
+        this.wide = wide;
+        this.fold = fold ?? "";
+        StateHasChanged();
+    });
+
+    async Task ToggleSplitAsync()
+    {
+        var on = this.Second != null;
+        this.secondChosen = on ? "" : this.Shown.FirstOrDefault(p => p != this.Current)?.Id ?? "";
+        await JS.InvokeVoidAsync("notchoDeck.setItem", SecondKey, this.secondChosen);
+    }
+
+    async Task ShowSecondAsync(DeckPageInfo page)
+    {
+        this.secondChosen = page.Id;
+        await JS.InvokeVoidAsync("notchoDeck.setItem", SecondKey, page.Id);
+    }
+
     protected override void OnInitialized()
     {
         Session.Changed += this.OnSessionChanged;
@@ -70,6 +171,14 @@ else if (this.screen == Screen.Deck)
         var asked = this.QueryPage();
         var saved = await JS.InvokeAsync<string?>("notchoDeck.getItem", DeckPages.SavedKey);
         this.chosen = Pages.Choose(null, asked, saved)?.Id;
+        this.secondChosen = await JS.InvokeAsync<string?>("notchoDeck.getItem", SecondKey);
+        // While both looks are offered: ?bar=rail or ?bar=top picks one, and it's kept.
+        var bar = this.QueryValue("bar");
+        if (bar != null)
+            await JS.InvokeVoidAsync("notchoDeck.setItem", BarKey, bar);
+        this.rail = (bar ?? await JS.InvokeAsync<string?>("notchoDeck.getItem", BarKey)) == "rail";
+        this.self = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("notchoDeck.watchLayout", this.self);
 
         // Scanned from the notch: the code is in the address, so pair straight away. Unless this phone is paired already
         // and still is: then the code is ignored and the pairing it has stays, rather than Notcho gaining a second
@@ -161,6 +270,13 @@ else if (this.screen == Screen.Deck)
 
     async Task ShowAsync(DeckPageInfo page)
     {
+        // The page in the second pane, picked for the first: the two change places, so split view keeps two pages.
+        var second = this.Second;
+        if (second == page && this.Current is { } current)
+        {
+            this.secondChosen = current.Id;
+            await JS.InvokeVoidAsync("notchoDeck.setItem", SecondKey, current.Id);
+        }
         this.chosen = page.Id;
         this.showing = page.Id;
         await JS.InvokeVoidAsync("notchoDeck.setItem", DeckPages.SavedKey, page.Id);
@@ -169,17 +285,20 @@ else if (this.screen == Screen.Deck)
             Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(DeckPages.QueryKey, (string?)null), replace: true);
     }
 
-    string? QueryPage()
+    string? QueryPage() => this.QueryValue(DeckPages.QueryKey);
+
+    string? QueryValue(string key)
     {
         var query = new Uri(Navigation.Uri).Query;
         var pairs = query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split('=', 2));
-        var page = pairs.FirstOrDefault(p => p[0] == DeckPages.QueryKey);
-        return page is { Length: 2 } ? Uri.UnescapeDataString(page[1]) : null;
+        var value = pairs.FirstOrDefault(p => p[0] == key);
+        return value is { Length: 2 } ? Uri.UnescapeDataString(value[1]) : null;
     }
 
     public void Dispose()
     {
         Session.Changed -= this.OnSessionChanged;
         Session.Revoked -= this.OnRevoked;
+        this.self?.Dispose();
     }
 }

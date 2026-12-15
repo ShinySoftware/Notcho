@@ -19,6 +19,13 @@ agents alike. The README's **How it works** has the detail of each feature; this
   `UseDeckHttp()`) or the shared `deck-socket.js` (`IDeckSocketModule`), never a WebSocket of its own: iOS won't open a
   WebSocket to the Deck's certificate until it's trusted, and both fall back to plain HTTP on their own (the hub's
   Server-Sent Events at `/api/p/{id}/sse`, the socket's `/open`, `/stream` and `/send`). A new page prefers a hub.
+- **Deck page layout**: every page lays out by the room it's given, never the screen's. `App.razor` puts each page in a
+  `.deck-page`, a size container named `page`, so a page uses `@container page (...)` and `cqw`/`cqh`, never `@media`,
+  `vw`/`dvh` or the screen's orientation: the same page is then right on a phone, a tablet, a monitor, half of split view
+  or one side of a fold. The size classes (app.css) are compact under 600 wide, medium to 1024, expanded from there, and
+  short under 480 high. Only the bar, which spans the screen, goes by `@media`. Split view (`deck.js`'s `watchLayout`,
+  wide or a fold from viewport segments) draws a second page with `DeckPageContext.IsSecond`; a page that writes a title
+  of its own uses `Context.TitleSection`, never `DeckBar.TitleSection`.
 - **Platform services** are an interface in `Notcho.Sdk/Platform` and a `[Singleton]` class per head that can do it. A
   chip takes `IEnumerable<IThing>` and uses the first, so a head without one (Linux, mostly) just hides the feature
   (`IsSupported`, the tab's `IsAvailable`, the Settings page's `IsShown`).

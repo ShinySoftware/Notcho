@@ -5,8 +5,8 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    /* The safe areas are the page's (.deck): the controller fills what's left. */
-    min-height: calc(100dvh - var(--bar) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    /* The controller fills the page's room (.deck-page). */
+    min-height: 100%;
     box-sizing: border-box;
     touch-action: none;
     user-select: none;

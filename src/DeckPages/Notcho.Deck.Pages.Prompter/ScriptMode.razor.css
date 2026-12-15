@@ -70,7 +70,11 @@
     display: none;
 }
 
+/* Its size is the reader's own (prompter.js sets it): on a tablet or a monitor the lines stop at a length an eye can
+   follow back, in ems so it goes with the size, rather than running the width of the screen. */
 .prompter-text {
+    max-width: 30em;
+    margin-inline: auto;
     padding: 18px 20px 40px;
     font-size: 34px;
     font-weight: 700;
@@ -341,13 +345,14 @@
     pointer-events: none;
 }
 
-/* A phone on its side: the script gets the height, the controls a narrow column beside it. */
-@media (orientation: landscape) and (max-height: 500px) {
+/* Wider than tall with room for both (a phone on its side, a tablet, a monitor): the script gets the height, the
+   controls a column beside it. */
+@container page (orientation: landscape) and (min-width: 600px) {
     .script-mode {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(260px, 38%);
+        grid-template-columns: minmax(0, 1fr) clamp(260px, 32%, 380px);
         grid-template-rows: minmax(0, 1fr);
-        column-gap: 12px;
+        column-gap: max(12px, var(--gap));
         padding-top: 4px;
     }
 
@@ -370,13 +375,16 @@
         align-self: end;
     }
 
-    .transport .ctl {
-        height: 48px;
-    }
-
     .tuning {
         grid-template-columns: 1fr;
         gap: 6px;
+    }
+}
+
+/* Short (a phone on its side): every point of height for the script. */
+@container page (max-height: 479px) {
+    .transport .ctl {
+        height: 48px;
     }
 
     .group button {

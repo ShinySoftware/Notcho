@@ -356,8 +356,20 @@
 }
 
 /* On its side, the bar already says whether it's connected: the page's own pill gives its room to the lights. */
-@media (orientation: landscape) and (max-height: 500px) {
+@container page (max-height: 479px) {
     .lights-top {
         display: none;
+    }
+}
+
+/* A tablet, an unfolded foldable or a monitor: roomier cards, and no wider than a readable page (the padding takes
+   what's over), so a monitor doesn't string a dozen lights in a row. */
+@container page (min-width: 600px) and (min-height: 480px) {
+    .lights-page {
+        padding-inline: max(var(--pad), calc((100cqw - 1400px) / 2));
+    }
+
+    .cards {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
     }
 }

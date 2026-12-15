@@ -86,6 +86,26 @@ window.notchoDeck = {
             tab.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     },
 
+    /**
+     * Calls back into .NET with the screen's shape now and whenever it changes (turned, folded, unfolded, a window
+     * resized): wide (room for two pages side by side, or a rail beside one), and how a fold splits it, if it does:
+     * "columns" (two screens side by side, or a foldable open like a book), "rows" (a foldable half shut like a laptop),
+     * or "" (none, or a browser that can't tell: only Chromium has viewport segments, so Safari never says).
+     */
+    watchLayout: function (dotnet) {
+        var wide = matchMedia('(min-width: 1024px) and (min-height: 600px)');
+        var columns = matchMedia('(horizontal-viewport-segments: 2)');
+        var rows = matchMedia('(vertical-viewport-segments: 2)');
+        function report() {
+            var fold = columns.matches ? 'columns' : rows.matches ? 'rows' : '';
+            dotnet.invokeMethodAsync('OnLayout', wide.matches, fold);
+        }
+        [wide, columns, rows].forEach(function (query) {
+            if (query.addEventListener) query.addEventListener('change', report);
+        });
+        report();
+    },
+
     /** Calls back into .NET whenever the page becomes visible again: the phone woke, or the tab came back. */
     watchVisibility: function (dotnet) {
         document.addEventListener('visibilitychange', function () {

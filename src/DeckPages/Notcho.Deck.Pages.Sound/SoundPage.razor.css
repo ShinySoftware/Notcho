@@ -228,3 +228,39 @@
     font-size: 14px;
     color: var(--faint);
 }
+
+/* A tablet, an unfolded foldable or a monitor: the mutes across the top, the outputs and the inputs side by side under
+   them, and no wider than a readable page (the padding takes what's over). */
+@container page (min-width: 600px) and (min-height: 480px) {
+    .sound-page {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        column-gap: calc(var(--gap) * 1.5);
+        row-gap: 16px;
+        padding-inline: max(var(--pad), calc((100cqw - 1200px) / 2));
+    }
+
+    .sound-top,
+    .sound-note,
+    .quick {
+        grid-column: 1 / -1;
+    }
+
+    .sound-note {
+        margin: 20cqh 0 0;
+    }
+
+    .quick-btn {
+        min-height: 160px;
+    }
+
+    .quick-btn svg {
+        width: 48px;
+        height: 48px;
+    }
+
+    .quick-title {
+        font-size: 24px;
+    }
+}

@@ -149,11 +149,13 @@
     font-size: 16px;
 }
 
-/* A phone on its side: the touchpad on the left, the buttons in a column on the right under the thumb. */
-@media (orientation: landscape) and (max-height: 500px) {
+/* Wider than tall with room for both (a phone on its side, a tablet, a monitor): the touchpad on the left, the buttons
+   in a column on the right under the thumb. */
+@container page (orientation: landscape) and (min-width: 600px) {
     .remote {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(250px, 38%);
+        grid-template-columns: minmax(0, 1fr) clamp(250px, 38%, 420px);
+        column-gap: max(12px, var(--gap));
         grid-template-rows: auto minmax(0, 1fr) auto auto auto;
         grid-template-areas:
             "status status"
@@ -161,7 +163,6 @@
             "pad row"
             "pad strip"
             "pad mods";
-        column-gap: 12px;
         row-gap: 8px;
         padding-top: 2px;
     }
@@ -216,5 +217,30 @@
     .remote.typing .slide-row {
         grid-row: 2;
         align-self: end;
+    }
+}
+
+/* Beside the touchpad on a tablet or a monitor: the slide buttons at the foot of their column under the thumb, rather than
+   stretched the column's whole height. */
+@container page (orientation: landscape) and (min-width: 600px) and (min-height: 480px) {
+    .slides {
+        align-self: end;
+    }
+}
+
+/* A tablet, an unfolded foldable or a monitor: the slide buttons a size to hit without looking. */
+@container page (min-width: 600px) and (min-height: 480px) {
+    .slide {
+        min-height: 120px;
+        font-size: 24px;
+    }
+
+    .small {
+        height: 54px;
+        font-size: 16px;
+    }
+
+    .strip button {
+        height: 50px;
     }
 }

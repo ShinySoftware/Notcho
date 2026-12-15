@@ -5,17 +5,17 @@
 @inject KeysPageLocalized L
 
 @* The Deck page: the keys and dials of the folder it's in. Inside a folder, the bar shows the folder's name and a way
-   back instead of the computer's name. *@
+   back instead of the computer's name (or the second pane's title does, in split view). *@
 @if (this.Context.Deck is { } deck && this.Folder is { } folder)
 {
     @if (folder.ParentId != null)
     {
-        <SectionContent SectionName="@DeckBar.TitleSection">
+        <SectionContent SectionName="@this.Context.TitleSection">
             <button class="bar-back" @onclick="() => this.Open(folder.ParentId)" aria-label="@L.Back">‹</button>
             <span class="bar-title">@folder.Name</span>
         </SectionContent>
     }
-    <div class="bezel" style="--cols:@deck.Columns;--rows:@deck.Rows;--portrait-cols:@PortraitColumns(deck.Columns);--portrait-rows:@PortraitRows(deck.Columns, deck.Rows);--dial-rows:@(deck.DialCount > 0 ? 1 : 0);--dial-count:@Math.Max(1, deck.DialCount);--portrait-dial-cols:@Math.Min(2, Math.Max(1, deck.DialCount));--portrait-dial-rows:@((deck.DialCount + 1) / 2)">
+    <div class="bezel" style="--cols:@deck.Columns;--rows:@deck.Rows;--portrait-cols:@PortraitColumns(deck.Columns);--portrait-rows:@PortraitRows(deck.Columns, deck.Rows);--tall-cols:@TallColumns(deck.Columns);--tall-rows:@TallRows(deck.Columns, deck.Rows);--dial-rows:@(deck.DialCount > 0 ? 1 : 0);--dial-count:@Math.Max(1, deck.DialCount);--portrait-dial-cols:@Math.Min(2, Math.Max(1, deck.DialCount));--portrait-dial-rows:@((deck.DialCount + 1) / 2)">
         <div class="tray">
             <div class="keys">
                 @for (var i = 0; i < folder.Keys.Count; i++)
@@ -66,6 +66,15 @@
     static int PortraitColumns(int columns) => columns <= 3 ? columns : columns >= 8 ? 4 : 3;
 
     static int PortraitRows(int columns, int rows) => (int)Math.Ceiling(columns * rows / (double)PortraitColumns(columns));
+
+    /// <summary>
+    /// Columns on a tablet held upright: a wide deck (six across or more) flows into fewer columns in the same order, as
+    /// on a phone, so its keys use the height rather than sitting in a strip across the middle. Six for 8 across, five
+    /// for 6 or 7; narrower decks fit as they are.
+    /// </summary>
+    static int TallColumns(int columns) => columns >= 8 ? 6 : columns >= 6 ? 5 : columns;
+
+    static int TallRows(int columns, int rows) => (int)Math.Ceiling(columns * rows / (double)TallColumns(columns));
 
     FolderView? Folder => this.Context.Deck?.Folders.FirstOrDefault(f => f.Id == State.FolderId) ?? this.Context.Deck?.Folders.FirstOrDefault(f => f.Id == this.Context.Deck.RootId);
 

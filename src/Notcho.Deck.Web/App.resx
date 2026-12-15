@@ -21,4 +21,8 @@
     <value>{0} isn't available from this computer any more</value>
     <comment>Toast when the page showing is hidden on the computer (or its feature's chip turned off) and the app goes back to the first page. {0} is the page's name.</comment>
   </data>
+  <data name="OnePage" xml:space="preserve">
+    <value>Show one page</value>
+    <comment>The close button over split view's second page: back to one page.</comment>
+  </data>
 </root>

@@ -17,4 +17,12 @@
   <data name="PairOnceNote" xml:space="preserve">
     <value>Each computer asks for its own code the first time.</value>
   </data>
+  <data name="TwoPages" xml:space="preserve">
+    <value>Show two pages side by side</value>
+    <comment>The bar's split view button, where there's the room (a tablet on its side, a monitor, a spanned foldable): two pages side by side.</comment>
+  </data>
+  <data name="OnePage" xml:space="preserve">
+    <value>Show one page</value>
+    <comment>The same button while split view is on, and the second pane's close button: back to one page.</comment>
+  </data>
 </root>
