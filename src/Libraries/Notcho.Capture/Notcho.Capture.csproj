@@ -3,5 +3,7 @@
          AirPlay). A library, not a chip: chips reference it, and never each other. -->
     <PropertyGroup>
         <ShinyDIExtensionMethodName>AddCaptureFilesServices</ShinyDIExtensionMethodName>
+        <!-- It has no strings of its own, so the localization generator the chips' settings bring has nothing to do. -->
+        <NoWarn>$(NoWarn);SHINY0000</NoWarn>
     </PropertyGroup>
 </Project>

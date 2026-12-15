@@ -88,7 +88,7 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
         native.Appearance = NSAppearance.GetAppearance(NSAppearance.NameDarkAqua);
         native.CollectionBehavior = NSWindowCollectionBehavior.CanJoinAllSpaces | NSWindowCollectionBehavior.Stationary | NSWindowCollectionBehavior.IgnoresCycle;
         native.MovableByWindowBackground = false;
-        native.ReleasedWhenClosed = false;
+        native.ReleaseWhenClosed(false);
         native.HidesOnDeactivate = false;
 
         if (native.ContentView is { } content)

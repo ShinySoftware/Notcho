@@ -140,7 +140,7 @@ static class CaptureOverlay
             }
 
             // Esc only reaches a key window of the active app: the overlay under the pointer takes the keyboard.
-            app.ActivateIgnoringOtherApps(true);
+            app.Activate();
             var pointer = NSEvent.CurrentMouseLocation;
             var keyed = this.overlays.FirstOrDefault(o => o.Frame.Contains(pointer)) ?? this.overlays.FirstOrDefault();
             keyed?.MakeKeyAndOrderFront(null);

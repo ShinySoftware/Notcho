@@ -83,7 +83,7 @@ sealed class MacShowWindows : IShowWindows, IDisposable
         else
             ShowWindows.Add(native.Handle.Handle);
         Teach(native);
-        native.ReleasedWhenClosed = false;
+        native.ReleaseWhenClosed(false);
         native.Appearance = NSAppearance.GetAppearance(NSAppearance.NameDarkAqua);
         native.BackgroundColor = NSColor.Black;
         native.TabbingMode = NSWindowTabbingMode.Disallowed;
@@ -139,7 +139,7 @@ sealed class MacShowWindows : IShowWindows, IDisposable
             return;
         // Notcho has no Dock icon: brought forward first, or the window takes the keyboard behind the app in front.
 #pragma warning disable CA1422
-        NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+        NSApplication.SharedApplication.Activate();
 #pragma warning restore CA1422
         native.MakeKeyAndOrderFront(null);
         // Activating finishes a moment later and gives the keyboard back to the window that had it last (the one MAUI

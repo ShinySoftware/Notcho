@@ -68,7 +68,7 @@ static class ColourPicker
             }
 
             // Esc only reaches a key window of the active app: the window under the pointer takes the keyboard.
-            app.ActivateIgnoringOtherApps(true);
+            app.Activate();
             var pointer = NSEvent.CurrentMouseLocation;
             var keyed = this.windows.FirstOrDefault(w => w.Frame.Contains(pointer)) ?? this.windows.FirstOrDefault();
             keyed?.MakeKeyAndOrderFront(null);

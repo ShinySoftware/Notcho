@@ -246,7 +246,10 @@ sealed class AppleImageCodec : IPlatformImageCodec
             {
                 if (dict == "")
                 {
-                    properties[key] = value;
+                    if (value == null)
+                        properties.Remove(new NSString(key));
+                    else
+                        properties[key] = value;
                     return;
                 }
                 if (properties[dict] is not NSMutableDictionary sub)

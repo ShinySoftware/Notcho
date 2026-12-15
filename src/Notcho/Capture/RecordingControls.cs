@@ -70,7 +70,7 @@ sealed class RecordingControls : IRecordingControls
         this.time = NSTextField.CreateLabel("");
         this.time.Frame = new CGRect(206, 12, BarWidth - 214, 20);
         this.time.TextColor = NSColor.White;
-        this.time.Font = NSFont.MonospacedDigitSystemFontOfSize(13, NSFontWeight.Medium);
+        this.time.Font = NSFont.MonospacedDigitSystemFontOfSize(13, NSFontWeight.Medium)!;
         this.time.Alignment = NSTextAlignment.Right;
         content.AddSubview(this.primary);
         content.AddSubview(this.secondary);

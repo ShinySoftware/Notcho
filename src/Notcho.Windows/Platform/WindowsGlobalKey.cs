@@ -300,7 +300,7 @@ sealed partial class WindowsGlobalKey : IGlobalKey, ITypingWatcher
 
     public event EventHandler<KeyStroke>? Typed;
 
-    public IReadOnlyList<string> Bindings { get; } = ["RightControl", "RightOption", "RightShift", "RightCommand", "F13", "F14", "F15", "F16", "F17", "F18", "F19"];
+    public IReadOnlyList<string> Bindings { get; } = new[] { "RightControl", "RightOption", "RightShift", "RightCommand", "F13", "F14", "F15", "F16", "F17", "F18", "F19" };
 
     public bool IsTrusted => true;
 

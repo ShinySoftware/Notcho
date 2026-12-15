@@ -33,7 +33,15 @@ sealed class MacAudioPlayer : IDisposable
         this.logger = logger;
         this.engine.AttachNode(this.player);
         // Played as float, the mixer's own format: the player node is given 16-bit buffers converted below.
-        this.engine.Connect(this.player, this.engine.MainMixerNode, this.playing);
+        if (OperatingSystem.IsMacOSVersionAtLeast(27))
+        {
+            if (!this.engine.Connect(this.player, this.engine.MainMixerNode, this.playing, out var error))
+                logger.LogWarning("AirPlay: couldn't connect the sound ({Error})", error?.LocalizedDescription);
+        }
+        else
+        {
+            this.engine.Connect(this.player, this.engine.MainMixerNode, this.playing);
+        }
     }
 
     /// <summary>Decoded sound, 16-bit interleaved stereo at 44.1 kHz, as it plays: for a recording.</summary>
@@ -93,7 +101,7 @@ sealed class MacAudioPlayer : IDisposable
             buffers[0] = new AudioBuffer { NumberChannels = Channels, DataByteSize = outputBytes, Data = output };
             var frames = samplesPerFrame * 2;
             this.pending = data;
-            var status = this.converter!.FillComplexBuffer(ref frames, buffers, null, this.Supply);
+            var status = this.converter!.FillComplexBuffer(ref frames, buffers, null!, this.Supply);
             if (status != AudioConverterError.None && frames == 0)
                 return null;
 
@@ -139,7 +147,18 @@ sealed class MacAudioPlayer : IDisposable
                 this.logger.LogWarning("AirPlay: couldn't start the sound ({Error})", error?.LocalizedDescription);
                 return;
             }
-            this.player.Play();
+            if (OperatingSystem.IsMacOSVersionAtLeast(27))
+            {
+                if (!this.player.Play(out var playError))
+                {
+                    this.logger.LogWarning("AirPlay: couldn't play the sound ({Error})", playError?.LocalizedDescription);
+                    return;
+                }
+            }
+            else
+            {
+                this.player.Play();
+            }
             this.started = true;
         }
 

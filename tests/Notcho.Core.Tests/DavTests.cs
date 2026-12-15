@@ -60,6 +60,7 @@ public class DavTests
         Assert.Equal("Ada", back.GivenName);
         Assert.Equal("Lovelace", back.FamilyName);
         Assert.Equal("Countess; of Lovelace", back.Nickname);
+        Assert.NotNull(back.Organization);
         Assert.Equal("Analytical Engines", back.Organization.Company);
         Assert.Equal("R&D", back.Organization.Department);
         Assert.Equal("Mathematician", back.Organization.Title);

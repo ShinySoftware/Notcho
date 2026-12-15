@@ -100,7 +100,7 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
         };
         if (source is { } rect)
             config.SourceRect = rect;
-        if (microphone != null)
+        if (microphone != null && OperatingSystem.IsMacOSVersionAtLeast(15))
             config.CaptureMicrophone = true;
 
         var recording = new MacCaptureRecording(writer, video, audio, microphone);
@@ -111,7 +111,7 @@ sealed class MacCaptureRecording : NSObject, ISCStreamOutput, ICaptureRecording
             AddOutput(stream, recording, SCStreamOutputType.Screen);
             if (audio != null)
                 AddOutput(stream, recording, SCStreamOutputType.Audio);
-            if (microphone != null)
+            if (microphone != null && OperatingSystem.IsMacOSVersionAtLeast(15))
                 AddOutput(stream, recording, SCStreamOutputType.Microphone);
 
             if (!writer.StartWriting())

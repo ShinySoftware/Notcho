@@ -78,10 +78,10 @@ sealed class MacVirtualDisplayWindow : NSObject, IVirtualDisplayWindow, INSWindo
             Title = $"Notcho {spec.Width} × {spec.Height}",
             ContentView = view,
             BackgroundColor = NSColor.Black,
-            ReleasedWhenClosed = false,
             ContentAspectRatio = new CGSize(spec.Width, spec.Height),
             Delegate = this
         };
+        this.window.ReleaseWhenClosed(false);
         this.Apply(this.chosen);
         this.window.Center();
         this.window.OrderFrontRegardless();
@@ -197,11 +197,11 @@ sealed class MacVirtualDisplayWindow : NSObject, IVirtualDisplayWindow, INSWindo
     void Show(CMSampleBuffer sample)
     {
         // Shown as it arrives rather than at its timestamp.
-        if (sample.GetSampleAttachments(true) is { Length: > 0 } attachments)
-            attachments[0].DisplayImmediately = true;
-        if (this.layer.Status == AVQueuedSampleBufferRenderingStatus.Failed)
-            this.layer.Flush();
-        this.layer.Enqueue(sample);
+        if (sample.GetSampleAttachments(true) is [{ } first, ..])
+            first.DisplayImmediately = true;
+        if (this.layer.SampleBufferRenderer.Status == AVQueuedSampleBufferRenderingStatus.Failed)
+            this.layer.SampleBufferRenderer.Flush();
+        this.layer.SampleBufferRenderer.Enqueue(sample);
     }
 
     /// <summary>A complete frame: ScreenCaptureKit also sends idle ones (nothing changed), which carry no picture.</summary>
@@ -459,7 +459,7 @@ sealed class MacVirtualDisplayWindow : NSObject, IVirtualDisplayWindow, INSWindo
         view.Layer.CornerRadius = 10;
 
         var text = NSTextField.CreateLabel("");
-        text.Font = NSFont.BoldSystemFontOfSize(15);
+        text.Font = NSFont.BoldSystemFontOfSize(15)!;
         text.TextColor = NSColor.White;
         text.Alignment = NSTextAlignment.Center;
         text.WantsLayer = true;
@@ -510,7 +510,7 @@ sealed class MacVirtualDisplayWindow : NSObject, IVirtualDisplayWindow, INSWindo
         this.dropTarget?.OrderOut(null);
         this.dropTarget?.Close();
         this.window.Close();
-        this.layer.Flush();
+        this.layer.SampleBufferRenderer.Flush();
     }
 
     /// <summary>The stream holds its output (this window) and the window the stream: the output is removed so both can go.</summary>

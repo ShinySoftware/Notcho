@@ -116,7 +116,7 @@ sealed class MacDictationOverlay : IDictationOverlay
         this.symbol = new NSImageView(new CGRect(Padding, (Height - SymbolSize) / 2, SymbolSize, SymbolSize)) { ImageScaling = NSImageScale.ProportionallyUpOrDown };
         this.meter = new LevelMeter(new CGRect(0, (Height - 20) / 2, MeterWidth, 20));
         this.words = NSTextField.CreateLabel("");
-        this.words.Font = NSFont.SystemFontOfSize(14, NSFontWeight.Medium);
+        this.words.Font = NSFont.SystemFontOfSize(14, NSFontWeight.Medium)!;
         this.words.TextColor = NSColor.White;
         this.words.LineBreakMode = NSLineBreakMode.TruncatingHead;
         this.words.UsesSingleLineMode = true;

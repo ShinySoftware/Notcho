@@ -138,7 +138,7 @@ sealed class MacAppUpdater : IAppUpdater
     void Verify(string fresh, string running)
     {
         static string? BundleId(string app)
-            => NSDictionary.FromFile(Path.Combine(app, "Contents", "Info.plist"))?["CFBundleIdentifier"]?.ToString();
+            => NSMutableDictionary.FromFile(Path.Combine(app, "Contents", "Info.plist"))?["CFBundleIdentifier"]?.ToString();
 
         if (BundleId(fresh) is not { } id || id != BundleId(running))
             throw new InvalidOperationException(this.l.NotNotcho);

@@ -46,8 +46,8 @@ sealed class MacTextInserter : ITextInserter
         var board = NSPasteboard.GeneralPasteboard;
         var saved = restoreClipboard ? Save(board) : null;
         board.ClearContents();
-        board.DeclareTypes([NSPasteboard.NSPasteboardTypeString, TransientType], null);
-        board.SetStringForType(text, NSPasteboard.NSPasteboardTypeString);
+        board.DeclareTypes([NSPasteboardType.String.GetConstant()!, TransientType], null);
+        board.SetStringForType(text, NSPasteboardType.String.GetConstant()!);
         board.SetStringForType("", TransientType);
         var written = board.ChangeCount;
 
@@ -67,7 +67,7 @@ sealed class MacTextInserter : ITextInserter
     {
         var board = NSPasteboard.GeneralPasteboard;
         board.ClearContents();
-        board.SetStringForType(text, NSPasteboard.NSPasteboardTypeString);
+        board.SetStringForType(text, NSPasteboardType.String.GetConstant()!);
     }
 
     public void PlayCue(bool start) => NSSound.FromName(start ? "Tink" : "Pop")?.Play();

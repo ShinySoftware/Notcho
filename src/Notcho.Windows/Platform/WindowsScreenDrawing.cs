@@ -144,7 +144,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         if (this.sketchOn != sheet)
             this.sketchOn?.SetSketch(null);
         this.sketchOn = sheet;
-        sheet.SetSketch(shape with { Points = [.. shape.Points.Select(sheet.FromDesktop)] });
+        sheet.SetSketch(shape with { Points = shape.Points.Select(sheet.FromDesktop).ToArray() });
     });
 
     public void EndSketch(bool untilCleared) => this.Post(() =>
@@ -325,7 +325,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 here ? trail : [],
                 loupe,
                 here ? readout : null,
-                [.. this.ripples.Where(r => sheet.Contains(r.X, r.Y)).Select(r => (sheet.Local(r.X, r.Y), InputEcho.Ripple(now - r.When)!.Value))],
+                this.ripples.Where(r => sheet.Contains(r.X, r.Y)).Select(r => (sheet.Local(r.X, r.Y), InputEcho.Ripple(now - r.When)!.Value)).ToArray(),
                 here && this.pill is { } shown ? (shown.Text, InputEcho.PillAlpha(now - shown.When)) : null));
         }
 

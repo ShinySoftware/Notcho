@@ -533,8 +533,6 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.Language), value);
     }
 
-    static string? NullIfEmpty(string s) => s.Length == 0 ? null : s;
-
     /// <summary>Open at login has been set up on a first launch. It only happens once.</summary>
     public bool LoginItemSetUp
     {

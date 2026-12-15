@@ -150,7 +150,7 @@ sealed class MacAirPlayRecorder
         // Copied into Core Media's own memory (no array pinned until the sample's collected); the sample holds
         // the native block, so this wrapper's reference is let go once it's made.
         using var block = MacVideoDecoder.Copy(MemoryMarshal.AsBytes(samples.AsSpan()), out _);
-        return block == null ? null : CMSampleBuffer.CreateWithPacketDescriptions(block, this.pcm, samples.Length / Channels, time, null, out _);
+        return block == null ? null : CMSampleBuffer.CreateWithPacketDescriptions(block, this.pcm, samples.Length / Channels, time, null!, out _);
     }
 
     void StartSession(CMTime time)

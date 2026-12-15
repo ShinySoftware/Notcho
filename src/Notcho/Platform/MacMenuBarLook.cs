@@ -544,7 +544,7 @@ sealed class MacMenuBarLook : IMenuBarLook, IDisposable
             };
             root.AddSublayer(shadow);
         }
-        if (look.Glass)
+        if (look.Glass && OperatingSystem.IsMacOSVersionAtLeast(26))
         {
             var tint = NSColor.FromRgba((nfloat)look.From.Red, (nfloat)look.From.Green, (nfloat)look.From.Blue, (nfloat)(look.From.Alpha * look.Opacity));
             // The glass's own tint is faint: the colour is laid inside it too, at the opacity, for a smoked glass.

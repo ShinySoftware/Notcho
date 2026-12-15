@@ -461,12 +461,12 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
             show();
     }
 
-    string Count(int files) => files == 1 ? this.l.OneFile : this.l.FilesFormat(files);
+    string FilesText(int files) => files == 1 ? this.l.OneFile : this.l.FilesFormat(files);
 
     /// <summary>"Allan's Mac wants to send 3 files (24 MB)", with Accept, Always accept and Decline.</summary>
     View Offer(DropService drop, DropOfferRequest offer)
     {
-        var message = Ui.Label(this.l.WantsToSendFormat(offer.SenderName, this.Count(offer.Files.Count), ByteText.FileSize(offer.TotalBytes)), 13, bold: true);
+        var message = Ui.Label(this.l.WantsToSendFormat(offer.SenderName, this.FilesText(offer.Files.Count), ByteText.FileSize(offer.TotalBytes)), 13, bold: true);
         message.LineBreakMode = LineBreakMode.WordWrap;
         message.MaxLines = 2;
         var names = Ui.Label(String.Join(", ", offer.Files.Take(4).Select(f => f.Name)) + (offer.Files.Count > 4 ? "…" : ""), 11, color: Ui.Secondary);
@@ -509,7 +509,7 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children =
             {
-                Ui.Caption(this.l.SendFormat(this.Count(paths.Count))).CenteredVertically().At(column: 0),
+                Ui.Caption(this.l.SendFormat(this.FilesText(paths.Count))).CenteredVertically().At(column: 0),
                 Ui.Chip(this.l.Cancel, drop.ClosePicker).At(column: 1)
             }
         };
@@ -601,7 +601,7 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
 
         var icon = Ui.Symbol(symbol, 14, Tint()).CenteredVertically();
         var who = sending ? this.l.ToFormat(transfer.PeerName) : this.l.FromFormat(transfer.PeerName);
-        var title = Ui.Label(transfer.Files.Count > 0 ? $"{who} · {this.Count(transfer.Files.Count)}" : who, 12, bold: true);
+        var title = Ui.Label(transfer.Files.Count > 0 ? $"{who} · {this.FilesText(transfer.Files.Count)}" : who, 12, bold: true);
         title.LineBreakMode = LineBreakMode.TailTruncation;
         var percent = Ui.Label("", 11, bold: true);
         var fill = new BoxView { CornerRadius = 2, HorizontalOptions = LayoutOptions.Start, WidthRequest = 0 };

@@ -44,7 +44,7 @@ sealed class MacFileActions : IFileActions
         var service = NSSharingService.GetSharingService(NSSharingServiceName.SendViaAirDrop);
         if (items.Length > 0 && service != null && service.CanPerformWithItems(items))
         {
-            NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+            NSApplication.SharedApplication.Activate();
             service.PerformWithItems(items);
         }
     }

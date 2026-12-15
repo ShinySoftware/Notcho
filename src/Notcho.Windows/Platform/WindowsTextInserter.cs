@@ -68,7 +68,7 @@ sealed class WindowsTextInserter : ITextInserter
             return InsertResult.LeftOnClipboard;
         var written = GetClipboardSequenceNumber();
 
-        this.input.Key(InputKeys.Find("KeyV")!, [InputModifiers.Control]);
+        this.input.Key(InputKeys.Find("KeyV")!, new[] { InputModifiers.Control });
         await Task.Delay(PasteSettle).ConfigureAwait(true);
 
         if (saved != null && GetClipboardSequenceNumber() == written)

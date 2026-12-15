@@ -91,7 +91,7 @@ sealed class MacFileDialogs : IFileDialogs
     static bool Run(NSSavePanel panel)
     {
         panel.Level = NSWindowLevel.Status + 1;
-        NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+        NSApplication.SharedApplication.Activate();
         return panel.RunModal() == (nint)(long)NSModalResponse.OK;
     }
 }

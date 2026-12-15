@@ -75,7 +75,7 @@ sealed class MacClipboardWatcher(IDispatcher dispatcher) : IClipboardWatcher
         if (types.Any(t => Skipped.Contains(t)))
             return;
 
-        var text = board.GetStringForType(NSPasteboard.NSPasteboardTypeString);
+        var text = board.GetStringForType(NSPasteboardType.String.GetConstant()!);
         var imageType = ImageTypes.FirstOrDefault(t => types.Contains(t));
         // Text wins (a spreadsheet's cells come with a picture of them too), except a bare address
         // beside an image: what a browser's Copy Image puts there.
@@ -137,7 +137,7 @@ sealed class MacClipboardWatcher(IDispatcher dispatcher) : IClipboardWatcher
     {
         var board = NSPasteboard.GeneralPasteboard;
         board.ClearContents();
-        board.SetStringForType(text, NSPasteboard.NSPasteboardTypeString);
+        board.SetStringForType(text, NSPasteboardType.String.GetConstant()!);
         if (concealed)
             board.SetStringForType("", Skipped[0]);
     }

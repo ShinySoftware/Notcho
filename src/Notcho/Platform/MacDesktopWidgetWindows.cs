@@ -44,7 +44,7 @@ sealed class MacDesktopWidgetWindows : IDesktopWidgetWindows
         native.Level = (NSWindowLevel)(CGWindowLevelForKey(DesktopIconWindowLevelKey) + 1);
         native.CollectionBehavior = NSWindowCollectionBehavior.CanJoinAllSpaces | NSWindowCollectionBehavior.Stationary | NSWindowCollectionBehavior.IgnoresCycle;
         native.MovableByWindowBackground = false;
-        native.ReleasedWhenClosed = false;
+        native.ReleaseWhenClosed(false);
 
         if (native.ContentView is { } content)
         {
@@ -120,7 +120,7 @@ sealed class MacDesktopWidgetWindows : IDesktopWidgetWindows
         }
         // Above app windows while it's open from the plate: one level above the desktop would put it behind them.
         native.Level = lostFocus != null ? NSWindowLevel.Floating : (NSWindowLevel)(CGWindowLevelForKey(DesktopIconWindowLevelKey) + 1);
-        NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+        NSApplication.SharedApplication.Activate();
         native.MakeKeyAndOrderFront(null);
     }
 

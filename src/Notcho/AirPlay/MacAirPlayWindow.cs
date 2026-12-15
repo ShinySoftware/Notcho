@@ -53,9 +53,9 @@ sealed class MacAirPlayWindow : NSObject, IAirPlayWindow, INSWindowDelegate
             Title = title,
             ContentView = view,
             BackgroundColor = NSColor.Black,
-            ReleasedWhenClosed = false,
             Delegate = this
         };
+        this.window.ReleaseWhenClosed(false);
         this.window.Center();
     }
 
@@ -129,8 +129,8 @@ sealed class MacAirPlayWindow : NSObject, IAirPlayWindow, INSWindowDelegate
         if (sample == null)
             return;
         // Marked, so a recording knows where it can be cut and seeked to.
-        if (!key && sample.GetSampleAttachments(true) is { Length: > 0 } attachments)
-            attachments[0].NotSync = true;
+        if (!key && sample.GetSampleAttachments(true) is [{ } first, ..])
+            first.NotSync = true;
         if (this.recorder is { } recorder && this.decoder.Format is { } format)
             recorder.AppendEncoded(sample, format, key);
         this.decoder.Decode(sample);
@@ -181,15 +181,15 @@ sealed class MacAirPlayWindow : NSObject, IAirPlayWindow, INSWindowDelegate
         if (sample == null)
             return;
         // Shown as soon as it arrives rather than at its timestamp: a mirror is about now.
-        if (sample.GetSampleAttachments(true) is { Length: > 0 } attachments)
-            attachments[0].DisplayImmediately = true;
+        if (sample.GetSampleAttachments(true) is [{ } first, ..])
+            first.DisplayImmediately = true;
 
-        if (this.layer.Status == AVQueuedSampleBufferRenderingStatus.Failed)
+        if (this.layer.SampleBufferRenderer.Status == AVQueuedSampleBufferRenderingStatus.Failed)
         {
-            this.logger.LogWarning("AirPlay: the display layer failed ({Error}); flushed", this.layer.Error?.LocalizedDescription);
-            this.layer.Flush();
+            this.logger.LogWarning("AirPlay: the display layer failed ({Error}); flushed", this.layer.SampleBufferRenderer.Error?.LocalizedDescription);
+            this.layer.SampleBufferRenderer.Flush();
         }
-        this.layer.Enqueue(sample);
+        this.layer.SampleBufferRenderer.Enqueue(sample);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -306,7 +306,7 @@ sealed class MacAirPlayWindow : NSObject, IAirPlayWindow, INSWindowDelegate
         this.decoder.Dispose();
         this.audio.Dispose();
         this.window.Close();
-        this.layer.Flush();
+        this.layer.SampleBufferRenderer.Flush();
         lock (this.gate)
         {
             this.latest?.Dispose();

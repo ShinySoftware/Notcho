@@ -26,7 +26,7 @@ sealed class MacPlatformShell : IPlatformShell
 
     public void Present(Window window)
     {
-        NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+        NSApplication.SharedApplication.Activate();
         if (window.Handler?.PlatformView is NSWindow native)
         {
             this.KeepAboveNotchWhileKey(native);

@@ -22,9 +22,9 @@ namespace Notcho.Views;
 sealed class ShareTab : Grid, ILiveView
 {
     const double RowHeight = 26;
-    const double RowSpacing = 7;
+    const double RowGap = 7;
     /// <summary>Eight rows of controls.</summary>
-    const double TabHeight = 8 * RowHeight + 7 * RowSpacing + 10;
+    const double TabHeight = 8 * RowHeight + 7 * RowGap + 10;
     /// <summary>The shared files shown before the list scrolls.</summary>
     const int FilesShown = 3;
     const double FileRowHeight = 22;
@@ -129,7 +129,7 @@ sealed class ShareTab : Grid, ILiveView
     {
         var form = new Grid
         {
-            RowSpacing = RowSpacing,
+            RowSpacing = RowGap,
             ColumnSpacing = 10,
             ColumnDefinitions = [new ColumnDefinition(LabelWidth), new ColumnDefinition(GridLength.Star)],
             RowDefinitions = [new RowDefinition(RowHeight), new RowDefinition(RowHeight), new RowDefinition(RowHeight), new RowDefinition(RowHeight)]
@@ -185,7 +185,7 @@ sealed class ShareTab : Grid, ILiveView
             start.Opacity = 0.5;
             start.InputTransparent = true;
         }
-        var layout = new VerticalStackLayout { Spacing = RowSpacing, VerticalOptions = LayoutOptions.Start, Children = { form, new BoxView { HeightRequest = 4, Color = Colors.Transparent }, start } };
+        var layout = new VerticalStackLayout { Spacing = RowGap, VerticalOptions = LayoutOptions.Start, Children = { form, new BoxView { HeightRequest = 4, Color = Colors.Transparent }, start } };
         if (this.share.Error != null || this.share.IsBusy)
         {
             var status = Ui.Label(this.StatusText(), 11, color: this.share.Error != null ? Ui.Orange : Ui.Secondary);
@@ -203,7 +203,7 @@ sealed class ShareTab : Grid, ILiveView
     /// </summary>
     View Sharing()
     {
-        var rows = new VerticalStackLayout { Spacing = RowSpacing + 2, VerticalOptions = LayoutOptions.Start };
+        var rows = new VerticalStackLayout { Spacing = RowGap + 2, VerticalOptions = LayoutOptions.Start };
 
         // What's shared, and how: a dot, the name, the way it's shared under it, and Stop.
         var dot = new Ellipse { Fill = this.share.Error != null ? Ui.Orange : Ui.Green, WidthRequest = 8, HeightRequest = 8, VerticalOptions = LayoutOptions.Center };
@@ -515,7 +515,7 @@ sealed class ShareTab : Grid, ILiveView
                 return;
             this.share.CopyText(text());
             button!.SetSymbol("checkmark", 11, Ui.Green);
-            button.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(1.2), () => button.SetSymbol(symbol, 11, Ui.Text));
+            button!.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(1.2), () => button.SetSymbol(symbol, 11, Ui.Text));
         }, 11, Ui.Text, hint, Ui.Raised, new Thickness(7));
         button.StrokeShape = new RoundRectangle { CornerRadius = 7 };
         ToolTipProperties.SetText(button, hint);
@@ -593,7 +593,7 @@ sealed class ShareTab : Grid, ILiveView
         {
             this.share.CopyText(url);
             button!.SetSymbol("checkmark", 11, Ui.Green);
-            button.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(1.2), () => button.SetSymbol("doc.on.doc", 11, Ui.Text));
+            button!.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(1.2), () => button.SetSymbol("doc.on.doc", 11, Ui.Text));
         }, 11, Ui.Text, hint, Ui.Raised, new Thickness(7));
         button.StrokeShape = new RoundRectangle { CornerRadius = 7 };
         return button;

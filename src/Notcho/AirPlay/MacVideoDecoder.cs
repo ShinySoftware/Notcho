@@ -41,7 +41,7 @@ sealed class MacVideoDecoder : IDisposable
         lock (this.gate)
         {
             var description = video.Codec == VideoCodec.H265
-                ? CMVideoFormatDescription.FromHevcParameterSets(video.ParameterSets.ToList(), 4, null, out var hevcError)
+                ? CMVideoFormatDescription.FromHevcParameterSets(video.ParameterSets.ToList(), 4, null!, out var hevcError)
                 : CMVideoFormatDescription.FromH264ParameterSets(video.ParameterSets.ToList(), 4, out var error);
             if (description == null)
             {

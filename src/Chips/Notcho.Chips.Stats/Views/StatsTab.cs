@@ -146,7 +146,7 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
         var drivesCard = Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { Ui.Caption(l.Drives), this.drivesHost } });
 
         this.gauge = this.NewGauge();
-        this.Scale(this.speedTest.Last is { } last ? SpeedTestMath.GaugeMaximum(last.DownloadMbps) : SpeedTestMath.DefaultGaugeMaximum);
+        this.FitGauge(this.speedTest.Last is { } last ? SpeedTestMath.GaugeMaximum(last.DownloadMbps) : SpeedTestMath.DefaultGaugeMaximum);
         this.download = Ui.Label("—", 15, bold: true);
         this.upload = Ui.Label("—", 15, bold: true);
         this.latency = Ui.Label("—", 15, bold: true);
@@ -388,7 +388,7 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
     }
 
     /// <summary>Fits the dial to <paramref name="maximum"/>: five labelled steps, and a decimal in the readout on the smallest dial.</summary>
-    void Scale(double maximum)
+    void FitGauge(double maximum)
     {
         this.gauge.Maximum = maximum;
         this.gauge.MajorTickInterval = maximum / 5;
@@ -404,7 +404,7 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
     {
         var fitted = SpeedTestMath.GaugeMaximum(mbps);
         if (fitted > this.gauge.Maximum)
-            this.Scale(fitted);
+            this.FitGauge(fitted);
 
         this.gauge.ValueArcColor = tint;
         this.gauge.Title = title;
