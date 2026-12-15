@@ -275,4 +275,17 @@ public sealed class DecorTests
         foreach (var theme in Enum.GetValues<DecorTheme>())
             Assert.NotNull(NotchDresses.For(theme));
     }
+
+    [Fact]
+    public void ThePreviewIsAPngOfTheScreenItsAskedFor()
+    {
+        var scene = DecorThemes.Scene(DecorTheme.Holiday, Settings(s => s.DecorEdges = DecorEdges.AllAround), still: false);
+        var png = DecorPreview.Png(scene, 400);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, png[..4]);
+        // Its width and height, big-endian in the header.
+        Assert.Equal(400, (png[16] << 24) | (png[17] << 16) | (png[18] << 8) | png[19]);
+        Assert.Equal((int)Math.Ceiling(DecorPreview.ScreenHeight * 400 / DecorPreview.ScreenWidth), (png[20] << 24) | (png[21] << 16) | (png[22] << 8) | png[23]);
+        // Asked again for the same look, it's the one already made.
+        Assert.Same(png, DecorPreview.Png(scene, 400));
+    }
 }

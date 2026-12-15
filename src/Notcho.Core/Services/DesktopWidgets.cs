@@ -33,12 +33,17 @@ public sealed class DesktopWidgets
     /// <summary>The widgets' button tips, in the language Notcho shows.</summary>
     readonly DesktopWidgetsLocalized l;
     readonly Dictionary<string, Widget> open = new();
+    readonly IPresentationMode? presentation;
     IDispatcherTimer? timer;
+    /// <summary>Presentation mode is on: every widget is off the desktop until it stops (see <see cref="Presenting"/>).</summary>
+    bool presenting;
     int ticks;
     bool started;
 
-    public DesktopWidgets(AppSettings settings, TabFactory tabs, IEnumerable<IDesktopWidgetWindows> windows, IDispatcher dispatcher, Notcho.Services.DesktopWidgetsLocalized l)
+    /// <param name="presentation">Presentation mode, where a chip gives one: the widgets step aside while it's on.</param>
+    public DesktopWidgets(AppSettings settings, TabFactory tabs, IEnumerable<IDesktopWidgetWindows> windows, IDispatcher dispatcher, Notcho.Services.DesktopWidgetsLocalized l, IEnumerable<IPresentationMode> presentation)
     {
+        this.presentation = presentation.FirstOrDefault();
         this.l = l;
         this.settings = settings;
         this.tabs = tabs;
@@ -70,6 +75,24 @@ public sealed class DesktopWidgets
                     widget.Layer();
             }
         };
+        if (this.presentation != null)
+        {
+            this.presenting = this.presentation.IsOn;
+            this.presentation.Changed += (_, _) => this.dispatcher.Dispatch(this.Presenting);
+        }
+        this.Reconcile();
+    }
+
+    /// <summary>
+    /// Presentation mode started or stopped: the widgets leave the desktop while it's on, so nothing of Notcho's is on a
+    /// shared or projected screen, and come back where they were when it stops. Settings isn't changed.
+    /// </summary>
+    void Presenting()
+    {
+        var on = this.presentation?.IsOn == true;
+        if (on == this.presenting)
+            return;
+        this.presenting = on;
         this.Reconcile();
     }
 
@@ -80,9 +103,12 @@ public sealed class DesktopWidgets
     void Reconcile()
     {
         var wanted = this.Available
-            .Where(t => this.tabs.CanBeWidget(t.Id) && this.settings.DesktopWidgets.Contains(t.Id))
+            .Where(t => !this.presenting && this.tabs.CanBeWidget(t.Id) && this.settings.DesktopWidgets.Contains(t.Id))
             .ToList();
 
+        // Presenting, one opened from the plate goes too.
+        foreach (var fromPlate in this.open.Where(kv => this.presenting && kv.Value.FromPlate).Select(kv => kv.Key).ToList())
+            this.Close(fromPlate);
         // A widget opened from the plate isn't Settings' to close; one turned on in Settings while it's open stays, as Settings' now.
         foreach (var gone in this.open.Where(kv => !kv.Value.FromPlate && wanted.All(w => w.Id != kv.Key)).Select(kv => kv.Key).ToList())
             this.Close(gone);
@@ -109,7 +135,7 @@ public sealed class DesktopWidgets
     /// <returns>False when the platform has no widgets, or the tab can't be one: the caller opens it in the notch instead.</returns>
     public bool OpenFromPlate(NotchTabInfo info, Func<Size, Point> place)
     {
-        if (this.windows == null || !this.tabs.CanBeWidget(info.Id))
+        if (this.windows == null || this.presenting || !this.tabs.CanBeWidget(info.Id))
             return false;
         if (this.open.TryGetValue(info.Id, out var showing))
         {

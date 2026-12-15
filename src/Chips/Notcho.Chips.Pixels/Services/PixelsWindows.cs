@@ -1,4 +1,5 @@
 using Microsoft.Maui.Controls.Shapes;
+using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Views;
 using Shiny;
@@ -27,6 +28,9 @@ sealed class PixelsWindows : IChipLifecycle
     readonly IDesktopWidgetWindows? platform;
     readonly IDispatcher dispatcher;
     readonly PixelsWindowsLocalized l;
+    readonly IPresentationMode? presentation;
+    /// <summary>Presentation mode is on: Pixel Pals is off the desktop until it stops (its tab carries on).</summary>
+    bool presenting;
     Window? window;
     PixelSceneView? view;
     PixelPlacement showing;
@@ -34,8 +38,10 @@ sealed class PixelsWindows : IChipLifecycle
     bool ready;
     int tries;
 
-    public PixelsWindows(PixelsSettings settings, PixelWorlds worlds, IEnumerable<IDesktopWidgetWindows> platforms, IDispatcher dispatcher, Notcho.Services.PixelsWindowsLocalized l)
+    /// <param name="presentation">Presentation mode, where a chip gives one: Pixel Pals leaves the desktop while it's on.</param>
+    public PixelsWindows(PixelsSettings settings, PixelWorlds worlds, IEnumerable<IDesktopWidgetWindows> platforms, IDispatcher dispatcher, Notcho.Services.PixelsWindowsLocalized l, IEnumerable<IPresentationMode> presentation)
     {
+        this.presentation = presentation.FirstOrDefault();
         this.settings = settings;
         this.worlds = worlds;
         this.platform = platforms.FirstOrDefault();
@@ -55,6 +61,18 @@ sealed class PixelsWindows : IChipLifecycle
             if (key is nameof(PixelsSettings.PixelsPlacement) or nameof(PixelsSettings.PixelsTheme) or nameof(PixelsSettings.PixelsSize))
                 this.dispatcher.Dispatch(this.Reconcile);
         };
+        if (this.presentation != null)
+        {
+            this.presenting = this.presentation.IsOn;
+            this.presentation.Changed += (_, _) => this.dispatcher.Dispatch(() =>
+            {
+                var on = this.presentation.IsOn;
+                if (on == this.presenting)
+                    return;
+                this.presenting = on;
+                this.Reconcile();
+            });
+        }
         // Chips start before the app has a window of its own; a window opened then never shows.
         this.dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), this.WhenReady);
         return Task.CompletedTask;
@@ -78,14 +96,17 @@ sealed class PixelsWindows : IChipLifecycle
             this.dispatcher.DispatchDelayed(TimeSpan.FromSeconds(1), this.WhenReady);
     }
 
-    /// <summary>Opens the window Settings asks for, in place of any other: a new theme or size is a new window.</summary>
+    /// <summary>
+    /// Opens the window Settings asks for, in place of any other: a new theme or size is a new window. None in
+    /// presentation mode, so nothing of Notcho's is on a shared or projected screen.
+    /// </summary>
     void Reconcile()
     {
         if (!this.ready)
             return;
         this.Close();
         var placement = this.settings.PixelsPlacement;
-        if (placement != PixelPlacement.Off && this.platform != null)
+        if (placement != PixelPlacement.Off && !this.presenting && this.platform != null)
             this.Open(placement, this.platform);
     }
 

@@ -22,4 +22,7 @@
   <data name="DecorConfettiShort" xml:space="preserve">
     <value>Confeti</value>
   </data>
+  <data name="DecorationsKeywords" xml:space="preserve">
+    <value>decoraciones tema temas navidad luces fiestas temporada nieve halloween san valentín fiesta cumpleaños confeti festivo</value>
+  </data>
 </root>

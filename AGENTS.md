@@ -122,6 +122,10 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   `WS_EX_NOACTIVATE` and `MA_NOACTIVATE` keep the app in front. `WDA_EXCLUDEFROMCAPTURE` only for what shouldn't be seen
   in a share (the edge light), never for what should (Draw). `WM_DISPLAYCHANGE` lays them out again.
 - **Linux**: none under Wayland; say so in the README.
+- **Presentation mode clears the desktop**: decorations, the plate (`NotchoPlate`, closed, so a kept-clear band is
+  given back), every desktop widget (`DesktopWidgets`, plate ones too) and Pixel Pals' desktop window (`PixelsWindows`)
+  each watch `IPresentationMode` and go while it's on, back as they were when it stops; never by changing a setting.
+  Anything new Notcho puts on the desktop does the same.
 - The Windows head can't be built on a Mac (its XAML compiler won't run there). Type-check a Windows-only file in a
   scratch `net11.0` project that compiles it against `Notcho.Sdk` and SkiaSharp, and say it's untried on a PC.
 
@@ -254,7 +258,9 @@ The design, so it isn't redone:
 
 ## Decorations (seasonal themes)
 
-- Chip `decor`, no tab: Settings ▸ Decorations (`DecorPage`, group Screen), Deck keys `decor.toggle`, `decor.next`,
+- Chip `decor`, tab `Decor` (the Settings page's id too; never a widget): a still of the theme (`DecorPreview`, the
+  scene's strips composed once into a PNG and kept, never animated), what's up and the quick choices; Settings ▸
+  Decorations (`DecorPage`, group Screen) for the rest. Deck keys `decor.toggle`, `decor.next`,
   `decor.confetti`. `DecorService` picks the theme (`DecorSeasons.For`: off, through the year, or one all year) at
   start, at midnight and on any `Decor*` setting, and hands a `DecorScene` to `IScreenDecor` only when its `Key`
   changes. Themes (`DecorTheme`) are stored by name: never renamed.

@@ -164,6 +164,7 @@ New in 4.0, on NotchoDeck. Getting the computer ready to present, and driving th
 - **Present a deck** (new in 5.3). Notcho shows a .pptx or .ppsx itself, full screen with a presenter window, driven by the slide keys and the phone; see [Present a deck](#present-a-deck).
 - **Audience view.** The room follows your slides on their own phones, asks questions and votes in polls, from a code on the screen; see [Audience view](#audience-view).
 - **Draw.** Arrows, freehand lines, circles and rectangles over the slides, from keys of your own or the Draw tab; see [Draw](#draw).
+- **A clear desktop.** While presentation mode is on, whichever mode, nothing of Notcho's own sits on the screen: the plate, the desktop widgets, Pixel Pals on the desktop and the decorations go, and come back as they were when it stops. Settings isn't changed.
 
 Mouse and keyboard from a phone work on macOS and Windows; on Linux the rest of Presentation does. The slide keys and Press keys need the Accessibility permission on a Mac, and ask for it the first time.
 
@@ -557,7 +558,7 @@ The pin on the card's header switches between the two: pinned, it's the floating
 The scene is drawn small or large (each pixel two, three or four points), and only while it shows. Where it sits and how big it is stay with each computer; the scene you picked syncs.
 
 ### Decorations
-The screen dressed up for the time of year, or all year if you like, from Settings ▸ Decorations. Off to start with. **Through the year** puts up the right one on its own and takes it down again: Holiday lights in December, New Year's on the 31st and the 1st, Winter's icicles in January and February, Hearts for the week to Valentine's Day, Spooky in October, Notcho's own on 6 November, and Party on a birthday you give it. Leave any out. **All year** keeps one up.
+The screen dressed up for the time of year, or all year if you like, from the **Decorations** tab or Settings ▸ Decorations. The tab shows a still of the theme on a small screen, what's up and why, and puts them up, picks the theme, the lights' motion and throws confetti; the gear opens the rest in Settings. Off to start with. **Through the year** puts up the right one on its own and takes it down again: Holiday lights in December, New Year's on the 31st and the 1st, Winter's icicles in January and February, Hearts for the week to Valentine's Day, Spooky in October, Notcho's own on 6 November, and Party on a birthday you give it. Leave any out. **All year** keeps one up.
 - **Holiday:** a string of coloured bulbs on a green wire, holly in the corners, snow falling on the desktop. Classic, warm white or candy cane bulbs.
 - **Notcho:** melted cheese dripping down the edge, jalapeño slices in it, nacho chips piled in the corners and the odd chip falling.
 - **New Year:** gold and silver lights, confetti falling, and a burst of it at midnight.

@@ -32,7 +32,10 @@ public sealed class NotchoPlate
     readonly DesktopWidgets widgets;
     readonly Notches notches;
     readonly IPlatformShell shell;
+    readonly IPresentationMode? presentation;
     IReadOnlyList<NotchItem> items = [];
+    /// <summary>Presentation mode is on: the plate is off the desktop until it stops.</summary>
+    bool presenting;
 
     IReadOnlyList<NotchTabInfo> available = [];
     Window? window;
@@ -62,8 +65,10 @@ public sealed class NotchoPlate
         SystemControlsService controls,
         DesktopWidgets widgets,
         Notches notches,
-        IPlatformShell shell)
+        IPlatformShell shell,
+        IEnumerable<IPresentationMode> presentation)
     {
+        this.presentation = presentation.FirstOrDefault();
         this.settings = settings;
         this.windows = windows.FirstOrDefault();
         this.dispatcher = dispatcher;
@@ -143,14 +148,32 @@ public sealed class NotchoPlate
             item.Changed += (_, _) => this.QueueRefresh();
         this.controls.ChangedExternally += (_, _) => this.QueueRefresh();
 
+        if (this.presentation != null)
+        {
+            this.presenting = this.presentation.IsOn;
+            this.presentation.Changed += (_, _) => this.dispatcher.Dispatch(() =>
+            {
+                var on = this.presentation.IsOn;
+                if (on == this.presenting)
+                    return;
+                this.presenting = on;
+                this.Reconcile();
+            });
+        }
+
         this.Reconcile();
     }
 
+    /// <summary>
+    /// Open while it's turned on, except in presentation mode: then it's closed (giving back the room it kept clear), so
+    /// nothing of Notcho's is on a shared or projected screen, and opens again when the mode stops.
+    /// </summary>
     void Reconcile()
     {
-        if (this.settings.PlateOn && this.window == null)
+        var wanted = this.settings.PlateOn && !this.presenting;
+        if (wanted && this.window == null)
             this.Open();
-        else if (!this.settings.PlateOn && this.window != null)
+        else if (!wanted && this.window != null)
             this.Close();
     }
 

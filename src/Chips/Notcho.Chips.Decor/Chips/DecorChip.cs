@@ -1,17 +1,21 @@
 using Notcho.Pages;
 using Notcho.Services;
 using Notcho.Services.Deck;
+using Notcho.Views;
 using static Notcho.Services.Deck.DeckKit;
 
 namespace Notcho.Chips;
 
 /// <summary>
 /// Decorations: lights, cheese, icicles or bunting along the screen's edges for the time of year, something in the
-/// corners, snow or the like falling on the desktop, and the closed notch dressed to match. No tab: its page in Settings,
-/// and its deck keys.
+/// corners, snow or the like falling on the desktop, and the closed notch dressed to match. A tab to put them up and
+/// pick one at a glance, its page in Settings for the rest, and its deck keys.
 /// </summary>
 public sealed class DecorChip : NotchoChip
 {
+    /// <summary>Saved in people's settings: never renamed. Its Settings page has the same id.</summary>
+    public const string TabId = DecorPage.PageId;
+
     public override string Id => "decor";
 
     public override void Configure(ChipBuilder chip)
@@ -20,6 +24,20 @@ public sealed class DecorChip : NotchoChip
         chip.Services.AddSingleton<DecorService>();
         chip.Services.AddSingleton<INotchDressing>(sp => sp.GetRequiredService<DecorService>());
         chip.Settings<DecorSettings>();
+        chip.Tab<DecorTab>(t =>
+        {
+            t.Id = TabId;
+            t.Symbol = "sparkles";
+            t.Name = sp => sp.GetRequiredService<DecorChipLocalized>().Decorations;
+            t.Keywords = sp => sp.GetRequiredService<DecorChipLocalized>().DecorationsKeywords;
+            t.Group = TabGroup.Info;
+            t.GroupOrder = 95;
+            // They're on the desktop already; a card of them there would be a decoration of decorations.
+            t.CanBeWidget = false;
+            t.RebuildOn<DecorService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            t.RebuildOnSettings<DecorSettings>(nameof(DecorSettings.DecorSchedule), nameof(DecorSettings.DecorTheme), nameof(DecorSettings.DecorMotion),
+                nameof(DecorSettings.DecorBulbs), nameof(DecorSettings.DecorStyle), nameof(DecorSettings.DecorEdges));
+        });
         chip.SettingsPage<DecorPage>();
         chip.Lifecycle<DecorService>(StartPhase.Late);
         chip.DeckActions<DecorDeckActions>();

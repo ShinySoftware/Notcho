@@ -42,15 +42,18 @@ sealed class DecorPage : ChipSettingsPage
         sections.Add(this.ComputerSection());
     }
 
-    string Name(DecorTheme theme) => theme switch
+    string Name(DecorTheme theme) => ThemeName(this.l, theme);
+
+    /// <summary>A theme's name, in the language Notcho shows: here and on the tab.</summary>
+    internal static string ThemeName(DecorPageLocalized l, DecorTheme theme) => theme switch
     {
-        DecorTheme.Notcho => this.l.Notcho,
-        DecorTheme.NewYear => this.l.NewYear,
-        DecorTheme.Spooky => this.l.Spooky,
-        DecorTheme.Winter => this.l.Winter,
-        DecorTheme.Hearts => this.l.Hearts,
-        DecorTheme.Party => this.l.Party,
-        _ => this.l.Holiday
+        DecorTheme.Notcho => l.Notcho,
+        DecorTheme.NewYear => l.NewYear,
+        DecorTheme.Spooky => l.Spooky,
+        DecorTheme.Winter => l.Winter,
+        DecorTheme.Hearts => l.Hearts,
+        DecorTheme.Party => l.Party,
+        _ => l.Holiday
     };
 
     string Season(DecorTheme theme) => theme switch
@@ -64,7 +67,7 @@ sealed class DecorPage : ChipSettingsPage
         _ => this.l.HolidaySeason
     };
 
-    static string ThemeSymbol(DecorTheme theme) => theme switch
+    internal static string ThemeSymbol(DecorTheme theme) => theme switch
     {
         DecorTheme.Notcho => "drop.fill",
         DecorTheme.NewYear => "sparkles",
@@ -75,15 +78,17 @@ sealed class DecorPage : ChipSettingsPage
         _ => "lightbulb.fill"
     };
 
-    /// <summary>What's up now, or why nothing is.</summary>
-    string Status()
+    string Status() => StatusOf(this.decor, this.settings, this.l);
+
+    /// <summary>What's up now, or why nothing is: here and on the tab.</summary>
+    internal static string StatusOf(DecorService decor, DecorSettings settings, DecorPageLocalized l)
     {
-        if (this.decor.Theme is not { } theme)
-            return this.settings.DecorSchedule == DecorSchedule.Off ? "" : this.l.NothingInSeason;
-        if (this.decor.SteppedAside)
-            return this.l.SteppedAside;
-        var up = this.l.NowUpFormat(this.Name(theme));
-        return this.decor.IsStill ? $"{up} {this.l.HeldStill}" : up;
+        if (decor.Theme is not { } theme)
+            return settings.DecorSchedule == DecorSchedule.Off ? "" : l.NothingInSeason;
+        if (decor.SteppedAside)
+            return l.SteppedAside;
+        var up = l.NowUpFormat(ThemeName(l, theme));
+        return decor.IsStill ? $"{up} {l.HeldStill}" : up;
     }
 
     TableSection WhenSection()
