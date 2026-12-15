@@ -1786,5 +1786,6 @@
  "Every Notcho release, newest first: what came in each version, from 7.0 back to 1.0.": "Todas las versiones de Notcho, de la más nueva a la más antigua: lo que trajo cada una, de la 7.0 a la 1.0.",
  "Decorations NEW IN 7.0": "Decoraciones <span class=\"new-pill\" style=\"font-size:10px;padding:2px 7px;vertical-align:middle\">NUEVO EN LA 7.0</span>",
  "Pixel Pals NEW IN 7.0": "Amigos píxel <span class=\"new-pill\" style=\"font-size:10px;padding:2px 7px;vertical-align:middle\">NUEVO EN LA 7.0</span>",
- "A clear desktop": "Un escritorio despejado"
+ "A clear desktop": "Un escritorio despejado",
+ "Pixel Pals: a little 8-bit world on your desktop, new in 7.0": "Amigos píxel: un pequeño mundo de 8 bits en tu escritorio, nuevo en la 7.0"
 };

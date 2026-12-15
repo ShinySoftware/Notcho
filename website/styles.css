@@ -2738,3 +2738,14 @@ section.page-first { position: relative; isolation: isolate; padding-top: calc(v
   .xmas-lights i { animation: none; }
   .xmas-snow { display: none; }
 }
+
+/* ---------- Pixel Pals' skeleton, walking along the bottom of every page ---------- */
+.pixel-pal { position: fixed; left: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 61; width: 48px; display: block; will-change: transform; transform: translateX(-60px); filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
+.pixel-pal canvas { display: block; image-rendering: pixelated; }
+.pixel-pal .pp-body { width: 100%; height: auto; aspect-ratio: 12 / 20; }
+.pixel-pal .pp-bubble { position: absolute; left: 70%; bottom: 100%; width: 66.7%; height: auto; aspect-ratio: 8 / 5; margin-bottom: 4px; opacity: 0; transition: opacity .3s; }
+.pixel-pal.bubbling .pp-bubble { opacity: 1; }
+.pixel-pal:focus-visible { outline: 2px solid var(--cheese); outline-offset: 4px; }
+.pixel-pal.still { left: 18px; transform: none; }
+@media (max-width: 640px) { .pixel-pal { width: 36px; } }
+@media print { .pixel-pal { display: none; } }
