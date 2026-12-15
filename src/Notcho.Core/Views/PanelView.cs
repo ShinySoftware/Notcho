@@ -101,6 +101,14 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     static readonly bool RoomBelowWhileDragging = !OperatingSystem.IsWindows();
 
     /// <summary>
+    /// Either side of the neck the window is see-through, so the panel seems to hang from the closed notch. A WinUI
+    /// window can't be (it's cut to a rounded rectangle round the whole panel), and there what was left unpainted showed
+    /// as grey blocks; so there the band beside the neck is the panel's own colour, and the panel is one piece with
+    /// square top corners.
+    /// </summary>
+    static readonly bool SeeThroughBesideNeck = !OperatingSystem.IsWindows();
+
+    /// <summary>
     /// GTK measures a drag from where it started in the dragged widget's own coordinates, and the handle moves
     /// down with the edge it drags, so its offsets come up short by however far the handle has gone. AppKit's
     /// and WinUI's are the pointer's own travel.
@@ -118,6 +126,8 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     // Concave: black in the corner between the neck's side and the panel's top, cut away by a quarter circle.
     readonly Border leftFlare = Flare($"M {FlareRadius},0 L {FlareRadius},{FlareRadius} L 0,{FlareRadius} A {FlareRadius},{FlareRadius} 0 0 0 {FlareRadius},0 Z", LayoutOptions.Start);
     readonly Border rightFlare = Flare($"M 0,0 A {FlareRadius},{FlareRadius} 0 0 0 {FlareRadius},{FlareRadius} L 0,{FlareRadius} Z", LayoutOptions.End);
+    /// <summary>Where the window can't be see-through beside the neck, the panel's colour across it (see <see cref="SeeThroughBesideNeck"/>).</summary>
+    readonly Border? band = SeeThroughBesideNeck ? null : Band();
     // The body, the controls and the strip in the order Settings asks for, then the handle. No bottom
     // padding: the handle is the bottom edge.
     readonly Grid card = new()
@@ -174,15 +184,19 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         this.openSettings = openSettings;
         this.resizing = resizing;
         this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
+        if (this.band != null)
+            this.Children.Add(this.band.At(row: 0));
         this.Children.Add(this.leftFlare.At(row: 0));
         this.Children.Add(this.rightFlare.At(row: 0));
         this.Children.Add(this.neck.At(row: 0));
 
-        // The neck runs straight on into the top edge, so the top corners are the closed notch's.
+        // The neck runs straight on into the top edge, so the top corners are the closed notch's; under a band, the
+        // band's, which are square.
+        var top = this.band == null ? PeekView.CornerRadius : 0;
         this.surface = new Border
         {
             StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(PeekView.CornerRadius, PeekView.CornerRadius, CornerRadius, CornerRadius) },
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(top, top, CornerRadius, CornerRadius) },
             HorizontalOptions = LayoutOptions.Center,
             Content = this.card
         };
@@ -588,10 +602,26 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         var card = (whole - this.width) / 2 + PeekView.CornerRadius;
         var leftRoom = side + wings.LeftInset - card;
         var rightRoom = side + wings.RightInset - card;
-        this.leftFlare.IsVisible = leftRoom >= FlareRadius;
+        this.leftFlare.IsVisible = this.band == null && leftRoom >= FlareRadius;
         this.leftFlare.Margin = new Thickness(side + wings.LeftInset - FlareRadius, 0, 0, 0);
-        this.rightFlare.IsVisible = rightRoom >= FlareRadius;
+        this.rightFlare.IsVisible = this.band == null && rightRoom >= FlareRadius;
         this.rightFlare.Margin = new Thickness(0, 0, side + wings.RightInset - FlareRadius, 0);
+        if (this.band != null)
+            this.band.WidthRequest = this.width;
+    }
+
+    /// <summary>The band beside the neck, under it, as wide as the panel (set in <see cref="Fit"/>).</summary>
+    static Border Band()
+    {
+        var band = new Border
+        {
+            StrokeThickness = 0,
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Fill,
+            InputTransparent = true
+        };
+        Ui.Paint(band, Ui.OpenFill.TopOnly());
+        return band;
     }
 
     /// <summary>A Border cut to the curve rather than a Path, so frosted glass can blur behind it like the rest.</summary>

@@ -13,6 +13,8 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
         <PackageReference Include="xunit.v3" />
+        <!-- SkiaSharp brings no Linux native library of its own; the Linux head has it, and so must the tests run there. -->
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
     </ItemGroup>
 
     <ItemGroup>
