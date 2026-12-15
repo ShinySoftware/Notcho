@@ -1789,5 +1789,17 @@
  "A clear desktop": "Un bureau dégagé",
  "Pixel Pals: a little 8-bit world on your desktop, new in 7.0": "Copains pixel : un petit monde en 8 bits sur votre bureau, nouveau dans la 7.0",
  "Tidy shows a spinner while it scans or cleans, with Stop, and carries on to the end with the panel closed": "<b>Le Ménage</b> affiche un indicateur pendant l'analyse ou le nettoyage, avec <b>Arrêter</b>, et va jusqu'au bout même panneau fermé",
- "Share usage data in Settings ▸ Feedback: which tabs, pages and keys you use, by their ids only, on unless turned off, this computer only": "<b>Partager les données d'utilisation</b> dans Réglages ▸ Avis : les onglets, pages et touches que vous utilisez, par leurs identifiants seulement, activé sauf si vous le désactivez, pour cet ordinateur seulement"
+ "Share usage data in Settings ▸ Feedback: which tabs, pages and keys you use, by their ids only, on unless turned off, this computer only": "<b>Partager les données d'utilisation</b> dans Réglages ▸ Avis : les onglets, pages et touches que vous utilisez, par leurs identifiants seulement, activé sauf si vous le désactivez, pour cet ordinateur seulement",
+ "Other downloads": "Autres téléchargements",
+ "Apple silicon · .zip": "Puce Apple · .zip",
+ "{0} installer": "Installeur {0}",
+ "Download Notcho {0}": "Télécharger Notcho {0}",
+ "Download for {0}": "Télécharger pour {0}",
+ "Apple silicon": "Puce Apple",
+ "Not sure? Most PCs are x64.": "Vous hésitez ? La plupart des PC sont en x64.",
+ "Latest": "Dernière",
+ "Your computer": "Votre ordinateur",
+ "Version": "Version",
+ "What’s in {0}": "Les nouveautés de la {0}",
+ "All releases": "Toutes les versions"
 };

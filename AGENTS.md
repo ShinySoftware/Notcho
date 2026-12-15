@@ -334,6 +334,9 @@ The design, so it isn't redone:
      (`#new-in-5`), and its list goes.
    - The home page's `.rel-strip` (the version and the release's title, under the cards for each page), and the
      closer's "Version X.Y …" and "Download Notcho X.Y".
+   - Not the Download buttons' files: `downloads.js` points every `data-download` button and `data-download-os` card
+     at the visitor's file from `downloads.json`, which `scripts/website-downloads.py` writes from the GitHub releases
+     when the Website workflow deploys. The words written in the page are only what shows without it.
    - The home page's feature list (`.flist`): a nacho chip (`fcard wn-card`) per new feature under the "NEW IN X.Y"
      rule, with its pill, and the previous release's chips moved below "The rest of the plate" (their pills stay).
      Each chip has a thumbnail (a guide screenshot from `assets/docs`, or a site one, made 264px wide into

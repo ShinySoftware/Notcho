@@ -2,8 +2,8 @@ name: Website
 
 # Publishes the product website in website/ to GitHub Pages. The release workflow runs it once a release has been
 # published (so the site never announces a version that can't be downloaded yet), and it can be run by hand from the
-# Actions tab for a site-only fix. The site is static HTML, CSS and JS with no build step, so the folder is uploaded
-# as it is.
+# Actions tab for a site-only fix. The site is static HTML, CSS and JS with no build step: the folder is uploaded as it
+# is, with one file added, downloads.json, the releases' files the Download buttons offer (scripts/website-downloads.py).
 on:
   workflow_dispatch:
 
@@ -27,6 +27,13 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: actions/configure-pages@v6
+
+      # Every published release's files, newest first, read by website/downloads.js. Listed at each deploy, which the
+      # release workflow runs once a release is out, so the buttons offer a new release without an edit for it.
+      - name: List the releases' downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/website-downloads.py
 
       - uses: actions/upload-pages-artifact@v5
         with:

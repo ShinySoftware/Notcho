@@ -161,7 +161,7 @@
       <p class="slogan reveal">We got all the <span class="fixins">“fixins”</span>.</p>
       <p class="hero-what reveal">Notcho turns the black notch at the top of your MacBook's screen into something useful. Hover over it and it opens into a panel: your music, the weather, your next meeting, a timer, a spot to drop files, and plenty more. Move away and it tucks back behind the camera.</p>
       <div class="hero-ctas reveal">
-        <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
+        <a data-download class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Download for macOS
         </a>
@@ -1068,7 +1068,7 @@
         <p class="lede">The notch is shared code over a small set of platform interfaces. The Mac app is the main one; the Windows and Linux builds come from the same code with every release.</p>
       </div>
       <div class="plat-grid">
-        <a class="plat reveal mac" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
+        <a class="plat reveal mac" data-download-os="mac" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
           <span class="plat-tag">Chef’s pick</span>
           <h3>macOS</h3>
           <p class="plat-req">macOS 14 or later · Apple silicon</p>
@@ -1076,7 +1076,7 @@
           <code>Notcho-&lt;version&gt;.zip</code>
           <span class="plat-go">Download <b>→</b></span>
         </a>
-        <a class="plat reveal" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
+        <a class="plat reveal" data-download-os="windows" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
           <span class="plat-tag soft">Still in the oven</span>
           <h3>Windows</h3>
           <p class="plat-req">Windows 10 or 11 · x64 or Arm64</p>
@@ -1084,7 +1084,7 @@
           <code>…-windows-&lt;arch&gt;-setup.exe</code>
           <span class="plat-go">Download <b>→</b></span>
         </a>
-        <a class="plat reveal" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
+        <a class="plat reveal" data-download-os="linux" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">
           <span class="plat-tag soft">Still in the oven</span>
           <h3>Linux</h3>
           <p class="plat-req">x64 or arm64 · GTK 4</p>
@@ -1104,7 +1104,7 @@
       <h2>Your notch is <em>hungry.</em></h2>
       <p class="lede" style="margin:0 auto 10px;max-width:520px">Version 7.0 answers, listens and dresses up for the season. Every fixin on the menu, and a few we made up.</p>
       <p class="slogan">Notcho Notcho Man. We got all the <span class="fixins">“fixins”</span>.</p>
-      <a class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">Download Notcho 7.0</a>
+      <a data-download="version" class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">Download Notcho 7.0</a>
     </div>
   </section>
 </main>
@@ -1233,6 +1233,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 <script>NotchoI18n.apply();</script>
+<script src="downloads.js?v=7.0.0"></script>
 <script src="app.js?v=7.0.0"></script>
 </body>
 </html>
