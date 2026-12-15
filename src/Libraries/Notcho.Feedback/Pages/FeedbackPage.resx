@@ -55,4 +55,13 @@
   <data name="NotSetUp" xml:space="preserve">
     <value>Feedback can't be sent from this build of Notcho.</value>
   </data>
+  <data name="UsageData" xml:space="preserve">
+    <value>Usage data</value>
+  </data>
+  <data name="ShareUsage" xml:space="preserve">
+    <value>Share usage data</value>
+  </data>
+  <data name="UsageDataFooter" xml:space="preserve">
+    <value>Which of Notcho's tabs, Settings pages, Deck keys, global keys and Get started steps you use, and how long the slower work takes (an Assistant reply, a settings sync), with Notcho's version and your computer's system. Never your files, your typing, what's on screen, the names of things or anything you ask the Assistant. It helps Shiny Software see what to improve. This computer only: your other computers keep their own choice.</value>
+  </data>
 </root>

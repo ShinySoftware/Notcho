@@ -162,6 +162,20 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   its reply silent, until its key is pressed again). A new one is added the same way, never by checking another chip's
   settings or state.
 
+## Usage data
+
+- **One source**: `Usage` in the SDK (`ActivitySource("Notcho")`). A feature says `Usage.Screen(name)` for a screen,
+  `Usage.Action(name)` for something done, `using var _ = Usage.Time(name)` for work worth timing (tag counts and kinds;
+  an error's status is its exception's type, never its message). Never a reference to Glint, and never its own source.
+- **Names are ids**: `tab/<tab id>`, `settings/<page id>`, `setup/<stage>`, `setup/goal/<goal>`, `deck/<action id>`,
+  `key/<IGlobalKey owner>`, `guide/<step id>`, spans `<chip>.<what>` (`assistant.turn`, `sync.push`). Never a file, a
+  message, a title, a contact or anything typed, in a name or a property: the footer of Settings ▸ Feedback promises it.
+- **Where it's said**: `NotchController.Open` (not a pop-open), `SettingsPage.Viewed` (opened, picked, a search result),
+  the setup window's pages, `DeckService.PressAsync`; and, for what no one chip says, the feedback library's `UsageWatch`
+  (a global key that came up with no other key pressed while held, a `GuideMarks` step).
+- **Sent** by the feedback library: Glint's client listens to the source (`GlintOptions.ActivitySources`) while
+  `FeedbackShareUsage` is on (a `MachineKey`: never synced), and sends it with the session's batches.
+
 ## Setup and Get started
 
 - **What it's for**: helping someone set Notcho up for what they'll actually use, not showing its parts (that's tours). Two

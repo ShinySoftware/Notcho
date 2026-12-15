@@ -91,4 +91,7 @@
   <data name="OpenGetStarted" xml:space="preserve">
     <value>Abrir Primeros pasos</value>
   </data>
+  <data name="UsageNote" xml:space="preserve">
+    <value>Notcho comparte qué funciones usas, nunca lo que haces con ellas. Desactívalo en Ajustes ▸ Comentarios.</value>
+  </data>
 </root>

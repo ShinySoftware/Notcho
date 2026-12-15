@@ -91,4 +91,7 @@
   <data name="OpenGetStarted" xml:space="preserve">
     <value>Open Get started</value>
   </data>
+  <data name="UsageNote" xml:space="preserve">
+    <value>Notcho shares which of its features are used, never what you do with them. Turn it off in Settings ▸ Feedback.</value>
+  </data>
 </root>

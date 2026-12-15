@@ -55,4 +55,13 @@
   <data name="NotSetUp" xml:space="preserve">
     <value>Cette version de Notcho ne peut pas envoyer d'avis.</value>
   </data>
+  <data name="UsageData" xml:space="preserve">
+    <value>Données d'utilisation</value>
+  </data>
+  <data name="ShareUsage" xml:space="preserve">
+    <value>Partager les données d'utilisation</value>
+  </data>
+  <data name="UsageDataFooter" xml:space="preserve">
+    <value>Les onglets, pages de Réglages, touches Deck, touches globales et étapes de Bien démarrer de Notcho que vous utilisez, et le temps que prennent les tâches plus lentes (une réponse de l'Assistant, une synchronisation des réglages), avec la version de Notcho et le système de votre ordinateur. Jamais vos fichiers, ce que vous tapez, ce qui est à l'écran, le nom des choses ni ce que vous demandez à l'Assistant. Cela aide Shiny Software à voir quoi améliorer. Cet ordinateur seulement : vos autres ordinateurs gardent leur propre choix.</value>
+  </data>
 </root>

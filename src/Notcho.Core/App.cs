@@ -178,6 +178,7 @@ public sealed class App : Application
         else if (this.pageBeforeChips)
             this.settingsWindow.Page = this.services.GetRequiredService<SettingsPage>();
         this.pageBeforeChips = false;
+        SettingsPage.Viewed();
 
         if (this.settingsWindow != null)
             this.shell.Present(this.settingsWindow);

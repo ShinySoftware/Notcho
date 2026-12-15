@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -30,8 +31,29 @@ sealed partial class AssistantAgentSession(IAiSession session, IAiAttachmentStor
 
     public string ThreadId => session.SessionId;
 
-    public IAsyncEnumerable<BaseEvent> RunAsync(RunAgentInput input, CancellationToken cancellationToken = default)
-        => session.RunAgUiAsync(input, cancellationToken);
+    /// <summary>One turn, timed for usage (<c>assistant.turn</c>): how long a reply takes, and whether it failed, by the error's type only.</summary>
+    public async IAsyncEnumerable<BaseEvent> RunAsync(RunAgentInput input, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        using var turn = Usage.Time("assistant.turn");
+        await using var events = session.RunAgUiAsync(input, cancellationToken).GetAsyncEnumerator(cancellationToken);
+        while (await Next(events, turn).ConfigureAwait(false))
+            yield return events.Current;
+    }
+
+    /// <summary>The turn's next event; a failure marks the turn's timing as an error before it goes on to the view.</summary>
+    static async ValueTask<bool> Next(IAsyncEnumerator<BaseEvent> events, Activity? turn)
+    {
+        try
+        {
+            return await events.MoveNextAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Stopped by the person isn't a failure.
+            turn?.SetStatus(ActivityStatusCode.Error, ex.GetType().Name);
+            throw;
+        }
+    }
 
     public async Task<IList<AGUIMessage>?> LoadAsync(CancellationToken cancellationToken = default)
     {

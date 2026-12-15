@@ -1338,6 +1338,7 @@ public sealed partial class SettingsPage : ContentPage
     {
         searchPicked = entry.Name;
         category = Page(entry.Page);
+        Viewed();
         this.Rebuild(keepScroll: false);
     }
 
@@ -1387,8 +1388,12 @@ public sealed partial class SettingsPage : ContentPage
         if (next == category)
             return;
         category = next;
+        Viewed();
         this.Rebuild(keepScroll: false);
     }
+
+    /// <summary>Says which page Settings shows, for usage: when it opens, and when another page is picked.</summary>
+    internal static void Viewed() => Usage.Screen($"settings/{category}");
 
     /// <param name="keepScroll">The fresh page carries on from where this one was scrolled to.</param>
     void Rebuild(bool keepScroll = true)

@@ -55,4 +55,13 @@
   <data name="NotSetUp" xml:space="preserve">
     <value>Esta versión de Notcho no puede enviar comentarios.</value>
   </data>
+  <data name="UsageData" xml:space="preserve">
+    <value>Datos de uso</value>
+  </data>
+  <data name="ShareUsage" xml:space="preserve">
+    <value>Compartir datos de uso</value>
+  </data>
+  <data name="UsageDataFooter" xml:space="preserve">
+    <value>Qué pestañas, páginas de Ajustes, teclas de Deck, teclas globales y pasos de Primeros pasos de Notcho usas, y cuánto tardan las tareas más lentas (una respuesta del Asistente, una sincronización de ajustes), con la versión de Notcho y el sistema de tu ordenador. Nunca tus archivos, lo que escribes, lo que hay en pantalla, los nombres de las cosas ni lo que le pides al Asistente. Ayuda a Shiny Software a ver qué mejorar. Solo este ordenador: tus otros ordenadores mantienen su propia elección.</value>
+  </data>
 </root>

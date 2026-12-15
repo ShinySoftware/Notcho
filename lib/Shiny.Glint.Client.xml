@@ -30,6 +30,9 @@
         <member name="F:Shiny.Glint.Client.GlintClient.pendingContexts">
             <summary>Contexts of earlier sessions still to send (a crashed run's), with the next batch.</summary>
         </member>
+        <member name="F:Shiny.Glint.Client.GlintClient.tags">
+            <summary>What the app set to go with everything sent (<see cref="M:Shiny.Glint.Client.GlintClient.SetUser(Shiny.Glint.Protocol.UserInfo)"/>, <see cref="M:Shiny.Glint.Client.GlintClient.SetTag(System.String,System.String)"/>, <see cref="M:Shiny.Glint.Client.GlintClient.SetExtra(System.String,System.String)"/>, <see cref="M:Shiny.Glint.Client.GlintClient.SetScreen(System.String)"/>).</summary>
+        </member>
         <member name="P:Shiny.Glint.Client.GlintClient.IsConfigured">
             <summary>Knows where to send: feedback can go, and reports while they're enabled.</summary>
         </member>
@@ -48,15 +51,39 @@
         <member name="M:Shiny.Glint.Client.GlintClient.EndAsync(System.Threading.CancellationToken)">
             <summary>Ends this run's session (at quit): ok, or errored if it reported errors. Only the first call sends.</summary>
         </member>
-        <member name="M:Shiny.Glint.Client.GlintClient.SendFeedbackAsync(System.String,System.String,System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:Shiny.Glint.Client.GlintClient.SetUser(Shiny.Glint.Protocol.UserInfo)">
+            <summary>Who's signed in, sent with every error, crash and feedback from now on. Null when they sign out.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.SetTag(System.String,System.String)">
+            <summary>A tag sent with every error, crash and feedback from now on (a plan, a feature flag); null removes it.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.SetExtra(System.String,System.String)">
+            <summary>A value sent with every error, crash and feedback from now on, not filtered on; null removes it.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.SetScreen(System.String)">
+            <summary>The screen the user is on, sent with every error, crash and feedback from now on; null clears it.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.Merged(System.Collections.Generic.Dictionary{System.String,System.String},System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
+            <summary>The app's values, with <paramref name="own"/> (a call's own) over them; null when there are none.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.State">
+            <summary>The device's state now, with the screen the app is on.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.SendFeedbackAsync(System.String,System.String,System.String,System.String,System.String,Shiny.Glint.Protocol.UserInfo,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Threading.CancellationToken)">
             <summary>
             Sends what someone wrote, with this session's context, whether or not reports are enabled. Null when it went;
-            otherwise why not, in the server's words or the network's.
+            otherwise why not, in the server's words or the network's. Everything an error carries goes with it: the app, device,
+            OS and runtime, the device's state now (battery, power, network, memory, disk, uptime, screen) and what the app set
+            (<see cref="M:Shiny.Glint.Client.GlintClient.SetUser(Shiny.Glint.Protocol.UserInfo)"/>, <see cref="M:Shiny.Glint.Client.GlintClient.SetTag(System.String,System.String)"/>, <see cref="M:Shiny.Glint.Client.GlintClient.SetExtra(System.String,System.String)"/>); the server adds the request's headers and the
+            sender's address.
             </summary>
             <param name="message">What they wrote: required.</param>
             <param name="name">Their name, if they gave it.</param>
             <param name="email">Their email, if they gave it, for a reply.</param>
             <param name="eventId">The error or crash it's about, when it's sent from a report.</param>
+            <param name="kind">What it is: <see cref="T:Shiny.Glint.Protocol.FeedbackKind"/>'s feedback, bug, support or feature, or the app's own. Null is feedback.</param>
+            <param name="user">Who's signed in, as the app knows them: its account id, user name. Null is <see cref="M:Shiny.Glint.Client.GlintClient.SetUser(Shiny.Glint.Protocol.UserInfo)"/>'s.</param>
+            <param name="tags">Anything else the app wants filed with it (a screen, a plan), over <see cref="M:Shiny.Glint.Client.GlintClient.SetTag(System.String,System.String)"/>'s.</param>
             <param name="ct">Stops waiting for the server.</param>
         </member>
         <member name="M:Shiny.Glint.Client.GlintClient.ErrorOf(System.Net.Http.HttpResponseMessage,System.Threading.CancellationToken)">
@@ -92,6 +119,71 @@
         </member>
         <member name="M:Shiny.Glint.Client.GlintClient.ReadInstallId">
             <summary>The install's id from the data folder, made and written there on first run.</summary>
+        </member>
+        <member name="F:Shiny.Glint.Client.GlintClient.SendAt">
+            <summary>Queued past this many, a batch goes at once rather than waiting for the interval.</summary>
+        </member>
+        <member name="F:Shiny.Glint.Client.GlintClient.MaxProperties">
+            <summary>Properties and tags kept per event at most: the server keeps no more than this.</summary>
+        </member>
+        <member name="F:Shiny.Glint.Client.GlintClient.sending">
+            <summary>Set while the client posts, so its own request is never heard as a span.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintClient.Tracking">
+            <summary>
+            Usage and spans are sent now: there's somewhere to send them and the app's switch says so. Asked inside the app's
+            own StartActivity, so a switch that throws (its settings not loaded yet) is off, never the app's problem.
+            </summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.TrackScreen(System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
+            <summary>
+            A screen the user arrived at, for app analytics: also the screen sent with errors from now on
+            (<see cref="M:Shiny.Glint.Client.GlintClient.SetScreen(System.String)"/>). Sent while usage is enabled. The same as an activity tagged
+            <see cref="F:Shiny.Glint.Client.GlintActivity.Screen"/> on a source the client listens to.
+            </summary>
+            <param name="name">The screen's name or route: low-cardinality, never what's on it.</param>
+            <param name="properties">A few small values that say more ("source": "menu").</param>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.TrackAction(System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
+            <summary>
+            Something the user did, for app analytics. Sent while usage is enabled. The same as an activity tagged
+            <see cref="F:Shiny.Glint.Client.GlintActivity.Action"/> on a source the client listens to.
+            </summary>
+            <param name="name">The action's name ("Exported PDF"): low-cardinality, never what it was done to.</param>
+            <param name="properties">A few small values that say more ("format": "pdf").</param>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.FlushAsync(System.Threading.CancellationToken)">
+            <summary>Sends what's queued now rather than at the next interval: before the app goes to sleep, say.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.StartUsage">
+            <summary>Begins listening to the app's sources (if it named any) and sending what they say every interval.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.Listens(System.String)">
+            <summary>The source is one the app named, exactly or by a prefix ending in <c>*</c>.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.Stopped(System.Diagnostics.Activity)">
+            <summary>An activity ended: a screen or an action when it's tagged so, else a span.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.Tags(System.Diagnostics.Activity)">
+            <summary>The activity's tags as text, without Glint's own; null when there are none.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.GlintClient.TakeQueued(Shiny.Glint.Protocol.TelemetryBatch)">
+            <summary>Moves what's queued into <paramref name="batch"/>: true when there was anything.</summary>
+        </member>
+        <member name="T:Shiny.Glint.Client.GlintActivity">
+            <summary>
+            The tag that makes an activity app analytics rather than a span: an app that doesn't reference Glint writes the same
+            strings on its own <see cref="T:System.Diagnostics.ActivitySource"/>'s activities.
+            </summary>
+        </member>
+        <member name="F:Shiny.Glint.Client.GlintActivity.UsageTag">
+            <summary>The tag naming what an activity is for analytics: <see cref="F:Shiny.Glint.Client.GlintActivity.Screen"/> or <see cref="F:Shiny.Glint.Client.GlintActivity.Action"/>.</summary>
+        </member>
+        <member name="F:Shiny.Glint.Client.GlintActivity.Screen">
+            <summary>A screen, page or route the user arrived at, named by the activity's display name.</summary>
+        </member>
+        <member name="F:Shiny.Glint.Client.GlintActivity.Action">
+            <summary>Something the user did (a feature used, a button pressed), named by the activity's display name.</summary>
         </member>
         <member name="T:Shiny.Glint.Client.GlintEnvironment">
             <summary>
@@ -188,6 +280,25 @@
             Logging categories (prefixes) never reported. HttpClient's are always left out, so a report that can't be sent never
             becomes another report.
             </summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.ActivitySources">
+            <summary>
+            The <see cref="T:System.Diagnostics.ActivitySource"/>s whose activities are sent: by name, or by a prefix ending in
+            <c>*</c> (<c>MyApp.*</c>). An activity tagged <see cref="F:Shiny.Glint.Client.GlintActivity.UsageTag"/> is a screen view or an action
+            (app analytics); every other one is a span (Traces). Empty, nothing is listened to.
+            </summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.IsUsageEnabled">
+            <summary>
+            Whether usage (screens and actions) and spans are sent now: the app's own switch for app analytics, asked each
+            time, so turning it off stops them at once. Null follows <see cref="P:Shiny.Glint.Client.GlintOptions.IsEnabled"/>.
+            </summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.UsageSendInterval">
+            <summary>How often queued usage and spans are sent: they're frequent, so they go in batches, never one by one.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.MaxUsageQueued">
+            <summary>Usage events and spans kept waiting at most, the oldest dropped first, so an app offline for long can't grow without end.</summary>
         </member>
         <member name="M:Microsoft.Extensions.DependencyInjection.GlintServiceCollectionExtensions.AddGlint(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{System.IServiceProvider,Shiny.Glint.Client.GlintOptions})">
             <summary>

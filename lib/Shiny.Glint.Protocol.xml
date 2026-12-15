@@ -165,6 +165,43 @@
         <member name="P:Shiny.Glint.Protocol.TraceSpan.Kind">
             <summary>internal, server, client, producer, consumer</summary>
         </member>
+        <member name="T:Shiny.Glint.Protocol.UserFeedback">
+            <summary>
+            What someone wrote from inside an app - feedback, a bug report, a support request, an idea. Stored with everything known
+            about where it came from: the session's context (the SDK sends it once per run), or <see cref="P:Shiny.Glint.Protocol.UserFeedback.Context"/> when the sender
+            gives its own, and the request it arrived on (<see cref="P:Shiny.Glint.Protocol.UserFeedback.Headers"/>, and the address in <see cref="P:Shiny.Glint.Protocol.UserFeedback.User"/>).
+            </summary>
+        </member>
+        <member name="P:Shiny.Glint.Protocol.UserFeedback.Kind">
+            <summary>What it is: <see cref="T:Shiny.Glint.Protocol.FeedbackKind"/>'s values, or the app's own. Null is <see cref="F:Shiny.Glint.Protocol.FeedbackKind.Feedback"/>.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Protocol.UserFeedback.User">
+            <summary>Who sent it, as the app knows them (its account id, user name). The address is filled server-side.</summary>
+        </member>
+        <member name="P:Shiny.Glint.Protocol.UserFeedback.Context">
+            <summary>
+            The app, device and OS it was sent from, for a sender that doesn't send a session context first (an app posting to
+            the endpoint directly rather than through the SDK). When given, it's used over the session's.
+            </summary>
+        </member>
+        <member name="P:Shiny.Glint.Protocol.UserFeedback.State">
+            <summary>
+            The device's state when it was sent - battery, power, network, memory, disk, uptime - as an error carries it in
+            <see cref="P:Shiny.Glint.Protocol.TelemetryEvent.Context"/>.
+            </summary>
+        </member>
+        <member name="P:Shiny.Glint.Protocol.UserFeedback.Extra">
+            <summary>Anything else the app set to go with what it sends (<c>GlintClient.SetExtra</c>).</summary>
+        </member>
+        <member name="P:Shiny.Glint.Protocol.UserFeedback.Headers">
+            <summary>The headers of the request it arrived on, set by the server: whatever a client puts here is replaced.</summary>
+        </member>
+        <member name="T:Shiny.Glint.Protocol.FeedbackKind">
+            <summary>The kinds of <see cref="T:Shiny.Glint.Protocol.UserFeedback"/> the viewer knows. Lower case.</summary>
+        </member>
+        <member name="M:Shiny.Glint.Protocol.FeedbackKind.Normalize(System.String)">
+            <summary>The kind in lower case, at most 20 characters; <see cref="F:Shiny.Glint.Protocol.FeedbackKind.Feedback"/> when there's none.</summary>
+        </member>
         <member name="T:Shiny.Glint.Protocol.RemoteConfig">
             <summary>
             Server-pushed configuration - the safety valve for apps already in the wild.

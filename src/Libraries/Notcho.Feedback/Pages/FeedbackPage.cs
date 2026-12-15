@@ -11,8 +11,9 @@ namespace Notcho.Pages;
 
 /// <summary>
 /// Settings ▸ Feedback: a message to Shiny Software (with a name and email if given, kept for the next), sent to Glint
-/// with Notcho's version and the computer's system. Crash and error reports are always sent, and the footer says so.
-/// Opened from Settings ▸ General ▸ About too.
+/// with Notcho's version and the computer's system. Crash and error reports are always sent, and the footer says so. Under
+/// it, Share usage data: which features are used (<see cref="Usage"/>), sent while it's on. Opened from Settings ▸ General ▸
+/// About too.
 /// </summary>
 sealed class FeedbackPage(FeedbackSettings settings, GlintClient glint, FeedbackPageLocalized l) : ChipSettingsPage
 {
@@ -31,6 +32,16 @@ sealed class FeedbackPage(FeedbackSettings settings, GlintClient glint, Feedback
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         sections.Add(this.MessageSection());
+        if (glint.IsConfigured)
+            sections.Add(this.UsageSection());
+    }
+
+    /// <summary>The switch for usage data: acts at once, as the client asks it before each thing it sends.</summary>
+    TableSection UsageSection()
+    {
+        var section = Section(l.UsageData, l.UsageDataFooter);
+        section.Cells.Add(Switch(l.ShareUsage, "chart.bar.fill", Ui.Blue, settings.FeedbackShareUsage, on => settings.FeedbackShareUsage = on));
+        return section;
     }
 
     TableSection MessageSection()

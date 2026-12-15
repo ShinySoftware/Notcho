@@ -91,4 +91,7 @@
   <data name="OpenGetStarted" xml:space="preserve">
     <value>Ouvrir Bien démarrer</value>
   </data>
+  <data name="UsageNote" xml:space="preserve">
+    <value>Notcho partage les fonctions que vous utilisez, jamais ce que vous en faites. Désactivez-le dans Réglages ▸ Avis.</value>
+  </data>
 </root>

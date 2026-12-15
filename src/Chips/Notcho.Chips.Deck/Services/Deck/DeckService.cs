@@ -325,6 +325,7 @@ public sealed class DeckService : IDeckHost
             var key = at.Folder.Keys[at.Slot]!;
             if (key.ActionId == DeckActionIds.Folder)
                 return PressResult.Ok;
+            Pressed(key.ActionId, deviceId);
             return await this.RunAsync(id, key, this.catalog.Action(key.ActionId));
         }
 
@@ -335,6 +336,7 @@ public sealed class DeckService : IDeckHost
             var press = dial.PressActionId ?? action?.DefaultPressActionId;
             if (press == DeckActionIds.None || (press == null && action?.Press == null))
                 return new PressResult(PressStatus.Disabled, this.l.DialNoPress);
+            Pressed(press ?? dial.ActionId, deviceId);
             if (press != null)
                 return await this.RunAsync(id, new DeckKey { Id = dial.Id, ActionId = press }, this.catalog.Action(press));
             return await this.RunAsync(id, null, null, action!.Press);
@@ -342,6 +344,13 @@ public sealed class DeckService : IDeckHost
 
         return PressResult.NotFound;
     }
+
+    /// <summary>
+    /// Says a Deck key was pressed, for usage: by its action's id, never the key's (a key is the person's own, an action
+    /// is Notcho's), and whether on the notch or a device.
+    /// </summary>
+    static void Pressed(string actionId, string? deviceId)
+        => Usage.Action($"deck/{actionId}", ("from", deviceId == null ? "notch" : "device"));
 
     async Task<PressResult> RunAsync(string id, DeckKey? key, DeckAction? action, Func<Task>? own = null)
     {

@@ -35,6 +35,8 @@ sealed class SetupPage : ContentPage
     SetupMode mode;
     List<string> goals = [];
     int index;
+    /// <summary>The page last said to usage, so a goal's page shown again isn't counted again.</summary>
+    string? shownScreen;
     string? password;
     string? restoreStatus;
     bool restored;
@@ -125,6 +127,13 @@ sealed class SetupPage : ContentPage
     void Show(Stage next)
     {
         this.stage = next;
+        // For usage, once per page: a goal's page is shown again as its steps are rechecked.
+        var screen = next == Stage.Goal ? $"setup/goal/{this.goals[this.index]}" : $"setup/{next.ToString().ToLowerInvariant()}";
+        if (screen != this.shownScreen)
+        {
+            this.shownScreen = screen;
+            Usage.Screen(screen);
+        }
         this.footer.Children.Clear();
         this.footer.ColumnDefinitions.Clear();
         this.body.Content = next switch
@@ -156,7 +165,8 @@ sealed class SetupPage : ContentPage
                     this.ticked.UnionWith(this.guide.Goals ?? []);
                     this.Show(Stage.Goals);
                 }, "Setup fresh"),
-                this.Choice("clock.arrow.circlepath", Ui.Green, this.l.RestoreTitle, this.l.RestoreDetail, () => this.Show(Stage.Restore), "Setup restore")
+                this.Choice("clock.arrow.circlepath", Ui.Green, this.l.RestoreTitle, this.l.RestoreDetail, () => this.Show(Stage.Restore), "Setup restore"),
+                GuideViews.Wrapped(this.l.UsageNote, 11, color: Ui.Secondary)
             }
         };
     }

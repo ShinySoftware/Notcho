@@ -1,13 +1,16 @@
 using System.Reflection;
+using Microsoft.Extensions.DependencyInjection;
 using Notcho.Pages;
+using Notcho.Platform;
 using Notcho.Services;
 using Shiny.Glint.Client;
 
 namespace Notcho.Chips;
 
 /// <summary>
-/// Feedback and crash reports, sent to Glint by its client (<see cref="GlintClient"/>, from lib/): Settings ▸ Feedback to
-/// write to Shiny Software, and errors and crashes as they happen, always (there's no switch). The client works out the
+/// Feedback, crash reports and usage data, sent to Glint by its client (<see cref="GlintClient"/>, from lib/): Settings ▸
+/// Feedback to write to Shiny Software, errors and crashes as they happen, always (there's no switch), and what Notcho's
+/// <see cref="Usage"/> source says (screens, actions and timings) while Share usage data is on. The client works out the
 /// session (one per run of Notcho), the app and the computer itself; this chip says where to send, and starts and ends the
 /// session. No tab; Settings ▸ General ▸ About opens its page.
 /// </summary>
@@ -20,7 +23,7 @@ public sealed class FeedbackLibrary : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Services.AddStronglyTypedLocalizations();
-        chip.Services.AddGlint((_, o) =>
+        chip.Services.AddGlint((sp, o) =>
         {
             // The ingest key is given to the build (GLINT_INGEST_KEY), never kept in the repo. Reports go to the client's own
             // endpoint (glint.acrhome.ca) unless the build names another (GLINT_ENDPOINT).
@@ -31,11 +34,17 @@ public sealed class FeedbackLibrary : NotchoChip
                 o.Endpoint = endpoint;
             o.DataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho", "Glint");
             o.InAppPrefixes.Add("Notcho");
+            // Usage: Notcho's own source, the switch asked each time, so it stops at once. The settings are found when
+            // first asked, not here: the client is made before the chips' settings are loaded.
+            var settings = new Lazy<FeedbackSettings>(sp.GetRequiredService<FeedbackSettings>);
+            o.ActivitySources.Add(Usage.SourceName);
+            o.IsUsageEnabled = () => settings.Value.FeedbackShareUsage;
         });
         chip.Settings<FeedbackSettings>();
         chip.SettingsPage<FeedbackPage>();
         // Early: crashes are heard from as soon as possible, and the last run's goes before anything else starts.
         chip.Lifecycle<FeedbackLifecycle>(StartPhase.Early);
+        chip.Lifecycle<UsageWatch>();
     }
 }
 
@@ -49,4 +58,44 @@ sealed class FeedbackLifecycle(GlintClient glint) : IChipLifecycle
     }
 
     public Task StopAsync(CancellationToken ct) => glint.EndAsync(ct);
+}
+
+/// <summary>
+/// Usage that no one feature says itself: a global key used (by its owner, <c>key/Dictation</c>, <c>key/Draw.pen</c>) and a
+/// Get started step done (<c>guide/&lt;step id&gt;</c>). A key counts once it comes up without another key pressed while it
+/// was held, so a shortcut typed with it (⌥E) isn't counted as the feature.
+/// </summary>
+sealed class UsageWatch(IEnumerable<IGlobalKey> keys, GuideMarks marks) : IChipLifecycle
+{
+    /// <summary>Owners whose key is down, and nothing else pressed since.</summary>
+    readonly HashSet<string> held = [];
+
+    public Task StartAsync(CancellationToken ct)
+    {
+        foreach (var key in keys)
+            key.Changed += this.OnKey;
+        marks.Marked += OnMarked;
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken ct)
+    {
+        foreach (var key in keys)
+            key.Changed -= this.OnKey;
+        marks.Marked -= OnMarked;
+        return Task.CompletedTask;
+    }
+
+    // Keys come on the main thread, one at a time.
+    void OnKey(object? sender, GlobalKeyEventArgs e)
+    {
+        if (e.Event == GlobalKeyEvent.Down)
+            this.held.Add(e.Owner);
+        else if (e.Event == GlobalKeyEvent.OtherKey)
+            this.held.Remove(e.Owner);
+        else if (e.Event == GlobalKeyEvent.Up && this.held.Remove(e.Owner))
+            Usage.Action($"key/{e.Owner}");
+    }
+
+    static void OnMarked(object? sender, string stepId) => Usage.Action($"guide/{stepId}");
 }

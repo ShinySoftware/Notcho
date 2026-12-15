@@ -234,7 +234,12 @@ public sealed class SettingsSync : ISettingsSync, IChipLifecycle
             .ToList();
         if (entries.Count == 0 || this.pairing == null)
             return;
-        foreach (var computer in this.Targets())
+        var targets = this.Targets();
+        // Timed for usage: how many settings went to how many computers, never which.
+        using var push = Usage.Time("sync.push");
+        push?.SetTag("settings", entries.Count);
+        push?.SetTag("computers", targets.Count);
+        foreach (var computer in targets)
             await this.SendEntriesAsync(computer.Id, entries);
     }
 

@@ -710,6 +710,9 @@ public sealed class NotchController : INotch, IDisposable
         this.chips.Tab(tab)?.Options.OnOpen?.Invoke(this.services);
         // A chip's tour shown the first time its tab opens.
         this.services.GetService<TourService>()?.TabOpened(tab);
+        // A tab the person opened, not one that popped open on its own (a new song).
+        if (!this.popping)
+            Usage.Screen($"tab/{tab}");
         this.Show(Mode.Panel);
     }
 
