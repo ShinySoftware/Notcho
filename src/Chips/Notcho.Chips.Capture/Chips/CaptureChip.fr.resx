@@ -19,4 +19,13 @@
   <data name="CaptureKeywords" xml:space="preserve">
     <value>capture d'écran, enregistrement d'écran, enregistrer, gif, découpe, vidéo, film, clip, impression écran, texte, ocr, copier le texte, pipette, couleur, sélecteur de couleur, hex</value>
   </data>
+  <data name="GuideShot" xml:space="preserve">
+    <value>Faites une capture d'écran</value>
+  </data>
+  <data name="GuideShotDetail" xml:space="preserve">
+    <value>Choisissez une zone, une fenêtre ou tout l'écran depuis Capture. Réglages ▸ Capture lui donne une touche à toucher dans n'importe quelle app.</value>
+  </data>
+  <data name="GuideOpenCapture" xml:space="preserve">
+    <value>Ouvrir Capture</value>
+  </data>
 </root>

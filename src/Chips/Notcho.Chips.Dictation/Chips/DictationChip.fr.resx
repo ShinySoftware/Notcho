@@ -16,4 +16,37 @@
   <data name="Listening" xml:space="preserve">
     <value>À l’écoute…</value>
   </data>
+  <data name="GuideOn" xml:space="preserve">
+    <value>Activez la Saisie vocale</value>
+  </data>
+  <data name="GuideOnDetail" xml:space="preserve">
+    <value>Elle n'écoute que pendant que vous maintenez sa touche.</value>
+  </data>
+  <data name="GuideTurnOn" xml:space="preserve">
+    <value>Activer</value>
+  </data>
+  <data name="GuideAccess" xml:space="preserve">
+    <value>Laissez Notcho surveiller sa touche et taper pour vous</value>
+  </data>
+  <data name="GuideAccessDetail" xml:space="preserve">
+    <value>Votre ordinateur demande d'abord : autorisez Notcho dans Accessibilité, puis revenez ici.</value>
+  </data>
+  <data name="GuideAllow" xml:space="preserve">
+    <value>Autoriser</value>
+  </data>
+  <data name="GuideModel" xml:space="preserve">
+    <value>Préparez le moteur vocal</value>
+  </data>
+  <data name="GuideModelDetail" xml:space="preserve">
+    <value>Choisissez un moteur et téléchargez son modèle s'il en faut un. Tout fonctionne sur votre ordinateur, hors ligne.</value>
+  </data>
+  <data name="GuideChooseEngine" xml:space="preserve">
+    <value>Choisir</value>
+  </data>
+  <data name="GuideFirst" xml:space="preserve">
+    <value>Maintenez {0} et dites une phrase</value>
+  </data>
+  <data name="GuideFirstDetail" xml:space="preserve">
+    <value>Cliquez là où vous taperiez (une note, un message), maintenez la touche, parlez et relâchez : les mots s'écrivent. Touchez-la deux fois pour parler sans les mains.</value>
+  </data>
 </root>

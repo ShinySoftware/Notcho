@@ -10,4 +10,13 @@
   <data name="DrawKeywords" xml:space="preserve">
     <value>dessiner, outils de présentation, annoter, stylo, flèche, cercle, rectangle, surligner, écran, projecteur, loupe, pointeur laser, afficher les touches, clics</value>
   </data>
+  <data name="GuideDraw" xml:space="preserve">
+    <value>Dessinez sur l'écran</value>
+  </data>
+  <data name="GuideDrawDetail" xml:space="preserve">
+    <value>Activez un outil dans Réglages ▸ Dessin et donnez-lui une touche, puis maintenez la touche et faites glisser, dans n'importe quelle app. Relâchez et il s'efface.</value>
+  </data>
+  <data name="GuideChooseTool" xml:space="preserve">
+    <value>Choisir un outil</value>
+  </data>
 </root>

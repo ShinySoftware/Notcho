@@ -20,6 +20,43 @@ public sealed class DictationChip : NotchoChip
         chip.Services.AddDictationChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<DictationSettings>();
+        chip.GuideStep(DictationGuide.TurnedOn, GuideGoals.Dictation, s => s
+            .Setup()
+            .Order(0)
+            .Title<DictationChipLocalized>(l => l.GuideOn)
+            .Detail<DictationChipLocalized>(l => l.GuideOnDetail)
+            .AvailableWhen(Dictates)
+            .DoneWhen(sp => sp.GetRequiredService<DictationSettings>().VoiceTypingOn)
+            .DoIt<DictationChipLocalized>(l => l.GuideTurnOn, ctx =>
+            {
+                ctx.Services.GetRequiredService<DictationSettings>().VoiceTypingOn = true;
+                return Task.CompletedTask;
+            }));
+        chip.GuideStep(DictationGuide.Allowed, GuideGoals.Dictation, s => s
+            .Setup()
+            .Order(1)
+            .Title<DictationChipLocalized>(l => l.GuideAccess)
+            .Detail<DictationChipLocalized>(l => l.GuideAccessDetail)
+            .AvailableWhen(Dictates)
+            .DoneWhen(sp => sp.GetRequiredService<VoiceTypingService>().IsTrusted)
+            .DoIt<DictationChipLocalized>(l => l.GuideAllow, ctx =>
+            {
+                ctx.Services.GetRequiredService<VoiceTypingService>().RequestTrust();
+                return Task.CompletedTask;
+            }));
+        chip.GuideStep(DictationGuide.Model, GuideGoals.Dictation, s => s
+            .Setup()
+            .Order(2)
+            .Title<DictationChipLocalized>(l => l.GuideModel)
+            .Detail<DictationChipLocalized>(l => l.GuideModelDetail)
+            .AvailableWhen(Dictates)
+            .DoneWhen(sp => !sp.GetRequiredService<SpeechToText>().NeedsModel)
+            .DoItSettings<DictationChipLocalized>(l => l.GuideChooseEngine, DictationPage.PageId));
+        chip.GuideStep(DictationGuide.Dictated, GuideGoals.Dictation, s => s
+            .Order(3)
+            .Title<DictationChipLocalized>((l, sp) => l.GuideFirstFormat(sp.GetRequiredService<VoiceTypingService>().Binding.DisplayName(OperatingSystem.IsMacOS())))
+            .Detail<DictationChipLocalized>(l => l.GuideFirstDetail)
+            .AvailableWhen(Dictates));
         chip.SettingsPage<DictationPage>();
         // Speech to Text's engine and models are at the top of Dictation's page wherever the head can dictate.
         chip.Services.AddSingleton<ISpeechSettingsHome, DictationSpeechHome>();
@@ -30,6 +67,9 @@ public sealed class DictationChip : NotchoChip
         chip.Services.AddSingleton<DictationOverlay>();
         chip.Lifecycle<DictationOverlay>();
     }
+
+    /// <summary>This head can dictate (a key to watch and a way to type): Get started's Dictation steps show only then.</summary>
+    static bool Dictates(IServiceProvider sp) => sp.GetRequiredService<VoiceTypingService>().IsSupported;
 }
 
 /// <summary>

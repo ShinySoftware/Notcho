@@ -22,4 +22,13 @@
   <data name="ClipboardKeywords" xml:space="preserve">
     <value>copier, coller, historique, extraits, épinglés, texte copié, images, presse-papier, fragments</value>
   </data>
+  <data name="GuideAgain" xml:space="preserve">
+    <value>Copiez quelque chose, puis recopiez-le depuis Presse-papiers</value>
+  </data>
+  <data name="GuideAgainDetail" xml:space="preserve">
+    <value>Tout ce que vous copiez est gardé. Cliquez sur une carte pour la remettre dans le presse-papiers ; épinglez celles que vous collez souvent.</value>
+  </data>
+  <data name="GuideOpenClipboard" xml:space="preserve">
+    <value>Ouvrir Presse-papiers</value>
+  </data>
 </root>

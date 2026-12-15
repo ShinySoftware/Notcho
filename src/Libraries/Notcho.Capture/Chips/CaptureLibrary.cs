@@ -10,6 +10,9 @@ public sealed class CaptureLibrary : NotchoChip
 {
     public const string ChipId = "capture-files";
 
+    /// <summary>Get started's step for a screenshot taken (stored once done: never renamed).</summary>
+    public const string ScreenshotTaken = "capture.shot";
+
     public override string Id => ChipId;
 
     public override void Configure(ChipBuilder chip)

@@ -71,6 +71,8 @@ agents alike. The README's **How it works** has the detail of each feature; this
 5. Every string in a `.resx` beside its class, in English, French and Spanish (`Foo.resx`, `Foo.fr.resx`,
    `Foo.es.resx`). A key with `{0}` becomes `FooFormat(...)`. `LocalizationTests` fails on a missing translation.
 6. A new SF Symbol name needs a Segoe glyph in `src/Notcho.Windows/Platform/SymbolGlyphs.cs`, or Windows draws nothing.
+7. If it's something people come to Notcho for, give it Get started steps (`chip.GuideStep`, see **Setup and Get started**)
+   under one of the `GuideGoals`, and mark where its code sees each one done.
 
 ## Names that share one space
 
@@ -155,6 +157,29 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   microphone to let go if it's still using it (`LetGoAsync`: Dictation types what it has, the Assistant's voice pauses,
   its reply silent, until its key is pressed again). A new one is added the same way, never by checking another chip's
   settings or state.
+
+## Setup and Get started
+
+- **What it's for**: helping someone set Notcho up for what they'll actually use, not showing its parts (that's tours). Two
+  views over one list of steps: the setup window (`SetupPage`, opened by `GuideService.ShowSetup`) and the `Guide` tab.
+- **Goals** are fixed in the SDK (`GuideGoals`: files, assistant, dictation, present, phone, tidy, plus basics, always
+  shown); a goal is pickable only when some running chip has a step for it that's available here. Picked goals are
+  `AppSettings.GuideGoals` (null until picked), not backed up or synced.
+- **Steps** are a chip's (`chip.GuideStep(id, goal, s => ...)`): `Setup()` ones (a permission, a key, an account) are done
+  while their `DoneWhen` check says so, so one undone later shows again; try ones are done for good once marked or
+  checked (`AppSettings.GuideDone`). A step's `DoIt` sets it up or opens where it's done (`DoItOpens`, `DoItSettings`),
+  `ShowMe` runs one of the chip's tours, `AvailableWhen` hides it where the head can't, `New("6.2")` says which release
+  brought it. Ids are `<chip>.<what>`, stored: never renamed. The rules are `GuideService.Arrange` (tested).
+- **Marks**: the feature's own code calls `GuideMarks.Mark(stepId)` (an optional `GuideMarks? guide = null`
+  constructor parameter) where the thing happens: a file reaching the tray, a key pressed on a phone. Never a chip
+  checking another's state.
+- **When the window opens**: on a new install (welcome: set up, or restore a backup through `SettingsPage.RestoreAsync`),
+  and once after an update when a step is `New` since the version it last ran for (`GuideSetupVersion`), on those
+  goals. A goal's page rechecks its steps every 1.5 s while it shows, so a permission given in System Settings ticks.
+- The tab is first on a new install's strip, put first once for someone updating (`GuideOffered`), and leaves it once
+  everything picked is done. A tab's root is never a `ScrollView` (the panel loops): its list is a `GrowingList`.
+- A `[Singleton]` that implements an interface is registered as the interface only: one also asked for by its class
+  needs `[Singleton(AsSelf = true)]` (`ChipTabIdsTests` checks what lifecycles need).
 
 ## Draw (presenter tools)
 

@@ -15,7 +15,7 @@ public sealed class ChipTabIdsTests
         "Capture", "Mirror", "Notes", "Tasks", "Clipboard", "Calendar", "Contacts", "Timer", "Awake", "Calculator", "Units",
         "Converter", "Passwords", "Share", "Prompter", "Translation", "Post", "Display", "AirPlay",
         // Since chips.
-        "Presentation", "MenuBar", "Draw", "WorldClock", "Clean", "Snap", "Tidy", "InUse", "Hosts", "Assistant", "Pixels"
+        "Presentation", "MenuBar", "Draw", "WorldClock", "Clean", "Snap", "Tidy", "InUse", "Hosts", "Assistant", "Pixels", "Guide"
     ];
 
     [Fact]
@@ -25,6 +25,7 @@ public sealed class ChipTabIdsTests
         builder.AddNotchoDefaultChips();
         builder.AddNotchoChip<MirrorChip>();
         builder.AddNotchoChip<AirPlayChip>();
+        builder.AddNotchoChip<CoreChip>();
         using var provider = builder.Services.BuildServiceProvider();
 
         var ids = provider.GetServices<ChipDescriptor>().SelectMany(d => d.Tabs).Select(t => t.Id).Order().ToArray();
@@ -46,6 +47,37 @@ public sealed class ChipTabIdsTests
             .SelectMany(d => d.Lifecycles.Select(l => (Chip: d.Id, l.Service)))
             .Where(l => builder.Services.All(s => s.ServiceType != l.Service))
             .Select(l => $"{l.Chip}: {l.Service.Name}")
+            .ToList();
+
+        Assert.Empty(missing);
+    }
+
+    /// <summary>
+    /// What a lifecycle is made from has to be registered too: a Notcho service made a singleton as its interface only
+    /// (one that implements an interface needs <c>AsSelf</c>) can't be asked for by its class, and its chip fails at start.
+    /// </summary>
+    [Fact]
+    public void EveryNotchoServiceALifecycleNeedsIsRegistered()
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.AddNotchoDefaultChips();
+        builder.AddNotchoChip<MirrorChip>();
+        builder.AddNotchoChip<AirPlayChip>();
+        builder.AddNotchoChip<CoreChip>();
+        // What the host registers itself: Core's and the SDK's services, and the chips' storage and registry.
+        builder.Services.AddNotchoServices();
+        builder.Services.AddNotchoSdk();
+        using var provider = builder.Services.BuildServiceProvider();
+        var registered = builder.Services.Select(s => s.ServiceType).Concat([typeof(ChipStorage), typeof(ChipRegistry)]).ToHashSet();
+
+        var missing = provider.GetServices<ChipDescriptor>()
+            .SelectMany(d => d.Lifecycles.Select(l => (Chip: d.Id, l.Service)))
+            .SelectMany(l => l.Service.GetConstructors().SelectMany(c => c.GetParameters())
+                // Strings classes come from the host's AddStronglyTypedLocalizations.
+                .Where(p => !p.HasDefaultValue && p.ParameterType.IsClass && p.ParameterType.Namespace?.StartsWith("Notcho") == true && !p.ParameterType.Name.EndsWith("Localized"))
+                .Where(p => !registered.Contains(p.ParameterType))
+                .Select(p => $"{l.Chip}: {l.Service.Name} needs {p.ParameterType.Name}"))
+            .Distinct()
             .ToList();
 
         Assert.Empty(missing);

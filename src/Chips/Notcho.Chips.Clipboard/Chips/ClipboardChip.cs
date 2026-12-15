@@ -25,10 +25,15 @@ public sealed class ClipboardChip : NotchoChip
         chip.NotchoFeature<ClipboardFeature>();
         chip.NotchoChannel<ClipboardChannel>();
         chip.Settings<ClipShareSettings>();
+        chip.GuideStep(ClipboardGuide.CopiedAgain, GuideGoals.Files, s => s
+            .Order(1)
+            .Title<ClipboardChipLocalized>(l => l.GuideAgain)
+            .Detail<ClipboardChipLocalized>(l => l.GuideAgainDetail)
+            .DoItOpens<ClipboardChipLocalized>(l => l.GuideOpenClipboard, "Clipboard")
+            .ShowMe("clipboard"));
         chip.SettingsPage<SnippetsPage>();
         chip.Tour("clipboard", 1, t =>
         {
-            t.Trigger = TourTrigger.FirstTabOpen("Clipboard");
             t.Named<ClipboardChipLocalized>(l => l.TourName);
             t.Step("clipboard.tab", s => s.Title<ClipboardChipLocalized>(l => l.Clipboard).Text<ClipboardChipLocalized>(l => l.TourClipboard).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
             t.Step(ComputersLibrary.OnTour, s => s

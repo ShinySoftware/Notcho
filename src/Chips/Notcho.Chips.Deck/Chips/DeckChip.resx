@@ -28,4 +28,19 @@
     <value>stream deck, keys, buttons, shortcuts, macros, remote, phone, controller, gamepad, dials, hotkeys, soundboard</value>
     <comment>Search keywords for the Deck tab, comma separated</comment>
   </data>
+  <data name="GuidePair" xml:space="preserve">
+    <value>Pair your phone</value>
+  </data>
+  <data name="GuidePairDetail" xml:space="preserve">
+    <value>On the Deck tab, click Pair and scan the code with your phone's camera. It opens in the phone's browser; nothing to install.</value>
+  </data>
+  <data name="GuideOpenDeck" xml:space="preserve">
+    <value>Open the Deck</value>
+  </data>
+  <data name="GuidePress" xml:space="preserve">
+    <value>Press a key on your phone</value>
+  </data>
+  <data name="GuidePressDetail" xml:space="preserve">
+    <value>Try the volume, play and pause, or a folder. Settings ▸ Deck changes what each key does.</value>
+  </data>
 </root>

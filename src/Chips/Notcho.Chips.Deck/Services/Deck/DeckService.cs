@@ -40,8 +40,12 @@ public sealed class DeckService : IDeckHost
     string? savedJson;
     long revision;
 
-    public DeckService(DeckSettings settings, DeckCatalog catalog, IChipHost chips, IDispatcher dispatcher, ILogger<DeckService> logger, Notcho.Services.Deck.DeckServiceLocalized l)
+    /// <summary>Tells Get started when the person has done one of its steps.</summary>
+    readonly GuideMarks? guide;
+
+    public DeckService(DeckSettings settings, DeckCatalog catalog, IChipHost chips, IDispatcher dispatcher, ILogger<DeckService> logger, Notcho.Services.Deck.DeckServiceLocalized l, GuideMarks? guide = null)
     {
+        this.guide = guide;
         this.l = l;
         this.settings = settings;
         this.catalog = catalog;
@@ -314,6 +318,8 @@ public sealed class DeckService : IDeckHost
     /// <summary>Presses a key or a dial; <paramref name="deviceId"/> is null for the notch.</summary>
     public async Task<PressResult> PressAsync(string id, string? deviceId = null)
     {
+        if (deviceId != null)
+            this.guide?.Mark(DeckGuide.PressedOnPhone);
         if (this.Layout.FindKey(id) is { } at)
         {
             var key = at.Folder.Keys[at.Slot]!;
@@ -629,4 +635,14 @@ public sealed class DeckService : IDeckHost
         }
         return image;
     }
+}
+
+/// <summary>The deck's Get started steps, by id (stored once done: never renamed).</summary>
+public static class DeckGuide
+{
+    /// <summary>A phone is paired (a setup step, checked).</summary>
+    public const string Paired = "deck.pair";
+
+    /// <summary>A key was pressed on a phone.</summary>
+    public const string PressedOnPhone = "deck.press";
 }

@@ -28,6 +28,11 @@ public sealed class TrayChip : NotchoChip
             chip.Services.AddMdns();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<DropSettings>();
+        chip.GuideStep(TrayGuide.Dropped, GuideGoals.Files, s => s
+            .Order(0)
+            .Title<TrayChipLocalized>(l => l.GuideDrop)
+            .Detail<TrayChipLocalized>(l => l.GuideDropDetail)
+            .ShowMe("tray"));
         chip.Tab((sp, host) =>
         {
             var tray = sp.GetRequiredService<FileTrayService>();
@@ -55,7 +60,6 @@ public sealed class TrayChip : NotchoChip
         chip.SettingsPage<DropPage>();
         chip.Tour("tray", 1, t =>
         {
-            t.Trigger = TourTrigger.FirstTabOpen("Tray");
             t.Named<TrayChipLocalized>(l => l.TourName);
             t.Step("tray.tab", s => s.Title<TrayChipLocalized>(l => l.Tray).Text<TrayChipLocalized>(l => l.TourTray).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
             t.Step("tray.send-to", s => s.Title<TrayChipLocalized>(l => l.TourDropTitle).Text<TrayChipLocalized>(l => l.TourDrop));

@@ -562,7 +562,7 @@ public sealed class NotchController : INotch, IDisposable
             {
                 var justFolded = this.time.GetUtcNow() - this.foldedAt < HoverAfterFold;
                 if (token == this.hoverToken && this.IsPointerOver && !this.notch.IsDragging && this.mode != Mode.Panel && !justFolded)
-                    this.Open(this.tab);
+                    this.OpenByPointer(this.tab);
             });
         }
         else
@@ -588,7 +588,7 @@ public sealed class NotchController : INotch, IDisposable
             var now = this.time.GetUtcNow();
             var pressed = now - this.buttonPressedAt < ButtonClickGuard || now - this.partPressedAt < ButtonClickGuard;
             if (!pressed && this.mode != Mode.Panel)
-                this.Open(this.tab);
+                this.OpenByPointer(this.tab);
         });
     }
 
@@ -614,13 +614,20 @@ public sealed class NotchController : INotch, IDisposable
         // Settings can have every click open the last tab, whichever icon it landed on.
         if (!this.settings.PeekIconsOpenTheirTab)
         {
-            this.Open(this.tab);
+            this.OpenByPointer(this.tab);
             return;
         }
         var usable = this.UsableTabs;
         string?[] wanted = [tab, this.chips.Tab(tab)?.Options.Cousin];
         var open = wanted.OfType<string>().FirstOrDefault(t => usable.Any(u => u.Id == t));
-        this.Open(open ?? this.tab);
+        this.OpenByPointer(open ?? this.tab);
+    }
+
+    /// <summary>The person opened the panel themselves (hovering or clicking): Get started's first step.</summary>
+    void OpenByPointer(string tab)
+    {
+        this.services.GetService<GuideMarks>()?.Mark(GuideService.OpenStep);
+        this.Open(tab);
     }
 
     /// <summary>

@@ -40,4 +40,10 @@
   <data name="TrayKeywords" xml:space="preserve">
     <value>estante, archivos, soltar, arrastrar y soltar, guardar, zona temporal, airdrop, enviar, dropover, yoink</value>
   </data>
+  <data name="GuideDrop" xml:space="preserve">
+    <value>Arrastra un archivo al notch</value>
+  </data>
+  <data name="GuideDropDetail" xml:space="preserve">
+    <value>Desde el Finder, el escritorio o una app. Espera en la bandeja hasta que lo arrastres donde lo necesites, lo copies, lo compartas o lo envíes a otro ordenador.</value>
+  </data>
 </root>

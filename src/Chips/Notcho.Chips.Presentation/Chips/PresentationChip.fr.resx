@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="GuidePresent" xml:space="preserve">
+    <value>Essayez le mode présentation</value>
+  </data>
+  <data name="GuidePresentDetail" xml:space="preserve">
+    <value>Un clic masque le bureau et le Dock, garde l'écran allumé et active Ne pas déranger ; un autre remet tout en place.</value>
+  </data>
+  <data name="GuideOpenPresentation" xml:space="preserve">
+    <value>Ouvrir Présentation</value>
+  </data>
+</root>

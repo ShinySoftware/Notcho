@@ -22,6 +22,12 @@ public sealed class CaptureChip : NotchoChip
         chip.Services.AddCaptureChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<CaptureChoices>();
+        chip.GuideStep(CaptureLibrary.ScreenshotTaken, GuideGoals.Present, s => s
+            .Order(0)
+            .Title<CaptureChipLocalized>(l => l.GuideShot)
+            .Detail<CaptureChipLocalized>(l => l.GuideShotDetail)
+            .AvailableWhen(sp => sp.GetRequiredService<CaptureService>().IsAvailable)
+            .DoItOpens<CaptureChipLocalized>(l => l.GuideOpenCapture, "Capture"));
         // The screenshot key, from any app: its page only where the head can watch a key.
         chip.SettingsPage<CapturePage>();
         chip.Lifecycle<CaptureKeyService>();

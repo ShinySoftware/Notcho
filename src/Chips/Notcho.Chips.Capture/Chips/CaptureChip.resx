@@ -22,4 +22,13 @@
     <value>screenshot, screen recording, record, gif, snip, grab, movie, video, screen capture, clip, print screen, text, ocr, copy text, colour picker, color picker, eyedropper, hex</value>
     <comment>Search keywords for the Capture tab, comma separated</comment>
   </data>
+  <data name="GuideShot" xml:space="preserve">
+    <value>Take a screenshot</value>
+  </data>
+  <data name="GuideShotDetail" xml:space="preserve">
+    <value>Pick an area, a window or the whole screen from Capture. Settings ▸ Capture gives it a key to tap in any app.</value>
+  </data>
+  <data name="GuideOpenCapture" xml:space="preserve">
+    <value>Open Capture</value>
+  </data>
 </root>

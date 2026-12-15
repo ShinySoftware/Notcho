@@ -24,4 +24,13 @@
     <value>copy, paste, history, clips, pinned, copied text, images, pasteboard, snippets</value>
     <comment>Search keywords for the Clipboard tab, comma separated</comment>
   </data>
+  <data name="GuideAgain" xml:space="preserve">
+    <value>Copy something, then copy it again from Clipboard</value>
+  </data>
+  <data name="GuideAgainDetail" xml:space="preserve">
+    <value>Everything you copy is kept. Click a card to put it back on the clipboard; pin the ones you paste often.</value>
+  </data>
+  <data name="GuideOpenClipboard" xml:space="preserve">
+    <value>Open Clipboard</value>
+  </data>
 </root>

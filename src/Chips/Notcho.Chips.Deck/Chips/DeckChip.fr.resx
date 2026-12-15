@@ -25,4 +25,19 @@
   <data name="DeckKeywords" xml:space="preserve">
     <value>stream deck, touches, boutons, raccourcis, macros, télécommande, téléphone, manette, gamepad, molettes, sons</value>
   </data>
+  <data name="GuidePair" xml:space="preserve">
+    <value>Associez votre téléphone</value>
+  </data>
+  <data name="GuidePairDetail" xml:space="preserve">
+    <value>Dans l'onglet Deck, cliquez sur Associer et scannez le code avec l'appareil photo du téléphone. Il s'ouvre dans son navigateur ; rien à installer.</value>
+  </data>
+  <data name="GuideOpenDeck" xml:space="preserve">
+    <value>Ouvrir le Deck</value>
+  </data>
+  <data name="GuidePress" xml:space="preserve">
+    <value>Appuyez sur une touche du téléphone</value>
+  </data>
+  <data name="GuidePressDetail" xml:space="preserve">
+    <value>Essayez le volume, lecture et pause, ou un dossier. Réglages ▸ Deck change ce que fait chaque touche.</value>
+  </data>
 </root>

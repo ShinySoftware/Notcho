@@ -19,6 +19,18 @@ public sealed class TidyChip : NotchoChip
         chip.Services.AddTidyChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<TidySettings>();
+        chip.GuideStep(TidyGuide.Scanned, GuideGoals.Tidy, s => s
+            .Order(0)
+            .Title<TidyChipLocalized>(l => l.GuideScan)
+            .Detail<TidyChipLocalized>(l => l.GuideScanDetail)
+            .DoItOpens<TidyChipLocalized>(l => l.GuideOpenTidy, TidyService.TabId));
+        chip.GuideStep(TidyGuide.Automatic, GuideGoals.Tidy, s => s
+            .New("6.2")
+            .Order(1)
+            .Title<TidyChipLocalized>(l => l.GuideAuto)
+            .Detail<TidyChipLocalized>(l => l.GuideAutoDetail)
+            .DoneWhen(sp => sp.GetRequiredService<TidySettings>().TidyJobs.Count > 0)
+            .DoItSettings<TidyChipLocalized>(l => l.GuideSetUp, TidyService.TabId));
         chip.Tab<TidyTab>(t =>
         {
             t.Id = TidyService.TabId;

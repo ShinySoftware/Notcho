@@ -16,4 +16,37 @@
   <data name="AskAssistantDetail" xml:space="preserve">
     <value>Adjuntar a tu próximo mensaje</value>
   </data>
+  <data name="GuideService" xml:space="preserve">
+    <value>Añade un servicio de IA</value>
+  </data>
+  <data name="GuideServiceDetail" xml:space="preserve">
+    <value>OpenAI, Claude, GitHub Copilot, Gemini o un modelo en tu ordenador: elige uno y pega su clave.</value>
+  </data>
+  <data name="GuideAddService" xml:space="preserve">
+    <value>Añadir uno</value>
+  </data>
+  <data name="GuideAsk" xml:space="preserve">
+    <value>Pregúntale algo</value>
+  </data>
+  <data name="GuideAskDetail" xml:space="preserve">
+    <value>Prueba «¿qué tengo mañana en el calendario?» o «escribe una respuesta amable a esto».</value>
+  </data>
+  <data name="GuideOpenAssistant" xml:space="preserve">
+    <value>Abrir el Asistente</value>
+  </data>
+  <data name="GuideFile" xml:space="preserve">
+    <value>Dale una captura o un archivo</value>
+  </data>
+  <data name="GuideFileDetail" xml:space="preserve">
+    <value>Suéltalo en el notch, o usa el clip en una conversación, y pregunta sobre él.</value>
+  </data>
+  <data name="GuideVoice" xml:space="preserve">
+    <value>Pregúntale en voz alta</value>
+  </data>
+  <data name="GuideVoiceDetail" xml:space="preserve">
+    <value>Activa Hablar con el Asistente y elige su tecla; luego púlsala en cualquier app y habla. Lee la respuesta en voz alta.</value>
+  </data>
+  <data name="GuideSetUpVoice" xml:space="preserve">
+    <value>Configurarlo</value>
+  </data>
 </root>

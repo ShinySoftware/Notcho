@@ -25,6 +25,49 @@ public static class DevFlowActions
                 notches.OpenPinned(which.Id);
         });
 
+    [DevFlowAction("open-setup", Description = "Opens the setup window: Welcome, Goals or WhatsNew")]
+    public static Task OpenSetup(string mode = "Welcome")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+            Services.GetRequiredService<Services.GuideService>().ShowSetup(Enum.Parse<Services.SetupMode>(mode, ignoreCase: true)));
+
+    [DevFlowAction("open-setup-on", Description = "Opens the setup window on goals' pages, picking them: comma separated (assistant,dictation)")]
+    public static Task OpenSetupOn(string goals = "assistant")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+            ((App)Application.Current!).ShowSetupOn(goals.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
+
+    [DevFlowAction("guide-reset", Description = "Get started back to nothing picked (what's been tried is kept)")]
+    public static Task GuideReset()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.GuideService>().PickAgain());
+
+    [DevFlowAction("guide-state", Description = "Get started: the goals picked, and each step this computer has, whether it can be done here and whether it's done")]
+    public static Task<string> GuideState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var guide = Services.GetRequiredService<Services.GuideService>();
+            var registry = Services.GetRequiredService<Notcho.Chips.ChipRegistry>();
+            var lines = new List<string>
+            {
+                $"goals={(guide.Goals == null ? "(not picked)" : String.Join(",", guide.Goals))} pickable={String.Join(",", guide.PickableGoals)}",
+                $"running={String.Join(",", registry.Running.Select(c => c.Id))}",
+                $"failed={String.Join(" | ", registry.Failures.Select(f => $"{f.ChipId}: {f.Error}"))}"
+            };
+            lines.AddRange(registry.Running.SelectMany(c => c.GuideSteps).Select(s =>
+            {
+                string available;
+                try
+                {
+                    available = s.IsAvailable(Services).ToString();
+                }
+                catch (Exception ex)
+                {
+                    available = $"threw {ex.GetType().Name}: {ex.Message}";
+                }
+                var done = guide.Steps.FirstOrDefault(x => x.Step.Id == s.Id)?.Done;
+                return $"{s.GoalId}/{s.Id} available={available} done={done?.ToString() ?? "-"}";
+            }));
+            return String.Join("\n", lines);
+        });
+
     [DevFlowAction("edge-light", Description = "Turns the edge light on or off as presentation mode does, without the rest of presentation mode, and says whether it's showing or stepped aside for the Mac's own")]
     public static Task<string> EdgeLight(bool on = true)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

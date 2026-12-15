@@ -38,6 +38,33 @@ public sealed class AssistantChip : NotchoChip
             o.AddInterceptor<AssistantInterceptor>();
         });
         chip.Settings<AssistantSettings>();
+        chip.GuideStep(AssistantGuide.Service, GuideGoals.Assistant, s => s
+            .New("6.2")
+            .Setup()
+            .Order(0)
+            .Title<AssistantChipLocalized>(l => l.GuideService)
+            .Detail<AssistantChipLocalized>(l => l.GuideServiceDetail)
+            .DoneWhen(sp => sp.GetRequiredService<AssistantSettings>().CurrentProvider() is { } provider && sp.GetRequiredService<AiClients>().Problem(provider) == null)
+            .DoItSettings<AssistantChipLocalized>(l => l.GuideAddService, TabId));
+        chip.GuideStep(AssistantGuide.Asked, GuideGoals.Assistant, s => s
+            .New("6.2")
+            .Order(1)
+            .Title<AssistantChipLocalized>(l => l.GuideAsk)
+            .Detail<AssistantChipLocalized>(l => l.GuideAskDetail)
+            .DoItOpens<AssistantChipLocalized>(l => l.GuideOpenAssistant, TabId));
+        chip.GuideStep(AssistantGuide.GaveAFile, GuideGoals.Assistant, s => s
+            .New("6.2")
+            .Order(2)
+            .Title<AssistantChipLocalized>(l => l.GuideFile)
+            .Detail<AssistantChipLocalized>(l => l.GuideFileDetail)
+            .DoItOpens<AssistantChipLocalized>(l => l.GuideOpenAssistant, TabId));
+        chip.GuideStep(AssistantGuide.Talked, GuideGoals.Assistant, s => s
+            .New("6.2")
+            .Order(3)
+            .Title<AssistantChipLocalized>(l => l.GuideVoice)
+            .Detail<AssistantChipLocalized>(l => l.GuideVoiceDetail)
+            .AvailableWhen(sp => sp.GetRequiredService<AssistantVoice>().IsSupported)
+            .DoItSettings<AssistantChipLocalized>(l => l.GuideSetUpVoice, TabId));
         chip.Services.AddSingleton<AssistantVoiceStart>();
         chip.Lifecycle<AssistantVoiceStart>();
         chip.Tab<AssistantTab>(t =>

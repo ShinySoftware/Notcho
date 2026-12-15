@@ -44,4 +44,10 @@
     <value>shelf, files, drop, drag and drop, stash, holding area, airdrop, send, dropover, yoink</value>
     <comment>Search keywords for the File Tray tab, comma separated</comment>
   </data>
+  <data name="GuideDrop" xml:space="preserve">
+    <value>Drag a file onto the notch</value>
+  </data>
+  <data name="GuideDropDetail" xml:space="preserve">
+    <value>From Finder, the desktop or an app. It waits in the tray until you drag it out where you need it, copy it, share it or send it to another computer.</value>
+  </data>
 </root>

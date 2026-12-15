@@ -21,6 +21,8 @@ public sealed class App : Application
     readonly ILogger<App> logger;
     Window? settingsWindow;
     Window? updateWindow;
+    Window? setupWindow;
+    Views.SetupPage? setupPage;
     bool started;
     /// <summary>
     /// The launch window's page was made before the chips started, so it has none of their categories (or their items
@@ -46,6 +48,7 @@ public sealed class App : Application
         this.notch.OpenSettings = this.ShowSettings;
         this.widgets.OpenSettings = this.ShowSettings;
         this.notch.OpenSettingsPage = this.ShowSettingsPage;
+        this.services.GetRequiredService<Services.GuideService>().OpenSetup = this.ShowSetup;
         this.UserAppTheme = AppTheme.Dark;
     }
 
@@ -210,6 +213,53 @@ public sealed class App : Application
         this.updateWindow = window;
         this.OpenWindow(window);
         this.shell.Present(window);
+    }
+
+    /// <summary>
+    /// The setup window (see <see cref="Views.SetupPage"/>), one at a time: asked for again while open, it starts over where
+    /// it's asked to.
+    /// </summary>
+    public void ShowSetup(Services.SetupMode mode)
+    {
+        if (!this.shell.PresentsAboveNotch)
+            this.notch.FoldAway();
+        if (this.setupWindow == null || this.setupPage == null)
+        {
+            Window? window = null;
+            var page = new Views.SetupPage(
+                this.services.GetRequiredService<Services.GuideService>(),
+                this.services.GetRequiredService<Chips.SettingsBackup>(),
+                this.services.GetServices<Platform.IFileDialogs>(),
+                this.services.GetRequiredService<Views.GuideTabLocalized>(),
+                this.services.GetRequiredService<Views.SetupPageLocalized>(),
+                this.services.GetRequiredService<Notcho.SettingsPageLocalized>(),
+                () =>
+                {
+                    if (window != null)
+                        this.CloseWindow(window);
+                });
+            window = new Window(page) { Title = page.Title, Width = 680, Height = 640 };
+            window.Destroying += (_, _) =>
+            {
+                if (this.setupWindow == window)
+                {
+                    this.setupWindow = null;
+                    this.setupPage = null;
+                }
+            };
+            this.setupWindow = window;
+            this.setupPage = page;
+            this.OpenWindow(window);
+        }
+        this.setupPage.Start(mode);
+        this.shell.Present(this.setupWindow);
+    }
+
+    /// <summary>The setup window on these goals' pages (DevFlow).</summary>
+    public void ShowSetupOn(IReadOnlyList<string> goals)
+    {
+        this.ShowSetup(Services.SetupMode.Goals);
+        this.setupPage?.StartOn(goals);
     }
 
     /// <summary>

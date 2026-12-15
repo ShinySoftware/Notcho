@@ -604,6 +604,40 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.ToursAutomatic), value);
     }
 
+    /// <summary>
+    /// What the person picked on the Get started tab (<see cref="Chips.GuideGoals"/>); null until they've picked, when the
+    /// tab asks. Not backed up: what this computer has been set up for.
+    /// </summary>
+    public IReadOnlyList<string>? GuideGoals
+    {
+        get => this.List(nameof(this.GuideGoals));
+        set => this.Set(nameof(this.GuideGoals), value?.ToArray());
+    }
+
+    /// <summary>The Get started steps that have been tried, by id: done for good. Not backed up, with the goals.</summary>
+    public IReadOnlyList<string> GuideDone
+    {
+        get => this.List(nameof(this.GuideDone)) ?? [];
+        set => this.Set(nameof(this.GuideDone), value.ToArray());
+    }
+
+    /// <summary>
+    /// Get started has been put on this computer's strip once (a new install's strip starts with it; someone updating
+    /// is given it at their first start), so taking it off is never undone.
+    /// </summary>
+    public bool GuideOffered
+    {
+        get => this.Bool(nameof(this.GuideOffered), false);
+        set => this.Set(nameof(this.GuideOffered), value, notify: false);
+    }
+
+    /// <summary>The version the setup window last ran for (or was skipped at); empty before it existed.</summary>
+    public string GuideSetupVersion
+    {
+        get => this.Text(nameof(this.GuideSetupVersion)) ?? "";
+        set => this.Set(nameof(this.GuideSetupVersion), value, notify: false);
+    }
+
     /// <summary>The version whose what's-new was last shown; empty before tours existed.</summary>
     public string ToursVersion
     {
@@ -617,7 +651,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     /// </summary>
     static readonly HashSet<string> NotBackedUp =
     [
-        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(ToursSeen), nameof(ToursVersion), nameof(PeekItemsSettled), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
+        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(ToursSeen), nameof(ToursVersion), nameof(GuideGoals), nameof(GuideDone), nameof(GuideOffered), nameof(GuideSetupVersion), nameof(PeekItemsSettled), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
         nameof(SettingsWindowSize)
     ];
 

@@ -26,6 +26,20 @@ public sealed class DeckChip : NotchoChip
         if (chip.Services.All(d => d.ServiceType != typeof(Shiny.Net.Discovery.IMdnsManager)))
             chip.Services.AddMdns();
         chip.Settings<DeckSettings>();
+        chip.GuideStep(DeckGuide.Paired, GuideGoals.Phone, s => s
+            .Setup()
+            .Order(0)
+            .Title<DeckChipLocalized>(l => l.GuidePair)
+            .Detail<DeckChipLocalized>(l => l.GuidePairDetail)
+            .AvailableWhen(sp => sp.GetServices<IWebPairing>().Any())
+            .DoneWhen(sp => sp.GetServices<IWebPairing>().FirstOrDefault()?.Phones.Count > 0)
+            .DoItOpens<DeckChipLocalized>(l => l.GuideOpenDeck, "Deck")
+            .ShowMe("deck"));
+        chip.GuideStep(DeckGuide.PressedOnPhone, GuideGoals.Phone, s => s
+            .Order(1)
+            .Title<DeckChipLocalized>(l => l.GuidePress)
+            .Detail<DeckChipLocalized>(l => l.GuidePressDetail)
+            .AvailableWhen(sp => sp.GetServices<IWebPairing>().Any()));
         // One certificate for everything Notcho serves: Share asks for it too.
         chip.Services.AddSingleton<IComputerCertificate, DeckComputerCertificate>();
         // The paired phones belong to this computer: never in a backup or a restore, as their list (DeckDevices) isn't.
@@ -57,7 +71,6 @@ public sealed class DeckChip : NotchoChip
         chip.WebGrant<InputGrant>();
         chip.Tour("deck", 1, t =>
         {
-            t.Trigger = TourTrigger.FirstTabOpen("Deck");
             t.Named<DeckChipLocalized>(l => l.TourName);
             t.Step("deck.tab", s => s.Title<DeckChipLocalized>(l => l.Deck).Text<DeckChipLocalized>(l => l.TourDeck).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
             t.Step("deck.pair", s => s.Title<DeckChipLocalized>(l => l.TourPairTitle).Text<DeckChipLocalized>(l => l.TourPair).Highlight(Shiny.Maui.Controls.WalkthroughHighlight.RoundedRectangle));

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Configurar Notcho</value>
+  </data>
+  <data name="WelcomeTitle" xml:space="preserve">
+    <value>Te damos la bienvenida a Notcho</value>
+  </data>
+  <data name="WelcomeDetail" xml:space="preserve">
+    <value>Notcho hace muchas cosas. Dile para qué lo usarás y configura solo eso, una cosa cada vez: los permisos, teclas y cuentas que necesite cada una.</value>
+  </data>
+  <data name="SetUpFresh" xml:space="preserve">
+    <value>Configúralo por mí</value>
+  </data>
+  <data name="SetUpFreshDetail" xml:space="preserve">
+    <value>Elige para qué usarás Notcho y configura cada cosa.</value>
+  </data>
+  <data name="RestoreTitle" xml:space="preserve">
+    <value>Restaurar una copia de seguridad</value>
+  </data>
+  <data name="RestoreDetail" xml:space="preserve">
+    <value>Trae tus ajustes de otro ordenador o de una copia que hiciste antes.</value>
+  </data>
+  <data name="ChooseBackup" xml:space="preserve">
+    <value>Elegir un archivo de copia…</value>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Omitir por ahora</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continuar</value>
+  </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Terminar</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Ahora no</value>
+  </data>
+  <data name="SetThemUp" xml:space="preserve">
+    <value>Configurarlas</value>
+  </data>
+  <data name="PickDetail" xml:space="preserve">
+    <value>Elige todo lo que te trae aquí. Cada cosa tiene su página para configurarla, y no se te pide nada más. Puedes cambiarlo cuando quieras desde Primeros pasos.</value>
+  </data>
+  <data name="WhatsNewTitleFormat" xml:space="preserve">
+    <value>Novedades de Notcho {0}</value>
+  </data>
+  <data name="WhatsNewDetail" xml:space="preserve">
+    <value>Algo nuevo que configurar. Hazlo ahora o cuando quieras desde Primeros pasos.</value>
+  </data>
+  <data name="GoalStepFormat" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="SetUpCaption" xml:space="preserve">
+    <value>CONFIGURAR</value>
+  </data>
+  <data name="TryCaption" xml:space="preserve">
+    <value>DESPUÉS, PRUEBA</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Todo configurado.</value>
+  </data>
+  <data name="NothingToSetUp" xml:space="preserve">
+    <value>Nada que configurar: solo pruébalo.</value>
+  </data>
+  <data name="DoneDetail" xml:space="preserve">
+    <value>Primeros pasos, en el notch, guarda lo que puedes probar y marca cada cosa al hacerla.</value>
+  </data>
+  <data name="DoneLeftFormat" xml:space="preserve">
+    <value>Aún quedan {0} pasos de configuración, arriba en Primeros pasos.</value>
+  </data>
+  <data name="RestoredTitle" xml:space="preserve">
+    <value>Restaurado</value>
+  </data>
+  <data name="OpenGetStarted" xml:space="preserve">
+    <value>Abrir Primeros pasos</value>
+  </data>
+</root>

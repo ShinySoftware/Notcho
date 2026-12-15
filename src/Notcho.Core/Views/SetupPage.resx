@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Set up Notcho</value>
+  </data>
+  <data name="WelcomeTitle" xml:space="preserve">
+    <value>Welcome to Notcho</value>
+  </data>
+  <data name="WelcomeDetail" xml:space="preserve">
+    <value>Notcho does a lot. Tell it what you'll use it for, and it sets up just that, one thing at a time: the permissions, keys and accounts each one needs.</value>
+  </data>
+  <data name="SetUpFresh" xml:space="preserve">
+    <value>Set it up for me</value>
+  </data>
+  <data name="SetUpFreshDetail" xml:space="preserve">
+    <value>Pick what you'll use Notcho for, then set each one up.</value>
+  </data>
+  <data name="RestoreTitle" xml:space="preserve">
+    <value>Restore from a backup</value>
+  </data>
+  <data name="RestoreDetail" xml:space="preserve">
+    <value>Bring your settings from another computer, or from a backup you made earlier.</value>
+  </data>
+  <data name="ChooseBackup" xml:space="preserve">
+    <value>Choose a backup file…</value>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Skip for now</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="SetThemUp" xml:space="preserve">
+    <value>Set them up</value>
+  </data>
+  <data name="PickDetail" xml:space="preserve">
+    <value>Pick everything you're here for. Each gets a page that sets it up, and nothing else is asked of you. You can change this any time from Get started.</value>
+  </data>
+  <data name="WhatsNewTitleFormat" xml:space="preserve">
+    <value>New in Notcho {0}</value>
+  </data>
+  <data name="WhatsNewDetail" xml:space="preserve">
+    <value>Something new to set up. Do it now, or any time from Get started.</value>
+  </data>
+  <data name="GoalStepFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="SetUpCaption" xml:space="preserve">
+    <value>SET UP</value>
+  </data>
+  <data name="TryCaption" xml:space="preserve">
+    <value>THEN TRY</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>All set up.</value>
+  </data>
+  <data name="NothingToSetUp" xml:space="preserve">
+    <value>Nothing to set up: just try it.</value>
+  </data>
+  <data name="DoneDetail" xml:space="preserve">
+    <value>Get started, in the notch, keeps the things to try, and ticks each off as you do it.</value>
+  </data>
+  <data name="DoneLeftFormat" xml:space="preserve">
+    <value>{0} setup steps still need you. They're at the top of Get started.</value>
+  </data>
+  <data name="RestoredTitle" xml:space="preserve">
+    <value>Restored</value>
+  </data>
+  <data name="OpenGetStarted" xml:space="preserve">
+    <value>Open Get started</value>
+  </data>
+</root>

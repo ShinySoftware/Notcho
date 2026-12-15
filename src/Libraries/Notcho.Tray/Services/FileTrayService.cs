@@ -13,8 +13,12 @@ public sealed class FileTrayService
     readonly List<string> files;
     readonly FileTrayServiceLocalized l;
 
-    public FileTrayService(TraySettings settings, IFileActions actions, Notcho.Services.FileTrayServiceLocalized l)
+    /// <summary>Tells Get started when the person has done one of its steps.</summary>
+    readonly GuideMarks? guide;
+
+    public FileTrayService(TraySettings settings, IFileActions actions, Notcho.Services.FileTrayServiceLocalized l, GuideMarks? guide = null)
     {
+        this.guide = guide;
         this.settings = settings;
         this.l = l;
         this.Actions = actions;
@@ -37,7 +41,10 @@ public sealed class FileTrayService
             }
         }
         if (added)
+        {
             this.Save();
+            this.guide?.Mark(TrayGuide.Dropped);
+        }
     }
 
     public void Remove(string path)
@@ -96,3 +103,10 @@ public sealed class FileTrayService
 }
 
 public sealed record TrayNotice(string Message, bool Failed = false, bool Working = false);
+
+/// <summary>The tray's Get started steps, by id (stored once done: never renamed).</summary>
+public static class TrayGuide
+{
+    /// <summary>A file reached the tray (dropped on the notch).</summary>
+    public const string Dropped = "tray.drop";
+}

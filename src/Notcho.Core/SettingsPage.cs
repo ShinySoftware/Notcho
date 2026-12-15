@@ -862,7 +862,10 @@ public sealed partial class SettingsPage : ContentPage
             var path = await dialogs.OpenAsync(this.l.RestoreDialogTitle);
             if (path == null)
                 return;
-            backupStatus = await this.RestoreAsync(backup, path);
+            var result = await RestoreAsync(backup, path, backupPassword, this.l);
+            backupStatus = result.Text;
+            if (result.Restored)
+                backupPassword = null;
             this.Rebuild();
         }));
 
@@ -871,33 +874,39 @@ public sealed partial class SettingsPage : ContentPage
         return section;
     }
 
-    /// <summary>Verifies the file, and only then restores it. What happened, to show under the buttons.</summary>
-    async Task<string> RestoreAsync(Chips.SettingsBackup backup, string path)
+    /// <summary>What a restore did, in words, and whether it restored anything.</summary>
+    internal sealed record RestoreResult(string Text, bool Restored);
+
+    /// <summary>
+    /// Verifies the file, and only then restores it. What happened, to show under the buttons: Settings' Restore and the
+    /// setup window's say the same.
+    /// </summary>
+    internal static async Task<RestoreResult> RestoreAsync(Chips.SettingsBackup backup, string path, string? password, Notcho.SettingsPageLocalized l)
     {
         var name = Path.GetFileName(path);
         try
         {
-            if (new FileInfo(path).Length > Chips.SettingsBackup.MaxBackupBytes)
-                return this.l.RestoreTooBigFormat(name);
-            var contents = backup.Verify(await File.ReadAllTextAsync(path), backupPassword);
+            var size = new FileInfo(path).Length;
+            if (size > Chips.SettingsBackup.MaxBackupBytes)
+                return new(l.RestoreTooBigFormat(name), false);
+            var contents = backup.Verify(await File.ReadAllTextAsync(path), password);
             var count = await backup.RestoreAsync(contents);
-            backupPassword = null;
             var restored = contents.Created is { } created
-                ? this.l.RestoredDatedFormat(count, name, created.LocalDateTime.ToString("g"))
-                : this.l.RestoredFormat(count, name);
+                ? l.RestoredDatedFormat(count, name, created.LocalDateTime.ToString("g"))
+                : l.RestoredFormat(count, name);
             if (contents.Secrets.Count > 0)
-                restored = $"{restored} {this.l.RestoredSecretsFormat(contents.Secrets.Count)}";
+                restored = $"{restored} {l.RestoredSecretsFormat(contents.Secrets.Count)}";
             if (contents.SecretsLeftOut)
-                restored = $"{restored} {this.l.RestoreSecretsLeftOut}";
-            return contents.Unknown > 0 ? $"{restored} {this.l.RestoreSkippedFormat(contents.Unknown)}" : restored;
+                restored = $"{restored} {l.RestoreSecretsLeftOut}";
+            return new(contents.Unknown > 0 ? $"{restored} {l.RestoreSkippedFormat(contents.Unknown)}" : restored, true);
         }
         catch (FormatException ex)
         {
-            return this.l.RestoreFailedFormat(name, ex.Message);
+            return new(l.RestoreFailedFormat(name, ex.Message), false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return this.l.RestoreReadFailedFormat(name, ex.Message);
+            return new(l.RestoreReadFailedFormat(name, ex.Message), false);
         }
     }
 

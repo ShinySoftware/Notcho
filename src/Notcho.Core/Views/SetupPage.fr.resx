@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Configurer Notcho</value>
+  </data>
+  <data name="WelcomeTitle" xml:space="preserve">
+    <value>Bienvenue dans Notcho</value>
+  </data>
+  <data name="WelcomeDetail" xml:space="preserve">
+    <value>Notcho fait beaucoup de choses. Dites-lui à quoi il vous servira, et il configure juste cela, une chose à la fois : les autorisations, touches et comptes nécessaires.</value>
+  </data>
+  <data name="SetUpFresh" xml:space="preserve">
+    <value>Configurer pour moi</value>
+  </data>
+  <data name="SetUpFreshDetail" xml:space="preserve">
+    <value>Choisissez à quoi Notcho vous servira, puis configurez chaque chose.</value>
+  </data>
+  <data name="RestoreTitle" xml:space="preserve">
+    <value>Restaurer une sauvegarde</value>
+  </data>
+  <data name="RestoreDetail" xml:space="preserve">
+    <value>Récupérez vos réglages d'un autre ordinateur, ou d'une sauvegarde faite plus tôt.</value>
+  </data>
+  <data name="ChooseBackup" xml:space="preserve">
+    <value>Choisir un fichier de sauvegarde…</value>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Passer pour l'instant</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Suivant</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continuer</value>
+  </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Terminer</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Pas maintenant</value>
+  </data>
+  <data name="SetThemUp" xml:space="preserve">
+    <value>Les configurer</value>
+  </data>
+  <data name="PickDetail" xml:space="preserve">
+    <value>Choisissez tout ce qui vous amène. Chaque choix a sa page pour le configurer, et rien d'autre ne vous est demandé. Vous pourrez changer cela à tout moment depuis Bien démarrer.</value>
+  </data>
+  <data name="WhatsNewTitleFormat" xml:space="preserve">
+    <value>Nouveau dans Notcho {0}</value>
+  </data>
+  <data name="WhatsNewDetail" xml:space="preserve">
+    <value>Du nouveau à configurer. Faites-le maintenant, ou à tout moment depuis Bien démarrer.</value>
+  </data>
+  <data name="GoalStepFormat" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="SetUpCaption" xml:space="preserve">
+    <value>CONFIGURER</value>
+  </data>
+  <data name="TryCaption" xml:space="preserve">
+    <value>ENSUITE, ESSAYEZ</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Tout est configuré.</value>
+  </data>
+  <data name="NothingToSetUp" xml:space="preserve">
+    <value>Rien à configurer : essayez simplement.</value>
+  </data>
+  <data name="DoneDetail" xml:space="preserve">
+    <value>Bien démarrer, dans l'encoche, garde les choses à essayer et coche chacune quand vous la faites.</value>
+  </data>
+  <data name="DoneLeftFormat" xml:space="preserve">
+    <value>{0} étapes de configuration vous attendent encore, en haut de Bien démarrer.</value>
+  </data>
+  <data name="RestoredTitle" xml:space="preserve">
+    <value>Restauré</value>
+  </data>
+  <data name="OpenGetStarted" xml:space="preserve">
+    <value>Ouvrir Bien démarrer</value>
+  </data>
+</root>

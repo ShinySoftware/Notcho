@@ -16,4 +16,37 @@
   <data name="AskAssistantDetail" xml:space="preserve">
     <value>Joindre à votre prochain message</value>
   </data>
+  <data name="GuideService" xml:space="preserve">
+    <value>Ajoutez un service d'IA</value>
+  </data>
+  <data name="GuideServiceDetail" xml:space="preserve">
+    <value>OpenAI, Claude, GitHub Copilot, Gemini ou un modèle sur votre ordinateur : choisissez-en un et collez sa clé.</value>
+  </data>
+  <data name="GuideAddService" xml:space="preserve">
+    <value>En ajouter un</value>
+  </data>
+  <data name="GuideAsk" xml:space="preserve">
+    <value>Posez-lui une question</value>
+  </data>
+  <data name="GuideAskDetail" xml:space="preserve">
+    <value>Essayez « qu'ai-je demain dans mon agenda ? » ou « écris une réponse polie à ceci ».</value>
+  </data>
+  <data name="GuideOpenAssistant" xml:space="preserve">
+    <value>Ouvrir l'Assistant</value>
+  </data>
+  <data name="GuideFile" xml:space="preserve">
+    <value>Donnez-lui une capture ou un fichier</value>
+  </data>
+  <data name="GuideFileDetail" xml:space="preserve">
+    <value>Déposez-le sur l'encoche, ou utilisez le trombone dans une conversation, puis posez votre question.</value>
+  </data>
+  <data name="GuideVoice" xml:space="preserve">
+    <value>Demandez-lui à voix haute</value>
+  </data>
+  <data name="GuideVoiceDetail" xml:space="preserve">
+    <value>Activez Parler à l'Assistant et choisissez sa touche, puis appuyez dessus dans n'importe quelle app et parlez. Il lit la réponse à voix haute.</value>
+  </data>
+  <data name="GuideSetUpVoice" xml:space="preserve">
+    <value>Le configurer</value>
+  </data>
 </root>

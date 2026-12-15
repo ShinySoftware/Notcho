@@ -16,4 +16,37 @@
   <data name="Listening" xml:space="preserve">
     <value>Escuchando…</value>
   </data>
+  <data name="GuideOn" xml:space="preserve">
+    <value>Activa el Dictado</value>
+  </data>
+  <data name="GuideOnDetail" xml:space="preserve">
+    <value>Solo escucha mientras mantienes su tecla.</value>
+  </data>
+  <data name="GuideTurnOn" xml:space="preserve">
+    <value>Activar</value>
+  </data>
+  <data name="GuideAccess" xml:space="preserve">
+    <value>Deja que Notcho vigile su tecla y escriba por ti</value>
+  </data>
+  <data name="GuideAccessDetail" xml:space="preserve">
+    <value>Tu ordenador pregunta antes: permite Notcho en Accesibilidad y vuelve aquí.</value>
+  </data>
+  <data name="GuideAllow" xml:space="preserve">
+    <value>Permitir</value>
+  </data>
+  <data name="GuideModel" xml:space="preserve">
+    <value>Prepara el motor de voz</value>
+  </data>
+  <data name="GuideModelDetail" xml:space="preserve">
+    <value>Elige un motor y descarga su modelo si lo necesita. Todo funciona en tu ordenador, sin conexión.</value>
+  </data>
+  <data name="GuideChooseEngine" xml:space="preserve">
+    <value>Elegir</value>
+  </data>
+  <data name="GuideFirst" xml:space="preserve">
+    <value>Mantén {0} y di una frase</value>
+  </data>
+  <data name="GuideFirstDetail" xml:space="preserve">
+    <value>Haz clic donde escribirías (una nota, un mensaje), mantén la tecla, habla y suelta: las palabras aparecen. Púlsala dos veces para seguir hablando sin manos.</value>
+  </data>
 </root>

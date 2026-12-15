@@ -1,5 +1,6 @@
 using Shiny.Maui.Controls;
 using Notcho.Services;
+using Notcho.Views;
 
 namespace Notcho.Chips;
 
@@ -32,13 +33,40 @@ public sealed class CoreChip : NotchoChip
         chip.Item<ClockItem>();
         chip.Item<LaunchersItem>();
 
-        // Tours: the walkthrough, the panel held open while one runs, and Notcho's own first-run tour.
+        // Get started: what to do with Notcho, goal by goal, each step ticked when it's seen done. First on a new
+        // install's strip, and opened by itself the first time Notcho runs (in place of the old first-run tour, now its
+        // first step's Show me).
+        chip.Tab<GuideTab>(t =>
+        {
+            t.Id = GuideService.TabId;
+            t.Symbol = "checklist";
+            t.Name = sp => sp.GetRequiredService<GuideTabLocalized>().GetStarted;
+            t.Keywords = sp => sp.GetRequiredService<GuideTabLocalized>().GetStartedKeywords;
+            t.Group = TabGroup.Now;
+            t.GroupOrder = 0;
+            t.StripByDefault = -1;
+            t.CanBeWidget = false;
+            t.RebuildOn<GuideService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            t.RefreshWhileShown<GuideService>();
+        });
+        chip.Services.AddSingleton<GuideStart>();
+        chip.Lifecycle<GuideStart>(StartPhase.Late);
+        chip.GuideStep(GuideService.OpenStep, GuideGoals.Basics, s => s
+            .Order(0)
+            .Title<GuideTabLocalized>(l => l.OpenTitle)
+            .Detail<GuideTabLocalized>(l => l.OpenDetail)
+            .ShowMe("first-run"));
+        chip.GuideStep(GuideService.StripStep, GuideGoals.Basics, s => s
+            .Order(1)
+            .Title<GuideTabLocalized>(l => l.StripTitle)
+            .Detail<GuideTabLocalized>(l => l.StripDetail));
+
+        // Tours: the walkthrough, the panel held open while one runs, and Notcho's own tour of the notch.
         chip.Notch<TourNotch>();
         chip.Services.AddSingleton<TourStart>();
         chip.Lifecycle<TourStart>(StartPhase.Late);
         chip.Tour("first-run", 1, t =>
         {
-            t.Trigger = TourTrigger.FirstRun;
             t.Named<CoreToursLocalized>(l => l.FirstRunName);
             t.Step(null, s => s.Title<CoreToursLocalized>(l => l.WelcomeTitle).Text<CoreToursLocalized>(l => l.WelcomeText));
             t.Step("notch.closed", s => s

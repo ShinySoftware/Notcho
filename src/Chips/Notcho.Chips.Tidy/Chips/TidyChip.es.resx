@@ -12,4 +12,22 @@
     <value>orden, espacio en disco, liberar espacio, limpiar, bin, obj, node_modules, salida de compilación, caché, nuget, npm, yarn, pnpm, pip, gradle, maven, cargo, go, homebrew, cocoapods, xcode, derived data, device support, simuladores, archivos temporales, papelera, informes de fallos, registros</value>
     <comment>Search words, comma separated</comment>
   </data>
+  <data name="GuideScan" xml:space="preserve">
+    <value>Mira qué ocupa espacio</value>
+  </data>
+  <data name="GuideScanDetail" xml:space="preserve">
+    <value>Analizar mide compilaciones, cachés y restos que pueden volver a crearse. No se borra nada hasta que eliges y confirmas.</value>
+  </data>
+  <data name="GuideOpenTidy" xml:space="preserve">
+    <value>Abrir Orden</value>
+  </data>
+  <data name="GuideAuto" xml:space="preserve">
+    <value>Programa una limpieza automática</value>
+  </data>
+  <data name="GuideAutoDetail" xml:space="preserve">
+    <value>Cada día, semana o mes, limpia lo que elijas mientras el ordenador está inactivo, y nunca con batería.</value>
+  </data>
+  <data name="GuideSetUp" xml:space="preserve">
+    <value>Configurarla</value>
+  </data>
 </root>

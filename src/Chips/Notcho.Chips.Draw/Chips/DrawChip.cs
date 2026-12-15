@@ -18,6 +18,12 @@ public sealed class DrawChip : NotchoChip
         chip.Services.AddDrawChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<DrawSettings>();
+        chip.GuideStep(DrawGuide.Drew, GuideGoals.Present, s => s
+            .Order(10)
+            .Title<DrawChipLocalized>(l => l.GuideDraw)
+            .Detail<DrawChipLocalized>(l => l.GuideDrawDetail)
+            .AvailableWhen(sp => sp.GetRequiredService<DrawService>().IsSupported)
+            .DoItSettings<DrawChipLocalized>(l => l.GuideChooseTool, DrawService.TabId));
         chip.Tab((sp, host) => new DrawTab(sp.GetRequiredService<DrawService>(), host, sp.GetRequiredService<DrawTabLocalized>()), t =>
         {
             t.Id = DrawService.TabId;

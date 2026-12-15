@@ -33,7 +33,7 @@ public enum VoiceTypingState
 /// from another voice input (<see cref="VoiceInputs"/>, the Assistant's voice) when pressed, and pressing theirs while
 /// it listens types what it has so far.
 /// </remarks>
-[Singleton]
+[Singleton(AsSelf = true)]
 public sealed class VoiceTypingService : IVoiceInput
 {
     /// <summary>The longest one dictation listens for.</summary>
@@ -61,6 +61,8 @@ public sealed class VoiceTypingService : IVoiceInput
     readonly IAudioSource audio;
     readonly SpeechToText speech;
     readonly VoiceInputs voiceInputs;
+    /// <summary>Tells Get started when the person has done one of its steps.</summary>
+    readonly GuideMarks? guide;
     readonly DictationSettings settings;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
@@ -92,9 +94,11 @@ public sealed class VoiceTypingService : IVoiceInput
         TimeProvider time,
         ILogger<VoiceTypingService> logger,
         VoiceInputs voiceInputs,
-        Notcho.Services.VoiceTypingServiceLocalized l)
+        Notcho.Services.VoiceTypingServiceLocalized l,
+        GuideMarks? guide = null)
     {
         this.voiceInputs = voiceInputs;
+        this.guide = guide;
         this.key = keys.FirstOrDefault();
         this.inserter = inserters.FirstOrDefault();
         this.audio = audio;
@@ -573,6 +577,7 @@ public sealed class VoiceTypingService : IVoiceInput
     {
         var recent = this.settings.VoiceTypingRecent.Prepend(text).Take(RecentCount).ToList();
         this.settings.VoiceTypingRecent = recent;
+        this.guide?.Mark(DictationGuide.Dictated);
     }
 
     /// <summary>Calls off listening: nothing is typed.</summary>
@@ -606,4 +611,20 @@ public sealed class VoiceTypingService : IVoiceInput
         if (this.settings.VoiceTypingSounds)
             this.inserter?.PlayCue(start);
     }
+}
+
+/// <summary>Dictation's Get started steps, by id (stored once done: never renamed).</summary>
+public static class DictationGuide
+{
+    /// <summary>Dictation is on (checked).</summary>
+    public const string TurnedOn = "dictation.on";
+
+    /// <summary>It may watch its key and type (checked).</summary>
+    public const string Allowed = "dictation.access";
+
+    /// <summary>The speech engine is ready (checked).</summary>
+    public const string Model = "dictation.model";
+
+    /// <summary>Something was dictated.</summary>
+    public const string Dictated = "dictation.first";
 }

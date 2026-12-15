@@ -60,8 +60,12 @@ public sealed class DrawService : IChipLifecycle
     bool kept;
     bool started;
 
-    public DrawService(IEnumerable<IScreenDrawing> drawings, IEnumerable<IGlobalKey> keys, IEnumerable<IScreenCapture> captures, DrawSettings settings, IDispatcher dispatcher, ILogger<DrawService> logger, TimeProvider? time = null)
+    /// <summary>Tells Get started when the person has done one of its steps.</summary>
+    readonly GuideMarks? guide;
+
+    public DrawService(IEnumerable<IScreenDrawing> drawings, IEnumerable<IGlobalKey> keys, IEnumerable<IScreenCapture> captures, DrawSettings settings, IDispatcher dispatcher, ILogger<DrawService> logger, TimeProvider? time = null, GuideMarks? guide = null)
     {
+        this.guide = guide;
         this.drawing = drawings.FirstOrDefault();
         this.key = keys.FirstOrDefault();
         // Only asked whether the screen may be seen, for the magnifier: the head's overlay does its own looking.
@@ -231,6 +235,7 @@ public sealed class DrawService : IChipLifecycle
         this.Active = id;
         this.IsHeld = held;
         this.drawing.Start(tool.Type, this.StyleOf(tool));
+        this.guide?.Mark(DrawGuide.Drew);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -516,4 +521,11 @@ public sealed class DrawService : IChipLifecycle
         var watched = this.key?.Watched ?? new Dictionary<string, string>();
         return this.Owners.FirstOrDefault(watched.ContainsKey);
     }
+}
+
+/// <summary>Draw's Get started steps, by id (stored once done: never renamed).</summary>
+public static class DrawGuide
+{
+    /// <summary>A tool started drawing.</summary>
+    public const string Drew = "draw.draw";
 }

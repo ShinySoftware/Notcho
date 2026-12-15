@@ -40,4 +40,10 @@
   <data name="TrayKeywords" xml:space="preserve">
     <value>étagère, fichiers, déposer, glisser-déposer, mettre de côté, zone d'attente, airdrop, envoyer, dropover, yoink</value>
   </data>
+  <data name="GuideDrop" xml:space="preserve">
+    <value>Glissez un fichier sur l'encoche</value>
+  </data>
+  <data name="GuideDropDetail" xml:space="preserve">
+    <value>Depuis le Finder, le bureau ou une app. Il attend dans le plateau jusqu'à ce que vous le fassiez glisser où il faut, le copiiez, le partagiez ou l'envoyiez à un autre ordinateur.</value>
+  </data>
 </root>

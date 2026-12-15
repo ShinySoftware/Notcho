@@ -12,4 +12,22 @@
     <value>ménage, espace disque, libérer de l'espace, nettoyer, bin, obj, node_modules, sorties de build, cache, nuget, npm, yarn, pnpm, pip, gradle, maven, cargo, go, homebrew, cocoapods, xcode, derived data, device support, simulateurs, fichiers temporaires, corbeille, rapports de plantage, journaux</value>
     <comment>Search words, comma separated</comment>
   </data>
+  <data name="GuideScan" xml:space="preserve">
+    <value>Voyez ce qui prend de la place</value>
+  </data>
+  <data name="GuideScanDetail" xml:space="preserve">
+    <value>Analyser mesure les fichiers de build, caches et restes qui peuvent être recréés. Rien n'est supprimé avant que vous choisissiez et confirmiez.</value>
+  </data>
+  <data name="GuideOpenTidy" xml:space="preserve">
+    <value>Ouvrir Rangement</value>
+  </data>
+  <data name="GuideAuto" xml:space="preserve">
+    <value>Programmez un nettoyage automatique</value>
+  </data>
+  <data name="GuideAutoDetail" xml:space="preserve">
+    <value>Chaque jour, semaine ou mois, il nettoie ce que vous choisissez quand l'ordinateur est inactif, et jamais sur batterie.</value>
+  </data>
+  <data name="GuideSetUp" xml:space="preserve">
+    <value>Le configurer</value>
+  </data>
 </root>

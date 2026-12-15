@@ -20,7 +20,8 @@ public sealed class AssistantService(
     AssistantAttachments attachments,
     AssistantSettings settings,
     IDispatcher dispatcher,
-    ILogger<AssistantService> logger) : IDisposable
+    ILogger<AssistantService> logger,
+    GuideMarks? guide = null) : IDisposable
 {
     /// <summary>How many conversations the list shows, newest first.</summary>
     const int Listed = 50;
@@ -229,11 +230,13 @@ public sealed class AssistantService(
     {
         if (e.Input.Messages?.LastOrDefault() is not AGUIUserMessage { Content.IsText: true } user)
             return;
+        guide?.Mark(AssistantGuide.Asked);
         var parts = attachments.Take(user.Id);
         if (parts.Count == 0 && attachments.SentWith(user.Id) is { } before)
             parts = before.Select(a => a.ToPart()).ToList();
         if (parts.Count == 0)
             return;
+        guide?.Mark(AssistantGuide.GaveAFile);
         var text = user.Content.ToString();
         List<AGUIInputContent> content = text.Length > 0 ? [new AGUITextInputContent { Text = text }, .. parts] : [.. parts];
         user.Content = new AGUIContent(content);
@@ -266,4 +269,20 @@ public sealed class AssistantService(
         this.Runner?.Dispose();
         this.gate.Dispose();
     }
+}
+
+/// <summary>The Assistant's Get started steps, by id (stored once done: never renamed).</summary>
+public static class AssistantGuide
+{
+    /// <summary>A service is set up and answering (checked).</summary>
+    public const string Service = "assistant.service";
+
+    /// <summary>A message was sent.</summary>
+    public const string Asked = "assistant.ask";
+
+    /// <summary>A message went with files.</summary>
+    public const string GaveAFile = "assistant.file";
+
+    /// <summary>The Assistant heard a spoken question.</summary>
+    public const string Talked = "assistant.voice";
 }

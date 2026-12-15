@@ -16,4 +16,37 @@
   <data name="AskAssistantDetail" xml:space="preserve">
     <value>Attach to your next message</value>
   </data>
+  <data name="GuideService" xml:space="preserve">
+    <value>Add an AI service</value>
+  </data>
+  <data name="GuideServiceDetail" xml:space="preserve">
+    <value>OpenAI, Claude, GitHub Copilot, Gemini or a model on your own computer: pick one and paste its key.</value>
+  </data>
+  <data name="GuideAddService" xml:space="preserve">
+    <value>Add one</value>
+  </data>
+  <data name="GuideAsk" xml:space="preserve">
+    <value>Ask it something</value>
+  </data>
+  <data name="GuideAskDetail" xml:space="preserve">
+    <value>Try “what's on my calendar tomorrow?” or “write a polite reply to this”.</value>
+  </data>
+  <data name="GuideOpenAssistant" xml:space="preserve">
+    <value>Open the Assistant</value>
+  </data>
+  <data name="GuideFile" xml:space="preserve">
+    <value>Give it a screenshot or a file</value>
+  </data>
+  <data name="GuideFileDetail" xml:space="preserve">
+    <value>Drop it on the notch, or use the paperclip in a conversation, then ask about it.</value>
+  </data>
+  <data name="GuideVoice" xml:space="preserve">
+    <value>Ask it out loud</value>
+  </data>
+  <data name="GuideVoiceDetail" xml:space="preserve">
+    <value>Turn on Talk to the Assistant and pick its key, then press it in any app and speak. It reads the reply aloud.</value>
+  </data>
+  <data name="GuideSetUpVoice" xml:space="preserve">
+    <value>Set it up</value>
+  </data>
 </root>

@@ -23,8 +23,12 @@ public sealed class CaptureShelf
     readonly CaptureShelfSettings settings;
     readonly IDispatcher dispatcher;
 
-    public CaptureShelf(IEnumerable<IScreenCapture> captures, CaptureShelfSettings settings, IDispatcher dispatcher)
+    /// <summary>Tells Get started when the person has done one of its steps.</summary>
+    readonly GuideMarks? guide;
+
+    public CaptureShelf(IEnumerable<IScreenCapture> captures, CaptureShelfSettings settings, IDispatcher dispatcher, GuideMarks? guide = null)
     {
+        this.guide = guide;
         this.capture = captures.FirstOrDefault();
         this.settings = settings;
         this.dispatcher = dispatcher;
@@ -67,6 +71,8 @@ public sealed class CaptureShelf
     {
         this.settings.CaptureRecent = this.settings.CaptureRecent.Where(p => p != path).Prepend(path).Take(RecentKept).ToList();
         var file = new CaptureFile(path, CaptureFiles.KindOf(path));
+        if (file.Kind == CaptureKind.Screenshot)
+            this.guide?.Mark(CaptureLibrary.ScreenshotTaken);
         if (this.dispatcher.IsDispatchRequired)
             this.dispatcher.Dispatch(() => this.Added?.Invoke(this, file));
         else

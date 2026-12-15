@@ -20,6 +20,11 @@ public sealed class PresentationChip : NotchoChip
         chip.Services.AddPresentationChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<DesktopSettings>();
+        chip.GuideStep(PresentationGuide.Presented, GuideGoals.Present, s => s
+            .Order(20)
+            .Title<PresentationChipLocalized>(l => l.GuidePresent)
+            .Detail<PresentationChipLocalized>(l => l.GuidePresentDetail)
+            .DoItOpens<PresentationChipLocalized>(l => l.GuideOpenPresentation, "Presentation"));
         chip.Services.AddSingleton<IPresentationMode>(sp => sp.GetRequiredService<PresentationService>());
         chip.Services.AddSingleton<ISlideShows>(sp => sp.GetRequiredService<PresenterShowService>());
         chip.Tab((sp, host) => new PresentationTab(sp.GetRequiredService<PresentationService>(), sp.GetRequiredService<PresenterShowService>(), sp.GetRequiredService<IDispatcher>(), host.Rebuild,

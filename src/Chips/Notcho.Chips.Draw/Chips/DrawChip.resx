@@ -12,4 +12,13 @@
     <value>draw, presenter tools, annotate, pen, arrow, circle, rectangle, highlight, markup, screen, spotlight, magnifier, laser pointer, show keys, clicks</value>
     <comment>Search words, comma separated</comment>
   </data>
+  <data name="GuideDraw" xml:space="preserve">
+    <value>Draw on the screen</value>
+  </data>
+  <data name="GuideDrawDetail" xml:space="preserve">
+    <value>Turn on a tool in Settings ▸ Draw and give it a key, then hold the key and drag, in any app. Let go and it fades.</value>
+  </data>
+  <data name="GuideChooseTool" xml:space="preserve">
+    <value>Choose a tool</value>
+  </data>
 </root>

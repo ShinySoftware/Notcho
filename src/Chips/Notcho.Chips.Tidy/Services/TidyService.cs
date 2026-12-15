@@ -43,8 +43,12 @@ public sealed class TidyService
     readonly ILogger logger;
     readonly SemaphoreSlim gate = new(1, 1);
 
-    public TidyService(TidySettings settings, IEnumerable<IFileActions> files, IDispatcher dispatcher, TimeProvider time, ILogger<TidyService> logger)
+    /// <summary>Tells Get started when the person has done one of its steps.</summary>
+    readonly GuideMarks? guide;
+
+    public TidyService(TidySettings settings, IEnumerable<IFileActions> files, IDispatcher dispatcher, TimeProvider time, ILogger<TidyService> logger, GuideMarks? guide = null)
     {
+        this.guide = guide;
         this.settings = settings;
         this.files = files.FirstOrDefault();
         this.dispatcher = dispatcher;
@@ -181,6 +185,7 @@ public sealed class TidyService
             var simulators = OperatingSystem.IsMacOS() ? await UnavailableSimulatorsAsync().ConfigureAwait(false) : [];
             var scan = await Task.Run(() => Scan(folders, spare, simulators, this.time.GetUtcNow(), null)).ConfigureAwait(false);
             this.Set(() => this.Last = scan);
+            this.guide?.Mark(TidyGuide.Scanned);
         }
         catch (Exception e)
         {
@@ -423,4 +428,14 @@ public sealed class TidyService
         change();
         this.Changed?.Invoke(this, EventArgs.Empty);
     });
+}
+
+/// <summary>Tidy's Get started steps, by id (stored once done: never renamed).</summary>
+public static class TidyGuide
+{
+    /// <summary>A scan finished.</summary>
+    public const string Scanned = "tidy.scan";
+
+    /// <summary>An automatic clean is set up (checked).</summary>
+    public const string Automatic = "tidy.auto";
 }

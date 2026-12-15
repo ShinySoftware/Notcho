@@ -19,4 +19,37 @@
   <data name="Listening" xml:space="preserve">
     <value>Listening…</value>
   </data>
+  <data name="GuideOn" xml:space="preserve">
+    <value>Turn Dictation on</value>
+  </data>
+  <data name="GuideOnDetail" xml:space="preserve">
+    <value>It listens only while you hold its key.</value>
+  </data>
+  <data name="GuideTurnOn" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="GuideAccess" xml:space="preserve">
+    <value>Let Notcho watch its key and type for you</value>
+  </data>
+  <data name="GuideAccessDetail" xml:space="preserve">
+    <value>Your computer asks first: allow Notcho in Accessibility, then come back here.</value>
+  </data>
+  <data name="GuideAllow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="GuideModel" xml:space="preserve">
+    <value>Get the speech engine ready</value>
+  </data>
+  <data name="GuideModelDetail" xml:space="preserve">
+    <value>Pick an engine, and download its model if it needs one. It all runs on your computer, offline.</value>
+  </data>
+  <data name="GuideChooseEngine" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="GuideFirst" xml:space="preserve">
+    <value>Hold {0} and say a sentence</value>
+  </data>
+  <data name="GuideFirstDetail" xml:space="preserve">
+    <value>Click where you'd type (a note, a message), hold the key, speak, and let go: the words go in. Double tap it to keep talking hands free.</value>
+  </data>
 </root>

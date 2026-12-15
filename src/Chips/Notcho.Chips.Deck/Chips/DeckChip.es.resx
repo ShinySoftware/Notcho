@@ -25,4 +25,19 @@
   <data name="DeckKeywords" xml:space="preserve">
     <value>stream deck, teclas, botones, atajos, macros, control remoto, teléfono, móvil, mando, gamepad, diales, sonidos</value>
   </data>
+  <data name="GuidePair" xml:space="preserve">
+    <value>Empareja tu teléfono</value>
+  </data>
+  <data name="GuidePairDetail" xml:space="preserve">
+    <value>En la pestaña Deck, pulsa Emparejar y escanea el código con la cámara del teléfono. Se abre en su navegador; nada que instalar.</value>
+  </data>
+  <data name="GuideOpenDeck" xml:space="preserve">
+    <value>Abrir el Deck</value>
+  </data>
+  <data name="GuidePress" xml:space="preserve">
+    <value>Pulsa una tecla en el teléfono</value>
+  </data>
+  <data name="GuidePressDetail" xml:space="preserve">
+    <value>Prueba el volumen, reproducir y pausar, o una carpeta. Ajustes ▸ Deck cambia lo que hace cada tecla.</value>
+  </data>
 </root>

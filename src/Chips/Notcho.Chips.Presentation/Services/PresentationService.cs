@@ -43,8 +43,12 @@ public sealed class PresentationService : IPresentationMode
     /// </summary>
     readonly Dictionary<string, Task> running = [];
 
-    public PresentationService(IChipHost chips, IDispatcher dispatcher, DesktopSettings settings, Notcho.Services.PresentationServiceLocalized l, ILogger<PresentationService> logger)
+    /// <summary>Tells Get started when the person has done one of its steps.</summary>
+    readonly GuideMarks? guide;
+
+    public PresentationService(IChipHost chips, IDispatcher dispatcher, DesktopSettings settings, Notcho.Services.PresentationServiceLocalized l, ILogger<PresentationService> logger, GuideMarks? guide = null)
     {
+        this.guide = guide;
         this.chips = chips;
         this.dispatcher = dispatcher;
         this.settings = settings;
@@ -262,6 +266,7 @@ public sealed class PresentationService : IPresentationMode
         var report = new PresentationReport(() => this.dispatcher.Dispatch(this.RaiseChanged));
         this.report = report;
         this.Running = mode;
+        this.guide?.Mark(PresentationGuide.Presented);
         var included = this.Steps.Where(s => s.IsIncluded(mode)).ToList();
         foreach (var step in included)
             this.Queue(step, s => s.StartAsync(mode, report, CancellationToken.None), "start");
@@ -320,4 +325,11 @@ public sealed class PresentationService : IPresentationMode
     }
 
     void RaiseChanged() => this.Changed?.Invoke(this, EventArgs.Empty);
+}
+
+/// <summary>Presentation's Get started steps, by id (stored once done: never renamed).</summary>
+public static class PresentationGuide
+{
+    /// <summary>Presentation mode was turned on.</summary>
+    public const string Presented = "presentation.mode";
 }

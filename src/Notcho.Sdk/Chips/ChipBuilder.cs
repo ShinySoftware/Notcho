@@ -24,6 +24,7 @@ public sealed class ChipBuilder
     readonly List<Type> permissions = [];
     readonly List<Type> updateBlockers = [];
     readonly List<TourDefinition> tours = [];
+    readonly List<GuideStepDefinition> guideSteps = [];
 
     internal ChipBuilder(string chipId, IServiceCollection services)
     {
@@ -184,6 +185,19 @@ public sealed class ChipBuilder
     }
 
     /// <summary>
+    /// A step of the Get started tab, under one of <see cref="GuideGoals"/>: something to set up, or to try, with the
+    /// button that takes the person there and what says it's done (see <see cref="GuideStepBuilder"/>, and
+    /// <see cref="GuideMarks"/> for a step that's done when something happens).
+    /// </summary>
+    public ChipBuilder GuideStep(string id, string goalId, Action<GuideStepBuilder> configure)
+    {
+        var step = new GuideStepBuilder(id, this.ChipId, goalId);
+        configure(step);
+        this.guideSteps.Add(step.Build());
+        return this;
+    }
+
+    /// <summary>
     /// A guided tour of what the chip adds (see <see cref="TourBuilder"/>): shown when its trigger says, and from
     /// Settings. Bump <paramref name="version"/> to show a changed tour again to everyone who has seen it.
     /// </summary>
@@ -207,7 +221,7 @@ public sealed class ChipBuilder
 
     internal ChipDescriptor Build(int order) => new(this.ChipId, order, this.tabs, this.settings, this.deckSources, this.refreshes, this.lifecycles, this.requires)
     {
-        Notches = this.notches, Items = this.items, SettingsPages = this.settingsPages, DropTargets = this.dropTargets, PresentationSteps = this.presentationSteps, DeckPages = this.deckPages, Permissions = this.permissions, UpdateBlockers = this.updateBlockers, Tours = this.tours
+        Notches = this.notches, Items = this.items, SettingsPages = this.settingsPages, DropTargets = this.dropTargets, PresentationSteps = this.presentationSteps, DeckPages = this.deckPages, Permissions = this.permissions, UpdateBlockers = this.updateBlockers, Tours = this.tours, GuideSteps = this.guideSteps
     };
 }
 
@@ -233,6 +247,7 @@ public sealed record ChipDescriptor(
     public IReadOnlyList<Type> Permissions { get; init; } = [];
     public IReadOnlyList<Type> UpdateBlockers { get; init; } = [];
     public IReadOnlyList<TourDefinition> Tours { get; init; } = [];
+    public IReadOnlyList<GuideStepDefinition> GuideSteps { get; init; } = [];
 }
 
 public sealed record TabRegistration(string Id, string ChipId, TabOptions Options, Func<IServiceProvider, ChipTabHost, View> Build);

@@ -10,4 +10,13 @@
   <data name="DrawKeywords" xml:space="preserve">
     <value>dibujar, herramientas de presentación, anotar, lápiz, flecha, círculo, rectángulo, resaltar, pantalla, foco, lupa, puntero láser, mostrar teclas, clics</value>
   </data>
+  <data name="GuideDraw" xml:space="preserve">
+    <value>Dibuja en la pantalla</value>
+  </data>
+  <data name="GuideDrawDetail" xml:space="preserve">
+    <value>Activa una herramienta en Ajustes ▸ Dibujo y dale una tecla; luego mantenla y arrastra, en cualquier app. Al soltar, se desvanece.</value>
+  </data>
+  <data name="GuideChooseTool" xml:space="preserve">
+    <value>Elegir herramienta</value>
+  </data>
 </root>

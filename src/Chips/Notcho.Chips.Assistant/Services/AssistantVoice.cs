@@ -21,7 +21,7 @@ namespace Notcho.Services;
 /// a reply pauses it (the microphone closed, the reply silent, still shown), until this key is pressed again. Pressing
 /// the key while a reply is read stops it and listens again; Esc stops it.
 /// </remarks>
-[Singleton]
+[Singleton(AsSelf = true)]
 public sealed class AssistantVoice : IVoiceInput
 {
     /// <summary>The Assistant's name for its key with <see cref="IGlobalKey"/>.</summary>
@@ -32,6 +32,8 @@ public sealed class AssistantVoice : IVoiceInput
     readonly AssistantSettings settings;
     readonly INotches notches;
     readonly VoiceInputs voiceInputs;
+    /// <summary>Tells Get started when the person has talked to the Assistant.</summary>
+    readonly GuideMarks? guide;
     readonly IDispatcher dispatcher;
     readonly ILogger logger;
     readonly VoiceConversation voice;
@@ -51,8 +53,10 @@ public sealed class AssistantVoice : IVoiceInput
         VoiceInputs voiceInputs,
         IDispatcher dispatcher,
         TimeProvider time,
-        ILoggerFactory logging)
+        ILoggerFactory logging,
+        GuideMarks? guide = null)
     {
+        this.guide = guide;
         this.key = keys.FirstOrDefault();
         this.assistant = assistant;
         this.settings = settings;
@@ -261,6 +265,7 @@ public sealed class AssistantVoice : IVoiceInput
 
             case FinalTranscript final:
                 this.Heard = final.Text;
+                this.guide?.Mark(AssistantGuide.Talked);
                 this.turnHeard = true;
                 this.Raise();
                 break;

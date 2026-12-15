@@ -22,4 +22,13 @@
   <data name="ClipboardKeywords" xml:space="preserve">
     <value>copiar, pegar, historial, recortes, fijados, texto copiado, imágenes, portapapeles, fragmentos</value>
   </data>
+  <data name="GuideAgain" xml:space="preserve">
+    <value>Copia algo y vuelve a copiarlo desde Portapapeles</value>
+  </data>
+  <data name="GuideAgainDetail" xml:space="preserve">
+    <value>Todo lo que copias se guarda. Pulsa una tarjeta para devolverla al portapapeles; fija las que pegas a menudo.</value>
+  </data>
+  <data name="GuideOpenClipboard" xml:space="preserve">
+    <value>Abrir Portapapeles</value>
+  </data>
 </root>

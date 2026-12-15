@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="GetStarted" xml:space="preserve">
+    <value>Bien démarrer</value>
+  </data>
+  <data name="GetStartedKeywords" xml:space="preserve">
+    <value>guide aide configuration démarrer apprendre comment liste visite bienvenue</value>
+  </data>
+  <data name="PickTitle" xml:space="preserve">
+    <value>Pourquoi voulez-vous Notcho ?</value>
+  </data>
+  <data name="ChecklistTitle" xml:space="preserve">
+    <value>Bien démarrer</value>
+  </data>
+  <data name="ProgressFormat" xml:space="preserve">
+    <value>{0} sur {1} faits</value>
+  </data>
+  <data name="ChangeGoals" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="FixFirst" xml:space="preserve">
+    <value>À RÉGLER D'ABORD</value>
+  </data>
+  <data name="ShowMe" xml:space="preserve">
+    <value>Montrez-moi</value>
+  </data>
+  <data name="AllDoneTitle" xml:space="preserve">
+    <value>Tout est prêt</value>
+  </data>
+  <data name="AllDoneDetail" xml:space="preserve">
+    <value>Tout ce que vous avez choisi fonctionne. Choisissez-en d'autres quand vous voulez ; cet onglet reste dans Tous les onglets.</value>
+  </data>
+  <data name="LeaveStrip" xml:space="preserve">
+    <value>Le retirer de la barre</value>
+  </data>
+  <data name="PickMore" xml:space="preserve">
+    <value>En choisir d'autres</value>
+  </data>
+  <data name="GoalBasics" xml:space="preserve">
+    <value>L'encoche</value>
+  </data>
+  <data name="GoalFiles" xml:space="preserve">
+    <value>Fichiers et presse-papiers</value>
+  </data>
+  <data name="GoalFilesDetail" xml:space="preserve">
+    <value>Garder des fichiers sous la main, recopier, les envoyer</value>
+  </data>
+  <data name="GoalAssistant" xml:space="preserve">
+    <value>Un assistant IA</value>
+  </data>
+  <data name="GoalAssistantDetail" xml:space="preserve">
+    <value>Questions sur votre journée, vos fichiers, votre écran</value>
+  </data>
+  <data name="GoalDictation" xml:space="preserve">
+    <value>Parler au lieu de taper</value>
+  </data>
+  <data name="GoalDictationDetail" xml:space="preserve">
+    <value>Maintenez une touche dans n'importe quelle app et dites-le</value>
+  </data>
+  <data name="GoalPresent" xml:space="preserve">
+    <value>Présentations et captures</value>
+  </data>
+  <data name="GoalPresentDetail" xml:space="preserve">
+    <value>Capturer, dessiner à l'écran, faire une présentation</value>
+  </data>
+  <data name="GoalPhone" xml:space="preserve">
+    <value>Votre téléphone en télécommande</value>
+  </data>
+  <data name="GoalPhoneDetail" xml:space="preserve">
+    <value>Touches et molettes pour cet ordinateur, sans app à installer</value>
+  </data>
+  <data name="GoalTidy" xml:space="preserve">
+    <value>Un ordinateur bien rangé</value>
+  </data>
+  <data name="GoalTidyDetail" xml:space="preserve">
+    <value>Voir ce qui prend de la place, nettoyer en votre absence</value>
+  </data>
+  <data name="OpenTitle" xml:space="preserve">
+    <value>Ouvrez l'encoche avec le pointeur</value>
+  </data>
+  <data name="OpenDetail" xml:space="preserve">
+    <value>Placez le pointeur en haut au milieu de l'écran, ou cliquez-y s'il s'ouvre d'un clic. Éloignez-vous et elle se replie.</value>
+  </data>
+  <data name="StripTitle" xml:space="preserve">
+    <value>Mettez un onglet utile dans la barre</value>
+  </data>
+  <data name="StripDetail" xml:space="preserve">
+    <value>Ouvrez Tous les onglets au bout de la barre, et cliquez sur l'étoile à côté d'un onglet.</value>
+  </data>
+  <data name="RunSetup" xml:space="preserve">
+    <value>Configurer Notcho</value>
+  </data>
+  <data name="NotSetUpDetail" xml:space="preserve">
+    <value>Dites à Notcho à quoi il vous servira, et il configure juste cela, étape par étape.</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>NOUVEAU</value>
+  </data>
+</root>

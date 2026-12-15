@@ -38,8 +38,12 @@ public sealed class ClipboardService
     readonly object diskGate = new();
     Task disk = Task.CompletedTask;
 
-    public ClipboardService(ClipboardSettings settings, IClipboardWatcher clipboard, IDispatcher dispatcher, TimeProvider time)
+    /// <summary>Tells Get started when the person has done one of its steps.</summary>
+    readonly GuideMarks? guide;
+
+    public ClipboardService(ClipboardSettings settings, IClipboardWatcher clipboard, IDispatcher dispatcher, TimeProvider time, GuideMarks? guide = null)
     {
+        this.guide = guide;
         this.settings = settings;
         this.clipboard = clipboard;
         this.dispatcher = dispatcher;
@@ -115,6 +119,7 @@ public sealed class ClipboardService
         var item = this.items.Find(i => i.Id == id);
         if (item == null)
             return;
+        this.guide?.Mark(ClipboardGuide.CopiedAgain);
 
         // Moved now rather than waiting for the watcher, which may not report the app's own copies.
         this.Touch(item);
@@ -353,4 +358,11 @@ public sealed class ClipboardService
             return [];
         }
     }
+}
+
+/// <summary>The clipboard's Get started steps, by id (stored once done: never renamed).</summary>
+public static class ClipboardGuide
+{
+    /// <summary>Something copied before was copied again from the history.</summary>
+    public const string CopiedAgain = "clipboard.again";
 }

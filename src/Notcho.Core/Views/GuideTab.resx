@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="GetStarted" xml:space="preserve">
+    <value>Get started</value>
+  </data>
+  <data name="GetStartedKeywords" xml:space="preserve">
+    <value>guide help setup start learn how checklist tour welcome</value>
+  </data>
+  <data name="PickTitle" xml:space="preserve">
+    <value>What do you want Notcho for?</value>
+  </data>
+  <data name="ChecklistTitle" xml:space="preserve">
+    <value>Get started</value>
+  </data>
+  <data name="ProgressFormat" xml:space="preserve">
+    <value>{0} of {1} done</value>
+  </data>
+  <data name="ChangeGoals" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="FixFirst" xml:space="preserve">
+    <value>FIX THESE FIRST</value>
+  </data>
+  <data name="ShowMe" xml:space="preserve">
+    <value>Show me</value>
+  </data>
+  <data name="AllDoneTitle" xml:space="preserve">
+    <value>You're set</value>
+  </data>
+  <data name="AllDoneDetail" xml:space="preserve">
+    <value>Everything you picked works. Pick more whenever you like; this tab stays in All tabs.</value>
+  </data>
+  <data name="LeaveStrip" xml:space="preserve">
+    <value>Take it off the strip</value>
+  </data>
+  <data name="PickMore" xml:space="preserve">
+    <value>Pick more</value>
+  </data>
+  <data name="GoalBasics" xml:space="preserve">
+    <value>The notch</value>
+  </data>
+  <data name="GoalFiles" xml:space="preserve">
+    <value>Files and the clipboard</value>
+  </data>
+  <data name="GoalFilesDetail" xml:space="preserve">
+    <value>Keep files handy, copy things again, send them on</value>
+  </data>
+  <data name="GoalAssistant" xml:space="preserve">
+    <value>An AI assistant</value>
+  </data>
+  <data name="GoalAssistantDetail" xml:space="preserve">
+    <value>Ask about your day, your files and your screen</value>
+  </data>
+  <data name="GoalDictation" xml:space="preserve">
+    <value>Talk instead of type</value>
+  </data>
+  <data name="GoalDictationDetail" xml:space="preserve">
+    <value>Hold a key in any app and say it</value>
+  </data>
+  <data name="GoalPresent" xml:space="preserve">
+    <value>Presenting and screenshots</value>
+  </data>
+  <data name="GoalPresentDetail" xml:space="preserve">
+    <value>Capture, draw on the screen, give a talk</value>
+  </data>
+  <data name="GoalPhone" xml:space="preserve">
+    <value>Your phone as a remote</value>
+  </data>
+  <data name="GoalPhoneDetail" xml:space="preserve">
+    <value>Keys and dials for this computer, no app to install</value>
+  </data>
+  <data name="GoalTidy" xml:space="preserve">
+    <value>A tidy computer</value>
+  </data>
+  <data name="GoalTidyDetail" xml:space="preserve">
+    <value>See what takes space, clean it while you're away</value>
+  </data>
+  <data name="OpenTitle" xml:space="preserve">
+    <value>Open the notch with the pointer</value>
+  </data>
+  <data name="OpenDetail" xml:space="preserve">
+    <value>Move the pointer to the top middle of the screen, or click there if it's set to open on a click. Move off and it folds away.</value>
+  </data>
+  <data name="StripTitle" xml:space="preserve">
+    <value>Put a tab you'll use on the strip</value>
+  </data>
+  <data name="StripDetail" xml:space="preserve">
+    <value>Open All tabs at the end of the strip, and click the star beside a tab.</value>
+  </data>
+  <data name="RunSetup" xml:space="preserve">
+    <value>Set up Notcho</value>
+  </data>
+  <data name="NotSetUpDetail" xml:space="preserve">
+    <value>Tell Notcho what you'll use it for, and it sets up just that, step by step.</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>NEW</value>
+  </data>
+</root>
