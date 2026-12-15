@@ -25,7 +25,7 @@ public sealed class TidyChip : NotchoChip
             .Detail<TidyChipLocalized>(l => l.GuideScanDetail)
             .DoItOpens<TidyChipLocalized>(l => l.GuideOpenTidy, TidyService.TabId));
         chip.GuideStep(TidyGuide.Automatic, GuideGoals.Tidy, s => s
-            .New("6.2")
+            .New("7.0")
             .Order(1)
             .Title<TidyChipLocalized>(l => l.GuideAuto)
             .Detail<TidyChipLocalized>(l => l.GuideAutoDetail)

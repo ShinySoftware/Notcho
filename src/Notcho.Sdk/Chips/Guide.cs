@@ -183,7 +183,7 @@ public sealed class GuideStepBuilder
 
     /// <summary>One of this chip's tours (see <see cref="ChipBuilder.Tour"/>), offered as Show me.</summary>
     /// <summary>
-    /// The release that brought what the step is about ("6.2"): after an update to it, the setup window opens on the
+    /// The release that brought what the step is about ("7.0"): after an update to it, the setup window opens on the
     /// goals with steps this new, once, for people who'd want to set them up.
     /// </summary>
     public GuideStepBuilder New(string version)
