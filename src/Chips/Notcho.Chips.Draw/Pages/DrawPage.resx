@@ -191,4 +191,12 @@
   <data name="Description" xml:space="preserve">
     <value>Pens, shapes, a spotlight, a magnifier and a laser, each on its own key.</value>
   </data>
+  <data name="RulerKey" xml:space="preserve">
+    <value>Ruler</value>
+    <comment>Tool name: an on-screen ruler that measures distances in pixels</comment>
+  </data>
+  <data name="RulerNote" xml:space="preserve">
+    <value>Shows while its key is held (or from one press to the next, if its key is pressed on and off), or from the notch until Esc. Drag from one point to another to measure it in pixels (and, on a Retina or scaled display, in points: effective pixels on Windows), with the box it spans and its angle; hold Shift to keep it level or upright. Nothing it shows stays.</value>
+    <comment>Section footer for the ruler</comment>
+  </data>
 </root>

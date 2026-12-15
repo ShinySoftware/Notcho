@@ -82,4 +82,10 @@
   <data name="PinnedHint" xml:space="preserve">
     <value>Épinglée : clics et défilement vont à l'app en dessous. Échap la range.</value>
   </data>
+  <data name="Ruler" xml:space="preserve">
+    <value>Règle</value>
+  </data>
+  <data name="MeasuringHint" xml:space="preserve">
+    <value>Mesure : faites glisser d'un point à un autre ; Maj la garde horizontale ou verticale. Échap ou le bouton à nouveau arrête.</value>
+  </data>
 </root>

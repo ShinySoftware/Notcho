@@ -45,18 +45,27 @@ public static class PointerTools
     /// </summary>
     public static bool FollowsPointer(this DrawTool tool) => tool is DrawTool.Spotlight or DrawTool.Magnifier or DrawTool.Laser;
 
+    /// <summary>
+    /// A tool that leaves nothing on the screen once it stops, so how long its drawings stay doesn't apply and its key can be
+    /// held or pressed on and off (<see cref="PointerKey"/>): the pointer tools, and the ruler, which takes drags but only
+    /// measures them.
+    /// </summary>
+    public static bool LeavesNothing(this DrawTool tool) => tool.FollowsPointer() || tool == DrawTool.Ruler;
+
     /// <summary>A tool's colour shows in what it draws: every tool's but the spotlight's (it only dims) and the magnifier's.</summary>
     public static bool HasColour(this DrawTool tool) => tool is not (DrawTool.Spotlight or DrawTool.Magnifier);
 
     /// <summary>
     /// The one size a tool has, kept in its <see cref="DrawStyle.Width"/>: a drawing tool's line in points, the spotlight's
-    /// radius in points, the magnifier's zoom (2 is twice as big), and the laser's dot across in points.
+    /// radius in points, the magnifier's zoom (2 is twice as big), the laser's dot across in points, and the ruler's line,
+    /// thin so it never hides what's measured.
     /// </summary>
     public static (double Min, double Max, double Step, double Default) Size(DrawTool tool) => tool switch
     {
         DrawTool.Spotlight => (60, 400, 20, 140),
         DrawTool.Magnifier => (1.5, 6, 0.5, 2),
         DrawTool.Laser => (6, 30, 2, 12),
+        DrawTool.Ruler => (1, 4, 1, 2),
         _ => (DrawStyle.MinWidth, DrawStyle.MaxWidth, 1, DrawStyle.Default.Width)
     };
 

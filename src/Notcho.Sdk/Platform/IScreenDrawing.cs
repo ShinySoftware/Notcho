@@ -2,7 +2,8 @@ namespace Notcho.Platform;
 
 /// <summary>
 /// What a drag on the screen draws, or for a pointer tool (<see cref="PointerTools.FollowsPointer"/>), what follows the
-/// pointer while the tool's on: those draw nothing that stays, and every click goes through to the app below.
+/// pointer while the tool's on: those draw nothing that stays, and every click goes through to the app below. The ruler
+/// takes drags as the drawing tools do, but only measures: it too leaves nothing behind (<see cref="PointerTools.LeavesNothing"/>).
 /// </summary>
 /// <remarks>Stored by name in each tool, so a kind is never renamed.</remarks>
 public enum DrawTool
@@ -20,14 +21,20 @@ public enum DrawTool
     /// <summary>A round loupe on the pointer shows what's under it enlarged.</summary>
     Magnifier,
     /// <summary>A bright dot on the pointer, leaving a short trail that fades within half a second.</summary>
-    Laser
+    Laser,
+    /// <summary>
+    /// A line dragged out with tick marks along it and a readout of how long it is in pixels (and points), the box it
+    /// spans and its angle (Shift keeps it level or upright; see <see cref="ScreenRuler"/>). Shown until the next drag or
+    /// the tool stops, and never kept.
+    /// </summary>
+    Ruler
 }
 
 /// <summary>A point on one display, in points from its top-left corner.</summary>
 public readonly record struct DrawPoint(double X, double Y);
 
 /// <summary>
-/// How what's drawn looks: its colour, and how thick its line is in points. For a pointer tool <see cref="Width"/> is its
+/// How what's drawn looks: its colour, and how thick its line is in points (the ruler's too). For a pointer tool <see cref="Width"/> is its
 /// one size instead (see <see cref="PointerTools.Size"/>): the spotlight's radius, the magnifier's zoom, the laser's dot.
 /// </summary>
 public sealed record DrawStyle(Color Colour, double Width)
@@ -50,7 +57,8 @@ public sealed record DrawStyle(Color Colour, double Width)
 
 /// <summary>
 /// One thing drawn on a display. For a pen stroke, every point the pointer passed; for the others, where the drag
-/// started and where it ended, already kept square or to 45° if Shift was held (see <see cref="DrawGeometry"/>).
+/// started and where it ended, already kept square, to 45° or (the ruler) level or upright if Shift was held (see
+/// <see cref="DrawGeometry"/>).
 /// </summary>
 public sealed record DrawShape(DrawTool Tool, DrawStyle Style, IReadOnlyList<DrawPoint> Points);
 
@@ -63,7 +71,8 @@ public sealed record DrawShape(DrawTool Tool, DrawStyle Style, IReadOnlyList<Dra
 /// <remarks>
 /// On macOS and Windows. Linux has none: Wayland lets no app keep a window over the others. A pointer tool
 /// (<see cref="PointerTools.FollowsPointer"/>) is started and stopped the same way, but never takes the mouse and leaves
-/// nothing behind. The same overlay shows keys and clicks too (<see cref="ShowInput"/>), for demos and recordings.
+/// nothing behind. The ruler takes the mouse as a drawing tool does, but what it drags out is a measurement shown until
+/// the next drag or <see cref="Stop"/>: never kept, never <see cref="Drawn"/>. The same overlay shows keys and clicks too (<see cref="ShowInput"/>), for demos and recordings.
 /// </remarks>
 public interface IScreenDrawing
 {

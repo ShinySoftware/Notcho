@@ -151,4 +151,10 @@
   <data name="Description" xml:space="preserve">
     <value>Lápices, formas, foco, lupa y láser, cada uno con su propia tecla.</value>
   </data>
+  <data name="RulerKey" xml:space="preserve">
+    <value>Regla</value>
+  </data>
+  <data name="RulerNote" xml:space="preserve">
+    <value>Se muestra mientras se mantiene su tecla (o de una pulsación a la siguiente, si su tecla se activa y desactiva), o desde el notch hasta Esc. Arrastra de un punto a otro para medirlo en píxeles (y, en una pantalla Retina o escalada, en puntos: píxeles efectivos en Windows), con el rectángulo que abarca y su ángulo; mantén Mayús para dejarla horizontal o vertical. Nada de lo que muestra se queda.</value>
+  </data>
 </root>

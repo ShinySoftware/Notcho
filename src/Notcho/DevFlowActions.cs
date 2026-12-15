@@ -722,8 +722,8 @@ public static class DevFlowActions
     public static Task DeckEdit([Description("True for edit mode")] bool editing = true)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<DeckService>().SetNotchEditing(editing));
 
-    [DevFlowAction("draw", Description = "Draw on the screen as the Draw tab's buttons do: start a tool by id (arrow, arrow-2, laser-1) or kind (the first of it that's on, pointer tools too), stop, clear, pin or unpin the magnifier showing, or turn showing keys and clicks on (keys) or off (keys-off); says what's drawing, whether it's pinned, whether anything's drawn, the tools, and whether keys are shown")]
-    public static Task<string> Draw([Description("A tool's id or kind (Arrow, Pen, Circle, Rectangle, Spotlight, Magnifier, Laser) to start drawing; stop; clear; pin; unpin; keys; or keys-off")] string what = "Arrow")
+    [DevFlowAction("draw", Description = "Draw on the screen as the Draw tab's buttons do: start a tool by id (arrow, arrow-2, laser-1, ruler-1) or kind (the first of it that's on, pointer tools too), stop, clear, pin or unpin the magnifier showing, or turn showing keys and clicks on (keys) or off (keys-off); says what's drawing, whether it's pinned, whether anything's drawn, the tools, and whether keys are shown")]
+    public static Task<string> Draw([Description("A tool's id or kind (Arrow, Pen, Circle, Rectangle, Spotlight, Magnifier, Laser, Ruler) to start drawing; stop; clear; pin; unpin; keys; or keys-off")] string what = "Arrow")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
             var draw = Services.GetRequiredService<Services.DrawService>();

@@ -146,6 +146,16 @@ The design, so it isn't redone:
   nothing is written back to the tool. Magnifier tools aren't in the phone's tool list. `ready` carries
   `DrawMagnifierView` (can, why, ranges); without `CanMagnify` the page says why and `DrawModule` shows nothing. Pin is
   the page not sending `hide` on lift.
+- **The ruler** (`DrawTool.Ruler`) is a kind in the same list, added (never there to start with, ids `ruler-<n>` from 1)
+  and on its own `Draw.<id>` key. It takes the mouse and drags as a drawing tool does, but only measures: what it drags
+  out is never a shape (no `Drawn`, never kept, never `Mark`ed), it stays to be read until the next drag, and goes when
+  the tool stops. So it `LeavesNothing()` with the pointer tools: Keep doesn't apply (stored `UntilReleased`) and its key
+  is held or toggled through `PointerKey` (never pins). `Width` is its line (1 to 4). All its arithmetic is
+  `ScreenRuler` in the SDK: the reading in the display's pixels and points (`Measure`, the overlay's points times the
+  display's scale: `BackingScaleFactor` on a Mac, the monitor's DPI over 96 on Windows), the protractor angle, Shift
+  keeping it level or upright (`Snap`, through `DrawGeometry.End`), ticks every round 1/2/5×10ⁿ pixels never closer than
+  `MinTickGap` points, and the readout's text and place past the line's end. Units are symbols, not translated: `px`,
+  and `pt` on a Mac or `epx` on Windows. Not on the phone's Draw page (it measures the screen under the mouse).
 - **Show keys and clicks** is one setting (`DrawShowInput`), not a tool. Keys come from the same tap or hook as the
   watched keys (`IGlobalKey.WatchAll`/`Typed`, owner `Draw.ShowInput`), never a second one; only shortcuts and keys
   that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself

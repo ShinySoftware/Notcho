@@ -19,8 +19,8 @@ public static class DrawGeometry
     const double HeadAngle = 26 * Math.PI / 180;
 
     /// <summary>
-    /// Where a drag's shape ends: as dragged, or with Shift held, an arrow kept to the nearest 45° and a circle or
-    /// rectangle kept as wide as it's tall (the larger of the two, towards wherever the pointer is).
+    /// Where a drag's shape ends: as dragged, or with Shift held, an arrow kept to the nearest 45°, a circle or rectangle
+    /// kept as wide as it's tall (the larger of the two, towards wherever the pointer is), and the ruler kept level or upright.
     /// </summary>
     public static DrawPoint End(DrawTool tool, DrawPoint from, DrawPoint to, bool shift)
     {
@@ -38,6 +38,8 @@ public static class DrawGeometry
             case DrawTool.Rectangle:
                 var side = Math.Max(Math.Abs(dx), Math.Abs(dy));
                 return new DrawPoint(from.X + side * Sign(dx), from.Y + side * Sign(dy));
+            case DrawTool.Ruler:
+                return ScreenRuler.Snap(from, to);
             default:
                 return to;
         }

@@ -6,7 +6,7 @@ namespace Notcho.Views;
 
 /// <summary>
 /// The Draw tab: a button for each tool turned on in Settings, in its own colour (the notch folds away and the next drag
-/// draws with it, or a pointer tool follows the pointer, until a right click or Esc), then Clear, each with its key beneath
+/// draws with it or, for the ruler, measures; or a pointer tool follows the pointer, until a right click or Esc), then Clear, each with its key beneath
 /// it, and showing keys and clicks. With no tool turned on, the hint beneath says to turn some on in Settings; anything a
 /// tool needs allowed (the magnifier's Screen Recording, Accessibility for keys) is said above it, with a way to allow it.
 /// </summary>
@@ -158,6 +158,7 @@ sealed class DrawTab : VerticalStackLayout
         {
             { Type: DrawTool.Magnifier } when this.draw.IsPinned => this.l.PinnedHint,
             { Type: DrawTool.Magnifier } => this.l.MagnifyingHintFormat(modifier),
+            { Type: DrawTool.Ruler } => this.l.MeasuringHint,
             { FollowsPointer: true } => this.l.PointingHint,
             not null => this.l.DrawingHint,
             _ when noTools => this.l.NoTools,
@@ -185,6 +186,7 @@ sealed class DrawTab : VerticalStackLayout
         DrawTool.Spotlight => this.l.Spotlight,
         DrawTool.Magnifier => this.l.Magnifier,
         DrawTool.Laser => this.l.Laser,
+        DrawTool.Ruler => this.l.Ruler,
         _ => this.l.Rectangle
     };
 
@@ -196,6 +198,7 @@ sealed class DrawTab : VerticalStackLayout
         DrawTool.Spotlight => "flashlight.on.fill",
         DrawTool.Magnifier => "plus.magnifyingglass",
         DrawTool.Laser => "laser.burst",
+        DrawTool.Ruler => "ruler",
         _ => "rectangle"
     };
 

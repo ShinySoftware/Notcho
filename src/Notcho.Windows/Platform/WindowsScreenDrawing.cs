@@ -9,7 +9,9 @@ namespace Notcho.Windows;
 /// Drawing on the screen on Windows: a borderless, topmost window over each monitor that never activates, so the app in
 /// front (a slide show) keeps the keyboard. While drawing it takes the mouse and a drag draws the tool's shape on the
 /// monitor it started on; otherwise every click goes through it (<c>WS_EX_TRANSPARENT</c>) and what's drawn stays on top.
-/// Unlike the edge light it's left in captures and shares, so the people watching see what's drawn.
+/// Unlike the edge light it's left in captures and shares, so the people watching see what's drawn. The ruler takes drags
+/// the same way, but what it drags out is a measurement in the monitor's pixels (and effective pixels), shown until the
+/// next drag or until it stops and never kept.
 /// </summary>
 /// <remarks>
 /// Plain Win32, as the edge light and the capture overlay are: layered windows drawn with SkiaSharp into a DIB and handed to
@@ -564,6 +566,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     sealed class Sheet : IDisposable
     {
         static readonly Lazy<SKTypeface> PillTypeface = new(() => SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.SemiBold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright));
+        static readonly Lazy<SKTypeface> DetailTypeface = new(() => SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright));
         Moving live = Moving.None;
         readonly WindowsScreenDrawing owner;
         readonly Rect bounds;
@@ -576,6 +579,8 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         readonly SKSurface surface;
         readonly List<DrawShape> shapes = [];
         (DrawTool Tool, DrawStyle Style, List<DrawPoint> Points)? dragging;
+        /// <summary>The ruler's last measurement, left to be read once the mouse is let go: until the next drag or the ruler stops.</summary>
+        DrawShape? measured;
         bool drawing;
         bool shown;
         /// <summary>A redraw is waiting on its timer: pointer moves come far faster than the screen shows them.</summary>
@@ -694,7 +699,10 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         {
             this.drawing = drawing;
             if (!drawing)
+            {
                 this.dragging = null;
+                this.measured = null;
+            }
             var style = GetWindowLongPtr(this.Window, GwlExStyle).ToInt64();
             style = drawing ? style & ~(long)ExTransparent : style | ExTransparent;
             SetWindowLongPtr(this.Window, GwlExStyle, new IntPtr(style));
@@ -725,6 +733,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             this.held.Clear();
             this.sketch = null;
             this.dragging = null;
+            this.measured = null;
             this.Render();
         }
 
@@ -757,6 +766,8 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                     SetCapture(this.Window);
                     var at = this.Point(lParam);
                     this.dragging = (tool, this.owner.style, [at, at]);
+                    // A new measurement takes the last one's place.
+                    this.measured = null;
                     this.RenderSoon();
                     return IntPtr.Zero;
 
@@ -777,8 +788,11 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 case WmLButtonUp when this.dragging is { } done:
                     ReleaseCapture();
                     this.dragging = null;
-                    // A click with anything but the pen draws nothing.
-                    if (DrawGeometry.IsShape(done.Tool, done.Points[0], done.Points[^1]))
+                    // A click with anything but the pen draws nothing; the ruler's measurement stays to be read, but is never kept.
+                    var isShape = DrawGeometry.IsShape(done.Tool, done.Points[0], done.Points[^1]);
+                    if (isShape && done.Tool == DrawTool.Ruler)
+                        this.measured = new DrawShape(done.Tool, done.Style, done.Points);
+                    else if (isShape)
                     {
                         this.shapes.Add(new DrawShape(done.Tool, done.Style, done.Points));
                         this.owner.Drawn?.Invoke(this.owner, EventArgs.Empty);
@@ -812,12 +826,17 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             canvas.Scale(this.scale);
             foreach (var shape in this.shapes)
                 Draw(canvas, shape);
-            if (this.dragging is { } drag)
+            if (this.dragging is { } drag && drag.Tool != DrawTool.Ruler)
                 Draw(canvas, new DrawShape(drag.Tool, drag.Style, drag.Points));
             foreach (var shape in this.held)
                 Draw(canvas, shape);
             if (this.sketch is { } sketch)
                 Draw(canvas, sketch);
+            // The ruler over everything drawn, so what it measures never hides it.
+            if (this.measured is { } measured)
+                this.Ruler(canvas, measured);
+            if (this.dragging is { Tool: DrawTool.Ruler } measuring)
+                this.Ruler(canvas, new DrawShape(measuring.Tool, measuring.Style, measuring.Points));
             this.DrawLive(canvas);
             canvas.Restore();
             canvas.Flush();
@@ -951,6 +970,82 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             canvas.DrawRoundRect(SKRect.Create(x, y, width, height), height / 2, height / 2, background);
             using var ink = new SKPaint { Color = new SKColor(255, 255, 255, (byte)(255 * alpha)), IsAntialias = true };
             canvas.DrawText(text, x + 20, y + 9 - metrics.Ascent, SKTextAlign.Left, font, ink);
+        }
+
+        /// <summary>
+        /// The ruler, in points: its line in the tool's colour with a bar across each end and ticks along it every round number
+        /// of the monitor's pixels, the box the drag spans in a faint dashed line, and the readout just past its end. All with
+        /// a dark halo, so it reads on a light slide and a dark one.
+        /// </summary>
+        void Ruler(SKCanvas canvas, DrawShape shape)
+        {
+            var from = shape.Points[0];
+            var to = shape.Points[^1];
+            var reading = ScreenRuler.Measure(from, to, this.scale);
+            using var halo = SKImageFilter.CreateDropShadow(0, 0, 1.5f, 1.5f, new SKColor(0, 0, 0, 128));
+            using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Butt, ImageFilter = halo };
+            if (reading.Width >= 1 && reading.Height >= 1)
+            {
+                var box = DrawGeometry.Box(from, to);
+                using var dash = SKPathEffect.CreateDash([4, 3], 0);
+                paint.Color = Ink(shape.Style.Colour, 0.6);
+                paint.StrokeWidth = 1;
+                paint.PathEffect = dash;
+                canvas.DrawRect(SKRect.Create((float)box.X, (float)box.Y, (float)box.Width, (float)box.Height), paint);
+                paint.PathEffect = null;
+            }
+            paint.Color = Ink(shape.Style.Colour, 1);
+            paint.StrokeWidth = (float)shape.Style.Width;
+            using (var builder = new SKPathBuilder())
+            {
+                builder.MoveTo((float)from.X, (float)from.Y);
+                builder.LineTo((float)to.X, (float)to.Y);
+                foreach (var at in (ReadOnlySpan<double>)[0, reading.Points])
+                {
+                    var a = ScreenRuler.Along(from, to, at, -ScreenRuler.CapLength / 2);
+                    var b = ScreenRuler.Along(from, to, at, ScreenRuler.CapLength / 2);
+                    builder.MoveTo((float)a.X, (float)a.Y);
+                    builder.LineTo((float)b.X, (float)b.Y);
+                }
+                using var line = builder.Detach();
+                canvas.DrawPath(line, paint);
+            }
+            paint.StrokeWidth = 1;
+            using (var builder = new SKPathBuilder())
+            {
+                foreach (var (at, major) in ScreenRuler.Ticks(reading.Points, this.scale))
+                {
+                    var a = ScreenRuler.Along(from, to, at, 0);
+                    var b = ScreenRuler.Along(from, to, at, major ? ScreenRuler.MajorTickLength : ScreenRuler.TickLength);
+                    builder.MoveTo((float)a.X, (float)a.Y);
+                    builder.LineTo((float)b.X, (float)b.Y);
+                }
+                using var ticks = builder.Detach();
+                canvas.DrawPath(ticks, paint);
+            }
+            this.RulerReadout(canvas, from, to, reading);
+        }
+
+        /// <summary>The ruler's readout: the distance over the box and the angle, white on a dark rounded box past the line's end.</summary>
+        void RulerReadout(SKCanvas canvas, DrawPoint from, DrawPoint to, RulerReading reading)
+        {
+            // Windows' own name for its points: what a layout is measured in at any scale.
+            var (distance, detail) = ScreenRuler.Label(reading, "epx");
+            using var big = new SKFont(PillTypeface.Value, 15);
+            using var small = new SKFont(DetailTypeface.Value, 11);
+            var bigHeight = big.Metrics.Descent - big.Metrics.Ascent;
+            var smallHeight = small.Metrics.Descent - small.Metrics.Ascent;
+            var width = Math.Max(big.MeasureText(distance), small.MeasureText(detail)) + 20;
+            var height = bigHeight + smallHeight + 12;
+            var at = ScreenRuler.LabelAt(from, to, width, height, this.width / this.scale, this.height / this.scale);
+            var x = (float)at.X;
+            var y = (float)at.Y;
+            using var background = new SKPaint { Color = new SKColor(0, 0, 0, 199), IsAntialias = true };
+            canvas.DrawRoundRect(SKRect.Create(x, y, width, height), 8, 8, background);
+            using var ink = new SKPaint { Color = SKColors.White, IsAntialias = true };
+            canvas.DrawText(distance, x + 10, y + 6 - big.Metrics.Ascent, SKTextAlign.Left, big, ink);
+            ink.Color = new SKColor(255, 255, 255, 204);
+            canvas.DrawText(detail, x + 10, y + 6 + bigHeight - small.Metrics.Ascent, SKTextAlign.Left, small, ink);
         }
 
         /// <summary>One shape, in points, with a soft shadow under it so it reads on a light slide and a dark one.</summary>

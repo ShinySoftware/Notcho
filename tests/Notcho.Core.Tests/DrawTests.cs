@@ -596,6 +596,56 @@ public sealed class DrawTests
     }
 
     [Fact]
+    public async Task TheRuler_IsAdded_NumberedFromOne_AndItsKeyShowsItWhileHeld_KeepingNothing()
+    {
+        var (service, drawing, keys, settings) = await Make();
+        Assert.DoesNotContain(service.Tools, t => t.Type == DrawTool.Ruler);
+        var ruler = service.Add(DrawTool.Ruler);
+        Assert.Equal("ruler-1", ruler.Id);
+        Assert.Equal(PointerTools.Size(DrawTool.Ruler).Default, ruler.Width);
+        Assert.Equal(DrawKeep.UntilReleased, ruler.Keep);
+        Assert.True(ruler.LeavesNothing);
+        Assert.Equal(ruler, DrawToolEntry.Parse(ruler.Format()));
+        Assert.Contains(DrawTool.Ruler, DrawService.Kinds);
+
+        var owner = DrawService.KeyOwner(ruler.Id);
+        Assert.Equal("Draw.ruler-1", owner);
+        service.SetKey(owner, "F13");
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        Assert.Equal(ruler.Id, service.Active);
+        Assert.Equal(DrawTool.Ruler, drawing.Tool);
+
+        keys.Raise(owner, GlobalKeyEvent.Up);
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+        Assert.True(drawing.Discarded);
+        Assert.False(service.HasDrawing);
+    }
+
+    [Fact]
+    public async Task AToggledRuler_StaysAfterItsKeyIsLetGo_UntilPressedAgain()
+    {
+        var clock = new Clock();
+        var (service, drawing, keys, _) = await Make(time: clock);
+        var ruler = service.Add(DrawTool.Ruler);
+        var owner = DrawService.KeyOwner(ruler.Id);
+        service.SetKey(owner, "F14");
+        service.Update(ruler.Id, t => t with { Toggles = true });
+
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        clock.Now += TimeSpan.FromSeconds(1);
+        keys.Raise(owner, GlobalKeyEvent.Up);
+        Assert.Equal(ruler.Id, service.Active);
+
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        clock.Now += TimeSpan.FromSeconds(1);
+        keys.Raise(owner, GlobalKeyEvent.Up);
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+        Assert.False(service.IsPinned);
+    }
+
+    [Fact]
     public async Task TheMagnifier_DoesntStart_UntilTheScreenCanBeSeen()
     {
         var capture = new FakeCapture(CapturePermission.NotDetermined);

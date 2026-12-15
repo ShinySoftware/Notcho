@@ -151,4 +151,10 @@
   <data name="Description" xml:space="preserve">
     <value>Stylos, formes, projecteur, loupe et laser, chacun sur sa propre touche.</value>
   </data>
+  <data name="RulerKey" xml:space="preserve">
+    <value>Règle</value>
+  </data>
+  <data name="RulerNote" xml:space="preserve">
+    <value>S'affiche tant que sa touche est maintenue (ou d'un appui au suivant, si sa touche s'active et se désactive), ou depuis l'encoche jusqu'à Échap. Faites glisser d'un point à un autre pour le mesurer en pixels (et, sur un écran Retina ou mis à l'échelle, en points : pixels effectifs sous Windows), avec le rectangle couvert et l'angle ; maintenez Maj pour la garder horizontale ou verticale. Rien de ce qu'elle montre ne reste.</value>
+  </data>
 </root>

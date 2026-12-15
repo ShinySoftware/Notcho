@@ -12,7 +12,7 @@ namespace Notcho.Pages;
 /// <summary>
 /// Draw in Settings: tools added, a section for each (on or off, its colour, line, how long its drawings stay, its key,
 /// and Remove for one that was added; a pointer tool's size instead of its line, nothing to keep, and whether its key is
-/// held or pressed on and off; the magnifier's lens too), Clear with its one key, and showing keys and clicks.
+/// held or pressed on and off; the magnifier's lens too; the ruler's line, and its key held or pressed as a pointer tool's), Clear with its one key, and showing keys and clicks.
 /// </summary>
 sealed class DrawPage : ChipSettingsPage
 {
@@ -85,7 +85,7 @@ sealed class DrawPage : ChipSettingsPage
 
     /// <summary>
     /// A tool: on or off, then while on its colour (where what it shows has one), its size, how long its drawings stay (a
-    /// drawing tool's; a pointer tool leaves nothing, and its footer says so), its key, and Remove.
+    /// drawing tool's; a pointer tool or the ruler leaves nothing, and its footer says so), its key, and Remove.
     /// </summary>
     TableSection ToolSection(DrawToolEntry tool)
     {
@@ -108,7 +108,7 @@ sealed class DrawPage : ChipSettingsPage
             var lens = PointerTools.Lens;
             section.Cells.Add(StepperCell(this.l.Lens, "circle", Ui.Blue, tool.Style.Lens, lens.Min, lens.Max, lens.Step, this.l.Points, v => this.draw.Update(id, t => t with { Lens = v })));
         }
-        if (!tool.FollowsPointer)
+        if (!tool.LeavesNothing)
         {
             section.Cells.Add(ChoiceCell(this.l.Keep, "pin.fill", Ui.Orange,
                 [(DrawKeep.UntilReleased, this.l.UntilReleased), (DrawKeep.UntilCleared, this.l.UntilCleared)], tool.Keep,
@@ -119,7 +119,7 @@ sealed class DrawPage : ChipSettingsPage
         if (this.draw.HasKeys)
         {
             this.AddKey(section, DrawService.KeyOwner(id));
-            if (tool.FollowsPointer)
+            if (tool.LeavesNothing)
             {
                 section.Cells.Add(ChoiceCell(this.l.KeyPress, "keyboard", Ui.Blue,
                     [(false, this.l.KeyHeld), (true, this.l.KeyToggles)], tool.Toggles,
@@ -132,10 +132,13 @@ sealed class DrawPage : ChipSettingsPage
 
     /// <summary>
     /// What a pointer tool's section says beneath it: how it shows and that it leaves nothing, and for the magnifier, how
-    /// scrolling zooms it and sizes it and how its key pins it (and on a Mac, that the app below may scroll as well).
+    /// scrolling zooms it and sizes it and how its key pins it (and on a Mac, that the app below may scroll as well). The
+    /// ruler's says what it measures, in what, and that Shift keeps it level or upright.
     /// </summary>
     string? Note(DrawToolEntry tool)
     {
+        if (tool.Type == DrawTool.Ruler)
+            return this.l.RulerNote;
         if (tool.Type != DrawTool.Magnifier)
             return tool.FollowsPointer ? this.l.PointerNote : null;
         var mac = OperatingSystem.IsMacOS();
@@ -146,7 +149,7 @@ sealed class DrawPage : ChipSettingsPage
     /// <summary>The zooms the magnifier offers: a few steps, rather than a stepper that shows only whole numbers. Scrolling over it reaches any between.</summary>
     static readonly double[] Zooms = [1.5, 2, 2.5, 3, 4, 5, 6];
 
-    /// <summary>A tool's one size: a drawing tool's line, the spotlight's radius, the magnifier's zoom, the laser's dot.</summary>
+    /// <summary>A tool's one size: a drawing tool's line (the ruler's too), the spotlight's radius, the magnifier's zoom, the laser's dot.</summary>
     CustomCell SizeCell(DrawToolEntry tool)
     {
         var id = tool.Id;
@@ -235,6 +238,7 @@ sealed class DrawPage : ChipSettingsPage
         DrawTool.Spotlight => this.l.SpotlightKey,
         DrawTool.Magnifier => this.l.MagnifierKey,
         DrawTool.Laser => this.l.LaserKey,
+        DrawTool.Ruler => this.l.RulerKey,
         _ => this.l.RectangleKey
     };
 }

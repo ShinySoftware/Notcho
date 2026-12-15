@@ -11,7 +11,9 @@ namespace Notcho.MacOS;
 /// Drawing on the screen on a Mac: a borderless, non-activating panel over each display, just above the screen saver's
 /// level (so over a slide show's window too) and on every Space, left in screen shares. While drawing it takes the mouse
 /// and a drag draws the tool's shape on the display it started on; otherwise it ignores the mouse and what's drawn stays
-/// on top. It never becomes the key window, so the app in front keeps the keyboard and stays in front.
+/// on top. It never becomes the key window, so the app in front keeps the keyboard and stays in front. The ruler takes
+/// drags the same way, but what it drags out is a measurement in the display's pixels, shown until the next drag or until
+/// it stops and never kept.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -294,7 +296,7 @@ sealed class MacScreenDrawing : IScreenDrawing
         this.Tick();
     });
 
-    /// <summary>What a drag draws with now, read by the views as each drag starts; never a pointer tool, which doesn't drag.</summary>
+    /// <summary>What a drag draws (or the ruler measures) with now, read by the views as each drag starts; never a pointer tool, which doesn't drag.</summary>
     internal (DrawTool Tool, DrawStyle Style)? Pen => this.tool is { } t && !t.FollowsPointer() ? (t, this.style) : null;
 
     internal void RaiseDrawn() => this.Drawn?.Invoke(this, EventArgs.Empty);
@@ -500,6 +502,8 @@ sealed class MacScreenDrawing : IScreenDrawing
         readonly List<DrawShape> shapes = [];
         /// <summary>The drag in progress: its tool and style as it started, and its points (two for anything but the pen).</summary>
         (DrawTool Tool, DrawStyle Style, List<DrawPoint> Points)? dragging;
+        /// <summary>The ruler's last measurement, left to be read once the mouse is let go: until the next drag or the ruler stops.</summary>
+        DrawShape? measured;
         bool drawing;
         Live live = Live.None;
         /// <summary>The part of the view what moves covered when last drawn, to be drawn over again once it's moved.</summary>
@@ -555,7 +559,10 @@ sealed class MacScreenDrawing : IScreenDrawing
             {
                 this.drawing = value;
                 if (!value)
+                {
                     this.dragging = null;
+                    this.measured = null;
+                }
                 this.Window?.InvalidateCursorRectsForView(this);
                 this.NeedsDisplay = true;
             }
@@ -635,6 +642,7 @@ sealed class MacScreenDrawing : IScreenDrawing
             this.held.Clear();
             this.sketch = null;
             this.dragging = null;
+            this.measured = null;
             this.NeedsDisplay = true;
         }
 
@@ -657,6 +665,8 @@ sealed class MacScreenDrawing : IScreenDrawing
             NSCursor.CrosshairCursor.Set();
             var at = this.Local(theEvent);
             this.dragging = (pen.Tool, pen.Style, [at, at]);
+            // A new measurement takes the last one's place.
+            this.measured = null;
             this.NeedsDisplay = true;
         }
 
@@ -687,7 +697,14 @@ sealed class MacScreenDrawing : IScreenDrawing
             // A click with anything but the pen draws nothing.
             if (!DrawGeometry.IsShape(drag.Tool, drag.Points[0], drag.Points[^1]))
                 return;
-            this.shapes.Add(new DrawShape(drag.Tool, drag.Style, drag.Points));
+            var shape = new DrawShape(drag.Tool, drag.Style, drag.Points);
+            // The ruler's measurement stays to be read, but it's never kept: nothing was drawn.
+            if (drag.Tool == DrawTool.Ruler)
+            {
+                this.measured = shape;
+                return;
+            }
+            this.shapes.Add(shape);
             this.owner.RaiseDrawn();
         }
 
@@ -711,12 +728,17 @@ sealed class MacScreenDrawing : IScreenDrawing
             }
             foreach (var shape in this.shapes)
                 Draw(context, shape);
-            if (this.dragging is { } drag)
+            if (this.dragging is { } drag && drag.Tool != DrawTool.Ruler)
                 Draw(context, new DrawShape(drag.Tool, drag.Style, drag.Points));
             foreach (var shape in this.held)
                 Draw(context, shape);
             if (this.sketch is { } sketch)
                 Draw(context, sketch);
+            // The ruler over everything drawn, so what it measures never hides it.
+            if (this.measured is { } measured)
+                this.Ruler(context, measured);
+            if (this.dragging is { Tool: DrawTool.Ruler } measuring)
+                this.Ruler(context, new DrawShape(measuring.Tool, measuring.Style, measuring.Points));
             this.DrawLive(context);
         }
 
@@ -894,6 +916,97 @@ sealed class MacScreenDrawing : IScreenDrawing
                 context.RestoreState();
                 label.DrawAtPoint(new CGPoint(frame.X + 20, frame.Y + 9));
             }
+        }
+
+        /// <summary>
+        /// The ruler: its line in the tool's colour with a bar across each end and ticks along it every round number of the
+        /// display's pixels, the box the drag spans in a faint dashed line, and the readout just past its end. All with a dark
+        /// halo, so it reads on a light slide and a dark one.
+        /// </summary>
+        void Ruler(CGContext context, DrawShape shape)
+        {
+            var from = shape.Points[0];
+            var to = shape.Points[^1];
+            var scale = (double)(this.Window?.BackingScaleFactor ?? 1);
+            var reading = ScreenRuler.Measure(from, to, scale);
+            var c = shape.Style.Colour;
+            using var colour = new CGColor((nfloat)c.Red, (nfloat)c.Green, (nfloat)c.Blue, 1);
+            using var faint = new CGColor((nfloat)c.Red, (nfloat)c.Green, (nfloat)c.Blue, (nfloat)0.6);
+            using var halo = new CGColor(0, 0, 0, (nfloat)0.5);
+
+            context.SaveState();
+            context.SetShadow(CGSize.Empty, 2, halo);
+            context.SetLineCap(CGLineCap.Butt);
+            if (reading.Width >= 1 && reading.Height >= 1)
+            {
+                var box = DrawGeometry.Box(from, to);
+                context.SetStrokeColor(faint);
+                context.SetLineWidth(1);
+                context.SetLineDash(0, [4, 3]);
+                context.StrokeRect(new CGRect(box.X, box.Y, box.Width, box.Height));
+                context.SetLineDash(0, null);
+            }
+            context.SetStrokeColor(colour);
+            context.SetLineWidth((nfloat)shape.Style.Width);
+            using (var line = new CGPath())
+            {
+                line.MoveToPoint((nfloat)from.X, (nfloat)from.Y);
+                line.AddLineToPoint((nfloat)to.X, (nfloat)to.Y);
+                foreach (var at in (ReadOnlySpan<double>)[0, reading.Points])
+                {
+                    var a = ScreenRuler.Along(from, to, at, -ScreenRuler.CapLength / 2);
+                    var b = ScreenRuler.Along(from, to, at, ScreenRuler.CapLength / 2);
+                    line.MoveToPoint((nfloat)a.X, (nfloat)a.Y);
+                    line.AddLineToPoint((nfloat)b.X, (nfloat)b.Y);
+                }
+                context.AddPath(line);
+                context.StrokePath();
+            }
+            context.SetLineWidth(1);
+            using (var ticks = new CGPath())
+            {
+                foreach (var (at, major) in ScreenRuler.Ticks(reading.Points, scale))
+                {
+                    var a = ScreenRuler.Along(from, to, at, 0);
+                    var b = ScreenRuler.Along(from, to, at, major ? ScreenRuler.MajorTickLength : ScreenRuler.TickLength);
+                    ticks.MoveToPoint((nfloat)a.X, (nfloat)a.Y);
+                    ticks.AddLineToPoint((nfloat)b.X, (nfloat)b.Y);
+                }
+                context.AddPath(ticks);
+                context.StrokePath();
+            }
+            context.RestoreState();
+            this.RulerReadout(context, from, to, reading);
+        }
+
+        /// <summary>The ruler's readout: the distance over the box and the angle, white on a dark rounded box past the line's end.</summary>
+        void RulerReadout(CGContext context, DrawPoint from, DrawPoint to, RulerReading reading)
+        {
+            var (distance, detail) = ScreenRuler.Label(reading, "pt");
+            using var top = new NSAttributedString(distance, new NSStringAttributes
+            {
+                Font = NSFont.MonospacedDigitSystemFontOfSize(15, NSFontWeight.Semibold),
+                ForegroundColor = NSColor.White
+            });
+            using var bottom = new NSAttributedString(detail, new NSStringAttributes
+            {
+                Font = NSFont.MonospacedDigitSystemFontOfSize(11, NSFontWeight.Regular),
+                ForegroundColor = NSColor.White.ColorWithAlphaComponent((nfloat)0.8)
+            });
+            var width = Math.Max((double)top.Size.Width, (double)bottom.Size.Width) + 20;
+            var height = (double)top.Size.Height + (double)bottom.Size.Height + 12;
+            var at = ScreenRuler.LabelAt(from, to, width, height, this.Bounds.Width, this.Bounds.Height);
+            var frame = new CGRect(at.X, at.Y, width, height);
+            context.SaveState();
+            context.SetFillColor(new CGColor(0, 0, 0, (nfloat)0.78));
+            using (var path = CGPath.FromRoundedRect(frame, 8, 8))
+            {
+                context.AddPath(path);
+                context.FillPath();
+            }
+            context.RestoreState();
+            top.DrawAtPoint(new CGPoint(frame.X + 10, frame.Y + 6));
+            bottom.DrawAtPoint(new CGPoint(frame.X + 10, frame.Y + 6 + top.Size.Height));
         }
 
         /// <summary>One shape, with a soft shadow under it so it reads on a light slide and a dark one.</summary>

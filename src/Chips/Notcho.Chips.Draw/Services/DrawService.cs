@@ -9,8 +9,8 @@ namespace Notcho.Services;
 /// stopped again, from a tool's key (drawing while it's held), from the notch's buttons (drawing until a right click or
 /// Esc), what it drew taken away when it stops or kept until it's cleared, as that tool says; and Clear, from its one key
 /// or the notch. Tools are the person's own list: several of a kind, each with its own colour, line, key and keep. The
-/// pointer tools (spotlight, magnifier, laser) start and stop the same way but leave nothing behind; their keys can be
-/// held or pressed on and off (<see cref="PointerKey"/>), and the magnifier can be pinned in place, its zoom and lens as
+/// pointer tools (spotlight, magnifier, laser) start and stop the same way but leave nothing behind, as does the ruler,
+/// which takes drags to measure them; their keys can be held or pressed on and off (<see cref="PointerKey"/>), and the magnifier can be pinned in place, its zoom and lens as
 /// scrolled over it kept for next time. And showing keys and clicks: while it's on, every shortcut pressed is shown in a
 /// pill and every click with a ring, for demos and recordings.
 /// </summary>
@@ -27,10 +27,10 @@ public sealed class DrawService : IChipLifecycle
 
     /// <summary>
     /// The kinds of tool there are, in the order Settings offers to add them: the four drawing ones every Notcho starts
-    /// with, then the pointer tools, which are only there once they're added.
+    /// with, then the pointer tools and the ruler, which are only there once they're added.
     /// </summary>
     public static readonly IReadOnlyList<DrawTool> Kinds =
-        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser];
+        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser, DrawTool.Ruler];
 
     /// <summary>Esc heard by the overlay and by the keys within this is one press.</summary>
     static readonly TimeSpan SamePress = TimeSpan.FromMilliseconds(400);
@@ -249,7 +249,7 @@ public sealed class DrawService : IChipLifecycle
     /// <summary>
     /// Adds a tool of a kind, on, in a colour that kind doesn't have yet and at its kind's own size. Its id is
     /// <c>&lt;kind&gt;-&lt;n&gt;</c>, never one another tool has: from 2 for a kind every Notcho starts with (its first is
-    /// plain <c>arrow</c>), from 1 for a pointer tool, which has none to start with.
+    /// plain <c>arrow</c>), from 1 for a pointer tool or the ruler, which have none to start with.
     /// </summary>
     public DrawToolEntry Add(DrawTool kind)
     {
@@ -453,8 +453,8 @@ public sealed class DrawService : IChipLifecycle
         if (!this.watching.Contains(e.Owner))
             return;
         var id = e.Owner == ClearOwner ? null : e.Owner[OwnerPrefix.Length..];
-        // A pointer tool's key is held or toggled, and may pin the magnifier: its own rules.
-        if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up && this.Find(id) is { FollowsPointer: true } pointer)
+        // A pointer tool's key, or the ruler's, is held or toggled, and may pin the magnifier: its own rules.
+        if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up && this.Find(id) is { LeavesNothing: true } pointer)
         {
             this.OnPointerKey(pointer, e.Event == GlobalKeyEvent.Down);
             return;
@@ -481,7 +481,7 @@ public sealed class DrawService : IChipLifecycle
         }
     }
 
-    /// <summary>A pointer tool's key went down or up: it shows, goes, pins or unpins as <see cref="PointerKey"/> has it.</summary>
+    /// <summary>A pointer tool's key (or the ruler's) went down or up: it shows, goes, pins or unpins as <see cref="PointerKey"/> has it.</summary>
     void OnPointerKey(DrawToolEntry tool, bool down)
     {
         if (!this.pointerKeys.TryGetValue(tool.Id, out var key))

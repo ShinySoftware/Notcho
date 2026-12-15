@@ -82,4 +82,10 @@
   <data name="PinnedHint" xml:space="preserve">
     <value>Fijada: los clics y el desplazamiento van a la app de debajo. Esc la guarda.</value>
   </data>
+  <data name="Ruler" xml:space="preserve">
+    <value>Regla</value>
+  </data>
+  <data name="MeasuringHint" xml:space="preserve">
+    <value>Midiendo: arrastra de un punto a otro; Mayús la deja horizontal o vertical. Esc o el botón otra vez lo detiene.</value>
+  </data>
 </root>

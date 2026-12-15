@@ -106,4 +106,12 @@
   <data name="PinnedHint" xml:space="preserve">
     <value>Pinned: clicks and scrolling go to the app below. Esc puts it away.</value>
   </data>
+  <data name="Ruler" xml:space="preserve">
+    <value>Ruler</value>
+    <comment>Tool name: an on-screen ruler that measures distances in pixels</comment>
+  </data>
+  <data name="MeasuringHint" xml:space="preserve">
+    <value>Measuring: drag from one point to another; Shift keeps it level or upright. Esc or the button again stops.</value>
+    <comment>While the ruler is on</comment>
+  </data>
 </root>
