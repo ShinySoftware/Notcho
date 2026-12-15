@@ -52,6 +52,8 @@
       ['timer', 'Timer and focus', 'Countdowns and focus sessions.'],
       ['scores-news', 'Scores, stocks and news', 'Sports, Stocks, News and RSS.'],
       ['system', 'System and processes', 'CPU, memory, disks, network and speed test.'],
+      ['tidy', 'Tidy', 'Disk space back from build output, caches, temp and the Trash.'],
+      ['in-use', 'In Use', 'Which programs have a file, folder or disk open, and eject it.'],
       ['keep-awake', 'Keep Awake', 'Keep the computer up for as long as you like.']
     ] },
     { title: 'Tools', pages: [
@@ -59,6 +61,7 @@
       ['tasks', 'Tasks', 'Jot it down, tick it off.'],
       ['file-tray', 'File tray', 'A shelf for files on their way somewhere.'],
       ['passwords', 'Passwords', 'Make a strong one in a click.'],
+      ['hosts', 'Hosts', 'The hosts file without a text editor.'],
       ['post-social', 'Post, Social and Code', 'One post for every network, and your inbox.'],
       ['contacts', 'Contacts', 'Your people, a hover away.']
     ] },

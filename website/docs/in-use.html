@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>In Use · Notcho user guide</title>
+<meta name="description" content="See which programs have a file, a folder or a disk open, quit them or force quit them, and eject the disk once nothing has it.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=2">
+</head>
+<body data-page="in-use">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">At a glance</p>
+      <h1>In Use</h1>
+      <p class="lede">In Use shows which programs have a file, a folder or a disk open, and lets you quit them. On Windows, that's what stops a file being deleted, renamed or moved ("the file is open in another program"). On a Mac or Linux a file can be deleted while it's open, so what In Use mostly finds is what stops a disk being ejected ("the disk wasn't ejected because one or more programs may be using it").</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows (untried on a PC)</li>
+        <li class="yes">Linux (untried)</li>
+        <li class="needs">Sees only your own programs on a Mac or Linux</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/in-use-tab.png" alt="The In Use tab showing what has the folder ShinyNotch open, with its path under the name, a back arrow and a Look again button. Rows for zsh, maui and caffeinate say Working in it: leave it, or quit, and rows for git name the ShinyNotch folder; each has a Quit button and a small cross to force quit. Under the list: Only your own programs are listed; the system's can hold a disk too" loading="lazy">
+        <figcaption>What has a folder open: one row per program, each with <b>Quit</b> and the cross that force quits.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Drag a file, a folder or a disk's icon over the closed notch and drop it on <b>Who has it open?</b>. The notch opens on the <b>In Use</b> tab with the answer.</li>
+        <li>Or open the <b>In Use</b> tab and press <b>File…</b> or <b>Folder…</b> to pick one, or <b>Who has it open?</b> beside a disk.</li>
+        <li>Press <b>Quit</b> beside a program to ask it to quit, or leave the folder it's working in.</li>
+        <li>For a disk, press <b>Eject</b> once nothing has it open.</li>
+      </ol>
+      <p>The back arrow takes you back to the list of disks, and <b>Look again</b> checks once more.</p>
+
+      <h2>Disks</h2>
+      <p>The tab lists the disks that can be ejected: plugged-in drives, disk images and network shares, each with <b>Who has it open?</b> and <b>Eject</b>. If an eject fails, the tab says so and lists what has the disk open. Dropping a disk's icon on the notch checks the whole disk and offers to eject it.</p>
+      <p>Ejecting is on the Mac and Linux (through <code>udisksctl</code>). On Windows, eject from Explorer once In Use shows nothing has the disk.</p>
+
+      <h2>Files and folders</h2>
+      <p>Drop them on the notch, or pick them with <b>File…</b> or <b>Folder…</b>. A folder covers everything in it. Dropping several at once checks them all.</p>
+
+      <h2>What has it</h2>
+      <p>One row per program, with its name (an app's as the Dock or Task Manager shows it) and the first thing it has open, and how many more. A terminal whose current folder is on the disk or in the folder says <b>Working in it: leave it, or quit</b>: quitting what runs in it isn't enough, it has to leave the folder (<code>cd</code> somewhere else) or be closed.</p>
+      <table>
+        <tr><th>Button</th><th>What it does</th></tr>
+        <tr><td>Quit</td><td>Asks the program to quit, as its own Quit would, so it can ask you to save first.</td></tr>
+        <tr><td>✕</td><td>Force quits it. The first click asks, the second kills it, so a slip never loses your work. Use it for a program that won't quit or has no window.</td></tr>
+      </table>
+      <p>The list is checked again a moment after you quit something, and <b>Eject</b> appears once nothing has the disk open.</p>
+
+      <h2>What it can see</h2>
+      <ul>
+        <li><b>macOS</b> asks <code>lsof</code> about the paths themselves, which takes a fraction of a second.</li>
+        <li><b>Linux</b> reads <code>/proc</code>.</li>
+        <li><b>Windows</b> asks the Restart Manager, as installers and Explorer do. It knows about files only, so a folder is checked through its first 1,000 files.</li>
+      </ul>
+      <div class="callout"><span class="callout-title">Only your own programs</span><p>On a Mac or Linux, only your own programs can be seen without an administrator's rights. The system's own programs can hold a disk too, and the tab says so under the list.</p></div>
+
+      <div class="callout warn"><span class="callout-title">Where it runs</span><p>In Use is on macOS, Windows and Linux. The Windows and Linux versions are built but haven't been tried on a PC or a Linux desktop yet.</p></div>
+
+      <h2>Related</h2>
+      <p><a href="system.html">System and processes</a> lists what's using the most and can force quit it. <a href="tidy.html">Tidy</a> gets disk space back.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=3"></script>
+</body>
+</html>

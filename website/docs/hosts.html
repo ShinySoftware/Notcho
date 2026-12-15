@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hosts · Notcho user guide</title>
+<meta name="description" content="Turn hosts file entries on and off from the notch, and add, edit and remove them in Settings, checked before anything is written, with a backup of the file before each save.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=2">
+</head>
+<body data-page="hosts">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Tools</p>
+      <h1>Hosts</h1>
+      <p class="lede">The hosts file sends names to the addresses you choose, before DNS is asked: <code>app.test</code> to a computer on your desk, or a site to nowhere. Hosts lets you change it without a text editor run as an administrator. Turn entries on and off on the <b>Hosts</b> tab; add, edit and remove them in Settings ▸ Hosts.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows (untried on a PC)</li>
+        <li class="yes">Linux (untried)</li>
+        <li class="needs">Saving needs an administrator's password</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/hosts-tab.png" alt="The Hosts tab: HOSTS FILE, /etc/hosts, with three locked entries, localhost on 127.0.0.1, broadcasthost on 255.255.255.255 and localhost on ::1, each with a padlock. Under them, the hint Tap an entry to turn it on or off. Add, edit and remove in Settings, and a settings gear" loading="lazy">
+        <figcaption>The Hosts tab with a Mac's own entries, which are locked.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open Settings ▸ Hosts (or the gear on the <b>Hosts</b> tab).</li>
+        <li>Under <b>Entries</b>, type the <b>New entry's address</b>, such as <code>192.168.1.20</code>, its <b>Host names</b>, such as <code>app.test www.app.test</code>, and a <b>Comment</b> if you like, then click <b>Add the entry</b>.</li>
+        <li>Click <b>Save</b> and give your password when the system asks.</li>
+        <li>From then on, turn the entry off and on from the <b>Hosts</b> tab: tap it, then <b>Save</b>.</li>
+      </ol>
+
+      <h2>The tab</h2>
+      <p>The tab shows where the hosts file is (<code>/etc/hosts</code> on macOS and Linux, <code>%SystemRoot%\System32\drivers\etc\hosts</code> on Windows) and lists every entry, a row each with its names, its address and its comment, ticked when it's on. Tap one to turn it off or on again. Once something has changed, <b>Save</b> and <b>Revert</b> appear.</p>
+      <p>An entry that's off is commented out in the file, as you'd do by hand, and turning it back on gives back the very line it was. The tab is for flipping entries and saving; adding, editing and removing are in Settings, which has room to type and to show what's wrong with each field.</p>
+
+      <h2>Settings</h2>
+      <figure class="shot">
+        <img src="../assets/docs/settings-hosts.png" alt="Settings, Hosts, with the line Edit the hosts file: names that go to the addresses you choose, before DNS is asked. Entries: localhost 127.0.0.1, broadcasthost 255.255.255.255 and localhost ::1, each locked and marked System; then New entry's address with 192.168.1.20 typed, Host names with app.test www.app.test, Comment marked Optional, and Add the entry. A note that an entry that's off is commented out in the file and the file's 6 comment lines are kept as they are. Saving: Saved: nothing has changed, and Flush the DNS cache after saving, switched on" loading="lazy">
+        <figcaption>Settings ▸ Hosts, adding an entry.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Section</th><th>What's in it</th></tr>
+        <tr><td>Entries</td><td>Every entry, with <b>Turn off</b> or <b>Turn on</b>, <b>Edit</b> and <b>Remove</b>, and the fields for a new one: <b>New entry's address</b>, <b>Host names</b> (as many as you like, with spaces between) and <b>Comment</b>. <b>Done</b> finishes an edit.</td></tr>
+        <tr><td>Saving</td><td>Whether there's anything to save, with <b>Save</b> and <b>Revert the changes</b> when there is. <b>Flush the DNS cache after saving</b>, on to start with, so a change takes at once rather than when the cache runs out.</td></tr>
+        <tr><td>File</td><td>Where the hosts file is, when the backup was made, and <b>Put the backup back…</b>.</td></tr>
+      </table>
+
+      <h2>The system's own entries</h2>
+      <p>localhost, broadcasthost, <code>::1</code> and the IPv6 names, and Debian's <code>127.0.1.1</code> line for the computer's name are shown with a padlock. They can't be turned off, edited or removed, and can't be added again.</p>
+
+      <h2>Checked before it's written</h2>
+      <p>Each problem shows on its row on the tab and under its field in Settings, and nothing is written while an entry you changed has one.</p>
+      <ul>
+        <li><b>Addresses</b> are taken as hosts files take them: IPv4 in four decimal parts (not <code>127.1</code>, <code>0x7f.0.0.1</code> or <code>010.0.0.1</code>, which the system's own parser lets through), or IPv6, with a zone as in macOS's <code>fe80::1%lo0</code> but without brackets.</li>
+        <li><b>Names</b> follow the rules for host names: letters, digits and hyphens, each part between dots 1 to 63 characters long and not starting or ending with a hyphen, 253 characters in all. An entry needs at least one.</li>
+        <li><b>The comment</b> has to fit on one line.</li>
+        <li><b>A name on two addresses</b> of the same kind is warned about, as only the first is used. <code>localhost</code> on both <code>127.0.0.1</code> and <code>::1</code> is fine.</li>
+      </ul>
+      <p>A line that was already wrong in the file, and that you didn't touch, is shown but kept as it was.</p>
+
+      <h2>Saving</h2>
+      <p>Reading the hosts file needs no rights, but saving does, so Notcho asks the system's own way: the password prompt on a Mac, UAC's consent prompt on Windows, and <code>pkexec</code>'s on Linux. You're asked once per save, and in that one step:</p>
+      <ol class="steps">
+        <li>The file as it was is kept as <code>hosts.notcho-backup</code> beside it.</li>
+        <li>The new file is copied over it, keeping its owner and permissions.</li>
+        <li>The DNS cache is flushed, unless you've turned that off: <code>dscacheutil -flushcache</code> and <code>killall -HUP mDNSResponder</code> on a Mac, <code>ipconfig /flushdns</code> on Windows, and <code>resolvectl flush-caches</code> where Linux has systemd-resolved.</li>
+      </ol>
+      <p>Nothing else in the file changes. It's written back byte for byte: comments, blank lines, the order, each line's own ending (Windows' CRLF stays CRLF), its encoding and anything Notcho doesn't understand all go back exactly as they were. Only the lines you changed are written anew.</p>
+
+      <h3>Undo</h3>
+      <p>Settings ▸ Hosts ▸ <b>Put the backup back…</b> restores the file as it was before the last save, after asking. The file it replaces becomes the backup, so a restore can be undone the same way. <b>Revert</b> drops changes you haven't saved yet.</p>
+
+      <h3>Another editor's change</h3>
+      <p>The file is watched. If another app changes it while nothing waits to be saved here, it's simply read again. If you have changes waiting, the tab and Settings say so and offer <b>Reload</b>, which drops yours, and <b>Save</b> is refused. The step that saves checks once more that the file is still what was read before copying, so a change in the last moment is never written over either.</p>
+
+      <div class="callout"><span class="callout-title">Windows Defender</span><p>Windows Defender may flag a hosts file that sends well-known sites elsewhere. That's Defender's own warning, not Notcho's.</p></div>
+      <div class="callout warn"><span class="callout-title">Where it runs</span><p>Hosts is on macOS, Windows and Linux. The Windows and Linux versions are built but haven't been tried on a PC or a Linux desktop yet. A system Notcho can't save from shows the file only.</p></div>
+
+      <h2>Related</h2>
+      <p><a href="system.html">System and processes</a> has the network's speed and a speed test. <a href="settings.html">Settings, search and backups</a>: the hosts file is the system's, so it isn't in Notcho's backups or synced; only the DNS switch is.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=3"></script>
+</body>
+</html>

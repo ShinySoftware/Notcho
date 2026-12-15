@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Draw, spotlight and magnifier · Notcho user guide</title>
-<meta name="description" content="Draw arrows, lines, circles and rectangles over everything on the screen, point with a spotlight, magnifier or laser, and show your keys and clicks.">
+<meta name="description" content="Draw arrows, lines, circles and rectangles over everything on the screen, point with a spotlight, magnifier or laser, measure with a ruler, and show your keys and clicks.">
 <meta name="theme-color" content="#140a05">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,7 +26,7 @@
     <article class="doc">
       <p class="crumb">Presenting</p>
       <h1>Draw, spotlight and magnifier</h1>
-      <p class="lede">Draw lets you point at things while you present: hold a key of your own and drag to draw an arrow, a freehand line, a circle or a rectangle over everything on the screen, a slide show and full-screen apps too. A spotlight, a magnifier and a laser follow the pointer, and Show keys and clicks lets people see what you press. All of it shows in screen shares, so the people on the call see it too.</p>
+      <p class="lede">Draw lets you point at things while you present: hold a key of your own and drag to draw an arrow, a freehand line, a circle or a rectangle over everything on the screen, a slide show and full-screen apps too. A spotlight, a magnifier and a laser follow the pointer, a ruler measures anything on the screen, and Show keys and clicks lets people see what you press. All of it shows in screen shares, so the people on the call see it too.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows (built, not yet tried on a PC)</li>
@@ -83,6 +83,22 @@
       </ul>
       <p>The zoom and the lens size are kept for next time. On a Mac the magnifier needs Screen Recording to see what's under it, and doesn't start without it (<strong>Allow Screen Recording…</strong> asks; macOS may ask to reopen Notcho).</p>
       <div class="callout"><span class="callout-title">Scrolling on a Mac</span><p>On Windows the scroll goes to the magnifier only. On a Mac the app under it may scroll as well, as macOS lets Notcho see a scroll but not keep it.</p></div>
+
+      <h2>Ruler</h2>
+      <p>The ruler measures anything on the screen: the gap between two buttons, a picture's width, how far a line slopes. Like the pointer tools it's never there to start with: add it under <strong>Add a tool</strong> in Settings ▸ Draw (it starts on) and give it a key. Add more than one if you'd like rulers in different colours.</p>
+      <ol class="steps">
+        <li>Hold the ruler's key (or press it once, if its key is <strong>Press on, press off</strong>), or click <strong>Ruler</strong> on the Draw tab.</li>
+        <li>Drag from one point to the other. Hold <kbd>Shift</kbd> to keep the line level or upright, whichever it's nearer.</li>
+        <li>Read the measurement past the end of the line. It stays until your next drag, so you can let go of the mouse to read it.</li>
+        <li>Let go of the key, press it again, or press <kbd>Esc</kbd>, and the ruler and its measurement go.</li>
+      </ol>
+      <p>The line has a bar across each end and tick marks every round number of pixels (every 1, 2, 5, 10, 20, 50 and so on, never too close to tell apart), with a longer tick on the rounder numbers. The readout says:</p>
+      <ul>
+        <li><strong>How long it is</strong> in the display's own pixels, and in points too on a Retina or scaled display (on Windows, effective pixels), so you can tell a 100 point gap from a 200 pixel one.</li>
+        <li><strong>The box it spans</strong>, its width × height in pixels.</li>
+        <li><strong>Its angle</strong>, as a protractor reads it: 0° pointing right, 90° straight up.</li>
+      </ul>
+      <p>A ruler has a <strong>Colour</strong> and a <strong>Line</strong> from 1 to 4, and its key can be <strong>Hold to show</strong> or <strong>Press on, press off</strong>. It takes the mouse while it's on, as a drawing tool does, but what it drags out is only a measurement, never a drawing: nothing is kept, so <strong>Drawings stay</strong> doesn't apply and Clear has nothing of it to take away. It isn't on the phone's Draw page, as it measures the screen under the mouse.</p>
 
       <h2>Show keys and clicks</h2>
       <p>Settings ▸ Draw ▸ <strong>Show keys and clicks</strong> (or <strong>Keys</strong> on the Draw tab) puts each shortcut you press, such as ⇧ ⌘ 4 or Ctrl + C, in a pill at the bottom of the screen, and a ring at each click. Both show in screen shares and recordings. Typing is never shown: only shortcuts, and keys like Return, Esc and the arrows. On a Mac, clicks are shown straight away; keys once Notcho has Accessibility.</p>

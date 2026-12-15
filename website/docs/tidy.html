@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tidy · Notcho user guide</title>
+<meta name="description" content="Get disk space back from what can be made again: projects' build output, Xcode's leftovers, developer caches, temp files, the Trash and old logs, with every clean shown to you before anything is deleted.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=2">
+</head>
+<body data-page="tidy">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">At a glance</p>
+      <h1>Tidy</h1>
+      <p class="lede">Tidy gets disk space back from what can be made again, without a cleaner app that guesses: your projects' build output, Xcode's leftovers, developer caches, temp files, the Trash and old logs. You tick what to clean, and every clean shows you what goes and its size before anything is deleted.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows (untried on a PC)</li>
+        <li class="yes">Linux</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/tidy-tab.png" alt="The Tidy tab: Tick what to clean, with a Scan again button. Under PROJECTS, .NET bin and obj at 0 B, saying No folders to look in: add one in Settings. Under XCODE, DerivedData 3.1 GB, Device support 6.6 GB, Simulator caches and logs 24.4 MB and Unavailable simulators 226.3 MB (20 whose runtime is gone). Under DEVELOPER CACHES, NuGet packages 70.7 GB and NuGet downloads 1.2 GB. Each row has an empty tick circle and the folder it measured. Below, a note that everything here is made again by a build or downloaded again when needed, a blue Clean 117.2 KB button and a settings gear" loading="lazy">
+        <figcaption>The Tidy tab, grouped, each row with its tick, where it is and its size.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch and go to the <b>Tidy</b> tab (it may be under <b>All tabs</b> until you star it onto the strip). It measures everything as it opens.</li>
+        <li>Tick the rows you want cleaned. Your ticks are remembered; to start with, .NET's build output, Xcode's DerivedData and temporary files are ticked.</li>
+        <li>Press <b>Clean</b>, which says how much the ticked rows hold.</li>
+        <li>A confirmation lists every ticked row with its size and the total. Press <b>Delete</b> to go ahead, or <b>Cancel</b>.</li>
+      </ol>
+      <p>Tidy measures again when the tab opens after five minutes, or when you press <b>Scan again</b>. Only rows that are there and hold something are listed.</p>
+
+      <div class="callout warn"><span class="callout-title">Deleted for good</span><p>What Tidy cleans isn't put in the Trash and can't be put back. It's all made again by a build or downloaded again when it's needed, so the next build may be slower. That's why nothing goes until you press <b>Delete</b>, every time.</p></div>
+
+      <h2>What it cleans</h2>
+      <h3>Projects</h3>
+      <p>Build output beside its project's file, in the folders you choose in Settings ▸ Tidy:</p>
+      <table>
+        <tr><th>Row</th><th>What goes</th></tr>
+        <tr><td>.NET bin and obj</td><td><code>bin</code> and <code>obj</code> beside a <code>.csproj</code>, <code>.fsproj</code> or <code>.vbproj</code>.</td></tr>
+        <tr><td>Node node_modules</td><td><code>node_modules</code> beside a <code>package.json</code>.</td></tr>
+        <tr><td>Rust target</td><td><code>target</code> beside a <code>Cargo.toml</code>.</td></tr>
+        <tr><td>Gradle and Android build</td><td><code>build</code> and <code>.gradle</code> beside a <code>build.gradle</code>.</td></tr>
+        <tr><td>Xcode project build folders</td><td><code>build</code> beside an <code>.xcodeproj</code>, on a Mac.</td></tr>
+      </table>
+      <p>A <code>bin</code> of scripts or a <code>build</code> of sources with no project beside it stays. Projects built in the last week are left alone, as they'd only be built again; the row says how many. Settings ▸ Tidy makes that a day, a month, or none.</p>
+
+      <h3>Xcode (Mac)</h3>
+      <ul>
+        <li><b>DerivedData</b>, Xcode's build products and indexes.</li>
+        <li><b>Device support</b> for iOS, watchOS, tvOS and visionOS, copied again from a device when it's next plugged in.</li>
+        <li><b>Simulator caches and logs</b>, and <b>SwiftUI previews</b>.</li>
+        <li><b>Unavailable simulators</b>, those whose runtime is gone. They're deleted with <code>xcrun simctl delete unavailable</code>, so Xcode's own list stays right.</li>
+      </ul>
+      <p>Xcode's Archives are never offered: they hold what reads a release's crash reports.</p>
+
+      <h3>Developer caches</h3>
+      <p>NuGet's packages and downloads, npm, Yarn, pnpm, Bun, pip, Gradle (and its wrapper downloads), Maven, Cargo, Go's modules and build cache, Homebrew and CocoaPods, each where its tool keeps it on your system, or where you've moved it (<code>NUGET_PACKAGES</code>, <code>npm_config_cache</code>, <code>GRADLE_USER_HOME</code>, <code>CARGO_HOME</code>, <code>GOMODCACHE</code>, <code>GOCACHE</code> or <code>XDG_CACHE_HOME</code>). Each is downloaded again when it's next needed. Maven's includes anything you <code>mvn install</code>ed yourself.</p>
+
+      <h3>System</h3>
+      <table>
+        <tr><th>Row</th><th>What goes</th></tr>
+        <tr><td>Temporary files</td><td>Files in the temp folder untouched for a week.</td></tr>
+        <tr><td>Trash</td><td>The Trash on Linux, and the Recycle Bin on every drive on Windows. On a Mac, Finder empties it when asked, as Notcho can't see inside the Trash without Full Disk Access, so its size shows as —.</td></tr>
+        <tr><td>Crash reports</td><td>On a Mac and on Windows.</td></tr>
+        <tr><td>Old logs</td><td>On a Mac, logs untouched for a week.</td></tr>
+        <tr><td>App caches</td><td>On a Mac and on Linux, caches untouched for a week. A folder in the caches that another row covers is left to that row.</td></tr>
+      </table>
+      <p>Temp files, logs and app caches only go once they've been untouched for a week, so nothing an app is using now goes. They're measured again just before they're deleted, so anything touched since the scan stays.</p>
+
+      <h2>Settings</h2>
+      <figure class="shot">
+        <img src="../assets/docs/settings-tidy.png" alt="Settings, Tidy, with the line Get disk space back from build output, developer caches, Xcode, temp and the Trash. Folders to look in: No folders yet, and Add a folder. Folders to ignore: None, and Add a folder to ignore. Build output: Leave alone projects built in the last, with Clean them all, Day, Week and Month, Week picked. Everything else: Temporary files, app caches and old logs, only what's gone untouched for a week, and a note that Xcode's archives, iPhone backups and your Downloads are never offered" loading="lazy">
+        <figcaption>Settings ▸ Tidy.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Setting</th><th>What it does</th></tr>
+        <tr><td>Folders to look in</td><td>Where projects are looked for, and the folders inside them. Until you add or remove one, the usual places for code in your home folder are used: <code>~/dev</code>, <code>~/Developer</code>, <code>~/Projects</code>, <code>~/source/repos</code>, <code>~/src</code>, <code>~/code</code>, <code>~/repos</code>, <code>~/git</code>, <code>~/GitHub</code> and <code>~/Documents/GitHub</code>, those that exist.</td></tr>
+        <tr><td>Folders to ignore</td><td>Tidy never touches these. Nothing in one is searched for projects or offered to clean, nor any folder holding one (cleaning that would take the ignored folder with it), whichever row it would be in.</td></tr>
+        <tr><td>Leave alone projects built in the last</td><td><b>Clean them all</b>, <b>Day</b>, <b>Week</b> or <b>Month</b>. A week to start with.</td></tr>
+      </table>
+      <p>What's ticked is chosen on the tab, not here. Both lists of folders are kept to this computer: they're backed up, but not synced to your other computers.</p>
+      <div class="callout"><span class="callout-title">Code somewhere else?</span><p>If your code isn't in one of the usual places, say in <code>~/Desktop/dev</code> or on another drive, add its folder under <b>Folders to look in</b>, or the Projects rows find nothing. To keep a project's build output, add the project's folder under <b>Folders to ignore</b>.</p></div>
+
+      <h2>Safe by design</h2>
+      <ul>
+        <li>Links are never followed, not when searching, measuring or deleting: only the link itself goes.</li>
+        <li>Hidden folders and <code>node_modules</code> aren't searched for projects, and Notcho's own folder is never offered.</li>
+        <li>Empty files are left in temp, logs and caches, as a live connection (a tmux session's socket, say) looks like one.</li>
+        <li>Xcode's Archives, iPhone backups and your Downloads are never offered.</li>
+        <li>A file in use (on Windows) or another user's is left where it is, and the tab says how many stayed.</li>
+      </ul>
+
+      <div class="callout warn"><span class="callout-title">Where it runs</span><p>Tidy is plain file work, so it's on macOS, Windows and Linux; the Xcode rows are a Mac's only. The Windows version is built but hasn't been tried on a PC yet.</p></div>
+
+      <h2>Related</h2>
+      <p><a href="system.html">System and processes</a> shows your drives' free space. <a href="in-use.html">In Use</a> finds what's holding a file or a disk.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=3"></script>
+</body>
+</html>
