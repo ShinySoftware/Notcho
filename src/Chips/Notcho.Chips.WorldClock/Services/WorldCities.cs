@@ -30,10 +30,23 @@ static class WorldCities
     public static IReadOnlyList<WorldCity> All => all ??= Parse(Table);
 
     /// <summary>The first city in a zone: where "here" is taken to be, for its sun, when only the zone is known.</summary>
-    public static WorldCity? ForZone(string zone) => All.FirstOrDefault(c => String.Equals(c.Zone, zone, StringComparison.OrdinalIgnoreCase));
+    public static WorldCity? ForZone(string zone) =>
+        All.FirstOrDefault(c => String.Equals(c.Zone, zone, StringComparison.OrdinalIgnoreCase))
+        ?? (Renamed.TryGetValue(zone, out var other) ? All.FirstOrDefault(c => String.Equals(c.Zone, other, StringComparison.OrdinalIgnoreCase)) : null);
 
     /// <summary>A zone's city as people say it: "America/Argentina/Buenos_Aires" is "Buenos Aires".</summary>
     public static string ZoneName(string zone) => zone[(zone.LastIndexOf('/') + 1)..].Replace('_', ' ');
+
+    /// <summary>
+    /// Zones IANA has renamed, each name to the other: a place saved under the old name still finds its zone on a
+    /// system that only has the new one (Linux's tzdata dropped "Europe/Kiev"), and the new name still finds it on an
+    /// older system that only has the old one.
+    /// </summary>
+    static readonly Dictionary<string, string> Renamed = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Europe/Kiev"] = "Europe/Kyiv",
+        ["Europe/Kyiv"] = "Europe/Kiev",
+    };
 
     /// <summary>The time zone for an IANA id, looked up once; null for one this system doesn't have.</summary>
     public static TimeZoneInfo? Zone(string id)
@@ -42,11 +55,21 @@ static class WorldCities
         {
             if (!Zones.TryGetValue(id, out var zone))
             {
-                zone = TimeZoneInfo.TryFindSystemTimeZoneById(id, out var found) ? found : null;
+                zone = Find(id);
                 Zones[id] = zone;
             }
             return zone;
         }
+    }
+
+    /// <summary>The system's zone for an IANA id, or for its other name when IANA has renamed it.</summary>
+    static TimeZoneInfo? Find(string id)
+    {
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var found))
+            return found;
+        if (Renamed.TryGetValue(id, out var other) && TimeZoneInfo.TryFindSystemTimeZoneById(other, out var renamed))
+            return renamed;
+        return null;
     }
 
     /// <summary>A zone's IANA id, on Windows too, where the system's ids are Windows' own ("Eastern Standard Time").</summary>
@@ -293,9 +316,9 @@ static class WorldCities
         Sofia|Bulgaria|Europe/Sofia|42.70|23.32
         Bucharest|Romania|Europe/Bucharest|44.43|26.10
         Chișinău|Moldova|Europe/Chisinau|47.01|28.86
-        Kyiv|Ukraine|Europe/Kiev|50.45|30.52
-        Lviv|Ukraine|Europe/Kiev|49.84|24.03
-        Odesa|Ukraine|Europe/Kiev|46.48|30.73
+        Kyiv|Ukraine|Europe/Kyiv|50.45|30.52
+        Lviv|Ukraine|Europe/Kyiv|49.84|24.03
+        Odesa|Ukraine|Europe/Kyiv|46.48|30.73
         Minsk|Belarus|Europe/Minsk|53.90|27.57
         Moscow|Russia|Europe/Moscow|55.76|37.62
         Saint Petersburg|Russia|Europe/Moscow|59.93|30.36
