@@ -176,6 +176,9 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **When the window opens**: on a new install (welcome: set up, or restore a backup through `SettingsPage.RestoreAsync`),
   and once after an update when a step is `New` since the version it last ran for (`GuideSetupVersion`), on those
   goals. A goal's page rechecks its steps every 1.5 s while it shows, so a permission given in System Settings ticks.
+- **The first-run setup holds the update check**: it stays pending (`AppSettings.GuideFirstSetup`), opening at every
+  start, until the window closes in any way (`GuideService.SetupClosed`); App starts `UpdateService` only after
+  `GuideService.FirstSetupSettled`. Someone updating is settled at once.
 - The tab is first on a new install's strip, put first once for someone updating (`GuideOffered`), and leaves it once
   everything picked is done. A tab's root is never a `ScrollView` (the panel loops): its list is a `GrowingList`.
 - A `[Singleton]` that implements an interface is registered as the interface only: one also asked for by its class

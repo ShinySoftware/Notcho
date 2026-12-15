@@ -631,6 +631,17 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.GuideOffered), value, notify: false);
     }
 
+    /// <summary>
+    /// The first-run setup window: <see cref="GuideService.FirstSetupPending"/> from a new install's first start until
+    /// it's finished or cancelled (it opens again at every start until then, and holds the update check), then
+    /// <see cref="GuideService.FirstSetupDone"/>; empty until decided, which someone updating is at once.
+    /// </summary>
+    public string GuideFirstSetup
+    {
+        get => this.Text(nameof(this.GuideFirstSetup)) ?? "";
+        set => this.Set(nameof(this.GuideFirstSetup), value, notify: false);
+    }
+
     /// <summary>The version the setup window last ran for (or was skipped at); empty before it existed.</summary>
     public string GuideSetupVersion
     {
@@ -651,7 +662,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     /// </summary>
     static readonly HashSet<string> NotBackedUp =
     [
-        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(ToursSeen), nameof(ToursVersion), nameof(GuideGoals), nameof(GuideDone), nameof(GuideOffered), nameof(GuideSetupVersion), nameof(PeekItemsSettled), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
+        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(ToursSeen), nameof(ToursVersion), nameof(GuideGoals), nameof(GuideDone), nameof(GuideOffered), nameof(GuideSetupVersion), nameof(GuideFirstSetup), nameof(PeekItemsSettled), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
         nameof(SettingsWindowSize)
     ];
 

@@ -48,6 +48,7 @@ public static class DevFlowActions
             var lines = new List<string>
             {
                 $"goals={(guide.Goals == null ? "(not picked)" : String.Join(",", guide.Goals))} pickable={String.Join(",", guide.PickableGoals)}",
+                $"firstSetup={Services.GetRequiredService<Services.AppSettings>().GuideFirstSetup} settled={guide.FirstSetupSettled.IsCompleted}",
                 $"running={String.Join(",", registry.Running.Select(c => c.Id))}",
                 $"failed={String.Join(" | ", registry.Failures.Select(f => $"{f.ChipId}: {f.Error}"))}"
             };

@@ -95,10 +95,24 @@ public sealed class App : Application
             if (known.FirstOrDefault(t => String.Equals(t, asked, StringComparison.OrdinalIgnoreCase)) is { } tab)
                 this.notch.OpenPinned(tab);
 #else
-            this.updates.Start();
+            _ = this.StartUpdatesAsync();
 #endif
         };
         return window;
+    }
+
+    /// <summary>
+    /// The update check, once the first-run setup has been finished or cancelled: an update offered over a first setup
+    /// would be the first thing someone new saw. Someone with nothing to set up starts it at once.
+    /// </summary>
+    async Task StartUpdatesAsync()
+    {
+        var guide = this.services.GetRequiredService<Services.GuideService>();
+        if (guide.IsStarted)
+            await guide.FirstSetupSettled;
+        else
+            this.logger.LogWarning("The guide didn't start; checking for updates without waiting for setup");
+        this.Dispatcher.Dispatch(() => this.Start("the update check", this.updates.Start));
     }
 
     /// <summary>Starts one thing at launch; if it fails, says so and lets the rest start.</summary>
@@ -246,6 +260,7 @@ public sealed class App : Application
                     this.setupWindow = null;
                     this.setupPage = null;
                 }
+                this.services.GetRequiredService<Services.GuideService>().SetupClosed();
             };
             this.setupWindow = window;
             this.setupPage = page;

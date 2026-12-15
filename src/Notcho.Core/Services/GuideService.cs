@@ -37,7 +37,13 @@ public sealed class GuideService : IGuideContext, IRefreshable
     public const string OpenStep = "core.open";
     public const string StripStep = "core.strip";
 
+    /// <summary>The first-run setup's states (<see cref="AppSettings.GuideFirstSetup"/>): stored, never renamed.</summary>
+    public const string FirstSetupPending = "pending";
+    public const string FirstSetupDone = "done";
+
     static readonly TimeSpan SettleAfterLaunch = TimeSpan.FromSeconds(2.5);
+
+    readonly TaskCompletionSource firstSetup = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     readonly IServiceProvider services;
     readonly ChipRegistry chips;
@@ -64,6 +70,29 @@ public sealed class GuideService : IGuideContext, IRefreshable
 
     /// <summary>The version the setup window last ran for when Notcho started: what's new is newer than it.</summary>
     public string SetupSince { get; private set; } = "";
+
+    /// <summary>
+    /// Done once the first-run setup window has been finished or cancelled, or at once when there's none to run (someone
+    /// updating, or setup done before): the update check waits for it, so nothing is offered over a first setup.
+    /// </summary>
+    public Task FirstSetupSettled => this.firstSetup.Task;
+
+    /// <summary>Whether <see cref="Start"/> has run: if Core's chip failed to start, nothing should wait on the guide.</summary>
+    public bool IsStarted => this.started;
+
+    /// <summary>
+    /// The setup window closed, however (finished, skipped, cancelled or its close button): a first-run setup is then
+    /// settled for good, and what waited on it goes ahead.
+    /// </summary>
+    public void SetupClosed()
+    {
+        if (this.settings.GuideFirstSetup == FirstSetupPending)
+        {
+            this.settings.GuideFirstSetup = FirstSetupDone;
+            this.logger.LogInformation("Get started: the first-run setup is settled");
+        }
+        this.firstSetup.TrySetResult();
+    }
 
     /// <summary>The release running.</summary>
     public string Version => this.services.GetRequiredService<UpdateService>().CurrentVersion;
@@ -257,9 +286,15 @@ public sealed class GuideService : IGuideContext, IRefreshable
             : this.settings.ToursVersion.Length > 0 ? this.settings.ToursVersion : this.Version;
         var current = this.Version;
         var updated = ReleaseVersion.Compare(current, this.SetupSince) > 0;
-        if (newHere)
+        // A first-run setup stays pending, and opens at every start, until it's finished or cancelled.
+        if (this.settings.GuideFirstSetup.Length == 0)
+            this.settings.GuideFirstSetup = newHere ? FirstSetupPending : FirstSetupDone;
+        var pending = this.settings.GuideFirstSetup == FirstSetupPending;
+        if (pending)
             _ = this.OpenSoonAsync(SetupMode.Welcome);
-        else if (updated && this.NewGoals(this.SetupSince).Count > 0)
+        else
+            this.firstSetup.TrySetResult();
+        if (!pending && updated && this.NewGoals(this.SetupSince).Count > 0)
             _ = this.OpenSoonAsync(SetupMode.WhatsNew);
         this.settings.GuideSetupVersion = current;
     }
