@@ -1007,7 +1007,7 @@ button {
 }
 
 /* ------------------------------------------------------------------------------------------- */
-/* The bar as a rail (a wide screen, while both looks are offered: ?bar=rail)                   */
+/* The bar as a rail down the side, on a wide screen (App.razor's DeckClass)                   */
 /* ------------------------------------------------------------------------------------------- */
 
 .deck.rail {

@@ -83,19 +83,14 @@ else if (this.screen == Screen.Deck)
     /// <summary>Where split view's second page is saved, in localStorage: its id, or empty when it was turned off.</summary>
     const string SecondKey = "notcho.deck.second";
 
-    /// <summary>Where the bar's look is saved while both are offered: "rail" down the side on a wide screen, else the top.</summary>
-    const string BarKey = "notcho.deck.bar";
-
     /// <summary>Split view's second page as saved: null when it was never chosen, empty when it was turned off.</summary>
     string? secondChosen;
 
-    /// <summary>Whether the screen has the room for two pages side by side (or the bar as a rail), as deck.js says.</summary>
+    /// <summary>Whether the screen has the room for two pages side by side and the bar as a rail down the side, as deck.js says.</summary>
     bool wide;
 
     /// <summary>How a fold splits the screen: "columns", "rows", or empty for none (or a browser that can't tell).</summary>
     string fold = "";
-
-    bool rail;
 
     DotNetObjectReference<App>? self;
 
@@ -124,7 +119,8 @@ else if (this.screen == Screen.Deck)
     string DeckClass(DeckPageInfo? second)
     {
         var classes = "deck";
-        if (this.wide && this.rail)
+        // A wide screen has the bar as a rail down the side, leaving the pages the height; a phone has it along the top.
+        if (this.wide)
             classes += " rail";
         if (second != null)
             classes += this.fold == "rows" ? " split rows" : " split columns";
@@ -172,11 +168,6 @@ else if (this.screen == Screen.Deck)
         var saved = await JS.InvokeAsync<string?>("notchoDeck.getItem", DeckPages.SavedKey);
         this.chosen = Pages.Choose(null, asked, saved)?.Id;
         this.secondChosen = await JS.InvokeAsync<string?>("notchoDeck.getItem", SecondKey);
-        // While both looks are offered: ?bar=rail or ?bar=top picks one, and it's kept.
-        var bar = this.QueryValue("bar");
-        if (bar != null)
-            await JS.InvokeVoidAsync("notchoDeck.setItem", BarKey, bar);
-        this.rail = (bar ?? await JS.InvokeAsync<string?>("notchoDeck.getItem", BarKey)) == "rail";
         this.self = DotNetObjectReference.Create(this);
         await JS.InvokeVoidAsync("notchoDeck.watchLayout", this.self);
 
