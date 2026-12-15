@@ -198,16 +198,45 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
         return entry;
     }
 
-    /// <summary>Where the panel can't take the keyboard: the search typed in the entry popup, the tiles here following it.</summary>
+    /// <summary>
+    /// Where the panel can't take the keyboard: the search typed in the entry popup, the tiles here following it. It's
+    /// the prompt card every other popup uses: the popup's window is clear, so a bare field floated over the tiles
+    /// with them showing through it.
+    /// </summary>
     void ShowSearchPopup(Func<string?> firstResult, Action<string> open)
     {
         if (this.quickEntry is not { } popup)
             return;
-        EntryWindow.Show(popup, 420, () => new VerticalStackLayout
+        EntryWindow.Show(popup, 420, () => this.SearchPrompt(firstResult, open));
+    }
+
+    /// <summary>The popup's search: each change filters the tiles, and Return opens the first one found.</summary>
+    PromptView SearchPrompt(Func<string?> firstResult, Action<string> open)
+    {
+        var prompt = new PromptView
         {
-            Padding = 16,
-            Children = { this.NewSearchEntry(firstResult, open) }
-        });
+            AutomationId = "all-tabs-search",
+            Text = query,
+            Placeholder = this.l.SearchPlaceholder,
+            IconContent = Ui.Symbol("magnifyingglass", 16, Ui.Secondary),
+            ShowMicrophone = false,
+            AccentColor = Ui.Blue,
+            SurfaceColor = Ui.Surface,
+            TextColor = Ui.Text,
+            PlaceholderColor = Ui.Tertiary
+        };
+        prompt.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PromptView.Text))
+                Search(prompt.Text ?? "");
+        };
+        prompt.Submitted += (_, _) =>
+        {
+            var first = firstResult();
+            if (first != null)
+                open(first);
+        };
+        return prompt;
     }
 
     /// <summary>A search field: each change filters the tiles, and Return opens the first one found.</summary>

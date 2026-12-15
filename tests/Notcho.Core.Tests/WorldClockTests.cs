@@ -175,6 +175,15 @@ public sealed class WorldClockTests
     }
 
     [Fact]
+    public void APlaceSavedUnderARenamedZoneStillFindsIt()
+    {
+        // Kyiv was saved as "Europe/Kiev" before the cities took IANA's new name, which Linux's tzdata has alone.
+        Assert.NotNull(WorldCities.Zone("Europe/Kiev"));
+        Assert.NotNull(WorldCities.Zone("Europe/Kyiv"));
+        Assert.Equal("Kyiv", WorldCities.ForZone("Europe/Kiev")?.Name);
+    }
+
+    [Fact]
     public void EachBundledCityIsInItsZonesHalfOfTheWorld()
     {
         // A city typed with the wrong zone (or a longitude's sign dropped) shows the sun at the wrong time: its standard

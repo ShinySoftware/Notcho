@@ -3822,6 +3822,117 @@
     requestAnimationFrame(frame);
   }
 
+  // Pixel Pals' skeleton from Notcho's own party (NotchoScene in the app, the same rows of the same palette), walking
+  // along the bottom of the window: it strolls, stops, dances with a note over its head and naps late at night, and a
+  // click goes to Pixel Pals. In December it wears the scene's red and white hat, as the site does its Christmas theme.
+  // Stands still in the corner with reduced motion; rests while the tab is hidden. Every page, made here.
+  function pixelPal() {
+    const INK = { k: '#1b1b2a', w: '#f4f1e8', y: '#f5d04a', o: '#ee8a3a', g: '#5bb25b', r: '#d6454b', p: '#f29ab8' };
+    let HAT = ['....oyyo....', '...yyyyyy...', '...yygyry...', '..oyyyyyyo..', 'yyyyyyyyyyyy'];
+    let SKULL = ['oy.wwwwww.yo', '..wwwrpwww..', '..wkkwwkkw..', '..wkkwwkkw..', '..wwwkkwww..', '...wkwkwk...', '....wwww....'];
+    if (xmas) {
+      HAT = HAT.map(r => r.replace(/y/g, 'r').replace(/[og]/g, 'w'));
+      SKULL = SKULL.map(r => r.replace(/y/g, 'r').replace(/o/g, 'w'));
+    }
+    const BODY = {
+      stand: ['.....ww.....', '...kkkkkk...', '..wkwwwwkw..', '..wkkwwkkw..', '..wkwwwwkw..', '...kkkkkk...', '...ww..ww...', '..kkk..kkk..'],
+      step: ['.....ww.....', '...kkkkkk...', '..wkwwwwkw..', '..wkkwwkkw..', '..wkwwwwkw..', '...kkkkkk...', '....wwww....', '...kkkkkk...'],
+      up: ['.w...ww...w.', '..wkkkkkkw..', '...kwwwwk...', '...kkwwkk...', '...kwwwwk...', '...kkkkkk...', '..ww....ww..', '.kkk....kkk.'],
+      kick: ['.w...ww.....', '..wkkkkkk...', '...kwwwwkw..', '...kkwwkkw..', '...kwwwwk...', '...kkkkkk...', '...ww...www.', '..kkk.....kk'],
+    };
+    const NOTE = ['..ww', '..w.', '..w.', 'www.', 'ww..'];
+    const ZZZ = ['www.....', '..w.....', '.w..ww..', 'www..w..', '....ww..'];
+    const SPRITE_W = 12, SPRITE_H = HAT.length + SKULL.length + BODY.stand.length;
+
+    const pal = document.createElement('a');
+    pal.className = 'pixel-pal';
+    pal.href = $('#pixel-pals') ? '#pixel-pals' : 'index.html#pixel-pals';
+    pal.setAttribute('aria-label', tx('Pixel Pals: a little 8-bit world on your desktop, new in 7.0'));
+    pal.innerHTML = '<canvas class="pp-bubble" width="8" height="5"></canvas><canvas class="pp-body" width="12" height="20"></canvas>';
+    document.body.append(pal);
+    const body = pal.querySelector('.pp-body').getContext('2d'), bubble = pal.querySelector('.pp-bubble');
+    const bub = bubble.getContext('2d');
+    const paint = (ctx, rows, flip, ox = 0) => rows.forEach((row, y) => [...row].forEach((c, x) => {
+      if (!INK[c]) return;
+      ctx.fillStyle = INK[c];
+      ctx.fillRect(flip ? row.length - 1 - x + ox : x + ox, y, 1, 1);
+    }));
+    let shown = '';
+    const draw = (frame, left) => {
+      const key = frame + left;
+      if (key === shown) return;
+      shown = key;
+      body.clearRect(0, 0, SPRITE_W, SPRITE_H);
+      paint(body, [...HAT, ...SKULL, ...BODY[frame]], left);
+    };
+    let bubbleShown = '';
+    const showBubble = rows => {
+      const key = rows ? rows.join() : '';
+      if (key === bubbleShown) return;
+      bubbleShown = key;
+      bub.clearRect(0, 0, 8, 5);
+      if (rows) paint(bub, rows, false, rows[0].length < 8 ? 2 : 0);
+      pal.classList.toggle('bubbling', !!rows);
+    };
+
+    draw('stand', false);
+    if (reduced) { pal.classList.add('still'); return; }
+
+    // Its day, act by act: walk somewhere, then dance, look about or (after midnight, by the visitor's clock) nap.
+    const scale = () => pal.offsetWidth / SPRITE_W;
+    let x = -60, target = 0, act = 'walk', until = 0, left = false, last = 0, clock = 0;
+    const room = () => Math.max(0, innerWidth - pal.offsetWidth);
+    const next = now => {
+      const night = new Date().getHours() < 6;
+      const roll = Math.random();
+      if (act !== 'walk' && roll < 0.65) {
+        act = 'walk';
+        target = Math.random() * room();
+        return;
+      }
+      act = night && roll < 0.8 ? 'nap' : roll < 0.55 ? 'dance' : 'look';
+      until = now + (act === 'nap' ? rnd(20000, 45000) : act === 'dance' ? rnd(5000, 11000) : rnd(1500, 4000));
+    };
+    target = rnd(0.15, 0.6) * room();
+    function frame(now) {
+      const dt = Math.min(64, now - (last || now));
+      last = now;
+      if (!document.hidden) {
+        clock += dt;
+        const px = scale();
+        if (act === 'walk') {
+          const step = 34 * dt / 1000;
+          const gap = target - x;
+          left = gap < 0;
+          x += Math.sign(gap) * Math.min(Math.abs(gap), step);
+          if (Math.abs(target - x) < 0.5) next(now);
+          draw(Math.floor(clock / 220) % 2 ? 'step' : 'stand', left);
+          showBubble(null);
+        } else if (act === 'dance') {
+          draw(['up', 'kick', 'up', 'stand'][Math.floor(clock / 250) % 4], left);
+          showBubble(NOTE);
+          if (now > until) next(now);
+        } else if (act === 'nap') {
+          draw('stand', left);
+          showBubble(ZZZ);
+          if (now > until) next(now);
+        } else {
+          if (Math.random() < dt / 1500) left = !left;
+          draw('stand', left);
+          showBubble(null);
+          if (now > until) next(now);
+        }
+        x = clamp(x, -60, room());
+        // Whole sprite pixels only, so it moves as an 8-bit character does; a hop while dancing.
+        const hop = act === 'dance' && Math.floor(clock / 250) % 2 ? px : 0;
+        pal.style.transform = `translate(${Math.round(x / px) * px}px, ${-hop}px)`;
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    pal.addEventListener('pointerenter', () => { if (act !== 'dance') { act = 'dance'; until = performance.now() + 4000; } });
+  }
+
   function fiesta() {
     bunting();
     floaters();
@@ -4031,6 +4142,7 @@
     whatsNewDrop();
     fiesta();
     christmas();
+    pixelPal();
   }
   if (window.lucide) boot();
   else addEventListener('load', boot);

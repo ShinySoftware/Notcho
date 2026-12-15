@@ -15,6 +15,7 @@ static class X11
     const int ClientMessage = 33;
     const long SubstructureRedirectMask = 1L << 20;
     const long SubstructureNotifyMask = 1L << 19;
+    const long NetWmStateRemove = 0;
     const long NetWmStateAdd = 1;
 
     /// <summary>
@@ -42,6 +43,18 @@ static class X11
 
     [DllImport(GtkLibrary)]
     static extern IntPtr gdk_x11_display_get_primary_monitor(IntPtr display);
+
+    [DllImport(GtkLibrary)]
+    static extern void gdk_x11_monitor_get_workarea(IntPtr monitor, out GdkRectangle workarea);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct GdkRectangle
+    {
+        public int X;
+        public int Y;
+        public int Width;
+        public int Height;
+    }
 
     [DllImport(Xlib)]
     static extern IntPtr XInternAtom(IntPtr display, string name, bool onlyIfExists);
@@ -108,6 +121,39 @@ static class X11
     {
         var handle = display.Handle.DangerousGetHandle();
         return Is(handle, "GdkX11Display") ? gdk_x11_display_get_primary_monitor(handle) : IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// The part of a monitor clear of panels and docks (EWMH's work area), in the same points as <see cref="Position"/>;
+    /// null off X11, where the caller falls back to the monitor's whole geometry.
+    /// </summary>
+    public static Rect? WorkArea(Gdk.Monitor monitor)
+    {
+        var handle = monitor.Handle.DangerousGetHandle();
+        if (!Is(handle, "GdkX11Monitor"))
+            return null;
+        try
+        {
+            gdk_x11_monitor_get_workarea(handle, out var area);
+            return area.Width > 0 && area.Height > 0 ? new Rect(area.X, area.Y, area.Width, area.Height) : null;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Over app windows or behind them, on every workspace and out of the taskbar and pager, taking away the other
+    /// layer first: a desktop widget pinned on top, or put back behind.
+    /// </summary>
+    public static void Layer(Gtk.Window native, bool above)
+    {
+        if (Handles(native) is not { } h)
+            return;
+        var other = above ? "_NET_WM_STATE_BELOW" : "_NET_WM_STATE_ABOVE";
+        Send(h.Display, h.Window, "_NET_WM_STATE", NetWmStateRemove, (long)XInternAtom(h.Display, other, false), 0, 1);
+        Pin(native, above ? "_NET_WM_STATE_ABOVE" : "_NET_WM_STATE_BELOW");
     }
 
     /// <summary>Below other windows, on every workspace, and out of the taskbar and pager (EWMH).</summary>
