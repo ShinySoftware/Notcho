@@ -18,9 +18,10 @@ public sealed class MirrorChip : NotchoChip
         chip.Requires(TrayLibrary.ChipId);
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<MirrorSettings>();
-        chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetService<ICameraControls>(), sp.GetService<ISystemEdgeLight>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
+        chip.Services.AddSingleton<IPhotoSource, MirrorPhotoSource>();
+        chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetRequiredService<PhotoRequests>(), host, sp.GetService<ICameraControls>(), sp.GetService<ISystemEdgeLight>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
         {
-            t.Id = "Mirror";
+            t.Id = MirrorPhotoSource.MirrorTabId;
             t.Symbol = "person.crop.square.fill";
             t.Name = sp => sp.GetRequiredService<MirrorChipLocalized>().Mirror;
             t.Keywords = sp => sp.GetRequiredService<MirrorChipLocalized>().MirrorKeywords;
@@ -29,6 +30,14 @@ public sealed class MirrorChip : NotchoChip
             t.CanBeWidget = false;
         });
     }
+}
+
+/// <summary>The Mirror as somewhere another feature can ask for a photo (a selfie for the Assistant): its tab's camera.</summary>
+sealed class MirrorPhotoSource : IPhotoSource
+{
+    public const string MirrorTabId = "Mirror";
+
+    public string TabId => MirrorTabId;
 }
 
 public static class MirrorHosting

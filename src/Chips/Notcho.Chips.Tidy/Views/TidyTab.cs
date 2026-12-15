@@ -5,7 +5,7 @@ namespace Notcho.Views;
 /// <summary>
 /// The Tidy tab: everything that can be cleaned, grouped (projects' build output, Xcode, developer caches, the system), a
 /// row each with its size and a tick; and a Clean button for the ticked ones, which first shows them all, with the total,
-/// to delete or cancel. While it cleans, which row it's on.
+/// to delete or cancel. While it cleans, which row it's on. Nothing is measured until Scan is clicked.
 /// </summary>
 /// <remarks>Built again whole when a scan or clean starts, moves on or ends, or a row is ticked.</remarks>
 sealed class TidyTab : VerticalStackLayout
@@ -45,20 +45,31 @@ sealed class TidyTab : VerticalStackLayout
         this.Children.Add(this.Footer());
     }
 
-    /// <summary>What's listed, and Scan again, or what's under way.</summary>
+    /// <summary>What's listed, and Scan (with how long ago the last was), or what's under way.</summary>
     View Header()
     {
         View status = this.tidy.Cleaning is { } cleaning
             ? Ui.Label(this.l.CleaningFormat(this.Name(cleaning), this.tidy.Step.At, this.tidy.Step.Of), 11, color: Ui.Tertiary)
             : this.tidy.Scanning
                 ? Ui.Label(this.tidy.Last == null ? "" : this.l.Scanning, 11, color: Ui.Tertiary)
-                : Ui.Chip(this.l.ScanAgain, () => _ = this.tidy.ScanAsync(), symbol: "arrow.clockwise");
+                : this.ScanButton();
         status.VerticalOptions = LayoutOptions.Center;
         return new Grid
         {
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children = { Ui.Caption(this.l.Choose).At(column: 0), status.At(column: 1) }
         };
+    }
+
+    /// <summary>Scan, or Scan again beside how long ago the last scan was: the only way anything is measured.</summary>
+    View ScanButton()
+    {
+        if (this.tidy.Last is not { } last)
+            return Ui.Chip(this.l.Scan, () => _ = this.tidy.ScanAsync(), selected: true, tint: Ui.Blue, symbol: "magnifyingglass", id: "Tidy scan");
+        var age = Ui.Label(this.l.ScannedFormat(TabParts.Age(DateTimeOffset.UtcNow - last.At)), 11, color: Ui.Tertiary);
+        age.VerticalOptions = LayoutOptions.Center;
+        var again = Ui.Chip(this.l.ScanAgain, () => _ = this.tidy.ScanAsync(), symbol: "arrow.clockwise", id: "Tidy scan");
+        return new HorizontalStackLayout { Spacing = 8, Children = { age, again } };
     }
 
     /// <summary>The rows under their groups, in a card that scrolls past <see cref="RowsShown"/> rows.</summary>
@@ -161,7 +172,9 @@ sealed class TidyTab : VerticalStackLayout
         var busy = this.tidy.Scanning || this.tidy.Cleaning != null;
 
         var text = this.tidy.LastFreed is { } freed && !busy
-            ? this.Freed(freed)
+            ? this.tidy.LastByItself is { } at
+                ? this.l.ByItselfFormat(TabParts.Age(DateTimeOffset.UtcNow - at), this.Freed(freed))
+                : this.Freed(freed)
             : this.l.Hint;
         var hint = Ui.Label(text, 11, color: Ui.Secondary);
         hint.LineBreakMode = LineBreakMode.WordWrap;
@@ -252,21 +265,23 @@ sealed class TidyTab : VerticalStackLayout
         _ => this.l.GroupSystem
     };
 
-    /// <summary>A row's name: the tool's own for a cache, what it is for the rest.</summary>
-    string Name(string id) => id switch
+    string Name(string id) => RowName(id, this.l);
+
+    /// <summary>A row's name: the tool's own for a cache, what it is for the rest. Settings' automatic cleans use it too.</summary>
+    internal static string RowName(string id, TidyTabLocalized l) => id switch
     {
-        "projects-dotnet" => this.l.ProjectsDotnet,
-        "projects-node" => this.l.ProjectsNode,
-        "projects-rust" => this.l.ProjectsRust,
-        "projects-gradle" => this.l.ProjectsGradle,
-        "projects-xcode" => this.l.ProjectsXcode,
+        "projects-dotnet" => l.ProjectsDotnet,
+        "projects-node" => l.ProjectsNode,
+        "projects-rust" => l.ProjectsRust,
+        "projects-gradle" => l.ProjectsGradle,
+        "projects-xcode" => l.ProjectsXcode,
         "xcode-derived-data" => "DerivedData",
-        "xcode-device-support" => this.l.DeviceSupport,
-        "xcode-simulator-caches" => this.l.SimulatorCaches,
-        "xcode-previews" => this.l.Previews,
-        TidyService.SimulatorsId => this.l.UnavailableSimulators,
-        "nuget-packages" => this.l.NuGetPackages,
-        "nuget-downloads" => this.l.NuGetDownloads,
+        "xcode-device-support" => l.DeviceSupport,
+        "xcode-simulator-caches" => l.SimulatorCaches,
+        "xcode-previews" => l.Previews,
+        TidyService.SimulatorsId => l.UnavailableSimulators,
+        "nuget-packages" => l.NuGetPackages,
+        "nuget-downloads" => l.NuGetDownloads,
         "npm" => "npm",
         "yarn" => "Yarn",
         "pnpm" => "pnpm",
@@ -275,15 +290,15 @@ sealed class TidyTab : VerticalStackLayout
         "gradle" => "Gradle",
         "maven" => "Maven",
         "cargo" => "Cargo",
-        "go-modules" => this.l.GoModules,
-        "go-build" => this.l.GoBuild,
+        "go-modules" => l.GoModules,
+        "go-build" => l.GoBuild,
         "homebrew" => "Homebrew",
         "cocoapods" => "CocoaPods",
-        "temp" => this.l.Temp,
-        TidyService.TrashId => OperatingSystem.IsWindows() ? this.l.RecycleBin : this.l.Trash,
-        "crash-reports" => this.l.CrashReports,
-        "logs" => this.l.Logs,
-        "app-caches" => this.l.AppCaches,
+        "temp" => l.Temp,
+        TidyService.TrashId => OperatingSystem.IsWindows() ? l.RecycleBin : l.Trash,
+        "crash-reports" => l.CrashReports,
+        "logs" => l.Logs,
+        "app-caches" => l.AppCaches,
         _ => id
     };
 

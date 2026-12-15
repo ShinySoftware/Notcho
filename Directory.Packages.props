@@ -4,6 +4,9 @@
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
         <!-- Shiny.UniversalHubs and .Http, together (see their PackageVersions below). -->
         <ShinyHubsVersion>3.2.2</ShinyHubsVersion>
+        <!-- Shiny.Speech, .Audio and Shiny.AiConversation come from one repo (shinyorg/speech) and move together: the
+             Assistant's voice (Shiny.AiConversation.Voice) is built against this Shiny.Speech. -->
+        <ShinySpeechVersion>4.1.0-beta.3</ShinySpeechVersion>
     </PropertyGroup>
 
     <ItemGroup>
@@ -37,8 +40,8 @@
         <!-- Phones as game controllers on Windows: an Xbox 360 pad through the ViGEmBus driver. -->
         <PackageVersion Include="Nefarius.ViGEm.Client" Version="1.21.256" />
         <PackageVersion Include="Microsoft.Win32.SystemEvents" Version="11.0.1" />
-        <PackageVersion Include="Shiny.Audio" Version="4.0.0" />
-        <PackageVersion Include="Shiny.Audio.Linux" Version="4.0.0" />
+        <PackageVersion Include="Shiny.Audio" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.Audio.Linux" Version="$(ShinySpeechVersion)" />
         <PackageVersion Include="Shiny.Blazor.Controls" Version="3.1.5" />
         <!-- The phone app's Gamepad page: Shiny's on-screen controller. -->
         <PackageVersion Include="Shiny.Blazor.Controls.Gamepad" Version="3.1.5" />
@@ -81,13 +84,27 @@
         <!-- The Capture tab's recordings on Windows and Linux (macOS goes to ScreenCaptureKit itself). -->
         <PackageVersion Include="Shiny.ScreenRecorder" Version="7.3.2" />
         <PackageVersion Include="Shiny.ScreenRecorder.Linux" Version="7.3.2" />
-        <PackageVersion Include="Shiny.Speech" Version="4.0.0" />
+        <PackageVersion Include="Shiny.Speech" Version="$(ShinySpeechVersion)" />
         <!-- Speech to text on every head without the OS recognizer: on-device Whisper (whisper.cpp). -->
-        <PackageVersion Include="Shiny.Speech.Whisper" Version="4.0.0" />
-        <PackageVersion Include="Shiny.Speech.Parakeet" Version="4.0.0" />
+        <PackageVersion Include="Shiny.Speech.Whisper" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.Speech.Parakeet" Version="$(ShinySpeechVersion)" />
         <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="11.0.1" />
         <PackageVersion Include="System.Management" Version="11.0.1" />
         <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
+        <!-- The Assistant: Microsoft.Extensions.AI's chat clients (OpenAI and every OpenAI-compatible service, and
+             Anthropic's own SDK), Shiny's sessions over them, the AgentView that draws a session (AG-UI and A2UI), and
+             the tools Shiny.Contacts and Shiny.Calendar give a model. -->
+        <PackageVersion Include="Anthropic" Version="13.21.0" />
+        <PackageVersion Include="Microsoft.Extensions.AI" Version="11.1.0" />
+        <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
+        <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
+        <PackageVersion Include="Shiny.AiConversation" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.AiConversation.AgUi" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.AiConversation.Stores.SqliteDocDb" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.AiConversation.Voice" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.Maui.Controls.Agents" Version="3.1.5" />
+        <PackageVersion Include="Shiny.Calendar.Extensions.AI" Version="7.3.2" />
+        <PackageVersion Include="Shiny.Contacts.Extensions.AI" Version="7.3.2" />
         <PackageVersion Include="xunit.v3" Version="4.0.4" />
     </ItemGroup>
 </Project>

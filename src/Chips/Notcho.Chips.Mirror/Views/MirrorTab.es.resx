@@ -82,4 +82,10 @@
   <data name="EdgeLightHint" xml:space="preserve">
     <value>Abre los efectos de vídeo, donde macOS te deja encender y apagar la luz de borde del Mac.</value>
   </data>
+  <data name="PhotoFor" xml:space="preserve">
+    <value>Foto para {0}</value>
+  </data>
+  <data name="CancelPhoto" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
 </root>

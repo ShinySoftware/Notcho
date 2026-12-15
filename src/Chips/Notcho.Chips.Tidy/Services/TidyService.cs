@@ -23,8 +23,9 @@ public sealed record TidyRow(string Id, TidyGroup Group, IReadOnlyList<string> T
 
 /// <summary>
 /// Tidy: measures what can be cleaned (projects' build output in the chosen folders, Xcode's leftovers, developer caches,
-/// temp, the Trash), keeps which rows are ticked, and cleans the ticked ones only once a confirmation listing them is
-/// accepted. One scan or clean at a time, off the main thread; <see cref="Changed"/> is raised on the main one.
+/// temp, the Trash) when asked to, never by itself, keeps which rows are ticked, and cleans the ticked ones only once a
+/// confirmation listing them is accepted. The automatic cleans (<see cref="CleanByItselfAsync"/>) measure and clean just
+/// their own rows. One scan or clean at a time, off the main thread; <see cref="Changed"/> is raised on the main one.
 /// </summary>
 [Singleton]
 public sealed class TidyService
@@ -34,9 +35,6 @@ public sealed class TidyService
 
     public const string TrashId = "trash";
     public const string SimulatorsId = "xcode-unavailable-simulators";
-
-    /// <summary>A scan older than this is done again when the tab opens.</summary>
-    static readonly TimeSpan Stale = TimeSpan.FromMinutes(5);
 
     readonly TidySettings settings;
     readonly IFileActions? files;
@@ -88,6 +86,9 @@ public sealed class TidyService
 
     /// <summary>The last clean emptied the Trash through Finder, whose size it couldn't count.</summary>
     public bool LastEmptiedTrash { get; private set; }
+
+    /// <summary>When the last clean ran by itself, or null when it was asked for on the tab (or none has run).</summary>
+    public DateTimeOffset? LastByItself { get; private set; }
 
     /// <summary>The rows ticked.</summary>
     public IReadOnlySet<string> Chosen => this.settings.TidyChosen.ToHashSet();
@@ -163,15 +164,11 @@ public sealed class TidyService
         return this.Last is { } scan ? this.Rows(scan).Where(r => chosen.Contains(r.Id) && r.HasAny).ToList() : [];
     }
 
-    /// <summary>Scans when the tab opens, unless a scan is recent or under way.</summary>
-    public void ScanIfStale()
-    {
-        if (this.Last is { } last && this.time.GetUtcNow() - last.At < Stale)
-            return;
-        _ = this.ScanAsync();
-    }
+    /// <summary>Every row id there can be on this computer, in the tab's order: what an automatic clean can be given.</summary>
+    public static IReadOnlyList<string> AllRowIds()
+        => [.. DevSpace.Kinds(DevSpace.ThisOs).Select(k => k.Id), .. DevSpace.Items().Select(i => i.Id)];
 
-    /// <summary>Measures everything again.</summary>
+    /// <summary>Measures everything again: only ever when asked, from the tab's Scan.</summary>
     public async Task ScanAsync()
     {
         if (!await this.gate.WaitAsync(0).ConfigureAwait(false))
@@ -182,7 +179,7 @@ public sealed class TidyService
             var folders = this.Folders;
             var spare = this.Spare;
             var simulators = OperatingSystem.IsMacOS() ? await UnavailableSimulatorsAsync().ConfigureAwait(false) : [];
-            var scan = await Task.Run(() => Scan(folders, spare, simulators, this.time.GetUtcNow())).ConfigureAwait(false);
+            var scan = await Task.Run(() => Scan(folders, spare, simulators, this.time.GetUtcNow(), null)).ConfigureAwait(false);
             this.Set(() => this.Last = scan);
         }
         catch (Exception e)
@@ -196,10 +193,15 @@ public sealed class TidyService
         }
     }
 
-    static TidyScan Scan(IReadOnlyList<string> folders, IReadOnlyList<string> spare, IReadOnlyList<string> simulators, DateTimeOffset at)
+    /// <summary>Measures every row, or only those in <paramref name="only"/> (an automatic clean's).</summary>
+    static TidyScan Scan(IReadOnlyList<string> folders, IReadOnlyList<string> spare, IReadOnlyList<string> simulators, DateTimeOffset at, IReadOnlySet<string>? only)
     {
-        var projects = Task.Run(() => DevSpace.FindBuildOutput(folders, DevSpace.Kinds(DevSpace.ThisOs), spare, CancellationToken.None));
+        var kinds = DevSpace.Kinds(DevSpace.ThisOs).Where(k => only == null || only.Contains(k.Id)).ToList();
+        var projects = kinds.Count == 0
+            ? Task.FromResult<IReadOnlyList<BuildOutput>>([])
+            : Task.Run(() => DevSpace.FindBuildOutput(folders, kinds, spare, CancellationToken.None));
         var items = DevSpace.Items()
+            .Where(i => only == null || only.Contains(i.Id))
             .Select(i => i.Id == SimulatorsId ? i with { Paths = simulators } : i)
             .AsParallel()
             .AsOrdered()
@@ -246,7 +248,10 @@ public sealed class TidyService
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The confirmation's Delete: cleans each ticked row in turn, then measures again.</summary>
+    /// <summary>
+    /// The confirmation's Delete: cleans each ticked row in turn. Nothing is measured again afterwards (that's Scan's
+    /// to do): the rows cleaned are shown as emptied (<see cref="Forget"/>).
+    /// </summary>
     public void Confirm()
     {
         if (!this.Confirming)
@@ -259,6 +264,67 @@ public sealed class TidyService
     {
         if (this.Last is not { } scan || rows.Count == 0 || !await this.gate.WaitAsync(0).ConfigureAwait(false))
             return;
+        try
+        {
+            var (freed, emptiedTrash) = await this.CleanRowsAsync(rows, scan).ConfigureAwait(false);
+            this.Set(() =>
+            {
+                this.LastFreed = freed;
+                this.LastEmptiedTrash = emptiedTrash;
+                this.LastByItself = null;
+                this.Last = this.Last is { } last ? Forget(last, rows) : null;
+            });
+        }
+        finally
+        {
+            this.Set(() => this.Cleaning = null);
+            this.gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// An automatic clean: measures only <paramref name="rowIds"/>, then cleans whichever of them hold anything, without
+    /// asking. A Trash that can't be measured is left, as emptying it goes through Finder and may ask for permission
+    /// while nobody is there. Null when a scan or clean is already under way, to be tried again later.
+    /// </summary>
+    public async Task<Freed?> CleanByItselfAsync(IReadOnlyCollection<string> rowIds)
+    {
+        if (rowIds.Count == 0 || !await this.gate.WaitAsync(0).ConfigureAwait(false))
+            return null;
+        try
+        {
+            var only = rowIds.ToHashSet();
+            var folders = this.Folders;
+            var spare = this.Spare;
+            var simulators = OperatingSystem.IsMacOS() && only.Contains(SimulatorsId) ? await UnavailableSimulatorsAsync().ConfigureAwait(false) : [];
+            var now = this.time.GetUtcNow();
+            var scan = await Task.Run(() => Scan(folders, spare, simulators, now, only)).ConfigureAwait(false);
+            var rows = this.Rows(scan).Where(r => only.Contains(r.Id) && r.Bytes > 0 && !r.Blocked).ToList();
+            var (freed, _) = await this.CleanRowsAsync(rows, scan).ConfigureAwait(false);
+            this.Set(() =>
+            {
+                this.LastFreed = freed;
+                this.LastEmptiedTrash = false;
+                this.LastByItself = now;
+                this.Last = this.Last is { } last ? Forget(last, rows) : null;
+            });
+            return freed;
+        }
+        catch (Exception e)
+        {
+            this.logger.LogWarning(e, "Tidy: an automatic clean failed");
+            return null;
+        }
+        finally
+        {
+            this.Set(() => this.Cleaning = null);
+            this.gate.Release();
+        }
+    }
+
+    /// <summary>Cleans each row in turn, saying which it's on; what was freed, and whether Finder emptied the Trash.</summary>
+    async Task<(Freed Freed, bool EmptiedTrash)> CleanRowsAsync(IReadOnlyList<TidyRow> rows, TidyScan scan)
+    {
         var freed = default(Freed);
         var emptiedTrash = false;
         try
@@ -279,17 +345,21 @@ public sealed class TidyService
         {
             this.logger.LogWarning(e, "Tidy: a clean failed");
         }
-        finally
-        {
-            this.Set(() =>
-            {
-                this.Cleaning = null;
-                this.LastFreed = freed;
-                this.LastEmptiedTrash = emptiedTrash;
-            });
-            this.gate.Release();
-        }
-        await this.ScanAsync().ConfigureAwait(false);
+        return (freed, emptiedTrash);
+    }
+
+    /// <summary>
+    /// A scan with <paramref name="cleaned"/> taken out, for the tab to show after a clean without measuring again: each
+    /// project whose output was all cleaned is gone, and each item cleaned holds nothing. A file that was in use and stayed
+    /// shows again at the next Scan.
+    /// </summary>
+    public static TidyScan Forget(TidyScan scan, IReadOnlyList<TidyRow> cleaned)
+    {
+        var gone = cleaned.Where(r => r.Group == TidyGroup.Projects).SelectMany(r => r.Targets).ToHashSet(StringComparer.Ordinal);
+        var emptied = cleaned.Where(r => r.Group != TidyGroup.Projects).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        var projects = scan.Projects.Where(p => !p.Paths.All(gone.Contains)).ToList();
+        var items = scan.Items.Select(u => emptied.Contains(u.Item.Id) ? u with { Targets = [], Bytes = 0, Blocked = false } : u).ToList();
+        return scan with { Projects = projects, Items = items };
     }
 
     /// <summary>
@@ -304,11 +374,14 @@ public sealed class TidyService
             return code == 0 ? new Freed(row.Bytes, 0) : new Freed(0, 1);
         }
 
-        // A folder ignored since the scan is spared as well.
+        // A folder ignored since the scan is spared as well, and a folder no longer looked in is left: a scan is only
+        // done when asked, so it may be from before either changed.
         var spare = this.Spare;
         if (row.Group == TidyGroup.Projects)
         {
+            var folders = this.Folders;
             var unchanged = row.Targets
+                .Where(p => folders.Any(f => DevSpace.Holds(f, p)))
                 .Where(p => !DevSpace.Touches(p, spare))
                 .Where(p => Directory.GetLastWriteTimeUtc(p) < scan.At.UtcDateTime);
             return unchanged.Aggregate(default(Freed), (sum, path) => sum + DevSpace.Delete(path, CancellationToken.None));

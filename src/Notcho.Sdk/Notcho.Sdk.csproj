@@ -22,6 +22,8 @@
         <PackageReference Include="Shiny.Maui.Controls" />
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
         <PackageReference Include="Shiny.Extensions.Stores" />
+        <!-- AITool, for the tools a chip offers the Assistant (IAiToolSource). Only the abstractions: no client, no model. -->
+        <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
     </ItemGroup>
 
     <ItemGroup>

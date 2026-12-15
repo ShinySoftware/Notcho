@@ -42,7 +42,12 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     readonly MirrorSettings settings;
     readonly MirrorTabLocalized l;
     readonly FileTrayService tray;
+    readonly PhotoRequests photos;
+    readonly ChipTabHost host;
     readonly ICameraControls? controls;
+    /// <summary>Over the picture while another feature waits for a photo: who it's for, and Cancel. Built hidden.</summary>
+    readonly Border forBanner;
+    readonly Label forText;
     readonly Slider brightness;
     readonly Label brightnessScope;
     ColorEffect? previewBrightness;
@@ -71,8 +76,10 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     /// <summary>The panel replaced this body: ConnectAsync, still awaiting, stops rather than starting a camera nobody sees.</summary>
     bool disposed;
 
-    public MirrorTab(MirrorSettings settings, FileTrayService tray, ICameraControls? controls, ISystemEdgeLight? edgeLight, MirrorTabLocalized l)
+    public MirrorTab(MirrorSettings settings, FileTrayService tray, PhotoRequests photos, ChipTabHost host, ICameraControls? controls, ISystemEdgeLight? edgeLight, MirrorTabLocalized l)
     {
+        this.photos = photos;
+        this.host = host;
         this.edgeLight = edgeLight?.IsSupported == true ? edgeLight : null;
         this.settings = settings;
         this.l = l;
@@ -148,13 +155,38 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
         this.linkPill.AutomationId = "Open link";
         this.linkPill.Pressable(this.OpenLink);
 
+        // Another feature asked for a photo (the Assistant's selfie): the shutter hands it over, and the banner says so.
+        this.forText = Ui.Label("", 12, bold: true, color: Colors.Black);
+        this.forText.VerticalOptions = LayoutOptions.Center;
+        var cancel = Ui.SymbolButton("xmark", () => this.photos.Cancel(), 11, Colors.Black, l.CancelPhoto, padding: new Thickness(4), id: "Mirror cancel photo");
+        cancel.VerticalOptions = LayoutOptions.Center;
+        this.forBanner = new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 15 },
+            BackgroundColor = Ui.Yellow,
+            Padding = new Thickness(12, 4, 6, 4),
+            Margin = new Thickness(12),
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Start,
+            Content = new HorizontalStackLayout
+            {
+                Spacing = 6,
+                Children = { Ui.Symbol("camera.fill", 12, Colors.Black).CenteredVertically(), this.forText, cancel }
+            }
+        };
+        this.ShowRequest();
+        EventHandler requested = (_, _) => this.Dispatcher.Dispatch(this.ShowRequest);
+        this.Loaded += (_, _) => this.photos.Changed += requested;
+        this.Unloaded += (_, _) => this.photos.Changed -= requested;
+
         this.Children.Add(new Border
         {
             StrokeThickness = 0,
             StrokeShape = new RoundRectangle { CornerRadius = 14 },
             BackgroundColor = Colors.Black,
             HeightRequest = PreviewHeight,
-            Content = new Grid { Children = { this.camera, this.message, this.flash, this.linkPill } }
+            Content = new Grid { Children = { this.camera, this.message, this.flash, this.linkPill, this.forBanner } }
         });
 
         this.look = Ui.Label(this.LookName(this.camera.Filter), 12, bold: true).Centered();
@@ -434,9 +466,18 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
         _ => filter.ToString()
     };
 
+    /// <summary>Who's waiting for a photo, on the banner over the picture; hidden while nobody is.</summary>
+    void ShowRequest()
+    {
+        var pending = this.photos.Pending;
+        this.forBanner.IsVisible = pending != null;
+        this.forText.Text = pending == null ? "" : this.l.PhotoForFormat(pending.For);
+    }
+
     /// <summary>
-    /// Takes a photo, look included, into Pictures/Notcho, and puts it in the File Tray to drag or
-    /// copy out from there. The preview flashes white, like a shutter.
+    /// Takes a photo, look included, into Pictures/Notcho, and puts it in the File Tray to drag or copy out from there;
+    /// or, while another feature waits for one (<see cref="PhotoRequests"/>), hands it to that feature and goes back to its
+    /// tab. The preview flashes white, like a shutter.
     /// </summary>
     async Task CaptureAsync()
     {
@@ -454,7 +495,10 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
             Directory.CreateDirectory(folder);
             var path = Path.Combine(folder, $"Mirror {DateTime.Now:yyyy-MM-dd HH.mm.ss}.jpg");
             await File.WriteAllBytesAsync(path, photo.Data);
-            this.tray.Add([path]);
+            if (this.photos.Deliver(path) is { } request)
+                this.host.OpenTab(request.ReturnTab);
+            else
+                this.tray.Add([path]);
         }
         catch (Exception ex)
         {

@@ -40,12 +40,12 @@
 
       <h2>Getting started</h2>
       <ol class="steps">
-        <li>Open the notch and go to the <b>Tidy</b> tab (it may be under <b>All tabs</b> until you star it onto the strip). It measures everything as it opens.</li>
+        <li>Open the notch and go to the <b>Tidy</b> tab (it may be under <b>All tabs</b> until you star it onto the strip), and press <b>Scan</b>. Nothing is measured until you do.</li>
         <li>Tick the rows you want cleaned. Your ticks are remembered; to start with, .NET's build output, Xcode's DerivedData and temporary files are ticked.</li>
         <li>Press <b>Clean</b>, which says how much the ticked rows hold.</li>
         <li>A confirmation lists every ticked row with its size and the total. Press <b>Delete</b> to go ahead, or <b>Cancel</b>.</li>
       </ol>
-      <p>Tidy measures again when the tab opens after five minutes, or when you press <b>Scan again</b>. Only rows that are there and hold something are listed.</p>
+      <p>Tidy only measures when you press <b>Scan</b>, never by itself. Later, <b>Scan again</b> sits beside how long ago the last scan was. After a clean, the rows cleaned show as emptied without measuring again. Only rows that are there and hold something are listed.</p>
 
       <div class="callout warn"><span class="callout-title">Deleted for good</span><p>What Tidy cleans isn't put in the Trash and can't be put back. It's all made again by a build or downloaded again when it's needed, so the next build may be slower. That's why nothing goes until you press <b>Delete</b>, every time.</p></div>
 
@@ -85,6 +85,22 @@
       </table>
       <p>Temp files, logs and app caches only go once they've been untouched for a week, so nothing an app is using now goes. They're measured again just before they're deleted, so anything touched since the scan stays.</p>
 
+      <h2 id="automatic">Automatic cleaning</h2>
+      <p>Tidy can clean by itself, on a schedule, while you're away from the computer. In Settings ▸ Tidy ▸ <b>Automatic cleaning</b>:</p>
+      <ol class="steps">
+        <li>Click <b>Add an automatic clean</b>. It starts with the rows ticked on the tab, every week.</li>
+        <li>Under <b>What it cleans</b>, turn rows on and off; under <b>How often</b>, pick <b>Every day</b>, <b>Every week</b> or <b>Every month</b>.</li>
+        <li>Click <b>Done</b>. Add as many as you like, say temp files every day and DerivedData every month.</li>
+      </ol>
+      <p>A clean that's due waits until the computer is idle:</p>
+      <ul>
+        <li>nobody has used the keyboard or mouse for 10 minutes,</li>
+        <li>the processor has been under a quarter busy for the last five minutes,</li>
+        <li>and it isn't running on its battery.</li>
+      </ul>
+      <p>Then it measures just its own rows and cleans them without asking, keeping every rule a clean from the tab keeps: projects built lately, folders ignored and what's been used this week are left alone. Each clean shows when it last ran and what it freed, has a switch to turn it off and <b>Run now</b> to run it at once, and the tab says when one ran.</p>
+      <div class="callout warn"><span class="callout-title">No confirmation</span><p>An automatic clean deletes for good without asking: choose its rows with care. A Mac's Trash that Notcho can't measure (without Full Disk Access) is left, as emptying it through Finder can ask for permission while nobody is there. On a Linux desktop other than GNOME, the time since input can't be read, so the processor alone decides. Automatic cleans are kept on this computer: backed up, but never synced.</p></div>
+
       <h2>Settings</h2>
       <figure class="shot">
         <img src="../assets/docs/settings-tidy.png" alt="Settings, Tidy, with the line Get disk space back from build output, developer caches, Xcode, temp and the Trash. Folders to look in: No folders yet, and Add a folder. Folders to ignore: None, and Add a folder to ignore. Build output: Leave alone projects built in the last, with Clean them all, Day, Week and Month, Week picked. Everything else: Temporary files, app caches and old logs, only what's gone untouched for a week, and a note that Xcode's archives, iPhone backups and your Downloads are never offered" loading="lazy">
@@ -94,9 +110,10 @@
         <tr><th>Setting</th><th>What it does</th></tr>
         <tr><td>Folders to look in</td><td>Where projects are looked for, and the folders inside them. Until you add or remove one, the usual places for code in your home folder are used: <code>~/dev</code>, <code>~/Developer</code>, <code>~/Projects</code>, <code>~/source/repos</code>, <code>~/src</code>, <code>~/code</code>, <code>~/repos</code>, <code>~/git</code>, <code>~/GitHub</code> and <code>~/Documents/GitHub</code>, those that exist.</td></tr>
         <tr><td>Folders to ignore</td><td>Tidy never touches these. Nothing in one is searched for projects or offered to clean, nor any folder holding one (cleaning that would take the ignored folder with it), whichever row it would be in.</td></tr>
+        <tr><td>Automatic cleaning</td><td>Cleans that run by themselves when due and the computer is idle, each with what it cleans and how often. See <a href="#automatic">Automatic cleaning</a>.</td></tr>
         <tr><td>Leave alone projects built in the last</td><td><b>Clean them all</b>, <b>Day</b>, <b>Week</b> or <b>Month</b>. A week to start with.</td></tr>
       </table>
-      <p>What's ticked is chosen on the tab, not here. Both lists of folders are kept to this computer: they're backed up, but not synced to your other computers.</p>
+      <p>What's ticked is chosen on the tab, not here. Both lists of folders, and the automatic cleans, are kept to this computer: they're backed up, but not synced to your other computers. Nothing in Settings starts a scan; a change shows at the tab's next <b>Scan</b>.</p>
       <div class="callout"><span class="callout-title">Code somewhere else?</span><p>If your code isn't in one of the usual places, say in <code>~/Desktop/dev</code> or on another drive, add its folder under <b>Folders to look in</b>, or the Projects rows find nothing. To keep a project's build output, add the project's folder under <b>Folders to ignore</b>.</p></div>
 
       <h2>Safe by design</h2>

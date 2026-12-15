@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
         <PackageReference Include="Shiny.Contacts" />
+        <!-- The Assistant's contacts tools (IAiToolSource). -->
+        <PackageReference Include="Shiny.Contacts.Extensions.AI" />
     </ItemGroup>
 
     <ItemGroup>

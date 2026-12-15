@@ -1,0 +1,86 @@
+namespace Notcho.Services;
+
+/// <summary>
+/// The Assistant's settings: the AI services set up and which one answers, which chips' tools it's given and which of
+/// those may change things. Synced with the rest, keys included (they're secrets: <see cref="AssistantSecrets"/>), so
+/// each computer talks to the same services.
+/// </summary>
+public sealed class AssistantSettings : ChipSettings
+{
+    /// <summary>Backed up but never synced: the conversation this computer has open.</summary>
+    static readonly HashSet<string> NotSynced = [nameof(AssistantOpenSession)];
+
+    public override IReadOnlySet<string> MachineKeys => NotSynced;
+
+    /// <summary>The services set up, in the order they were added (see <see cref="AiProvider.Format"/>).</summary>
+    public IReadOnlyList<AiProvider> AssistantProviders
+    {
+        get => (this.List(nameof(this.AssistantProviders)) ?? [])
+            .Select(AiProvider.Parse)
+            .OfType<AiProvider>()
+            .DistinctBy(p => p.Id)
+            .ToList();
+        set => this.Set(nameof(this.AssistantProviders), value.DistinctBy(p => p.Id).Select(p => p.Format()).ToArray());
+    }
+
+    /// <summary>The id of the service that answers; the first one set up when it's unset or gone.</summary>
+    public string? AssistantProvider
+    {
+        get => this.Text(nameof(this.AssistantProvider));
+        set => this.Set(nameof(this.AssistantProvider), value ?? "");
+    }
+
+    /// <summary>The ids of the tool sources turned off (see <see cref="IAiToolSource"/>): a new chip's tools start on.</summary>
+    public IReadOnlyList<string> AssistantToolsOff
+    {
+        get => this.List(nameof(this.AssistantToolsOff)) ?? [];
+        set => this.Set(nameof(this.AssistantToolsOff), value.Distinct().ToArray());
+    }
+
+    /// <summary>The ids of the tool sources whose writing tools are given too: none until the person allows it.</summary>
+    public IReadOnlyList<string> AssistantToolsWrite
+    {
+        get => this.List(nameof(this.AssistantToolsWrite)) ?? [];
+        set => this.Set(nameof(this.AssistantToolsWrite), value.Distinct().ToArray());
+    }
+
+    /// <summary>
+    /// Talking to the Assistant: a key held anywhere opens the notch on it and listens. Off unless turned on. It can be on
+    /// with Dictation, each on its own key; the key pressed last has the microphone (see <see cref="VoiceInputs"/>).
+    /// </summary>
+    public bool AssistantVoiceOn
+    {
+        get => this.Bool(nameof(this.AssistantVoiceOn), false);
+        set => this.Set(nameof(this.AssistantVoiceOn), value);
+    }
+
+    /// <summary>The key pressed to talk, by <c>KeyBinding</c> name; empty for the platform's default.</summary>
+    public string AssistantVoiceKey
+    {
+        get => this.Text(nameof(this.AssistantVoiceKey)) ?? "";
+        set => this.Set(nameof(this.AssistantVoiceKey), value);
+    }
+
+    /// <summary>Replies to what was said are read aloud as they come. On unless turned off.</summary>
+    public bool AssistantVoiceSpeaks
+    {
+        get => this.Bool(nameof(this.AssistantVoiceSpeaks), true);
+        set => this.Set(nameof(this.AssistantVoiceSpeaks), value);
+    }
+
+    /// <summary>The conversation the tab has open, by its session id; null for the list of conversations.</summary>
+    public string? AssistantOpenSession
+    {
+        get => NullIfEmpty(this.Text(nameof(this.AssistantOpenSession)) ?? "");
+        set => this.Set(nameof(this.AssistantOpenSession), value ?? "", notify: false);
+    }
+
+    /// <summary>The service that answers now: the one chosen, else the first set up; null when none is.</summary>
+    /// <remarks>A method, not a property: every public property of a chip's settings is read as a setting of its own.</remarks>
+    public AiProvider? CurrentProvider()
+    {
+        var all = this.AssistantProviders;
+        var id = this.AssistantProvider;
+        return all.FirstOrDefault(p => p.Id == id) ?? all.FirstOrDefault();
+    }
+}

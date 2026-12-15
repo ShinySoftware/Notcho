@@ -17,7 +17,7 @@
     <value>Deleting {0}… ({1} of {2})</value>
   </data>
   <data name="NotScanned" xml:space="preserve">
-    <value>Not measured yet.</value>
+    <value>Not measured yet: click Scan to see what can be cleaned.</value>
   </data>
   <data name="NoFolders" xml:space="preserve">
     <value>No folders to look in: add one in Settings</value>
@@ -138,5 +138,14 @@
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Settings</value>
+  </data>
+  <data name="Scan" xml:space="preserve">
+    <value>Scan</value>
+  </data>
+  <data name="Scanned" xml:space="preserve">
+    <value>Measured {0}</value>
+  </data>
+  <data name="ByItself" xml:space="preserve">
+    <value>Cleaned by itself {0}: {1}</value>
   </data>
 </root>

@@ -73,4 +73,64 @@
   <data name="AddIgnored" xml:space="preserve">
     <value>Añadir una carpeta que ignorar…</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Limpieza automática</value>
+  </data>
+  <data name="AutomaticFooter" xml:space="preserve">
+    <value>Cada una se ejecuta sola cuando le toca y el ordenador está inactivo: nadie ha usado el teclado ni el ratón en 10 minutos, el procesador está casi en reposo y no funciona con batería. Limpia sin preguntar, con las mismas reglas que la pestaña: los proyectos compilados hace poco, las carpetas ignoradas y lo usado esta semana se respetan. Una Papelera que Notcho no puede medir se deja. Se guarda solo en este ordenador.</value>
+  </data>
+  <data name="AutomaticCantTell" xml:space="preserve">
+    <value>Este ordenador no puede saber cuándo está inactivo, así que las limpiezas automáticas solo se ejecutan con Ejecutar ahora.</value>
+  </data>
+  <data name="NoAutomatic" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="AddAutomatic" xml:space="preserve">
+    <value>Añadir una limpieza automática</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Hecho</value>
+  </data>
+  <data name="EveryDay" xml:space="preserve">
+    <value>Cada día</value>
+  </data>
+  <data name="EveryWeek" xml:space="preserve">
+    <value>Cada semana</value>
+  </data>
+  <data name="EveryMonth" xml:space="preserve">
+    <value>Cada mes</value>
+  </data>
+  <data name="HowOften" xml:space="preserve">
+    <value>Con qué frecuencia</value>
+  </data>
+  <data name="WhatItCleans" xml:space="preserve">
+    <value>Qué limpia</value>
+  </data>
+  <data name="WhatItCleansNote" xml:space="preserve">
+    <value>Las mismas filas que en la pestaña Orden. Activa tantas como quieras.</value>
+  </data>
+  <data name="RunNow" xml:space="preserve">
+    <value>Ejecutar ahora</value>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>Limpiando…</value>
+  </data>
+  <data name="Ran" xml:space="preserve">
+    <value>Limpiado: {0} liberados.</value>
+  </data>
+  <data name="NothingChosen" xml:space="preserve">
+    <value>Nada elegido todavía</value>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{0} y {1} más</value>
+  </data>
+  <data name="LastRan" xml:space="preserve">
+    <value>última vez {0}, {1} liberados</value>
+  </data>
+  <data name="NotRunYet" xml:space="preserve">
+    <value>aún no se ha ejecutado</value>
+  </data>
 </root>

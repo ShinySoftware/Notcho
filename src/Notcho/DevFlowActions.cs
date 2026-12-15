@@ -380,6 +380,21 @@ public static class DevFlowActions
             return String.Join(" | ", converter.Items.Select(i => $"{i.Name}: {i.State} {i.Format} -> {String.Join(",", i.Targets.Select(t => t.Name))}"));
         });
 
+    [DevFlowAction("assistant-attach", Description = "Attaches files to the Assistant's next message, as a drop on the notch would (opening a conversation if none is), opens its tab, and lists what waits; empty only lists it")]
+    public static async Task<string> AssistantAttach([Description("Full paths of the files to attach")] string[] paths)
+    {
+        var assistant = Services.GetRequiredService<Services.AssistantService>();
+        var attachments = Services.GetRequiredService<Services.AssistantAttachments>();
+        if (paths.Length > 0)
+        {
+            await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => assistant.EnsureOpenAsync());
+            await attachments.AddAsync(paths);
+            await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Assistant"));
+        }
+        var problem = attachments.LastProblem is { } last ? $" problem={last.Name}: {last.Problem}" : "";
+        return String.Join(" | ", attachments.Waiting.Select(a => $"{a.Name} {a.MediaType} {a.Data.Length}b")) + problem;
+    }
+
     [DevFlowAction("converter-state", Description = "Each file on the Converter tab: its state, format, targets and output")]
     public static Task<string> ConverterState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => String.Join(" | ", Services.GetRequiredService<Services.ConverterService>().Items

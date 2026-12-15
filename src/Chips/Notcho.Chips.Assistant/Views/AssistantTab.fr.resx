@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Assistant" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="SetUpHint" xml:space="preserve">
+    <value>Discutez avec une IA qui peut utiliser les outils de Notcho : vos contacts, votre calendrier et plus encore. Configurez d’abord un service : OpenAI, Claude, GitHub Copilot, Grok, Muse, Gemini ou un autre.</value>
+  </data>
+  <data name="SetUp" xml:space="preserve">
+    <value>Configurer</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour aux conversations</value>
+  </data>
+  <data name="Conversations" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="NewConversation" xml:space="preserve">
+    <value>Nouvelle conversation</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
+  <data name="Placeholder" xml:space="preserve">
+    <value>Posez une question…</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Chargement…</value>
+  </data>
+  <data name="NoConversations" xml:space="preserve">
+    <value>Aucune conversation pour l’instant. Commencez-en une avec le crayon ci-dessus.</value>
+  </data>
+  <data name="WhenFormat" xml:space="preserve">
+    <value>{0} · {1} messages</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer la conversation</value>
+  </data>
+  <data name="Untitled" xml:space="preserve">
+    <value>Nouvelle conversation</value>
+  </data>
+  <data name="Talk" xml:space="preserve">
+    <value>Parler</value>
+  </data>
+  <data name="Attach" xml:space="preserve">
+    <value>Joindre des fichiers</value>
+  </data>
+  <data name="RemoveAttachment" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="ChooseFiles" xml:space="preserve">
+    <value>Choisir des fichiers…</value>
+  </data>
+  <data name="ChooseFilesTitle" xml:space="preserve">
+    <value>Fichiers pour l’Assistant</value>
+  </data>
+  <data name="TakeSelfie" xml:space="preserve">
+    <value>Prendre un selfie</value>
+  </data>
+  <data name="ForAssistant" xml:space="preserve">
+    <value>l’Assistant</value>
+  </data>
+  <data name="FromTray" xml:space="preserve">
+    <value>DEPUIS LE PLATEAU DE FICHIERS</value>
+  </data>
+  <data name="TrayEmpty" xml:space="preserve">
+    <value>Le plateau de fichiers est vide.</value>
+  </data>
+  <data name="Screenshots" xml:space="preserve">
+    <value>CAPTURES D’ÉCRAN</value>
+  </data>
+  <data name="NoScreenshots" xml:space="preserve">
+    <value>Aucune capture d’écran pour l’instant.</value>
+  </data>
+  <data name="PlaceholderWithFiles" xml:space="preserve">
+    <value>Posez une question sur les fichiers joints…</value>
+  </data>
+  <data name="ProblemFolder" xml:space="preserve">
+    <value>{0} est un dossier : joignez plutôt les fichiers qu’il contient.</value>
+  </data>
+  <data name="ProblemTooBig" xml:space="preserve">
+    <value>{0} est trop volumineux pour être envoyé (ou il y a déjà 8 fichiers).</value>
+  </data>
+  <data name="ProblemNotSupported" xml:space="preserve">
+    <value>{0} n’est pas un type de fichier que l’Assistant sait lire : images, PDF et fichiers texte.</value>
+  </data>
+  <data name="ProblemUnreadable" xml:space="preserve">
+    <value>{0} n’a pas pu être lu.</value>
+  </data>
+</root>

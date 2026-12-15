@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>ia, chat, openai, chatgpt, anthropic, claude, copilot, github, grok, xai, muse, meta, gemini, mistral, openrouter, ollama, lm studio, clé d’api, modèle, outils, mémoire</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Les services d’IA auxquels l’Assistant s’adresse, les outils qu’il peut utiliser et ce dont il se souvient.</value>
+  </data>
+  <data name="Services" xml:space="preserve">
+    <value>Services d’IA</value>
+  </data>
+  <data name="ServicesFooter" xml:space="preserve">
+    <value>Celui marqué En service répond à toutes les conversations ; choisissez-en un autre ici ou en haut de l’onglet. Les clés et les connexions se synchronisent avec vos ordinateurs associés par la synchronisation des paramètres.</value>
+  </data>
+  <data name="NoServices" xml:space="preserve">
+    <value>Aucun service d’IA pour l’instant : ajoutez-en un ci-dessous.</value>
+  </data>
+  <data name="Answering" xml:space="preserve">
+    <value>En service</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Utiliser</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>Adresse</value>
+  </data>
+  <data name="Model" xml:space="preserve">
+    <value>Modèle</value>
+  </data>
+  <data name="ModelPlaceholder" xml:space="preserve">
+    <value>Le nom du modèle</value>
+  </data>
+  <data name="KeySaved" xml:space="preserve">
+    <value>Clé d’API enregistrée</value>
+  </data>
+  <data name="KeyPlaceholder" xml:space="preserve">
+    <value>Collez la clé d’API et appuyez sur Retour</value>
+  </data>
+  <data name="KeyOptional" xml:space="preserve">
+    <value>Clé d’API, si le service en demande une (appuyez sur Retour)</value>
+  </data>
+  <data name="GetKey" xml:space="preserve">
+    <value>Obtenir une clé d’API</value>
+  </data>
+  <data name="CodeFormat" xml:space="preserve">
+    <value>Saisissez {0} sur GitHub</value>
+  </data>
+  <data name="CodeHint" xml:space="preserve">
+    <value>Le code est copié : collez-le sur la page qui s’est ouverte. La connexion se termine d’elle-même ensuite.</value>
+  </data>
+  <data name="OpenGitHub" xml:space="preserve">
+    <value>Rouvrir GitHub</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="SignedIn" xml:space="preserve">
+    <value>Connecté à GitHub</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Se déconnecter</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Se connecter avec GitHub</value>
+  </data>
+  <data name="SignInHint" xml:space="preserve">
+    <value>Nécessite un abonnement GitHub Copilot. La page de GitHub s’ouvre avec un code à saisir.</value>
+  </data>
+  <data name="LoadingModels" xml:space="preserve">
+    <value>Demande des modèles…</value>
+  </data>
+  <data name="Models" xml:space="preserve">
+    <value>Les modèles du service</value>
+  </data>
+  <data name="LoadModels" xml:space="preserve">
+    <value>Afficher les modèles du service</value>
+  </data>
+  <data name="ReloadModels" xml:space="preserve">
+    <value>Redemander les modèles</value>
+  </data>
+  <data name="NoModels" xml:space="preserve">
+    <value>Le service n’a listé aucun modèle.</value>
+  </data>
+  <data name="ModelsFailedFormat" xml:space="preserve">
+    <value>Impossible d’obtenir les modèles : {0}</value>
+  </data>
+  <data name="AddService" xml:space="preserve">
+    <value>Ajouter un service</value>
+  </data>
+  <data name="AddServiceFooter" xml:space="preserve">
+    <value>Autre couvre tout service compatible avec l’API d’OpenAI à sa propre adresse. Ollama et LM Studio font tourner les modèles sur cet ordinateur.</value>
+  </data>
+  <data name="OtherService" xml:space="preserve">
+    <value>Autre</value>
+  </data>
+  <data name="Tools" xml:space="preserve">
+    <value>Outils</value>
+  </data>
+  <data name="ToolsFooter" xml:space="preserve">
+    <value>Ce que l’Assistant peut utiliser pour répondre. Les changements s’appliquent dès le message suivant. Avec les modifications autorisées, il lui est demandé de confirmer avant de supprimer ou de modifier quoi que ce soit.</value>
+  </data>
+  <data name="NoTools" xml:space="preserve">
+    <value>Aucune puce ne propose d’outils ici.</value>
+  </data>
+  <data name="AllowChanges" xml:space="preserve">
+    <value>Autoriser les modifications</value>
+  </data>
+  <data name="AllowChangesNoteFormat" xml:space="preserve">
+    <value>Permet à l’Assistant d’ajouter, de modifier et de supprimer dans {0}, pas seulement de lire.</value>
+  </data>
+  <data name="Memory" xml:space="preserve">
+    <value>Mémoire</value>
+  </data>
+  <data name="MemoryFooter" xml:space="preserve">
+    <value>Notes que l’Assistant garde d’une conversation à l’autre, pour se souvenir de ce que vous lui avez dit. Elles restent sur cet ordinateur.</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Chargement…</value>
+  </data>
+  <data name="NothingRemembered" xml:space="preserve">
+    <value>Rien en mémoire pour l’instant.</value>
+  </data>
+  <data name="Forget" xml:space="preserve">
+    <value>Oublier</value>
+  </data>
+  <data name="ForgetAll" xml:space="preserve">
+    <value>Tout oublier</value>
+  </data>
+  <data name="ForgetAllConfirm" xml:space="preserve">
+    <value>Toutes les notes de l’Assistant seront effacées. Vos conversations restent.</value>
+  </data>
+  <data name="ForgetAllNow" xml:space="preserve">
+    <value>Tout oublier maintenant</value>
+  </data>
+  <data name="Voice" xml:space="preserve">
+    <value>Voix</value>
+  </data>
+  <data name="VoiceFooter" xml:space="preserve">
+    <value>Entendu avec le moteur de Paramètres ▸ Parole. Appuyer sur la touche pendant la lecture d’une réponse l’arrête et écoute ; dire « stop » aussi. Échap l’arrête.</value>
+  </data>
+  <data name="VoiceOn" xml:space="preserve">
+    <value>Parler à l’Assistant</value>
+  </data>
+  <data name="VoiceOnNote" xml:space="preserve">
+    <value>Appuyez sur la touche n’importe où : l’encoche s’ouvre sur l’Assistant et écoute, et ce que vous dites va dans la conversation ouverte.</value>
+  </data>
+  <data name="VoiceNeedsAccessTitle" xml:space="preserve">
+    <value>Nécessite l’accessibilité</value>
+  </data>
+  <data name="VoiceNeedsAccess" xml:space="preserve">
+    <value>Notcho surveille la touche grâce à l’accessibilité, dans Réglages Système ▸ Confidentialité et sécurité.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser l’accès</value>
+  </data>
+  <data name="VoiceKey" xml:space="preserve">
+    <value>Touche à presser</value>
+  </data>
+  <data name="VoiceSpeaks" xml:space="preserve">
+    <value>Lire les réponses à voix haute</value>
+  </data>
+  <data name="Kinds" xml:space="preserve">
+    <value>Choisissez le service</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Clé</value>
+  </data>
+</root>

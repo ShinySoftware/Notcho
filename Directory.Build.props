@@ -22,6 +22,12 @@
         <ShinySpeechProject>$(ShinySpeechRepo)src/speech/Shiny.Speech/Shiny.Speech.csproj</ShinySpeechProject>
         <ShinySpeechWhisperProject>$(ShinySpeechRepo)src/speech/Shiny.Speech.Whisper/Shiny.Speech.Whisper.csproj</ShinySpeechWhisperProject>
         <ShinySpeechParakeetProject>$(ShinySpeechRepo)src/speech/Shiny.Speech.Parakeet/Shiny.Speech.Parakeet.csproj</ShinySpeechParakeetProject>
+        <!-- Shiny.AiConversation is in the same repo, and its voice is built on Shiny.Speech: one from the checkout and the
+             other from a package would be two Shiny.Speech assemblies in one app. -->
+        <ShinyAiConversationProject>$(ShinySpeechRepo)src/aiconversation/Shiny.AiConversation/Shiny.AiConversation.csproj</ShinyAiConversationProject>
+        <ShinyAiConversationAgUiProject>$(ShinySpeechRepo)src/aiconversation/Shiny.AiConversation.AgUi/Shiny.AiConversation.AgUi.csproj</ShinyAiConversationAgUiProject>
+        <ShinyAiConversationStoresProject>$(ShinySpeechRepo)src/aiconversation/Shiny.AiConversation.Stores.SqliteDocDb/Shiny.AiConversation.Stores.SqliteDocDb.csproj</ShinyAiConversationStoresProject>
+        <ShinyAiConversationVoiceProject>$(ShinySpeechRepo)src/aiconversation/Shiny.AiConversation.Voice/Shiny.AiConversation.Voice.csproj</ShinyAiConversationVoiceProject>
     </PropertyGroup>
 
     <!--

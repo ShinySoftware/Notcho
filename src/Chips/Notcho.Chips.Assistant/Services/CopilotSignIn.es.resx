@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NotSignedIn" xml:space="preserve">
+    <value>Inicia sesión primero en GitHub Copilot en Ajustes ▸ Asistente.</value>
+  </data>
+  <data name="NotTaken" xml:space="preserve">
+    <value>GitHub Copilot no aceptó el inicio de sesión. Vuelve a iniciar sesión en Ajustes ▸ Asistente (se necesita una suscripción a Copilot).</value>
+  </data>
+  <data name="Expired" xml:space="preserve">
+    <value>El código caducó antes de introducirlo en GitHub. Vuelve a iniciar sesión.</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>El inicio de sesión se rechazó en GitHub.</value>
+  </data>
+</root>

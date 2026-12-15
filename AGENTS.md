@@ -91,6 +91,9 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | DevFlow action name | `[DevFlowAction("...")]` in `src/Notcho/DevFlowActions.cs` | Unique; prefix with the feature. |
 | Notcho feature id (`INotchoFeature.Id`) | Each paired computer's switches (`ComputersFeatures`), a channel's `FeatureId` | Lower case, unique, never renamed (`clipboard`, `drop`, `sync`). |
 | Notcho channel id (`INotchoChannel.Id`) | On the wire between computers (`/link/v1/c/<id>`), so an older Notcho has to know it | Lower case letters, digits and dashes, unique, never renamed. |
+| AI tool source id (`IAiToolSource.Id`) | The Assistant's tool switches (`AssistantToolsOff`, `AssistantToolsWrite`) | Lower case, unique, never renamed: the chip's id (`contacts`, `calendar`). |
+| AI tool name (an `AITool`'s `Name`) | What the model calls, across every chip's tools in one turn | Unique across chips: a clash is dropped and logged, the first source (by id) keeping it. |
+| Voice input id (`IVoiceInput.Id`) | Which feature has the microphone (`VoiceInputs.TakeOver`) | Lower case, unique, never renamed (`dictation`, `assistant`). |
 | Tour id, phone page id, hub module names | Stored or sent over the wire | Unique, never renamed. |
 | Generated strings classes | `<Class>Localized`, internal to each chip | Two classes of the same name in one chip clash; keep views, pages and services named for the feature. |
 
@@ -119,6 +122,39 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **Linux**: none under Wayland; say so in the README.
 - The Windows head can't be built on a Mac (its XAML compiler won't run there). Type-check a Windows-only file in a
   scratch `net11.0` project that compiles it against `Notcho.Sdk` and SkiaSharp, and say it's untried on a PC.
+
+## Assistant (AI chat)
+
+- Chip `assistant`, tab `Assistant`. Conversations are Shiny.AiConversation sessions (`IAiSessionManager`, SQLite in
+  `LocalApplicationData/Notcho/Assistant`); the tab is the list, and the open one an `AgentView` over an `AgentRunner`
+  that `AssistantService` keeps (so a rebuild never drops a streaming reply). `AssistantAgentSession` turns the stored
+  messages into AG-UI ones for the view and runs turns through `RunAgUiAsync`; A2UI surfaces come from the lazy
+  `render_ui` tool.
+- **Services** are `AiProvider` lines in `AssistantProviders` (`id|kind|model|endpoint|name`), one answering
+  (`AssistantProvider`), all through Microsoft.Extensions.AI: Anthropic's SDK for Claude, the OpenAI client for every
+  other kind at its endpoint (`AiProviderInfo.All`). Keys are `Secrets` (`AssistantKey|<id>`), so they sync;
+  Copilot's GitHub token too (`CopilotSignIn`, the device flow, exchanged for Copilot's short-lived token per call).
+  `IChatClientProvider` has no session, so the answering service is global, from the next message on.
+- **Tools** come from chips: an `IAiToolSource` (`chip.AiTools<T>()`) gives its read tools always and its writing ones
+  only with `AssistantToolsWrite` on for it. `AssistantInterceptor` adds them per turn, so Settings and permissions
+  apply at once. A tool source never adds approval cards: read or write is the Settings switch.
+- **Files** wait in `AssistantAttachments` (never on the tab, which is rebuilt) until the runner's `RunPreparing`
+  puts them on the last user message as AG-UI parts (`AgUiAttachments`, which the speech library turns into the turn's
+  input); a bubble finds them by message id (`SentWith`) or, read back, in the message's parts. They come from a drop
+  (`AssistantDropTarget`), the paperclip's panel (files, the File Tray, screenshots) or a selfie: a feature that wants a
+  photo asks through `PhotoRequests` in the SDK and opens the `IPhotoSource`'s tab (the Mirror's), whose shutter hands it
+  back (`Deliver`) and returns to the asking tab; neither chip references the other.
+- **Voice** is Shiny.AiConversation.Voice's `VoiceConversation`, built by `AssistantVoice` (never
+  `AddShinyAiConversationVoice`): it hears through `AssistantSpeechToText` over Notcho's one `SpeechToText`, never
+  registered as an `ISpeechToTextService` (that list is the heads' recognizers), and speaks through the head's
+  `ITextToSpeechService`, silent where there's none. Its key is the `IGlobalKey` owner `"Assistant"`; a press is a
+  push-to-talk tap on the conversation the tab has open, and the view is given the conversation again after a spoken turn.
+- **One listener at a time.** Anything that listens on a key of its own (Dictation, the Assistant's voice) can be on
+  with the others, each on its own key, and is an `IVoiceInput` (its own `[Singleton]` service implements it). Before it
+  starts listening it calls `VoiceInputs.TakeAsync(this)` (the SDK's singleton), which asks the one that had the
+  microphone to let go if it's still using it (`LetGoAsync`: Dictation types what it has, the Assistant's voice pauses,
+  its reply silent, until its key is pressed again). A new one is added the same way, never by checking another chip's
+  settings or state.
 
 ## Draw (presenter tools)
 

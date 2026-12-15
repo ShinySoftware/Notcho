@@ -2,6 +2,7 @@ using Notcho.Pages;
 using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
+using Shiny.Calendar.Extensions.AI;
 
 namespace Notcho.Chips;
 
@@ -54,6 +55,9 @@ public sealed class CalendarChip : NotchoChip
         chip.Refresh<CalendarRefresh>(TimeSpan.FromMinutes(15));
         chip.Lifecycle<CalendarRefresh>();
         chip.Lifecycle<MeetingFocus>();
+        // Everything Shiny.Calendar's tools can do; Settings ▸ Assistant decides whether the writing ones are given.
+        chip.Services.AddCalendarAITools(t => t.AddCalendar(CalendarAICapabilities.All));
+        chip.AiTools<CalendarAiTools>();
     }
 }
 

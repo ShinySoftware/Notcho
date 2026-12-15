@@ -44,6 +44,7 @@ sealed class NotchSurfaceHandler : BorderHandler
     public override void PlatformArrange(Rect rect)
     {
         base.PlatformArrange(rect);
+        this.LetClicksThrough();
         var view = this.PlatformView;
         if (view?.Layer == null)
             return;
@@ -62,6 +63,23 @@ sealed class NotchSurfaceHandler : BorderHandler
             this.Mask();
         }
         this.PlaceLiquid();
+    }
+
+    /// <summary>
+    /// The head makes a Border's tap an NSClickGestureRecognizer, which by AppKit's default holds every mouse-down back
+    /// until it knows whether the press is its click, and drops it once it is. A control inside the Border then never
+    /// sees the press: the notch's whole surface has a tap (NotchView's Tapped), so a plain Button in a tab (the
+    /// Assistant's Send) did nothing when clicked. Nothing in Notcho needs a tap to take a click from a control inside
+    /// it, so every Border's recognizers let the press through at once; their own taps still fire. Done on each
+    /// arrange, as recognizers are added whenever the Border's gestures change, and setting the flag again costs nothing.
+    /// </summary>
+    void LetClicksThrough()
+    {
+        var recognizers = this.PlatformView?.GestureRecognizers;
+        if (recognizers == null)
+            return;
+        foreach (var recognizer in recognizers.Where(r => r.DelaysPrimaryMouseButtonEvents))
+            recognizer.DelaysPrimaryMouseButtonEvents = false;
     }
 
     void Paint()

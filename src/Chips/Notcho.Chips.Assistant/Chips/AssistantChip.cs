@@ -1,0 +1,112 @@
+using Notcho.Pages;
+using Notcho.Services;
+using Notcho.Views;
+using Shiny;
+
+namespace Notcho.Chips;
+
+/// <summary>
+/// The Assistant: chatting with an AI service (OpenAI, Anthropic Claude, GitHub Copilot, Grok, Muse, Gemini and others,
+/// several set up at once in Settings ▸ Assistant) in a tab that lists the conversations and opens one in Shiny's
+/// AgentView. Conversations are Shiny.AiConversation sessions, kept in a database of their own on this computer; the
+/// model is given the tools other chips offer (<see cref="IAiToolSource"/>), as each is allowed in Settings. Files go
+/// with a message: dropped on the notch (<see cref="AssistantDropTarget"/>), chosen, from the File Tray or the
+/// screenshots, or a selfie taken on the Mirror (<see cref="PhotoRequests"/>).
+/// </summary>
+public sealed class AssistantChip : NotchoChip
+{
+    public const string TabId = "Assistant";
+
+    public override string Id => "assistant";
+
+    public override void Configure(ChipBuilder chip)
+    {
+        chip.Requires(SpeechChip.ChipId);
+        chip.Requires(TrayLibrary.ChipId);
+        chip.Requires(CaptureLibrary.ChipId);
+        chip.Services.AddAssistantChipServices();
+        chip.Services.AddStronglyTypedLocalizations();
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho", "Assistant");
+        Directory.CreateDirectory(folder);
+        chip.Services.AddShinyAiConversation(o =>
+        {
+            o.SetChatClientProvider<AssistantChatClients>();
+            o.SetSqliteDocDbStores(Path.Combine(folder, "assistant.db"));
+            o.UseFileAttachments(Path.Combine(folder, "attachments"));
+            o.AddSessionTitles();
+            o.AddConversationSearch();
+            o.AddInterceptor<AssistantInterceptor>();
+        });
+        chip.Settings<AssistantSettings>();
+        chip.Services.AddSingleton<AssistantVoiceStart>();
+        chip.Lifecycle<AssistantVoiceStart>();
+        chip.Tab<AssistantTab>(t =>
+        {
+            t.Id = TabId;
+            t.Symbol = "sparkles";
+            t.Name = sp => sp.GetRequiredService<AssistantChipLocalized>().Assistant;
+            t.Keywords = sp => sp.GetRequiredService<AssistantChipLocalized>().AssistantKeywords;
+            t.Group = TabGroup.Tools;
+            t.GroupOrder = 1;
+            // The conversation itself rebuilds nothing: the AgentView follows its runner. Opening or closing one, the
+            // list read again, and the services set up or the one answering changed do.
+            t.RebuildOn<AssistantService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            t.RebuildOnSettings<AssistantSettings>(nameof(AssistantSettings.AssistantProviders), nameof(AssistantSettings.AssistantProvider));
+            t.OnOpen = sp => _ = sp.GetRequiredService<AssistantService>().ShowAsync();
+        });
+        chip.SettingsPage<AssistantPage>();
+        chip.Notch<AssistantNotch>();
+        chip.DropTarget<AssistantDropTarget>();
+    }
+}
+
+/// <summary>
+/// Files dragged over the notch, for the Assistant: they wait to go with the next message of the open conversation (a new
+/// one when none is open). Every drop's while the Assistant's tab shows. Offered once a service is set up, for files of
+/// a kind it takes.
+/// </summary>
+sealed class AssistantDropTarget(AssistantService assistant, AssistantAttachments attachments, AssistantSettings settings, AssistantChipLocalized l) : IFileDropTarget
+{
+    public string Id => "assistant";
+    public int Order => 45;
+    public string Symbol => "sparkles";
+    public Color Tint => Ui.Purple;
+    public string Title => l.AskAssistant;
+    public string Detail => l.AskAssistantDetail;
+    public string? TakesDropsOn => AssistantChip.TabId;
+
+    public bool Offers(IReadOnlyList<string> paths)
+        => settings.AssistantProviders.Count > 0 && paths.Any(p => AttachmentFiles.MediaTypeOf(p) != null);
+
+    public void Drop(IReadOnlyList<string> paths, INotch notch)
+    {
+        notch.Open(AssistantChip.TabId);
+        _ = this.AttachAsync(paths);
+    }
+
+    async Task AttachAsync(IReadOnlyList<string> paths)
+    {
+        await assistant.EnsureOpenAsync();
+        await attachments.AddAsync(paths);
+    }
+}
+
+/// <summary>As Post's: while a message is typed in the open conversation, the notch stays open.</summary>
+sealed class AssistantNotch(AssistantService assistant) : NotchBehaviour
+{
+    public override void Attach(INotch notch)
+    {
+    }
+
+    public override bool HoldsOpen(INotch notch) => assistant.IsTyping;
+}
+
+/// <summary>Watches for the Assistant's key from launch, while talking to it is on.</summary>
+sealed class AssistantVoiceStart(AssistantVoice voice) : IChipLifecycle
+{
+    public Task StartAsync(CancellationToken ct)
+    {
+        voice.Start();
+        return Task.CompletedTask;
+    }
+}

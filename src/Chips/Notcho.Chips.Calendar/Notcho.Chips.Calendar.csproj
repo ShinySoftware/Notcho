@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
         <PackageReference Include="Shiny.Calendar" />
+        <!-- The Assistant's calendar tools (IAiToolSource). -->
+        <PackageReference Include="Shiny.Calendar.Extensions.AI" />
     </ItemGroup>
 
     <ItemGroup>

@@ -1,0 +1,187 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Text.Json.Nodes;
+using AGUI.Abstractions;
+using Shiny.AiConversation;
+using Shiny.AiConversation.AgUi;
+using Shiny.Controls.AgentUI;
+
+namespace Notcho.Services;
+
+/// <summary>
+/// A stored conversation as the AgentView talks to it: each AG-UI run is one turn of the session
+/// (<see cref="AiSessionAgUiExtensions.RunAgUiAsync"/>), and opening it shows what was said before, read back from the
+/// store as AG-UI messages, mapped as a run maps them live: text, tool calls with their results, and the A2UI surfaces
+/// <c>render_ui</c> drew. The assistant's silent notes (its memory tool) and compaction summaries aren't shown. A message
+/// sent with files is read back with them: an image or a PDF from the attachment store, a text file by its name (the
+/// model was given its text, which the person never saw).
+/// </summary>
+sealed partial class AssistantAgentSession(IAiSession session, IAiAttachmentStore attachments) : IAgentHistorySession
+{
+    /// <summary>The most messages read back on opening: the start of a very long conversation stays in the store.</summary>
+    const int MaxMessages = 400;
+    const int PageSize = 100;
+
+    /// <summary>The memory tool's calls: silent notes, never shown live, so not on reopening either.</summary>
+    static readonly HashSet<string> Hidden = ["memory"];
+
+    public IAiSession Session => session;
+
+    public string ThreadId => session.SessionId;
+
+    public IAsyncEnumerable<BaseEvent> RunAsync(RunAgentInput input, CancellationToken cancellationToken = default)
+        => session.RunAgUiAsync(input, cancellationToken);
+
+    public async Task<IList<AGUIMessage>?> LoadAsync(CancellationToken cancellationToken = default)
+    {
+        var stored = await this.ReadAsync(cancellationToken).ConfigureAwait(false);
+        var messages = new List<AGUIMessage>();
+        foreach (var message in stored)
+        {
+            if (message.Role == MessageRole.User && HasFiles(message))
+                messages.Add(await this.UserWithFilesAsync(message, cancellationToken).ConfigureAwait(false));
+            else
+                messages.AddRange(ToAgUi(message));
+        }
+        return messages.Count > 0 ? messages : null;
+    }
+
+    /// <summary>The newest messages, up to <see cref="MaxMessages"/>, oldest first.</summary>
+    async Task<List<AiMessageDocument>> ReadAsync(CancellationToken ct)
+    {
+        var newestFirst = new List<AiMessageDocument>();
+        long? before = null;
+        var more = true;
+        while (more && newestFirst.Count < MaxMessages)
+        {
+            var page = await session.GetMessages(before, PageSize, ct).ConfigureAwait(false);
+            newestFirst.AddRange(page.Messages);
+            more = page.HasMore && page.Messages.Count > 0;
+            before = page.Messages.Count > 0 ? page.Messages.Min(m => m.Sequence) : before;
+        }
+        return newestFirst.OrderBy(m => m.Sequence).ToList();
+    }
+
+    /// <summary>One stored message as the AG-UI messages a live run would have left.</summary>
+    internal static IEnumerable<AGUIMessage> ToAgUi(AiMessageDocument message) => message.Role switch
+    {
+        MessageRole.User => User(message),
+        MessageRole.Assistant => Assistant(message),
+        MessageRole.Tool => ToolResults(message),
+        _ => []
+    };
+
+    static IEnumerable<AGUIMessage> User(AiMessageDocument message)
+    {
+        var text = DisplayedText(message);
+        if (text.Length > 0)
+            yield return new AGUIUserMessage { Id = message.MessageId, Content = new AGUIContent(text) };
+    }
+
+    /// <summary>A text file the model was given: the model-only part AgUiAttachments wrote, its name and type in its tag.</summary>
+    [GeneratedRegex("""^<file name="(?<name>[^"]*)" type="(?<type>[^"]*)">""")]
+    private static partial Regex FileTag();
+
+    static bool HasFiles(AiMessageDocument message)
+        => message.Parts.Any(p => p is ImagePart || p is TextPart { Audience: Audience.ModelOnly } t && FileTag().IsMatch(t.Text));
+
+    /// <summary>
+    /// A user message with its files as parts after its text: each image or PDF read back from the store (just its name
+    /// when it's gone), each text file by its name alone.
+    /// </summary>
+    async Task<AGUIMessage> UserWithFilesAsync(AiMessageDocument message, CancellationToken ct)
+    {
+        var parts = new List<AGUIInputContent>();
+        // Only what was displayed: the stored text would hold a text file's contents, which the person never saw.
+        var text = String.Join("\n\n", message.Parts.OfType<TextPart>().Where(t => t.Audience.HasFlag(Audience.Displayed)).Select(t => t.Text)).Trim();
+        if (text.Length > 0)
+            parts.Add(new AGUITextInputContent { Text = text });
+        foreach (var part in message.Parts)
+        {
+            if (part is ImagePart image)
+                parts.Add(await this.StoredAsync(image, ct).ConfigureAwait(false));
+            else if (part is TextPart { Audience: Audience.ModelOnly } model && FileTag().Match(model.Text) is { Success: true } tag)
+                parts.Add(AgUiAttachments.Document(ReadOnlyMemory<byte>.Empty, tag.Groups["type"].Value, tag.Groups["name"].Value));
+        }
+        return new AGUIUserMessage { Id = message.MessageId, Content = new AGUIContent(parts) };
+    }
+
+    async Task<AGUIInputContent> StoredAsync(ImagePart image, CancellationToken ct)
+    {
+        byte[]? data = null;
+        try
+        {
+            data = await attachments.Load(image.Attachment.AttachmentId, ct).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Gone or unreadable: shown by its name.
+        }
+        var bytes = data ?? [];
+        var mediaType = image.Attachment.MediaType;
+        return Services.AttachmentFiles.IsImage(mediaType)
+            ? AgUiAttachments.Image(bytes, mediaType, image.Description)
+            : AgUiAttachments.Document(bytes, mediaType, image.Description);
+    }
+
+    static IEnumerable<AGUIMessage> Assistant(AiMessageDocument message)
+    {
+        var calls = message.Parts.OfType<ToolCallPart>().Where(c => !Hidden.Contains(c.Name)).ToList();
+        var text = DisplayedText(message);
+        if (text.Length > 0 || calls.Count > 0)
+        {
+            yield return new AGUIAssistantMessage
+            {
+                Id = message.MessageId,
+                Content = text.Length > 0 ? text : null,
+                ToolCalls = calls.Count > 0
+                    ? calls.Select(c => new AGUIToolCall
+                    {
+                        Id = c.CallId,
+                        Type = "function",
+                        Function = new AGUIToolCallFunction { Name = c.Name, Arguments = c.ArgumentsJson.Length > 0 ? c.ArgumentsJson : "{}" }
+                    }).ToList()
+                    : null
+            };
+        }
+        foreach (var surface in calls.Where(c => c.Name == AgUiRenderTool.ToolName).Select(Surface).OfType<AGUIActivityMessage>())
+            yield return surface;
+    }
+
+    /// <summary>A <c>render_ui</c> call's surface, under the id the live run gave it so a later update finds it.</summary>
+    static AGUIActivityMessage? Surface(ToolCallPart call) => AgUiRenderTool.ReadOperations(call.ArgumentsJson) is { } operations
+        ? new AGUIActivityMessage
+        {
+            Id = "surface-" + call.CallId,
+            ActivityType = AgUiRenderTool.ActivityType,
+            Content = JsonElement.Parse(new JsonObject { [AgUiRenderTool.OperationsKey] = operations }.ToJsonString())
+        }
+        : null;
+
+    static IEnumerable<AGUIMessage> ToolResults(AiMessageDocument message) => message.Parts
+        .OfType<ToolResultPart>()
+        .Where(r => !Hidden.Contains(r.Name))
+        .Select(r => (AGUIMessage)new AGUIToolMessage
+        {
+            Id = $"{message.MessageId}-{r.CallId}",
+            ToolCallId = r.CallId,
+            Content = new AGUIContent(r.Result),
+            Error = r.IsError ? r.Result : null
+        });
+
+    /// <summary>What the person saw of a message: its displayed text parts and answers, else its stored text.</summary>
+    static string DisplayedText(AiMessageDocument message)
+    {
+        var parts = message.Parts
+            .Select(p => p switch
+            {
+                TextPart t when t.Audience.HasFlag(Audience.Displayed) => t.Text,
+                AnswerPart a => a.Text,
+                _ => null
+            })
+            .OfType<string>()
+            .ToList();
+        return (parts.Count > 0 ? String.Join("\n\n", parts) : message.Text ?? "").Trim();
+    }
+}

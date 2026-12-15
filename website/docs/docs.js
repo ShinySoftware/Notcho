@@ -62,6 +62,7 @@
       ['file-tray', 'File tray', 'A shelf for files on their way somewhere.'],
       ['passwords', 'Passwords', 'Make a strong one in a click.'],
       ['hosts', 'Hosts', 'The hosts file without a text editor.'],
+      ['assistant', 'Assistant', 'Chat with the AI of your choice, and let it use your calendar and contacts.'],
       ['post-social', 'Post, Social and Code', 'One post for every network, and your inbox.'],
       ['contacts', 'Contacts', 'Your people, a hover away.']
     ] },

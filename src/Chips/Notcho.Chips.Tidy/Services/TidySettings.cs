@@ -3,8 +3,11 @@ namespace Notcho.Services;
 /// <summary>Tidy's settings.</summary>
 public sealed class TidySettings : ChipSettings
 {
-    /// <summary>Backed up but never synced: folders on this computer.</summary>
-    static readonly HashSet<string> ThisComputer = [nameof(TidyFolders), nameof(TidyIgnored)];
+    /// <summary>
+    /// Backed up but never synced: folders on this computer, and the automatic cleans, which delete without asking, so run
+    /// only where they were set up.
+    /// </summary>
+    static readonly HashSet<string> ThisComputer = [nameof(TidyFolders), nameof(TidyIgnored), nameof(TidyJobs)];
 
     public override IReadOnlySet<string> MachineKeys => ThisComputer;
 
@@ -39,5 +42,12 @@ public sealed class TidySettings : ChipSettings
     {
         get => this.Double(nameof(this.TidyKeepDays), 7);
         set => this.Set(nameof(this.TidyKeepDays), value);
+    }
+
+    /// <summary>The automatic cleans set up in Settings, with when each last ran here (<see cref="TidyJob.ToLine"/>).</summary>
+    public IReadOnlyList<TidyJob> TidyJobs
+    {
+        get => (this.List(nameof(this.TidyJobs)) ?? []).Select(TidyJob.Parse).OfType<TidyJob>().ToList();
+        set => this.Set(nameof(this.TidyJobs), value.Select(j => j.ToLine()).ToArray());
     }
 }

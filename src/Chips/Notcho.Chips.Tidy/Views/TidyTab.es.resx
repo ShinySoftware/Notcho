@@ -17,7 +17,7 @@
     <value>Borrando {0}… ({1} de {2})</value>
   </data>
   <data name="NotScanned" xml:space="preserve">
-    <value>Aún no se ha medido.</value>
+    <value>Aún no se ha medido: haz clic en Analizar para ver qué se puede limpiar.</value>
   </data>
   <data name="NoFolders" xml:space="preserve">
     <value>No hay carpetas donde buscar: añade una en Ajustes</value>
@@ -138,5 +138,14 @@
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Ajustes</value>
+  </data>
+  <data name="Scan" xml:space="preserve">
+    <value>Analizar</value>
+  </data>
+  <data name="Scanned" xml:space="preserve">
+    <value>Medido {0}</value>
+  </data>
+  <data name="ByItself" xml:space="preserve">
+    <value>Limpiado automáticamente {0}: {1}</value>
   </data>
 </root>

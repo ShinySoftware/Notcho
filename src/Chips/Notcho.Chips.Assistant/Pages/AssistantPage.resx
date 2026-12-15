@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>ai, chat, openai, chatgpt, anthropic, claude, copilot, github, grok, xai, muse, meta, gemini, mistral, openrouter, ollama, lm studio, api key, model, tools, memory</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>The AI services the Assistant talks to, the tools it may use, and what it remembers.</value>
+  </data>
+  <data name="Services" xml:space="preserve">
+    <value>AI services</value>
+  </data>
+  <data name="ServicesFooter" xml:space="preserve">
+    <value>The one marked Answering replies to every conversation; choose another here or at the top of the tab. Keys and sign-ins sync to your paired computers with Settings sync.</value>
+  </data>
+  <data name="NoServices" xml:space="preserve">
+    <value>No AI service yet: add one below.</value>
+  </data>
+  <data name="Answering" xml:space="preserve">
+    <value>Answering</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Use</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="ModelPlaceholder" xml:space="preserve">
+    <value>The model’s name</value>
+  </data>
+  <data name="KeySaved" xml:space="preserve">
+    <value>API key saved</value>
+  </data>
+  <data name="KeyPlaceholder" xml:space="preserve">
+    <value>Paste the API key and press Return</value>
+  </data>
+  <data name="KeyOptional" xml:space="preserve">
+    <value>API key, if the service needs one (press Return)</value>
+  </data>
+  <data name="GetKey" xml:space="preserve">
+    <value>Get an API key</value>
+  </data>
+  <data name="CodeFormat" xml:space="preserve">
+    <value>Enter {0} on GitHub</value>
+  </data>
+  <data name="CodeHint" xml:space="preserve">
+    <value>The code is copied: paste it on the page that opened. This finishes by itself once you have.</value>
+  </data>
+  <data name="OpenGitHub" xml:space="preserve">
+    <value>Open GitHub again</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SignedIn" xml:space="preserve">
+    <value>Signed in to GitHub</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Sign in with GitHub</value>
+  </data>
+  <data name="SignInHint" xml:space="preserve">
+    <value>Needs a GitHub Copilot subscription. GitHub’s page opens with a code to enter.</value>
+  </data>
+  <data name="LoadingModels" xml:space="preserve">
+    <value>Asking for the models…</value>
+  </data>
+  <data name="Models" xml:space="preserve">
+    <value>The service’s models</value>
+  </data>
+  <data name="LoadModels" xml:space="preserve">
+    <value>Show the service’s models</value>
+  </data>
+  <data name="ReloadModels" xml:space="preserve">
+    <value>Ask for the models again</value>
+  </data>
+  <data name="NoModels" xml:space="preserve">
+    <value>The service listed no models.</value>
+  </data>
+  <data name="ModelsFailedFormat" xml:space="preserve">
+    <value>Couldn’t get the models: {0}</value>
+  </data>
+  <data name="AddService" xml:space="preserve">
+    <value>Add a service</value>
+  </data>
+  <data name="AddServiceFooter" xml:space="preserve">
+    <value>Other covers any service that speaks OpenAI’s API at an address of its own. Ollama and LM Studio run models on this computer.</value>
+  </data>
+  <data name="OtherService" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Tools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="ToolsFooter" xml:space="preserve">
+    <value>What the Assistant may use while it answers. Changes apply from the next message. With changes allowed, it’s asked to confirm before deleting or changing anything.</value>
+  </data>
+  <data name="NoTools" xml:space="preserve">
+    <value>No chip offers tools here.</value>
+  </data>
+  <data name="AllowChanges" xml:space="preserve">
+    <value>Allow changes</value>
+  </data>
+  <data name="AllowChangesNoteFormat" xml:space="preserve">
+    <value>Lets the Assistant add, change and delete in {0}, not just read.</value>
+  </data>
+  <data name="Memory" xml:space="preserve">
+    <value>Memory</value>
+  </data>
+  <data name="MemoryFooter" xml:space="preserve">
+    <value>Notes the Assistant keeps between conversations, so it remembers what you’ve told it. They stay on this computer.</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="NothingRemembered" xml:space="preserve">
+    <value>Nothing remembered yet.</value>
+  </data>
+  <data name="Forget" xml:space="preserve">
+    <value>Forget</value>
+  </data>
+  <data name="ForgetAll" xml:space="preserve">
+    <value>Forget everything</value>
+  </data>
+  <data name="ForgetAllConfirm" xml:space="preserve">
+    <value>Every note the Assistant keeps goes. Your conversations stay.</value>
+  </data>
+  <data name="ForgetAllNow" xml:space="preserve">
+    <value>Forget everything now</value>
+  </data>
+  <data name="Voice" xml:space="preserve">
+    <value>Voice</value>
+  </data>
+  <data name="VoiceFooter" xml:space="preserve">
+    <value>Heard with the speech engine in Settings ▸ Speech. Pressing the key while a reply is read stops it and listens; so does saying “stop”. Esc stops it.</value>
+  </data>
+  <data name="VoiceOn" xml:space="preserve">
+    <value>Talk to the Assistant</value>
+  </data>
+  <data name="VoiceOnNote" xml:space="preserve">
+    <value>Press the key anywhere: the notch opens on the Assistant and listens, and what you say goes into the open conversation.</value>
+  </data>
+  <data name="VoiceNeedsAccessTitle" xml:space="preserve">
+    <value>Needs Accessibility</value>
+  </data>
+  <data name="VoiceNeedsAccess" xml:space="preserve">
+    <value>Notcho watches the key with Accessibility, in System Settings ▸ Privacy &amp; Security.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow access</value>
+  </data>
+  <data name="VoiceKey" xml:space="preserve">
+    <value>Key to press</value>
+  </data>
+  <data name="VoiceSpeaks" xml:space="preserve">
+    <value>Read replies aloud</value>
+  </data>
+  <data name="Kinds" xml:space="preserve">
+    <value>Choose the service</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Key</value>
+    <comment>The title of the box an AI service's API key is pasted into</comment>
+  </data>
+</root>

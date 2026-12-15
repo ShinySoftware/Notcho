@@ -10,20 +10,30 @@ namespace Notcho.Pages;
 
 /// <summary>
 /// Tidy in Settings: the folders projects are looked for in (the usual places until one is added or removed), each
-/// removable, with a button to add another; how recently built a project has to be to be left alone; and what's cleaned
-/// only once it's gone untouched for a week. What's cleaned is ticked on the tab itself.
+/// removable, with a button to add another; how recently built a project has to be to be left alone; what's cleaned
+/// only once it's gone untouched for a week; and the automatic cleans, each with what it cleans and how often. What the tab
+/// cleans is ticked on the tab itself. Nothing here starts a scan: changes show at the tab's next Scan.
 /// </summary>
 sealed class TidyPage : ChipSettingsPage
 {
+    /// <summary>The automatic clean whose form is open, by id: kept across rebuilds, as every change builds the page again.</summary>
+    static string? editing;
+
     readonly TidyService tidy;
+    readonly TidyAutoClean auto;
+    readonly TidySettings settings;
     readonly IFileDialogs dialogs;
     readonly TidyPageLocalized l;
+    readonly TidyTabLocalized names;
 
-    public TidyPage(TidyService tidy, IFileDialogs dialogs, TidyPageLocalized l)
+    public TidyPage(TidyService tidy, TidyAutoClean auto, TidySettings settings, IFileDialogs dialogs, TidyPageLocalized l, TidyTabLocalized names)
     {
         this.tidy = tidy;
+        this.auto = auto;
+        this.settings = settings;
         this.dialogs = dialogs;
         this.l = l;
+        this.names = names;
     }
 
     public override string Id => TidyService.TabId;
@@ -36,6 +46,7 @@ sealed class TidyPage : ChipSettingsPage
     {
         sections.Add(this.FoldersSection(page));
         sections.Add(this.IgnoredSection(page));
+        sections.Add(this.AutomaticSection(page));
         sections.Add(this.KeepSection());
         sections.Add(this.CachesSection());
     }
@@ -54,7 +65,6 @@ sealed class TidyPage : ChipSettingsPage
             {
                 this.tidy.AddFolder(chosen);
                 page.RebuildPage();
-                _ = this.tidy.ScanAsync();
             }
         }));
         return section;
@@ -75,7 +85,6 @@ sealed class TidyPage : ChipSettingsPage
             {
                 this.tidy.Ignore(chosen);
                 page.RebuildPage();
-                _ = this.tidy.ScanAsync();
             }
         }));
         return section;
@@ -91,7 +100,6 @@ sealed class TidyPage : ChipSettingsPage
         {
             remove(folder);
             page.RebuildPage();
-            _ = this.tidy.ScanAsync();
         };
         return new CustomCell
         {
@@ -101,6 +109,132 @@ sealed class TidyPage : ChipSettingsPage
             IsSelectable = false,
             CustomContent = button
         };
+    }
+
+    /// <summary>
+    /// The automatic cleans: a row each with what it cleans, how often and when it last ran, Edit, Remove and a switch; the
+    /// open one's form (how often, what it cleans, Run now); and a button to add another.
+    /// </summary>
+    TableSection AutomaticSection(SettingsPageHost page)
+    {
+        var section = Section(this.l.Automatic, this.auto.CanTellIdle ? this.l.AutomaticFooter : this.l.AutomaticCantTell);
+        var jobs = this.settings.TidyJobs;
+        if (jobs.Count == 0)
+            section.Cells.Add(new LabelCell { Title = this.l.NoAutomatic, IsSelectable = false, TitleColor = Ui.Secondary });
+        foreach (var job in jobs)
+        {
+            section.Cells.Add(this.JobRow(job, page));
+            if (editing == job.Id)
+                this.AddJobForm(section, job, page);
+        }
+        section.Cells.Add(Button(this.l.AddAutomatic, () =>
+        {
+            // Starts from what's ticked on the tab, weekly.
+            var job = new TidyJob(Guid.NewGuid().ToString("N")[..8], this.tidy.Chosen.ToList(), TidyEvery.Week, true);
+            this.settings.TidyJobs = [.. this.settings.TidyJobs, job];
+            editing = job.Id;
+            page.RebuildPage();
+        }));
+        return section;
+    }
+
+    CustomCell JobRow(TidyJob job, SettingsPageHost page)
+    {
+        var on = new Switch { IsToggled = job.On, VerticalOptions = LayoutOptions.Center };
+        on.Toggled += (_, e) => this.Update(job.Id, j => j with { On = e.Value });
+        var buttons = new HorizontalStackLayout
+        {
+            Spacing = 4,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                SmallButton(editing == job.Id ? this.l.Done : this.l.Edit, () =>
+                {
+                    editing = editing == job.Id ? null : job.Id;
+                    page.RebuildPage();
+                }),
+                SmallButton(this.l.Remove, () =>
+                {
+                    this.settings.TidyJobs = this.settings.TidyJobs.Where(j => j.Id != job.Id).ToList();
+                    editing = null;
+                    page.RebuildPage();
+                }),
+                on
+            }
+        };
+        return new CustomCell
+        {
+            Title = this.Summary(job),
+            Description = this.About(job),
+            IconSource = Ui.SymbolSource("clock.arrow.circlepath", 16, job.On ? Ui.Blue : Ui.Secondary),
+            IsSelectable = false,
+            CustomContent = buttons
+        };
+    }
+
+    /// <summary>The open job's form: how often, what it cleans (a chip per row there can be), and Run now.</summary>
+    void AddJobForm(TableSection section, TidyJob job, SettingsPageHost page)
+    {
+        List<(TidyEvery Every, string Text)> choices = [(TidyEvery.Day, this.l.EveryDay), (TidyEvery.Week, this.l.EveryWeek), (TidyEvery.Month, this.l.EveryMonth)];
+        section.Cells.Add(ChoiceCell(this.l.HowOften, "calendar", Ui.Blue, choices, job.Every, every => this.Update(job.Id, j => j with { Every = every })));
+
+        var chosen = job.Rows.ToHashSet();
+        var chips = TidyService.AllRowIds().Select(id => Chip(TidyTab.RowName(id, this.names), () =>
+        {
+            this.Update(job.Id, j => j with { Rows = chosen.Contains(id) ? j.Rows.Where(r => r != id).ToList() : [.. j.Rows, id] });
+            page.RebuildPage();
+        }, selected: chosen.Contains(id), tint: Ui.Blue));
+        section.Cells.Add(Captioned(this.l.WhatItCleans, ChipRows(chips), this.l.WhatItCleansNote));
+
+        section.Cells.Add(Button(this.l.RunNow, () =>
+        {
+            page.Toast(this.l.Running);
+            _ = this.RunNowAsync(job.Id, page);
+        }));
+    }
+
+    async Task RunNowAsync(string jobId, SettingsPageHost page)
+    {
+        await this.auto.RunNowAsync(jobId);
+        if (this.settings.TidyJobs.FirstOrDefault(j => j.Id == jobId) is { LastRun: not null } ran)
+            page.Toast(this.l.RanFormat(ByteText.Bytes(ran.LastFreed)), SettingsToastKind.Success);
+        page.RebuildPage();
+    }
+
+    /// <summary>Changes one job, read fresh: a run may have written its last run meanwhile.</summary>
+    void Update(string id, Func<TidyJob, TidyJob> change)
+        => this.settings.TidyJobs = this.settings.TidyJobs.Select(j => j.Id == id ? change(j) : j).ToList();
+
+    /// <summary>The job's rows by name, the first three and how many more.</summary>
+    string Summary(TidyJob job)
+    {
+        if (job.Rows.Count == 0)
+            return this.l.NothingChosen;
+        var shown = job.Rows.Take(3).Select(id => TidyTab.RowName(id, this.names));
+        var text = String.Join(", ", shown);
+        return job.Rows.Count > 3 ? this.l.AndMoreFormat(text, job.Rows.Count - 3) : text;
+    }
+
+    /// <summary>How often, and when it last ran and what it freed.</summary>
+    string About(TidyJob job)
+    {
+        var every = job.Every switch
+        {
+            TidyEvery.Day => this.l.EveryDay,
+            TidyEvery.Week => this.l.EveryWeek,
+            _ => this.l.EveryMonth
+        };
+        var last = job.LastRun is { } at
+            ? this.l.LastRanFormat(TabParts.Age(DateTimeOffset.UtcNow - at), ByteText.Bytes(job.LastFreed))
+            : this.l.NotRunYet;
+        return $"{every} · {last}";
+    }
+
+    static View SmallButton(string title, Action tapped)
+    {
+        var button = new Button { Text = title, FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
+        button.Clicked += (_, _) => tapped();
+        return button;
     }
 
     /// <summary>How recently built a project is left alone: none, a day, a week or a month.</summary>

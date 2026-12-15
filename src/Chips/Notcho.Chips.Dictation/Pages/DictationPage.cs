@@ -72,11 +72,12 @@ sealed class DictationPage : ChipSettingsPage
     TableSection DictationSection(DictationSettings settings, VoiceTypingService dictation)
     {
         var section = Section(this.l.DictationTitle, this.l.DictationFooter);
-        section.Cells.Add(Switch(this.l.DictationOn, "mic.fill", Ui.Red, settings.VoiceTypingOn, on =>
+        var on = Switch(this.l.DictationOn, "mic.fill", Ui.Red, settings.VoiceTypingOn, value =>
         {
-            settings.VoiceTypingOn = on;
+            settings.VoiceTypingOn = value;
             this.page.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(300), () => this.page.RebuildPage());
-        }));
+        });
+        section.Cells.Add(on);
         if (settings.VoiceTypingOn && !dictation.IsTrusted)
         {
             section.Cells.Add(new LabelCell { Title = this.l.DictationNeedsAccessTitle, Description = this.l.DictationNeedsAccess, IconSource = Ui.SymbolSource("lock.fill", 16, Ui.Orange), IsSelectable = false });

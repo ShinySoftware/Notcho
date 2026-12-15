@@ -1,6 +1,7 @@
 using Notcho.Pages;
 using Notcho.Services;
 using Notcho.Views;
+using Shiny.Contacts.Extensions.AI;
 
 namespace Notcho.Chips;
 
@@ -40,6 +41,9 @@ public sealed class ContactsChip : NotchoChip
             };
         });
         chip.Permission<ContactsPermission>();
+        // Everything Shiny.Contacts' tools can do; Settings ▸ Assistant decides whether the writing ones are given.
+        chip.Services.AddContactsAITools(t => t.AddContacts(ContactAICapabilities.ReadWrite));
+        chip.AiTools<ContactsAiTools>();
     }
 }
 

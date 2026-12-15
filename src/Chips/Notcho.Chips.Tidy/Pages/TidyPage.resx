@@ -73,4 +73,64 @@
   <data name="AddIgnored" xml:space="preserve">
     <value>Add a folder to ignore…</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatic cleaning</value>
+  </data>
+  <data name="AutomaticFooter" xml:space="preserve">
+    <value>Each runs by itself once it’s due and the computer is idle: nobody has used the keyboard or mouse for 10 minutes, the processor is mostly quiet, and it isn’t on its battery. It cleans without asking, keeping the same rules as the tab: projects built lately, folders ignored and anything used this week are left alone. A Trash Notcho can’t measure is left. Kept on this computer only.</value>
+  </data>
+  <data name="AutomaticCantTell" xml:space="preserve">
+    <value>This computer can’t say when it’s idle, so automatic cleans only run with Run now.</value>
+  </data>
+  <data name="NoAutomatic" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="AddAutomatic" xml:space="preserve">
+    <value>Add an automatic clean</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="EveryDay" xml:space="preserve">
+    <value>Every day</value>
+  </data>
+  <data name="EveryWeek" xml:space="preserve">
+    <value>Every week</value>
+  </data>
+  <data name="EveryMonth" xml:space="preserve">
+    <value>Every month</value>
+  </data>
+  <data name="HowOften" xml:space="preserve">
+    <value>How often</value>
+  </data>
+  <data name="WhatItCleans" xml:space="preserve">
+    <value>What it cleans</value>
+  </data>
+  <data name="WhatItCleansNote" xml:space="preserve">
+    <value>The same rows as on the Tidy tab. Turn on as many as you like.</value>
+  </data>
+  <data name="RunNow" xml:space="preserve">
+    <value>Run now</value>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>Cleaning…</value>
+  </data>
+  <data name="Ran" xml:space="preserve">
+    <value>Cleaned: {0} freed.</value>
+  </data>
+  <data name="NothingChosen" xml:space="preserve">
+    <value>Nothing chosen yet</value>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{0} and {1} more</value>
+  </data>
+  <data name="LastRan" xml:space="preserve">
+    <value>last ran {0}, {1} freed</value>
+  </data>
+  <data name="NotRunYet" xml:space="preserve">
+    <value>not run yet</value>
+  </data>
 </root>

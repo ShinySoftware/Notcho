@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Assistant" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="SetUpHint" xml:space="preserve">
+    <value>Chat with an AI that can use Notcho’s tools: your contacts, your calendar and more. Set up a service first: OpenAI, Claude, GitHub Copilot, Grok, Muse, Gemini or another.</value>
+  </data>
+  <data name="SetUp" xml:space="preserve">
+    <value>Set up</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back to conversations</value>
+  </data>
+  <data name="Conversations" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="NewConversation" xml:space="preserve">
+    <value>New conversation</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Placeholder" xml:space="preserve">
+    <value>Ask anything…</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="NoConversations" xml:space="preserve">
+    <value>No conversations yet. Start one with the pencil above.</value>
+  </data>
+  <data name="WhenFormat" xml:space="preserve">
+    <value>{0} · {1} messages</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete conversation</value>
+  </data>
+  <data name="Untitled" xml:space="preserve">
+    <value>New conversation</value>
+  </data>
+  <data name="Talk" xml:space="preserve">
+    <value>Talk</value>
+  </data>
+  <data name="Attach" xml:space="preserve">
+    <value>Attach files</value>
+  </data>
+  <data name="RemoveAttachment" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="ChooseFiles" xml:space="preserve">
+    <value>Choose files…</value>
+  </data>
+  <data name="ChooseFilesTitle" xml:space="preserve">
+    <value>Files for the Assistant</value>
+  </data>
+  <data name="TakeSelfie" xml:space="preserve">
+    <value>Take a selfie</value>
+  </data>
+  <data name="ForAssistant" xml:space="preserve">
+    <value>the Assistant</value>
+  </data>
+  <data name="FromTray" xml:space="preserve">
+    <value>FROM THE FILE TRAY</value>
+  </data>
+  <data name="TrayEmpty" xml:space="preserve">
+    <value>The File Tray is empty.</value>
+  </data>
+  <data name="Screenshots" xml:space="preserve">
+    <value>SCREENSHOTS</value>
+  </data>
+  <data name="NoScreenshots" xml:space="preserve">
+    <value>No screenshots yet.</value>
+  </data>
+  <data name="PlaceholderWithFiles" xml:space="preserve">
+    <value>Ask about the attached files…</value>
+  </data>
+  <data name="ProblemFolder" xml:space="preserve">
+    <value>{0} is a folder: attach the files in it instead.</value>
+  </data>
+  <data name="ProblemTooBig" xml:space="preserve">
+    <value>{0} is too big to send (or there are already 8 files).</value>
+  </data>
+  <data name="ProblemNotSupported" xml:space="preserve">
+    <value>{0} isn’t a kind of file the Assistant can read: images, PDFs and text files are.</value>
+  </data>
+  <data name="ProblemUnreadable" xml:space="preserve">
+    <value>{0} couldn’t be read.</value>
+  </data>
+</root>

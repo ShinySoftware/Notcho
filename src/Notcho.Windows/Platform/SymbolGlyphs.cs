@@ -63,6 +63,12 @@ static class SymbolGlyphs
         // Social, GitHub, Stocks and Contacts.
         ["bubble.left.and.bubble.right.fill"] = "\uE8F2",
         ["bubble.left"] = "\uE97A",
+        // The Assistant: its conversations, what it remembers, the Copilot sign-in, and allowing a chip's tools to change things.
+        ["bubble.left.and.bubble.right"] = "\uE8F2",
+        ["brain"] = "\uEA80",
+        ["person.badge.key.fill"] = "\uE8D7",
+        ["checkmark.seal.fill"] = "\uE930",
+        ["pencil"] = "\uE70F",
         ["arrow.2.squarepath"] = "\uE8EE",
         ["heart"] = "\uEB51",
         ["at"] = "\uE910",
@@ -278,6 +284,9 @@ static class SymbolGlyphs
         // Drawn by the views but missing until now, so they showed nothing on Windows.
         ["arrow.down.circle"] = Download,
         ["doc.text"] = "\uE8A5",
+        ["doc.richtext"] = "\uEA90",
+        ["doc"] = "\uE8A5",
+        ["paperclip"] = "\uE723",
         // The tray's Select (Completed) and a shared file on the Share tab (Document).
         ["checkmark.circle"] = "\uE930",
         ["doc.fill"] = "\uE8A5",

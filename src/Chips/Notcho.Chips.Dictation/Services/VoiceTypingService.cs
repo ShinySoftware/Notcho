@@ -29,10 +29,12 @@ public enum VoiceTypingState
 /// </summary>
 /// <remarks>
 /// Without an <see cref="IGlobalKey"/> and an <see cref="ITextInserter"/> for the platform (Linux) there's no
-/// Dictation, and Settings doesn't offer it. The microphone is open only while listening.
+/// Dictation, and Settings doesn't offer it. The microphone is open only while listening. Its key takes the microphone
+/// from another voice input (<see cref="VoiceInputs"/>, the Assistant's voice) when pressed, and pressing theirs while
+/// it listens types what it has so far.
 /// </remarks>
 [Singleton]
-public sealed class VoiceTypingService
+public sealed class VoiceTypingService : IVoiceInput
 {
     /// <summary>The longest one dictation listens for.</summary>
     static readonly TimeSpan Longest = TimeSpan.FromMinutes(5);
@@ -58,6 +60,7 @@ public sealed class VoiceTypingService
     readonly ITextInserter? inserter;
     readonly IAudioSource audio;
     readonly SpeechToText speech;
+    readonly VoiceInputs voiceInputs;
     readonly DictationSettings settings;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
@@ -88,8 +91,10 @@ public sealed class VoiceTypingService
         IDispatcher dispatcher,
         TimeProvider time,
         ILogger<VoiceTypingService> logger,
+        VoiceInputs voiceInputs,
         Notcho.Services.VoiceTypingServiceLocalized l)
     {
+        this.voiceInputs = voiceInputs;
         this.key = keys.FirstOrDefault();
         this.inserter = inserters.FirstOrDefault();
         this.audio = audio;
@@ -282,6 +287,9 @@ public sealed class VoiceTypingService
             this.Show(VoiceTypingState.Problem, this.l.NeedsModel);
             return;
         }
+        // Another feature listening (the Assistant) lets go first; one that still can't (something else holds the
+        // recognizer) is said.
+        await this.voiceInputs.TakeAsync(this).ConfigureAwait(true);
         if (this.speech.IsListening)
         {
             this.gesture.Reset();
@@ -471,6 +479,17 @@ public sealed class VoiceTypingService
         lock (kept)
             return Written(kept);
     }
+
+    string IVoiceInput.Id => "dictation";
+
+    bool IVoiceInput.IsListening => this.State == VoiceTypingState.Listening;
+
+    /// <summary>Another feature's key was pressed while listening: what was said so far is typed, as letting go does.</summary>
+    Task IVoiceInput.LetGoAsync() => this.dispatcher.DispatchAsync(() =>
+    {
+        this.gesture.Reset();
+        return this.FinishAsync();
+    });
 
     async Task FinishAsync()
     {
