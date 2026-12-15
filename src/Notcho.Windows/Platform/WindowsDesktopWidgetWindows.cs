@@ -27,6 +27,7 @@ sealed partial class WindowsDesktopWidgetWindows : IDesktopWidgetWindows
     const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     const int DWMWCP_ROUND = 2;
     static readonly IntPtr HWND_BOTTOM = new(1);
+    static readonly IntPtr HWND_TOPMOST = new(-1);
 
     [StructLayout(LayoutKind.Sequential)]
     struct WindowPos
@@ -190,6 +191,16 @@ sealed partial class WindowsDesktopWidgetWindows : IDesktopWidgetWindows
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(native);
         raised.Remove(hwnd);
         SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+
+    public void Float(MauiWindow window)
+    {
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(native);
+        // Out of the keep-at-bottom watch, and over every window that isn't topmost itself.
+        raised.Add(hwnd);
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     public Rect WorkArea

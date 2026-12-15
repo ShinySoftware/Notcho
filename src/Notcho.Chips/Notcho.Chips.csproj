@@ -60,6 +60,7 @@
         <ProjectReference Include="../Chips/Notcho.Chips.Tidy/Notcho.Chips.Tidy.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.InUse/Notcho.Chips.InUse.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Hosts/Notcho.Chips.Hosts.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.Pixels/Notcho.Chips.Pixels.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Assistant/Notcho.Chips.Assistant.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Snap/Notcho.Chips.Snap.csproj" />
     </ItemGroup>

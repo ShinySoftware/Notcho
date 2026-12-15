@@ -763,5 +763,20 @@ public static class DevFlowActions
             return $"supported={draw.IsSupported} active={draw.Active ?? "none"} pinned={draw.IsPinned} drawn={draw.HasDrawing} tools={String.Join(",", draw.Tools.Select(t => $"{t.Id}:{(t.On ? "on" : "off")}"))} clear={draw.ClearOn} " +
                 $"showInput={draw.ShowInputOn} keysShown={draw.IsShowingKeys} canMagnify={draw.CanMagnify}";
         });
+
+    [DevFlowAction("pixels", Description = "Sets Pixel Pals' theme (notcho, room, town, camp, christmas), where it sits on the desktop (off, widget, strip, panel) and its size (small, medium, large), each left as it is when empty, and says what's set")]
+    public static Task<string> Pixels(string theme = "", string placement = "", string size = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Services.PixelsSettings>();
+            if (Enum.TryParse<Notcho.Pixels.PixelTheme>(theme, true, out var newTheme))
+                settings.PixelsTheme = newTheme;
+            if (Enum.TryParse<Services.PixelPlacement>(placement, true, out var newPlacement))
+                settings.PixelsPlacement = newPlacement;
+            if (Enum.TryParse<Services.PixelSize>(size, true, out var newSize))
+                settings.PixelsSize = newSize;
+            var worlds = Services.GetRequiredService<Services.PixelWorlds>();
+            return $"theme={settings.PixelsTheme} placement={settings.PixelsPlacement} size={settings.PixelsSize} widgetAt={settings.PixelsWidgetAt} panelAt={settings.PixelsPanelAt} {worlds.Describe()}";
+        });
 }
 #endif

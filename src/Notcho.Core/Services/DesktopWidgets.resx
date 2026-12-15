@@ -12,4 +12,10 @@
     <value>Take off the desktop</value>
     <comment>Tooltip on a desktop widget's close button</comment>
   </data>
+  <data name="KeepOnTop" xml:space="preserve">
+    <value>Keep over other windows</value>
+  </data>
+  <data name="PutBehind" xml:space="preserve">
+    <value>Put back behind windows</value>
+  </data>
 </root>

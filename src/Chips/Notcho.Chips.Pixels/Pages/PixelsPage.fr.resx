@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PixelPals" xml:space="preserve">
+    <value>Copains pixel</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>pixel, 8 bits, rétro, scène, thème, chat, chien, chambre, ville, camping, bureau, widget, bandeau, panneau, flottant, taille</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Une petite scène 8 bits à regarder, qui vit sa journée.</value>
+  </data>
+  <data name="Scene" xml:space="preserve">
+    <value>Scène</value>
+  </data>
+  <data name="SceneFooter" xml:space="preserve">
+    <value>Ses personnages suivent l'horloge de votre ordinateur : au travail le jour, à lire le soir, endormis la nuit, avec quelques surprises. Notcho est la fête de l'app, décorée pour Noël en décembre. Cliquez sur un personnage pour le saluer, ou ailleurs pour qu'un personnage vienne voir.</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Thème</value>
+  </data>
+  <data name="Room" xml:space="preserve">
+    <value>Chambre</value>
+  </data>
+  <data name="Town" xml:space="preserve">
+    <value>Ville</value>
+  </data>
+  <data name="Camp" xml:space="preserve">
+    <value>Camping</value>
+  </data>
+  <data name="OnTheDesktop" xml:space="preserve">
+    <value>Sur le bureau</value>
+  </data>
+  <data name="DesktopFooter" xml:space="preserve">
+    <value>En plus de son onglet : le widget reste derrière vos fenêtres, là où vous le faites glisser ; le bandeau longe le bas de l'écran principal, derrière vos fenêtres ; le panneau flotte au-dessus de vos fenêtres, là où vous le faites glisser. La taille est celle de ses pixels.</value>
+  </data>
+  <data name="NotOnThisComputer" xml:space="preserve">
+    <value>Cet ordinateur ne peut pas le mettre sur le bureau : il est dans son onglet.</value>
+  </data>
+  <data name="Placement" xml:space="preserve">
+    <value>Où</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Seulement dans son onglet</value>
+  </data>
+  <data name="Widget" xml:space="preserve">
+    <value>Widget</value>
+  </data>
+  <data name="Strip" xml:space="preserve">
+    <value>Bandeau</value>
+  </data>
+  <data name="Panel" xml:space="preserve">
+    <value>Panneau flottant</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="Small" xml:space="preserve">
+    <value>Petite</value>
+  </data>
+  <data name="Medium" xml:space="preserve">
+    <value>Moyenne</value>
+  </data>
+  <data name="Large" xml:space="preserve">
+    <value>Grande</value>
+  </data>
+  <data name="Notcho" xml:space="preserve">
+    <value>Notcho</value>
+  </data>
+  <data name="Christmas" xml:space="preserve">
+    <value>Noël</value>
+  </data>
+</root>

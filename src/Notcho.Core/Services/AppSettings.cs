@@ -389,6 +389,16 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     }
 
     /// <summary>
+    /// Desktop widgets kept over app windows rather than behind them, by tab: pinned with the pin on each widget's header.
+    /// None unless pinned.
+    /// </summary>
+    public IReadOnlyList<string> WidgetsOnTop
+    {
+        get => this.List(nameof(this.WidgetsOnTop)) ?? [];
+        set => this.Set(nameof(this.WidgetsOnTop), value.Distinct().ToArray());
+    }
+
+    /// <summary>
     /// Where each desktop widget was left: its top left on the screen, in points from the top left of the
     /// primary display. Stored as "Tab|x|y".
     /// </summary>
@@ -622,7 +632,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     [
         nameof(UseHardwareNotch), nameof(NotchLeftWidth), nameof(NotchRightWidth), nameof(NotchWidthsLocked), nameof(NotchExtraHeight),
         nameof(NotchDisplays), nameof(NotchPositionLocked), nameof(NotchPositions), nameof(PanelHeights), nameof(StandInCameraHeight),
-        nameof(StandInMinWidth), nameof(DesktopWidgets), nameof(PlatePosition), nameof(PlateEdge), nameof(PlateWindowMode), nameof(PlateSize),
+        nameof(StandInMinWidth), nameof(DesktopWidgets), nameof(WidgetsOnTop), nameof(PlatePosition), nameof(PlateEdge), nameof(PlateWindowMode), nameof(PlateSize),
         nameof(SettingsSyncOff)
     ];
 

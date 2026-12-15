@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PixelPals" xml:space="preserve">
+    <value>Amigos píxel</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>píxel, 8 bits, retro, escena, tema, gato, perro, habitación, ciudad, campamento, escritorio, widget, franja, panel, flotante, tamaño</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Una pequeña escena de 8 bits para mirar, que sigue con su día.</value>
+  </data>
+  <data name="Scene" xml:space="preserve">
+    <value>Escena</value>
+  </data>
+  <data name="SceneFooter" xml:space="preserve">
+    <value>Sus personajes siguen el reloj de tu ordenador: trabajan de día, leen por la tarde, duermen de noche y de vez en cuando hay alguna sorpresa. Notcho es la fiesta de la propia app, y en diciembre se viste de Navidad. Haz clic en un personaje para saludarlo, o en cualquier otro sitio para que uno venga a mirar.</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="Room" xml:space="preserve">
+    <value>Habitación</value>
+  </data>
+  <data name="Town" xml:space="preserve">
+    <value>Ciudad</value>
+  </data>
+  <data name="Camp" xml:space="preserve">
+    <value>Campamento</value>
+  </data>
+  <data name="OnTheDesktop" xml:space="preserve">
+    <value>En el escritorio</value>
+  </data>
+  <data name="DesktopFooter" xml:space="preserve">
+    <value>Además de su pestaña: el widget queda detrás de tus ventanas, donde lo arrastres; la franja recorre la parte inferior de la pantalla principal, detrás de tus ventanas; el panel flota sobre tus ventanas, donde lo arrastres. El tamaño es el de sus píxeles.</value>
+  </data>
+  <data name="NotOnThisComputer" xml:space="preserve">
+    <value>Este ordenador no puede ponerlo en el escritorio: está en su pestaña.</value>
+  </data>
+  <data name="Placement" xml:space="preserve">
+    <value>Dónde</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Solo en su pestaña</value>
+  </data>
+  <data name="Widget" xml:space="preserve">
+    <value>Widget</value>
+  </data>
+  <data name="Strip" xml:space="preserve">
+    <value>Franja</value>
+  </data>
+  <data name="Panel" xml:space="preserve">
+    <value>Panel flotante</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Tamaño</value>
+  </data>
+  <data name="Small" xml:space="preserve">
+    <value>Pequeño</value>
+  </data>
+  <data name="Medium" xml:space="preserve">
+    <value>Mediano</value>
+  </data>
+  <data name="Large" xml:space="preserve">
+    <value>Grande</value>
+  </data>
+  <data name="Notcho" xml:space="preserve">
+    <value>Notcho</value>
+  </data>
+  <data name="Christmas" xml:space="preserve">
+    <value>Navidad</value>
+  </data>
+</root>

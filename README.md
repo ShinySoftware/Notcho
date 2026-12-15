@@ -89,7 +89,7 @@ Builds are on the [Releases](https://github.com/ShinySoftware/Notcho/releases) p
 ### Favourites and All tabs
 New in 3.0. Notcho had so many tabs the strip had to shrink them to fit, so the strip now holds just your favourites, at full size: up to fourteen, in the order you choose. **All tabs**, at the end of the strip, opens every other tab as a tile in five groups (Now, Info, Tools, Files, System). Click one to open it, or click its star to put it on the strip. The open tab is picked out in light blue. A tab you open that isn't a favourite joins the end of the strip while it's showing, with a star to keep it there. New in 5.2, a search field at the top finds tabs by name or by what they do ("camera" finds Mirror, "screenshot" finds Capture); Return opens the first. On Windows and Linux, where the notch never takes the keyboard, **Search** opens a small window to type in, and the tiles follow as you type.
 
-In Settings ▸ Tabs, every tab is in one list, either **On the strip** or in **All tabs**, with a switch beside it to put it on the desktop as a widget too. Tabs added in later versions arrive in All tabs, so the strip never grows on its own. Coming from 2.x, the tabs you had on stay on the strip (the first fourteen, in their order; any more go to All tabs), and any you'd turned off are in All tabs.
+In Settings ▸ Tabs, every tab is in one list, either **On the strip** or in **All tabs**, with a switch beside it to put it on the desktop as a widget too. Each widget has a pin on its header, beside the gear and ✕: pinned, it stays over your other windows; unpinned, it goes back behind them. It's kept for each widget on each computer, and isn't synced. Tabs added in later versions arrive in All tabs, so the strip never grows on its own. Coming from 2.x, the tabs you had on stay on the strip (the first fourteen, in their order; any more go to All tabs), and any you'd turned off are in All tabs.
 
 <img src="docs/screenshots/strip.png" width="668" alt="The strip: favourites at full size, then Share, opened from All tabs, in light blue with a star to keep it, then All tabs, the pin and Settings" />
 
@@ -267,7 +267,7 @@ The music buttons are there when **Click the notch to open it** is on (Settings 
 ### Notcho Plate
 New in 5.0. A bar of tiles docked along an edge of the screen: the bottom, above the Dock (the taskbar on Windows), unless you move it to the top or a side. Turned on in Settings ▸ Plate. It shows what the closed notch shows, with room to say more: the artwork with the title, artist and buttons; the weather with its high and low and the next few hours; a game's score with the clock; CPU, GPU, memory, network and disk as a value and a sparkline of the last minute; a stock with its day; the battery, the volume, a recording with **Stop**, builds, unread, tasks, the tray and the share. The plate's own tiles are **Keep Awake** (click to turn it on or off), **Timer or meeting** (a running timer, else a meeting in the next hour), a **Clock**, and **Tab shortcuts** (your strip's favourites as icons). Its list is its own, picked and ordered in Settings ▸ Plate, apart from the notch's.
 
-Click a tile and its tab's desktop widget opens above it (below it, or beside it, on another edge); click anywhere else and it's put away, or drag it off by its header to keep it on the desktop. Tabs that can't be widgets open in the notch.
+Click a tile and its tab's desktop widget opens above it (below it, or beside it, on another edge); click anywhere else and it's put away, or drag it off by its header to keep it on the desktop, where its pin can keep it over your windows. Tabs that can't be widgets open in the notch.
 
 - **Edge:** the bottom, the top, the left or the right of the screen. At the bottom or the top the tiles run across; on the left or the right they stack down, each as wide as the widest. It's centred along its edge, clear of the menu bar, the Dock and the taskbar.
 - **Position:** above the Dock, or at the edge on another side (always there), revealed (comes out when the pointer rests on its edge, with show and hide delays), or floating (drag it by its grip; remembered per display).
@@ -535,6 +535,23 @@ New in 5.5.2, on the **World Clock** tab. Your own time first, then the cities y
 
 ### Keep Awake
 Stops the computer going to sleep, or the screen going dark, while you're away from the keyboard, the way Amphetamine and Caffeine do. Keep it awake until you stop it, or for 15 minutes to 4 hours, with +15 min to stretch a session that's running. Click the ring to switch it on or off. The screen stays on too unless you turn that off, and changing it applies straight away. A cup shows on the closed notch while it's on. Settings can start it whenever Notcho opens. Closing the lid or choosing Sleep still sleeps the computer: only sleep from sitting idle is held off.
+
+### Pixel Pals
+A little 8-bit scene to glance at, there to take your mind off things. Its characters get on with their day by your computer's clock. Pick the scene in Settings ▸ Pixel Pals or on its tab:
+- **Notcho:** Notcho's own party. A Day of the Dead skeleton in the nacho sombrero dances, presses keys on a NotchoDeck, spins records on the decks with the speaker thumping, draws on an easel with Draw's pen (a squiggle and an arrow, kept until the next drawing) and plays bat and ball on the TV, then takes a siesta in the small hours. A nacho chip wanders about, dances, follows the skeleton and dips itself in the salsa. The wall is the icon's teal sunburst under papel picado, with a cactus and a marigold, and the Shiny logo in neon is the clock on the wall: its ring the face, hands that tell the real time, its yellow ball going round with the seconds and its sparkle twinkling, a tube flickering now and then. Marigold petals drift down, and confetti bursts now and then, more often while it dances.
+- **Room:** someone works at the desk by day, reads in the evening, waters the plant in the morning and sleeps at night, the lamp going off when they do. A cat naps on the rug, sits on the window sill and goes after the odd mouse. The window shows the sky by the hour, and the clock on the wall shows the real time.
+- **Town:** someone walks their dog, a neighbour sits on the bench and waters the planter, and pigeons peck at the pavement. Buses and cars go by, birds fly overhead, and now and then there's a shower or a balloon someone let go of. The windows and street lamps light up after dark.
+- **Campsite:** a camper fishes in the pond by day, sits by the fire and toasts marshmallows in the evening, and sleeps in the tent at night. A frog croaks on the bank. Fish leap, ducks paddle across, and there are butterflies by day and fireflies and shooting stars at night.
+- **Christmas:** offered only in December, the Notcho room decked out. The cactus is a Christmas tree with a star, blinking lights and presents, the papel picado a string of blinking lights, the skeleton's sombrero red and white and the nacho chip in a Santa hat. It snows, and Santa's sleigh crosses the top of the room now and then. Picked in December, it goes back to the Notcho scene once December's over and comes back the next December.
+
+Click a character and it hops with a heart; click anywhere else and the nearest one comes to look. Besides its tab, Settings can put it on the desktop in one of three ways:
+- **Widget:** a card behind your windows, wherever you drag it.
+- **Strip:** a band along the bottom of the main display, behind your windows.
+- **Panel:** a card that floats over your windows, wherever you drag it.
+
+The pin on the card's header switches between the two: pinned, it's the floating panel, over your windows; unpinned, the widget, behind them.
+
+The scene is drawn small or large (each pixel two, three or four points), and only while it shows. Where it sits and how big it is stay with each computer; the scene you picked syncs.
 
 ### Calculator
 A pocket calculator, clicked rather than typed: × and ÷ go before + and −, and it works in decimals, so 0.1 + 0.2 is 0.3. Recent sums are kept beside the keypad; click one to bring its answer back. The copy button puts the number on the clipboard without thousands separators, so it pastes anywhere. Settings can turn off digit grouping or the history, or copy every answer as you press =.

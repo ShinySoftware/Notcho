@@ -10,4 +10,10 @@
   <data name="TakeOff" xml:space="preserve">
     <value>Retirer du bureau</value>
   </data>
+  <data name="KeepOnTop" xml:space="preserve">
+    <value>Garder au-dessus des fenêtres</value>
+  </data>
+  <data name="PutBehind" xml:space="preserve">
+    <value>Remettre derrière les fenêtres</value>
+  </data>
 </root>

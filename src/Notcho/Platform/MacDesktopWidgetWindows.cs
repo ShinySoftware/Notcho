@@ -133,6 +133,12 @@ sealed class MacDesktopWidgetWindows : IDesktopWidgetWindows
         native.Level = (NSWindowLevel)(CGWindowLevelForKey(DesktopIconWindowLevelKey) + 1);
     }
 
+    public void Float(Window window)
+    {
+        if (window.Handler?.PlatformView is NSWindow native)
+            native.Level = NSWindowLevel.Floating;
+    }
+
     public Rect WorkArea
     {
         get

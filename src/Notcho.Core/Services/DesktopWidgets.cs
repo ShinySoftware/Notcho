@@ -64,6 +64,11 @@ public sealed class DesktopWidgets
         {
             if (key == nameof(AppSettings.DesktopWidgets))
                 this.Reconcile();
+            if (key == nameof(AppSettings.WidgetsOnTop))
+            {
+                foreach (var widget in this.open.Values.Where(w => !w.FromPlate))
+                    widget.Layer();
+            }
         };
         this.Reconcile();
     }
@@ -147,12 +152,21 @@ public sealed class DesktopWidgets
     void Adopt(Widget widget)
     {
         widget.Keep();
-        this.windows?.Rest(widget.Window);
+        widget.Layer();
         this.SavePosition(widget);
         var name = widget.Tab;
         if (!this.settings.DesktopWidgets.Contains(name))
             this.settings.DesktopWidgets = this.settings.DesktopWidgets.Append(name).ToList();
     }
+
+    /// <summary>Whether a widget is pinned over app windows (see <see cref="AppSettings.WidgetsOnTop"/>).</summary>
+    bool IsOnTop(string tab) => this.settings.WidgetsOnTop.Contains(tab);
+
+    /// <summary>Pins a widget over app windows, or puts it back behind them, from the pin on its header.</summary>
+    void ToggleOnTop(string tab)
+        => this.settings.WidgetsOnTop = this.IsOnTop(tab)
+            ? this.settings.WidgetsOnTop.Where(t => t != tab).ToList()
+            : this.settings.WidgetsOnTop.Append(tab).ToList();
 
     /// <summary>A click this soon after a plate widget was put away was the click that put it away.</summary>
     static readonly TimeSpan PutAwayGuard = TimeSpan.FromMilliseconds(400);
@@ -245,6 +259,8 @@ public sealed class DesktopWidgets
         readonly Border card;
         readonly Grid layout;
         readonly IDisposable watch;
+        /// <summary>Holds the pin, drawn again as it's pinned and unpinned.</summary>
+        readonly ContentView pin = new() { VerticalOptions = LayoutOptions.Center };
         /// <summary>Places a plate widget from its size; null for one Settings turned on, which opens where it was left.</summary>
         Func<Size, Point>? place;
         /// <summary>Where a plate widget was last put, to tell a drag from it.</summary>
@@ -259,6 +275,7 @@ public sealed class DesktopWidgets
             this.info = info;
             this.place = place;
 
+            this.DrawPin();
             var handle = this.Header(out var buttons);
             var header = new Grid
             {
@@ -308,7 +325,10 @@ public sealed class DesktopWidgets
                     return;
                 owner.windows!.Configure(this.Window, handle);
                 if (this.place == null)
+                {
                     owner.windows.SetPosition(this.Window, owner.PlaceFor(info.Id));
+                    this.Layer();
+                }
                 this.Fit();
                 if (this.place != null)
                     owner.windows.Present(this.Window, () => owner.LostFocus(this));
@@ -342,6 +362,28 @@ public sealed class DesktopWidgets
 
         public void Tick() => (this.body as ILiveView)?.Tick();
 
+        /// <summary>
+        /// Puts the widget over app windows when it's pinned, or behind them, and draws its pin to match. One opened from
+        /// the plate is over them anyway, until it's put away or dragged off.
+        /// </summary>
+        void DrawPin()
+        {
+            var onTop = this.owner.IsOnTop(this.info.Id);
+            this.pin.Content = Ui.SymbolButton(onTop ? "pin.fill" : "pin", () => this.owner.ToggleOnTop(this.info.Id), 10, onTop ? Ui.Yellow : Ui.Tertiary,
+                onTop ? this.owner.l.PutBehind : this.owner.l.KeepOnTop, padding: new Thickness(5), id: $"Widget{this.info.Id}-OnTop");
+        }
+
+        public void Layer()
+        {
+            this.DrawPin();
+            if (this.FromPlate || this.Window.Handler?.PlatformView == null)
+                return;
+            if (this.owner.IsOnTop(this.info.Id))
+                this.owner.windows!.Float(this.Window);
+            else
+                this.owner.windows!.Rest(this.Window);
+        }
+
         /// <summary>The tab icon and name: what the widget is dragged by.</summary>
         View Header(out View buttons)
         {
@@ -361,6 +403,7 @@ public sealed class DesktopWidgets
                 VerticalOptions = LayoutOptions.Center,
                 Children =
                 {
+                    this.pin,
                     Ui.SymbolButton("gearshape.fill", () => this.owner.OpenSettings?.Invoke(), 11, Ui.Tertiary, this.owner.l.Settings, padding: new Thickness(5)),
                     Ui.SymbolButton("xmark", () => this.owner.TurnOff(this.info.Id), 10, Ui.Tertiary, this.owner.l.TakeOff, padding: new Thickness(5))
                 }

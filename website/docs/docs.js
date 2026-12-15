@@ -54,7 +54,8 @@
       ['system', 'System and processes', 'CPU, memory, disks, network and speed test.'],
       ['tidy', 'Tidy', 'Disk space back from build output, caches, temp and the Trash.'],
       ['in-use', 'In Use', 'Which programs have a file, folder or disk open, and eject it.'],
-      ['keep-awake', 'Keep Awake', 'Keep the computer up for as long as you like.']
+      ['keep-awake', 'Keep Awake', 'Keep the computer up for as long as you like.'],
+      ['pixel-pals', 'Pixel Pals', 'A little 8-bit scene that gets on with its day.']
     ] },
     { title: 'Tools', pages: [
       ['calculator-units', 'Calculator, Units and Converter', 'Sums, units and file conversions.'],

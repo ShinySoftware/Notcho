@@ -207,6 +207,23 @@ The design, so it isn't redone:
   that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself
   (a global mouse monitor on macOS, a low-level mouse hook on Windows). Both show in shares and recordings.
 
+## Pixel Pals (8-bit scenes)
+
+- Chip `pixels`, tab `Pixels` (`CanBeWidget = false`: it goes on the desktop its own way). The scenes are plain C# in
+  `Scene/`, with no MAUI: a `PixelScene` draws a frame into a `PixelCanvas` (one ARGB `uint` per pixel), so tests run a
+  day in a moment. `PixelSceneView` draws it ten times a second as runs of one colour, never smoothed, and stops once
+  it's off screen. `PixelWorlds` keeps a scene per place (`tab`, `desktop`), so a character carries on where it was.
+- **Sprites** are rows of letters from one palette (`Ink`), facing right, drawn flipped to face left; a sprite with
+  uneven rows or a letter that isn't in the palette throws as it's made. People are one set of frames recoloured
+  (`PersonLook.Dressed`). All of the art is drawn for Notcho: nothing comes from another project.
+- **Characters** pick `Act`s by weight at the hour on the computer's clock, walk to the act's spot and play it there.
+  `Visitor`s pass through (a mouse, a bus, a fish leaping) and come from a scene's `Happen` by chance per hour. A new
+  theme is a `PixelScene` subclass, a `PixelTheme` value (stored by name, never renamed) and a case in
+  `PixelWorlds.Create`.
+- **On the desktop** (`PixelsSettings.PixelsPlacement`, a machine key) is a desktop widget window
+  (`IDesktopWidgetWindows`) opened by `PixelsWindows`: the widget, the strip along the bottom of the work area, or the
+  panel, which is the same window floated over apps with `IDesktopWidgetWindows.Float`.
+
 ## Working rules
 
 - Commit on the current branch; don't create branches unless asked. Never push, open a pull request, or comment

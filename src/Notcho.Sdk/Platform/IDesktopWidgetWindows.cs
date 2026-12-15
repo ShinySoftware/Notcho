@@ -40,6 +40,12 @@ public interface IDesktopWidgetWindows
     /// <summary>A widget presented from the plate, dragged off to stay: back to a widget's place, behind app windows.</summary>
     void Rest(Window window) { }
 
+    /// <summary>
+    /// Keeps a widget above app windows, without bringing it forward to take the keyboard, until <see cref="Rest"/>: a
+    /// card that floats (Pixel Pals' panel). Where a head can't, it stays behind them.
+    /// </summary>
+    void Float(Window window) { }
+
     /// <summary>The primary display's usable area (clear of the menu bar, Dock or taskbar), in the same units, for placing a new widget.</summary>
     Rect WorkArea { get; }
 }

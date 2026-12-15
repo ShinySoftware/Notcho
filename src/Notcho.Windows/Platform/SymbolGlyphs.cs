@@ -223,6 +223,7 @@ static class SymbolGlyphs
         ["display"] = "\uE7F4",
         ["lightbulb.fill"] = "\uE82F",
         ["gamecontroller.fill"] = "\uE7FC",
+        ["house.fill"] = "\uE80F",
         ["person.2.badge.key.fill"] = "\uE8D7",
 
         // Presentation mode: a slide show, hidden icons, the taskbar, and Accessibility's unlock.
