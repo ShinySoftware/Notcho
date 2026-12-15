@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="InUse" xml:space="preserve">
+    <value>Occupé</value>
+  </data>
+  <data name="InUseKeywords" xml:space="preserve">
+    <value>occupé, ouvert, verrouillé, fichier verrouillé, qui l'utilise, éjecter, impossible d'éjecter, disque utilisé, supprimer, déverrouiller, quitter, forcer à quitter, lsof</value>
+  </data>
+  <data name="WhoHasIt" xml:space="preserve">
+    <value>Qui l'utilise ?</value>
+  </data>
+  <data name="WhoHasItDetail" xml:space="preserve">
+    <value>Les programmes qui le retiennent, à quitter</value>
+  </data>
+</root>

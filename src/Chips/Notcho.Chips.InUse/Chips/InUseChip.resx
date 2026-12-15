@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="InUse" xml:space="preserve">
+    <value>In Use</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="InUseKeywords" xml:space="preserve">
+    <value>in use, open, locked, file lock, locksmith, who has it open, eject, can't eject, disk in use, busy, delete, unlock, quit, force quit, lsof</value>
+    <comment>Search words, comma separated</comment>
+  </data>
+  <data name="WhoHasIt" xml:space="preserve">
+    <value>Who has it open?</value>
+    <comment>Drop target title: shows which programs have the dropped files open</comment>
+  </data>
+  <data name="WhoHasItDetail" xml:space="preserve">
+    <value>The programs holding it, to quit</value>
+    <comment>Drop target detail, short</comment>
+  </data>
+</root>

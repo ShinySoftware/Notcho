@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Disks" xml:space="preserve">
+    <value>Discos</value>
+  </data>
+  <data name="ChooseFile" xml:space="preserve">
+    <value>Archivo…</value>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Carpeta…</value>
+  </data>
+  <data name="ChooseTitle" xml:space="preserve">
+    <value>¿Qué programas lo tienen abierto?</value>
+  </data>
+  <data name="NoDisks" xml:space="preserve">
+    <value>No hay discos para expulsar.</value>
+  </data>
+  <data name="WhoHasIt" xml:space="preserve">
+    <value>¿Quién lo usa?</value>
+  </data>
+  <data name="Eject" xml:space="preserve">
+    <value>Expulsar</value>
+  </data>
+  <data name="Ejecting" xml:space="preserve">
+    <value>Expulsando…</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Suelta un archivo, una carpeta o un disco en el notch para ver qué programas lo tienen abierto.</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="LookAgain" xml:space="preserve">
+    <value>Volver a mirar</value>
+  </data>
+  <data name="Looking" xml:space="preserve">
+    <value>Buscando…</value>
+  </data>
+  <data name="NothingHasIt" xml:space="preserve">
+    <value>Ningún programa lo tiene abierto.</value>
+  </data>
+  <data name="NothingOfYoursHasIt" xml:space="preserve">
+    <value>Ninguno de tus programas lo tiene abierto.</value>
+  </data>
+  <data name="Quit" xml:space="preserve">
+    <value>Salir</value>
+  </data>
+  <data name="ForceQuit" xml:space="preserve">
+    <value>Forzar salida</value>
+  </data>
+  <data name="ForceQuitConfirm" xml:space="preserve">
+    <value>¿Forzar la salida de {0}?</value>
+  </data>
+  <data name="WorkingIn" xml:space="preserve">
+    <value>Trabajando en él: sal de él, o cierra</value>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{0} y {1} más</value>
+  </data>
+  <data name="Items" xml:space="preserve">
+    <value>{0} elementos</value>
+  </data>
+  <data name="Ejected" xml:space="preserve">
+    <value>{0} se ha expulsado.</value>
+  </data>
+  <data name="EjectFailed" xml:space="preserve">
+    <value>No se ha podido expulsar {0}. Estos programas lo tienen abierto:</value>
+  </data>
+  <data name="QuitFailed" xml:space="preserve">
+    <value>No se ha podido pedir a {0} que salga: fuerza su salida con ×.</value>
+  </data>
+  <data name="LookFailed" xml:space="preserve">
+    <value>No se ha podido ver qué lo usa.</value>
+  </data>
+  <data name="OwnOnly" xml:space="preserve">
+    <value>Solo se muestran tus programas; los del sistema también pueden retener un disco.</value>
+  </data>
+  <data name="FolderLimit" xml:space="preserve">
+    <value>Una carpeta se comprueba por sus primeros {0} archivos.</value>
+  </data>
+</root>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Disks" xml:space="preserve">
+    <value>Disques</value>
+  </data>
+  <data name="ChooseFile" xml:space="preserve">
+    <value>Fichier…</value>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Dossier…</value>
+  </data>
+  <data name="ChooseTitle" xml:space="preserve">
+    <value>Quels programmes l'ont ouvert ?</value>
+  </data>
+  <data name="NoDisks" xml:space="preserve">
+    <value>Aucun disque à éjecter.</value>
+  </data>
+  <data name="WhoHasIt" xml:space="preserve">
+    <value>Qui l'utilise ?</value>
+  </data>
+  <data name="Eject" xml:space="preserve">
+    <value>Éjecter</value>
+  </data>
+  <data name="Ejecting" xml:space="preserve">
+    <value>Éjection…</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Déposez un fichier, un dossier ou un disque sur l'encoche pour voir quels programmes l'ont ouvert.</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="LookAgain" xml:space="preserve">
+    <value>Revérifier</value>
+  </data>
+  <data name="Looking" xml:space="preserve">
+    <value>Recherche…</value>
+  </data>
+  <data name="NothingHasIt" xml:space="preserve">
+    <value>Aucun programme ne l'a ouvert.</value>
+  </data>
+  <data name="NothingOfYoursHasIt" xml:space="preserve">
+    <value>Aucun de vos programmes ne l'a ouvert.</value>
+  </data>
+  <data name="Quit" xml:space="preserve">
+    <value>Quitter</value>
+  </data>
+  <data name="ForceQuit" xml:space="preserve">
+    <value>Forcer à quitter</value>
+  </data>
+  <data name="ForceQuitConfirm" xml:space="preserve">
+    <value>Forcer {0} à quitter ?</value>
+  </data>
+  <data name="WorkingIn" xml:space="preserve">
+    <value>Travaille dedans : sortez-en, ou quittez</value>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{0} et {1} de plus</value>
+  </data>
+  <data name="Items" xml:space="preserve">
+    <value>{0} éléments</value>
+  </data>
+  <data name="Ejected" xml:space="preserve">
+    <value>{0} a été éjecté.</value>
+  </data>
+  <data name="EjectFailed" xml:space="preserve">
+    <value>{0} n'a pas pu être éjecté. Ces programmes l'ont ouvert :</value>
+  </data>
+  <data name="QuitFailed" xml:space="preserve">
+    <value>Impossible de demander à {0} de quitter : forcez-le avec ×.</value>
+  </data>
+  <data name="LookFailed" xml:space="preserve">
+    <value>Impossible de voir ce qui l'utilise.</value>
+  </data>
+  <data name="OwnOnly" xml:space="preserve">
+    <value>Seuls vos propres programmes sont listés ; ceux du système peuvent aussi retenir un disque.</value>
+  </data>
+  <data name="FolderLimit" xml:space="preserve">
+    <value>Un dossier est vérifié par ses {0} premiers fichiers.</value>
+  </data>
+</root>

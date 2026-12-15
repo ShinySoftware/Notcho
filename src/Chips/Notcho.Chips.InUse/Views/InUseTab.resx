@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Disks" xml:space="preserve">
+    <value>Disks</value>
+    <comment>Caption over the disks that can be ejected</comment>
+  </data>
+  <data name="ChooseFile" xml:space="preserve">
+    <value>File…</value>
+    <comment>Button: choose a file to look at</comment>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Folder…</value>
+    <comment>Button: choose a folder to look at</comment>
+  </data>
+  <data name="ChooseTitle" xml:space="preserve">
+    <value>Which programs have it open?</value>
+    <comment>Title of the open dialog</comment>
+  </data>
+  <data name="NoDisks" xml:space="preserve">
+    <value>No disks to eject.</value>
+  </data>
+  <data name="WhoHasIt" xml:space="preserve">
+    <value>Who has it open?</value>
+    <comment>Button on a disk</comment>
+  </data>
+  <data name="Eject" xml:space="preserve">
+    <value>Eject</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Ejecting" xml:space="preserve">
+    <value>Ejecting…</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Drop a file, folder or disk on the notch to see which programs have it open.</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+    <comment>Button, read out by screen readers</comment>
+  </data>
+  <data name="LookAgain" xml:space="preserve">
+    <value>Look again</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Looking" xml:space="preserve">
+    <value>Looking…</value>
+  </data>
+  <data name="NothingHasIt" xml:space="preserve">
+    <value>Nothing has it open.</value>
+  </data>
+  <data name="NothingOfYoursHasIt" xml:space="preserve">
+    <value>None of your programs has it open.</value>
+  </data>
+  <data name="Quit" xml:space="preserve">
+    <value>Quit</value>
+    <comment>Button: asks a program to quit</comment>
+  </data>
+  <data name="ForceQuit" xml:space="preserve">
+    <value>Force quit</value>
+    <comment>Button, read out by screen readers</comment>
+  </data>
+  <data name="ForceQuitConfirm" xml:space="preserve">
+    <value>Force quit {0}?</value>
+    <comment>{0} is the program; asks before killing it</comment>
+  </data>
+  <data name="WorkingIn" xml:space="preserve">
+    <value>Working in it: leave it, or quit</value>
+    <comment>A program (often a terminal) has its working folder in it</comment>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{0} and {1} more</value>
+    <comment>{0} is a file name, {1} how many more files</comment>
+  </data>
+  <data name="Items" xml:space="preserve">
+    <value>{0} items</value>
+    <comment>How many files and folders were dropped</comment>
+  </data>
+  <data name="Ejected" xml:space="preserve">
+    <value>{0} was ejected.</value>
+    <comment>{0} is the disk</comment>
+  </data>
+  <data name="EjectFailed" xml:space="preserve">
+    <value>{0} couldn't be ejected. These have it open:</value>
+    <comment>{0} is the disk</comment>
+  </data>
+  <data name="QuitFailed" xml:space="preserve">
+    <value>{0} couldn't be asked to quit: force quit it with ×.</value>
+    <comment>{0} is the program</comment>
+  </data>
+  <data name="LookFailed" xml:space="preserve">
+    <value>Couldn't look at what has it open.</value>
+  </data>
+  <data name="OwnOnly" xml:space="preserve">
+    <value>Only your own programs are listed; the system's can hold a disk too.</value>
+  </data>
+  <data name="FolderLimit" xml:space="preserve">
+    <value>A folder is checked through its first {0} files.</value>
+    <comment>{0} is a number</comment>
+  </data>
+</root>
