@@ -43,6 +43,7 @@ public sealed class AirPlayChip : NotchoChip
         chip.DeckActions<AirPlayDeckActions>();
         chip.Services.AddSingleton<AirPlayStart>();
         chip.Lifecycle<AirPlayStart>();
+        chip.UpdateBlocker<AirPlayUpdateBlocker>();
     }
 }
 

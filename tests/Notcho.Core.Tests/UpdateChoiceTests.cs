@@ -94,6 +94,17 @@ public sealed class UpdateChoiceTests
         Assert.Equal(["5.1.0", "5.0.1", "5.0.0", "4.2.0"], offered.Missed.Select(m => m.Version));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APointReleaseIsOffered(bool previews)
+    {
+        var list = List(("v1.2.1", false, true), ("v1.2.0", false, true));
+
+        Assert.Equal("1.2.1", UpdateService.ToOffer(list, Updater, "1.2.0", previews)?.Version);
+        Assert.Null(UpdateService.ToOffer(list, Updater, "1.2.1", previews));
+    }
+
     [Fact]
     public void AReleaseWithoutThisHeadsDownloadIsNotOffered()
     {

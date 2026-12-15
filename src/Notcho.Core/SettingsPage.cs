@@ -68,6 +68,8 @@ public sealed partial class SettingsPage : ContentPage
     readonly SettingsPageHost host;
     /// <summary>The release the Update section was built for, so only a different one rebuilds the page.</summary>
     readonly string? shownUpdate;
+    /// <summary>What an automatic update was waiting on when the page was built, so a change rebuilds it to say so.</summary>
+    readonly string? shownWaiting;
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
     readonly TableView table;
     /// <summary>Everything the search can find, in the order results show.</summary>
@@ -93,6 +95,7 @@ public sealed partial class SettingsPage : ContentPage
         this.searchEntries = this.SearchEntries(chips, services);
         this.host = new SettingsPageHost(keep => this.Rebuild(keep), this.ShowCategory, this.Dispatcher, this) { ShowToast = this.ShowToast };
         this.shownUpdate = updates.Available?.Version;
+        this.shownWaiting = updates.WaitingOn;
         this.Title = "Notcho";
         this.BackgroundColor = Ui.Surface;
 
@@ -112,7 +115,7 @@ public sealed partial class SettingsPage : ContentPage
                 case CorePages.General:
                 default:
                     // A pending update comes first.
-                    if (this.UpdateSection(updates) is { } update)
+                    if (this.UpdateSection(updates, settings) is { } update)
                         sections.Add(update);
                     sections.Add(this.GeneralSection(startup, shell));
                     sections.Add(this.LanguageSection(settings));
@@ -922,7 +925,7 @@ public sealed partial class SettingsPage : ContentPage
     /// A newer release, whenever there is one - "Don't show again" only stops the window asking. The
     /// install runs here too, its progress in the version row; a failure stays there to read.
     /// </summary>
-    TableSection? UpdateSection(UpdateService updates)
+    TableSection? UpdateSection(UpdateService updates, AppSettings settings)
     {
         if (updates.Available is not { } release)
             return null;
@@ -931,7 +934,7 @@ public sealed partial class SettingsPage : ContentPage
         var version = new LabelCell
         {
             Title = this.l.UpdateAvailableFormat(release.DisplayVersion),
-            Description = this.l.YouHaveFormat(updates.CurrentVersion),
+            Description = this.UpdateStatus(updates, settings),
             IconSource = Ui.SymbolSource("arrow.down.circle.fill", 16, Ui.Blue),
             IsSelectable = false
         };
@@ -962,6 +965,21 @@ public sealed partial class SettingsPage : ContentPage
         });
         section.Cells.Add(install);
         return section;
+    }
+
+    /// <summary>
+    /// Under the release's version: installing by itself now, waiting for something to end before it does, about to, or
+    /// (installed by hand) the version running.
+    /// </summary>
+    string UpdateStatus(UpdateService updates, AppSettings settings)
+    {
+        if (updates.IsInstalling)
+            return this.l.Installing;
+        if (updates.WaitingOn is { Length: > 0 } reason)
+            return this.l.UpdateWaitingFormat(reason);
+        if (updates.WaitingOn != null || (settings.UpdateAutomatically && updates.Available?.Version != settings.SkippedUpdate))
+            return this.l.UpdateInstallsByItself;
+        return this.l.YouHaveFormat(updates.CurrentVersion);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -1082,7 +1100,7 @@ public sealed partial class SettingsPage : ContentPage
 
     void OnUpdatesChanged(object? sender, EventArgs e)
     {
-        if (this.updates.Available?.Version != this.shownUpdate)
+        if (this.updates.Available?.Version != this.shownUpdate || this.updates.WaitingOn != this.shownWaiting)
             this.Dispatcher.Dispatch(() => this.Rebuild());
     }
 
@@ -1197,6 +1215,15 @@ public sealed partial class SettingsPage : ContentPage
             });
             previews.Description = this.l.UpdatePreviewsNote;
             section.Cells.Add(previews);
+
+            // Turning it on doesn't install at once: the update waits a minute, then for nothing to be going on.
+            var automatic = Switch(this.l.UpdateAutomatically, "arrow.triangle.2.circlepath", Ui.Green, settings.UpdateAutomatically, on =>
+            {
+                settings.UpdateAutomatically = on;
+                updates.ConsiderAutoInstall();
+            });
+            automatic.Description = this.l.UpdateAutomaticallyNote;
+            section.Cells.Add(automatic);
         }
         // The feedback chip's page, by its id (Core never references a chip), where this build has it.
         if (this.chipPages.Any(p => p.Id == FeedbackPageId))

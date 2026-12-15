@@ -256,6 +256,17 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.UpdatePreviews), value);
     }
 
+    /// <summary>
+    /// A new release installs by itself, restarting Notcho, once nothing is going on that a restart would cut short (a
+    /// phone on the Deck, presentation mode, AirPlay, a timer, Keep Awake; see <see cref="Notcho.Chips.IUpdateBlocker"/>),
+    /// rather than asking. Off unless turned on.
+    /// </summary>
+    public bool UpdateAutomatically
+    {
+        get => this.Bool(nameof(this.UpdateAutomatically), false);
+        set => this.Set(nameof(this.UpdateAutomatically), value);
+    }
+
     /// <summary>A soft sound as the notch opens and folds away. On unless turned off.</summary>
     public bool NotchSounds
     {

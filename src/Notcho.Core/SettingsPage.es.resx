@@ -598,6 +598,18 @@
   <data name="NotchSounds" xml:space="preserve">
     <value>Sonido al abrirse y cerrarse</value>
   </data>
+  <data name="UpdateAutomatically" xml:space="preserve">
+    <value>Instalar actualizaciones automáticamente</value>
+  </data>
+  <data name="UpdateAutomaticallyNote" xml:space="preserve">
+    <value>Una nueva versión se instala sola y Notcho se reinicia cuando no hay nada en curso: ningún teléfono en el Deck, ninguna presentación, nada en AirPlay, ningún temporizador y Mantener despierto desactivado.</value>
+  </data>
+  <data name="UpdateWaitingFormat" xml:space="preserve">
+    <value>Se instalará sola cuando esto termine: {0}</value>
+  </data>
+  <data name="UpdateInstallsByItself" xml:space="preserve">
+    <value>Se instalará sola cuando no haya nada en curso</value>
+  </data>
   <data name="UpdatePreviews" xml:space="preserve">
     <value>Recibir versiones preliminares</value>
   </data>

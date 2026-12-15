@@ -70,6 +70,7 @@ public sealed class DeckChip : NotchoChip
         chip.DeckPage<GamepadModule>();
         chip.Services.AddSingleton<RemoteAtLaunch>();
         chip.Lifecycle<RemoteAtLaunch>();
+        chip.UpdateBlocker<DeckUpdateBlocker>();
     }
 }
 

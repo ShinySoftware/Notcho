@@ -62,6 +62,7 @@ public sealed class PresentationChip : NotchoChip
         chip.Lifecycle<SlideShowLifecycle>();
         chip.Lifecycle<EdgeLightLifecycle>();
         chip.Lifecycle<AudienceLifecycle>();
+        chip.UpdateBlocker<PresentationUpdateBlocker>();
         chip.DeckActions<PresentationDeckActions>();
         chip.DeckActions<PollDeckActions>();
         chip.DeckActions<InviteDeckActions>();

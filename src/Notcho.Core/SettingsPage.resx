@@ -627,6 +627,18 @@
   <data name="NotchSounds" xml:space="preserve">
     <value>Sound when it opens and folds</value>
   </data>
+  <data name="UpdateAutomatically" xml:space="preserve">
+    <value>Install updates automatically</value>
+  </data>
+  <data name="UpdateAutomaticallyNote" xml:space="preserve">
+    <value>A new version installs by itself and Notcho restarts, once nothing is going on: no phone on the Deck, no presentation, nothing on AirPlay, no timer and no Keep Awake.</value>
+  </data>
+  <data name="UpdateWaitingFormat" xml:space="preserve">
+    <value>Installs by itself once this ends: {0}</value>
+  </data>
+  <data name="UpdateInstallsByItself" xml:space="preserve">
+    <value>Installs by itself when nothing's going on</value>
+  </data>
   <data name="UpdatePreviews" xml:space="preserve">
     <value>Get previews of new versions</value>
   </data>

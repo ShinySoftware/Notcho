@@ -39,6 +39,7 @@ public sealed class AwakeChip : NotchoChip
         chip.PresentationStep<AwakePresentationStep>();
         chip.Services.AddSingleton<AwakeAtLaunch>();
         chip.Lifecycle<AwakeAtLaunch>();
+        chip.UpdateBlocker<AwakeUpdateBlocker>();
     }
 }
 

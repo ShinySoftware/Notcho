@@ -22,6 +22,7 @@ public sealed class ChipBuilder
     readonly List<Type> presentationSteps = [];
     readonly List<Type> deckPages = [];
     readonly List<Type> permissions = [];
+    readonly List<Type> updateBlockers = [];
     readonly List<TourDefinition> tours = [];
 
     internal ChipBuilder(string chipId, IServiceCollection services)
@@ -121,6 +122,17 @@ public sealed class ChipBuilder
     }
 
     /// <summary>
+    /// Something going on in the chip that an automatic update has to wait for (see <see cref="IUpdateBlocker"/>):
+    /// a phone connected, a timer running. Registered as a singleton here, unless the chip registered it already.
+    /// </summary>
+    public ChipBuilder UpdateBlocker<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : class, IUpdateBlocker
+    {
+        this.Services.TryAddSingleton<T>();
+        this.updateBlockers.Add(typeof(T));
+        return this;
+    }
+
+    /// <summary>
     /// The chip's settings, one class of properties (see <see cref="ChipSettings"/>), registered in the container. Read from
     /// today's settings the first time, by key; migrated from older versions with <paramref name="migrations"/>, on
     /// load and on restore.
@@ -195,7 +207,7 @@ public sealed class ChipBuilder
 
     internal ChipDescriptor Build(int order) => new(this.ChipId, order, this.tabs, this.settings, this.deckSources, this.refreshes, this.lifecycles, this.requires)
     {
-        Notches = this.notches, Items = this.items, SettingsPages = this.settingsPages, DropTargets = this.dropTargets, PresentationSteps = this.presentationSteps, DeckPages = this.deckPages, Permissions = this.permissions, Tours = this.tours
+        Notches = this.notches, Items = this.items, SettingsPages = this.settingsPages, DropTargets = this.dropTargets, PresentationSteps = this.presentationSteps, DeckPages = this.deckPages, Permissions = this.permissions, UpdateBlockers = this.updateBlockers, Tours = this.tours
     };
 }
 
@@ -219,6 +231,7 @@ public sealed record ChipDescriptor(
     public IReadOnlyList<Type> PresentationSteps { get; init; } = [];
     public IReadOnlyList<Type> DeckPages { get; init; } = [];
     public IReadOnlyList<Type> Permissions { get; init; } = [];
+    public IReadOnlyList<Type> UpdateBlockers { get; init; } = [];
     public IReadOnlyList<TourDefinition> Tours { get; init; } = [];
 }
 

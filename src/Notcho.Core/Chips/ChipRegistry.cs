@@ -105,6 +105,9 @@ public sealed class ChipRegistry : IChipHost
     /// <summary>Every running chip's permissions, in order.</summary>
     public IReadOnlyList<IChipPermission> Permissions() => this.Resolve<IChipPermission>(c => c.Permissions).OrderBy(p => p.Order).ToList();
 
+    /// <summary>Every running chip's <see cref="IUpdateBlocker"/>s: what an automatic update waits for.</summary>
+    public IReadOnlyList<IUpdateBlocker> UpdateBlockers() => this.Resolve<IUpdateBlocker>(c => c.UpdateBlockers);
+
     /// <summary>
     /// The permissions Settings shows on one page, in order: on its chip's own page (<paramref name="pageId"/>) those that
     /// ask for it (<see cref="IChipPermission.OnChipPage"/>), and on General (a null page) every other, along with any whose
