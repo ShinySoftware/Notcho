@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Decorations" xml:space="preserve">
+    <value>Décorations</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>décorations, thème, noël, fêtes, guirlande, lumières, neige, fromage, nacho, halloween, nouvel an, confettis, saint-valentin, cœurs, anniversaire, fête, saison, festif</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Des lumières, du fromage ou de la neige au bord de l’écran, selon la saison.</value>
+  </data>
+  <data name="When" xml:space="preserve">
+    <value>Quand</value>
+  </data>
+  <data name="WhenFooter" xml:space="preserve">
+    <value>Au fil de l’année, chaque thème sort à sa saison, et rien entre-temps. Elles s’effacent pendant une présentation et ne prennent jamais un clic.</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Désactivées</value>
+  </data>
+  <data name="Seasons" xml:space="preserve">
+    <value>Au fil de l’année</value>
+  </data>
+  <data name="Always" xml:space="preserve">
+    <value>Toute l’année</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Thème</value>
+  </data>
+  <data name="Themes" xml:space="preserve">
+    <value>Thèmes</value>
+  </data>
+  <data name="ThemesNote" xml:space="preserve">
+    <value>Cliquez sur un thème pour le retirer de l’année, ou le remettre.</value>
+  </data>
+  <data name="Holiday" xml:space="preserve">
+    <value>Guirlandes de fêtes</value>
+  </data>
+  <data name="Notcho" xml:space="preserve">
+    <value>Notcho</value>
+  </data>
+  <data name="NewYear" xml:space="preserve">
+    <value>Nouvel An</value>
+  </data>
+  <data name="Spooky" xml:space="preserve">
+    <value>Frissons</value>
+  </data>
+  <data name="Winter" xml:space="preserve">
+    <value>Hiver</value>
+  </data>
+  <data name="Hearts" xml:space="preserve">
+    <value>Cœurs</value>
+  </data>
+  <data name="Party" xml:space="preserve">
+    <value>Fête</value>
+  </data>
+  <data name="HolidaySeason" xml:space="preserve">
+    <value>Décembre</value>
+  </data>
+  <data name="NotchoSeason" xml:space="preserve">
+    <value>Journée des nachos, 6 novembre</value>
+  </data>
+  <data name="NewYearSeason" xml:space="preserve">
+    <value>31 décembre et 1er janvier</value>
+  </data>
+  <data name="SpookySeason" xml:space="preserve">
+    <value>Octobre</value>
+  </data>
+  <data name="WinterSeason" xml:space="preserve">
+    <value>Janvier et février</value>
+  </data>
+  <data name="HeartsSeason" xml:space="preserve">
+    <value>Du 7 au 14 février</value>
+  </data>
+  <data name="PartySeason" xml:space="preserve">
+    <value>Votre anniversaire</value>
+  </data>
+  <data name="Birthday" xml:space="preserve">
+    <value>Anniversaire</value>
+  </data>
+  <data name="BirthdayNote" xml:space="preserve">
+    <value>La fête sort ce jour-là.</value>
+  </data>
+  <data name="NoBirthday" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>Mois</value>
+  </data>
+  <data name="Day" xml:space="preserve">
+    <value>Jour</value>
+  </data>
+  <data name="NowUpFormat" xml:space="preserve">
+    <value>En ce moment : {0}.</value>
+  </data>
+  <data name="NothingInSeason" xml:space="preserve">
+    <value>Aucun thème n’est de saison aujourd’hui.</value>
+  </data>
+  <data name="SteppedAside" xml:space="preserve">
+    <value>Retirées pendant la présentation.</value>
+  </data>
+  <data name="HeldStill" xml:space="preserve">
+    <value>Immobiles à cause de Réduire les animations, du mode Économie d’énergie ou de la batterie.</value>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Apparence</value>
+  </data>
+  <data name="LookFooter" xml:space="preserve">
+    <value>Chaque élément est dessiné une seule fois et seul ce qui bouge est animé : elles ne coûtent presque rien. Le style 8 bits va avec Pixel Pals.</value>
+  </data>
+  <data name="NoFalling" xml:space="preserve">
+    <value>Rien ne tombe sur cet ordinateur : seuls les bords sont décorés.</value>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Guirlande de Noël</value>
+  </data>
+  <data name="Classic" xml:space="preserve">
+    <value>Classique</value>
+  </data>
+  <data name="Warm" xml:space="preserve">
+    <value>Blanc chaud</value>
+  </data>
+  <data name="CandyCane" xml:space="preserve">
+    <value>Sucre d’orge</value>
+  </data>
+  <data name="Motion" xml:space="preserve">
+    <value>Lumières</value>
+  </data>
+  <data name="Twinkle" xml:space="preserve">
+    <value>Scintillent</value>
+  </data>
+  <data name="Chase" xml:space="preserve">
+    <value>Chenillard</value>
+  </data>
+  <data name="Steady" xml:space="preserve">
+    <value>Fixes</value>
+  </data>
+  <data name="Style" xml:space="preserve">
+    <value>Style</value>
+  </data>
+  <data name="Smooth" xml:space="preserve">
+    <value>Lisse</value>
+  </data>
+  <data name="EightBit" xml:space="preserve">
+    <value>8 bits</value>
+  </data>
+  <data name="Falling" xml:space="preserve">
+    <value>Neige et autres qui tombent sur le bureau</value>
+  </data>
+  <data name="DressNotch" xml:space="preserve">
+    <value>L’encoche se déguise aussi</value>
+  </data>
+  <data name="Celebrate" xml:space="preserve">
+    <value>Confettis pour les célébrations</value>
+  </data>
+  <data name="TryIt" xml:space="preserve">
+    <value>Lancer des confettis</value>
+  </data>
+  <data name="ThisComputer" xml:space="preserve">
+    <value>Sur cet ordinateur</value>
+  </data>
+  <data name="ThisComputerFooter" xml:space="preserve">
+    <value>Les bords décorent le bureau derrière vos apps ; toujours au premier plan, ils passent devant elles, mais jamais devant une app en plein écran. Ce qui tombe est toujours sur le bureau. Exclues des partages d’écran, sauf si vous le demandez.</value>
+  </data>
+  <data name="NotOnThisComputer" xml:space="preserve">
+    <value>Cet ordinateur ne peut pas afficher de décorations à l’écran (Wayland ne laisse aucune app garder une fenêtre au-dessus des autres), mais l’encoche se déguise quand même.</value>
+  </data>
+  <data name="Edges" xml:space="preserve">
+    <value>Bords</value>
+  </data>
+  <data name="Top" xml:space="preserve">
+    <value>Haut</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>Bas</value>
+  </data>
+  <data name="TopAndBottom" xml:space="preserve">
+    <value>Haut et bas</value>
+  </data>
+  <data name="AllAround" xml:space="preserve">
+    <value>Tout autour</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="Small" xml:space="preserve">
+    <value>Petite</value>
+  </data>
+  <data name="Medium" xml:space="preserve">
+    <value>Moyenne</value>
+  </data>
+  <data name="Large" xml:space="preserve">
+    <value>Grande</value>
+  </data>
+  <data name="AllDisplays" xml:space="preserve">
+    <value>Tous les écrans</value>
+  </data>
+  <data name="OverWindows" xml:space="preserve">
+    <value>Toujours au premier plan</value>
+  </data>
+  <data name="StillOnBattery" xml:space="preserve">
+    <value>Immobiles sur batterie</value>
+  </data>
+  <data name="InShares" xml:space="preserve">
+    <value>Visibles dans les partages d’écran et les enregistrements</value>
+  </data>
+</root>

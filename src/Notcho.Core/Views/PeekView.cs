@@ -49,7 +49,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <summary>The black's bottom corners.</summary>
     public const double CornerRadius = 12;
 
-    PeekView(double cutoutWidth, double leftWidth, double rightWidth, double minWidth, double height, View? left, View? right, PeekKit kit)
+    PeekView(double cutoutWidth, double leftWidth, double rightWidth, double minWidth, double height, View? left, View? right, PeekKit kit, IDrawable? dress)
     {
         this.ticks = kit.Ticks;
         this.follows = kit.Follows;
@@ -59,6 +59,19 @@ sealed class PeekView : Grid, ILiveView, IWinged
         this.HeightRequest = height;
         this.Wings = Lay(this, cutoutWidth, leftWidth, rightWidth, minWidth, out this.black);
         var (leftInset, rightInset, _) = this.Wings;
+
+        // What the notch wears (a hat's trim, melted cheese), over the black and under the parts, drawn once.
+        if (dress != null)
+        {
+            var dressed = new GraphicsView
+            {
+                Drawable = new Clipped(dress),
+                BackgroundColor = Colors.Transparent,
+                InputTransparent = true,
+                Margin = this.black.Margin
+            };
+            this.Children.Add(dressed.At(columnSpan: 3));
+        }
 
         if (left != null)
         {
@@ -131,7 +144,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <param name="clickToOpen">The notch opens on a click: only then do parts carry buttons (the music ones).</param>
     /// <param name="pressed">A button on a part was clicked, before it acts - so the notch can tell it from a click on itself.</param>
     /// <param name="partPressed">A part was clicked (the share's badge opens Share).</param>
-    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed)
+    /// <param name="dress">What the notch wears over its black (see <see cref="INotchDressing"/>), or null.</param>
+    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, IDrawable? dress = null)
     {
         var kit = new PeekKit(pressed, clickToOpen);
         // Every part with its width, in order from the left wing's outer edge round to the right wing's.
@@ -160,7 +174,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
         var rightNeeds = rightWing != null ? Math.Ceiling(innerGap + rightContent + EdgeGap) : 0;
 
         var (leftWidth, rightWidth) = Widths(leftWish, rightWish, locked, leftNeeds, rightNeeds);
-        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, rightWing, kit);
+        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, rightWing, kit, dress);
     }
 
     /// <summary>
@@ -225,6 +239,20 @@ sealed class PeekView : Grid, ILiveView, IWinged
         var left = Math.Max(leftWish, leftNeeds);
         var right = Math.Max(rightWish, rightNeeds);
         return locked ? (Math.Max(left, right), Math.Max(left, right)) : (left, right);
+    }
+
+    /// <summary>A dress kept to the black's shape: square at the top, its bottom corners rounded as the black's are.</summary>
+    sealed class Clipped(IDrawable dress) : IDrawable
+    {
+        public void Draw(ICanvas canvas, RectF dirtyRect)
+        {
+            canvas.SaveState();
+            using var path = new PathF();
+            path.AppendRoundedRectangle(dirtyRect, 0, 0, (float)CornerRadius, (float)CornerRadius);
+            canvas.ClipPath(path);
+            dress.Draw(canvas, dirtyRect);
+            canvas.RestoreState();
+        }
     }
 
     public void Tick()

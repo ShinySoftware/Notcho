@@ -822,5 +822,31 @@ public static class DevFlowActions
             var worlds = Services.GetRequiredService<Services.PixelWorlds>();
             return $"theme={settings.PixelsTheme} placement={settings.PixelsPlacement} size={settings.PixelsSize} widgetAt={settings.PixelsWidgetAt} panelAt={settings.PixelsPanelAt} {worlds.Describe()}";
         });
+
+    [DevFlowAction("decor", Description = "Sets the decorations' schedule (off, seasons, always), theme (holiday, notcho, newyear, spooky, winter, hearts, party), edges (top, bottom, topandbottom, allaround), motion (twinkle, chase, steady) and style (smooth, eightbit), each left as it is when empty; inShares (true, false, empty to leave) shows them in screenshots; falling (true, false, empty to leave) lets things fall; confetti=true throws some; says what's up")]
+    public static Task<string> Decor(string schedule = "", string theme = "", string edges = "", string motion = "", string style = "", bool confetti = false, string inShares = "", string falling = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Services.DecorSettings>();
+            if (Enum.TryParse<Services.DecorSchedule>(schedule, true, out var newSchedule))
+                settings.DecorSchedule = newSchedule;
+            if (Enum.TryParse<Services.DecorTheme>(theme, true, out var newTheme))
+                settings.DecorTheme = newTheme;
+            if (Enum.TryParse<Notcho.Platform.DecorEdges>(edges, true, out var newEdges))
+                settings.DecorEdges = newEdges;
+            if (Enum.TryParse<Notcho.Platform.DecorBlinkKind>(motion, true, out var newMotion))
+                settings.DecorMotion = newMotion;
+            if (Enum.TryParse<Services.DecorStyle>(style, true, out var newStyle))
+                settings.DecorStyle = newStyle;
+            if (bool.TryParse(inShares, out var newInShares))
+                settings.DecorInShares = newInShares;
+            if (bool.TryParse(falling, out var newFalling))
+                settings.DecorFalling = newFalling;
+            var decor = Services.GetRequiredService<Services.DecorService>();
+            if (confetti)
+                decor.Celebrate();
+            return $"schedule={settings.DecorSchedule} theme={decor.Theme?.ToString() ?? "none"} showing={decor.IsShowing} still={decor.IsStill} steppedAside={decor.SteppedAside} " +
+                $"edges={settings.DecorEdges} motion={settings.DecorMotion} style={settings.DecorStyle} size={settings.DecorSize} inShares={settings.DecorInShares} falling={settings.DecorFalling} supported={decor.IsSupported} canFall={decor.CanFall}";
+        });
 }
 #endif

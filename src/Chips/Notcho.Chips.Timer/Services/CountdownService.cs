@@ -14,13 +14,16 @@ public sealed class CountdownService : IDisposable
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly IPlatformShell shell;
+    readonly Chips.Celebrations? celebrations;
     readonly ITimer finish;
     // UTC, so a DST switch or a time zone change doesn't move a countdown that's running.
     DateTimeOffset endsAt;
     TimeSpan pausedRemaining;
 
-    public CountdownService(IDispatcher dispatcher, TimeProvider time, IPlatformShell shell)
+    /// <param name="celebrations">Told when a countdown ends, for confetti if the decorations are up.</param>
+    public CountdownService(IDispatcher dispatcher, TimeProvider time, IPlatformShell shell, Chips.Celebrations? celebrations = null)
     {
+        this.celebrations = celebrations;
         this.dispatcher = dispatcher;
         this.time = time;
         this.shell = shell;
@@ -123,6 +126,7 @@ public sealed class CountdownService : IDisposable
 
         this.Cancel();
         this.shell.PlayAlert();
+        this.celebrations?.Celebrate("timer");
         this.Finished?.Invoke(this, EventArgs.Empty);
     }
 

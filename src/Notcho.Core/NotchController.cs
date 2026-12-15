@@ -137,6 +137,9 @@ public sealed class NotchController : INotch, IDisposable
     bool? controlsShowPlay;
     /// <summary>When a button on the closed notch was last clicked.</summary>
     DateTimeOffset buttonPressedAt = DateTimeOffset.MinValue;
+    /// <summary>What the closed notch may wear (see <see cref="INotchDressing"/>): the first that's dressed.</summary>
+    readonly IReadOnlyList<INotchDressing> dressings;
+
     /// <summary>When a part of the closed notch with a tab of its own (the share's badge) was last clicked.</summary>
     DateTimeOffset partPressedAt = DateTimeOffset.MinValue;
 
@@ -152,8 +155,10 @@ public sealed class NotchController : INotch, IDisposable
         IDispatcher dispatcher,
         TimeProvider time,
         ILogger<NotchController> logger,
-        IServiceProvider services)
+        IServiceProvider services,
+        IEnumerable<INotchDressing> dressings)
     {
+        this.dressings = dressings.ToList();
         this.notch = notch;
         this.fileDrop = fileDrop;
         this.settings = settings;
@@ -309,6 +314,8 @@ public sealed class NotchController : INotch, IDisposable
         this.items = this.chips.Items();
         foreach (var item in this.items)
             this.On<EventHandler>(h => item.Changed += h, h => item.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPeekChanged));
+        foreach (var dressing in this.dressings)
+            this.On<EventHandler>(h => dressing.Changed += h, h => dressing.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPeekChanged));
         this.behaviours = this.chips.NotchBehaviours();
         foreach (var behaviour in this.behaviours)
             behaviour.Attach(this);
@@ -809,7 +816,10 @@ public sealed class NotchController : INotch, IDisposable
     }
 
     /// <summary>Everything the closed notch is built from.</summary>
-    string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{this.settings.ClickToOpen}|{String.Join('|', this.PeekItems().Select(i => i.Key))}";
+    string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{this.settings.ClickToOpen}|{String.Join('|', this.PeekItems().Select(i => i.Key))}|{String.Join('|', this.dressings.Select(d => d.Key))}";
+
+    /// <summary>What the closed notch wears now, from the first feature dressing it; null for nothing.</summary>
+    IDrawable? Dress => this.dressings.Select(d => d.Dress).FirstOrDefault(d => d != null);
 
     /// <summary>
     /// Renders the current state. One render at a time: asking during one queues another, which renders
@@ -917,12 +927,14 @@ public sealed class NotchController : INotch, IDisposable
         }
     }
 
-    PeekView? BuildPeek()
+    /// <param name="dressed">With what the notch wears (see <see cref="INotchDressing"/>): the closed notch, not the open panel's neck.</param>
+    PeekView? BuildPeek(bool dressed = true)
     {
         var cutout = this.Cutout;
-        // An empty peek vanishes into a real camera notch; the stand-in has to stay drawn.
-        var keepEmpty = this.previewingSize || !this.HasHardwareCutout;
-        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed);
+        var dress = dressed ? this.Dress : null;
+        // An empty peek vanishes into a real camera notch; the stand-in has to stay drawn, and so does one that's dressed.
+        var keepEmpty = this.previewingSize || !this.HasHardwareCutout || dress != null;
+        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, dress);
     }
 
     /// <summary>
@@ -1040,7 +1052,8 @@ public sealed class NotchController : INotch, IDisposable
     View BuildNeck()
     {
         this.neckKey = this.PeekKey;
-        if (this.BuildPeek() is { } peek)
+        // Undressed: the panel carries on from the neck, where a hat's trim would cut across it.
+        if (this.BuildPeek(dressed: false) is { } peek)
         {
             peek.JoinPanel();
             return peek;

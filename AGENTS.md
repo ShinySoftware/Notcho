@@ -252,6 +252,39 @@ The design, so it isn't redone:
   (`IDesktopWidgetWindows`) opened by `PixelsWindows`: the widget, the strip along the bottom of the work area, or the
   panel, which is the same window floated over apps with `IDesktopWidgetWindows.Float`.
 
+## Decorations (seasonal themes)
+
+- Chip `decor`, no tab: Settings ▸ Decorations (`DecorPage`, group Screen), Deck keys `decor.toggle`, `decor.next`,
+  `decor.confetti`. `DecorService` picks the theme (`DecorSeasons.For`: off, through the year, or one all year) at
+  start, at midnight and on any `Decor*` setting, and hands a `DecorScene` to `IScreenDecor` only when its `Key`
+  changes. Themes (`DecorTheme`) are stored by name: never renamed.
+- **Nothing may cost CPU or memory you'd notice.** That's the design, so keep it:
+  - Every picture is painted once, in plain C# (`DecorCanvas`, signed-distance shapes, no MAUI), into premultiplied
+    BGRA (`DecorImage`) and cached per scale and edge on its `DecorSprite`; pieces of a kind share one picture. A head
+    turns it into its own picture once (a `CGImage`, an `SKImage`) and lets go of it with the scene.
+  - Edges are strips only as deep as their pieces (`DecorLayout.Strips`, in the SDK and tested), never a window the
+    size of the screen. Corners go in the top and bottom strips; the sides run between them.
+  - Blinking is a `DecorBlink` (steady, twinkle, chase) worked out from the clock, never stepped, and set only at the
+    scene's `StripInterval` (a chase's step, a twinkle 8 times a second, steady never). **Never a Core Animation
+    animation or emitter on a Mac**: while one runs the window server composites at the display's full rate (60 or
+    120 Hz) whatever frame rate it's asked for, measured at 10 to 15% of a core. `MacScreenDecor` sets layer
+    properties from an `NSTimer` with implicit actions off instead (about 1%).
+  - What falls is a `DecorFall` (at most `MaxCount` on a display), also closed form (`At(index, seconds)`). A Mac
+    moves a layer per piece 20 times a second in a window on the desktop; Windows a tiny layered window per piece,
+    only moved (`DeferWindowPos`). Neither touches what can't be seen (a Mac: the window's occlusion; Windows: locked,
+    the displays off, full screen, or a maximised window over it), and the timers stop with nothing to do.
+    Linux has none (`CanFall` false): without a compositor it would mean redrawing the screen.
+  - Held still (`IScreenDecor.PrefersStill`: Reduce Motion, Low Power Mode, Battery Saver; or on battery, a setting)
+    means steady bulbs and nothing falling. Presentation mode and full screen hide them.
+- **The notch's dress** is an `INotchDressing` (SDK): an `IDrawable` drawn along the notch's bottom edge, clipped to
+  it, and a `Key` that's part of the peek's key so the notch is rebuilt only when it changes. Core knows the interface,
+  never the chip.
+- **Celebrations** (`Celebrations` in the SDK) is how a feature says something's done (`Celebrate("timer")`) without
+  knowing about decorations; `DecorService` throws confetti if it's up and the setting's on. Take it as an optional
+  constructor parameter.
+- Edges sit on the desktop behind windows unless `DecorOverWindows` (Always on top, off to start with) is on.
+- Edges, displays, always on top, size and still on battery are `MachineKeys`; the rest syncs.
+
 ## Working rules
 
 - Commit on the current branch; don't create branches unless asked. Never push, open a pull request, or comment

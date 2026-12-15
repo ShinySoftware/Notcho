@@ -1,0 +1,207 @@
+using System.Globalization;
+using Notcho.Chips;
+using Notcho.Platform;
+using Notcho.Services;
+using Notcho.Views;
+using static Notcho.Chips.SettingsKit;
+using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
+using TableSection = Shiny.Maui.Controls.Sections.TableSection;
+
+namespace Notcho.Pages;
+
+/// <summary>Decorations' page: when they're up and which, how they look, and where on this computer's screens.</summary>
+sealed class DecorPage : ChipSettingsPage
+{
+    readonly DecorSettings settings;
+    readonly DecorService decor;
+    readonly DecorPageLocalized l;
+    SettingsPageHost page = null!;
+
+    public DecorPage(DecorSettings settings, DecorService decor, DecorPageLocalized l)
+    {
+        this.settings = settings;
+        this.decor = decor;
+        this.l = l;
+    }
+
+    public const string PageId = "Decor";
+
+    public override string Id => PageId;
+    public override string Title => this.l.Decorations;
+    public override string Keywords => this.l.Keywords;
+    public override string? Description => this.l.Description;
+    public override SettingsGroup Group => SettingsGroup.Screen;
+    public override int Order => 90;
+    public override string? Symbol => "sparkles";
+
+    public override void Build(IList<TableSection> sections, SettingsPageHost page)
+    {
+        this.page = page;
+        sections.Add(this.WhenSection());
+        sections.Add(this.LookSection());
+        sections.Add(this.ComputerSection());
+    }
+
+    string Name(DecorTheme theme) => theme switch
+    {
+        DecorTheme.Notcho => this.l.Notcho,
+        DecorTheme.NewYear => this.l.NewYear,
+        DecorTheme.Spooky => this.l.Spooky,
+        DecorTheme.Winter => this.l.Winter,
+        DecorTheme.Hearts => this.l.Hearts,
+        DecorTheme.Party => this.l.Party,
+        _ => this.l.Holiday
+    };
+
+    string Season(DecorTheme theme) => theme switch
+    {
+        DecorTheme.Notcho => this.l.NotchoSeason,
+        DecorTheme.NewYear => this.l.NewYearSeason,
+        DecorTheme.Spooky => this.l.SpookySeason,
+        DecorTheme.Winter => this.l.WinterSeason,
+        DecorTheme.Hearts => this.l.HeartsSeason,
+        DecorTheme.Party => this.l.PartySeason,
+        _ => this.l.HolidaySeason
+    };
+
+    static string ThemeSymbol(DecorTheme theme) => theme switch
+    {
+        DecorTheme.Notcho => "drop.fill",
+        DecorTheme.NewYear => "sparkles",
+        DecorTheme.Spooky => "moon.fill",
+        DecorTheme.Winter => "cloud.snow.fill",
+        DecorTheme.Hearts => "heart",
+        DecorTheme.Party => "star.fill",
+        _ => "lightbulb.fill"
+    };
+
+    /// <summary>What's up now, or why nothing is.</summary>
+    string Status()
+    {
+        if (this.decor.Theme is not { } theme)
+            return this.settings.DecorSchedule == DecorSchedule.Off ? "" : this.l.NothingInSeason;
+        if (this.decor.SteppedAside)
+            return this.l.SteppedAside;
+        var up = this.l.NowUpFormat(this.Name(theme));
+        return this.decor.IsStill ? $"{up} {this.l.HeldStill}" : up;
+    }
+
+    TableSection WhenSection()
+    {
+        var footer = String.Join(" ", new[] { this.l.WhenFooter, this.Status() }.Where(s => s.Length > 0));
+        var section = Section(this.l.When, footer);
+        View Schedule(string name, DecorSchedule schedule, string symbol) => Chip(name, () => this.Set(() => this.settings.DecorSchedule = schedule), this.settings.DecorSchedule == schedule, Ui.Blue, symbol);
+        section.Cells.Add(Captioned(this.l.When, ChipRows(
+        [
+            Schedule(this.l.Off, DecorSchedule.Off, "xmark"),
+            Schedule(this.l.Seasons, DecorSchedule.Seasons, "calendar"),
+            Schedule(this.l.Always, DecorSchedule.Always, "infinity")
+        ])));
+
+        if (this.settings.DecorSchedule == DecorSchedule.Always)
+        {
+            View Pick(DecorTheme theme) => Chip(this.Name(theme), () => this.Set(() => this.settings.DecorTheme = theme), this.settings.DecorTheme == theme, Ui.Green, ThemeSymbol(theme));
+            section.Cells.Add(Captioned(this.l.Theme, ChipRows(Enum.GetValues<DecorTheme>().Select(Pick))));
+        }
+        else if (this.settings.DecorSchedule == DecorSchedule.Seasons)
+        {
+            var off = this.settings.DecorSeasonsOff;
+            View Toggle(DecorTheme theme) => Chip($"{this.Name(theme)} · {this.Season(theme)}", () => this.Set(() =>
+            {
+                var now = this.settings.DecorSeasonsOff.ToHashSet();
+                if (!now.Remove(theme))
+                    now.Add(theme);
+                this.settings.DecorSeasonsOff = now;
+            }), !off.Contains(theme), Ui.Green, ThemeSymbol(theme));
+            section.Cells.Add(Captioned(this.l.Themes, ChipRows(Enum.GetValues<DecorTheme>().Select(Toggle)), this.l.ThemesNote));
+            section.Cells.Add(this.BirthdayCell());
+        }
+        return section;
+    }
+
+    /// <summary>The birthday the party comes out on: a month and a day, or none.</summary>
+    CustomCell BirthdayCell()
+    {
+        var saved = DecorSettings.ReadBirthday(this.settings.DecorBirthday);
+        var months = CultureInfo.CurrentUICulture.DateTimeFormat.MonthNames.Take(12).ToList();
+        var month = new Picker { Title = this.l.Month, ItemsSource = months, TextColor = Ui.Text, TitleColor = Ui.Tertiary, WidthRequest = 140, VerticalOptions = LayoutOptions.Center };
+        var day = new Picker { Title = this.l.Day, ItemsSource = Enumerable.Range(1, 31).Select(d => d.ToString(CultureInfo.CurrentUICulture)).ToList(), TextColor = Ui.Text, TitleColor = Ui.Tertiary, WidthRequest = 70, VerticalOptions = LayoutOptions.Center };
+        if (saved is { } b)
+        {
+            month.SelectedIndex = b.Month - 1;
+            day.SelectedIndex = b.Day - 1;
+        }
+        void Picked()
+        {
+            if (month.SelectedIndex < 0 || day.SelectedIndex < 0)
+                return;
+            var m = month.SelectedIndex + 1;
+            // 30 February is the 29th: the last day the month has.
+            var d = Math.Min(day.SelectedIndex + 1, DateTime.DaysInMonth(2024, m));
+            this.settings.DecorBirthday = DecorSettings.WriteBirthday(m, d);
+        }
+        month.SelectedIndexChanged += (_, _) => Picked();
+        day.SelectedIndexChanged += (_, _) => Picked();
+        var none = Chip(this.l.NoBirthday, () => this.Set(() => this.settings.DecorBirthday = ""), saved == null, Ui.Blue);
+        var row = new HorizontalStackLayout { Spacing = 8, Children = { month, day, none } };
+        return Captioned(this.l.Birthday, row, this.l.BirthdayNote);
+    }
+
+    TableSection LookSection()
+    {
+        var section = Section(this.l.Look, this.decor.CanFall || !this.decor.IsSupported ? this.l.LookFooter : $"{this.l.LookFooter} {this.l.NoFalling}");
+        View Bulbs(string name, DecorBulbs bulbs) => Chip(name, () => this.Set(() => this.settings.DecorBulbs = bulbs), this.settings.DecorBulbs == bulbs, Ui.Red);
+        section.Cells.Add(Captioned(this.l.Lights, ChipRows(
+        [
+            Bulbs(this.l.Classic, DecorBulbs.Classic),
+            Bulbs(this.l.Warm, DecorBulbs.Warm),
+            Bulbs(this.l.CandyCane, DecorBulbs.CandyCane)
+        ])));
+        section.Cells.Add(ChoiceCell(this.l.Motion, "sparkles", Ui.Yellow,
+            [(DecorBlinkKind.Twinkle, this.l.Twinkle), (DecorBlinkKind.Chase, this.l.Chase), (DecorBlinkKind.Steady, this.l.Steady)],
+            this.settings.DecorMotion, m => this.settings.DecorMotion = m));
+        section.Cells.Add(ChoiceCell(this.l.Style, "paintpalette.fill", Ui.Purple,
+            [(DecorStyle.Smooth, this.l.Smooth), (DecorStyle.EightBit, this.l.EightBit)],
+            this.settings.DecorStyle, s => this.settings.DecorStyle = s));
+        if (this.decor.CanFall)
+            section.Cells.Add(Switch(this.l.Falling, "cloud.snow.fill", Ui.Teal, this.settings.DecorFalling, on => this.settings.DecorFalling = on));
+        section.Cells.Add(Switch(this.l.DressNotch, "star.fill", Ui.Orange, this.settings.DecorDressNotch, on => this.settings.DecorDressNotch = on));
+        if (this.decor.CanFall)
+        {
+            section.Cells.Add(Switch(this.l.Celebrate, "sparkles", Ui.Pink, this.settings.DecorCelebrate, on => this.settings.DecorCelebrate = on));
+            section.Cells.Add(Button(this.l.TryIt, this.decor.Celebrate));
+        }
+        return section;
+    }
+
+    TableSection ComputerSection()
+    {
+        if (!this.decor.IsSupported)
+            return Section(this.l.ThisComputer, this.l.NotOnThisComputer);
+
+        var section = Section(this.l.ThisComputer, this.l.ThisComputerFooter);
+        View Edges(string name, DecorEdges edges) => Chip(name, () => this.Set(() => this.settings.DecorEdges = edges), this.settings.DecorEdges == edges, Ui.Blue);
+        section.Cells.Add(Captioned(this.l.Edges, ChipRows(
+        [
+            Edges(this.l.Top, DecorEdges.Top),
+            Edges(this.l.Bottom, DecorEdges.Bottom),
+            Edges(this.l.TopAndBottom, DecorEdges.TopAndBottom),
+            Edges(this.l.AllAround, DecorEdges.AllAround)
+        ])));
+        section.Cells.Add(ChoiceCell(this.l.Size, "textformat.size", Ui.Blue,
+            [(DecorSize.Small, this.l.Small), (DecorSize.Medium, this.l.Medium), (DecorSize.Large, this.l.Large)],
+            this.settings.DecorSize, s => this.settings.DecorSize = s));
+        section.Cells.Add(Switch(this.l.AllDisplays, "display", Ui.Blue, this.settings.DecorAllDisplays, on => this.settings.DecorAllDisplays = on));
+        section.Cells.Add(Switch(this.l.OverWindows, "macwindow", Ui.Blue, this.settings.DecorOverWindows, on => this.settings.DecorOverWindows = on));
+        section.Cells.Add(Switch(this.l.StillOnBattery, "battery.50percent", Ui.Green, this.settings.DecorStillOnBattery, on => this.settings.DecorStillOnBattery = on));
+        section.Cells.Add(Switch(this.l.InShares, "record.circle", Ui.Red, this.settings.DecorInShares, on => this.settings.DecorInShares = on));
+        return section;
+    }
+
+    /// <summary>A chip acts at once, then the page shows it picked.</summary>
+    void Set(Action change)
+    {
+        change();
+        this.page.Rebuild(true);
+    }
+}

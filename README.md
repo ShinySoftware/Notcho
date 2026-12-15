@@ -556,6 +556,20 @@ The pin on the card's header switches between the two: pinned, it's the floating
 
 The scene is drawn small or large (each pixel two, three or four points), and only while it shows. Where it sits and how big it is stay with each computer; the scene you picked syncs.
 
+### Decorations
+The screen dressed up for the time of year, or all year if you like, from Settings ▸ Decorations. Off to start with. **Through the year** puts up the right one on its own and takes it down again: Holiday lights in December, New Year's on the 31st and the 1st, Winter's icicles in January and February, Hearts for the week to Valentine's Day, Spooky in October, Notcho's own on 6 November, and Party on a birthday you give it. Leave any out. **All year** keeps one up.
+- **Holiday:** a string of coloured bulbs on a green wire, holly in the corners, snow falling on the desktop. Classic, warm white or candy cane bulbs.
+- **Notcho:** melted cheese dripping down the edge, jalapeño slices in it, nacho chips piled in the corners and the odd chip falling.
+- **New Year:** gold and silver lights, confetti falling, and a burst of it at midnight.
+- **Spooky:** orange, purple and green bulbs, cobwebs with their spiders in the corners, leaves falling.
+- **Winter:** icicles that glisten and a ridge of snow, and snow falling.
+- **Hearts:** a string of hanging hearts, and hearts falling.
+- **Party:** bunting, party poppers in the corners, confetti.
+
+Lights twinkle, chase or stay lit, and the look is smooth or 8-bit. The notch dresses up too (fur and a bobble, cheese, tinsel, candy corn, a cap of snow, hearts, sprinkles), and confetti bursts when a timer ends or the year turns (**Try it** shows you). Along the top, the bottom, both, or all round; on the desktop behind your windows, or **Always on top** over them; on the main display or every one; small, medium or large. They're left out of screen shares and recordings unless you say otherwise, step aside for presentation mode and full-screen apps, and hold still with Reduce Motion, Low Power Mode or Battery Saver, and on battery if you like.
+
+They're made to cost nothing you'd notice: each picture is drawn once, the edges are windows only as deep as what hangs in them, never the whole screen, and only what changes is drawn again. The bulbs change only as often as they blink (eight times a second for a twinkle, never when they're steady) and what falls moves twenty times a second (fifteen on Windows), never at the display's full rate; nothing that can't be seen is touched, so it all stops while windows cover it, the screen's locked or the display's asleep. On a Mac, twinkling lights and snow together cost Notcho about half a percent of one core. Deck keys turn them on or off, change the theme and throw confetti. macOS, Windows and Linux (X11, without falling pieces); the Windows side is built but hasn't been tried on a PC yet. Under Wayland only the notch dresses up: Wayland lets no app keep a click-through window over the others. Where they hang, how big and over or behind your windows stay with each computer; the rest syncs.
+
 ### Calculator
 A pocket calculator, clicked rather than typed: × and ÷ go before + and −, and it works in decimals, so 0.1 + 0.2 is 0.3. Recent sums are kept beside the keypad; click one to bring its answer back. The copy button puts the number on the clipboard without thousands separators, so it pastes anywhere. Settings can turn off digit grouping or the history, or copy every answer as you press =.
 

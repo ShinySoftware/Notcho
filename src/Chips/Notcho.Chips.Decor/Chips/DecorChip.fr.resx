@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Decorations" xml:space="preserve">
+    <value>Décorations</value>
+  </data>
+  <data name="DecorToggle" xml:space="preserve">
+    <value>Décorations activées ou non</value>
+  </data>
+  <data name="DecorNext" xml:space="preserve">
+    <value>Thème de décorations suivant</value>
+  </data>
+  <data name="DecorNextShort" xml:space="preserve">
+    <value>Thème suivant</value>
+  </data>
+  <data name="DecorConfetti" xml:space="preserve">
+    <value>Lancer des confettis</value>
+  </data>
+  <data name="DecorConfettiShort" xml:space="preserve">
+    <value>Confettis</value>
+  </data>
+</root>

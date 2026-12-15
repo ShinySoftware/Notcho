@@ -49,7 +49,11 @@ public static class MauiProgram
         // The edge light only with GTK on X11 (XWayland included): Wayland lets no app keep a click-through window over
         // the others, and with none registered the Presentation chip hides the light.
         if (WindowBackend.IsX11)
+        {
             builder.Services.AddSingleton<IEdgeLight, LinuxEdgeLight>();
+            // The screen's decorations too, for the same reason; the notch still dresses up under Wayland.
+            builder.Services.AddSingleton<IScreenDecor, LinuxScreenDecor>();
+        }
         // This head's own strings (Linux/*.resx), for the classes above. Core's generator made a class of the same
         // name in the same namespace, which InternalsVisibleTo shows here, so the extension method call would be
         // ambiguous: this head's class is named instead, and wins over Core's (that's what CS0436 reports).
