@@ -149,7 +149,7 @@ public static class DevSpace
         return found
             .AsParallel()
             .WithCancellation(ct)
-            .Select(f => Output(f.Kind, f.Project, spare))
+            .Select(f => Output(f.Kind, f.Project, spare, ct))
             .OfType<BuildOutput>()
             .ToList();
     }
@@ -166,7 +166,7 @@ public static class DevSpace
     static bool IsReal(DirectoryInfo dir) => dir.LinkTarget == null && !dir.Attributes.HasFlag(FileAttributes.ReparsePoint);
 
     /// <summary>A project's output folders, measured; null when it has none, or one touches a folder in <paramref name="spare"/>.</summary>
-    static BuildOutput? Output(ProjectKind kind, DirectoryInfo project, IReadOnlyCollection<string> spare)
+    static BuildOutput? Output(ProjectKind kind, DirectoryInfo project, IReadOnlyCollection<string> spare, CancellationToken ct)
     {
         var paths = kind.Outputs
             .Select(name => new DirectoryInfo(Path.Combine(project.FullName, name)))
@@ -180,7 +180,7 @@ public static class DevSpace
         var newest = DateTime.MinValue;
         foreach (var path in paths)
         {
-            var (size, last) = Measure(path, CancellationToken.None);
+            var (size, last) = Measure(path, ct);
             bytes += size;
             newest = last > newest ? last : newest;
         }
@@ -304,6 +304,10 @@ public static class DevSpace
     /// Leaves files of no length: for temp, caches and logs, where a live socket or pipe (a tmux session's, an agent's)
     /// looks like one, as .NET can't tell them apart. They free nothing, so nothing's lost by leaving them.
     /// </param>
+    /// <param name="ct">
+    /// Stops part way (Tidy's Stop) without throwing: what's deleted stays deleted and is counted, and the folder is left
+    /// with the rest in it.
+    /// </param>
     public static Freed Delete(string path, CancellationToken ct, bool keepEmpty = false)
     {
         var dir = new DirectoryInfo(path);
@@ -320,13 +324,12 @@ public static class DevSpace
         // A folder that can't be written can't have what's in it deleted either.
         Writable(dir);
         var freed = default(Freed);
-        var entries = Children(dir).Where(e => !(keepEmpty && e is FileInfo { LinkTarget: null, Length: 0 }));
+        var entries = Children(dir)
+            .Where(e => !(keepEmpty && e is FileInfo { LinkTarget: null, Length: 0 }))
+            .TakeWhile(_ => !ct.IsCancellationRequested);
         foreach (var entry in entries)
-        {
-            ct.ThrowIfCancellationRequested();
             freed += entry is DirectoryInfo child && IsReal(child) ? DeleteTree(child, ct, keepEmpty) : Remove(entry, Size(entry));
-        }
-        return freed + Remove(dir, 0);
+        return ct.IsCancellationRequested ? freed : freed + Remove(dir, 0);
     }
 
     static void Writable(FileSystemInfo entry)

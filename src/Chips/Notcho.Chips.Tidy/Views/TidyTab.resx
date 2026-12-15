@@ -148,4 +148,16 @@
   <data name="ByItself" xml:space="preserve">
     <value>Cleaned by itself {0}: {1}</value>
   </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Stopping" xml:space="preserve">
+    <value>Stopping…</value>
+  </data>
+  <data name="ScanStopped" xml:space="preserve">
+    <value>Scan stopped. The last scan is still shown.</value>
+  </data>
+  <data name="CleanStopped" xml:space="preserve">
+    <value>Stopped. {0}</value>
+  </data>
 </root>

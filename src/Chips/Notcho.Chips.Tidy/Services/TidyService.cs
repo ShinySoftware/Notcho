@@ -26,6 +26,8 @@ public sealed record TidyRow(string Id, TidyGroup Group, IReadOnlyList<string> T
 /// temp, the Trash) when asked to, never by itself, keeps which rows are ticked, and cleans the ticked ones only once a
 /// confirmation listing them is accepted. The automatic cleans (<see cref="CleanByItselfAsync"/>) measure and clean just
 /// their own rows. One scan or clean at a time, off the main thread; <see cref="Changed"/> is raised on the main one.
+/// Work belongs to this service, not the tab, so it carries on to the end with the panel closed (held at full speed by
+/// <see cref="IBusyWork"/>), unless <see cref="Stop"/> is pressed.
 /// </summary>
 [Singleton]
 public sealed class TidyService
@@ -38,6 +40,7 @@ public sealed class TidyService
 
     readonly TidySettings settings;
     readonly IFileActions? files;
+    readonly IBusyWork? busyWork;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly ILogger logger;
@@ -46,11 +49,18 @@ public sealed class TidyService
     /// <summary>Tells Get started when the person has done one of its steps.</summary>
     readonly GuideMarks? guide;
 
-    public TidyService(TidySettings settings, IEnumerable<IFileActions> files, IDispatcher dispatcher, TimeProvider time, ILogger<TidyService> logger, GuideMarks? guide = null)
+    /// <summary>Stops the scan or clean under way; null when none is.</summary>
+    CancellationTokenSource? stop;
+
+    /// <summary>Holds the system to full speed while work is under way.</summary>
+    IDisposable? busy;
+
+    public TidyService(TidySettings settings, IEnumerable<IFileActions> files, IEnumerable<IBusyWork> busyWork, IDispatcher dispatcher, TimeProvider time, ILogger<TidyService> logger, GuideMarks? guide = null)
     {
         this.guide = guide;
         this.settings = settings;
         this.files = files.FirstOrDefault();
+        this.busyWork = busyWork.FirstOrDefault();
         this.dispatcher = dispatcher;
         this.time = time;
         this.logger = logger;
@@ -84,6 +94,12 @@ public sealed class TidyService
 
     /// <summary>Which of the rows being cleaned this is, from 1, and how many there are.</summary>
     public (int At, int Of) Step { get; private set; }
+
+    /// <summary>Stop was pressed and the work under way is winding down (a file being deleted is finished first).</summary>
+    public bool Stopping { get; private set; }
+
+    /// <summary>What the last scan or clean was, when Stop ended it; null when it ran to the end.</summary>
+    public TidyWork? Stopped { get; private set; }
 
     /// <summary>What the last clean freed, or null before one.</summary>
     public Freed? LastFreed { get; private set; }
@@ -172,20 +188,59 @@ public sealed class TidyService
     public static IReadOnlyList<string> AllRowIds()
         => [.. DevSpace.Kinds(DevSpace.ThisOs).Select(k => k.Id), .. DevSpace.Items().Select(i => i.Id)];
 
+    /// <summary>
+    /// Stops the scan or clean under way. A stopped scan is thrown away (the last one stays); a stopped clean keeps what it
+    /// deleted, says what that freed, and the rows it finished show as emptied. Nothing when nothing is under way.
+    /// </summary>
+    public void Stop()
+    {
+        if (this.stop is not { IsCancellationRequested: false } stop)
+            return;
+        stop.Cancel();
+        this.Stopping = true;
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Work starts (inside the gate): a way to stop it, and the system held at full speed.</summary>
+    CancellationToken Begin(string reason)
+    {
+        var stop = new CancellationTokenSource();
+        this.stop = stop;
+        this.busy = this.busyWork?.Begin(reason);
+        this.Set(() => (this.Stopped, this.Stopping) = (null, false));
+        return stop.Token;
+    }
+
+    /// <summary>Work ends (still inside the gate), stopped or not.</summary>
+    void End(TidyWork work)
+    {
+        var stopped = this.stop?.IsCancellationRequested == true;
+        // Not disposed: Stop may be reading it on the main thread, and a source with no timer holds nothing to free.
+        this.stop = null;
+        this.busy?.Dispose();
+        this.busy = null;
+        this.Set(() => (this.Stopped, this.Stopping) = (stopped ? work : null, false));
+    }
+
     /// <summary>Measures everything again: only ever when asked, from the tab's Scan.</summary>
     public async Task ScanAsync()
     {
         if (!await this.gate.WaitAsync(0).ConfigureAwait(false))
             return;
+        var ct = this.Begin("Tidy scan");
         try
         {
             this.Set(() => this.Scanning = true);
             var folders = this.Folders;
             var spare = this.Spare;
             var simulators = OperatingSystem.IsMacOS() ? await UnavailableSimulatorsAsync().ConfigureAwait(false) : [];
-            var scan = await Task.Run(() => Scan(folders, spare, simulators, this.time.GetUtcNow(), null)).ConfigureAwait(false);
+            var scan = await Task.Run(() => Scan(folders, spare, simulators, this.time.GetUtcNow(), null, ct), ct).ConfigureAwait(false);
             this.Set(() => this.Last = scan);
             this.guide?.Mark(TidyGuide.Scanned);
+        }
+        catch (Exception) when (ct.IsCancellationRequested)
+        {
+            this.logger.LogInformation("Tidy: the scan was stopped");
         }
         catch (Exception e)
         {
@@ -193,24 +248,29 @@ public sealed class TidyService
         }
         finally
         {
+            this.End(TidyWork.Scan);
             this.Set(() => this.Scanning = false);
             this.gate.Release();
         }
     }
 
-    /// <summary>Measures every row, or only those in <paramref name="only"/> (an automatic clean's).</summary>
-    static TidyScan Scan(IReadOnlyList<string> folders, IReadOnlyList<string> spare, IReadOnlyList<string> simulators, DateTimeOffset at, IReadOnlySet<string>? only)
+    /// <summary>
+    /// Measures every row, or only those in <paramref name="only"/> (an automatic clean's); throws when
+    /// <paramref name="ct"/> stops it.
+    /// </summary>
+    static TidyScan Scan(IReadOnlyList<string> folders, IReadOnlyList<string> spare, IReadOnlyList<string> simulators, DateTimeOffset at, IReadOnlySet<string>? only, CancellationToken ct)
     {
         var kinds = DevSpace.Kinds(DevSpace.ThisOs).Where(k => only == null || only.Contains(k.Id)).ToList();
         var projects = kinds.Count == 0
             ? Task.FromResult<IReadOnlyList<BuildOutput>>([])
-            : Task.Run(() => DevSpace.FindBuildOutput(folders, kinds, spare, CancellationToken.None));
+            : Task.Run(() => DevSpace.FindBuildOutput(folders, kinds, spare, ct), ct);
         var items = DevSpace.Items()
             .Where(i => only == null || only.Contains(i.Id))
             .Select(i => i.Id == SimulatorsId ? i with { Paths = simulators } : i)
             .AsParallel()
             .AsOrdered()
-            .Select(i => DevSpace.Measure(i, at.UtcDateTime, CancellationToken.None, spare))
+            .WithCancellation(ct)
+            .Select(i => DevSpace.Measure(i, at.UtcDateTime, ct, spare))
             .ToList();
         return new TidyScan(projects.Result.OrderByDescending(p => p.Bytes).ToList(), items, at);
     }
@@ -269,19 +329,21 @@ public sealed class TidyService
     {
         if (this.Last is not { } scan || rows.Count == 0 || !await this.gate.WaitAsync(0).ConfigureAwait(false))
             return;
+        var ct = this.Begin("Tidy clean");
         try
         {
-            var (freed, emptiedTrash) = await this.CleanRowsAsync(rows, scan).ConfigureAwait(false);
+            var (freed, emptiedTrash, done) = await this.CleanRowsAsync(rows, scan, ct).ConfigureAwait(false);
             this.Set(() =>
             {
                 this.LastFreed = freed;
                 this.LastEmptiedTrash = emptiedTrash;
                 this.LastByItself = null;
-                this.Last = this.Last is { } last ? Forget(last, rows) : null;
+                this.Last = this.Last is { } last ? Forget(last, done) : null;
             });
         }
         finally
         {
+            this.End(TidyWork.Clean);
             this.Set(() => this.Cleaning = null);
             this.gate.Release();
         }
@@ -296,6 +358,7 @@ public sealed class TidyService
     {
         if (rowIds.Count == 0 || !await this.gate.WaitAsync(0).ConfigureAwait(false))
             return null;
+        var ct = this.Begin("Tidy automatic clean");
         try
         {
             var only = rowIds.ToHashSet();
@@ -303,17 +366,23 @@ public sealed class TidyService
             var spare = this.Spare;
             var simulators = OperatingSystem.IsMacOS() && only.Contains(SimulatorsId) ? await UnavailableSimulatorsAsync().ConfigureAwait(false) : [];
             var now = this.time.GetUtcNow();
-            var scan = await Task.Run(() => Scan(folders, spare, simulators, now, only)).ConfigureAwait(false);
+            var scan = await Task.Run(() => Scan(folders, spare, simulators, now, only, ct), ct).ConfigureAwait(false);
             var rows = this.Rows(scan).Where(r => only.Contains(r.Id) && r.Bytes > 0 && !r.Blocked).ToList();
-            var (freed, _) = await this.CleanRowsAsync(rows, scan).ConfigureAwait(false);
+            var (freed, _, done) = await this.CleanRowsAsync(rows, scan, ct).ConfigureAwait(false);
             this.Set(() =>
             {
                 this.LastFreed = freed;
                 this.LastEmptiedTrash = false;
                 this.LastByItself = now;
-                this.Last = this.Last is { } last ? Forget(last, rows) : null;
+                this.Last = this.Last is { } last ? Forget(last, done) : null;
             });
             return freed;
+        }
+        catch (Exception) when (ct.IsCancellationRequested)
+        {
+            // Stopped while measuring: nothing was deleted, so it's tried again when next due.
+            this.logger.LogInformation("Tidy: an automatic clean was stopped");
+            return null;
         }
         catch (Exception e)
         {
@@ -322,19 +391,24 @@ public sealed class TidyService
         }
         finally
         {
+            this.End(TidyWork.Clean);
             this.Set(() => this.Cleaning = null);
             this.gate.Release();
         }
     }
 
-    /// <summary>Cleans each row in turn, saying which it's on; what was freed, and whether Finder emptied the Trash.</summary>
-    async Task<(Freed Freed, bool EmptiedTrash)> CleanRowsAsync(IReadOnlyList<TidyRow> rows, TidyScan scan)
+    /// <summary>
+    /// Cleans each row in turn, saying which it's on, until the end or <paramref name="ct"/> stops it: what was freed,
+    /// whether Finder emptied the Trash, and the rows cleaned to the end (a row stopped part way isn't one).
+    /// </summary>
+    async Task<(Freed Freed, bool EmptiedTrash, IReadOnlyList<TidyRow> Done)> CleanRowsAsync(IReadOnlyList<TidyRow> rows, TidyScan scan, CancellationToken ct)
     {
         var freed = default(Freed);
         var emptiedTrash = false;
+        var done = new List<TidyRow>();
         try
         {
-            for (var i = 0; i < rows.Count; i++)
+            for (var i = 0; i < rows.Count && !ct.IsCancellationRequested; i++)
             {
                 var row = rows[i];
                 var step = (i + 1, rows.Count);
@@ -342,15 +416,17 @@ public sealed class TidyService
                 if (row.Blocked && row.Id == TrashId)
                     emptiedTrash |= this.files != null && await this.files.EmptyTrashAsync().ConfigureAwait(false);
                 else
-                    freed += await Task.Run(() => this.CleanRowAsync(row, scan)).ConfigureAwait(false);
+                    freed += await Task.Run(() => this.CleanRowAsync(row, scan, ct)).ConfigureAwait(false);
+                if (!ct.IsCancellationRequested)
+                    done.Add(row);
             }
-            this.logger.LogInformation("Tidy: cleaned {Rows}, {Bytes} bytes freed, {Failed} files left", String.Join(", ", rows.Select(r => r.Id)), freed.Bytes, freed.Failed);
+            this.logger.LogInformation("Tidy: cleaned {Rows}{Stopped}, {Bytes} bytes freed, {Failed} files left", String.Join(", ", done.Select(r => r.Id)), ct.IsCancellationRequested ? " (stopped)" : "", freed.Bytes, freed.Failed);
         }
         catch (Exception e)
         {
             this.logger.LogWarning(e, "Tidy: a clean failed");
         }
-        return (freed, emptiedTrash);
+        return (freed, emptiedTrash, done);
     }
 
     /// <summary>
@@ -371,7 +447,7 @@ public sealed class TidyService
     /// One row. Projects whose output changed since the scan (built since) are passed over; what ages out is measured again
     /// first, so nothing touched since the scan goes; Xcode's unavailable simulators are deleted by <c>simctl</c>.
     /// </summary>
-    async Task<Freed> CleanRowAsync(TidyRow row, TidyScan scan)
+    async Task<Freed> CleanRowAsync(TidyRow row, TidyScan scan, CancellationToken ct)
     {
         if (row.Id == SimulatorsId)
         {
@@ -389,15 +465,32 @@ public sealed class TidyService
                 .Where(p => folders.Any(f => DevSpace.Holds(f, p)))
                 .Where(p => !DevSpace.Touches(p, spare))
                 .Where(p => Directory.GetLastWriteTimeUtc(p) < scan.At.UtcDateTime);
-            return unchanged.Aggregate(default(Freed), (sum, path) => sum + DevSpace.Delete(path, CancellationToken.None));
+            return unchanged
+                .TakeWhile(_ => !ct.IsCancellationRequested)
+                .Aggregate(default(Freed), (sum, path) => sum + DevSpace.Delete(path, ct));
         }
 
         var item = scan.Items.First(u => u.Item.Id == row.Id).Item;
         var targets = item.How == TidyHow.Contents
-            ? DevSpace.Measure(item, this.time.GetUtcNow().UtcDateTime, CancellationToken.None, spare).Targets
+            ? MeasureAgain(item, spare, ct)
             : row.Targets.Where(p => !DevSpace.Touches(p, spare)).ToList();
         var keepEmpty = item.OlderThan > TimeSpan.Zero;
-        return targets.Aggregate(default(Freed), (sum, path) => sum + DevSpace.Delete(path, CancellationToken.None, keepEmpty));
+        return targets
+            .TakeWhile(_ => !ct.IsCancellationRequested)
+            .Aggregate(default(Freed), (sum, path) => sum + DevSpace.Delete(path, ct, keepEmpty));
+    }
+
+    /// <summary>What ages out of an item now, or nothing once stopped.</summary>
+    IReadOnlyList<string> MeasureAgain(TidyItem item, IReadOnlyCollection<string> spare, CancellationToken ct)
+    {
+        try
+        {
+            return DevSpace.Measure(item, this.time.GetUtcNow().UtcDateTime, ct, spare).Targets;
+        }
+        catch (OperationCanceledException)
+        {
+            return [];
+        }
     }
 
     static async Task<(int Code, string Output)> RunAsync(string file, params string[] args)
@@ -428,6 +521,13 @@ public sealed class TidyService
         change();
         this.Changed?.Invoke(this, EventArgs.Empty);
     });
+}
+
+/// <summary>The two kinds of work Tidy does, for saying which one Stop ended.</summary>
+public enum TidyWork
+{
+    Scan,
+    Clean
 }
 
 /// <summary>Tidy's Get started steps, by id (stored once done: never renamed).</summary>

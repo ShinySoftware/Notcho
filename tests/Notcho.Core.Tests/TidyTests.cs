@@ -185,6 +185,37 @@ public sealed class TidyTests : IDisposable
     }
 
     [Fact]
+    public void AStoppedDeleteLeavesTheFolderAndThrowsNothing()
+    {
+        this.File(10, "cache", "a.bin");
+        this.File(20, "cache", "b.bin");
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+
+        var freed = DevSpace.Delete(Path.Combine(this.root.FullName, "cache"), stop.Token);
+
+        Assert.Equal(default, freed);
+        Assert.Equal(2, Directory.GetFiles(Path.Combine(this.root.FullName, "cache")).Length);
+    }
+
+    [Fact]
+    public void AStopPartWayCountsWhatWasDeleted()
+    {
+        for (var i = 0; i < 6; i++)
+            this.File(10, "cache", $"{i}.bin");
+        var folder = Path.Combine(this.root.FullName, "cache");
+        using var stop = new CancellationTokenSource();
+        // Three files deleted before Stop, as a clean's walk would: they're counted, and the rest stay with the folder.
+        var freed = Directory.GetFiles(folder).Take(3).Aggregate(default(Freed), (sum, f) => sum + DevSpace.Delete(f, stop.Token));
+        stop.Cancel();
+        freed += DevSpace.Delete(folder, stop.Token);
+
+        Assert.Equal(new Freed(30, 0), freed);
+        Assert.Equal(3, Directory.GetFiles(folder).Length);
+        Assert.True(Directory.Exists(folder));
+    }
+
+    [Fact]
     public void ALinkInPlaceOfTheFolderIsAllThatGoes()
     {
         var precious = this.File(5, "precious", "keep.txt");

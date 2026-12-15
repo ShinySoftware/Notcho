@@ -5,7 +5,8 @@ namespace Notcho.Views;
 /// <summary>
 /// The Tidy tab: everything that can be cleaned, grouped (projects' build output, Xcode, developer caches, the system), a
 /// row each with its size and a tick; and a Clean button for the ticked ones, which first shows them all, with the total,
-/// to delete or cancel. While it cleans, which row it's on. Nothing is measured until Scan is clicked.
+/// to delete or cancel. While it scans or cleans, a spinner, which row it's on and Stop. Nothing is measured until Scan is
+/// clicked.
 /// </summary>
 /// <remarks>Built again whole when a scan or clean starts, moves on or ends, or a row is ticked.</remarks>
 sealed class TidyTab : VerticalStackLayout
@@ -48,17 +49,40 @@ sealed class TidyTab : VerticalStackLayout
     /// <summary>What's listed, and Scan (with how long ago the last was), or what's under way.</summary>
     View Header()
     {
-        View status = this.tidy.Cleaning is { } cleaning
-            ? Ui.Label(this.l.CleaningFormat(this.Name(cleaning), this.tidy.Step.At, this.tidy.Step.Of), 11, color: Ui.Tertiary)
-            : this.tidy.Scanning
-                ? Ui.Label(this.tidy.Last == null ? "" : this.l.Scanning, 11, color: Ui.Tertiary)
-                : this.ScanButton();
+        var busy = this.tidy.Scanning || this.tidy.Cleaning != null;
+        var status = busy ? this.Working() : this.ScanButton();
         status.VerticalOptions = LayoutOptions.Center;
         return new Grid
         {
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children = { Ui.Caption(this.l.Choose).At(column: 0), status.At(column: 1) }
         };
+    }
+
+    /// <summary>
+    /// What's under way: a spinner, what it's doing (which row a clean is on), and Stop; once Stop is pressed, that it's
+    /// stopping, as a file being deleted is finished first.
+    /// </summary>
+    View Working()
+    {
+        var text = this.tidy.Stopping
+            ? this.l.Stopping
+            : this.tidy.Cleaning is { } cleaning
+                ? this.l.CleaningFormat(this.Name(cleaning), this.tidy.Step.At, this.tidy.Step.Of)
+                : this.l.Scanning;
+        var label = Ui.Label(text, 11, color: Ui.Tertiary);
+        label.MaxLines = 1;
+        label.LineBreakMode = LineBreakMode.TailTruncation;
+        label.VerticalOptions = LayoutOptions.Center;
+        var spinner = new ActivityIndicator { IsRunning = true, Color = Ui.Secondary, WidthRequest = 14, HeightRequest = 14, VerticalOptions = LayoutOptions.Center };
+        var row = new HorizontalStackLayout { Spacing = 8, Children = { spinner, label } };
+        if (!this.tidy.Stopping)
+        {
+            var stop = Ui.Chip(this.l.Stop, this.tidy.Stop, symbol: "stop.fill", id: "Tidy stop");
+            stop.VerticalOptions = LayoutOptions.Center;
+            row.Children.Add(stop);
+        }
+        return row;
     }
 
     /// <summary>Scan, or Scan again beside how long ago the last scan was: the only way anything is measured.</summary>
@@ -171,11 +195,17 @@ sealed class TidyTab : VerticalStackLayout
         var total = toClean.Sum(r => r.Bytes);
         var busy = this.tidy.Scanning || this.tidy.Cleaning != null;
 
-        var text = this.tidy.LastFreed is { } freed && !busy
-            ? this.tidy.LastByItself is { } at
-                ? this.l.ByItselfFormat(TabParts.Age(DateTimeOffset.UtcNow - at), this.Freed(freed))
-                : this.Freed(freed)
-            : this.l.Hint;
+        var text = busy
+            ? this.l.Hint
+            : this.tidy.Stopped == TidyWork.Scan
+                ? this.l.ScanStopped
+                : this.tidy.LastFreed is { } freed
+                    ? this.tidy.Stopped == TidyWork.Clean
+                        ? this.l.CleanStoppedFormat(this.Freed(freed))
+                        : this.tidy.LastByItself is { } at
+                            ? this.l.ByItselfFormat(TabParts.Age(DateTimeOffset.UtcNow - at), this.Freed(freed))
+                            : this.Freed(freed)
+                    : this.l.Hint;
         var hint = Ui.Label(text, 11, color: Ui.Secondary);
         hint.LineBreakMode = LineBreakMode.WordWrap;
         hint.MaxLines = 3;
