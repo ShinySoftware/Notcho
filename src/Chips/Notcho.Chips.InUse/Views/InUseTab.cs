@@ -138,8 +138,7 @@ sealed class InUseTab : VerticalStackLayout
         if (!self)
         {
             buttons.Children.Add(Ui.Chip(this.l.Quit, () => this.inUse.Quit(holder), id: $"InUse quit {holder.Pid}"));
-            var force = Ui.SymbolButton("xmark", () => this.inUse.ForceQuit(holder), 9, armed ? Ui.Red : Ui.Tertiary, this.l.ForceQuit, padding: new Thickness(6));
-            force.AutomationId = $"InUse force quit {holder.Pid}";
+            var force = Ui.SymbolButton("xmark", () => this.inUse.ForceQuit(holder), 9, armed ? Ui.Red : Ui.Tertiary, this.l.ForceQuit, padding: new Thickness(6), id: $"InUse force quit {holder.Pid}");
             force.VerticalOptions = LayoutOptions.Center;
             buttons.Children.Add(force);
         }
@@ -226,7 +225,8 @@ sealed class InUseTab : VerticalStackLayout
     /// <summary>The rows in a card that scrolls past <see cref="RowsShown"/>.</summary>
     static View List(IReadOnlyList<View> rows)
     {
-        var list = new VerticalStackLayout { Spacing = 0 };
+        // Clear of the scroll bar, which is drawn over the content at the right.
+        var list = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 0, 16, 0) };
         foreach (var row in rows)
             list.Children.Add(row);
         var scroller = new ScrollView
@@ -235,7 +235,7 @@ sealed class InUseTab : VerticalStackLayout
             HeightRequest = Math.Min(rows.Count, RowsShown) * RowHeight,
             VerticalScrollBarVisibility = ScrollBarVisibility.Default
         };
-        return Ui.Card(scroller, new Thickness(12, 4, 8, 4));
+        return Ui.Card(scroller, new Thickness(12, 4, 4, 4));
     }
 
     /// <summary>A row: its icon, a name over a second line, and its buttons at the end.</summary>

@@ -718,6 +718,10 @@ public static class DevFlowActions
             return folder != null;
         });
 
+    [DevFlowAction("in-use-look", Description = "Looks for the programs holding a file or folder open, as dropping it on the notch does; open the InUse tab to see them")]
+    public static Task InUseLook([Description("The file's or folder's full path")] string path)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.InUseService>().Look([path]));
+
     [DevFlowAction("deck-edit", Description = "Puts the notch's Deck tab in or out of edit mode")]
     public static Task DeckEdit([Description("True for edit mode")] bool editing = true)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<DeckService>().SetNotchEditing(editing));

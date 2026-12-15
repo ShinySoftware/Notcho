@@ -264,7 +264,11 @@ public static class Ui
     }
 
     /// <summary>A tappable symbol, with room around it to hit. Native buttons draw their own bezel.</summary>
-    public static Border SymbolButton(string name, Action tapped, double size = 15, Color? color = null, string? hint = null, Color? background = null, Thickness? padding = null)
+    /// <param name="id">
+    /// Its automation id when it isn't the hint (a row's own, the same in every language). Given here because an automation
+    /// id can be set only once: setting it again afterwards throws, and a tab that does can't be built.
+    /// </param>
+    public static Border SymbolButton(string name, Action tapped, double size = 15, Color? color = null, string? hint = null, Color? background = null, Thickness? padding = null, string? id = null)
     {
         var button = new Border
         {
@@ -276,10 +280,9 @@ public static class Ui
             Content = Symbol(name, size, color)
         };
         if (hint != null)
-        {
             SemanticProperties.SetDescription(button, hint);
-            button.AutomationId = hint;
-        }
+        if ((id ?? hint) is { } automationId)
+            button.AutomationId = automationId;
         return button.Pressable(tapped);
     }
 
