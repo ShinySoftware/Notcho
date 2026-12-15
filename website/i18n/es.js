@@ -1787,5 +1787,7 @@
  "Decorations NEW IN 7.0": "Decoraciones <span class=\"new-pill\" style=\"font-size:10px;padding:2px 7px;vertical-align:middle\">NUEVO EN LA 7.0</span>",
  "Pixel Pals NEW IN 7.0": "Amigos píxel <span class=\"new-pill\" style=\"font-size:10px;padding:2px 7px;vertical-align:middle\">NUEVO EN LA 7.0</span>",
  "A clear desktop": "Un escritorio despejado",
- "Pixel Pals: a little 8-bit world on your desktop, new in 7.0": "Amigos píxel: un pequeño mundo de 8 bits en tu escritorio, nuevo en la 7.0"
+ "Pixel Pals: a little 8-bit world on your desktop, new in 7.0": "Amigos píxel: un pequeño mundo de 8 bits en tu escritorio, nuevo en la 7.0",
+ "Tidy shows a spinner while it scans or cleans, with Stop, and carries on to the end with the panel closed": "<b>Orden</b> muestra un indicador mientras analiza o limpia, con <b>Detener</b>, y sigue hasta el final con el panel cerrado",
+ "Share usage data in Settings ▸ Feedback: which tabs, pages and keys you use, by their ids only, on unless turned off, this computer only": "<b>Compartir datos de uso</b> en Ajustes ▸ Comentarios: qué pestañas, páginas y teclas usas, solo por sus identificadores, activado salvo que lo desactives, solo en este ordenador"
 };

@@ -1787,5 +1787,7 @@
  "Decorations NEW IN 7.0": "Décorations <span class=\"new-pill\" style=\"font-size:10px;padding:2px 7px;vertical-align:middle\">NOUVEAU DANS LA 7.0</span>",
  "Pixel Pals NEW IN 7.0": "Copains pixel <span class=\"new-pill\" style=\"font-size:10px;padding:2px 7px;vertical-align:middle\">NOUVEAU DANS LA 7.0</span>",
  "A clear desktop": "Un bureau dégagé",
- "Pixel Pals: a little 8-bit world on your desktop, new in 7.0": "Copains pixel : un petit monde en 8 bits sur votre bureau, nouveau dans la 7.0"
+ "Pixel Pals: a little 8-bit world on your desktop, new in 7.0": "Copains pixel : un petit monde en 8 bits sur votre bureau, nouveau dans la 7.0",
+ "Tidy shows a spinner while it scans or cleans, with Stop, and carries on to the end with the panel closed": "<b>Le Ménage</b> affiche un indicateur pendant l'analyse ou le nettoyage, avec <b>Arrêter</b>, et va jusqu'au bout même panneau fermé",
+ "Share usage data in Settings ▸ Feedback: which tabs, pages and keys you use, by their ids only, on unless turned off, this computer only": "<b>Partager les données d'utilisation</b> dans Réglages ▸ Avis : les onglets, pages et touches que vous utilisez, par leurs identifiants seulement, activé sauf si vous le désactivez, pour cet ordinateur seulement"
 };

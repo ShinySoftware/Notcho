@@ -735,6 +735,8 @@ What came in each version, newest first. Downloads for every one are on the [rel
 - **Decorations**: the screen dressed up for the time of year (holiday lights, New Year's gold, winter's icicles, hearts, cobwebs, Notcho's melted cheese, bunting on your birthday), by the date or one all year, along the edges you pick, behind your windows or always on top, smooth or 8-bit, with things falling on the desktop, the notch in a trim to match, confetti when a timer ends, a tab and Deck keys; each picture drawn once and only what blinks changed
 - **Pixel Pals**: a little 8-bit scene (Notcho's party, a room, a town, a campsite, and Christmas in December) whose characters keep to your clock, on its tab or on the desktop as a widget, a strip or a floating panel
 - **A clear desktop** while presenting: the plate, desktop widgets, Pixel Pals and the decorations step aside, and come back after
+- **Tidy** shows a spinner while it scans or cleans, with **Stop**, and carries on to the end with the panel closed
+- **Share usage data** in Settings ▸ Feedback: which tabs, pages and keys you use, by their ids only, on unless turned off, this computer only
 - **Settings** saves typed text only with **Save** or Return, with Unsaved changes and Revert under the boxes
 - Fixed: the Assistant's Send button answers a click
 
