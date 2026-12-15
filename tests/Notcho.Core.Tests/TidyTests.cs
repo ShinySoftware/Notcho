@@ -37,6 +37,29 @@ public sealed class TidyTests : IDisposable
         => DevSpace.FindBuildOutput([this.root.FullName], DevSpace.Kinds(DevOs.MacOS), spare, CancellationToken.None);
 
     [Fact]
+    public void TheUsualPlacesIncludeCodeOnTheDesktopAndInDocuments()
+    {
+        var home = this.Dir("home");
+        var source = this.Dir("home", "source", "repos");
+        var desktopDev = this.Dir("home", "Desktop", "dev");
+        var documentsGitHub = this.Dir("home", "Documents", "GitHub");
+        this.Dir("home", "Desktop", "Photos");
+
+        Assert.Equal([source, desktopDev, documentsGitHub], DevSpace.DefaultFolders(home));
+    }
+
+    [Fact]
+    public void TheUsualPlacesFollowADesktopKeptElsewhere()
+    {
+        // On Windows the Desktop is often in OneDrive, not the home folder; only the place the system gives is looked in.
+        var home = this.Dir("home");
+        this.Dir("home", "Desktop", "dev");
+        var oneDriveDev = this.Dir("OneDrive", "Desktop", "dev");
+
+        Assert.Equal([oneDriveDev], DevSpace.DefaultFolders(home, [Path.Combine(this.root.FullName, "OneDrive", "Desktop"), ""]));
+    }
+
+    [Fact]
     public void NeverSearchesAnIgnoredFolder()
     {
         this.File(1, "Kept", "App", "App.csproj");

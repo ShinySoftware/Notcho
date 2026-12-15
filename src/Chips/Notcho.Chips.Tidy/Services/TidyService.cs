@@ -61,7 +61,9 @@ public sealed class TidyService
 
     /// <summary>The folders projects are looked for in: those chosen, or the usual places until any are.</summary>
     public IReadOnlyList<string> Folders => this.settings.TidyFolders
-        ?? DevSpace.DefaultFolders(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        ?? DevSpace.DefaultFolders(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)]);
 
     /// <summary>Projects built this recently are left alone.</summary>
     public TimeSpan KeepRecent

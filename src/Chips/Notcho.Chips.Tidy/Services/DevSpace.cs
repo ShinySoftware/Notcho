@@ -96,12 +96,21 @@ public static class DevSpace
 
     static StringComparer PathComparer => OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
 
-    /// <summary>The folders under the user's home that people keep their code in, those there are, when none are chosen.</summary>
-    public static IReadOnlyList<string> DefaultFolders(string home)
+    /// <summary>The names people give the folder they keep their code in, under their home, Desktop or Documents.</summary>
+    static readonly string[] UsualNames = ["dev", "Developer", "Projects", "source/repos", "src", "code", "repos", "git", "GitHub"];
+
+    /// <summary>
+    /// The folders people keep their code in, those there are, when none are chosen: the usual names under the user's
+    /// home, and under each of <paramref name="places"/> (the Desktop and Documents, which on Windows may live in
+    /// OneDrive rather than the home folder). Without <paramref name="places"/>, the home's own Desktop and Documents.
+    /// </summary>
+    public static IReadOnlyList<string> DefaultFolders(string home, IEnumerable<string>? places = null)
     {
-        string[] usual = ["dev", "Developer", "Projects", "source/repos", "src", "code", "repos", "git", "GitHub", "Documents/GitHub"];
-        return usual
-            .Select(name => Path.Combine(home, name))
+        var bases = new List<string> { home };
+        bases.AddRange((places ?? [Path.Combine(home, "Desktop"), Path.Combine(home, "Documents")])
+            .Where(p => !string.IsNullOrEmpty(p)));
+        return bases
+            .SelectMany(place => UsualNames.Select(name => Path.Combine(place, name)))
             .Where(Directory.Exists)
             .Select(Path.GetFullPath)
             .Distinct(PathComparer)
