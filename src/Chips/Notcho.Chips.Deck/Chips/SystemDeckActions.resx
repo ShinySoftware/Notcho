@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="GroupSystem" xml:space="preserve">
+    <value>System</value>
+    <comment>A group of deck actions: the computer's own switches (light or dark mode, locking the screen).</comment>
+  </data>
+  <data name="DarkMode" xml:space="preserve">
+    <value>Dark mode</value>
+    <comment>Deck action name: switches the computer between light and dark mode; also the new key's label.</comment>
+  </data>
+  <data name="LightOrDark" xml:space="preserve">
+    <value>Light or dark mode</value>
+    <comment>Deck action name: sets the computer to light mode or to dark mode, as the key says.</comment>
+  </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Appearance</value>
+    <comment>The setting of the light or dark mode key: which of the two it sets.</comment>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>Light</value>
+    <comment>Light mode, as a choice and a key's label.</comment>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>Dark</value>
+    <comment>Dark mode, as a choice and a key's label.</comment>
+  </data>
+  <data name="LockScreen" xml:space="preserve">
+    <value>Lock screen</value>
+    <comment>Deck action name: locks the computer now.</comment>
+  </data>
+  <data name="Lock" xml:space="preserve">
+    <value>Lock</value>
+    <comment>The lock screen key's label.</comment>
+  </data>
+  <data name="CouldntLock" xml:space="preserve">
+    <value>The computer didn't lock.</value>
+    <comment>Shown when the lock screen key was pressed but the system didn't lock.</comment>
+  </data>
+</root>

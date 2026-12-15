@@ -14,6 +14,7 @@ public sealed class PresentationDesktop
     static readonly TimeSpan ReadEvery = TimeSpan.FromSeconds(5);
 
     readonly IPresentationDesktop desktop;
+    readonly IDesktopAppearance appearance;
     readonly DesktopSettings settings;
     readonly TimeProvider time;
     readonly ILogger<PresentationDesktop> logger;
@@ -22,9 +23,10 @@ public sealed class PresentationDesktop
     bool dockHidden;
     DateTimeOffset readAt = DateTimeOffset.MinValue;
 
-    public PresentationDesktop(IPresentationDesktop desktop, DesktopSettings settings, TimeProvider time, ILogger<PresentationDesktop> logger, Notcho.Services.PresentationServiceLocalized l)
+    public PresentationDesktop(IPresentationDesktop desktop, IDesktopAppearance appearance, DesktopSettings settings, TimeProvider time, ILogger<PresentationDesktop> logger, Notcho.Services.PresentationServiceLocalized l)
     {
         this.desktop = desktop;
+        this.appearance = appearance;
         this.settings = settings;
         this.time = time;
         this.logger = logger;
@@ -34,13 +36,11 @@ public sealed class PresentationDesktop
     /// <summary>A key hid or showed the icons or the Dock.</summary>
     public event EventHandler? Changed;
 
-    public IPresentationDesktop System => this.desktop;
-
     public bool CanHideIcons => this.desktop.CanHideIcons;
 
     public bool CanHideDock => this.desktop.CanHideDock;
 
-    public bool CanSetAppearance => this.desktop.CanSetAppearance;
+    public bool CanSetAppearance => this.appearance.CanSetAppearance;
 
     /// <summary>"Dock", "taskbar" or "dock".</summary>
     public string DockName => this.desktop.DockName;
@@ -127,11 +127,11 @@ public sealed class PresentationDesktop
 
     public DesktopAppearance? ReadAppearance()
     {
-        if (!this.desktop.CanSetAppearance)
+        if (!this.appearance.CanSetAppearance)
             return null;
         try
         {
-            return this.desktop.Appearance;
+            return this.appearance.Appearance;
         }
         catch (Exception ex)
         {
@@ -139,6 +139,12 @@ public sealed class PresentationDesktop
             return null;
         }
     }
+
+    /// <summary>
+    /// Sets light or dark mode (or puts Auto back). Throws with a sentence to show when the system won't; the steps that
+    /// call it write down what was there first.
+    /// </summary>
+    public void SetAppearance(DesktopAppearance appearance) => this.appearance.SetAppearance(appearance);
 
     public void ReadIfStale(bool force = false)
     {

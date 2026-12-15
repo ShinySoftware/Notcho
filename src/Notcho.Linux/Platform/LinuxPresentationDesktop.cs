@@ -12,7 +12,7 @@ namespace Notcho.Linux;
 /// GTK 3 apps follow too. Do Not Disturb is <see cref="LinuxFocusMode"/>, which other features share.
 /// </summary>
 [Singleton]
-sealed class LinuxPresentationDesktop : IPresentationDesktop
+sealed class LinuxPresentationDesktop : IPresentationDesktop, IDesktopAppearance
 {
     static readonly string[] IconExtensions = ["ding@rastersoft.com", "gtk4-ding@smedius.gitlab.com"];
     const string DockSchema = "org.gnome.shell.extensions.dash-to-dock";

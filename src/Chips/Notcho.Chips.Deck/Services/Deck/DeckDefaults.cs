@@ -12,9 +12,10 @@ public static class DeckDefaults
     /// <summary>
     /// Raised when the starting deck gains keys, so a deck someone has already changed is topped up once (see
     /// <see cref="TopUp"/>). 3: the More folder filled and the Presentation folder's audience and poll keys. 4: the jog
-    /// dials, in the More and Presentation folders' empty dial slots, as the phone's Jog page went.
+    /// dials, in the More and Presentation folders' empty dial slots, as the phone's Jog page went. 5: dark mode and Lock
+    /// screen, in the More folder.
     /// </summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     public static DeckLayout Create(DeckCatalog catalog)
     {
@@ -87,7 +88,7 @@ public static class DeckDefaults
     /// <summary>
     /// What the More folder holds, in order after its Back key: on a deck of today, the next keys along from the first page
     /// (the timer's and focus's others, Dictation's paste, the teleprompter's voice and restart, Clean's others, more
-    /// window layouts, the edge light, every menu bar item); on a deck from before (5 × 3), which has no room for them on
+    /// window layouts, the edge light, every menu bar item, dark mode and locking the screen); on a deck from before (5 × 3), which has no room for them on
     /// its first page, the live keys and the rest that page now carries come first. One this computer can't do is left
     /// out, as is one already in the folder.
     /// </summary>
@@ -100,7 +101,8 @@ public static class DeckDefaults
         ("clean.keyboard", null), ("clean.everything", null),
         ("snap.layout", new() { ["layout"] = "LeftThird" }), ("snap.layout", new() { ["layout"] = "CentreThird" }), ("snap.layout", new() { ["layout"] = "RightThird" }),
         ("snap.layout", new() { ["layout"] = "TopHalf" }), ("snap.layout", new() { ["layout"] = "BottomHalf" }), ("snap.layout", new() { ["layout"] = "NextDisplay" }),
-        ("edgelight.brighter", null), ("edgelight.dimmer", null), ("menubar.all", null)
+        ("edgelight.brighter", null), ("edgelight.dimmer", null), ("menubar.all", null),
+        ("appearance.toggle", null), ("system.lock", null)
     ];
 
     /// <summary>The More folder's keys for a deck whose first page already has the live keys and the rest (today's).</summary>
@@ -205,7 +207,9 @@ public static class DeckDefaults
         ["lights.toggle"] = new(IconColor: "#FFD60A", BackgroundColor: "#3D3405"),
         ["clean.screen"] = new(IconColor: "#64D2FF", BackgroundColor: "#0D2B3A"),
         ["menubar.toggle"] = new(IconColor: "#EDEDED", BackgroundColor: "#2B2118"),
-        ["snap.layout"] = new(IconColor: "#5AB8FF", BackgroundColor: "#10304D")
+        ["snap.layout"] = new(IconColor: "#5AB8FF", BackgroundColor: "#10304D"),
+        ["appearance.toggle"] = new(IconColor: "#C9A7FF", BackgroundColor: "#1C1630"),
+        ["system.lock"] = new(IconColor: "#FF6B5E", BackgroundColor: "#3A1512")
     };
 
     /// <summary>The Presentation folder's key: guacamole green, with a rocket (it takes off into the talk).</summary>

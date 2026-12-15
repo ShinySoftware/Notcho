@@ -58,7 +58,7 @@ sealed class AppearancePresentationStep(PresentationDesktop desktop, DesktopSett
         settings.PresentRestoreAppearance = PresentationPlan.AppearanceRecord(original);
         try
         {
-            desktop.System.SetAppearance(appearance);
+            desktop.SetAppearance(appearance);
             this.was = original;
             report.Did(this.On(appearance));
         }
@@ -73,7 +73,7 @@ sealed class AppearancePresentationStep(PresentationDesktop desktop, DesktopSett
     public Task StopAsync(CancellationToken ct)
     {
         if (PresentationPlan.AppearanceToRestore(this.was, desktop.ReadAppearance()) is { } back)
-            desktop.Try($"put {Name(back)} back", () => desktop.System.SetAppearance(back));
+            desktop.Try($"put {Name(back)} back", () => desktop.SetAppearance(back));
         this.was = null;
         settings.PresentRestoreAppearance = "";
         return Task.CompletedTask;
@@ -84,14 +84,14 @@ sealed class AppearancePresentationStep(PresentationDesktop desktop, DesktopSett
         if (PresentationPlan.ParseAppearance(settings.PresentRestoreAppearance) is not { } appearance)
             return;
         if (desktop.ReadAppearance() != appearance)
-            desktop.Try($"put {Name(appearance)} back", () => desktop.System.SetAppearance(appearance));
+            desktop.Try($"put {Name(appearance)} back", () => desktop.SetAppearance(appearance));
         settings.PresentRestoreAppearance = "";
     }
 
     public Task PutBackLeftoversAsync(CancellationToken ct)
     {
         if (PresentationPlan.ParseAppearance(settings.PresentRestoreAppearance) is { } was)
-            desktop.Try($"put {Name(was)} back", () => desktop.System.SetAppearance(was));
+            desktop.Try($"put {Name(was)} back", () => desktop.SetAppearance(was));
         settings.PresentRestoreAppearance = "";
         return Task.CompletedTask;
     }

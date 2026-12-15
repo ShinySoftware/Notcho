@@ -15,7 +15,7 @@ namespace Notcho.Windows;
 /// every feature that would turn it on hides the option.
 /// </summary>
 [Singleton]
-sealed partial class WindowsPresentationDesktop : IPresentationDesktop
+sealed partial class WindowsPresentationDesktop : IPresentationDesktop, IDesktopAppearance
 {
     const uint Command = 0x0111;
     /// <summary>The desktop's "Show desktop icons" command: toggles them.</summary>

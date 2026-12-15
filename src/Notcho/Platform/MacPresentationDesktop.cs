@@ -21,7 +21,7 @@ namespace Notcho.MacOS;
 /// the Automation permission the first time (and can't put Auto back).
 /// </remarks>
 [Singleton]
-sealed class MacPresentationDesktop : IPresentationDesktop
+sealed class MacPresentationDesktop : IPresentationDesktop, IDesktopAppearance
 {
     const string CoreFoundationLib = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
     const string SkyLightLib = "/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight";
@@ -105,6 +105,9 @@ sealed class MacPresentationDesktop : IPresentationDesktop
             return ReadString(Global, "AppleInterfaceStyle") == "Dark" ? DesktopAppearance.Dark : DesktopAppearance.Light;
         }
     }
+
+    // Under Auto, SkyLight's dark flag (and AppleInterfaceStyle) is what the desktop shows now.
+    public bool? IsDark => HasSkyLight.Value ? SLSGetAppearanceThemeLegacy() : ReadString(Global, "AppleInterfaceStyle") == "Dark";
 
     public void SetAppearance(DesktopAppearance appearance)
     {

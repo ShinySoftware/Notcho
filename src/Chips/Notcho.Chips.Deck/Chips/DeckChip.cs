@@ -9,8 +9,8 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// The Deck: keys and dials on the notch and on phones (Remote), edited in Settings ▸ Deck. Every chip's keys come to it
-/// through <see cref="IDeckActionSource"/>; it brings sound and brightness, the slide keys, opening a tab, several at once
-/// and your own. In presentation mode, Remote, the slide keys and phones' mouse and keyboard.
+/// through <see cref="IDeckActionSource"/>; it brings sound and brightness, light or dark mode and locking the screen, the
+/// slide keys, opening a tab, several at once and your own. In presentation mode, Remote, the slide keys and phones' mouse and keyboard.
 /// </summary>
 public sealed class DeckChip : NotchoChip
 {
@@ -50,6 +50,8 @@ public sealed class DeckChip : NotchoChip
             t.RebuildOn<IPresentationMode>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
         chip.SettingsPage<DeckPage>();
+        // Light or dark mode and locking the screen, beside sound and brightness.
+        chip.DeckActions<SystemDeckActions>();
         // Web pairing: the phones paired for every feature's phone page, and what each may do.
         chip.SettingsPage<PhonesPage>();
         chip.WebGrant<InputGrant>();
