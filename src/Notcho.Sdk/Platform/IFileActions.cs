@@ -35,4 +35,10 @@ public interface IFileActions
     /// when it couldn't be.
     /// </summary>
     Task<string> RemoveQuarantineAsync(string path) => throw new NotSupportedException();
+
+    /// <summary>
+    /// Empties the Trash through the file manager, for where the Trash can't be read directly: macOS keeps it behind Full
+    /// Disk Access, but Finder may empty it when asked. True when it was emptied; false where there's no such way.
+    /// </summary>
+    Task<bool> EmptyTrashAsync() => Task.FromResult(false);
 }

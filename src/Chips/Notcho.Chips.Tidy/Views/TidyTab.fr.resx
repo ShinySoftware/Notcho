@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Choose" xml:space="preserve">
+    <value>Cochez ce qu'il faut nettoyer</value>
+  </data>
+  <data name="ScanAgain" xml:space="preserve">
+    <value>Analyser à nouveau</value>
+  </data>
+  <data name="Scanning" xml:space="preserve">
+    <value>Mesure en cours…</value>
+  </data>
+  <data name="Cleaning" xml:space="preserve">
+    <value>Suppression : {0}… ({1} sur {2})</value>
+  </data>
+  <data name="NotScanned" xml:space="preserve">
+    <value>Pas encore mesuré.</value>
+  </data>
+  <data name="NoFolders" xml:space="preserve">
+    <value>Aucun dossier où chercher : ajoutez-en un dans les Réglages</value>
+  </data>
+  <data name="Projects" xml:space="preserve">
+    <value>{0} projets</value>
+  </data>
+  <data name="ProjectsKept" xml:space="preserve">
+    <value>{0} projets ({1} compilés récemment laissés tels quels)</value>
+  </data>
+  <data name="GroupProjects" xml:space="preserve">
+    <value>PROJETS</value>
+  </data>
+  <data name="GroupCaches" xml:space="preserve">
+    <value>CACHES DE DÉVELOPPEMENT</value>
+  </data>
+  <data name="GroupSystem" xml:space="preserve">
+    <value>SYSTÈME</value>
+  </data>
+  <data name="ProjectsDotnet" xml:space="preserve">
+    <value>bin et obj .NET</value>
+  </data>
+  <data name="ProjectsNode" xml:space="preserve">
+    <value>node_modules de Node</value>
+  </data>
+  <data name="ProjectsRust" xml:space="preserve">
+    <value>target de Rust</value>
+  </data>
+  <data name="ProjectsGradle" xml:space="preserve">
+    <value>build de Gradle et Android</value>
+  </data>
+  <data name="ProjectsXcode" xml:space="preserve">
+    <value>Dossiers build des projets Xcode</value>
+  </data>
+  <data name="DeviceSupport" xml:space="preserve">
+    <value>Prise en charge des appareils</value>
+  </data>
+  <data name="SimulatorCaches" xml:space="preserve">
+    <value>Caches et journaux des simulateurs</value>
+  </data>
+  <data name="Previews" xml:space="preserve">
+    <value>Aperçus SwiftUI</value>
+  </data>
+  <data name="UnavailableSimulators" xml:space="preserve">
+    <value>Simulateurs indisponibles</value>
+  </data>
+  <data name="Simulators" xml:space="preserve">
+    <value>{0} dont le runtime n'existe plus</value>
+  </data>
+  <data name="NuGetPackages" xml:space="preserve">
+    <value>Paquets NuGet</value>
+  </data>
+  <data name="NuGetDownloads" xml:space="preserve">
+    <value>Téléchargements NuGet</value>
+  </data>
+  <data name="GoModules" xml:space="preserve">
+    <value>Modules Go</value>
+  </data>
+  <data name="GoBuild" xml:space="preserve">
+    <value>Cache de build Go</value>
+  </data>
+  <data name="Temp" xml:space="preserve">
+    <value>Fichiers temporaires</value>
+  </data>
+  <data name="Trash" xml:space="preserve">
+    <value>Corbeille</value>
+  </data>
+  <data name="RecycleBin" xml:space="preserve">
+    <value>Corbeille</value>
+  </data>
+  <data name="TrashByFinder" xml:space="preserve">
+    <value>Vidée par le Finder : Notcho ne peut pas voir dedans sans l'accès complet au disque</value>
+  </data>
+  <data name="CrashReports" xml:space="preserve">
+    <value>Rapports de plantage</value>
+  </data>
+  <data name="Logs" xml:space="preserve">
+    <value>Anciens journaux</value>
+  </data>
+  <data name="AppCaches" xml:space="preserve">
+    <value>Caches des apps</value>
+  </data>
+  <data name="Untouched" xml:space="preserve">
+    <value>Inchangé depuis une semaine · {0}</value>
+  </data>
+  <data name="Ticked" xml:space="preserve">
+    <value>coché</value>
+  </data>
+  <data name="NotTicked" xml:space="preserve">
+    <value>non coché</value>
+  </data>
+  <data name="Clean" xml:space="preserve">
+    <value>Nettoyer {0}</value>
+  </data>
+  <data name="ConfirmTitle" xml:space="preserve">
+    <value>Supprimer définitivement ?</value>
+  </data>
+  <data name="ConfirmNote" xml:space="preserve">
+    <value>Rien ne passe par la Corbeille. Les builds les refont et les outils les téléchargent à nouveau : le build suivant est plus lent.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer {0}</value>
+  </data>
+  <data name="Freed" xml:space="preserve">
+    <value>{0} libérés.</value>
+  </data>
+  <data name="FreedLeft" xml:space="preserve">
+    <value>{0} libérés. {1} fichiers étaient utilisés ou pas à vous, et restent.</value>
+  </data>
+  <data name="TrashEmptied" xml:space="preserve">
+    <value>La Corbeille a été vidée.</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Tout ici est refait par un build ou téléchargé à nouveau au besoin. Vous verrez ce qui part avant toute suppression.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Réglages</value>
+  </data>
+</root>

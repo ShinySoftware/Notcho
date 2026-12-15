@@ -31,6 +31,10 @@ sealed class MacFileActions : IFileActions
 
     public string FileManagerName => "Finder";
 
+    /// <summary>Asks Finder to empty the Trash (Automation, asked for once): reading ~/.Trash needs Full Disk Access.</summary>
+    public async Task<bool> EmptyTrashAsync()
+        => await Run("/usr/bin/osascript", "-e", "tell application \"Finder\" to empty trash").ConfigureAwait(false) is { ExitCode: 0 };
+
     public void Open(string path)
         => NSWorkspace.SharedWorkspace.OpenUrl(NSUrl.CreateFileUrl(path, null));
 

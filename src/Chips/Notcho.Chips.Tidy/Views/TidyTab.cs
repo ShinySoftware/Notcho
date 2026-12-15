@@ -1,0 +1,275 @@
+using Notcho.Services;
+
+namespace Notcho.Views;
+
+/// <summary>
+/// The Tidy tab: everything that can be cleaned, grouped (projects' build output, Xcode, developer caches, the system), a
+/// row each with its size and a tick; and a Clean button for the ticked ones, which first shows them all, with the total,
+/// to delete or cancel. While it cleans, which row it's on.
+/// </summary>
+/// <remarks>Built again whole when a scan or clean starts, moves on or ends, or a row is ticked.</remarks>
+sealed class TidyTab : VerticalStackLayout
+{
+    const double RowHeight = 32;
+    /// <summary>Rows shown before the list scrolls.</summary>
+    const int RowsShown = 9;
+
+    readonly TidyService tidy;
+    readonly ChipTabHost host;
+    readonly TidyTabLocalized l;
+
+    public TidyTab(TidyService tidy, ChipTabHost host, TidyTabLocalized l)
+    {
+        this.tidy = tidy;
+        this.host = host;
+        this.l = l;
+        this.Spacing = 8;
+
+        if (tidy.Confirming)
+        {
+            this.Children.Add(this.Confirmation(tidy.ToClean()));
+            return;
+        }
+
+        this.Children.Add(this.Header());
+        if (tidy.Last is { } scan)
+            this.Children.Add(this.List(tidy.Rows(scan)));
+        else
+            this.Children.Add(this.Note(tidy.Scanning ? l.Scanning : l.NotScanned));
+        this.Children.Add(this.Footer());
+    }
+
+    /// <summary>What's listed, and Scan again, or what's under way.</summary>
+    View Header()
+    {
+        View status = this.tidy.Cleaning is { } cleaning
+            ? Ui.Label(this.l.CleaningFormat(this.Name(cleaning), this.tidy.Step.At, this.tidy.Step.Of), 11, color: Ui.Tertiary)
+            : this.tidy.Scanning
+                ? Ui.Label(this.l.Scanning, 11, color: Ui.Tertiary)
+                : Ui.Chip(this.l.ScanAgain, () => _ = this.tidy.ScanAsync(), symbol: "arrow.clockwise");
+        status.VerticalOptions = LayoutOptions.Center;
+        return new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { Ui.Caption(this.l.Choose).At(column: 0), status.At(column: 1) }
+        };
+    }
+
+    /// <summary>The rows under their groups, in a card that scrolls past <see cref="RowsShown"/> rows.</summary>
+    View List(IReadOnlyList<TidyRow> rows)
+    {
+        var chosen = this.tidy.Chosen;
+        var list = new VerticalStackLayout { Spacing = 0 };
+        var lines = 0;
+        foreach (var group in rows.GroupBy(r => r.Group))
+        {
+            var caption = Ui.Label(this.GroupName(group.Key), 10, bold: true, color: Ui.Secondary);
+            caption.Margin = new Thickness(0, lines == 0 ? 2 : 8, 0, 2);
+            list.Children.Add(caption);
+            foreach (var row in group)
+                list.Children.Add(this.Row(row, chosen.Contains(row.Id)));
+            lines += group.Count() + 1;
+        }
+        var scroller = new ScrollView
+        {
+            Content = list,
+            HeightRequest = Math.Min(lines, RowsShown) * RowHeight,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Default
+        };
+        return Ui.Card(scroller, new Thickness(12, 4, 8, 4));
+    }
+
+    /// <summary>A row: its tick, name and where it is, and its size; tapping anywhere on it ticks or unticks it.</summary>
+    View Row(TidyRow row, bool chosen)
+    {
+        var busy = this.tidy.Scanning || this.tidy.Cleaning != null;
+        var tick = Ui.Symbol(chosen ? "checkmark.circle.fill" : "circle", 14, chosen ? Ui.Blue : Ui.Tertiary);
+        tick.VerticalOptions = LayoutOptions.Center;
+
+        var title = Ui.Label(this.Name(row.Id), 12, color: Ui.Text);
+        title.MaxLines = 1;
+        title.LineBreakMode = LineBreakMode.TailTruncation;
+        var note = Ui.Label(this.Detail(row), 10, color: Ui.Tertiary);
+        note.MaxLines = 1;
+        note.LineBreakMode = LineBreakMode.MiddleTruncation;
+        var text = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { title, note } };
+
+        var size = Ui.Label(row.Blocked && row.Bytes == 0 ? "—" : ByteText.Bytes(row.Bytes), 11, color: chosen ? Ui.Text : Ui.Secondary);
+        size.HorizontalTextAlignment = TextAlignment.End;
+        size.VerticalOptions = LayoutOptions.Center;
+
+        var line = new Border
+        {
+            StrokeThickness = 0,
+            BackgroundColor = Colors.Transparent,
+            HeightRequest = RowHeight,
+            AutomationId = $"Tidy {row.Id}",
+            Content = new Grid
+            {
+                ColumnSpacing = 8,
+                ColumnDefinitions = [new ColumnDefinition(18), new ColumnDefinition(GridLength.Star), new ColumnDefinition(68)],
+                Children = { tick.At(column: 0), text.At(column: 1), size.At(column: 2) }
+            }
+        };
+        SemanticProperties.SetDescription(line, $"{this.Name(row.Id)}, {size.Text}, {(chosen ? this.l.Ticked : this.l.NotTicked)}");
+        return busy ? line : line.Pressable(() => this.tidy.Toggle(row.Id));
+    }
+
+    /// <summary>The row's second line: how many projects, or where it is, or why its size isn't known.</summary>
+    string Detail(TidyRow row)
+    {
+        if (row.Group == TidyGroup.Projects)
+        {
+            if (this.tidy.Folders.Count == 0)
+                return this.l.NoFolders;
+            return row.Kept > 0 ? this.l.ProjectsKeptFormat(row.Projects, row.Kept) : this.l.ProjectsFormat(row.Projects);
+        }
+        if (row.Blocked && row.Id == TidyService.TrashId)
+            return this.l.TrashByFinder;
+        if (row.Id == TidyService.SimulatorsId)
+            return this.l.SimulatorsFormat(row.Targets.Count);
+        var where = row.Where is { } path ? Home(path) : "";
+        return row.Id is "temp" or "app-caches" or "logs" ? this.l.UntouchedFormat(where) : where;
+    }
+
+    /// <summary>What a clean of the ticked rows comes to, and the way to Settings; what the last clean freed, once one has.</summary>
+    View Footer()
+    {
+        var toClean = this.tidy.ToClean();
+        var total = toClean.Sum(r => r.Bytes);
+        var busy = this.tidy.Scanning || this.tidy.Cleaning != null;
+
+        var text = this.tidy.LastFreed is { } freed && !busy
+            ? this.Freed(freed)
+            : this.l.Hint;
+        var hint = Ui.Label(text, 11, color: Ui.Secondary);
+        hint.LineBreakMode = LineBreakMode.WordWrap;
+        hint.MaxLines = 3;
+        hint.VerticalOptions = LayoutOptions.Center;
+
+        var grid = new Grid
+        {
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
+            Children = { hint.At(column: 0) }
+        };
+        if (!busy && toClean.Count > 0)
+        {
+            var clean = Ui.Chip(this.l.CleanFormat(ByteText.Bytes(total)), this.tidy.AskToClean, selected: true, tint: Ui.Blue, symbol: "trash", id: "Tidy clean");
+            clean.VerticalOptions = LayoutOptions.Center;
+            grid.Children.Add(clean.At(column: 1));
+        }
+        var gear = Ui.SymbolButton("gearshape.fill", () => this.host.OpenSettings(), 13, Ui.Secondary, this.l.Settings, Ui.Raised, new Thickness(7, 5));
+        grid.Children.Add(gear.At(column: 2));
+        return grid;
+    }
+
+    string Freed(Freed freed)
+    {
+        var text = freed.Failed > 0
+            ? this.l.FreedLeftFormat(ByteText.Bytes(freed.Bytes), freed.Failed)
+            : this.l.FreedFormat(ByteText.Bytes(freed.Bytes));
+        return this.tidy.LastEmptiedTrash ? $"{text} {this.l.TrashEmptied}" : text;
+    }
+
+    /// <summary>Every ticked row with its size, the total, and Cancel or Delete: shown before every clean.</summary>
+    View Confirmation(IReadOnlyList<TidyRow> rows)
+    {
+        var list = new VerticalStackLayout { Spacing = 2 };
+        foreach (var row in rows)
+        {
+            var name = Ui.Label(this.Name(row.Id), 12, color: Ui.Text);
+            name.MaxLines = 1;
+            name.LineBreakMode = LineBreakMode.TailTruncation;
+            var size = Ui.Label(row.Blocked && row.Bytes == 0 ? "—" : ByteText.Bytes(row.Bytes), 11, color: Ui.Secondary);
+            size.HorizontalTextAlignment = TextAlignment.End;
+            list.Children.Add(new Grid
+            {
+                ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(68)],
+                Children = { name.At(column: 0), size.At(column: 1) }
+            });
+        }
+        var scroller = new ScrollView { Content = list, HeightRequest = Math.Min(rows.Count, RowsShown) * 20 };
+
+        var warning = Ui.Label(this.l.ConfirmNote, 11, color: Ui.Secondary);
+        warning.LineBreakMode = LineBreakMode.WordWrap;
+        warning.MaxLines = 3;
+
+        var total = ByteText.Bytes(rows.Sum(r => r.Bytes));
+        var buttons = new HorizontalStackLayout
+        {
+            Spacing = 8,
+            HorizontalOptions = LayoutOptions.End,
+            Children =
+            {
+                Ui.Chip(this.l.Cancel, this.tidy.Cancel, id: "Tidy cancel"),
+                Ui.Chip(this.l.DeleteFormat(total), this.tidy.Confirm, selected: true, tint: Ui.Red, symbol: "trash.fill", id: "Tidy delete")
+            }
+        };
+
+        var title = Ui.Label(this.l.ConfirmTitle, 13, bold: true, color: Ui.Text);
+        return new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children = { title, Ui.Card(scroller, new Thickness(12, 6)), warning, buttons }
+        };
+    }
+
+    Label Note(string text)
+    {
+        var label = Ui.Label(text, 11, color: Ui.Tertiary);
+        label.LineBreakMode = LineBreakMode.WordWrap;
+        label.Padding = new Thickness(0, 4);
+        return label;
+    }
+
+    string GroupName(TidyGroup group) => group switch
+    {
+        TidyGroup.Projects => this.l.GroupProjects,
+        TidyGroup.Xcode => "Xcode",
+        TidyGroup.Caches => this.l.GroupCaches,
+        _ => this.l.GroupSystem
+    };
+
+    /// <summary>A row's name: the tool's own for a cache, what it is for the rest.</summary>
+    string Name(string id) => id switch
+    {
+        "projects-dotnet" => this.l.ProjectsDotnet,
+        "projects-node" => this.l.ProjectsNode,
+        "projects-rust" => this.l.ProjectsRust,
+        "projects-gradle" => this.l.ProjectsGradle,
+        "projects-xcode" => this.l.ProjectsXcode,
+        "xcode-derived-data" => "DerivedData",
+        "xcode-device-support" => this.l.DeviceSupport,
+        "xcode-simulator-caches" => this.l.SimulatorCaches,
+        "xcode-previews" => this.l.Previews,
+        TidyService.SimulatorsId => this.l.UnavailableSimulators,
+        "nuget-packages" => this.l.NuGetPackages,
+        "nuget-downloads" => this.l.NuGetDownloads,
+        "npm" => "npm",
+        "yarn" => "Yarn",
+        "pnpm" => "pnpm",
+        "bun" => "Bun",
+        "pip" => "pip",
+        "gradle" => "Gradle",
+        "maven" => "Maven",
+        "cargo" => "Cargo",
+        "go-modules" => this.l.GoModules,
+        "go-build" => this.l.GoBuild,
+        "homebrew" => "Homebrew",
+        "cocoapods" => "CocoaPods",
+        "temp" => this.l.Temp,
+        TidyService.TrashId => OperatingSystem.IsWindows() ? this.l.RecycleBin : this.l.Trash,
+        "crash-reports" => this.l.CrashReports,
+        "logs" => this.l.Logs,
+        "app-caches" => this.l.AppCaches,
+        _ => id
+    };
+
+    /// <summary>A path with the home folder as <c>~</c>, as it's read.</summary>
+    static string Home(string path)
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return DevSpace.Holds(home, path) ? "~" + path[home.Length..] : path;
+    }
+}

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Ménage</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>ménage, espace disque, dossiers, projets, bin, obj, node_modules, sorties de build, cache, xcode, fichiers temporaires, corbeille</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Récupérez de l'espace pris par les sorties de build, les caches de développement, Xcode, les fichiers temporaires et la Corbeille.</value>
+  </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Dossiers où chercher</value>
+  </data>
+  <data name="FoldersFooter" xml:space="preserve">
+    <value>Les projets sont cherchés dans ces dossiers et les dossiers qu'ils contiennent. Tant que vous n'en ajoutez ou n'en retirez aucun, les emplacements habituels du code dans votre dossier personnel sont utilisés.</value>
+  </data>
+  <data name="NoFolders" xml:space="preserve">
+    <value>Aucun dossier pour l'instant</value>
+  </data>
+  <data name="AddFolder" xml:space="preserve">
+    <value>Ajouter un dossier…</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="BuildOutput" xml:space="preserve">
+    <value>Sorties de build</value>
+  </data>
+  <data name="BuildOutputFooter" xml:space="preserve">
+    <value>Les sorties ne sont nettoyées qu'à côté du fichier de leur projet : bin et obj à côté d'un .csproj, node_modules à côté d'un package.json, target à côté d'un Cargo.toml, build à côté d'un build.gradle ou d'un .xcodeproj. Les liens ne sont jamais suivis, et le dossier de Notcho n'est jamais touché.</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Laisser les projets compilés dans le dernier</value>
+  </data>
+  <data name="KeepNone" xml:space="preserve">
+    <value>Tout nettoyer</value>
+  </data>
+  <data name="KeepDay" xml:space="preserve">
+    <value>Jour</value>
+  </data>
+  <data name="KeepWeek" xml:space="preserve">
+    <value>Semaine</value>
+  </data>
+  <data name="KeepMonth" xml:space="preserve">
+    <value>Mois</value>
+  </data>
+  <data name="Caches" xml:space="preserve">
+    <value>Tout le reste</value>
+  </data>
+  <data name="CachesList" xml:space="preserve">
+    <value>Fichiers temporaires, caches des apps et anciens journaux</value>
+  </data>
+  <data name="AgesNote" xml:space="preserve">
+    <value>Seulement ce qui n'a pas changé depuis une semaine, donc rien qu'une app utilise en ce moment. Les fichiers vides restent toujours, car une connexion active peut en avoir l'air.</value>
+  </data>
+  <data name="CachesNote" xml:space="preserve">
+    <value>Cochez ce qu'il faut nettoyer dans l'onglet Ménage. Les archives Xcode ne sont jamais proposées, car elles servent à lire les rapports de plantage d'une version ; ni les sauvegardes d'iPhone, ni vos Téléchargements.</value>
+  </data>
+</root>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tidy" xml:space="preserve">
+    <value>Orden</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="TidyKeywords" xml:space="preserve">
+    <value>orden, espacio en disco, liberar espacio, limpiar, bin, obj, node_modules, salida de compilación, caché, nuget, npm, yarn, pnpm, pip, gradle, maven, cargo, go, homebrew, cocoapods, xcode, derived data, device support, simuladores, archivos temporales, papelera, informes de fallos, registros</value>
+    <comment>Search words, comma separated</comment>
+  </data>
+</root>

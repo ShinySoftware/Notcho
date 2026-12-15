@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Orden</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>orden, espacio en disco, carpetas, proyectos, bin, obj, node_modules, salida de compilación, caché, xcode, archivos temporales, papelera</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Recupera espacio de la salida de compilación, las cachés de desarrollo, Xcode, los archivos temporales y la Papelera.</value>
+  </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Carpetas donde buscar</value>
+  </data>
+  <data name="FoldersFooter" xml:space="preserve">
+    <value>Los proyectos se buscan en estas carpetas y en las que contienen. Hasta que añadas o quites una, se usan los sitios habituales para el código en tu carpeta personal.</value>
+  </data>
+  <data name="NoFolders" xml:space="preserve">
+    <value>Aún no hay carpetas</value>
+  </data>
+  <data name="AddFolder" xml:space="preserve">
+    <value>Añadir una carpeta…</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="BuildOutput" xml:space="preserve">
+    <value>Salida de compilación</value>
+  </data>
+  <data name="BuildOutputFooter" xml:space="preserve">
+    <value>La salida solo se limpia junto al archivo de su proyecto: bin y obj junto a un .csproj, node_modules junto a un package.json, target junto a un Cargo.toml, build junto a un build.gradle o un .xcodeproj. Nunca se siguen los enlaces, y la carpeta de Notcho nunca se toca.</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Dejar los proyectos compilados en el último</value>
+  </data>
+  <data name="KeepNone" xml:space="preserve">
+    <value>Limpiarlos todos</value>
+  </data>
+  <data name="KeepDay" xml:space="preserve">
+    <value>Día</value>
+  </data>
+  <data name="KeepWeek" xml:space="preserve">
+    <value>Semana</value>
+  </data>
+  <data name="KeepMonth" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Caches" xml:space="preserve">
+    <value>Todo lo demás</value>
+  </data>
+  <data name="CachesList" xml:space="preserve">
+    <value>Archivos temporales, cachés de las apps y registros antiguos</value>
+  </data>
+  <data name="AgesNote" xml:space="preserve">
+    <value>Solo lo que lleva una semana sin tocarse, así que nada que una app esté usando ahora. Los archivos vacíos siempre se quedan, porque una conexión activa puede parecerlo.</value>
+  </data>
+  <data name="CachesNote" xml:space="preserve">
+    <value>Marca lo que quieres limpiar en la pestaña Orden. Los archivos de Xcode nunca se ofrecen, porque sirven para leer los informes de fallos de una versión; tampoco las copias de seguridad del iPhone ni tus Descargas.</value>
+  </data>
+</root>

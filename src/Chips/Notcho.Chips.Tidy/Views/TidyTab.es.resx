@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Choose" xml:space="preserve">
+    <value>Marca lo que quieres limpiar</value>
+  </data>
+  <data name="ScanAgain" xml:space="preserve">
+    <value>Volver a analizar</value>
+  </data>
+  <data name="Scanning" xml:space="preserve">
+    <value>Midiendo…</value>
+  </data>
+  <data name="Cleaning" xml:space="preserve">
+    <value>Borrando {0}… ({1} de {2})</value>
+  </data>
+  <data name="NotScanned" xml:space="preserve">
+    <value>Aún no se ha medido.</value>
+  </data>
+  <data name="NoFolders" xml:space="preserve">
+    <value>No hay carpetas donde buscar: añade una en Ajustes</value>
+  </data>
+  <data name="Projects" xml:space="preserve">
+    <value>{0} proyectos</value>
+  </data>
+  <data name="ProjectsKept" xml:space="preserve">
+    <value>{0} proyectos ({1} compilados hace poco se quedan)</value>
+  </data>
+  <data name="GroupProjects" xml:space="preserve">
+    <value>PROYECTOS</value>
+  </data>
+  <data name="GroupCaches" xml:space="preserve">
+    <value>CACHÉS DE DESARROLLO</value>
+  </data>
+  <data name="GroupSystem" xml:space="preserve">
+    <value>SISTEMA</value>
+  </data>
+  <data name="ProjectsDotnet" xml:space="preserve">
+    <value>bin y obj de .NET</value>
+  </data>
+  <data name="ProjectsNode" xml:space="preserve">
+    <value>node_modules de Node</value>
+  </data>
+  <data name="ProjectsRust" xml:space="preserve">
+    <value>target de Rust</value>
+  </data>
+  <data name="ProjectsGradle" xml:space="preserve">
+    <value>build de Gradle y Android</value>
+  </data>
+  <data name="ProjectsXcode" xml:space="preserve">
+    <value>Carpetas build de proyectos de Xcode</value>
+  </data>
+  <data name="DeviceSupport" xml:space="preserve">
+    <value>Soporte de dispositivos</value>
+  </data>
+  <data name="SimulatorCaches" xml:space="preserve">
+    <value>Cachés y registros de los simuladores</value>
+  </data>
+  <data name="Previews" xml:space="preserve">
+    <value>Vistas previas de SwiftUI</value>
+  </data>
+  <data name="UnavailableSimulators" xml:space="preserve">
+    <value>Simuladores no disponibles</value>
+  </data>
+  <data name="Simulators" xml:space="preserve">
+    <value>{0} cuyo runtime ya no está</value>
+  </data>
+  <data name="NuGetPackages" xml:space="preserve">
+    <value>Paquetes de NuGet</value>
+  </data>
+  <data name="NuGetDownloads" xml:space="preserve">
+    <value>Descargas de NuGet</value>
+  </data>
+  <data name="GoModules" xml:space="preserve">
+    <value>Módulos de Go</value>
+  </data>
+  <data name="GoBuild" xml:space="preserve">
+    <value>Caché de compilación de Go</value>
+  </data>
+  <data name="Temp" xml:space="preserve">
+    <value>Archivos temporales</value>
+  </data>
+  <data name="Trash" xml:space="preserve">
+    <value>Papelera</value>
+  </data>
+  <data name="RecycleBin" xml:space="preserve">
+    <value>Papelera de reciclaje</value>
+  </data>
+  <data name="TrashByFinder" xml:space="preserve">
+    <value>La vacía el Finder: Notcho no puede ver dentro sin acceso total al disco</value>
+  </data>
+  <data name="CrashReports" xml:space="preserve">
+    <value>Informes de fallos</value>
+  </data>
+  <data name="Logs" xml:space="preserve">
+    <value>Registros antiguos</value>
+  </data>
+  <data name="AppCaches" xml:space="preserve">
+    <value>Cachés de las apps</value>
+  </data>
+  <data name="Untouched" xml:space="preserve">
+    <value>Sin tocar desde hace una semana · {0}</value>
+  </data>
+  <data name="Ticked" xml:space="preserve">
+    <value>marcado</value>
+  </data>
+  <data name="NotTicked" xml:space="preserve">
+    <value>sin marcar</value>
+  </data>
+  <data name="Clean" xml:space="preserve">
+    <value>Limpiar {0}</value>
+  </data>
+  <data name="ConfirmTitle" xml:space="preserve">
+    <value>¿Borrar esto para siempre?</value>
+  </data>
+  <data name="ConfirmNote" xml:space="preserve">
+    <value>No pasan por la Papelera. Las compilaciones los vuelven a crear y las herramientas los descargan de nuevo, así que la siguiente compilación es más lenta.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Borrar {0}</value>
+  </data>
+  <data name="Freed" xml:space="preserve">
+    <value>{0} liberados.</value>
+  </data>
+  <data name="FreedLeft" xml:space="preserve">
+    <value>{0} liberados. {1} archivos estaban en uso o no eran tuyos, y se quedan.</value>
+  </data>
+  <data name="TrashEmptied" xml:space="preserve">
+    <value>Se vació la Papelera.</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Todo esto se vuelve a crear al compilar o se descarga de nuevo cuando hace falta. Verás lo que se borra antes de borrar nada.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Ajustes</value>
+  </data>
+</root>
