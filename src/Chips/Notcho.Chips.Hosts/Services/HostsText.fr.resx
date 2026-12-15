@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="BadAddress" xml:space="preserve">
+    <value>« {0} » n'est pas une adresse IPv4 ou IPv6</value>
+  </data>
+  <data name="NoNames" xml:space="preserve">
+    <value>Ajoutez au moins un nom d'hôte après l'adresse</value>
+  </data>
+  <data name="NameTooLong" xml:space="preserve">
+    <value>« {0} » dépasse 253 caractères</value>
+  </data>
+  <data name="LabelLength" xml:space="preserve">
+    <value>Chaque partie de « {0} » entre les points doit avoir de 1 à 63 caractères</value>
+  </data>
+  <data name="NameCharacters" xml:space="preserve">
+    <value>« {0} » ne peut contenir que des lettres, des chiffres, des tirets et des points</value>
+  </data>
+  <data name="NameHyphen" xml:space="preserve">
+    <value>Une partie de « {0} » commence ou finit par un tiret</value>
+  </data>
+  <data name="CommentLines" xml:space="preserve">
+    <value>Le commentaire doit tenir sur une ligne</value>
+  </data>
+  <data name="Duplicate" xml:space="preserve">
+    <value>« {0} » mène aussi à une autre adresse : seule la première est utilisée</value>
+  </data>
+  <data name="ReadError" xml:space="preserve">
+    <value>Impossible de lire le fichier hosts : {0}</value>
+  </data>
+  <data name="ChangedOnDisk" xml:space="preserve">
+    <value>Une autre app a modifié le fichier hosts. Rechargez-le pour voir ses modifications ; les vôtres ici sont abandonnées.</value>
+  </data>
+  <data name="Saving" xml:space="preserve">
+    <value>Enregistrement…</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>Le fichier hosts ne peut pas être enregistré depuis Notcho sur ce système.</value>
+  </data>
+  <data name="Unsaved" xml:space="preserve">
+    <value>Pas encore enregistré.</value>
+  </data>
+  <data name="FixToSave" xml:space="preserve">
+    <value>Corrigez les entrées marquées en rouge pour enregistrer.</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Enregistré.</value>
+  </data>
+  <data name="Restored" xml:space="preserve">
+    <value>La sauvegarde a été remise en place.</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Pas enregistré : la demande de mot de passe a été annulée.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Enregistrement impossible : {0}</value>
+  </data>
+</root>

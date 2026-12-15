@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Hosts</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>hosts, fichier hosts, dns, adresse ip, nom d'hôte, domaine, bloquer, rediriger, sauvegarde</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Modifiez le fichier hosts : des noms qui mènent aux adresses de votre choix, avant de demander au DNS.</value>
+  </data>
+  <data name="Entries" xml:space="preserve">
+    <value>Entrées</value>
+  </data>
+  <data name="EntriesFooter" xml:space="preserve">
+    <value>Une entrée désactivée est mise en commentaire dans le fichier, comme on le ferait à la main. Celles du système sont verrouillées.</value>
+  </data>
+  <data name="EntriesKept" xml:space="preserve">
+    <value>Une entrée désactivée est mise en commentaire dans le fichier, comme on le ferait à la main. Celles du système sont verrouillées. Les {0} lignes de commentaire du fichier sont gardées telles quelles.</value>
+  </data>
+  <data name="NoEntries" xml:space="preserve">
+    <value>Aucune entrée</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>Système</value>
+  </data>
+  <data name="TurnOff" xml:space="preserve">
+    <value>Désactiver</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Activer</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>désactivée</value>
+  </data>
+  <data name="NewAddress" xml:space="preserve">
+    <value>Adresse de la nouvelle entrée</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>Adresse</value>
+  </data>
+  <data name="Names" xml:space="preserve">
+    <value>Noms d'hôte</value>
+  </data>
+  <data name="Comment" xml:space="preserve">
+    <value>Commentaire</value>
+  </data>
+  <data name="CommentPlaceholder" xml:space="preserve">
+    <value>Facultatif</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Ajouter l'entrée</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="SystemName" xml:space="preserve">
+    <value>localhost et les autres noms du système lui appartiennent : ils ne peuvent pas être ajoutés ici.</value>
+  </data>
+  <data name="Saving" xml:space="preserve">
+    <value>Enregistrement</value>
+  </data>
+  <data name="SavingFooter" xml:space="preserve">
+    <value>L'enregistrement demande le mot de passe d'un administrateur. Rien n'est écrit tant qu'une entrée modifiée a un problème, ou si une autre app a modifié le fichier depuis sa lecture.</value>
+  </data>
+  <data name="UpToDate" xml:space="preserve">
+    <value>Enregistré : rien n'a changé</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Recharger le fichier</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Annuler les modifications</value>
+  </data>
+  <data name="FlushDns" xml:space="preserve">
+    <value>Vider le cache DNS après l'enregistrement</value>
+  </data>
+  <data name="FlushDnsNote" xml:space="preserve">
+    <value>Pour qu'un changement prenne effet tout de suite, et non à l'expiration du cache.</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>Fichier</value>
+  </data>
+  <data name="FileFooter" xml:space="preserve">
+    <value>Chaque enregistrement garde le fichier tel qu'il était à côté de lui, pour toujours pouvoir annuler le dernier changement.</value>
+  </data>
+  <data name="ReadOnlyFooter" xml:space="preserve">
+    <value>Ce système ne peut pas enregistrer le fichier hosts depuis Notcho : il est seulement affiché.</value>
+  </data>
+  <data name="HostsFile" xml:space="preserve">
+    <value>Fichier hosts</value>
+  </data>
+  <data name="NoBackup" xml:space="preserve">
+    <value>Pas encore de sauvegarde : elle est faite au premier enregistrement</value>
+  </data>
+  <data name="Backup" xml:space="preserve">
+    <value>Sauvegarde du {0}</value>
+  </data>
+  <data name="Restore" xml:space="preserve">
+    <value>Remettre la sauvegarde…</value>
+  </data>
+  <data name="RestoreConfirm" xml:space="preserve">
+    <value>Remplacer le fichier hosts par la sauvegarde ? Les modifications non enregistrées sont abandonnées, et le fichier actuel devient la sauvegarde.</value>
+  </data>
+  <data name="RestoreNow" xml:space="preserve">
+    <value>Remettre la sauvegarde</value>
+  </data>
+</root>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="BadAddress" xml:space="preserve">
+    <value>«{0}» no es una dirección IPv4 o IPv6</value>
+  </data>
+  <data name="NoNames" xml:space="preserve">
+    <value>Añade al menos un nombre de host después de la dirección</value>
+  </data>
+  <data name="NameTooLong" xml:space="preserve">
+    <value>«{0}» tiene más de 253 caracteres</value>
+  </data>
+  <data name="LabelLength" xml:space="preserve">
+    <value>Cada parte de «{0}» entre puntos necesita de 1 a 63 caracteres</value>
+  </data>
+  <data name="NameCharacters" xml:space="preserve">
+    <value>«{0}» solo puede tener letras, dígitos, guiones y puntos</value>
+  </data>
+  <data name="NameHyphen" xml:space="preserve">
+    <value>Una parte de «{0}» empieza o termina con un guion</value>
+  </data>
+  <data name="CommentLines" xml:space="preserve">
+    <value>El comentario tiene que caber en una línea</value>
+  </data>
+  <data name="Duplicate" xml:space="preserve">
+    <value>«{0}» también va a otra dirección: solo se usa la primera</value>
+  </data>
+  <data name="ReadError" xml:space="preserve">
+    <value>No se puede leer el archivo hosts: {0}</value>
+  </data>
+  <data name="ChangedOnDisk" xml:space="preserve">
+    <value>Otra app cambió el archivo hosts. Vuelve a cargarlo para ver sus cambios; los tuyos aquí se descartan.</value>
+  </data>
+  <data name="Saving" xml:space="preserve">
+    <value>Guardando…</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>El archivo hosts no se puede guardar desde Notcho en este sistema.</value>
+  </data>
+  <data name="Unsaved" xml:space="preserve">
+    <value>Aún sin guardar.</value>
+  </data>
+  <data name="FixToSave" xml:space="preserve">
+    <value>Corrige las entradas marcadas en rojo para guardar.</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Guardado.</value>
+  </data>
+  <data name="Restored" xml:space="preserve">
+    <value>La copia de seguridad volvió a su lugar.</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Sin guardar: se canceló la petición de contraseña.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>No se pudo guardar: {0}</value>
+  </data>
+</root>

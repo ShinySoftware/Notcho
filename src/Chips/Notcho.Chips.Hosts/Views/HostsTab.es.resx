@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Entries" xml:space="preserve">
+    <value>Archivo hosts</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Volver a cargar</value>
+  </data>
+  <data name="NoEntries" xml:space="preserve">
+    <value>Aún no hay entradas en el archivo hosts. Añade una en Ajustes.</value>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Leyendo…</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>del sistema, bloqueada</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>activada</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>desactivada</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Toca una entrada para activarla o desactivarla. Añade, edita y elimina en Ajustes.</value>
+  </data>
+  <data name="ReadOnlyHint" xml:space="preserve">
+    <value>Solo se muestra: este sistema no puede guardar el archivo hosts desde Notcho.</value>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Revertir</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Ajustes de Hosts</value>
+  </data>
+</root>

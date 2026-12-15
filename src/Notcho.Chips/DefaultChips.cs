@@ -56,6 +56,7 @@ public static class DefaultChips
         builder.AddNotchoChip<CleanChip>();
         builder.AddNotchoChip<TidyChip>();
         builder.AddNotchoChip<InUseChip>();
+        builder.AddNotchoChip<HostsChip>();
         builder.AddNotchoChip<DictationChip>();
         return builder;
     }

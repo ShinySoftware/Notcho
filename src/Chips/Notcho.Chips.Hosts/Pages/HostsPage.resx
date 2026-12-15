@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Hosts</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>hosts, hosts file, dns, ip address, host name, domain, block, redirect, backup</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Edit the hosts file: names that go to the addresses you choose, before DNS is asked.</value>
+  </data>
+  <data name="Entries" xml:space="preserve">
+    <value>Entries</value>
+  </data>
+  <data name="EntriesFooter" xml:space="preserve">
+    <value>An entry that's off is commented out in the file, as it would be by hand. The system's own are locked.</value>
+  </data>
+  <data name="EntriesKept" xml:space="preserve">
+    <value>An entry that's off is commented out in the file, as it would be by hand. The system's own are locked. The file's {0} comment lines are kept as they are.</value>
+  </data>
+  <data name="NoEntries" xml:space="preserve">
+    <value>No entries yet</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="TurnOff" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="NewAddress" xml:space="preserve">
+    <value>New entry's address</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Names" xml:space="preserve">
+    <value>Host names</value>
+  </data>
+  <data name="Comment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="CommentPlaceholder" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add the entry</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SystemName" xml:space="preserve">
+    <value>localhost and the system's other names are the system's own: they can't be added here.</value>
+  </data>
+  <data name="Saving" xml:space="preserve">
+    <value>Saving</value>
+  </data>
+  <data name="SavingFooter" xml:space="preserve">
+    <value>Saving asks for an administrator's password. Nothing is written while an entry you changed has a problem, or if another app changed the file since it was read.</value>
+  </data>
+  <data name="UpToDate" xml:space="preserve">
+    <value>Saved: nothing has changed</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Reload the file</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Revert the changes</value>
+  </data>
+  <data name="FlushDns" xml:space="preserve">
+    <value>Flush the DNS cache after saving</value>
+  </data>
+  <data name="FlushDnsNote" xml:space="preserve">
+    <value>So a change takes at once, not when the cache runs out.</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="FileFooter" xml:space="preserve">
+    <value>Each save keeps the file as it was beside it, so the last change can always be undone.</value>
+  </data>
+  <data name="ReadOnlyFooter" xml:space="preserve">
+    <value>This system can't save the hosts file from Notcho: it's shown only.</value>
+  </data>
+  <data name="HostsFile" xml:space="preserve">
+    <value>Hosts file</value>
+  </data>
+  <data name="NoBackup" xml:space="preserve">
+    <value>No backup yet: one is made with the first save</value>
+  </data>
+  <data name="Backup" xml:space="preserve">
+    <value>Backup from {0}</value>
+  </data>
+  <data name="Restore" xml:space="preserve">
+    <value>Put the backup back…</value>
+  </data>
+  <data name="RestoreConfirm" xml:space="preserve">
+    <value>Replace the hosts file with the backup? Unsaved changes are dropped, and the file now becomes the backup.</value>
+  </data>
+  <data name="RestoreNow" xml:space="preserve">
+    <value>Put the backup back</value>
+  </data>
+</root>
