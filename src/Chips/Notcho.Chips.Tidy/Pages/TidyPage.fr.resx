@@ -61,4 +61,16 @@
   <data name="CachesNote" xml:space="preserve">
     <value>Cochez ce qu'il faut nettoyer dans l'onglet Ménage. Les archives Xcode ne sont jamais proposées, car elles servent à lire les rapports de plantage d'une version ; ni les sauvegardes d'iPhone, ni vos Téléchargements.</value>
   </data>
+  <data name="Ignored" xml:space="preserve">
+    <value>Dossiers à ignorer</value>
+  </data>
+  <data name="IgnoredFooter" xml:space="preserve">
+    <value>Ménage n'y touche jamais : rien de ce qu'ils contiennent n'est parcouru ni nettoyé, ni aucun dossier qui en contient un. Pour un projet dont vous voulez garder le build, ou un cache que vous préférez conserver.</value>
+  </data>
+  <data name="NoIgnored" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="AddIgnored" xml:space="preserve">
+    <value>Ajouter un dossier à ignorer…</value>
+  </data>
 </root>

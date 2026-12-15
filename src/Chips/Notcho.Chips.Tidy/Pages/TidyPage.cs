@@ -35,6 +35,7 @@ sealed class TidyPage : ChipSettingsPage
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         sections.Add(this.FoldersSection(page));
+        sections.Add(this.IgnoredSection(page));
         sections.Add(this.KeepSection());
         sections.Add(this.CachesSection());
     }
@@ -59,12 +60,36 @@ sealed class TidyPage : ChipSettingsPage
         return section;
     }
 
-    CustomCell FolderCell(string folder, SettingsPageHost page)
+    /// <summary>The folders Tidy never touches: a project kept as it is, a cache someone wants kept.</summary>
+    TableSection IgnoredSection(SettingsPageHost page)
     {
-        var remove = new Button { Text = this.l.Remove, FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
-        remove.Clicked += (_, _) =>
+        var section = Section(this.l.Ignored, this.l.IgnoredFooter);
+        var ignored = this.tidy.Ignored;
+        if (ignored.Count == 0)
+            section.Cells.Add(new LabelCell { Title = this.l.NoIgnored, IsSelectable = false, TitleColor = Ui.Secondary });
+        foreach (var folder in ignored)
+            section.Cells.Add(this.FolderCell(folder, page, this.tidy.Unignore, "eye.slash", Ui.Secondary));
+        section.Cells.Add(Button(this.l.AddIgnored, async () =>
         {
-            this.tidy.RemoveFolder(folder);
+            if (await this.dialogs.PickFolderAsync(this.l.AddIgnored) is { Length: > 0 } chosen)
+            {
+                this.tidy.Ignore(chosen);
+                page.RebuildPage();
+                _ = this.tidy.ScanAsync();
+            }
+        }));
+        return section;
+    }
+
+    CustomCell FolderCell(string folder, SettingsPageHost page)
+        => this.FolderCell(folder, page, this.tidy.RemoveFolder, "folder.fill", Ui.Blue);
+
+    CustomCell FolderCell(string folder, SettingsPageHost page, Action<string> remove, string symbol, Color tint)
+    {
+        var button = new Button { Text = this.l.Remove, FontSize = 12, Padding = new Thickness(10, 2), VerticalOptions = LayoutOptions.Center };
+        button.Clicked += (_, _) =>
+        {
+            remove(folder);
             page.RebuildPage();
             _ = this.tidy.ScanAsync();
         };
@@ -72,9 +97,9 @@ sealed class TidyPage : ChipSettingsPage
         {
             Title = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)),
             Description = folder,
-            IconSource = Ui.SymbolSource("folder.fill", 16, Ui.Blue),
+            IconSource = Ui.SymbolSource(symbol, 16, tint),
             IsSelectable = false,
-            CustomContent = remove
+            CustomContent = button
         };
     }
 

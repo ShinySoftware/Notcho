@@ -4,7 +4,7 @@ namespace Notcho.Services;
 public sealed class TidySettings : ChipSettings
 {
     /// <summary>Backed up but never synced: folders on this computer.</summary>
-    static readonly HashSet<string> ThisComputer = [nameof(TidyFolders)];
+    static readonly HashSet<string> ThisComputer = [nameof(TidyFolders), nameof(TidyIgnored)];
 
     public override IReadOnlySet<string> MachineKeys => ThisComputer;
 
@@ -16,6 +16,15 @@ public sealed class TidySettings : ChipSettings
     {
         get => this.List(nameof(this.TidyFolders));
         set => this.Set(nameof(this.TidyFolders), (value ?? []).ToArray());
+    }
+
+    /// <summary>
+    /// Folders Tidy never touches, as chosen in Settings: nothing in one is searched or cleaned, nor anything holding one.
+    /// </summary>
+    public IReadOnlyList<string> TidyIgnored
+    {
+        get => this.List(nameof(this.TidyIgnored)) ?? [];
+        set => this.Set(nameof(this.TidyIgnored), value.ToArray());
     }
 
     /// <summary>The rows ticked to clean, by id: what the tab cleans when asked. Until any are ticked, a careful few.</summary>

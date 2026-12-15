@@ -33,8 +33,62 @@ public sealed class TidyTests : IDisposable
         return path;
     }
 
-    IReadOnlyList<BuildOutput> Find(string? keep = null)
-        => DevSpace.FindBuildOutput([this.root.FullName], DevSpace.Kinds(DevOs.MacOS), keep, CancellationToken.None);
+    IReadOnlyList<BuildOutput> Find(params string[] spare)
+        => DevSpace.FindBuildOutput([this.root.FullName], DevSpace.Kinds(DevOs.MacOS), spare, CancellationToken.None);
+
+    [Fact]
+    public void NeverSearchesAnIgnoredFolder()
+    {
+        this.File(1, "Kept", "App", "App.csproj");
+        this.File(10, "Kept", "App", "bin", "App.dll");
+        this.File(1, "Other", "Lib", "Lib.csproj");
+        this.File(20, "Other", "Lib", "obj", "Lib.dll");
+
+        var found = Assert.Single(this.Find(Path.Combine(this.root.FullName, "Kept")));
+
+        Assert.Equal(Path.Combine(this.root.FullName, "Other", "Lib"), found.Project);
+    }
+
+    [Fact]
+    public void LeavesAProjectWhoseOutputHoldsAnIgnoredFolder()
+    {
+        this.File(1, "App", "App.csproj");
+        this.File(10, "App", "bin", "Keep", "tool.dll");
+
+        Assert.Empty(this.Find(Path.Combine(this.root.FullName, "App", "bin", "Keep")));
+    }
+
+    [Fact]
+    public void ItemsNeverOfferWhatTouchesAnIgnoredFolder()
+    {
+        var caches = this.Dir("Caches");
+        this.File(10, "Caches", "com.example.keep", "cache.db");
+        this.File(20, "Caches", "com.example.app", "cache.db");
+        this.File(30, "Caches", "com.example.big", "Kept", "cache.db");
+        var nuget = this.Dir("nuget");
+        this.File(40, "nuget", "pkg", "pkg.nupkg");
+        string[] spare = [Path.Combine(caches, "com.example.keep"), Path.Combine(caches, "com.example.big", "Kept"), Path.Combine(nuget, "pkg")];
+
+        var contents = DevSpace.Measure(new TidyItem("app-caches", TidyGroup.System, [caches], TidyHow.Contents), DateTime.UtcNow, CancellationToken.None, spare);
+        var whole = DevSpace.Measure(new TidyItem("nuget-packages", TidyGroup.Caches, [nuget], TidyHow.Whole), DateTime.UtcNow, CancellationToken.None, spare);
+
+        Assert.Equal([Path.Combine(caches, "com.example.app")], contents.Targets);
+        Assert.Equal(20, contents.Bytes);
+        Assert.Empty(whole.Targets);
+        Assert.Equal(0, whole.Bytes);
+    }
+
+    [Fact]
+    public void TouchesIsInsideOrHolding()
+    {
+        var keep = Path.Combine(this.root.FullName, "a", "b");
+
+        Assert.True(DevSpace.Touches(keep, [keep]));
+        Assert.True(DevSpace.Touches(Path.Combine(keep, "c"), [keep]));
+        Assert.True(DevSpace.Touches(Path.Combine(this.root.FullName, "a"), [keep]));
+        Assert.False(DevSpace.Touches(Path.Combine(this.root.FullName, "a", "bb"), [keep]));
+        Assert.False(DevSpace.Touches(keep, []));
+    }
 
     [Fact]
     public void FindsOnlyTheOutputBesideAProjectFile()

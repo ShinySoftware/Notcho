@@ -61,4 +61,16 @@
   <data name="CachesNote" xml:space="preserve">
     <value>Tick what to clean on the Tidy tab. Xcode's archives are never offered, as they hold what reads a release's crash reports; nor are iPhone backups or your Downloads.</value>
   </data>
+  <data name="Ignored" xml:space="preserve">
+    <value>Folders to ignore</value>
+  </data>
+  <data name="IgnoredFooter" xml:space="preserve">
+    <value>Tidy never touches these: nothing in them is looked through or cleaned, nor any folder holding one. For a project whose build output you want kept, or a cache you'd rather keep.</value>
+  </data>
+  <data name="NoIgnored" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="AddIgnored" xml:space="preserve">
+    <value>Add a folder to ignore…</value>
+  </data>
 </root>

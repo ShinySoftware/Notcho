@@ -115,6 +115,25 @@ public sealed class TidyService
     public void RemoveFolder(string folder)
         => this.settings.TidyFolders = this.Folders.Where(f => f != folder).ToList();
 
+    /// <summary>The folders never touched, as chosen in Settings.</summary>
+    public IReadOnlyList<string> Ignored => this.settings.TidyIgnored;
+
+    /// <summary>Adds a folder never to touch: nothing in it is searched or cleaned, nor anything holding it.</summary>
+    public void Ignore(string folder)
+    {
+        var full = Path.GetFullPath(folder);
+        if (!this.Ignored.Any(f => DevSpace.Holds(f, full) && DevSpace.Holds(full, f)))
+            this.settings.TidyIgnored = [.. this.Ignored, full];
+    }
+
+    public void Unignore(string folder)
+        => this.settings.TidyIgnored = this.Ignored.Where(f => f != folder).ToList();
+
+    /// <summary>
+    /// What's never offered: the folders ignored, and the running app's own (a debug build runs from a bin).
+    /// </summary>
+    IReadOnlyList<string> Spare => [.. this.Ignored, AppContext.BaseDirectory];
+
     /// <summary>
     /// The rows of a scan, as the tab lists them: a row per kind of project (.NET's always, the others when found), then
     /// each item that holds anything (or, for the Trash, that can't be measured).
@@ -161,10 +180,9 @@ public sealed class TidyService
         {
             this.Set(() => this.Scanning = true);
             var folders = this.Folders;
-            // The running app's own folder is never offered: a debug build runs from a bin.
-            var keep = AppContext.BaseDirectory;
+            var spare = this.Spare;
             var simulators = OperatingSystem.IsMacOS() ? await UnavailableSimulatorsAsync().ConfigureAwait(false) : [];
-            var scan = await Task.Run(() => Scan(folders, keep, simulators, this.time.GetUtcNow())).ConfigureAwait(false);
+            var scan = await Task.Run(() => Scan(folders, spare, simulators, this.time.GetUtcNow())).ConfigureAwait(false);
             this.Set(() => this.Last = scan);
         }
         catch (Exception e)
@@ -178,14 +196,14 @@ public sealed class TidyService
         }
     }
 
-    static TidyScan Scan(IReadOnlyList<string> folders, string keep, IReadOnlyList<string> simulators, DateTimeOffset at)
+    static TidyScan Scan(IReadOnlyList<string> folders, IReadOnlyList<string> spare, IReadOnlyList<string> simulators, DateTimeOffset at)
     {
-        var projects = Task.Run(() => DevSpace.FindBuildOutput(folders, DevSpace.Kinds(DevSpace.ThisOs), keep, CancellationToken.None));
+        var projects = Task.Run(() => DevSpace.FindBuildOutput(folders, DevSpace.Kinds(DevSpace.ThisOs), spare, CancellationToken.None));
         var items = DevSpace.Items()
             .Select(i => i.Id == SimulatorsId ? i with { Paths = simulators } : i)
             .AsParallel()
             .AsOrdered()
-            .Select(i => DevSpace.Measure(i, at.UtcDateTime, CancellationToken.None))
+            .Select(i => DevSpace.Measure(i, at.UtcDateTime, CancellationToken.None, spare))
             .ToList();
         return new TidyScan(projects.Result.OrderByDescending(p => p.Bytes).ToList(), items, at);
     }
@@ -286,16 +304,20 @@ public sealed class TidyService
             return code == 0 ? new Freed(row.Bytes, 0) : new Freed(0, 1);
         }
 
+        // A folder ignored since the scan is spared as well.
+        var spare = this.Spare;
         if (row.Group == TidyGroup.Projects)
         {
-            var unchanged = row.Targets.Where(p => Directory.GetLastWriteTimeUtc(p) < scan.At.UtcDateTime);
+            var unchanged = row.Targets
+                .Where(p => !DevSpace.Touches(p, spare))
+                .Where(p => Directory.GetLastWriteTimeUtc(p) < scan.At.UtcDateTime);
             return unchanged.Aggregate(default(Freed), (sum, path) => sum + DevSpace.Delete(path, CancellationToken.None));
         }
 
         var item = scan.Items.First(u => u.Item.Id == row.Id).Item;
         var targets = item.How == TidyHow.Contents
-            ? DevSpace.Measure(item, this.time.GetUtcNow().UtcDateTime, CancellationToken.None).Targets
-            : row.Targets;
+            ? DevSpace.Measure(item, this.time.GetUtcNow().UtcDateTime, CancellationToken.None, spare).Targets
+            : row.Targets.Where(p => !DevSpace.Touches(p, spare)).ToList();
         var keepEmpty = item.OlderThan > TimeSpan.Zero;
         return targets.Aggregate(default(Freed), (sum, path) => sum + DevSpace.Delete(path, CancellationToken.None, keepEmpty));
     }

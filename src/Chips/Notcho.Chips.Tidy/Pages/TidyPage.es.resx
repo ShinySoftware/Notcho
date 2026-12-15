@@ -61,4 +61,16 @@
   <data name="CachesNote" xml:space="preserve">
     <value>Marca lo que quieres limpiar en la pestaña Orden. Los archivos de Xcode nunca se ofrecen, porque sirven para leer los informes de fallos de una versión; tampoco las copias de seguridad del iPhone ni tus Descargas.</value>
   </data>
+  <data name="Ignored" xml:space="preserve">
+    <value>Carpetas que ignorar</value>
+  </data>
+  <data name="IgnoredFooter" xml:space="preserve">
+    <value>Orden nunca las toca: no se revisa ni se limpia nada de lo que contienen, ni ninguna carpeta que contenga una. Para un proyecto cuya compilación quiere conservar, o una caché que prefiere mantener.</value>
+  </data>
+  <data name="NoIgnored" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="AddIgnored" xml:space="preserve">
+    <value>Añadir una carpeta que ignorar…</value>
+  </data>
 </root>

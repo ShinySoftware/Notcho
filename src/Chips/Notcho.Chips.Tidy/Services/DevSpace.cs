@@ -111,14 +111,15 @@ public static class DevSpace
     /// <summary>
     /// Every project's build output under <paramref name="roots"/>, of the <paramref name="kinds"/> given, measured.
     /// Projects are looked for down to <see cref="MaxDepth"/>, never inside a hidden folder, <c>node_modules</c> or a
-    /// project's own output. <paramref name="keep"/> is a folder never offered, nor anything holding it: the running app's.
+    /// project's own output. <paramref name="spare"/> are folders never offered, nor searched, nor anything holding them: the
+    /// running app's own, and those the person chose to ignore.
     /// </summary>
-    public static IReadOnlyList<BuildOutput> FindBuildOutput(IEnumerable<string> roots, IReadOnlyList<ProjectKind> kinds, string? keep, CancellationToken ct)
+    public static IReadOnlyList<BuildOutput> FindBuildOutput(IEnumerable<string> roots, IReadOnlyList<ProjectKind> kinds, IReadOnlyCollection<string> spare, CancellationToken ct)
     {
         var found = new List<(ProjectKind Kind, DirectoryInfo Project)>();
         var seen = new HashSet<string>(PathComparer);
         var folders = new Stack<(DirectoryInfo Dir, int Depth)>();
-        foreach (var root in roots.Where(Directory.Exists))
+        foreach (var root in roots.Where(Directory.Exists).Where(r => !spare.Any(s => Holds(s, r))))
             folders.Push((new DirectoryInfo(root), 0));
 
         while (folders.Count > 0)
@@ -136,7 +137,8 @@ public static class DevSpace
                     var next = entries
                         .OfType<DirectoryInfo>()
                         .Where(IsReal)
-                        .Where(d => !d.Name.StartsWith('.') && !NotSearched.Contains(d.Name) && !outputs.Contains(d.Name) && !IsMarker(d, kinds));
+                        .Where(d => !d.Name.StartsWith('.') && !NotSearched.Contains(d.Name) && !outputs.Contains(d.Name) && !IsMarker(d, kinds))
+                        .Where(d => !spare.Any(s => Holds(s, d.FullName)));
                     foreach (var child in next)
                         folders.Push((child, depth + 1));
                 }
@@ -147,7 +149,7 @@ public static class DevSpace
         return found
             .AsParallel()
             .WithCancellation(ct)
-            .Select(f => Output(f.Kind, f.Project, keep))
+            .Select(f => Output(f.Kind, f.Project, spare))
             .OfType<BuildOutput>()
             .ToList();
     }
@@ -163,15 +165,15 @@ public static class DevSpace
     /// <summary>A real folder: not a symbolic link, junction or other reparse point.</summary>
     static bool IsReal(DirectoryInfo dir) => dir.LinkTarget == null && !dir.Attributes.HasFlag(FileAttributes.ReparsePoint);
 
-    /// <summary>A project's output folders, measured; null when it has none, or one holds <paramref name="keep"/>.</summary>
-    static BuildOutput? Output(ProjectKind kind, DirectoryInfo project, string? keep)
+    /// <summary>A project's output folders, measured; null when it has none, or one touches a folder in <paramref name="spare"/>.</summary>
+    static BuildOutput? Output(ProjectKind kind, DirectoryInfo project, IReadOnlyCollection<string> spare)
     {
         var paths = kind.Outputs
             .Select(name => new DirectoryInfo(Path.Combine(project.FullName, name)))
             .Where(d => d.Exists && IsReal(d))
             .Select(d => d.FullName)
             .ToList();
-        if (paths.Count == 0 || (keep != null && paths.Any(p => Holds(p, keep))))
+        if (paths.Count == 0 || paths.Any(p => Touches(p, spare)))
             return null;
 
         long bytes = 0;
@@ -185,6 +187,12 @@ public static class DevSpace
         return new BuildOutput(kind.Id, project.FullName, paths, bytes, newest);
     }
 
+    /// <summary>
+    /// Whether cleaning <paramref name="path"/> would reach one of <paramref name="spare"/>: it's one of them, inside one, or
+    /// holds one (and would take it along).
+    /// </summary>
+    public static bool Touches(string path, IReadOnlyCollection<string> spare) => spare.Any(s => Holds(s, path) || Holds(path, s));
+
     /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> or inside it.</summary>
     public static bool Holds(string folder, string path)
     {
@@ -196,11 +204,13 @@ public static class DevSpace
 
     /// <summary>
     /// What an item would delete now, and its size: its folders for <see cref="TidyHow.Whole"/> and
-    /// <see cref="TidyHow.Tool"/>; for <see cref="TidyHow.Contents"/>, the entries in them untouched long enough.
+    /// <see cref="TidyHow.Tool"/>; for <see cref="TidyHow.Contents"/>, the entries in them untouched long enough. Nothing
+    /// that touches a folder in <paramref name="spare"/> (the ones the person ignores) is ever among them.
     /// </summary>
-    public static ItemUse Measure(TidyItem item, DateTime now, CancellationToken ct)
+    public static ItemUse Measure(TidyItem item, DateTime now, CancellationToken ct, IReadOnlyCollection<string>? spare = null)
     {
-        var there = item.Paths.Where(Directory.Exists).ToList();
+        spare ??= [];
+        var there = item.Paths.Where(Directory.Exists).Where(p => item.How == TidyHow.Contents || !Touches(p, spare)).ToList();
         var blocked = there.Any(p => !CanList(p));
         if (item.How != TidyHow.Contents)
             return new ItemUse(item, there, there.Sum(p => Measure(p, ct).Bytes), blocked);
@@ -211,6 +221,7 @@ public static class DevSpace
         var entries = there
             .SelectMany(p => Children(new DirectoryInfo(p)))
             .Where(e => !skip.Any(s => s.Equals(e.Name, StringComparison.OrdinalIgnoreCase) || PathComparer.Equals(s, e.FullName)))
+            .Where(e => !Touches(e.FullName, spare))
             // What ages out (temp, caches, logs) never takes a hidden entry: the system's own (/tmp/.X11-unix) are.
             .Where(e => item.OlderThan <= TimeSpan.Zero || !e.Name.StartsWith('.'));
         foreach (var entry in entries)
