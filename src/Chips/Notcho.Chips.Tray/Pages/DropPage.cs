@@ -24,6 +24,8 @@ sealed class DropPage : ChipSettingsPage
     readonly IFileDialogs dialogs;
     readonly DropPageLocalized l;
     SettingsPageHost page = null!;
+    /// <summary>The name box's form: saved by Save or Return, never as it's typed.</summary>
+    static readonly SettingsForm form = new();
     // The status row on the page now, updated in place while the page is shown.
     LabelCell? status;
 
@@ -76,7 +78,9 @@ sealed class DropPage : ChipSettingsPage
         section.Cells.Add(ChoiceCell(this.l.DropReceiving, "dot.radiowaves.left.and.right", Ui.Blue,
             [(DropReceiving.Everyone, this.l.DropEveryone), (DropReceiving.TrustedOnly, this.l.DropTrustedOnly), (DropReceiving.Off, this.l.DropOff)],
             settings.DropReceiving, v => settings.DropReceiving = v));
-        section.Cells.Add(DebouncedEntry(this.l.DropName, settings.DropName, DropService.ComputerName, name => settings.DropName = name.Trim()));
+        form.Begin();
+        section.Cells.Add(form.Entry("name", this.l.DropName, settings.DropName, DropService.ComputerName, name => settings.DropName = name));
+        form.AddSaveRow(section, this.page.RebuildPage);
 
         var status = new LabelCell { Title = this.DropStatus(settings, drop), Description = "", IconSource = Ui.SymbolSource("paperplane.fill", 16, Ui.Secondary), IsSelectable = false };
         this.status = status;

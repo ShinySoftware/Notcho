@@ -19,4 +19,16 @@
   <data name="AllowInPrivacy" xml:space="preserve">
     <value>Allow it in your system's privacy settings.</value>
   </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+    <comment>Saves what is typed in a Settings form</comment>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Revert</value>
+    <comment>Puts a Settings form back to what is saved</comment>
+  </data>
+  <data name="UnsavedChanges" xml:space="preserve">
+    <value>Unsaved changes</value>
+    <comment>Shown beside Save and Revert while a Settings form has unsaved text</comment>
+  </data>
 </root>

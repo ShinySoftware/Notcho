@@ -4,6 +4,7 @@ using Notcho.Views;
 using Shiny.Glint.Client;
 using Shiny.Maui.Controls.Cells;
 using static Notcho.Chips.SettingsKit;
+using EntryCell = Shiny.Maui.Controls.Cells.EntryCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 
 namespace Notcho.Pages;
@@ -59,8 +60,9 @@ sealed class FeedbackPage(FeedbackSettings settings, GlintClient glint, Feedback
             CustomContent = new VerticalStackLayout { Spacing = 6, Padding = new Thickness(12, 8), Children = { Ui.Label(l.Message, 14), editor } }
         });
 
-        var name = DebouncedEntry(l.Name, settings.FeedbackName, l.Optional, v => settings.FeedbackName = v);
-        var email = DebouncedEntry(l.Email, settings.FeedbackEmail, l.EmailPlaceholder, v => settings.FeedbackEmail = v);
+        // Kept for next time once the message is sent, never as they're typed: Send is this form's save.
+        var name = new EntryCell { Title = l.Name, ValueText = settings.FeedbackName, Placeholder = l.Optional };
+        var email = new EntryCell { Title = l.Email, ValueText = settings.FeedbackEmail, Placeholder = l.EmailPlaceholder };
         section.Cells.Add(name);
         section.Cells.Add(email);
 
@@ -76,7 +78,6 @@ sealed class FeedbackPage(FeedbackSettings settings, GlintClient glint, Feedback
             }
             send.IsEnabled = false;
             Show(status, l.Sending, Ui.Secondary);
-            // What's in the boxes now, not what their debounce has saved so far.
             var problem = await glint.SendFeedbackAsync(message, name.ValueText, email.ValueText);
             send.IsEnabled = true;
             if (problem != null)
@@ -84,6 +85,8 @@ sealed class FeedbackPage(FeedbackSettings settings, GlintClient glint, Feedback
                 Show(status, l.FailedFormat(problem), Ui.Red);
                 return;
             }
+            settings.FeedbackName = (name.ValueText ?? "").Trim();
+            settings.FeedbackEmail = (email.ValueText ?? "").Trim();
             draft = "";
             editor.Text = "";
             Show(status, l.Sent, Ui.Green);

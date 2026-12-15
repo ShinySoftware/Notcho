@@ -10,15 +10,15 @@ namespace Notcho.Pages;
 
 /// <summary>
 /// Snippets in Settings: Add, then a section for each (its name, abbreviation and text, moved up or down, deleted), and
-/// text expansion (on or off, when an abbreviation goes, and Accessibility when it's needed). Typing saves a moment after
-/// it pauses without building the page again, so the field being typed in keeps the keyboard.
+/// text expansion (on or off, when an abbreviation goes, and Accessibility when it's needed). What's typed in a snippet is
+/// saved by its own Save (or Return in its name or abbreviation), never as it's typed.
 /// </summary>
 sealed class SnippetsPage : ChipSettingsPage
 {
     readonly SnippetService snippets;
     readonly SnippetsPageLocalized l;
-    /// <summary>Saves for edits still waiting on their pause: run before the page is built again or Settings closes.</summary>
-    readonly List<Action> pending = [];
+    /// <summary>Each snippet's form, by its id: kept across rebuilds, so a move or another snippet's save keeps what's typed.</summary>
+    static readonly Dictionary<string, SettingsForm> forms = [];
     SettingsPageHost page = null!;
 
     public SnippetsPage(SnippetService snippets, SnippetsPageLocalized l)
@@ -38,16 +38,9 @@ sealed class SnippetsPage : ChipSettingsPage
     // Accessibility may have been allowed since: the system says nothing when it is.
     public override void Appearing(SettingsPageHost page) => this.snippets.FollowTyping();
 
-    public override void Flush()
-    {
-        foreach (var save in this.pending)
-            save();
-    }
-
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         this.page = page;
-        this.pending.Clear();
         if (this.snippets.CanExpand)
             sections.Add(this.ExpansionSection());
         sections.Add(this.SnippetsSection());
@@ -94,30 +87,42 @@ sealed class SnippetsPage : ChipSettingsPage
     {
         var id = snippet.Id;
         var section = Section(snippet.Title.Length > 0 ? snippet.Title : this.l.NewSnippet, null);
-        section.Cells.Add(DebouncedEntry(this.l.Name, snippet.Name, this.l.NamePlaceholder, name => this.snippets.Update(id, s => s with { Name = name })));
-        section.Cells.Add(DebouncedEntry(this.l.Abbreviation, snippet.Abbreviation, this.l.AbbreviationPlaceholder, abbreviation => this.snippets.Update(id, s => s with { Abbreviation = abbreviation })));
+        if (!forms.TryGetValue(id, out var form))
+        {
+            form = new SettingsForm();
+            forms[id] = form;
+        }
+        form.Begin();
+        section.Cells.Add(form.Entry("name", this.l.Name, snippet.Name, this.l.NamePlaceholder, name => this.snippets.Update(id, s => s with { Name = name })));
+        section.Cells.Add(form.Entry("abbreviation", this.l.Abbreviation, snippet.Abbreviation, this.l.AbbreviationPlaceholder, abbreviation => this.snippets.Update(id, s => s with { Abbreviation = abbreviation })));
         var clash = this.snippets.SameAbbreviation(snippet).FirstOrDefault();
         if (clash != null)
             section.Cells.Add(new LabelCell { Title = this.l.SameAbbreviationFormat(clash.Title), IconSource = Ui.SymbolSource("exclamationmark.triangle.fill", 16, Ui.Orange), IsSelectable = false });
-        section.Cells.Add(this.TextCell(snippet));
+        section.Cells.Add(this.TextCell(snippet, form));
+        form.AddSaveRow(section, this.page.RebuildPage);
 
         var actions = new List<View>();
         if (index > 0)
             actions.Add(Chip(this.l.MoveUp, () => this.Changed(() => this.snippets.Move(id, -1)), false, Ui.Blue, "chevron.up"));
         if (index < count - 1)
             actions.Add(Chip(this.l.MoveDown, () => this.Changed(() => this.snippets.Move(id, 1)), false, Ui.Blue, "chevron.down"));
-        actions.Add(Chip(this.l.Delete, () => this.Changed(() => this.snippets.Remove(id)), false, Ui.Red, "trash"));
+        actions.Add(Chip(this.l.Delete, () => this.Changed(() =>
+        {
+            forms.Remove(id);
+            this.snippets.Remove(id);
+        }), false, Ui.Red, "trash"));
         section.Cells.Add(new CustomCell { IsSelectable = false, CustomContent = new ContentView { Padding = new Thickness(0, 6), WidthRequest = CellContentWidth, Content = ChipRows(actions) } });
         return section;
     }
 
-    /// <summary>The snippet's text, as many lines as it likes: saved once typing pauses, and when the editor's left.</summary>
-    CustomCell TextCell(Snippet snippet)
+    /// <summary>The snippet's text, as many lines as it likes, saved with the snippet's form (its spaces and lines as typed).</summary>
+    CustomCell TextCell(Snippet snippet, SettingsForm form)
     {
         var id = snippet.Id;
+        form.Field("text", snippet.Text, text => this.snippets.Update(id, s => s with { Text = text }), trim: false);
         var editor = new Editor
         {
-            Text = snippet.Text,
+            Text = form.Value("text", snippet.Text),
             Placeholder = this.l.TextPlaceholder,
             HeightRequest = 110,
             FontSize = 13,
@@ -125,39 +130,14 @@ sealed class SnippetsPage : ChipSettingsPage
             BackgroundColor = Ui.Surface,
             AutoSize = EditorAutoSizeOption.Disabled
         };
-        var edits = 0;
-        var saved = snippet.Text;
-        void Save()
-        {
-            if (editor.Text is { } text && text != saved)
-            {
-                saved = text;
-                this.snippets.Update(id, s => s with { Text = text });
-            }
-        }
-        this.pending.Add(Save);
-        editor.TextChanged += (_, _) =>
-        {
-            var edit = ++edits;
-            this.page.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(600), () =>
-            {
-                if (edit == edits)
-                    Save();
-            });
-        };
-        editor.Unfocused += (_, _) =>
-        {
-            edits++;
-            Save();
-        };
+        editor.TextChanged += (_, _) => form.Typed("text", editor.Text ?? "");
         var content = new VerticalStackLayout { Spacing = 6, Padding = new Thickness(12, 8), Children = { Ui.Label(this.l.Text, 14), editor } };
         return new CustomCell { UseFullSize = true, IsSelectable = false, CustomContent = content };
     }
 
-    /// <summary>A change that adds, removes or moves sections: what's being typed is saved first, and the page built again after.</summary>
+    /// <summary>A change that adds, removes or moves sections, the page built again after (what's typed stays unsaved in its form).</summary>
     void Changed(Action change)
     {
-        this.Flush();
         change();
         this.page.RebuildPage();
     }

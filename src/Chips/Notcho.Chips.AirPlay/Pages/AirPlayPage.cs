@@ -22,6 +22,8 @@ sealed class AirPlayPage : ChipSettingsPage
     readonly AirPlayService receiver;
     readonly AirPlayPageLocalized l;
     SettingsPageHost page = null!;
+    /// <summary>The name box's form: saved by Save or Return, never as it's typed.</summary>
+    static readonly SettingsForm form = new();
     /// <summary>The status line of the page as last built, kept current while the page shows.</summary>
     LabelCell? status;
 
@@ -75,7 +77,9 @@ sealed class AirPlayPage : ChipSettingsPage
     {
         var section = Section(this.l.CategoryAirPlay, this.l.AirPlayFooter);
         section.Cells.Add(Switch(this.l.AirPlayOn, "airplayvideo", Ui.Blue, settings.AirPlayEnabled, on => settings.AirPlayEnabled = on));
-        section.Cells.Add(DebouncedEntry(this.l.AirPlayName, settings.AirPlayName, "Notcho", name => settings.AirPlayName = name));
+        form.Begin();
+        section.Cells.Add(form.Entry("name", this.l.AirPlayName, settings.AirPlayName, "Notcho", name => settings.AirPlayName = name));
+        form.AddSaveRow(section, this.page.RebuildPage);
 
         var status = this.status = new LabelCell { Title = this.AirPlayStatus(settings, receiver), Description = "", IconSource = Ui.SymbolSource("dot.radiowaves.left.and.right", 16, Ui.Secondary), IsSelectable = false };
         section.Cells.Add(status);

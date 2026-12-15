@@ -490,33 +490,4 @@ public static class SettingsKit
             }));
         }
     }
-
-    /// <summary>A text box that saves a moment after typing stops (and when Return is pressed), without rebuilding the page.</summary>
-    public static EntryCell DebouncedEntry(string title, string value, string placeholder, Action<string> save)
-    {
-        var entry = new EntryCell { Title = title, ValueText = value, Placeholder = placeholder };
-        var token = 0;
-        var saved = value;
-        void Commit()
-        {
-            var text = (entry.ValueText ?? "").Trim();
-            if (text == saved)
-                return;
-            saved = text;
-            save(text);
-        }
-        entry.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName != EntryCell.ValueTextProperty.PropertyName)
-                return;
-            var mine = ++token;
-            entry.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(700), () =>
-            {
-                if (mine == token)
-                    Commit();
-            });
-        };
-        entry.Completed += (_, _) => Commit();
-        return entry;
-    }
 }

@@ -15,6 +15,8 @@ static class PresentModesSection
 {
     /// <summary>The mode waiting for its Delete to be confirmed, across the rebuild that asks.</summary>
     static string? confirming;
+    /// <summary>The name box's form: saved by Save or Return, never as it's typed. Its fields are by mode.</summary>
+    static readonly SettingsForm form = new();
 
     public static TableSection Build(PresentationService presentation, PresentationTabLocalized l, Action rebuild)
     {
@@ -32,7 +34,9 @@ static class PresentModesSection
         if (on)
             return section;
 
-        section.Cells.Add(DebouncedEntry(l.PresentModeName, presentation.NameOf(shown), l.PresentModeNamePlaceholder, name => presentation.Rename(shown, name, announce: false)));
+        form.Begin();
+        section.Cells.Add(form.Entry(shown + ".name", l.PresentModeName, presentation.NameOf(shown), l.PresentModeNamePlaceholder, name => presentation.Rename(shown, name, announce: false)));
+        form.AddSaveRow(section, rebuild);
 
         var actions = new List<View>
         {

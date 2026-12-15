@@ -18,6 +18,9 @@ namespace Notcho.Pages;
 [Singleton]
 public sealed class DavSections(DavService dav, DavSettings settings, Notcho.Pages.DavSectionsLocalized l)
 {
+    /// <summary>The port box's form, shared by the Contacts and Calendar pages as the port is.</summary>
+    static readonly SettingsForm form = new();
+
     /// <summary>
     /// Kept across rebuilds (and from one page to the other): the name being typed, and the device just added with its
     /// password, shown this once.
@@ -53,14 +56,14 @@ public sealed class DavSections(DavService dav, DavSettings settings, Notcho.Pag
         sections.Add(share);
         if (!on)
             return;
-        this.AddServerRows(share);
+        this.AddServerRows(share, page);
         if (added is { } just)
             sections.Add(this.AddedSection(just.Device, just.Password, page));
         sections.Add(this.DevicesSection(page));
     }
 
     /// <summary>Whether devices may change things, where it's serving (or why it isn't), and the port.</summary>
-    void AddServerRows(TableSection section)
+    void AddServerRows(TableSection section, SettingsPageHost page)
     {
         section.Cells.Add(Switch(l.AllowChanges, "pencil", Ui.Orange, settings.DavAllowChanges, on => settings.DavAllowChanges = on));
 
@@ -69,13 +72,16 @@ public sealed class DavSections(DavService dav, DavSettings settings, Notcho.Pag
             : dav.Error ?? l.Off;
         section.Cells.Add(new LabelCell { Title = l.Status, ValueText = status, IsSelectable = false });
 
-        var port = DebouncedEntry(l.Port, dav.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), DavSettings.DefaultDavPort.ToString(System.Globalization.CultureInfo.InvariantCulture), text =>
+        // Saved by Save or Return, never as it's typed: each port typed on the way to another would restart the server.
+        form.Begin();
+        var port = form.Entry("port", l.Port, dav.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), DavSettings.DefaultDavPort.ToString(System.Globalization.CultureInfo.InvariantCulture), text =>
         {
             if (Int32.TryParse(text, out var value))
                 settings.DavPort = value;
         });
         port.Keyboard = Keyboard.Numeric;
         section.Cells.Add(port);
+        form.AddSaveRow(section, page.RebuildPage);
     }
 
     /// <summary>The device just added: where to point it, its user name and its password, each copied with a click.</summary>

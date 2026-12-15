@@ -63,6 +63,9 @@ agents alike. The README's **How it works** has the detail of each feature; this
    `SettingsGroup`; a page without one goes under Other, last) and a one-line `Description` (a `Description` key in
    its `.resx`) for the header over it. Content made to a width uses `SettingsKit.CellContentWidth`/`PageWidth`, never
    a number: Settings is resizable and builds the page again for a new width.
+   Text typed in Settings is saved only by a Save the person presses: a `SettingsForm` (kept in a static field) gives the
+   boxes and the Unsaved changes / Revert / Save row under them, and Return saves too. Never save as it's typed (a
+   debounce) or when a box loses focus. Switches, chips and buttons act at once.
 4. Add it to `Notcho.slnx`, `src/Notcho.Chips/Notcho.Chips.csproj` and `DefaultChips.cs`, and its tab id to
    `ChipTabIdsTests`.
 5. Every string in a `.resx` beside its class, in English, French and Spanish (`Foo.resx`, `Foo.fr.resx`,

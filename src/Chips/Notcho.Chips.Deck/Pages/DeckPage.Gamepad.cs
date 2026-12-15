@@ -53,9 +53,10 @@ public sealed partial class DeckPage
             for (var player = 1; player <= GamepadRoutes.MaxPlayers; player++)
             {
                 var number = player;
-                var entry = this.DebouncedEntry(this.l.GamepadKeysFormat(number), settings.GamepadKeys(number), GamepadKeyMap.Player1, text => settings.SetGamepadKeys(number, text));
+                var entry = deckForm.Entry($"gamepad{number}", this.l.GamepadKeysFormat(number), settings.GamepadKeys(number), GamepadKeyMap.Player1, text => settings.SetGamepadKeys(number, text));
                 section.Cells.Add(entry);
             }
+            deckForm.AddSaveRow(section, this.page.RebuildPage);
             section.Cells.Add(Button(this.l.GamepadResetKeys, () =>
             {
                 for (var player = 1; player <= GamepadRoutes.MaxPlayers; player++)

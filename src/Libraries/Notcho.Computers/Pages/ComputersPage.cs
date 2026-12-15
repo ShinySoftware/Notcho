@@ -24,6 +24,8 @@ sealed class ComputersPage : ChipSettingsPage
     readonly ISettingsSync? sync;
     readonly ComputersPageLocalized l;
     SettingsPageHost? page;
+    /// <summary>The name box's form: saved by Save or Return, never as it's typed.</summary>
+    static readonly SettingsForm form = new();
     IDispatcherTimer? clock;
     Label? countdown;
 
@@ -127,7 +129,9 @@ sealed class ComputersPage : ChipSettingsPage
     {
         var section = Section(this.l.ThisTitle, this.l.ThisFooter);
         section.Cells.Add(Switch(this.l.On, "laptopcomputer", Ui.Blue, this.settings.ComputersEnabled, on => this.settings.ComputersEnabled = on).Tour(ComputersLibrary.OnTour));
-        section.Cells.Add(DebouncedEntry(this.l.Name, this.settings.ComputersName, NotchoPairingService.ComputerName, name => this.settings.ComputersName = name.Trim()));
+        form.Begin();
+        section.Cells.Add(form.Entry("name", this.l.Name, this.settings.ComputersName, NotchoPairingService.ComputerName, name => this.settings.ComputersName = name));
+        form.AddSaveRow(section, () => this.page?.RebuildPage());
         section.Cells.Add(new LabelCell
         {
             Title = this.Status(),

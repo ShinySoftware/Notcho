@@ -19,4 +19,13 @@
   <data name="AllowInPrivacy" xml:space="preserve">
     <value>Autorisez-le dans les réglages de confidentialité du système.</value>
   </data>
+  <data name="Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Rétablir</value>
+  </data>
+  <data name="UnsavedChanges" xml:space="preserve">
+    <value>Modifications non enregistrées</value>
+  </data>
 </root>

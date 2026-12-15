@@ -147,15 +147,22 @@ sealed class LightsPage : ChipSettingsPage
         this.page.RebuildPage();
     }
 
+    // The address and key boxes' forms, one a section: saved by Save or Return, never as they're typed (each save looks
+    // for the lights again).
+    static readonly SettingsForm goveeForm = new();
+    static readonly SettingsForm elgatoForm = new();
+
     TableSection GoveeSection()
     {
         var section = Section(this.l.Govee, this.l.GoveeFooter);
         section.Cells.Add(Switch(this.l.GoveeLights, "lightbulb.fill", Ui.Blue, this.settings.LightsGoveeOn, on => this.settings.LightsGoveeOn = on));
-        section.Cells.Add(DebouncedEntry(this.l.GoveeAddresses, String.Join(", ", this.settings.LightsGoveeAddresses), this.l.GoveeAddressesHint, text =>
+        goveeForm.Begin();
+        section.Cells.Add(goveeForm.Entry("addresses", this.l.GoveeAddresses, String.Join(", ", this.settings.LightsGoveeAddresses), this.l.GoveeAddressesHint, text =>
             this.settings.LightsGoveeAddresses = text.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Where(a => System.Net.IPAddress.TryParse(a, out _))
                 .ToList()));
-        section.Cells.Add(DebouncedEntry(this.l.GoveeApiKey, this.lights.GoveeApiKey, this.l.Optional, text => this.lights.GoveeApiKey = text));
+        section.Cells.Add(goveeForm.Entry("key", this.l.GoveeApiKey, this.lights.GoveeApiKey, this.l.Optional, text => this.lights.GoveeApiKey = text));
+        goveeForm.AddSaveRow(section, this.page.RebuildPage);
         return section;
     }
 
@@ -163,8 +170,10 @@ sealed class LightsPage : ChipSettingsPage
     {
         var section = Section(this.l.Elgato, this.l.ElgatoFooter);
         section.Cells.Add(Switch(this.l.ElgatoLights, "lightbulb.fill", Ui.Blue, this.settings.LightsElgatoOn, on => this.settings.LightsElgatoOn = on));
-        section.Cells.Add(DebouncedEntry(this.l.ElgatoAddresses, String.Join(", ", this.settings.LightsElgatoAddresses), this.l.ElgatoAddressesHint, text =>
+        elgatoForm.Begin();
+        section.Cells.Add(elgatoForm.Entry("addresses", this.l.ElgatoAddresses, String.Join(", ", this.settings.LightsElgatoAddresses), this.l.ElgatoAddressesHint, text =>
             this.settings.LightsElgatoAddresses = text.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()));
+        elgatoForm.AddSaveRow(section, this.page.RebuildPage);
         return section;
     }
 

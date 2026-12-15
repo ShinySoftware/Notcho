@@ -11,9 +11,8 @@ namespace Notcho.Pages;
 /// <summary>
 /// Settings ▸ Polls: the audience view's polls, made before the talk and kept (see <see cref="PollLibrary"/>). New poll,
 /// then a section for each in the order they'll be asked: its question, its options two to a row, whether it's ready, and
-/// Up, Down, Duplicate and Delete (a second tap to confirm, as a mode's Delete). Typing saves a moment after it pauses
-/// without building the page again, so the box being typed in keeps the keyboard; the notch never takes the keyboard, so
-/// this is where polls are written.
+/// Up, Down, Duplicate and Delete (a second tap to confirm, as a mode's Delete). What's typed in a poll is saved by its own
+/// Save (or Return in a box), never as it's typed; the notch never takes the keyboard, so this is where polls are written.
 /// </summary>
 sealed class PollsPage : ChipSettingsPage
 {
@@ -27,8 +26,8 @@ sealed class PollsPage : ChipSettingsPage
     readonly PresenterShowService shows;
     readonly PollsPageLocalized l;
 
-    /// <summary>Saves for edits still waiting on their pause: run before the page is built again or Settings closes.</summary>
-    readonly List<Action> pending = [];
+    /// <summary>Each poll's form, by its id: kept across rebuilds, so a move or another poll's save keeps what's typed.</summary>
+    static readonly Dictionary<string, SettingsForm> forms = [];
     SettingsPageHost page = null!;
 
     public PollsPage(PollLibrary polls, PresenterShowService shows, PollsPageLocalized l)
@@ -49,18 +48,11 @@ sealed class PollsPage : ChipSettingsPage
     // The audience view follows Notcho's own slide show, so its polls are only offered where that runs.
     public override bool IsShown => this.shows.CanPresent;
 
-    public override void Flush()
-    {
-        foreach (var save in this.pending)
-            save();
-    }
-
     public override void Disappearing() => confirming = null;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         this.page = page;
-        this.pending.Clear();
         var all = this.polls.Polls;
         var intro = Section(this.l.PollsTitle, all.Count == 0 ? this.l.NoPolls : this.l.PollsFooter);
         intro.Cells.Add(Button(this.l.NewPoll, () => this.Changed(() => this.polls.Add())));
@@ -76,12 +68,15 @@ sealed class PollsPage : ChipSettingsPage
         var status = new LabelCell { IsSelectable = false };
         this.ShowStatus(status, poll);
 
-        section.Cells.Add(DebouncedEntry(this.l.Question, poll.Question, this.l.QuestionPlaceholder, text =>
+        if (!forms.TryGetValue(id, out var form))
         {
-            this.polls.SetQuestion(id, text);
-            this.ShowStatus(status, this.polls.Find(id));
-        }));
-        section.Cells.Add(this.OptionsCell(poll, status));
+            form = new SettingsForm();
+            forms[id] = form;
+        }
+        form.Begin();
+        section.Cells.Add(form.Entry("question", this.l.Question, poll.Question, this.l.QuestionPlaceholder, text => this.polls.SetQuestion(id, text)));
+        section.Cells.Add(this.OptionsCell(poll, form));
+        form.AddSaveRow(section, this.page.RebuildPage);
         section.Cells.Add(status);
 
         var actions = new List<View>();
@@ -97,6 +92,7 @@ sealed class PollsPage : ChipSettingsPage
             actions.Add(Chip(this.l.DeleteConfirm, () => this.Changed(() =>
             {
                 confirming = null;
+                forms.Remove(id);
                 this.polls.Delete(id);
             }), selected: true, tint: Ui.Red, symbol: "trash.fill"));
             actions.Add(Chip(this.l.Keep, () => this.Changed(() => confirming = null)));
@@ -109,7 +105,7 @@ sealed class PollsPage : ChipSettingsPage
     /// The six option boxes, two to a row, each in its own place: an empty one is left out when the poll's asked, so
     /// options can be filled in any order.
     /// </summary>
-    CustomCell OptionsCell(SavedPoll poll, LabelCell status)
+    CustomCell OptionsCell(SavedPoll poll, SettingsForm form)
     {
         var id = poll.Id;
         const double spacing = 8;
@@ -125,11 +121,7 @@ sealed class PollsPage : ChipSettingsPage
         {
             var at = i;
             var value = at < poll.Options.Count ? poll.Options[at] : "";
-            var box = this.OptionBox(value, this.l.OptionFormat(at + 1), text =>
-            {
-                this.polls.SetOption(id, at, text);
-                this.ShowStatus(status, this.polls.Find(id));
-            });
+            var box = OptionBox(form, "option" + at, value, this.l.OptionFormat(at + 1), text => this.polls.SetOption(id, at, text));
             grid.Children.Add(box.At(row: at / 2, column: at % 2));
         }
         var content = new VerticalStackLayout
@@ -142,48 +134,25 @@ sealed class PollsPage : ChipSettingsPage
         return new CustomCell { IsSelectable = false, CustomContent = content };
     }
 
-    /// <summary>One option's box: saved once typing pauses, when Return is pressed, and when it's left.</summary>
-    Entry OptionBox(string value, string placeholder, Action<string> save)
+    /// <summary>One option's box, saved with the poll's form (Return saves it too).</summary>
+    static Entry OptionBox(SettingsForm form, string field, string value, string placeholder, Action<string> save)
     {
+        form.Field(field, value, save);
         var entry = new Entry
         {
-            Text = value,
+            Text = form.Value(field, value),
             Placeholder = placeholder,
             FontSize = 13,
             TextColor = Ui.Text,
             PlaceholderColor = Ui.Tertiary,
             BackgroundColor = Ui.Surface
         };
-        var edits = 0;
-        var saved = value;
-        void Save()
-        {
-            var text = (entry.Text ?? "").Trim();
-            if (text == saved)
-                return;
-            saved = text;
-            save(text);
-        }
-        this.pending.Add(Save);
-        entry.TextChanged += (_, _) =>
-        {
-            var edit = ++edits;
-            this.page.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(700), () =>
-            {
-                if (edit == edits)
-                    Save();
-            });
-        };
-        entry.Completed += (_, _) => Save();
-        entry.Unfocused += (_, _) =>
-        {
-            edits++;
-            Save();
-        };
+        entry.TextChanged += (_, _) => form.Typed(field, entry.Text ?? "");
+        entry.Completed += (_, _) => form.Returned(field);
         return entry;
     }
 
-    /// <summary>Whether the poll can be asked, or what it still needs; kept up to date as it's typed.</summary>
+    /// <summary>Whether the poll can be asked, or what it still needs, as saved.</summary>
     void ShowStatus(LabelCell status, SavedPoll? poll)
     {
         var problem = poll?.Problem ?? PollProblem.NoQuestion;
@@ -200,10 +169,9 @@ sealed class PollsPage : ChipSettingsPage
             : Ui.SymbolSource("exclamationmark.triangle.fill", 16, Ui.Orange);
     }
 
-    /// <summary>A change that adds, removes or moves sections: what's being typed is saved first, and the page built again after.</summary>
+    /// <summary>A change that adds, removes or moves sections, the page built again after (what's typed stays unsaved in its form).</summary>
     void Changed(Action change)
     {
-        this.Flush();
         change();
         this.page.RebuildPage();
     }

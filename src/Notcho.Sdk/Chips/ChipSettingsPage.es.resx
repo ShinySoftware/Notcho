@@ -19,4 +19,13 @@
   <data name="AllowInPrivacy" xml:space="preserve">
     <value>Permítelo en la configuración de privacidad del sistema.</value>
   </data>
+  <data name="Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Revertir</value>
+  </data>
+  <data name="UnsavedChanges" xml:space="preserve">
+    <value>Cambios sin guardar</value>
+  </data>
 </root>

@@ -63,6 +63,7 @@ public sealed partial class DeckPage : ChipSettingsPage
     {
         this.page = page;
         this.playingCell = null;
+        deckForm.Begin();
         this.AddDeckSections(sections, this.deck, this.remote, this.settings, this.dialogs, this.launcher);
     }
 
@@ -89,6 +90,11 @@ public sealed partial class DeckPage : ChipSettingsPage
     static bool deckChoosingAction;
     /// <summary>Reset the deck was tapped once: the next tap resets it.</summary>
     static bool deckConfirmReset;
+    /// <summary>
+    /// The page's text boxes (labels, an action's settings, a step's pause, colours typed in, the port, the gamepad's
+    /// keys): saved by the Save row under them or Return, never as they're typed. Fields are named by the key or dial.
+    /// </summary>
+    static readonly SettingsForm deckForm = new();
 
     /// <summary>
     /// The deck editor's room across, bezel included: a cell's whole inside on the Settings page it's built for (see
@@ -323,7 +329,8 @@ public sealed partial class DeckPage : ChipSettingsPage
                 }
             });
 
-        section.Cells.Add(this.DebouncedEntry(isFolder ? this.l.DeckName : this.l.DeckLabel, key.Label ?? "", this.l.DeckNone, text => deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k with { Label = text.Length == 0 ? null : text }))));
+        section.Cells.Add(deckForm.Entry(key.Id + ".label", isFolder ? this.l.DeckName : this.l.DeckLabel, key.Label ?? "", this.l.DeckNone, text => deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k with { Label = text.Length == 0 ? null : text }))));
+        deckForm.AddSaveRow(section, this.page.RebuildPage);
         if (isFolder && key.FolderId != null)
         {
             // The folder's own name follows the key's.
@@ -332,6 +339,7 @@ public sealed partial class DeckPage : ChipSettingsPage
 
         foreach (var parameter in action?.Parameters ?? [])
             section.Cells.Add(this.ParameterCell(deck, key, parameter, dialogs));
+        deckForm.AddSaveRow(section, this.page.RebuildPage);
         if (key.ActionId == DeckActionIds.Multi)
             this.AddStepsEditor(section, deck, key, dialogs);
 
@@ -339,7 +347,7 @@ public sealed partial class DeckPage : ChipSettingsPage
             section.Cells.Add(Switch(this.l.DeckAskFirst, "questionmark.circle", Ui.Orange, key.Confirm, on => deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k with { Confirm = on }))));
 
         var look = deck.LookOf(key);
-        this.AddFaceEditor(section, deck, look.Stateful,
+        this.AddFaceEditor(section, deck, key.Id, look.Stateful,
             state => deck.FaceOf(key, state, state == KeyState.Active),
             state => key.Face(state),
             (state, face) => deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k.WithFace(state, face))),
@@ -449,7 +457,7 @@ public sealed partial class DeckPage : ChipSettingsPage
     }
 
     CellBase ParameterCell(DeckService deck, DeckKey key, DeckParameter parameter, IFileDialogs dialogs)
-        => this.ParameterCell(parameter, key.Parameter(parameter.Name), dialogs, value =>
+        => this.ParameterCell($"{key.Id}.{parameter.Name}", parameter, key.Parameter(parameter.Name), dialogs, value =>
             deck.Save(DeckLayoutEditor.UpdateKey(deck.Layout, key.Id, k => k with { Parameters = WithParameter(k.Parameters, parameter.Name, value) })));
 
     static Dictionary<string, string> WithParameter(IReadOnlyDictionary<string, string> parameters, string name, string? value)
@@ -462,9 +470,10 @@ public sealed partial class DeckPage : ChipSettingsPage
         return changed;
     }
 
+    /// <param name="field">The parameter's field in <see cref="deckForm"/>, for what's typed (the key's or step's, and the parameter's name).</param>
     /// <param name="value">The parameter's value now; null when unset.</param>
     /// <param name="set">Saves a new value (null clears it).</param>
-    CellBase ParameterCell(DeckParameter parameter, string? value, IFileDialogs dialogs, Action<string?> set)
+    CellBase ParameterCell(string field, DeckParameter parameter, string? value, IFileDialogs dialogs, Action<string?> set)
     {
         var current = value ?? "";
         switch (parameter.Kind)
@@ -510,10 +519,10 @@ public sealed partial class DeckPage : ChipSettingsPage
                 return Captioned(parameter.Title, ChipRows(choices));
 
             case DeckParameterKind.Colour:
-                return this.ColourParameterCell(parameter, value, set);
+                return this.ColourParameterCell(field, parameter, value, set);
 
             case DeckParameterKind.Number when parameter.Choices() is { Count: > 0 } picks:
-                return this.NumberPicksCell(parameter, value, picks, set);
+                return this.NumberPicksCell(field, parameter, value, picks, set);
 
             default:
                 var hint = parameter.Kind switch
@@ -523,7 +532,7 @@ public sealed partial class DeckPage : ChipSettingsPage
                     DeckParameterKind.Number => $"{parameter.Default} {parameter.Unit}",
                     _ => ""
                 };
-                var entry = this.DebouncedEntry(parameter.Unit == null ? parameter.Title : $"{parameter.Title} ({parameter.Unit})", current, hint, text => set(text));
+                var entry = deckForm.Entry(field, parameter.Unit == null ? parameter.Title : $"{parameter.Title} ({parameter.Unit})", current, hint, text => set(text));
                 if (parameter.Kind == DeckParameterKind.Number)
                     entry.Keyboard = Keyboard.Numeric;
                 return entry;
@@ -534,7 +543,7 @@ public sealed partial class DeckPage : ChipSettingsPage
     /// A colour parameter: the action's swatches (its named colours), then a #RRGGBB box for any other, with the colour
     /// it's on now beside it. The default's value is stored as nothing, as a choice's is.
     /// </summary>
-    CustomCell ColourParameterCell(DeckParameter parameter, string? value, Action<string?> set)
+    CustomCell ColourParameterCell(string field, DeckParameter parameter, string? value, Action<string?> set)
     {
         var current = KeyFaces.NormalizeColor(value ?? parameter.Default);
         void Save(string colour)
@@ -563,14 +572,11 @@ public sealed partial class DeckPage : ChipSettingsPage
             row.Children.Add(dot);
         }
 
-        var hex = new Entry { Text = current ?? "", Placeholder = "#RRGGBB", WidthRequest = 84, FontSize = 12, TextColor = Ui.Text, PlaceholderColor = Ui.Tertiary };
-        void Typed()
+        var hex = this.HexBox(field, current, colour =>
         {
-            if (KeyFaces.NormalizeColor(hex.Text) is { } typed && typed != current)
-                Save(typed);
-        }
-        hex.Completed += (_, _) => Typed();
-        hex.Unfocused += (_, _) => Typed();
+            if (KeyFaces.NormalizeColor(colour) is { } typed)
+                set(String.Equals(typed, parameter.Default, StringComparison.OrdinalIgnoreCase) ? null : typed);
+        });
         var preview = new Border
         {
             WidthRequest = 24,
@@ -589,7 +595,7 @@ public sealed partial class DeckPage : ChipSettingsPage
     /// A number with quick picks (a white's named warmths): a chip for each, then a box for any value in the range. The
     /// default's value is stored as nothing.
     /// </summary>
-    CustomCell NumberPicksCell(DeckParameter parameter, string? value, IReadOnlyList<DeckChoice> picks, Action<string?> set)
+    CustomCell NumberPicksCell(string field, DeckParameter parameter, string? value, IReadOnlyList<DeckChoice> picks, Action<string?> set)
     {
         var current = value ?? parameter.Default;
         void Save(string number)
@@ -599,15 +605,15 @@ public sealed partial class DeckPage : ChipSettingsPage
         }
 
         var chips = picks.Select(p => Chip(p.Title, () => Save(p.Value), p.Value == current));
-        var box = new Entry { Text = current, Placeholder = parameter.Default, WidthRequest = 84, FontSize = 12, TextColor = Ui.Text, PlaceholderColor = Ui.Tertiary, Keyboard = Keyboard.Numeric };
-        void Typed()
+        // Saved by the Save row under it or Return; a number that isn't one is left as it was.
+        deckForm.Field(field, current, typed =>
         {
-            var typed = (box.Text ?? "").Trim();
-            if (typed.Length > 0 && typed != current && Double.TryParse(typed, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
-                Save(typed);
-        }
-        box.Completed += (_, _) => Typed();
-        box.Unfocused += (_, _) => Typed();
+            if (typed.Length > 0 && Double.TryParse(typed, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
+                set(typed == parameter.Default ? null : typed);
+        });
+        var box = new Entry { Text = deckForm.Value(field, current), Placeholder = parameter.Default, WidthRequest = 84, FontSize = 12, TextColor = Ui.Text, PlaceholderColor = Ui.Tertiary, Keyboard = Keyboard.Numeric };
+        box.TextChanged += (_, _) => deckForm.Typed(field, box.Text ?? "");
+        box.Completed += (_, _) => deckForm.Returned(field);
         var typedRow = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Start, Children = { box } };
         if (parameter.Unit != null)
         {
@@ -667,14 +673,14 @@ public sealed partial class DeckPage : ChipSettingsPage
             foreach (var parameter in action?.Parameters ?? [])
             {
                 var name = parameter.Name;
-                section.Cells.Add(this.ParameterCell(parameter, step.Parameter(name), dialogs, value =>
+                section.Cells.Add(this.ParameterCell($"{key.Id}.step{index}.{name}", parameter, step.Parameter(name), dialogs, value =>
                 {
                     var latest = deck.Layout.FindKey(key.Id) is { } at ? at.Folder.Keys[at.Slot]!.Steps[index] : step;
                     SaveSteps(Replace(index, latest with { Parameters = WithParameter(latest.Parameters, name, value) }), false);
                 }));
             }
 
-            var delay = this.DebouncedEntry(this.l.DeckThenWait, step.DelayMs > 0 ? step.DelayMs.ToString(System.Globalization.CultureInfo.InvariantCulture) : "", "0", text =>
+            var delay = deckForm.Entry($"{key.Id}.step{index}.delay", this.l.DeckThenWait, step.DelayMs > 0 ? step.DelayMs.ToString(System.Globalization.CultureInfo.InvariantCulture) : "", "0", text =>
             {
                 var ms = Int32.TryParse(text, out var n) ? Math.Clamp(n, 0, DeckCatalog.MaxStepDelayMs) : 0;
                 var latest = deck.Layout.FindKey(key.Id) is { } at ? at.Folder.Keys[at.Slot]!.Steps[index] : step;
@@ -682,6 +688,7 @@ public sealed partial class DeckPage : ChipSettingsPage
             });
             delay.Keyboard = Keyboard.Numeric;
             section.Cells.Add(delay);
+            deckForm.AddSaveRow(section, this.page.RebuildPage);
         }
 
         if (deckAddingStep)
@@ -713,33 +720,17 @@ public sealed partial class DeckPage : ChipSettingsPage
         return swapped;
     }
 
-    /// <summary>A text box that saves a moment after typing stops (and when Return is pressed), without rebuilding the page.</summary>
-    EntryCell DebouncedEntry(string title, string value, string placeholder, Action<string> save)
+    /// <summary>
+    /// A #RRGGBB box in <see cref="deckForm"/>: what's typed is saved by the Save row under it or Return, and only if
+    /// it's a colour.
+    /// </summary>
+    Entry HexBox(string field, string? current, Action<string> save)
     {
-        var entry = new EntryCell { Title = title, ValueText = value, Placeholder = placeholder };
-        var token = 0;
-        var saved = value;
-        void Commit()
-        {
-            var text = (entry.ValueText ?? "").Trim();
-            if (text == saved)
-                return;
-            saved = text;
-            save(text);
-        }
-        entry.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName != EntryCell.ValueTextProperty.PropertyName)
-                return;
-            var mine = ++token;
-            this.page.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(700), () =>
-            {
-                if (mine == token)
-                    Commit();
-            });
-        };
-        entry.Completed += (_, _) => Commit();
-        return entry;
+        deckForm.Field(field, current ?? "", save);
+        var hex = new Entry { Text = deckForm.Value(field, current ?? ""), Placeholder = "#RRGGBB", WidthRequest = 84, FontSize = 12, TextColor = Ui.Text, PlaceholderColor = Ui.Tertiary };
+        hex.TextChanged += (_, _) => deckForm.Typed(field, hex.Text ?? "");
+        hex.Completed += (_, _) => deckForm.Returned(field);
+        return hex;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -750,7 +741,8 @@ public sealed partial class DeckPage : ChipSettingsPage
     /// The face switcher (Inactive / Active / Pressed) and, for the face picked, a preview, the icon, the
     /// icon colour and the background colour, each with a reset back to what it falls back to.
     /// </summary>
-    void AddFaceEditor(TableSection section, DeckService deck, bool stateful, Func<KeyState, ResolvedFace> resolved, Func<KeyState, KeyFace> stored, Action<KeyState, KeyFace> save, IFileDialogs dialogs)
+    /// <param name="owner">The key's or dial's id, naming its fields in <see cref="deckForm"/>.</param>
+    void AddFaceEditor(TableSection section, DeckService deck, string owner, bool stateful, Func<KeyState, ResolvedFace> resolved, Func<KeyState, KeyFace> stored, Action<KeyState, KeyFace> save, IFileDialogs dialogs)
     {
         if (!stateful && deckFace == KeyState.Active)
             deckFace = KeyState.Inactive;
@@ -791,14 +783,16 @@ public sealed partial class DeckPage : ChipSettingsPage
         section.Cells.Add(this.IconPicker(face, Save, dialogs));
 
         // Colours
-        section.Cells.Add(this.ColorCell(this.l.DeckIconColour, face.IconColor, color => Save(face with { IconColor = color })));
-        section.Cells.Add(this.ColorCell(this.l.DeckBackground, face.BackgroundColor, color => Save(face with { BackgroundColor = color })));
+        // A colour typed and a label are saved by the Save row under them (the face as it is by then, so both can be).
+        section.Cells.Add(this.ColorCell($"{owner}.{state}.icon", this.l.DeckIconColour, face.IconColor, color => Save(face with { IconColor = color }), color => save(state, stored(state) with { IconColor = color })));
+        section.Cells.Add(this.ColorCell($"{owner}.{state}.background", this.l.DeckBackground, face.BackgroundColor, color => Save(face with { BackgroundColor = color }), color => save(state, stored(state) with { BackgroundColor = color })));
 
         if (state != KeyState.Inactive)
-            section.Cells.Add(this.DebouncedEntry(state == KeyState.Active ? this.l.DeckLabelWhileOn : this.l.DeckLabelWhilePressed, face.Label ?? "", this.l.DeckSameAsKey, text =>
+            section.Cells.Add(deckForm.Entry($"{owner}.{state}.label", state == KeyState.Active ? this.l.DeckLabelWhileOn : this.l.DeckLabelWhilePressed, face.Label ?? "", this.l.DeckSameAsKey, text =>
             {
                 save(state, stored(state) with { Label = text.Length == 0 ? null : text });
             }));
+        deckForm.AddSaveRow(section, this.page.RebuildPage);
 
         section.Cells.Add(Button(this.l.DeckSameLook, () =>
         {
@@ -888,8 +882,12 @@ public sealed partial class DeckPage : ChipSettingsPage
         return Captioned(this.l.DeckIcon, body);
     }
 
-    /// <summary>Preset swatches, a #RRGGBB box and Default, which goes back to what the colour falls back to.</summary>
-    CustomCell ColorCell(string title, string? color, Action<string?> save)
+    /// <summary>
+    /// Preset swatches and Default (which goes back to what the colour falls back to), each saved with
+    /// <paramref name="save"/> at once; and a #RRGGBB box in <see cref="deckForm"/> as <paramref name="field"/>, saved with
+    /// <paramref name="typed"/> by the Save row after it.
+    /// </summary>
+    CustomCell ColorCell(string field, string title, string? color, Action<string?> save, Action<string> typed)
     {
         var row = new HorizontalStackLayout { Spacing = 5, HorizontalOptions = LayoutOptions.Start };
         foreach (var swatch in DeckStyle.Swatches)
@@ -910,12 +908,11 @@ public sealed partial class DeckPage : ChipSettingsPage
             row.Children.Add(dot);
         }
 
-        var hex = new Entry { Text = color ?? "", Placeholder = "#RRGGBB", WidthRequest = 84, FontSize = 12, TextColor = Ui.Text, PlaceholderColor = Ui.Tertiary };
-        hex.Completed += (_, _) =>
+        var hex = this.HexBox(field, color, text =>
         {
-            if (KeyFaces.NormalizeColor(hex.Text) is { } normalized)
-                save(normalized);
-        };
+            if (KeyFaces.NormalizeColor(text) is { } normalized)
+                typed(normalized);
+        });
         var custom = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Start, Children = { hex, Chip(this.l.DeckDefault, () => save(null), color == null) } };
         return Captioned(title, new VerticalStackLayout { Spacing = 8, Children = { row, custom } });
     }
@@ -957,14 +954,15 @@ public sealed partial class DeckPage : ChipSettingsPage
                 Children = { Ui.Label(action?.Name ?? this.l.DeckUnknown, 13, color: Ui.Secondary), Chip(this.l.DeckChange, () => { deckChoosingAction = true; this.page.RebuildPage(); }) }
             }
         });
-        section.Cells.Add(this.DebouncedEntry(this.l.DeckLabel, dial.Label ?? "", action?.Name ?? "", text => deck.Save(DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { Label = text.Length == 0 ? null : text }))));
-        var step = this.DebouncedEntry(this.l.DeckStepSize, dial.Step?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "", DeckCatalog.Text(action?.DefaultStep ?? 1), text =>
+        section.Cells.Add(deckForm.Entry(dial.Id + ".label", this.l.DeckLabel, dial.Label ?? "", action?.Name ?? "", text => deck.Save(DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { Label = text.Length == 0 ? null : text }))));
+        var step = deckForm.Entry(dial.Id + ".step", this.l.DeckStepSize, dial.Step?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "", DeckCatalog.Text(action?.DefaultStep ?? 1), text =>
         {
             double? value = Double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
             deck.Save(DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { Step = value }));
         });
         step.Keyboard = Keyboard.Numeric;
         section.Cells.Add(step);
+        deckForm.AddSaveRow(section, this.page.RebuildPage);
 
         // What a press does.
         var press = dial.PressActionId;
@@ -977,9 +975,12 @@ public sealed partial class DeckPage : ChipSettingsPage
             this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { PressActionId = a.Id })), press == a.Id)));
         section.Cells.Add(Captioned(this.l.DeckWhenPressed, ChipRows(presses)));
 
-        section.Cells.Add(this.ColorCell(relative ? this.l.DeckWheelColour : this.l.DeckSliderColour, dial.TrackColor, color => this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { TrackColor = color }))));
+        section.Cells.Add(this.ColorCell(dial.Id + ".track", relative ? this.l.DeckWheelColour : this.l.DeckSliderColour, dial.TrackColor,
+            color => this.SaveDeck(deck, DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { TrackColor = color })),
+            color => deck.Save(DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d with { TrackColor = color }))));
+        deckForm.AddSaveRow(section, this.page.RebuildPage);
 
-        this.AddFaceEditor(section, deck, deck.LookOf(dial).Stateful,
+        this.AddFaceEditor(section, deck, dial.Id, deck.LookOf(dial).Stateful,
             state => deck.FaceOf(dial, state, state == KeyState.Active),
             state => dial.Face(state),
             (state, face) => deck.Save(DeckLayoutEditor.UpdateDial(deck.Layout, dial.Id, d => d.WithFace(state, face))),
@@ -1036,7 +1037,7 @@ public sealed partial class DeckPage : ChipSettingsPage
             offAfter.Add(Chip(minutes == 0 ? this.l.DeckNever : minutes >= 60 ? this.l.DeckHoursFormat((minutes / 60).ToString("0")) : this.l.DeckMinutesFormat(minutes.ToString("0")), () => { settings.DeckRemoteAutoOff = minutes; this.page.RebuildPage(); }, settings.DeckRemoteAutoOff == minutes));
         section.Cells.Add(Captioned(this.l.DeckAutoOff, ChipRows(offAfter)));
 
-        var port = this.DebouncedEntry(this.l.DeckPort, ((int)settings.DeckPort).ToString(System.Globalization.CultureInfo.InvariantCulture), DeckSettings.DefaultDeckPort.ToString(System.Globalization.CultureInfo.InvariantCulture), text =>
+        var port = deckForm.Entry("port", this.l.DeckPort, ((int)settings.DeckPort).ToString(System.Globalization.CultureInfo.InvariantCulture), DeckSettings.DefaultDeckPort.ToString(System.Globalization.CultureInfo.InvariantCulture), text =>
         {
             if (Int32.TryParse(text, out var value))
                 settings.DeckPort = value;
@@ -1044,6 +1045,7 @@ public sealed partial class DeckPage : ChipSettingsPage
         port.Keyboard = Keyboard.Numeric;
         port.Description = this.l.DeckPortNote;
         section.Cells.Add(port);
+        deckForm.AddSaveRow(section, this.page.RebuildPage);
 
         var https = Switch(this.l.DeckUseHttps, "lock.fill", Ui.Blue, settings.DeckUseHttps, on =>
         {
