@@ -560,7 +560,7 @@ The scene is drawn small or large (each pixel two, three or four points), and on
 ### Decorations
 The screen dressed up for the time of year, or all year if you like, from the **Decorations** tab or Settings ▸ Decorations. The tab shows a still of the theme on a small screen, what's up and why, and puts them up, picks the theme, the lights' motion and throws confetti; the gear opens the rest in Settings. Off to start with. **Through the year** puts up the right one on its own and takes it down again: Holiday lights in December, New Year's on the 31st and the 1st, Winter's icicles in January and February, Hearts for the week to Valentine's Day, Spooky in October, Notcho's own on 6 November, and Party on a birthday you give it. Leave any out. **All year** keeps one up.
 - **Holiday:** a string of coloured bulbs on a green wire, holly in the corners, snow falling on the desktop. Classic, warm white or candy cane bulbs.
-- **Notcho:** melted cheese dripping down the edge, jalapeño slices in it, nacho chips piled in the corners and the odd chip falling.
+- **Notcho:** melted cheese dripping down the edge, jalapeño slices in it, nacho chips piled in the corners, and drops and shreds of cheese falling like snow, with the odd chip and jalapeño among them.
 - **New Year:** gold and silver lights, confetti falling, and a burst of it at midnight.
 - **Spooky:** orange, purple and green bulbs, cobwebs with their spiders in the corners, leaves falling.
 - **Winter:** icicles that glisten and a ridge of snow, and snow falling.

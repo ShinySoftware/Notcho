@@ -142,6 +142,31 @@ sealed class DecorArt(double u, bool eightBit)
         }
     }
 
+    /// <summary>
+    /// A drop of melted cheese falling, <paramref name="size"/> units across: round below, drawn out to a point above where
+    /// it pulled away, with a warm glow round it as snow has a white one.
+    /// </summary>
+    public DecorSprite CheeseDrop(double size) => this.Sprite($"cheese-drop-{size}", size * 1.8, size * 2.6, c =>
+    {
+        var (cx, r) = (size * 0.9 * u, size * 0.5 * u);
+        var cy = size * 2.6 * u - r - size * 0.35 * u;
+        var drop = Melt(Circle(cx, cy, r), Triangle(cx, cy - r * 2.6, cx + r * 0.55, cy - r * 0.4, cx - r * 0.55, cy - r * 0.4), r * 0.5);
+        c.Glow(cx, cy - r * 0.3, size * 0.9 * u, Cheese, 0.35);
+        c.Fill((x, y) => drop(x, y - 0.7 * u), CheeseShade);
+        c.Fill(drop, Cheese);
+        c.Fill(Ellipse(cx - r * 0.35, cy - r * 0.25, r * 0.22, r * 0.4), 0xFFFFF1C2, 0.75);
+    });
+
+    /// <summary>A shred of grated cheese, <paramref name="length"/> units long, tumbling at <paramref name="turn"/> degrees.</summary>
+    public DecorSprite CheeseShred(double length, double turn) => this.Sprite($"cheese-shred-{length}-{turn}", length + 2, length + 2, c =>
+    {
+        var m = (length + 2) / 2 * u;
+        var shred = Turned(Box(m, m, length / 2 * u, 1.3 * u, 1.3 * u), m, m, turn);
+        c.Fill((x, y) => shred(x, y - 0.5 * u), CheeseShade);
+        c.Fill(shred, Cheese);
+        c.Fill(Turned(Line(m - length * 0.3 * u, m - 0.3 * u, m + length * 0.15 * u, m - 0.3 * u, 0.25 * u), m, m, turn), 0xFFFFE6A0, 0.7);
+    });
+
     /// <summary>A falling slice of jalapeño.</summary>
     public DecorSprite Jalapeno() => this.Sprite("jalapeno", 12, 12, c => this.Slice(c, 6 * u, 6 * u, 5.5));
 

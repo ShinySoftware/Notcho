@@ -54,8 +54,7 @@ static class DecorThemes
                     [art.Drip(16, false), art.Drip(26, true), art.Drip(12, false), art.Drip(30, false), art.Drip(20, false), art.Drip(24, true), art.Drip(14, false)],
                     // Steady: each drip carries its piece of the band along the edge, which mustn't flicker in segments.
                     DecorArt.DripSpacing, null, _ => DecorBlink.Steady),
-                    art.ChipPile(),
-                    new DecorFall([art.Chip(12, 0), art.Jalapeno(), art.Chip(10, 40), art.Chip(13, -25)], 10, 45, 14, 0.3));
+                    art.ChipPile(), CheeseFall(art));
             case DecorTheme.NewYear:
                 uint[] gold = [0xFFFFC53D, 0xFFDDE6F0, 0xFFF5E2A8, 0xFFF2A88C];
                 return (Lights(art, gold, 0xFF8C7A4A, motion), null,
@@ -79,6 +78,18 @@ static class DecorThemes
                 return (Lights(art, Bulbs(bulbs), 0xFF3F6E47, motion), art.Holly(), SnowFall(art));
         }
     }
+
+    /// <summary>
+    /// Notcho's snow: drops and shreds of cheese falling as thickly as snow, a little faster (cheese is heavier) and
+    /// swaying less, with the odd chip and jalapeño slice among them. Pieces take the pictures in turn, so how often each
+    /// shows is how often it's in the list.
+    /// </summary>
+    static DecorFall CheeseFall(DecorArt art) => new(
+        [
+            art.CheeseDrop(7), art.CheeseShred(11, 30), art.CheeseDrop(9), art.CheeseShred(14, -45), art.CheeseDrop(6),
+            art.Chip(13, 0), art.CheeseDrop(8), art.CheeseShred(10, 70), art.CheeseDrop(10), art.CheeseShred(12, -15),
+            art.CheeseDrop(7), art.Jalapeno(), art.CheeseDrop(8), art.CheeseShred(13, 55), art.CheeseDrop(9), art.Chip(11, 40),
+        ], 34, 38, 12, 0);
 
     static DecorFall SnowFall(DecorArt art) => new([art.Snow(4), art.Snow(6), art.Snow(5), art.Snow(8)], 30, 30, 22, 0);
 
