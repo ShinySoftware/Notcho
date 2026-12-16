@@ -2750,12 +2750,15 @@ section.page-first { position: relative; isolation: isolate; padding-top: calc(v
 @media (max-width: 640px) { .pixel-pal { width: 36px; } }
 @media print { .pixel-pal { display: none; } }
 
-/* ---- Download buttons (downloads.js): the visitor's file, and an arrow for every other file and release ---- */
+/* ---- Download buttons (downloads.js): the visitor's file, and an arrow for every other file of the newest release ---- */
 .dl-split { position: relative; display: inline-flex; align-items: stretch; border-radius: 999px; transition: transform .25s var(--spring); }
 .dl-split.dl-ready .dl-main { border-radius: 999px 0 0 999px; padding-right: 18px; }
 .dl-more { border-radius: 0 999px 999px 0; padding: 0 16px 0 13px; margin-left: 1px; box-shadow: 0 10px 40px rgba(255, 186, 60, .35), inset 1px 0 0 rgba(42, 18, 6, .22), inset 0 -2px 0 rgba(0, 0, 0, .12); }
 .dl-more svg { transition: transform .25s var(--ease); }
+.dl-more:disabled { cursor: default; }
 .dl-open .dl-more svg { transform: rotate(180deg); }
+/* Open, the button holds still under its menu instead of following the pointer (app.js's magnetic hover). */
+.dl-split.dl-open { transform: none !important; }
 .dl-words { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
 .dl-sub { font: 500 11px/1 var(--mono); letter-spacing: .03em; opacity: .62; }
 /* The row it's in goes over what follows it while the menu is open (the sections after it reveal with transforms). */
@@ -2764,9 +2767,7 @@ section.page-first { position: relative; isolation: isolate; padding-top: calc(v
 .dl-menu.dl-up { top: auto; bottom: calc(100% + 10px); }
 @keyframes dl-in { from { opacity: 0; translate: 0 -6px; } }
 .dl-head { padding: 2px 4px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
-.dl-ver { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 600 13px/1 var(--body); color: var(--muted); }
-.dl-ver select { flex: 1; max-width: 190px; padding: 8px 10px; border-radius: 10px; font: 500 13px/1 var(--mono); color: var(--fg); background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 196, 110, .22); cursor: pointer; }
-.dl-ver select option { color: #1b0d06; }
+.dl-ver { margin: 0; font: 600 13px/1.2 var(--mono); color: var(--muted); }
 .dl-name { margin: 10px 0 0; font: 600 13px/1.35 var(--body); color: var(--cheese); }
 .dl-group { padding: 6px 0 4px; }
 .dl-os { margin: 0 0 2px; padding: 0 8px; font: 700 10.5px/1.6 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
@@ -2783,5 +2784,7 @@ section.page-first { position: relative; isolation: isolate; padding-top: calc(v
 @media (max-width: 640px) {
   .hero-ctas .dl-split { flex-basis: 100%; }
   .hero-ctas .dl-split .dl-main { flex: 1; justify-content: center; }
+  /* The row's buttons share it out (flex-basis 100% for the primary one): the arrow keeps its own width. */
+  .hero-ctas .dl-split .dl-more { flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { .dl-menu { animation: none; } }

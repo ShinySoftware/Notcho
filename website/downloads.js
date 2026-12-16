@@ -1,15 +1,17 @@
 /*
  * The Download buttons. Each primary button marked data-download becomes a split button: the button downloads the
  * newest release's file for the visitor's computer (macOS, Windows or Linux and, where the browser says, x64 or Arm64),
- * and the arrow beside it opens a menu with every other file of that release and a list of every earlier release.
- * The platform cards (data-download-os) point at their platform's file the same way.
+ * and the arrow beside it opens a menu with every other file of that release. Only the newest release is offered:
+ * never an older one, and never a preview. The platform cards (data-download-os) point at their platform's file the
+ * same way.
  *
- * The releases come from downloads.json, which scripts/website-downloads.py writes from GitHub when the site is
+ * The release comes from downloads.json, which scripts/website-downloads.py writes from GitHub when the site is
  * deployed, so a release needs no edit here. Without it (a local copy, or the fetch failing) every button keeps the
- * link it was written with, to the latest release on GitHub.
+ * link it was written with, to the latest release on GitHub, and loses its arrow.
  *
  * Loaded after NotchoI18n.apply() and before app.js: the split is built at once, so app.js's magnetic hover moves the
- * whole button, and filled in when the list arrives.
+ * whole button. Its words and its arrow are there from the start too, worked out from the browser alone, so the button
+ * is already its final size when the list arrives and only its link changes: the row it's in never moves.
  */
 (() => {
   'use strict';
@@ -63,8 +65,6 @@
 
   // ---- The split buttons, built at once ------------------------------------------------------------------------------
   let open = null;
-  // The repository the list came from, for the menu's link to every release.
-  let dataRepo = 'ShinySoftware/Notcho';
 
   const splits = buttons.map(main => {
     const split = document.createElement('div');
@@ -77,10 +77,13 @@
     main.parentNode.insertBefore(split, main);
     split.appendChild(main);
     main.classList.add('dl-main');
+    split.classList.add('dl-ready');
+    // The version the page was written for, until the list says otherwise: "Download Notcho 7.0" carries it.
+    const written = (main.textContent.match(/\d+(?:\.\d+)+/) || [''])[0];
     const more = document.createElement('button');
     more.type = 'button';
     more.className = 'btn btn-primary dl-more';
-    more.hidden = true;
+    more.disabled = true;
     more.innerHTML = CARET;
     more.setAttribute('aria-haspopup', 'true');
     more.setAttribute('aria-expanded', 'false');
@@ -91,8 +94,11 @@
     menu.hidden = true;
     menu.setAttribute('role', 'dialog');
     menu.setAttribute('aria-label', tx('Downloads'));
+    // The magnetic hover follows the pointer over the whole split, the menu included: over the menu it would pull the
+    // button, and the menu with it, away from the pointer.
+    menu.addEventListener('pointermove', e => e.stopPropagation());
     split.append(more, menu);
-    return { split, main, more, menu, style: main.dataset.download };
+    return { split, main, more, menu, written, style: main.dataset.download };
   });
 
   function close() {
@@ -133,22 +139,30 @@
     return `${ARCH_NAMES[f.arch]} · .${f.ext}`;
   };
 
-  function label(s, release, file, found) {
+  // The button's words, which never name the full version (that's only known once the list arrives): the system and
+  // the file's kind, or, on the closer's button, the version the page was written for. Written again only when the
+  // words change, so the button keeps its size.
+  function words(s, file, short) {
     const osName = OS_NAMES[file.os];
-    const short = release.version.replace(/\.0$/, '');
-    const title = s.style === 'version' ? say('Download Notcho {0}', short) : say('Download for {0}', osName);
     const archNote = file.os === 'mac' ? tx('Apple silicon') : ARCH_NAMES[file.arch] + (file.os === 'linux' ? ` .${file.ext}` : '');
-    const sub = s.style === 'version' ? `${osName} · ${archNote}` : `${release.version} · ${archNote}`;
-    s.main.innerHTML = `${ARROW}<span class="dl-words"><span class="dl-title">${esc(title)}</span><span class="dl-sub">${esc(sub)}</span></span>`;
+    const title = s.style === 'version' && short ? say('Download Notcho {0}', short) : say('Download for {0}', osName);
+    const sub = s.style === 'version' ? `${osName} · ${archNote}` : fileLabel(file);
+    const html = `${ARROW}<span class="dl-words"><span class="dl-title">${esc(title)}</span><span class="dl-sub">${esc(sub)}</span></span>`;
+    if (s.shown !== html) s.main.innerHTML = html;
+    s.shown = html;
+  }
+
+  function label(s, release, file, found) {
+    // A point release of the version the page was written for (7.0.1 for "Download Notcho 7.0") keeps the page's
+    // words, so the button doesn't widen; the menu names the release in full.
+    const within = s.written && (release.version === s.written || release.version.startsWith(s.written + '.'));
+    words(s, file, within ? s.written : release.version.replace(/\.0$/, ''));
     s.main.href = file.url;
     s.main.removeAttribute('target');
     s.main.title = file.name + (found.os && !found.sure && file.os === found.os ? ` · ${tx('Not sure? Most PCs are x64.')}` : '');
   }
 
-  function menuHtml(list, index, found) {
-    const release = list[index];
-    const options = list.map((r, i) =>
-      `<option value="${i}"${i === index ? ' selected' : ''}>${esc(r.version)}${i === 0 ? ` · ${esc(tx('Latest'))}` : ''}</option>`).join('');
+  function menuHtml(release, found) {
     const yours = pick(release, found);
     const groups = ['mac', 'windows', 'linux']
       .map(os => ({ os, files: release.files.filter(f => f.os === os) }))
@@ -159,28 +173,18 @@
           <span class="dl-size">${esc(size(f.size))}</span></a>`).join('')}</div>`).join('');
     const sums = release.sums ? `<a href="${esc(release.sums)}">SHA256SUMS.txt</a>` : '';
     const hint = found.os && found.os !== 'mac' && !found.sure ? `<p class="dl-hint">${esc(tx('Not sure? Most PCs are x64.'))}</p>` : '';
-    return `<div class="dl-head"><label class="dl-ver">${esc(tx('Version'))}<select>${options}</select></label>
+    return `<div class="dl-head"><p class="dl-ver">Notcho ${esc(release.version)}</p>
         ${release.title ? `<p class="dl-name">${esc(release.title)}</p>` : ''}</div>
       ${groups}${hint}
-      <div class="dl-foot"><a href="${esc(release.page)}" target="_blank" rel="noopener">${esc(say('What’s in {0}', release.version))}</a>${sums}
-        <a href="https://github.com/${esc(dataRepo)}/releases" target="_blank" rel="noopener">${esc(tx('All releases'))}</a></div>`;
+      <div class="dl-foot"><a href="${esc(release.page)}" target="_blank" rel="noopener">${esc(say('What’s in {0}', release.version))}</a>${sums}</div>`;
   }
 
-
-  function wire(s, list, found) {
-    const show = index => {
-      s.menu.innerHTML = menuHtml(list, index, found);
-      s.menu.querySelector('select').addEventListener('change', e => {
-        show(Number(e.target.value));
-        s.menu.querySelector('select').focus();
-      });
-    };
-    s.more.hidden = false;
-    s.split.classList.add('dl-ready');
+  function wire(s, release, found) {
+    s.menu.innerHTML = menuHtml(release, found);
+    s.more.disabled = false;
     s.more.addEventListener('click', () => {
       if (open === s) { close(); return; }
       close();
-      show(0);
       s.menu.hidden = false;
       s.more.setAttribute('aria-expanded', 'true');
       s.split.classList.add('dl-open');
@@ -188,8 +192,17 @@
       // Opened near the bottom of the window, the menu goes up instead.
       const below = window.innerHeight - s.split.getBoundingClientRect().bottom;
       s.menu.classList.toggle('dl-up', below < Math.min(s.menu.offsetHeight + 16, 420));
-      s.menu.querySelector('select').focus();
+      const first = s.menu.querySelector('.dl-yours') || s.menu.querySelector('.dl-file');
+      if (first) first.focus();
     });
+  }
+
+  // Without the list there's nothing for the arrow to offer: the button goes back to the plain one it was written as,
+  // still linking to the latest release on GitHub, with words for this computer.
+  function plain(s) {
+    s.more.remove();
+    s.menu.remove();
+    s.split.classList.remove('dl-ready');
   }
 
   function fillCard(card, release, found) {
@@ -202,24 +215,32 @@
     if (code) code.textContent = file.name;
   }
 
-  async function start() {
-    let data;
+  // The button's words straight away, from the user agent string: a phone or an unknown system gets the Mac's.
+  const fallback = { os: 'mac', arch: 'arm64', ext: 'zip' };
+  const first = guess();
+  splits.forEach(s => words(s, first.os ? first : fallback, s.written));
+
+  async function load() {
     try {
       const response = await fetch('downloads.json', { cache: 'no-cache' });
-      if (!response.ok) return;
-      data = await response.json();
-    } catch (e) { return; /* no list: the buttons keep their links to GitHub */ }
-    const list = (data.releases || []).filter(r => r.files && r.files.length);
-    if (!list.length) return;
-    dataRepo = data.repo || dataRepo;
-    const found = await refine(guess());
-    const newest = list[0];
-    const fallback = { os: 'mac', arch: 'arm64', ext: 'zip' };
-    const file = pick(newest, found.os ? found : fallback) || pick(newest, fallback);
-    if (!file) return;
+      if (!response.ok) return null;
+      const data = await response.json();
+      const newest = data.release;
+      return newest && newest.files && newest.files.length ? newest : null;
+    } catch (e) { return null; /* no list: the buttons keep their links to GitHub */ }
+  }
+
+  async function start() {
+    const [newest, found] = await Promise.all([load(), refine(first)]);
+    const file = newest && (pick(newest, found.os ? found : fallback) || pick(newest, fallback));
+    if (!file) {
+      // The processor the browser named still goes on the words.
+      splits.forEach(s => { words(s, found.os ? found : fallback, s.written); plain(s); });
+      return;
+    }
     splits.forEach(s => {
       label(s, newest, file, found);
-      wire(s, list, found);
+      wire(s, newest, found);
     });
     cards.forEach(card => fillCard(card, newest, found));
   }

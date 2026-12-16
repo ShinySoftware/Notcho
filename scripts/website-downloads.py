@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-The website's downloads (website/downloads.json), listed from the repository's GitHub releases: every published
-release, newest first, with the file each platform downloads. website/downloads.js reads it to point the Download
-buttons at the visitor's own file (their system and, where the browser says, their processor) and to offer every
-other file and release in the button's menu.
+The website's downloads (website/downloads.json): the newest published release on the repository's GitHub releases,
+with the file each platform downloads. website/downloads.js reads it to point the Download buttons at the visitor's
+own file (their system and, where the browser says, their processor) and to offer that release's other files in the
+button's menu. Only the newest release is written: the site never offers an older one.
 
 The Website workflow (.github/workflows/pages.yml) runs this before it uploads the site, and the release workflow runs
-that once a release is published, so the list always ends at the release that's just gone out, with no edit for a
+that once a release is published, so the file always names the release that's just gone out, with no edit for a
 release. The file isn't committed; run this to try the buttons on a local copy of the site.
 
   scripts/website-downloads.py               writes website/downloads.json
   scripts/website-downloads.py --check       lists what it would write, and fails if the newest release has no files
 
 A GitHub token (GH_TOKEN or GITHUB_TOKEN) is used when there is one, for the higher rate limit; the releases are public,
-so it isn't needed. Previews (prereleases) and drafts are left out: a preview is offered only to people who asked for
-them, by Notcho's own updater.
+so it isn't needed. Previews (prereleases, and any version with a label such as 7.1.0-beta1) and drafts are left
+out: a preview is offered only to people who asked for them, by Notcho's own updater.
 
 The names are the release workflow's (release.yml): Notcho-<version>.zip for macOS (Apple silicon), the same zip again
 as ShinyNotch-<version>.zip for copies from before the rename, Notcho-<version>-windows-<arch>-setup.exe and
@@ -74,7 +74,8 @@ def listing():
     for release in releases():
         tag = release['tag_name']
         version = tag[1:] if tag.startswith('v') else tag
-        made = files(release, version) if not (release['draft'] or release['prerelease']) else []
+        preview = release['draft'] or release['prerelease'] or '-' in version
+        made = files(release, version) if not preview else []
         if made:
             sums = next((a['browser_download_url'] for a in release['assets'] if a['name'] == 'SHA256SUMS.txt'), None)
             title = re.sub(r'^(Shiny)?Notcho\s+v?[\d.]+\S*\s*:\s*', '', release.get('name') or '').strip()
@@ -91,12 +92,12 @@ def main(args):
         return 1
     newest = found[0]
     platforms = sorted({f['os'] for f in newest['files']})
-    print(f'{len(found)} releases; the newest, {newest["version"]}, has {len(newest["files"])} files for {", ".join(platforms)}')
+    print(f'The newest of {len(found)} releases, {newest["version"]}, has {len(newest["files"])} files for {", ".join(platforms)}')
     if args[:1] == ['--check']:
         for f in newest['files']:
             print(f'  {f["os"]:8} {f["arch"]:6} {f["name"]}')
         return 0 if len(platforms) == 3 else 1
-    document = {'repo': REPO, 'made': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'releases': found}
+    document = {'repo': REPO, 'made': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'release': newest}
     OUT.write_text(json.dumps(document, ensure_ascii=False, separators=(',', ':')) + '\n')
     print(f'wrote {OUT.relative_to(OUT.parent.parent)}')
     return 0
