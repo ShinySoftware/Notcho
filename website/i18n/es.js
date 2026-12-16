@@ -1802,5 +1802,6 @@
  "Version": "Versión",
  "What’s in {0}": "Novedades de la {0}",
  "All releases": "Todas las versiones",
- "7.0.1: All tabs fits the panel, its tiles scrolling and the panel's handle showing more of them; the last rows, the controls and the strip were cut off on macOS": "7.0.1: Todas las pestañas cabe en el panel, sus mosaicos se desplazan y el asa del panel muestra más; las últimas filas, los controles y la barra de pestañas se cortaban en macOS"
+ "7.0.1: All tabs fits the panel, its tiles scrolling and the panel's handle showing more of them; the last rows, the controls and the strip were cut off on macOS": "7.0.1: Todas las pestañas cabe en el panel, sus mosaicos se desplazan y el asa del panel muestra más; las últimas filas, los controles y la barra de pestañas se cortaban en macOS",
+ "7.0.2: Settings on Windows moves between pages quickly, building only the page beside the sidebar again rather than the whole window": "7.0.2: Ajustes en Windows pasa de una página a otra rápidamente, reconstruyendo solo la página junto a la barra lateral en lugar de toda la ventana"
 };
