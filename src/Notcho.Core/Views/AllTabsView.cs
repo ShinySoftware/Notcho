@@ -8,7 +8,9 @@ namespace Notcho.Views;
 /// <summary>
 /// All tabs: every tab that can be opened, as a tile in its group (see <see cref="TabGroup"/>).
 /// Click a tile to open the tab; its star puts it on the strip or takes it off. Opened from the button at
-/// the end of the strip, so a strip of favourites never has to hold everything.
+/// the end of the strip, so a strip of favourites never has to hold everything. Above the groups, Recently used
+/// holds the last few tabs opened (see <see cref="RecentTabList"/>), so the way back to one is a click, not a hunt;
+/// it's left out while there are none, and while searching, where the groups' own tiles are found instead.
 /// </summary>
 /// <remarks>
 /// A star changes the settings, and the tiles are restyled in place from them (<see cref="ShowStrip"/>) while the
@@ -56,9 +58,10 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
     /// <summary>A tile, its symbol and its star: what changes when the tab goes on or off the strip.</summary>
     sealed record TileParts(NotchTabInfo Info, Border Tile, Image Symbol, Border Star);
 
+    /// <param name="recent">The tabs opened lately that can be opened here, most recent first (see <see cref="RecentTabList.Showing"/>).</param>
     /// <param name="keywordsOf">The other words a tab is found by (see <see cref="TabOptions.Keywords"/>), by its id.</param>
     /// <param name="quickEntry">The entry popup, for the search where the panel can't take the keyboard (Windows, Linux).</param>
-    public AllTabsView(IReadOnlyList<NotchTabInfo> usable, IReadOnlyList<string> strip, Action<string> open, Action<string> toggle, Func<string, string> keywordsOf, IQuickEntryService? quickEntry, AllTabsViewLocalized l)
+    public AllTabsView(IReadOnlyList<NotchTabInfo> usable, IReadOnlyList<string> strip, IReadOnlyList<NotchTabInfo> recent, Action<string> open, Action<string> toggle, Func<string, string> keywordsOf, IQuickEntryService? quickEntry, AllTabsViewLocalized l)
     {
         this.l = l;
         this.quickEntry = quickEntry;
@@ -100,16 +103,21 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
         var board = new Grid { ColumnSpacing = 6, RowSpacing = 6 };
         for (var c = 0; c < Columns; c++)
             board.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        var sections = new List<(Label Heading, List<(string Id, View Tile)> Tiles)>();
-        foreach (var (name, tabs) in groups)
+        // Recently used first, then the groups. A recent tab's tile is a second one for the same tab, so the search,
+        // which finds the groups' tiles, leaves this section out (Recent).
+        var sections = new List<(Label Heading, List<(string Id, View Tile)> Tiles, bool Recent)>();
+        var shown = groups.Select(g => (g.Name, g.Tabs, Recent: false)).ToList();
+        if (recent.Count > 0)
+            shown.Insert(0, (l.RecentlyUsed, recent.ToList(), true));
+        foreach (var (name, tabs, isRecent) in shown)
         {
             var heading = Ui.Label(name.ToUpper(), 9, bold: true, color: Ui.Secondary);
             // The room above a group and a heading's closeness to its tiles, as when each group had a stack of its own.
             heading.Margin = new Thickness(0, sections.Count == 0 ? 0 : 3, 0, -2);
             board.Children.Add(heading.At(columnSpan: Columns));
-            var tiles = tabs.Select(t => (t.Id, this.Tile(t, Open, toggle))).ToList();
+            var tiles = tabs.Select(t => (t.Id, this.Tile(t, Open, toggle, isRecent ? "recent" : "all"))).ToList();
             tiles.ForEach(t => board.Children.Add(t.Item2));
-            sections.Add((heading, tiles));
+            sections.Add((heading, tiles, isRecent));
         }
         var nothingFound = Ui.Label(l.NothingFound, 11, color: Ui.Secondary);
         board.Children.Add(nothingFound.At(columnSpan: Columns));
@@ -146,7 +154,7 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
                 return board.RowDefinitions.Count - 1;
             }
 
-            foreach (var (heading, tiles) in sections)
+            foreach (var (heading, tiles, isRecent) in sections)
             {
                 heading.IsVisible = !searching;
                 if (!searching)
@@ -156,7 +164,7 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
                 }
                 foreach (var (id, tile) in tiles)
                 {
-                    tile.IsVisible = !searching || found.Contains(id);
+                    tile.IsVisible = !searching || (!isRecent && found.Contains(id));
                     if (tile.IsVisible)
                     {
                         if (column == Columns)
@@ -300,7 +308,8 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
     /// A tab's tile: its symbol and name, and in the corner a star, filled while it's on the strip. How it looks for
     /// the strip is <see cref="ShowStrip"/>'s.
     /// </summary>
-    View Tile(NotchTabInfo info, Action<string> open, Action<string> toggle)
+    /// <param name="section">Where the tile is, for its automation id: "all" in its group, "recent" in Recently used.</param>
+    View Tile(NotchTabInfo info, Action<string> open, Action<string> toggle, string section)
     {
         var tab = info.Id;
         var symbol = Ui.Symbol(info.Symbol, 17, Ui.Secondary);
@@ -309,7 +318,7 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
         name.LineBreakMode = LineBreakMode.TailTruncation;
         var tile = new Border
         {
-            AutomationId = $"all-{tab}",
+            AutomationId = $"{section}-{tab}",
             StrokeThickness = 0,
             StrokeShape = new RoundRectangle { CornerRadius = 10 },
             BackgroundColor = Ui.Surface,

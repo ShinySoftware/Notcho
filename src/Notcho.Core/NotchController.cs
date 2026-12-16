@@ -712,7 +712,12 @@ public sealed class NotchController : INotch, IDisposable
         this.services.GetService<TourService>()?.TabOpened(tab);
         // A tab the person opened, not one that popped open on its own (a new song).
         if (!this.popping)
+        {
             Usage.Screen($"tab/{tab}");
+            // All tabs' Recently used: the tabs the person went to, so not the launcher, nor one that popped open.
+            if (tab != NotchTabInfo.AllTabsId)
+                this.settings.RecentTabs = RecentTabList.Used(this.settings.RecentTabs, tab);
+        }
         this.Show(Mode.Panel);
     }
 

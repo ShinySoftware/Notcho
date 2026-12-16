@@ -39,4 +39,8 @@
     <value>Search</value>
     <comment>All tabs' search button where the panel can't take the keyboard (it opens the entry popup)</comment>
   </data>
+  <data name="RecentlyUsed" xml:space="preserve">
+    <value>Recently used</value>
+    <comment>The heading over the last few tabs opened, at the top of All tabs</comment>
+  </data>
 </root>

@@ -31,4 +31,7 @@
   <data name="Search" xml:space="preserve">
     <value>Buscar</value>
   </data>
+  <data name="RecentlyUsed" xml:space="preserve">
+    <value>Usadas recientemente</value>
+  </data>
 </root>
