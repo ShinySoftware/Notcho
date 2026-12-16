@@ -45,6 +45,9 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
     /// <summary>This head can put decorations on the screen (none under Wayland); the notch dresses up either way.</summary>
     public bool IsSupported => this.decor != null;
 
+    /// <summary>The displays connected now, the main one first; empty where the head can't say.</summary>
+    public IReadOnlyList<DecorDisplay> Displays => this.decor?.Displays ?? [];
+
     /// <summary>Falling snow and confetti can be shown here.</summary>
     public bool CanFall => this.decor?.CanFall == true;
 

@@ -288,4 +288,35 @@ public sealed class DecorTests
         // Asked again for the same look, it's the one already made.
         Assert.Same(png, DecorPreview.Png(scene, 400));
     }
+
+    static readonly DecorDisplay[] Connected = [new("main", "Built-in", true), new("left", "Left", false), new("right", "Right", false)];
+
+    static IReadOnlyList<string> On(IReadOnlyList<string>? picked)
+        => DecorScene.Chosen(Connected, picked, d => d.Id, d => d.IsPrimary).Select(d => d.Id).ToList();
+
+    [Fact]
+    public void EveryDisplayWhenNoneArePicked() => Assert.Equal(["main", "left", "right"], On(null));
+
+    [Fact]
+    public void OnlyThePickedDisplaysThatAreConnected()
+        => Assert.Equal(["left", "right"], On(["unplugged", "left", "right"]));
+
+    [Fact]
+    public void TheMainDisplayWhenNothingPickedIsConnected()
+    {
+        Assert.Equal(["main"], On([]));
+        Assert.Equal(["main"], On(["unplugged"]));
+    }
+
+    [Fact]
+    public void TheSceneCarriesThePickedDisplaysAndChangesWithThem()
+    {
+        var all = DecorThemes.Scene(DecorTheme.Holiday, Settings(s => s.DecorAllDisplays = true), still: false);
+        var picked = DecorThemes.Scene(DecorTheme.Holiday, Settings(s => s.DecorDisplays = ["left", "right"]), still: false);
+        var other = DecorThemes.Scene(DecorTheme.Holiday, Settings(s => s.DecorDisplays = ["left"]), still: false);
+        Assert.Null(all.Displays);
+        Assert.Equal(["left", "right"], picked.Displays);
+        Assert.NotEqual(picked.Key, other.Key);
+        Assert.NotEqual(all.Key, picked.Key);
+    }
 }

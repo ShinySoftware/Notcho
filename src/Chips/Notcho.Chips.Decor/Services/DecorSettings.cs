@@ -49,7 +49,7 @@ public sealed class DecorSettings : ChipSettings
     /// Backed up but never synced: which edges and displays, the layer and the size fit this computer's screens, and
     /// whether to hold still on battery fits whether it has one.
     /// </summary>
-    static readonly HashSet<string> ThisComputer = [nameof(DecorEdges), nameof(DecorAllDisplays), nameof(DecorOverWindows), nameof(DecorSize), nameof(DecorStillOnBattery)];
+    static readonly HashSet<string> ThisComputer = [nameof(DecorEdges), nameof(DecorAllDisplays), nameof(DecorDisplays), nameof(DecorOverWindows), nameof(DecorSize), nameof(DecorStillOnBattery)];
 
     public override IReadOnlySet<string> MachineKeys => ThisComputer;
 
@@ -136,11 +136,21 @@ public sealed class DecorSettings : ChipSettings
         set => this.Set(nameof(this.DecorEdges), value.ToString());
     }
 
-    /// <summary>Every display, rather than the main one.</summary>
+    /// <summary>Every display, ones plugged in later too, rather than those picked in <see cref="DecorDisplays"/>.</summary>
     public bool DecorAllDisplays
     {
         get => this.Bool(nameof(this.DecorAllDisplays), false);
         set => this.Set(nameof(this.DecorAllDisplays), value);
+    }
+
+    /// <summary>
+    /// The displays picked, by <see cref="DecorDisplay.Id"/>, when <see cref="DecorAllDisplays"/> is off: none to start
+    /// with, which is the main display. Picked displays that aren't plugged in stay picked, for when they are again.
+    /// </summary>
+    public IReadOnlyList<string> DecorDisplays
+    {
+        get => this.List(nameof(this.DecorDisplays)) ?? [];
+        set => this.Set(nameof(this.DecorDisplays), value.Distinct().ToArray());
     }
 
     /// <summary>

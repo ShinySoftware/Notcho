@@ -289,11 +289,36 @@ public readonly record struct DecorFlake(int Sprite, double X, double Y, double 
 /// <param name="Key">Says whether two scenes are the same, so showing the one already shown does nothing.</param>
 /// <param name="Corner">Painted for the top left corner; mirrored into the others.</param>
 /// <param name="Fall">Falls behind the windows, on the desktop; only where <see cref="IScreenDecor.CanFall"/>.</param>
-/// <param name="AllDisplays">Every display, rather than only the main one.</param>
+/// <param name="Displays">
+/// The displays it goes on, by <see cref="DecorDisplay.Id"/>; null for every display. Picked displays that aren't connected
+/// are passed over, and with none of them connected it goes on the main display (see <see cref="On{T}"/>).
+/// </param>
 /// <param name="OverWindows">The edges sit over app windows (never over a full screen app); otherwise on the desktop behind them.</param>
 /// <param name="InShares">Left in screen shares, screenshots and recordings; otherwise asked to be left out.</param>
-public sealed record DecorScene(string Key, DecorString? String, DecorSprite? Corner, DecorFall? Fall, DecorEdges Edges, bool AllDisplays, bool OverWindows, bool InShares)
+public sealed record DecorScene(string Key, DecorString? String, DecorSprite? Corner, DecorFall? Fall, DecorEdges Edges, IReadOnlyList<string>? Displays, bool OverWindows, bool InShares)
 {
+    /// <summary>
+    /// Of the displays connected, those it goes on: every one when <see cref="Displays"/> is null; otherwise those picked,
+    /// in the order given, or the main display when none of them is connected (never nowhere, while one is).
+    /// </summary>
+    /// <param name="connected">The displays connected now, in the head's own terms.</param>
+    /// <param name="id">A display's <see cref="DecorDisplay.Id"/>.</param>
+    /// <param name="isPrimary">The main display: the one with the menu bar, or the taskbar's.</param>
+    public IReadOnlyList<T> On<T>(IReadOnlyList<T> connected, Func<T, string> id, Func<T, bool> isPrimary)
+        => Chosen(connected, this.Displays, id, isPrimary);
+
+    /// <summary>The rule <see cref="On{T}"/> follows, for Settings to show the same displays switched on as are decorated.</summary>
+    public static IReadOnlyList<T> Chosen<T>(IReadOnlyList<T> connected, IReadOnlyCollection<string>? picked, Func<T, string> id, Func<T, bool> isPrimary)
+    {
+        if (picked == null)
+            return connected;
+        var chosen = connected.Where(d => picked.Contains(id(d))).ToList();
+        if (chosen.Count > 0)
+            return chosen;
+        var main = connected.Where(isPrimary).Take(1).ToList();
+        return main.Count > 0 ? main : connected.Take(1).ToList();
+    }
+
     /// <summary>
     /// How often a head that draws its strips in frames has to draw them again: the shortest of the beads' intervals, or
     /// null when nothing moves (steady lights are drawn once).
@@ -306,6 +331,15 @@ public sealed record DecorScene(string Key, DecorString? String, DecorSprite? Co
         return intervals.Count == 0 ? null : intervals.Min();
     }
 }
+
+/// <summary>A display the decorations can go on, as Settings lists it.</summary>
+/// <param name="Id">
+/// The same id the notch gives the display (<c>NotchDisplay.Id</c>): on macOS its vendor, model and serial number; on
+/// Windows its device name (<c>\\.\DISPLAY1</c>); on Linux its connector (<c>HDMI-1</c>). Stored in settings.
+/// </param>
+/// <param name="Name">What to call it, such as "Built-in Retina Display" or "DELL U2720Q".</param>
+/// <param name="IsPrimary">The main display: the one with the menu bar, or the taskbar's.</param>
+public sealed record DecorDisplay(string Id, string Name, bool IsPrimary);
 
 /// <summary>A strip's piece: its picture, the edge it hangs from, its top left in points within the strip, and its blink.</summary>
 public sealed record DecorPiece(DecorSprite Sprite, DecorEdge Edge, double X, double Y, DecorBlink Blink, int Corner = -1)
@@ -457,6 +491,12 @@ public static class DecorLayout
 /// </remarks>
 public interface IScreenDecor
 {
+    /// <summary>
+    /// The displays connected now, the main one first, for Settings to offer: ids as the notch gives them, so they last
+    /// across launches. Empty where the head can't say, and Settings then offers only every display or the main one.
+    /// </summary>
+    IReadOnlyList<DecorDisplay> Displays => [];
+
     /// <summary>What falls can be shown here (<see cref="DecorScene.Fall"/>, <see cref="Burst"/>).</summary>
     bool CanFall { get; }
 

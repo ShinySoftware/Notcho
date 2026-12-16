@@ -51,6 +51,18 @@ sealed class WindowsScreenDecor : IScreenDecor
 
     public bool CanFall => true;
 
+    /// <summary>Every monitor, the main one first, by device name (<c>\\.\DISPLAY1</c>) as the notch gives them, named as they name themselves.</summary>
+    public IReadOnlyList<DecorDisplay> Displays
+        => Monitors().OrderByDescending(m => m.Primary).Select(m => new DecorDisplay(m.Device, NameOf(m.Device), m.Primary)).ToList();
+
+    /// <summary>What a monitor calls itself, or its device name without the <c>\\.\</c> when it says nothing.</summary>
+    static string NameOf(string device)
+    {
+        var monitor = new DisplayDevice { Size = Marshal.SizeOf<DisplayDevice>() };
+        var named = EnumDisplayDevices(device, 0, ref monitor, 0) && !String.IsNullOrWhiteSpace(monitor.Text);
+        return named ? monitor.Text : device.TrimStart('\\', '.');
+    }
+
     public bool PrefersStill
     {
         get
@@ -78,7 +90,7 @@ sealed class WindowsScreenDecor : IScreenDecor
     public void Burst(DecorFall burst) => this.Post(() =>
     {
         var monitors = Monitors();
-        var on = this.scene?.AllDisplays == true ? monitors : monitors.Where(m => m.Primary).Take(1).ToList();
+        var on = this.scene is { } shown ? shown.On(monitors, m => m.Device, m => m.Primary) : monitors.Where(m => m.Primary).Take(1).ToList();
         foreach (var monitor in on)
         {
             var (width, height) = monitor.Points(monitor.Bounds);
@@ -154,7 +166,7 @@ sealed class WindowsScreenDecor : IScreenDecor
         }
 
         var monitors = Monitors();
-        var on = scene.AllDisplays ? monitors : monitors.Where(m => m.Primary).Take(1).ToList();
+        var on = scene.On(monitors, m => m.Device, m => m.Primary);
         foreach (var monitor in on)
         {
             var (width, height) = monitor.Points(monitor.Work);
@@ -402,15 +414,18 @@ sealed class WindowsScreenDecor : IScreenDecor
             if (GetMonitorInfo(handle, ref info))
             {
                 var scale = GetDpiForMonitor(handle, EffectiveDpi, out var dpi, out _) == 0 && dpi > 0 ? dpi / 96.0 : 1;
-                monitors.Add(new Monitor(handle, info.Monitor, info.Work, (info.Flags & MonitorInfoPrimary) != 0, scale));
+                monitors.Add(new Monitor(handle, info.Device, info.Monitor, info.Work, (info.Flags & MonitorInfoPrimary) != 0, scale));
             }
             return true;
         }, IntPtr.Zero);
         return monitors;
     }
 
-    /// <summary>A monitor: its whole area and its work area (clear of the taskbar) in pixels, and its pixels to a point.</summary>
-    sealed record Monitor(IntPtr Handle, Rect Bounds, Rect Work, bool Primary, double Scale)
+    /// <summary>
+    /// A monitor: its device name (the id Settings picks it by), its whole area and its work area (clear of the taskbar)
+    /// in pixels, and its pixels to a point.
+    /// </summary>
+    sealed record Monitor(IntPtr Handle, string Device, Rect Bounds, Rect Work, bool Primary, double Scale)
     {
         public (double Width, double Height) Points(Rect area) => ((area.Right - area.Left) / this.Scale, (area.Bottom - area.Top) / this.Scale);
     }
@@ -643,13 +658,32 @@ sealed class WindowsScreenDecor : IScreenDecor
         public byte Format;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
+    /// <summary>MONITORINFOEXW: the monitor's areas and its device name.</summary>
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct MonitorInfo
     {
         public int Size;
         public Rect Monitor;
         public Rect Work;
         public uint Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string Device;
+    }
+
+    /// <summary>DISPLAY_DEVICEW: a monitor's name as it gives it.</summary>
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct DisplayDevice
+    {
+        public int Size;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string Name;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string Text;
+        public uint Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string Id;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string Key;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -789,8 +823,11 @@ sealed class WindowsScreenDecor : IScreenDecor
     [DllImport("user32.dll")]
     static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorEnumProc callback, IntPtr data);
 
-    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", CharSet = CharSet.Unicode)]
     static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+    [DllImport("user32.dll", EntryPoint = "EnumDisplayDevicesW", CharSet = CharSet.Unicode)]
+    static extern bool EnumDisplayDevices(string? device, uint index, ref DisplayDevice info, uint flags);
 
     [DllImport("user32.dll")]
     static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);

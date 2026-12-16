@@ -56,6 +56,38 @@ sealed class MacScreenDecor : IScreenDecor
 
     public bool CanFall => true;
 
+    /// <summary>Every screen, the one with the menu bar first, by the notch's ids.</summary>
+    public IReadOnlyList<DecorDisplay> Displays
+    {
+        get
+        {
+            IReadOnlyList<DecorDisplay> found = [];
+            void List()
+            {
+                var screens = NSScreen.Screens;
+                var ids = MacPlateWindows.DisplayIds(screens);
+                found = screens.Select((s, i) => new DecorDisplay(ids[i], s.LocalizedName, i == 0)).ToList();
+            }
+            // Settings asks on the main thread; AppKit's screens are read only there.
+            if (NSThread.IsMain)
+                List();
+            else
+                NSApplication.SharedApplication.InvokeOnMainThread(List);
+            return found;
+        }
+    }
+
+    /// <summary>The screens a scene goes on: those it picked that are connected, or the main one.</summary>
+    static IReadOnlyList<NSScreen> ScreensFor(DecorScene? scene)
+    {
+        var screens = NSScreen.Screens;
+        if (scene == null)
+            return screens.Take(1).ToList();
+        var ids = MacPlateWindows.DisplayIds(screens);
+        var indexes = Enumerable.Range(0, screens.Length).ToList();
+        return scene.On(indexes, i => ids[i], i => i == 0).Select(i => screens[i]).ToList();
+    }
+
     public bool PrefersStill => NSWorkspace.SharedWorkspace.AccessibilityDisplayShouldReduceMotion || NSProcessInfo.ProcessInfo.LowPowerModeEnabled;
 
     event EventHandler? prefersStillChanged;
@@ -107,7 +139,7 @@ sealed class MacScreenDecor : IScreenDecor
     {
         var kept = new HashSet<DecorImage>(ReferenceEqualityComparer.Instance);
         this.Clear(keepImages: true);
-        var screens = scene.AllDisplays ? NSScreen.Screens : NSScreen.Screens.Take(1).ToArray();
+        var screens = ScreensFor(scene);
         var now = this.Seconds;
         foreach (var screen in screens)
         {
@@ -209,7 +241,7 @@ sealed class MacScreenDecor : IScreenDecor
 
     public void Burst(DecorFall burst) => OnMain(() =>
     {
-        var screens = this.scene?.AllDisplays == true ? NSScreen.Screens : NSScreen.Screens.Take(1).ToArray();
+        var screens = ScreensFor(this.scene);
         var now = this.Seconds;
         foreach (var screen in screens)
         {

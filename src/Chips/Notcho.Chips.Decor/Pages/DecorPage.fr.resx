@@ -208,4 +208,7 @@
   <data name="InShares" xml:space="preserve">
     <value>Visibles dans les partages d’écran et les enregistrements</value>
   </data>
+  <data name="MainDisplay" xml:space="preserve">
+    <value>Écran principal</value>
+  </data>
 </root>

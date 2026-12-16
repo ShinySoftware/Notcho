@@ -23,9 +23,10 @@ static class DecorThemes
         var art = new DecorArt(UnitOf(settings.DecorSize), settings.DecorStyle == DecorStyle.EightBit);
         var motion = still ? DecorBlinkKind.Steady : settings.DecorMotion;
         var (line, corner, fall) = Parts(theme, art, settings.DecorBulbs, motion);
+        IReadOnlyList<string>? displays = settings.DecorAllDisplays ? null : settings.DecorDisplays;
         var key = String.Join('|', theme, settings.DecorBulbs, motion, settings.DecorFalling && !still, settings.DecorStyle, settings.DecorSize,
-            settings.DecorEdges, settings.DecorAllDisplays, settings.DecorOverWindows, settings.DecorInShares);
-        return new DecorScene(key, line, corner, settings.DecorFalling && !still ? fall : null, settings.DecorEdges, settings.DecorAllDisplays, settings.DecorOverWindows, settings.DecorInShares);
+            settings.DecorEdges, displays == null ? "*" : String.Join(',', displays), settings.DecorOverWindows, settings.DecorInShares);
+        return new DecorScene(key, line, corner, settings.DecorFalling && !still ? fall : null, settings.DecorEdges, displays, settings.DecorOverWindows, settings.DecorInShares);
     }
 
     /// <summary>Confetti for a celebration, in the theme's size and style.</summary>

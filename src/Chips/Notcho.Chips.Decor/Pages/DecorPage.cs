@@ -5,6 +5,7 @@ using Notcho.Services;
 using Notcho.Views;
 using static Notcho.Chips.SettingsKit;
 using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
+using SwitchCell = Shiny.Maui.Controls.Cells.SwitchCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 
 namespace Notcho.Pages;
@@ -196,12 +197,51 @@ sealed class DecorPage : ChipSettingsPage
         section.Cells.Add(ChoiceCell(this.l.Size, "textformat.size", Ui.Blue,
             [(DecorSize.Small, this.l.Small), (DecorSize.Medium, this.l.Medium), (DecorSize.Large, this.l.Large)],
             this.settings.DecorSize, s => this.settings.DecorSize = s));
-        section.Cells.Add(Switch(this.l.AllDisplays, "display", Ui.Blue, this.settings.DecorAllDisplays, on => this.settings.DecorAllDisplays = on));
+        var displays = this.decor.Displays;
+        section.Cells.Add(Switch(this.l.AllDisplays, "display", Ui.Blue, this.settings.DecorAllDisplays, on => this.Set(() => this.settings.DecorAllDisplays = on)));
+        if (!this.settings.DecorAllDisplays && displays.Count > 1)
+        {
+            foreach (var display in displays)
+                section.Cells.Add(this.DisplaySwitch(displays, display));
+        }
         section.Cells.Add(Switch(this.l.OverWindows, "macwindow", Ui.Blue, this.settings.DecorOverWindows, on => this.settings.DecorOverWindows = on));
         section.Cells.Add(Switch(this.l.StillOnBattery, "battery.50percent", Ui.Green, this.settings.DecorStillOnBattery, on => this.settings.DecorStillOnBattery = on));
         section.Cells.Add(Switch(this.l.InShares, "record.circle", Ui.Red, this.settings.DecorInShares, on => this.settings.DecorInShares = on));
         return section;
     }
+
+    /// <summary>
+    /// A switch for one display, with Every display off: they go on each one switched on. The last one on can't be
+    /// turned off, as they'd otherwise go on the main display anyway.
+    /// </summary>
+    SwitchCell DisplaySwitch(IReadOnlyList<DecorDisplay> displays, DecorDisplay display)
+    {
+        var on = Chosen(displays, this.settings.DecorDisplays).Any(d => d.Id == display.Id);
+        var cell = NewSwitchCell(display.Name, Ui.SymbolSource("display", 16, Ui.Blue), on);
+        if (display.IsPrimary)
+            cell.Description = this.l.MainDisplay;
+        cell.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != SwitchCell.OnProperty.PropertyName)
+                return;
+            var current = this.decor.Displays;
+            var chosen = Chosen(current, this.settings.DecorDisplays).Select(d => d.Id).Where(id => id != display.Id).ToList();
+            if (cell.On)
+                chosen.Add(display.Id);
+            // Picked displays that aren't plugged in now stay picked, for when they are again.
+            var unplugged = this.settings.DecorDisplays.Where(id => current.All(d => d.Id != id));
+            // The last one on stays on: the page is built again, showing it so.
+            this.Set(() =>
+            {
+                if (chosen.Count > 0)
+                    this.settings.DecorDisplays = unplugged.Concat(chosen).ToList();
+            });
+        };
+        return cell;
+    }
+
+    static IReadOnlyList<DecorDisplay> Chosen(IReadOnlyList<DecorDisplay> displays, IReadOnlyList<string> picked)
+        => DecorScene.Chosen(displays, picked, d => d.Id, d => d.IsPrimary);
 
     /// <summary>A chip acts at once, then the page shows it picked.</summary>
     void Set(Action change)

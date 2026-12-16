@@ -31,6 +31,31 @@ sealed class LinuxScreenDecor : IScreenDecor
 
     public bool CanFall => false;
 
+    /// <summary>
+    /// Every monitor, the main one first, by connector (<c>HDMI-1</c>) as the notch gives them. Read where Settings
+    /// asks, on GTK's thread.
+    /// </summary>
+    public IReadOnlyList<DecorDisplay> Displays
+    {
+        get
+        {
+            if (Gdk.Display.GetDefault() is not { } display)
+                return [];
+            var primary = Primary(display, AllMonitors(display));
+            return AllMonitors(display)
+                .Select(m => new DecorDisplay(Id(m), Name(m), m == primary))
+                .OrderByDescending(d => d.IsPrimary)
+                .ToList();
+        }
+    }
+
+    static string Id(Gdk.Monitor monitor) => monitor.GetConnector() ?? "";
+
+    static string Name(Gdk.Monitor monitor)
+        => monitor.GetDescription() is { Length: > 0 } description ? description
+            : monitor.GetModel() is { Length: > 0 } model ? model
+            : Id(monitor);
+
     public void Show(DecorScene scene) => Post(() =>
     {
         this.scene = scene;
@@ -69,7 +94,7 @@ sealed class LinuxScreenDecor : IScreenDecor
 
         this.WatchMonitors(display);
         this.AddCss(display);
-        foreach (var monitor in Monitors(display, scene.AllDisplays))
+        foreach (var monitor in Monitors(display, scene))
         {
             monitor.GetGeometry(out var area);
             var scale = Math.Max(1, monitor.GetScaleFactor());
@@ -138,19 +163,28 @@ sealed class LinuxScreenDecor : IScreenDecor
         Gtk.StyleContext.AddProviderForDisplay(display, provider, 800);
     }
 
-    /// <summary>Every monitor, or only the main one: xrandr's primary, or the first where there's none.</summary>
-    static List<Gdk.Monitor> Monitors(Gdk.Display display, bool all)
+    /// <summary>The monitors a scene goes on: those it picked that are connected, or the main one.</summary>
+    static IReadOnlyList<Gdk.Monitor> Monitors(Gdk.Display display, DecorScene scene)
+    {
+        var monitors = AllMonitors(display);
+        var primary = Primary(display, monitors);
+        return scene.On(monitors, Id, m => m == primary);
+    }
+
+    static List<Gdk.Monitor> AllMonitors(Gdk.Display display)
     {
         var list = display.GetMonitors();
-        var monitors = Enumerable.Range(0, (int)list.GetNItems())
+        return Enumerable.Range(0, (int)list.GetNItems())
             .Select(i => list.GetObject((uint)i))
             .OfType<Gdk.Monitor>()
             .ToList();
-        if (all)
-            return monitors;
+    }
+
+    /// <summary>The main monitor: xrandr's primary, or the first where there's none.</summary>
+    static Gdk.Monitor? Primary(Gdk.Display display, List<Gdk.Monitor> monitors)
+    {
         var primary = X11.PrimaryMonitor(display);
-        var main = monitors.FirstOrDefault(m => m.Handle.DangerousGetHandle() == primary) ?? monitors.FirstOrDefault();
-        return main == null ? [] : [main];
+        return monitors.FirstOrDefault(m => m.Handle.DangerousGetHandle() == primary) ?? monitors.FirstOrDefault();
     }
 
     /// <summary>One edge of one monitor: a window its size, and the picture its pieces are drawn in.</summary>
