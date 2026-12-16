@@ -740,7 +740,7 @@ What came in each version, newest first. Downloads for every one are on the [rel
 - **Settings** saves typed text only with **Save** or Return, with Unsaved changes and Revert under the boxes
 - Fixed: the Assistant's Send button answers a click
 - 7.0.1: All tabs fits the panel, its tiles scrolling and the panel's handle showing more of them; the last rows, the controls and the strip were cut off on macOS
-- 7.0.2: Settings on Windows moves between pages quickly, building only the page beside the sidebar again rather than the whole window
+- 7.0.2: on Windows, Settings moves between pages quickly, building only the page beside the sidebar again rather than the whole window, and the open notch shows the desktop beside its neck instead of grey or black blocks
 
 ### 6.1: Tidy it, find it, fix it
 - **Tidy**: disk space back from what can be made again: projects' build output in the folders you choose (.NET bin and obj, node_modules, Rust's target, Gradle and Android's build, Xcode projects' build), those built lately left alone; Xcode's DerivedData, device support, simulator caches and logs, SwiftUI previews and unavailable simulators; developer caches (NuGet, npm, Yarn, pnpm, Bun, pip, Gradle, Maven, Cargo, Go, Homebrew, CocoaPods); temp files, the Trash, crash reports, old logs and app caches. Each row ticked to clean, every clean confirmed with what goes and its size, links never followed, and folders of your own never touched

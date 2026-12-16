@@ -1803,5 +1803,5 @@
  "What’s in {0}": "Les nouveautés de la {0}",
  "All releases": "Toutes les versions",
  "7.0.1: All tabs fits the panel, its tiles scrolling and the panel's handle showing more of them; the last rows, the controls and the strip were cut off on macOS": "7.0.1 : Tous les onglets tient dans le panneau, ses tuiles défilent et la poignée du panneau en montre davantage ; les dernières rangées, les commandes et la barre d'onglets étaient coupées sur macOS",
- "7.0.2: Settings on Windows moves between pages quickly, building only the page beside the sidebar again rather than the whole window": "7.0.2 : Les Paramètres sur Windows passent d'une page à l'autre rapidement, en ne reconstruisant que la page à côté de la barre latérale plutôt que toute la fenêtre"
+ "7.0.2: on Windows, Settings moves between pages quickly, building only the page beside the sidebar again rather than the whole window, and the open notch shows the desktop beside its neck instead of grey or black blocks": "7.0.2 : sur Windows, les Paramètres passent d'une page à l'autre rapidement, en ne reconstruisant que la page à côté de la barre latérale plutôt que toute la fenêtre, et l'encoche ouverte laisse voir le bureau de part et d'autre de son col au lieu de blocs gris ou noirs"
 };
