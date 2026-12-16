@@ -82,9 +82,10 @@ sealed class AssistantSpeechToText : ISpeechToTextService
 
 /// <summary>
 /// The computer's voice, as the Assistant reads replies aloud: silent when that's turned off in Settings, or where
-/// the head has no voice (Linux), so the conversation still listens and the reply shows.
+/// the head has no voice (Linux), so the conversation still listens and the reply shows. It speaks through the speakers
+/// picked in Settings (<see cref="SpeechOutput"/>).
 /// </summary>
-sealed class AssistantTextToSpeech(ITextToSpeechService? voice, AssistantSettings settings) : ITextToSpeechService
+sealed class AssistantTextToSpeech(ITextToSpeechService? voice, AssistantSettings settings, SpeechOutput speakers) : ITextToSpeechService
 {
     ITextToSpeechService? Speaking => settings.AssistantVoiceSpeaks && voice?.IsSupported == true ? voice : null;
 
@@ -103,7 +104,7 @@ sealed class AssistantTextToSpeech(ITextToSpeechService? voice, AssistantSetting
         => voice?.GetVoicesAsync(culture, cancellationToken) ?? Task.FromResult<IReadOnlyList<VoiceInfo>>([]);
 
     public Task SpeakAsync(string text, TextToSpeechOptions? options = null, CancellationToken cancellationToken = default)
-        => this.Speaking?.SpeakAsync(text, options, cancellationToken) ?? Task.CompletedTask;
+        => this.Speaking?.SpeakAsync(text, speakers.Apply(options), cancellationToken) ?? Task.CompletedTask;
 
     public Task StopAsync() => voice?.StopAsync() ?? Task.CompletedTask;
 

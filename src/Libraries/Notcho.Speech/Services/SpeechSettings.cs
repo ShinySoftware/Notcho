@@ -11,8 +11,11 @@ public sealed class SpeechSettings : ChipSettings
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
-    /// <summary>Backed up but never synced: the engine and models this computer has, as each needs its own download.</summary>
-    static readonly HashSet<string> NotSynced = [nameof(SpeechEngine), nameof(ParakeetModel), nameof(WhisperModel)];
+    /// <summary>
+    /// Backed up but never synced: the engine and models this computer has, as each needs its own download, and the
+    /// microphones and speakers picked, which are this computer's devices.
+    /// </summary>
+    static readonly HashSet<string> NotSynced = [nameof(SpeechEngine), nameof(ParakeetModel), nameof(WhisperModel), nameof(SpeechInputs), nameof(SpeechOutputs)];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;
 
@@ -21,6 +24,28 @@ public sealed class SpeechSettings : ChipSettings
     {
         get => this.Text(nameof(this.VoiceNoteInput)) is { Length: > 0 } id ? id : null;
         set => this.Set(nameof(this.VoiceNoteInput), value ?? "", notify: false);
+    }
+
+    /// <summary>
+    /// The microphones listened to (Dictation, the Assistant's voice and everything else that turns speech into text), in
+    /// order of preference, a line each (<c>id|name</c>, see <see cref="AudioDeviceChoice"/>): the first one connected is
+    /// used, the system's default when none is. Empty, it's always the system's default.
+    /// </summary>
+    public string[] SpeechInputs
+    {
+        get => this.List(nameof(this.SpeechInputs)) ?? [];
+        set => this.Set(nameof(this.SpeechInputs), value);
+    }
+
+    /// <summary>
+    /// The speakers Notcho speaks through (the Assistant's spoken replies, Translation reading aloud, the World Clock's
+    /// announcements), in order of preference, a line each (<c>id|name</c>, see <see cref="AudioDeviceChoice"/>): the
+    /// first one connected is used, the system's default when none is. Empty, it's always the system's default.
+    /// </summary>
+    public string[] SpeechOutputs
+    {
+        get => this.List(nameof(this.SpeechOutputs)) ?? [];
+        set => this.Set(nameof(this.SpeechOutputs), value);
     }
 
     /// <summary>Voice notes are turned into text once they're recorded, where the computer can do it.</summary>

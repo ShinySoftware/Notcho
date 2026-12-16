@@ -17,6 +17,8 @@ public sealed class WorldClockAnnouncer : IChipLifecycle, IDisposable
     readonly TimeProvider time;
     readonly IDispatcher dispatcher;
     readonly ITextToSpeechService? speech;
+    /// <summary>The speakers picked in Settings, where the speech library runs; without it, the system's default.</summary>
+    readonly SpeechOutput? speakers;
     readonly WorldClockAnnouncerLocalized l;
     readonly ILogger logger;
     ITimer? timer;
@@ -29,8 +31,10 @@ public sealed class WorldClockAnnouncer : IChipLifecycle, IDisposable
         IDispatcher dispatcher,
         IEnumerable<ITextToSpeechService> speech,
         Notcho.Services.WorldClockAnnouncerLocalized l,
-        ILogger<WorldClockAnnouncer> logger)
+        ILogger<WorldClockAnnouncer> logger,
+        SpeechOutput? speakers = null)
     {
+        this.speakers = speakers;
         this.clocks = clocks;
         this.settings = settings;
         this.time = time;
@@ -111,10 +115,8 @@ public sealed class WorldClockAnnouncer : IChipLifecycle, IDisposable
         var local = TimeZoneInfo.ConvertTime(at ?? this.time.GetUtcNow(), zone);
         try
         {
-            await this.speech.SpeakAsync(Sentence(local, place.Name, this.l.SayFormat), new TextToSpeechOptions
-            {
-                Culture = CultureInfo.CurrentUICulture
-            }).ConfigureAwait(true);
+            var options = new TextToSpeechOptions { Culture = CultureInfo.CurrentUICulture };
+            await this.speech.SpeakAsync(Sentence(local, place.Name, this.l.SayFormat), this.speakers?.Apply(options) ?? options).ConfigureAwait(true);
         }
         catch (Exception ex)
         {

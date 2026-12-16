@@ -184,4 +184,16 @@
   <data name="Key" xml:space="preserve">
     <value>Clé</value>
   </data>
+  <data name="VoiceMic" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="VoiceMicDefault" xml:space="preserve">
+    <value>Celui du système par défaut</value>
+  </data>
+  <data name="VoiceMicChoose" xml:space="preserve">
+    <value>Choisir les microphones et haut-parleurs…</value>
+  </data>
+  <data name="VoiceSpeaker" xml:space="preserve">
+    <value>Haut-parleur</value>
+  </data>
 </root>

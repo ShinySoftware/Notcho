@@ -28,6 +28,11 @@ namespace Notcho.Services;
 /// A recorded note is transcribed from its file the same way: by Whisper when it's picked, else by the head's
 /// <see cref="IVoiceTranscriber"/> (only macOS has one).
 /// </para>
+/// <para>
+/// Every engine listens to the microphones picked in Settings (<see cref="InputDevices"/>, the first connected of
+/// <see cref="SpeechSettings.SpeechInputs"/>, chosen by Shiny.Speech), the system's default when none is; except Windows' own recognizer, which
+/// always listens to the default (<see cref="InputFollowsDefault"/>).
+/// </para>
 /// </remarks>
 [Singleton]
 public sealed class SpeechToText
@@ -39,6 +44,8 @@ public sealed class SpeechToText
     readonly IVoiceTranscriber platformFiles;
     readonly IWhisperTranscriber whisperFiles;
     readonly IParakeetTranscriber parakeetFiles;
+    /// <summary>The computer's microphones, where the head can list them; without, listening is always to the default.</summary>
+    readonly IAudioDevices? devices;
     readonly ILogger logger;
     /// <summary>The recognizer last started, until it's stopped: the one results and errors are taken from.</summary>
     ISpeechToTextService? started;
@@ -57,8 +64,10 @@ public sealed class SpeechToText
         IVoiceTranscriber platformFiles,
         IWhisperTranscriber whisperFiles,
         IParakeetTranscriber parakeetFiles,
+        IEnumerable<IAudioDevices> devices,
         ILoggerFactory logging)
     {
+        this.devices = devices.FirstOrDefault();
         this.settings = settings;
         this.Models = models;
         this.ParakeetModels = parakeetModels;
@@ -136,6 +145,50 @@ public sealed class SpeechToText
     /// <summary>The computer's own recognizer is in use (which needs Dictation on, on a Mac), not one on this computer.</summary>
     public bool IsPlatform => this.Engine == SpeechEngine.Platform;
 
+    /// <summary>The head can list the computer's microphones, so one can be picked to listen to.</summary>
+    public bool CanPickInput => this.devices != null;
+
+    /// <summary>The microphones connected now, in the system's order; none where the head can't list them.</summary>
+    public IReadOnlyList<AudioDevice> Inputs => this.devices?.GetInputs() ?? [];
+
+    /// <summary>The microphones picked in Settings, in order of preference.</summary>
+    public IReadOnlyList<PickedDevice> PickedInputs
+    {
+        get => AudioDeviceChoice.Read(this.settings.SpeechInputs);
+        set => this.settings.SpeechInputs = AudioDeviceChoice.Write(value);
+    }
+
+    /// <summary>
+    /// The picked microphones as Shiny.Audio and Shiny.Speech take them (<c>InputDevices</c>), in order, connected or
+    /// not: they listen to the first one connected when they start, the system's default when none is. Read at each
+    /// start, so a microphone plugged in or picked counts from the next time anything listens.
+    /// </summary>
+    public IReadOnlyList<AudioDevice> InputDevices => AudioDeviceChoice.ToDevices(this.PickedInputs, AudioDeviceIo.Input);
+
+    /// <summary>The microphone listening would use now, by the library's rule: for Settings to show. Null for the default.</summary>
+    public AudioDevice? Input => this.devices == null ? null : AudioDeviceChoice.Pick(this.PickedInputs, this.Inputs);
+
+    /// <summary>
+    /// The engine in use always listens to the system's default microphone, whatever's picked: Windows' own recognizer
+    /// opens the microphone itself and can't be pointed at another.
+    /// </summary>
+    public bool InputFollowsDefault => this.IsPlatform && OperatingSystem.IsWindows();
+
+    /// <summary>A microphone came or went, or the default moved. Raised on any thread; only Settings listens, while it shows.</summary>
+    public event EventHandler? InputsChanged
+    {
+        add
+        {
+            if (this.devices != null)
+                this.devices.Changed += value;
+        }
+        remove
+        {
+            if (this.devices != null)
+                this.devices.Changed -= value;
+        }
+    }
+
     /// <summary>Uses an engine from now on. Choosing Whisper downloads nothing: Settings does that, when asked.</summary>
     public void Use(SpeechEngine engine) => this.settings.SpeechEngine = engine;
 
@@ -166,12 +219,16 @@ public sealed class SpeechToText
     public Task<AccessState> RequestAccess()
         => this.Current is { } current ? current.RequestAccess() : Task.FromResult(AccessState.NotSupported);
 
-    /// <summary>Starts listening with the engine in use. Throws, with a sentence to show, when Whisper has no model yet.</summary>
+    /// <summary>Starts listening with the engine in use, to the picked microphones (see <see cref="InputDevices"/>). Throws, with a sentence to show, when Whisper has no model yet.</summary>
     public async Task Start(SpeechRecognitionOptions? options = null)
     {
         var current = this.Current ?? throw new InvalidOperationException(SpeechText.NoRecognition);
         if (this.NeedsModel)
             throw new InvalidOperationException(SpeechText.NeedsModel);
+        // The picked microphones, unless the caller named its own (a voice note hears what it records).
+        options ??= new SpeechRecognitionOptions();
+        if (options.InputDevices is not { Count: > 0 })
+            options = options with { InputDevices = this.InputDevices };
         this.started = current;
         if (ReferenceEquals(current, this.whisper) && !this.listeningWithWhisper)
         {

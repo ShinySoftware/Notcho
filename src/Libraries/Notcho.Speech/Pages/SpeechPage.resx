@@ -102,4 +102,41 @@
   <data name="Description" xml:space="preserve">
     <value>The engine that turns speech into text, and its models.</value>
   </data>
+  <data name="MicTitle" xml:space="preserve">
+    <value>Microphones</value>
+  </data>
+  <data name="MicFooter" xml:space="preserve">
+    <value>Turn on the microphones Dictation, the Assistant's voice and everything else that listens should use, and put them in order: the first one connected is used. With none on, or none of them connected, it's the system's default.</value>
+  </data>
+  <data name="MicWindowsDefault" xml:space="preserve">
+    <value>Windows' own recognizer always listens to the system's default microphone. Parakeet and Whisper listen to the one picked here.</value>
+  </data>
+  <data name="MicNone" xml:space="preserve">
+    <value>No microphones found</value>
+  </data>
+  <data name="MicMoveUp" xml:space="preserve">
+    <value>Prefer this one</value>
+  </data>
+  <data name="MicChoice" xml:space="preserve">
+    <value>Choice {0}</value>
+    <comment>{0} is the microphone's place in the order: 1, 2, 3</comment>
+  </data>
+  <data name="MicNotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="MicDefault" xml:space="preserve">
+    <value>System default</value>
+  </data>
+  <data name="MicInUse" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="SpeakerTitle" xml:space="preserve">
+    <value>Speakers</value>
+  </data>
+  <data name="SpeakerFooter" xml:space="preserve">
+    <value>Turn on the speakers the Assistant's spoken replies, Translation reading aloud and the World Clock's announcements should play through, and put them in order: the first one connected is used. With none on, or none of them connected, it's the system's default.</value>
+  </data>
+  <data name="SpeakerNone" xml:space="preserve">
+    <value>No speakers found</value>
+  </data>
 </root>

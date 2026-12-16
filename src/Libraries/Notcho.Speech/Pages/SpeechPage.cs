@@ -12,7 +12,8 @@ namespace Notcho.Pages;
 
 /// <summary>
 /// Settings ▸ Speech to Text: which engine turns speech into text, and with Whisper, its models: what each is
-/// good for, which is in use, and downloading, pausing, resuming, cancelling and deleting them. Nothing is ever
+/// good for, which is in use, and downloading, pausing, resuming, cancelling and deleting them; and the microphones
+/// listened to and the speakers spoken through, each in order of preference (see <see cref="AudioDeviceChoice"/>). Nothing is ever
 /// downloaded but from here, by a click. Its own page only where the head can't dictate (Linux); elsewhere the same sections
 /// are at the top of Settings ▸ Dictation (see <see cref="SpeechSettingsSections"/>).
 /// </summary>
@@ -22,6 +23,7 @@ sealed partial class SpeechPage : ChipSettingsPage
     public const string PageId = "Speech";
 
     readonly SpeechToText speech;
+    readonly SpeechOutput speakers;
     readonly SpeechSettings settings;
     readonly SpeechPageLocalized l;
     /// <summary>
@@ -35,8 +37,9 @@ sealed partial class SpeechPage : ChipSettingsPage
 
     readonly SpeechSettingsPlace place;
 
-    public SpeechPage(SpeechToText speech, SpeechSettings settings, SpeechSettingsPlace place, Notcho.Pages.SpeechPageLocalized l)
+    public SpeechPage(SpeechToText speech, SpeechOutput speakers, SpeechSettings settings, SpeechSettingsPlace place, Notcho.Pages.SpeechPageLocalized l)
     {
+        this.speakers = speakers;
         this.place = place;
         this.speech = speech;
         this.settings = settings;
@@ -72,6 +75,8 @@ sealed partial class SpeechPage : ChipSettingsPage
         this.speech.Changed += this.OnSpeechChanged;
         this.speech.Models.ProgressChanged += this.OnProgress;
         this.speech.ParakeetModels.ProgressChanged += this.OnProgress;
+        // The microphones' and the speakers' devices are one list: its change covers both sections.
+        this.speech.InputsChanged += this.OnInputsChanged;
         // Moved on while the page was away.
         this.OnProgress(this, EventArgs.Empty);
     }
@@ -83,7 +88,11 @@ sealed partial class SpeechPage : ChipSettingsPage
         this.speech.Changed -= this.OnSpeechChanged;
         this.speech.Models.ProgressChanged -= this.OnProgress;
         this.speech.ParakeetModels.ProgressChanged -= this.OnProgress;
+        this.speech.InputsChanged -= this.OnInputsChanged;
     }
+
+    /// <summary>A microphone or speaker came or went, or a default moved: the rows say so (raised on any thread).</summary>
+    void OnInputsChanged(object? sender, EventArgs e) => this.page.Dispatcher.Dispatch(this.page.RebuildPage);
 
     /// <summary>A download's numbers moved: each row on the page draws them in place.</summary>
     void OnProgress(object? sender, EventArgs e)
@@ -101,6 +110,10 @@ sealed partial class SpeechPage : ChipSettingsPage
     void AddSpeechSections(IList<TableSection> sections, SpeechToText speech, SpeechSettings settings)
     {
         sections.Add(this.SpeechEngineSection(speech));
+        if (speech.CanPickInput)
+            sections.Add(this.MicrophonesSection(speech));
+        if (this.speakers.CanPick)
+            sections.Add(this.SpeakersSection(this.speakers));
         if (speech.IsParakeet)
             sections.Add(this.ParakeetModelsSection(speech.ParakeetModels));
         if (speech.IsWhisper)
@@ -137,6 +150,87 @@ sealed partial class SpeechPage : ChipSettingsPage
             IsSelectable = false
         });
         return section;
+    }
+
+    /// <summary>
+    /// The computer's microphones, each with a switch: those on are listened to in their order, the first connected
+    /// one used, the system's default when none is. A picked one that isn't plugged in stays in its place, by name.
+    /// </summary>
+    TableSection MicrophonesSection(SpeechToText speech)
+    {
+        var section = Section(this.l.MicTitle, this.l.MicFooter);
+        if (speech.InputFollowsDefault)
+            section.Cells.Add(new LabelCell { Title = this.l.MicWindowsDefault, IconSource = Ui.SymbolSource("info.circle", 16, Ui.Secondary), IsSelectable = false });
+        var list = new DeviceList("SpeechInput", "mic.fill", "mic.slash.fill", this.l.MicNone, () => speech.PickedInputs, picked => speech.PickedInputs = picked, !speech.InputFollowsDefault);
+        this.AddDevices(section, list, speech.PickedInputs, speech.Inputs);
+        return section;
+    }
+
+    /// <summary>
+    /// The computer's speakers, the same way: what Notcho says aloud (the Assistant's replies, Translation, the World
+    /// Clock) plays through the first connected of those on, the system's default when none is.
+    /// </summary>
+    TableSection SpeakersSection(SpeechOutput speakers)
+    {
+        var section = Section(this.l.SpeakerTitle, this.l.SpeakerFooter);
+        var list = new DeviceList("SpeechOutput", "speaker.wave.2.fill", "speaker.slash.fill", this.l.SpeakerNone, () => speakers.PickedOutputs, picked => speakers.PickedOutputs = picked, true);
+        this.AddDevices(section, list, speakers.PickedOutputs, speakers.Outputs);
+        return section;
+    }
+
+    /// <summary>One of the page's device lists: how its rows look and where its picks are kept.</summary>
+    sealed record DeviceList(string AutomationPrefix, string Symbol, string GoneSymbol, string None, Func<IReadOnlyList<PickedDevice>> Read, Action<IReadOnlyList<PickedDevice>> Write, bool ShowsInUse);
+
+    void AddDevices(TableSection section, DeviceList list, IReadOnlyList<PickedDevice> picked, IReadOnlyList<Shiny.Audio.AudioDevice> connected)
+    {
+        var rows = AudioDeviceChoice.Rows(picked, connected);
+        if (rows.Count == 0)
+            section.Cells.Add(new LabelCell { Title = list.None, IconSource = Ui.SymbolSource(list.GoneSymbol, 16, Ui.Secondary), IsSelectable = false });
+        foreach (var row in rows)
+            section.Cells.Add(this.DeviceCell(list, picked.Count, row));
+    }
+
+    /// <summary>A device's row: its switch, a button to prefer it over the one before when it's picked, and what it is now.</summary>
+    CustomCell DeviceCell(DeviceList list, int pickedCount, DeviceRow row)
+    {
+        var on = new Switch { IsToggled = row.IsPicked, OnColor = Ui.Red, VerticalOptions = LayoutOptions.Center, AutomationId = $"{list.AutomationPrefix}{row.Id}" };
+        on.Toggled += (_, e) =>
+        {
+            list.Write(AudioDeviceChoice.Turn(list.Read(), row.Id, row.Name, e.Value));
+            this.page.Dispatcher.Dispatch(this.page.RebuildPage);
+        };
+        var buttons = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
+        if (row.Rank > 0)
+        {
+            buttons.Children.Add(Ui.SymbolButton("chevron.up", () =>
+            {
+                list.Write(AudioDeviceChoice.MoveUp(list.Read(), row.Id));
+                this.page.RebuildPage();
+            }, 12, Ui.Secondary, this.l.MicMoveUp, Ui.Separator));
+        }
+        buttons.Children.Add(on);
+
+        var about = new List<string>();
+        if (row.IsPicked && pickedCount > 1)
+            about.Add(this.l.MicChoiceFormat(row.Rank + 1));
+        if (!row.IsConnected)
+            about.Add(this.l.MicNotConnected);
+        if (row.IsDefault)
+            about.Add(this.l.MicDefault);
+        if (row.IsInUse && list.ShowsInUse)
+            about.Add(this.l.MicInUse);
+
+        var cell = new CustomCell
+        {
+            Title = row.Name,
+            Description = String.Join(" · ", about),
+            IconSource = Ui.SymbolSource(row.IsConnected ? list.Symbol : list.GoneSymbol, 16, row.IsInUse ? Ui.Red : Ui.Secondary),
+            IsSelectable = false,
+            CustomContent = buttons
+        };
+        // As for switches (see NewSwitchCell): the row's own tap recognizer would take the switch's and button's clicks.
+        cell.GestureRecognizers.Clear();
+        return cell;
     }
 
     /// <summary>Parakeet's two models: picked or not, size and languages, and downloading, cancelling and deleting them.</summary>

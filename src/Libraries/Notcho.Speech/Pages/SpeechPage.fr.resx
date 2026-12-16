@@ -97,4 +97,40 @@
   <data name="Description" xml:space="preserve">
     <value>Le moteur qui transforme la parole en texte, et ses modèles.</value>
   </data>
+  <data name="MicTitle" xml:space="preserve">
+    <value>Microphones</value>
+  </data>
+  <data name="MicFooter" xml:space="preserve">
+    <value>Activez les microphones que la dictée, la voix de l'assistant et tout ce qui écoute doivent utiliser, et mettez-les dans l'ordre : le premier branché est utilisé. Sans aucun activé, ou sans qu'aucun ne soit branché, c'est celui du système par défaut.</value>
+  </data>
+  <data name="MicWindowsDefault" xml:space="preserve">
+    <value>La reconnaissance de Windows écoute toujours le microphone par défaut du système. Parakeet et Whisper écoutent celui choisi ici.</value>
+  </data>
+  <data name="MicNone" xml:space="preserve">
+    <value>Aucun microphone trouvé</value>
+  </data>
+  <data name="MicMoveUp" xml:space="preserve">
+    <value>Préférer celui-ci</value>
+  </data>
+  <data name="MicChoice" xml:space="preserve">
+    <value>Choix {0}</value>
+  </data>
+  <data name="MicNotConnected" xml:space="preserve">
+    <value>Non branché</value>
+  </data>
+  <data name="MicDefault" xml:space="preserve">
+    <value>Par défaut du système</value>
+  </data>
+  <data name="MicInUse" xml:space="preserve">
+    <value>Utilisé</value>
+  </data>
+  <data name="SpeakerTitle" xml:space="preserve">
+    <value>Haut-parleurs</value>
+  </data>
+  <data name="SpeakerFooter" xml:space="preserve">
+    <value>Activez les haut-parleurs par lesquels passent les réponses lues de l'assistant, la lecture de la traduction et les annonces de l'horloge mondiale, et mettez-les dans l'ordre : le premier branché est utilisé. Sans aucun activé, ou sans qu'aucun ne soit branché, c'est celui du système par défaut.</value>
+  </data>
+  <data name="SpeakerNone" xml:space="preserve">
+    <value>Aucun haut-parleur trouvé</value>
+  </data>
 </root>

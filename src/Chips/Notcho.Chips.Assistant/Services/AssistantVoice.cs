@@ -45,6 +45,7 @@ public sealed class AssistantVoice : IVoiceInput
     public AssistantVoice(
         IEnumerable<IGlobalKey> keys,
         SpeechToText speech,
+        SpeechOutput speakers,
         IEnumerable<ITextToSpeechService> voices,
         IEnumerable<IAudioPlayer> players,
         AssistantService assistant,
@@ -67,7 +68,7 @@ public sealed class AssistantVoice : IVoiceInput
         var player = players.FirstOrDefault();
         this.voice = new VoiceConversation(
             new AssistantSpeechToText(speech),
-            new AssistantTextToSpeech(voices.FirstOrDefault(), settings),
+            new AssistantTextToSpeech(voices.FirstOrDefault(), settings, speakers),
             new DefaultSoundProvider(player),
             time,
             player,

@@ -97,4 +97,40 @@
   <data name="Description" xml:space="preserve">
     <value>El motor que convierte la voz en texto y sus modelos.</value>
   </data>
+  <data name="MicTitle" xml:space="preserve">
+    <value>Micrófonos</value>
+  </data>
+  <data name="MicFooter" xml:space="preserve">
+    <value>Activa los micrófonos que deben usar el dictado, la voz del asistente y todo lo que escucha, y ordénalos: se usa el primero que esté conectado. Sin ninguno activado, o sin ninguno conectado, se usa el predeterminado del sistema.</value>
+  </data>
+  <data name="MicWindowsDefault" xml:space="preserve">
+    <value>El reconocedor propio de Windows siempre escucha el micrófono predeterminado del sistema. Parakeet y Whisper escuchan el elegido aquí.</value>
+  </data>
+  <data name="MicNone" xml:space="preserve">
+    <value>No se encontraron micrófonos</value>
+  </data>
+  <data name="MicMoveUp" xml:space="preserve">
+    <value>Preferir este</value>
+  </data>
+  <data name="MicChoice" xml:space="preserve">
+    <value>Opción {0}</value>
+  </data>
+  <data name="MicNotConnected" xml:space="preserve">
+    <value>No conectado</value>
+  </data>
+  <data name="MicDefault" xml:space="preserve">
+    <value>Predeterminado del sistema</value>
+  </data>
+  <data name="MicInUse" xml:space="preserve">
+    <value>En uso</value>
+  </data>
+  <data name="SpeakerTitle" xml:space="preserve">
+    <value>Altavoces</value>
+  </data>
+  <data name="SpeakerFooter" xml:space="preserve">
+    <value>Activa los altavoces por los que deben sonar las respuestas habladas del asistente, la lectura en voz alta de la traducción y los avisos del reloj mundial, y ordénalos: se usa el primero que esté conectado. Sin ninguno activado, o sin ninguno conectado, se usa el predeterminado del sistema.</value>
+  </data>
+  <data name="SpeakerNone" xml:space="preserve">
+    <value>No se encontraron altavoces</value>
+  </data>
 </root>

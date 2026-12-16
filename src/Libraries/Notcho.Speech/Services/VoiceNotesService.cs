@@ -209,7 +209,7 @@ public sealed class VoiceNotesService
             await this.recorder.StartAsync(new AudioRecordingOptions
             {
                 Path = this.recording,
-                InputDevice = this.Input,
+                InputDevices = this.Input is { } input ? [input] : null,
                 // Notes are for listening back, so the system's voice processing is worth having - but not on
                 // macOS, where Apple's voice processing unit recorded nothing but silence (every sample zero,
                 // measured with the built-in microphone), whatever the microphone heard.
@@ -422,6 +422,8 @@ public sealed class VoiceNotesService
                 PreferOnDevice = true,
                 // A pause to think shouldn't end a phrase early; the recognizer starts the next one by itself.
                 SilenceTimeout = TimeSpan.FromSeconds(4),
+                // What the note records from, so the words are the note's.
+                InputDevices = this.Input is { } input ? [input] : null,
                 AudioProcessing = AudioProcessingOptions.None
             }).ConfigureAwait(true);
             this.listening = true;

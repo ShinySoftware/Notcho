@@ -64,6 +64,8 @@ public sealed class TranslationService
     readonly TimeProvider time;
     readonly IDispatcher dispatcher;
     readonly ITextToSpeechService? speech;
+    /// <summary>The speakers picked in Settings, which reading aloud goes through.</summary>
+    readonly SpeechOutput speakers;
     /// <summary>The app's one speech recognizer, shared with the Teleprompter and voice notes: each acts only on what it started.</summary>
     readonly SpeechToText listener;
     /// <summary>The text before the phrase being dictated, which each new hearing of it is added to.</summary>
@@ -87,9 +89,11 @@ public sealed class TranslationService
         IDispatcher dispatcher,
         IEnumerable<ITextToSpeechService> speech,
         SpeechToText listener,
+        SpeechOutput speakers,
         ILogger<TranslationService> logger,
         Notcho.Services.TranslationServiceLocalized l)
     {
+        this.speakers = speakers;
         this.l = l;
         this.listener = listener;
         this.listener.ResultReceived += (_, result) => dispatcher.Dispatch(() => this.OnDictated(result));
@@ -624,12 +628,12 @@ public sealed class TranslationService
         {
             if (this.speech.IsSpeaking)
                 await this.speech.StopAsync().ConfigureAwait(true);
-            await this.speech.SpeakAsync(text, new TextToSpeechOptions
+            await this.speech.SpeakAsync(text, this.speakers.Apply(new TextToSpeechOptions
             {
                 Culture = SpeechCulture(language),
                 // What's typed is read as typed: brackets are words here, not stage directions.
                 AnnotationHandling = SpeechAnnotationHandling.Preserve
-            }).ConfigureAwait(true);
+            })).ConfigureAwait(true);
         }
         catch (Exception ex)
         {

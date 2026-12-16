@@ -6,7 +6,7 @@
         <ShinyHubsVersion>3.2.2</ShinyHubsVersion>
         <!-- Shiny.Speech, .Audio and Shiny.AiConversation come from one repo (shinyorg/speech) and move together: the
              Assistant's voice (Shiny.AiConversation.Voice) is built against this Shiny.Speech. -->
-        <ShinySpeechVersion>4.1.0-beta.3</ShinySpeechVersion>
+        <ShinySpeechVersion>4.1.0</ShinySpeechVersion>
     </PropertyGroup>
 
     <ItemGroup>

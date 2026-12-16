@@ -330,7 +330,8 @@ public sealed class VoiceTypingService : IVoiceInput
             {
                 this.pcm = new MemoryStream(AudioStartsAt);
                 this.audio.InputLevelChanged += this.OnLevel;
-                var stream = await this.audio.StartCaptureAsync(AudioCaptureOptions.None, this.session.Token).ConfigureAwait(true);
+                // Raw, from the first connected of the microphones picked in Settings (the system's default when none is).
+                var stream = await this.audio.StartCaptureAsync(new AudioCaptureOptions { InputDevices = this.speech.InputDevices }, this.session.Token).ConfigureAwait(true);
                 var into = this.pcm;
                 var cancel = this.session.Token;
                 this.capturing = Task.Run(async () =>

@@ -185,4 +185,16 @@
     <value>Key</value>
     <comment>The title of the box an AI service's API key is pasted into</comment>
   </data>
+  <data name="VoiceMic" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="VoiceMicDefault" xml:space="preserve">
+    <value>The system's default</value>
+  </data>
+  <data name="VoiceMicChoose" xml:space="preserve">
+    <value>Choose microphones and speakers…</value>
+  </data>
+  <data name="VoiceSpeaker" xml:space="preserve">
+    <value>Speaker</value>
+  </data>
 </root>

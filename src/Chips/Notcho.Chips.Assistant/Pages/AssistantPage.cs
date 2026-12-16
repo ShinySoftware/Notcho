@@ -24,6 +24,12 @@ sealed class AssistantPage : ChipSettingsPage
     readonly IEnumerable<IAiToolSource> sources;
     readonly IAiSessionManager manager;
     readonly AssistantVoice voice;
+    /// <summary>Speech to text, for the microphone the voice listens to, which is picked with the engine.</summary>
+    readonly SpeechToText speech;
+    /// <summary>The speakers spoken replies play through, which are picked with the microphones.</summary>
+    readonly SpeechOutput speakers;
+    /// <summary>Where the microphones and speakers are picked (Dictation's page, or Speech to Text's).</summary>
+    readonly SpeechSettingsPlace speechPlace;
     readonly AssistantPageLocalized l;
     SettingsPageHost page = null!;
 
@@ -48,8 +54,14 @@ sealed class AssistantPage : ChipSettingsPage
         IEnumerable<IAiToolSource> sources,
         IAiSessionManager manager,
         AssistantVoice voice,
+        SpeechToText speech,
+        SpeechOutput speakers,
+        SpeechSettingsPlace speechPlace,
         AssistantPageLocalized l)
     {
+        this.speakers = speakers;
+        this.speech = speech;
+        this.speechPlace = speechPlace;
         this.voice = voice;
         this.settings = settings;
         this.clients = clients;
@@ -372,6 +384,16 @@ sealed class AssistantPage : ChipSettingsPage
         }, b == current, Ui.Purple));
         section.Cells.Add(Captioned(this.l.VoiceKey, ChipRows(chips)));
         section.Cells.Add(Switch(this.l.VoiceSpeaks, "speaker.wave.2.fill", Ui.Blue, this.settings.AssistantVoiceSpeaks, value => this.settings.AssistantVoiceSpeaks = value));
+        // One choice for everything that listens and everything that speaks, kept with the engine: shown here, picked there.
+        if (this.speech.CanPickInput)
+        {
+            var input = this.speech.InputFollowsDefault ? null : this.speech.Input;
+            section.Cells.Add(new LabelCell { Title = this.l.VoiceMic, Description = input?.Name ?? this.l.VoiceMicDefault, IconSource = Ui.SymbolSource("mic.fill", 16, Ui.Red), IsSelectable = false });
+        }
+        if (this.speakers.CanPick && this.settings.AssistantVoiceSpeaks)
+            section.Cells.Add(new LabelCell { Title = this.l.VoiceSpeaker, Description = this.speakers.Output?.Name ?? this.l.VoiceMicDefault, IconSource = Ui.SymbolSource("speaker.wave.2.fill", 16, Ui.Blue), IsSelectable = false });
+        if (this.speech.CanPickInput || this.speakers.CanPick)
+            section.Cells.Add(Button(this.l.VoiceMicChoose, () => this.page.ShowPage(this.speechPlace.PageId)));
         return section;
     }
 
