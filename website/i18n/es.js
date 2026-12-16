@@ -1801,5 +1801,6 @@
  "Your computer": "Tu ordenador",
  "Version": "Versión",
  "What’s in {0}": "Novedades de la {0}",
- "All releases": "Todas las versiones"
+ "All releases": "Todas las versiones",
+ "7.0.1: All tabs fits the panel, its tiles scrolling and the panel's handle showing more of them; the last rows, the controls and the strip were cut off on macOS": "7.0.1: Todas las pestañas cabe en el panel, sus mosaicos se desplazan y el asa del panel muestra más; las últimas filas, los controles y la barra de pestañas se cortaban en macOS"
 };

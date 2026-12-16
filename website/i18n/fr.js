@@ -1801,5 +1801,6 @@
  "Your computer": "Votre ordinateur",
  "Version": "Version",
  "What’s in {0}": "Les nouveautés de la {0}",
- "All releases": "Toutes les versions"
+ "All releases": "Toutes les versions",
+ "7.0.1: All tabs fits the panel, its tiles scrolling and the panel's handle showing more of them; the last rows, the controls and the strip were cut off on macOS": "7.0.1 : Tous les onglets tient dans le panneau, ses tuiles défilent et la poignée du panneau en montre davantage ; les dernières rangées, les commandes et la barre d'onglets étaient coupées sur macOS"
 };

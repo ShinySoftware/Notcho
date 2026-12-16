@@ -15,11 +15,21 @@ namespace Notcho.Views;
 /// panel swaps only its strip: building the whole panel again for every star was slow enough to make stars feel hard
 /// to click. The search shows and hides the same tiles. Nothing is added once it's on screen: the AppKit head never
 /// realises views added to one that is.
+/// <para>
+/// The tiles scroll, at most <see cref="BoardHeight"/> tall until the panel is dragged taller (see
+/// <see cref="GrowingList"/>): with every tab there are more rows than the notch's window has room for on a laptop,
+/// and the panel's bottom (the controls, the strip and the last rows) was cut off.
+/// </para>
 /// </remarks>
 sealed class AllTabsView : VerticalStackLayout, IDisposable
 {
     const int Columns = 7;
     const double TileHeight = 54;
+    /// <summary>
+    /// As tall as the tiles are until the panel is dragged taller: what's left of the notch's tallest window on a
+    /// small display once the neck, the search, the controls, the strip and the handle have theirs.
+    /// </summary>
+    const double BoardHeight = 420;
 
     /// <summary>What's typed in the search: kept while a star builds the panel again, cleared once a tab is opened.</summary>
     static string query = "";
@@ -103,7 +113,21 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
         }
         var nothingFound = Ui.Label(l.NothingFound, 11, color: Ui.Secondary);
         board.Children.Add(nothingFound.At(columnSpan: Columns));
-        this.Children.Add(board);
+        var scroll = new ScrollView { Content = board };
+        this.Children.Add(scroll);
+        // How much taller than its own size the panel has made it (see GrowingList).
+        var extra = 0.0;
+        double Natural() => Math.Ceiling(board.Measure(scroll.Width > 0 ? scroll.Width : Ui.ContentWidth, Double.PositiveInfinity).Height);
+        // No taller than the tiles showing, so a search that finds a few doesn't leave the room the rest took.
+        void Fit() => scroll.HeightRequest = Math.Min(Natural(), BoardHeight + extra);
+        // Measured again once on screen, where the headings' labels can say how tall they are.
+        scroll.Loaded += (_, _) => Fit();
+        GrowingList.Attach(this, () => Natural() - BoardHeight, more =>
+        {
+            extra = more;
+            Fit();
+            return more;
+        });
 
         this.Entries = groups.SelectMany(g => g.Tabs).Select(t => new SettingsSearchEntry(t.Name, t.Id, keywordsOf(t.Id))).ToList();
 
@@ -149,6 +173,7 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
             nothingFound.IsVisible = searching && found.Count == 0;
             if (nothingFound.IsVisible)
                 Grid.SetRow(nothingFound, NewRow(GridLength.Auto));
+            Fit();
         }
         this.apply = Apply;
         QueryChanged += this.apply;
