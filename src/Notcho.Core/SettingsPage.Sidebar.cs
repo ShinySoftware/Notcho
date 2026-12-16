@@ -57,6 +57,14 @@ public sealed partial class SettingsPage
                 this.OpenResult(first);
         };
         Apply();
+        // Another page picked while the sidebar stays (see SwapPane): its rows marked again, and the results again too,
+        // which mark the result opened.
+        this.sidebarMarked = () =>
+        {
+            foreach (var row in this.sidebarRows)
+                row.Mark();
+            Apply();
+        };
 
         // Where the sidebar was before the page was built again, and then the page showing brought into view: opened from
         // a link (a tab's "Add ... in Settings") it may be far down the list.
@@ -164,15 +172,17 @@ public sealed partial class SettingsPage
     /// <param name="note">A second, smaller line: for a search result, the page it opens.</param>
     /// <param name="marked">Filled as the page showing: a search result's own rule, rather than its page's.</param>
     /// <param name="tapped">What a click does: shows the row's page unless given.</param>
-    Border SidebarRow(string id, string name, bool badge = false, string? note = null, bool? marked = null, Action? tapped = null)
+    Border SidebarRow(string id, string name, bool badge = false, string? note = null, Func<bool>? marked = null, Action? tapped = null)
     {
-        var selected = marked ?? id == SidebarPage(category);
+        var isMarked = marked ?? (() => id == SidebarPage(category));
+        var selected = isMarked();
         var title = Ui.Label(name, 13, bold: selected, color: selected ? SettingsLook.CheeseInk : Ui.Text);
         title.VerticalOptions = LayoutOptions.Center;
         View text = title;
+        Label? under = null;
         if (note != null)
         {
-            var under = Ui.Label(note, 10, color: selected ? SettingsLook.CheeseInk.WithAlpha(0.7f) : Ui.Secondary);
+            under = Ui.Label(note, 10, color: selected ? SettingsLook.CheeseInk.WithAlpha(0.7f) : Ui.Secondary);
             text = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { title, under } };
         }
 
@@ -182,9 +192,10 @@ public sealed partial class SettingsPage
             ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children = { this.Tile(id, 24).At(column: 0), text.At(column: 1) }
         };
+        Border? dot = null;
         if (badge)
         {
-            row.Children.Add(new Border
+            dot = new Border
             {
                 WidthRequest = 8,
                 HeightRequest = 8,
@@ -192,7 +203,8 @@ public sealed partial class SettingsPage
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
                 BackgroundColor = selected ? SettingsLook.CheeseInk : SettingsLook.Salsa,
                 VerticalOptions = LayoutOptions.Center
-            }.At(column: 2));
+            };
+            row.Children.Add(dot.At(column: 2));
         }
 
         var entry = new Border
@@ -205,7 +217,38 @@ public sealed partial class SettingsPage
             Content = row
         };
         ToolTipProperties.SetText(entry, name);
+        this.sidebarRows.Add(new SidebarRowLook(entry, title, under, dot, isMarked, selected));
         return entry.Pressable(tapped ?? (() => this.ShowCategory(id)));
+    }
+
+    /// <summary>Every row in the sidebar, pages and search results, to mark again in place (see <see cref="SwapPane"/>).</summary>
+    readonly List<SidebarRowLook> sidebarRows = [];
+
+    /// <summary>Marks the page showing in the sidebar again, once another is picked without building the sidebar again.</summary>
+    Action? sidebarMarked;
+
+    /// <summary>
+    /// A sidebar row's parts that change when it's marked as the page showing, and whether it is: restyled only when that
+    /// changes, so a row under the pointer keeps its hover.
+    /// </summary>
+    sealed class SidebarRowLook(Border entry, Label title, Label? under, Border? dot, Func<bool> isMarked, bool selected)
+    {
+        bool selected = selected;
+
+        public void Mark()
+        {
+            var now = isMarked();
+            if (now == this.selected)
+                return;
+            this.selected = now;
+            entry.BackgroundColor = now ? SettingsLook.Cheese : Colors.Transparent;
+            title.FontAttributes = now ? FontAttributes.Bold : FontAttributes.None;
+            title.TextColor = now ? SettingsLook.CheeseInk : Ui.Text;
+            if (under != null)
+                under.TextColor = now ? SettingsLook.CheeseInk.WithAlpha(0.7f) : Ui.Secondary;
+            if (dot != null)
+                dot.BackgroundColor = now ? SettingsLook.CheeseInk : SettingsLook.Salsa;
+        }
     }
 
     /// <summary>A page's symbol, white on a rounded tile of its group's colour: the sidebar's and, larger, the header's.</summary>
@@ -336,10 +379,9 @@ public sealed partial class SettingsPage
         foreach (var entry in this.searchEntries)
         {
             var picked = entry;
-            var marked = entry.Page == category && (searchPicked == null || searchPicked == entry.Name);
             var opens = names.GetValueOrDefault(entry.Page);
             // Opening a result keeps the search, so the others are still there to look through.
-            var row = this.SidebarRow(entry.Page, entry.Name, note: opens != null && opens != entry.Name ? opens : null, marked: marked, tapped: () => this.OpenResult(picked));
+            var row = this.SidebarRow(entry.Page, entry.Name, note: opens != null && opens != entry.Name ? opens : null, marked: () => picked.Page == category && (searchPicked == null || searchPicked == picked.Name), tapped: () => this.OpenResult(picked));
             row.BindingContext = entry;
             results.Children.Add(row);
         }
@@ -407,9 +449,15 @@ static class SettingsLook
 
     /// <summary>
     /// Rounds each section's rows into one card: the top corners of its first row showing and the bottom of its last. The
-    /// table draws rows edge to edge, so each row is clipped to its part of the card, and again whenever a row comes or
-    /// goes (see <see cref="SettingsKit.Optional"/>) or changes size.
+    /// table draws rows edge to edge, so those two rows are clipped to their part of the card, and again whenever a row
+    /// comes or goes (see <see cref="SettingsKit.Optional"/>) or changes size.
     /// </summary>
+    /// <remarks>
+    /// Only the first and last rows are clipped, and only when their corners or size change. Every row used to get a new
+    /// clip whenever any row of its section changed size (as each does while the page is first laid out, so a section of
+    /// n rows took n² clips), and on Windows a view's first clip wraps its native view in another, moving it to a new
+    /// parent and laying the table out again, which raised more size changes.
+    /// </remarks>
     public static void RoundSections(TableView table)
     {
         foreach (var section in table.Root.Sections)
@@ -423,7 +471,7 @@ static class SettingsLook
             }
             foreach (var cell in cells.Where(c => !Rounded.TryGetValue(c, out _)))
             {
-                Rounded.AddOrUpdate(cell, true);
+                Rounded.AddOrUpdate(cell, new CardCorners());
                 cell.MinimumHeightRequest = 44;
                 cell.SizeChanged += (_, _) => Round();
                 cell.PropertyChanged += (_, e) =>
@@ -437,15 +485,43 @@ static class SettingsLook
     }
 
     /// <summary>
-    /// The rows already rounded, so a table rendered again doesn't listen to them twice; held weakly, so a closed page's
-    /// rows go with it.
+    /// The rows already rounded, with the clip each was last given, so a table rendered again doesn't listen to them twice
+    /// and an unchanged clip isn't set again; held weakly, so a closed page's rows go with it.
     /// </summary>
-    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CellBase, object> Rounded = new();
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CellBase, CardCorners> Rounded = new();
+
+    /// <summary>The corners and size a row's clip was made for.</summary>
+    sealed class CardCorners
+    {
+        public bool Top;
+        public bool Bottom;
+        public double Width;
+        public double Height;
+    }
 
     static void Clip(CellBase cell, bool top, bool bottom)
     {
+        if (!Rounded.TryGetValue(cell, out var made))
+            return;
+
+        // A row in the middle of its card has square corners: nothing to clip.
+        if (!top && !bottom)
+        {
+            if (cell.Clip != null)
+                cell.Clip = null;
+            made.Top = made.Bottom = false;
+            return;
+        }
+
         if (cell.Width <= 0 || cell.Height <= 0)
             return;
+        var same = cell.Clip != null && made.Top == top && made.Bottom == bottom && made.Width == cell.Width && made.Height == cell.Height;
+        if (same)
+            return;
+        made.Top = top;
+        made.Bottom = bottom;
+        made.Width = cell.Width;
+        made.Height = cell.Height;
         var upper = top ? CardRadius : 0;
         var lower = bottom ? CardRadius : 0;
         cell.Clip = new Microsoft.Maui.Controls.Shapes.RoundRectangleGeometry(new CornerRadius(upper, upper, lower, lower), new Rect(0, 0, cell.Width, cell.Height));

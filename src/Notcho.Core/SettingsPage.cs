@@ -64,20 +64,26 @@ public sealed partial class SettingsPage : ContentPage
     /// <summary>Each chip page's symbol in the sidebar and over the page, by page id: its own, or its chip's tab's.</summary>
     readonly IReadOnlyDictionary<string, string> pageSymbols;
     /// <summary>The chip page showing, if a chip's page is: told when Settings shows and hides.</summary>
-    readonly ChipSettingsPage? chipPage;
+    ChipSettingsPage? chipPage;
     readonly SettingsPageHost host;
     /// <summary>The release the Update section was built for, so only a different one rebuilds the page.</summary>
     readonly string? shownUpdate;
     /// <summary>What an automatic update was waiting on when the page was built, so a change rebuilds it to say so.</summary>
     readonly string? shownWaiting;
     /// <summary>The page's table, under the header: what Rebuild reads the scroll position from.</summary>
-    readonly TableView table;
+    TableView table = default!;
+    /// <summary>The header, table and toast on the right of the sidebar: all that changes when another page is picked.</summary>
+    View pane = default!;
+    /// <summary>Builds the pane for the category showing (see <see cref="SwapPane"/>).</summary>
+    readonly Func<View> buildPane;
+    /// <summary>A pane has been built: the next one makes its chip page fresh, as a page built from nothing does.</summary>
+    bool paneBuilt;
     /// <summary>Everything the search can find, in the order results show.</summary>
     readonly IReadOnlyList<SettingsSearchEntry> searchEntries;
     /// <summary>Each chip page's sidebar group, by page id.</summary>
     readonly IReadOnlyDictionary<string, SettingsGroup> pageGroups;
     /// <summary>The window width the page was built for (see <see cref="OnSizeChanged"/>).</summary>
-    readonly double builtWidth;
+    double builtWidth;
     /// <summary>Counts resizes, so only the last of a drag builds the page again.</summary>
     int resizes;
     /// <summary>The sidebar's scroller: what Rebuild reads the sidebar's scroll position from.</summary>
@@ -99,6 +105,33 @@ public sealed partial class SettingsPage : ContentPage
         this.Title = "Notcho";
         this.BackgroundColor = Ui.Surface;
 
+        this.buildPane = () => this.Pane(settings, notch, shell, startup, updates, dialogs, widgets, tabs, time, plate, chips, backup, tours, services);
+        this.pane = this.buildPane();
+
+        // The sidebar on the left, scrolling on its own; the page's header and its table beside it, the table the page's
+        // one scroller.
+        var sidebar = this.Sidebar(updates.Available != null);
+        this.Content = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(SettingsLayout.SidebarWidth), new ColumnDefinition(1), new ColumnDefinition(GridLength.Star)],
+            Children =
+            {
+                sidebar.At(column: 0),
+                new BoxView { Color = SettingsLook.SidebarEdge, WidthRequest = 1 }.At(column: 1),
+                this.pane.At(column: 2)
+            }
+        };
+        this.SizeChanged += (_, _) => this.OnSizeChanged();
+    }
+
+    /// <summary>
+    /// The pane for the category showing: its header, its table of sections laid out for the window's width, and the
+    /// toast over them. Built with the page, and again on its own where the pane is swapped in place (see
+    /// <see cref="SwapPane"/>).
+    /// </summary>
+    View Pane(AppSettings settings, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, IFileDialogs dialogs, DesktopWidgets widgets, TabFactory tabs, TimeProvider time, NotchoPlate plate, ChipRegistry chips, SettingsBackup backup, TourService tours, IServiceProvider services)
+    {
+        this.chipPage = null;
         var table = this.table = NewTable();
 
         // Only the chosen page's sections, laid out for the width the window has now (see SettingsKit.PageWidth): a
@@ -149,7 +182,10 @@ public sealed partial class SettingsPage : ContentPage
                 case CorePages.Licenses:
                     this.AddLicenseSections(sections);
                     break;
-                case var id when this.chipPages.FirstOrDefault(p => p.Id == id) is { } page:
+                case var id when this.chipPages.FirstOrDefault(p => p.Id == id) is { } listed:
+                    // Made fresh for each pane, as a chip page is for each page built: a second Build on the same
+                    // instance isn't something a chip's page expects.
+                    var page = this.paneBuilt ? (ChipSettingsPage)services.GetRequiredService(listed.GetType()) : listed;
                     this.chipPage = page;
                     // What the chip needs the system to allow, first, when it asks to be shown with the chip.
                     if (chips.PermissionsOn(page.Id, this.ShownPageIds).Where(p => p.IsSupported).ToList() is { Count: > 0 } own)
@@ -159,25 +195,13 @@ public sealed partial class SettingsPage : ContentPage
             }
         }
 
-        // The sidebar on the left, scrolling on its own; the page's header and its table beside it, the table the page's
-        // one scroller.
-        var sidebar = this.Sidebar(updates.Available != null);
+        this.paneBuilt = true;
         var header = this.PageHeader();
         var pane = new Grid
         {
             BackgroundColor = Ui.Surface,
             RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
             Children = { header, table.At(row: 1), this.toast.At(row: 1) }
-        };
-        this.Content = new Grid
-        {
-            ColumnDefinitions = [new ColumnDefinition(SettingsLayout.SidebarWidth), new ColumnDefinition(1), new ColumnDefinition(GridLength.Star)],
-            Children =
-            {
-                sidebar.At(column: 0),
-                new BoxView { Color = SettingsLook.SidebarEdge, WidthRequest = 1 }.At(column: 1),
-                pane.At(column: 2)
-            }
         };
 
         // The inset goes inside the scroller, not around it: the rows scroll right to the pane's edges, and the scroll
@@ -216,7 +240,7 @@ public sealed partial class SettingsPage : ContentPage
                 this.Dispatcher.Dispatch(() => _ = scroller.ScrollToAsync(0, Math.Min(y, FurthestScroll(scroller)), false));
             }
         });
-        this.SizeChanged += (_, _) => this.OnSizeChanged();
+        return pane;
     }
 
     /// <summary>
@@ -272,7 +296,7 @@ public sealed partial class SettingsPage : ContentPage
         this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(350), () =>
         {
             if (mine == this.resizes && this.Window != null)
-                this.Rebuild();
+                this.Rebuild(paneOnly: true);
         });
     }
 
@@ -1339,7 +1363,7 @@ public sealed partial class SettingsPage : ContentPage
         searchPicked = entry.Name;
         category = Page(entry.Page);
         Viewed();
-        this.Rebuild(keepScroll: false);
+        this.Rebuild(keepScroll: false, paneOnly: true);
     }
 
     /// <summary>
@@ -1389,23 +1413,57 @@ public sealed partial class SettingsPage : ContentPage
             return;
         category = next;
         Viewed();
-        this.Rebuild(keepScroll: false);
+        this.Rebuild(keepScroll: false, paneOnly: true);
     }
 
     /// <summary>Says which page Settings shows, for usage: when it opens, and when another page is picked.</summary>
     internal static void Viewed() => Usage.Screen($"settings/{category}");
 
     /// <param name="keepScroll">The fresh page carries on from where this one was scrolled to.</param>
-    void Rebuild(bool keepScroll = true)
+    /// <param name="paneOnly">
+    /// Only the pane can have changed (another page picked, the window resized), never the sidebar: where the head allows
+    /// it (see <see cref="SwapsPaneInPlace"/>), only the pane is built again.
+    /// </param>
+    void Rebuild(bool keepScroll = true, bool paneOnly = false)
     {
         // The fresh page reads from settings, so an edit still in its debounce (a script) goes there first.
         this.chipPage?.Flush();
         keptScroll = null;
         if (keepScroll && this.table.Content is ScrollView scroller)
             keptScroll = scroller.ScrollY;
+        if (paneOnly && SwapsPaneInPlace && this.Window != null && this.Content is Grid root)
+        {
+            this.SwapPane(root);
+            return;
+        }
         keptSidebarScroll = this.sidebarScroll?.ScrollY;
         if (this.Window is { } window && IPlatformApplication.Current?.Services.GetService<SettingsPage>() is { } fresh)
             window.Page = fresh;
+    }
+
+    /// <summary>
+    /// The pane is built again in place, rather than the whole window, on Windows: there a fresh page meant the sidebar's
+    /// rows (every page and every search result, each a rounded border, a tile and its symbol) made, decoded and laid out
+    /// again on every click, which made moving between pages slow. The AppKit head never realises rows added to a page
+    /// already on screen, so it keeps building a fresh page; GTK is untried.
+    /// </summary>
+    static readonly bool SwapsPaneInPlace = OperatingSystem.IsWindows();
+
+    /// <summary>
+    /// Puts a freshly built pane where the old one was, tells the chip pages it's going from and to, and marks the page
+    /// showing in the sidebar.
+    /// </summary>
+    void SwapPane(Grid root)
+    {
+        this.chipPage?.Disappearing();
+        // The toast is the page's, not the pane's: it moves to the new one (a view with a parent can't be added again).
+        (this.toast.Parent as Layout)?.Remove(this.toast);
+        var old = this.pane;
+        this.pane = this.buildPane();
+        root.Remove(old);
+        root.Add(this.pane.At(column: 2));
+        this.chipPage?.Appearing(this.host);
+        this.sidebarMarked?.Invoke();
     }
 }
 
