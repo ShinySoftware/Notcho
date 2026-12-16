@@ -74,8 +74,16 @@ public sealed partial class SettingsPage : ContentPage
     TableView table = default!;
     /// <summary>The header, table and toast on the right of the sidebar: all that changes when another page is picked.</summary>
     View pane = default!;
+    /// <summary>
+    /// The grid of the sidebar and the pane, which the pane is swapped in (see <see cref="SwapPane"/>). Kept rather than read
+    /// from Content: the page's content can be wrapped in another grid once it's shown, and a pane added to that covered
+    /// the whole window, sidebar and all.
+    /// </summary>
+    readonly Grid root;
     /// <summary>Builds the pane for the category showing (see <see cref="SwapPane"/>).</summary>
     readonly Func<View> buildPane;
+    /// <summary>The pages Settings shows have changed since the sidebar was built, so it's out of date.</summary>
+    readonly Func<bool> pagesChanged;
     /// <summary>A pane has been built: the next one makes its chip page fresh, as a page built from nothing does.</summary>
     bool paneBuilt;
     /// <summary>Everything the search can find, in the order results show.</summary>
@@ -105,13 +113,17 @@ public sealed partial class SettingsPage : ContentPage
         this.Title = "Notcho";
         this.BackgroundColor = Ui.Surface;
 
+        // The sidebar lists the pages shown when it was built: Settings opened as Notcho starts can be built before every
+        // chip's page is (none of them, at times), which only a whole page built again puts right.
+        var listed = this.chipPages.Select(p => p.Id).ToList();
+        this.pagesChanged = () => !chips.SettingsPages().Where(p => p.IsShown).Select(p => p.Id).SequenceEqual(listed);
         this.buildPane = () => this.Pane(settings, notch, shell, startup, updates, dialogs, widgets, tabs, time, plate, chips, backup, tours, services);
         this.pane = this.buildPane();
 
         // The sidebar on the left, scrolling on its own; the page's header and its table beside it, the table the page's
         // one scroller.
         var sidebar = this.Sidebar(updates.Available != null);
-        this.Content = new Grid
+        this.Content = this.root = new Grid
         {
             ColumnDefinitions = [new ColumnDefinition(SettingsLayout.SidebarWidth), new ColumnDefinition(1), new ColumnDefinition(GridLength.Star)],
             Children =
@@ -1431,9 +1443,9 @@ public sealed partial class SettingsPage : ContentPage
         keptScroll = null;
         if (keepScroll && this.table.Content is ScrollView scroller)
             keptScroll = scroller.ScrollY;
-        if (paneOnly && SwapsPaneInPlace && this.Window != null && this.Content is Grid root)
+        if (paneOnly && SwapsPaneInPlace && this.Window != null && !this.pagesChanged())
         {
-            this.SwapPane(root);
+            this.SwapPane();
             return;
         }
         keptSidebarScroll = this.sidebarScroll?.ScrollY;
@@ -1453,15 +1465,15 @@ public sealed partial class SettingsPage : ContentPage
     /// Puts a freshly built pane where the old one was, tells the chip pages it's going from and to, and marks the page
     /// showing in the sidebar.
     /// </summary>
-    void SwapPane(Grid root)
+    void SwapPane()
     {
         this.chipPage?.Disappearing();
         // The toast is the page's, not the pane's: it moves to the new one (a view with a parent can't be added again).
         (this.toast.Parent as Layout)?.Remove(this.toast);
         var old = this.pane;
         this.pane = this.buildPane();
-        root.Remove(old);
-        root.Add(this.pane.At(column: 2));
+        this.root.Remove(old);
+        this.root.Add(this.pane.At(column: 2));
         this.chipPage?.Appearing(this.host);
         this.sidebarMarked?.Invoke();
     }

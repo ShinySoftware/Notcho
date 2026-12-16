@@ -102,11 +102,40 @@ sealed class PanelView : Grid, ILiveView, IDisposable
 
     /// <summary>
     /// Either side of the neck the window is see-through, so the panel seems to hang from the closed notch. A WinUI
-    /// window can't be (it's cut to a rounded rectangle round the whole panel), and there what was left unpainted showed
-    /// as grey blocks; so there the band beside the neck is the panel's own colour, and the panel is one piece with
-    /// square top corners.
+    /// window can't be see-through, but the Windows head cuts its window's region to the panel's <see cref="Outline"/>
+    /// (NotchWindowCutout), which leaves those parts out of the window altogether. Off, the band beside the neck is the
+    /// panel's own colour and the panel is one piece with square top corners: kept for a head that can do neither.
     /// </summary>
-    static readonly bool SeeThroughBesideNeck = !OperatingSystem.IsWindows();
+    static readonly bool SeeThroughBesideNeck = true;
+
+    /// <summary>
+    /// The panel's shape may have changed: its size, or the neck it hangs from. For a head that cuts its window to the
+    /// <see cref="Outline"/> rather than being see-through beside the neck (Windows).
+    /// </summary>
+    internal static event Action<PanelView>? Reshaped;
+
+    /// <summary>
+    /// Where the panel draws beside its neck, in points from its own top left: all a head needs to leave the rest out of
+    /// a window that can't be see-through. Null before it's laid out.
+    /// </summary>
+    internal NeckOutline? Outline
+    {
+        get
+        {
+            if (this.Width <= 0 || this.surface.Width <= 0)
+                return null;
+            var wings = this.neck is IWinged winged ? winged.Wings : new Wings(0, 0, this.neck.WidthRequest);
+            var side = (this.Width - wings.Width) / 2;
+            return new NeckOutline(
+                this.surface.Y,
+                side + wings.LeftInset,
+                this.Width - side - wings.RightInset,
+                this.leftFlare.IsVisible ? FlareRadius : 0,
+                this.rightFlare.IsVisible ? FlareRadius : 0,
+                this.surface.Bounds,
+                this.band == null ? PeekView.CornerRadius : 0);
+        }
+    }
 
     /// <summary>
     /// GTK measures a drag from where it started in the dragged widget's own coordinates, and the handle moves
@@ -203,6 +232,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         Ui.Paint(this.surface, Ui.OpenFill);
         this.Children.Add(this.surface.At(row: 1));
         this.Children.Add(this.roomBelow.At(row: 2));
+        this.surface.SizeChanged += (_, _) => Reshaped?.Invoke(this);
 
         this.grabber = new BoxView
         {
@@ -608,6 +638,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         this.rightFlare.Margin = new Thickness(0, 0, side + wings.RightInset - FlareRadius, 0);
         if (this.band != null)
             this.band.WidthRequest = this.width;
+        Reshaped?.Invoke(this);
     }
 
     /// <summary>The band beside the neck, under it, as wide as the panel (set in <see cref="Fit"/>).</summary>
@@ -664,3 +695,11 @@ sealed class PanelView : Grid, ILiveView, IDisposable
 
     public void Dispose() => (this.Body as IDisposable)?.Dispose();
 }
+
+/// <summary>
+/// Where the open panel draws beside its neck, in points from the panel's top left (see <see cref="PanelView.Outline"/>):
+/// the neck's black from <paramref name="BlackLeft"/> to <paramref name="BlackRight"/> down to <paramref name="SurfaceTop"/>,
+/// a flare of the given radius at either foot (0 for none), and the panel's surface under it with top corners of
+/// <paramref name="TopRadius"/>. Anything else in the panel's bounds is see-through.
+/// </summary>
+readonly record struct NeckOutline(double SurfaceTop, double BlackLeft, double BlackRight, double LeftFlare, double RightFlare, Rect Surface, double TopRadius);
