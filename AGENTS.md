@@ -323,6 +323,12 @@ The design, so it isn't redone:
 - No `continue` in loops: filter first, or invert the condition and nest. Never construct an object inside an `if`
   condition: assign it to a local first.
 - Doc comments are full sentences saying what a thing is for and why, as the rest of the code is written.
+- Notcho's own code stays ready for NativeAOT and a full trim (what stops it today is Anthropic's SDK; see the comment
+  in `src/Notcho/Notcho.csproj`): JSON only through a source-generated `JsonSerializerContext` (DocumentDb with
+  `UseReflectionFallback = false`), never a `Type` that's lost its `[DynamicallyAccessedMembers]` (keep the generic,
+  or a factory made from it, as `ChipBuilder.Notch<T>` does), and `Type.GetType` only on a constant name. Check with
+  `dotnet build src/Notcho/Notcho.csproj -c Release -p:PublishAot=true -p:_IsPublishing=true -p:LinkMode=Full -p:TrimmerSingleWarn=false`:
+  no warning may name a `Notcho.` type.
 - Tests: `dotnet test tests/Notcho.Core.Tests` (and `tests/Notcho.Deck.Tests` for the Deck). Build the Mac head with
   `dotnet build src/Notcho/Notcho.csproj`; `-t:Run` launches the build already there, so build first.
 - Debug builds expose DevFlow actions (`maui_list_actions`) to drive the app: `open-notch-tab`, `open-settings`,

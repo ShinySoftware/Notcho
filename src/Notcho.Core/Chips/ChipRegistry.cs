@@ -129,7 +129,7 @@ public sealed class ChipRegistry : IChipHost
 
     /// <summary>A notch's behaviours from every running chip: made for it, to be disposed with it.</summary>
     public IReadOnlyList<NotchBehaviour> NotchBehaviours()
-        => this.running.SelectMany(c => c.Notches).Select(t => (NotchBehaviour)ActivatorUtilities.CreateInstance(this.services, t)).ToList();
+        => this.running.SelectMany(c => c.Notches).Select(make => make(this.services)).ToList();
 
     List<T> Resolve<T>(Func<ChipDescriptor, IReadOnlyList<Type>> types)
         => this.running.SelectMany(types).Select(t => (T)this.services.GetRequiredService(t)).ToList();

@@ -15,7 +15,7 @@ public sealed class ChipBuilder
     readonly List<(Type Service, TimeSpan Every)> refreshes = [];
     readonly List<(Type Service, StartPhase Phase)> lifecycles = [];
     readonly List<string> requires = [];
-    readonly List<Type> notches = [];
+    readonly List<Func<IServiceProvider, NotchBehaviour>> notches = [];
     readonly List<Type> items = [];
     readonly List<Type> settingsPages = [];
     readonly List<Type> dropTargets = [];
@@ -67,7 +67,7 @@ public sealed class ChipBuilder
     /// <summary>What the chip does on each notch beyond rebuilding its tab (see <see cref="NotchBehaviour"/>): one made per notch.</summary>
     public ChipBuilder Notch<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : NotchBehaviour
     {
-        this.notches.Add(typeof(T));
+        this.notches.Add(sp => ActivatorUtilities.CreateInstance<T>(sp));
         return this;
     }
 
@@ -238,7 +238,11 @@ public sealed record ChipDescriptor(
     IReadOnlyList<(Type Service, StartPhase Phase)> Lifecycles,
     IReadOnlyList<string> Requires)
 {
-    public IReadOnlyList<Type> Notches { get; init; } = [];
+    /// <summary>
+    /// Makes each of the chip's notch behaviours for a notch. A factory rather than the type, so the constructor the
+    /// generic <see cref="ChipBuilder.Notch{T}"/> keeps for the trimmer is the one called, with nothing found by reflection.
+    /// </summary>
+    public IReadOnlyList<Func<IServiceProvider, NotchBehaviour>> Notches { get; init; } = [];
     public IReadOnlyList<Type> Items { get; init; } = [];
     public IReadOnlyList<Type> SettingsPages { get; init; } = [];
     public IReadOnlyList<Type> DropTargets { get; init; } = [];

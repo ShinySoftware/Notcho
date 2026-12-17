@@ -39,9 +39,14 @@
         <UseHardenedRuntime Condition="'$(CodesignKey)' != ''">true</UseHardenedRuntime>
         <EnableCodeSigning>true</EnableCodeSigning>
         <!-- Trims .NET's own libraries, which is nearly all there is to gain: the app from 291 MB to 165 MB, and its
-             download from 112 MB to 70 MB, with no trim warnings. A full trim is about the same size, but warns in MAUI,
-             Anthropic's SDK, Shiny.DocumentDb, Glint and UnitsNet, any of which could lose what it only reaches by
-             reflection. -->
+             download from 112 MB to 70 MB, with no trim warnings. A full trim is 156 MB (a 67 MB download), starts and
+             runs the same, and only works with Anthropic's SDK kept whole (TrimmerRootAssembly): trimmed, Claude's client
+             fails on its first message, as its JSON is all reflection.
+             NativeAOT (PublishAot with dotnet publish) builds and runs, and starts in about 1.5 s rather than 2 s with
+             half the CPU, but Anthropic's SDK can't work under it: System.Text.Json's reflection makes generic
+             converters (ImmutableArray of each model, dictionaries of JsonElement) that were never compiled, so every
+             request and reply throws NotSupportedException, kept whole or not. It's also bigger (227 MB, a 96 MB
+             download). It waits for an Anthropic SDK that's AOT-compatible, or a Claude client of Notcho's own. -->
         <LinkMode>SdkOnly</LinkMode>
     </PropertyGroup>
 
