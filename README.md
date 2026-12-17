@@ -642,6 +642,15 @@ People are kept in Settings ▸ Post: a name, an alias (taken from the first nam
 
 Nothing is posted from Notcho, and it needs no account or key on any network: it writes the text, and you paste it.
 
+### Episode
+Turn recordings into everything a YouTube upload or a podcast episode needs. Drop audio or video on the notch and pick **Transcribe** (or drop it on the Episode tab while it's open), pick **Files**, or press **Links** and paste or type links, one a line: a video's, a playlist's or a channel's on YouTube (or any of the sites [yt-dlp](https://github.com/yt-dlp/yt-dlp) knows), or a link straight to a recording. A playlist or a channel adds each of its videos, and anything already in the tab is left out, so a whole back catalogue can be queued in one go and topped up later.
+
+The queue is taken one at a time: a link is downloaded (only its sound, where the site offers it apart), ffmpeg takes the sound out, and Whisper transcribes it on your computer, with the time of every phrase. Then the AI service set up for the [Assistant](#assistant) writes five titles, a description of about 150 words, a short one of about 50, chapters for YouTube (the first at 0:00, at least ten seconds apart) and search tags, in the language that was spoken. The queue carries on after Notcho restarts, and a step that fails says why, with **Try again**.
+
+Each one done is kept on this computer in the **Transcribed** list. Open it to copy its titles (one at a time or all), descriptions, chapter list, tags or transcript, **Copy Markdown** or save it as a Markdown document (everything written, then the transcript in timed paragraphs), or save its subtitles as an `.srt`. **Export all** writes every episode's Markdown and subtitles into a folder. **Delete** asks first, then removes the transcript and everything written from it; the recording itself is never touched, and downloads are deleted once they're transcribed.
+
+It needs a Whisper model (Settings ▸ Dictation, or Speech to Text on Linux; Whisper is the engine that times each phrase, so it's used whichever engine is picked) and ffmpeg (`brew install ffmpeg`, `winget install ffmpeg`, or your distribution's package); YouTube and the other sites also need yt-dlp (`brew install yt-dlp`, `winget install yt-dlp`, `pipx install yt-dlp`). Without an AI service you still get transcripts and subtitles, and **Write** fills in the rest once one is set up. The transcript goes to that service to be written up, and nowhere else.
+
 ### Speech to Text
 New in 4.0. Everything that listens (voice notes, Translation's **Speak**, the Teleprompter following your voice) uses one engine, picked in Settings ▸ Dictation (Settings ▸ Speech to Text on Linux, which has no Dictation) and switched straight away, no restart:
 

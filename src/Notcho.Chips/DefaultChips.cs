@@ -42,6 +42,7 @@ public static class DefaultChips
         builder.AddNotchoChip<PasswordsChip>();
         builder.AddNotchoChip<PrompterChip>();
         builder.AddNotchoChip<TranslationChip>();
+        builder.AddNotchoChip<EpisodeChip>();
         builder.AddNotchoChip<PostChip>();
         builder.AddNotchoChip<TrayChip>();
         builder.AddNotchoChip<ShareChip>();

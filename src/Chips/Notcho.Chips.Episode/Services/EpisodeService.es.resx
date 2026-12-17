@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Source" xml:space="preserve">
+    <value>Origen</value>
+  </data>
+  <data name="Length" xml:space="preserve">
+    <value>Duración</value>
+  </data>
+  <data name="Titles" xml:space="preserve">
+    <value>Títulos</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
+  <data name="ShortDescription" xml:space="preserve">
+    <value>Descripción corta</value>
+  </data>
+  <data name="Chapters" xml:space="preserve">
+    <value>Capítulos</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Transcript" xml:space="preserve">
+    <value>Transcripción</value>
+  </data>
+  <data name="SaveMarkdown" xml:space="preserve">
+    <value>Guardar como Markdown</value>
+  </data>
+  <data name="SaveSubtitles" xml:space="preserve">
+    <value>Guardar subtítulos</value>
+  </data>
+  <data name="ExportAll" xml:space="preserve">
+    <value>Exportar todos los episodios a una carpeta</value>
+  </data>
+  <data name="NeedsTool" xml:space="preserve">
+    <value>Hace falta {0}: instálalo con {1} y vuelve a intentarlo.</value>
+  </data>
+  <data name="NothingAtLink" xml:space="preserve">
+    <value>No hay nada que descargar en este enlace.</value>
+  </data>
+  <data name="FileGone" xml:space="preserve">
+    <value>El archivo ya no está.</value>
+  </data>
+  <data name="NoSpeech" xml:space="preserve">
+    <value>No se oyó ninguna voz.</value>
+  </data>
+  <data name="NoService" xml:space="preserve">
+    <value>Ningún servicio de IA está listo: configura uno en Ajustes ▸ Asistente y luego Redactar.</value>
+  </data>
+  <data name="NoAssistant" xml:space="preserve">
+    <value>Activa el Asistente para que redacte títulos, descripciones y capítulos.</value>
+  </data>
+  <data name="UnreadableAnswer" xml:space="preserve">
+    <value>No se pudo leer la respuesta del servicio de IA.</value>
+  </data>
+</root>

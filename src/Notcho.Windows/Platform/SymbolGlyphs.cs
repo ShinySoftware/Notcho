@@ -300,6 +300,8 @@ static class SymbolGlyphs
         ["video.fill"] = "\uE714",
         ["plus.rectangle.on.rectangle"] = "\uE8C8",
         ["slider.horizontal.3"] = "\uE9E9",
-        ["text.bubble"] = "\uE8BD"
+        ["text.bubble"] = "\uE8BD",
+        // Closed captions (Episode).
+        ["captions.bubble"] = "\uE7F0"
     };
 }

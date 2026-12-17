@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Lead" xml:space="preserve">
+    <value>Déposez des enregistrements ou ajoutez des liens : chacun est transcrit, puis reçoit titres, descriptions, chapitres et sous-titres.</value>
+  </data>
+  <data name="AddFiles" xml:space="preserve">
+    <value>Fichiers</value>
+  </data>
+  <data name="AddLinks" xml:space="preserve">
+    <value>Liens</value>
+  </data>
+  <data name="NeedsWhisper" xml:space="preserve">
+    <value>Épisode transcrit avec Whisper, le moteur de la Dictée : téléchargez un modèle Whisper dans Paramètres. La file attend jusque-là.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
+  <data name="NeedsFfmpeg" xml:space="preserve">
+    <value>Il faut ffmpeg pour lire les enregistrements : {0}</value>
+  </data>
+  <data name="NoWriter" xml:space="preserve">
+    <value>Aucun service d'IA n'est configuré dans Paramètres ▸ Assistant : vous aurez transcriptions et sous-titres, et le reste pourra être rédigé plus tard.</value>
+  </data>
+  <data name="Drop" xml:space="preserve">
+    <value>Déposez de l'audio ou de la vidéo ici</value>
+  </data>
+  <data name="DropDetail" xml:space="preserve">
+    <value>ou ajoutez des liens vers des vidéos, playlists ou chaînes YouTube pour transcrire tout un catalogue</value>
+  </data>
+  <data name="Queue" xml:space="preserve">
+    <value>File · {0}</value>
+  </data>
+  <data name="ClearQueue" xml:space="preserve">
+    <value>Vider</value>
+  </data>
+  <data name="Transcribed" xml:space="preserve">
+    <value>Transcrits · {0}</value>
+  </data>
+  <data name="ExportAll" xml:space="preserve">
+    <value>Tout exporter</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="TitlesCount" xml:space="preserve">
+    <value>{0} titres</value>
+  </data>
+  <data name="ChaptersCount" xml:space="preserve">
+    <value>{0} chapitres</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>En attente</value>
+  </data>
+  <data name="WaitingToWrite" xml:space="preserve">
+    <value>Transcrit, en attente de rédaction</value>
+  </data>
+  <data name="WaitingForWhisper" xml:space="preserve">
+    <value>En attente d'un modèle Whisper</value>
+  </data>
+  <data name="Downloading" xml:space="preserve">
+    <value>Téléchargement</value>
+  </data>
+  <data name="Preparing" xml:space="preserve">
+    <value>Extraction du son</value>
+  </data>
+  <data name="Transcribing" xml:space="preserve">
+    <value>Transcription</value>
+  </data>
+  <data name="Writing" xml:space="preserve">
+    <value>{0} rédige</value>
+  </data>
+  <data name="NotWritten" xml:space="preserve">
+    <value>Rien de rédigé pour l'instant : {0}</value>
+  </data>
+  <data name="Write" xml:space="preserve">
+    <value>Rédiger</value>
+  </data>
+  <data name="WrittenBy" xml:space="preserve">
+    <value>rédigé par {0}</value>
+  </data>
+  <data name="Titles" xml:space="preserve">
+    <value>Titres</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="ShortDescription" xml:space="preserve">
+    <value>Description courte</value>
+  </data>
+  <data name="Chapters" xml:space="preserve">
+    <value>Chapitres</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>Mots-clés</value>
+  </data>
+  <data name="Transcript" xml:space="preserve">
+    <value>Transcription</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="CopySection" xml:space="preserve">
+    <value>Copier : {0}</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copié</value>
+  </data>
+  <data name="CopyMarkdown" xml:space="preserve">
+    <value>Copier en Markdown</value>
+  </data>
+  <data name="SaveMarkdown" xml:space="preserve">
+    <value>Enregistrer .md</value>
+  </data>
+  <data name="SaveSubtitles" xml:space="preserve">
+    <value>Enregistrer .srt</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="DeleteQuestion" xml:space="preserve">
+    <value>Supprimer « {0} » ?</value>
+  </data>
+  <data name="DeleteDetail" xml:space="preserve">
+    <value>Sa transcription et tout ce qui en a été rédigé disparaissent pour de bon. L'enregistrement lui-même n'est pas touché.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+</root>

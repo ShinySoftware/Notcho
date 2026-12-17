@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Lead" xml:space="preserve">
+    <value>Drop recordings or add links: each is transcribed, then given titles, descriptions, chapters and subtitles.</value>
+  </data>
+  <data name="AddFiles" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="AddLinks" xml:space="preserve">
+    <value>Links</value>
+  </data>
+  <data name="NeedsWhisper" xml:space="preserve">
+    <value>Episode transcribes with Whisper, Dictation's engine: download a Whisper model in Settings. The queue waits until then.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="NeedsFfmpeg" xml:space="preserve">
+    <value>Needs ffmpeg to read recordings: {0}</value>
+    <comment>{0} is the command that installs ffmpeg</comment>
+  </data>
+  <data name="NoWriter" xml:space="preserve">
+    <value>No AI service is set up in Settings ▸ Assistant: you'll get transcripts and subtitles, and can have the rest written later.</value>
+  </data>
+  <data name="Drop" xml:space="preserve">
+    <value>Drop audio or video here</value>
+  </data>
+  <data name="DropDetail" xml:space="preserve">
+    <value>or add links to YouTube videos, playlists or channels to transcribe a whole back catalogue</value>
+  </data>
+  <data name="Queue" xml:space="preserve">
+    <value>Queue · {0}</value>
+  </data>
+  <data name="ClearQueue" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Transcribed" xml:space="preserve">
+    <value>Transcribed · {0}</value>
+  </data>
+  <data name="ExportAll" xml:space="preserve">
+    <value>Export all</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="TitlesCount" xml:space="preserve">
+    <value>{0} titles</value>
+  </data>
+  <data name="ChaptersCount" xml:space="preserve">
+    <value>{0} chapters</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="WaitingToWrite" xml:space="preserve">
+    <value>Transcribed, waiting to be written</value>
+  </data>
+  <data name="WaitingForWhisper" xml:space="preserve">
+    <value>Waiting for a Whisper model</value>
+  </data>
+  <data name="Downloading" xml:space="preserve">
+    <value>Downloading</value>
+  </data>
+  <data name="Preparing" xml:space="preserve">
+    <value>Taking out the sound</value>
+  </data>
+  <data name="Transcribing" xml:space="preserve">
+    <value>Transcribing</value>
+  </data>
+  <data name="Writing" xml:space="preserve">
+    <value>{0} is writing</value>
+    <comment>{0} is the AI service (Claude, ChatGPT)</comment>
+  </data>
+  <data name="NotWritten" xml:space="preserve">
+    <value>Nothing written yet: {0}</value>
+    <comment>{0} is why</comment>
+  </data>
+  <data name="Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="WrittenBy" xml:space="preserve">
+    <value>written by {0}</value>
+    <comment>{0} is the AI service</comment>
+  </data>
+  <data name="Titles" xml:space="preserve">
+    <value>Titles</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="ShortDescription" xml:space="preserve">
+    <value>Short description</value>
+  </data>
+  <data name="Chapters" xml:space="preserve">
+    <value>Chapters</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="Transcript" xml:space="preserve">
+    <value>Transcript</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CopySection" xml:space="preserve">
+    <value>Copy {0}</value>
+    <comment>{0} is a section (Titles, Chapters)</comment>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="CopyMarkdown" xml:space="preserve">
+    <value>Copy Markdown</value>
+  </data>
+  <data name="SaveMarkdown" xml:space="preserve">
+    <value>Save .md</value>
+  </data>
+  <data name="SaveSubtitles" xml:space="preserve">
+    <value>Save .srt</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteQuestion" xml:space="preserve">
+    <value>Delete “{0}”?</value>
+    <comment>{0} is the episode</comment>
+  </data>
+  <data name="DeleteDetail" xml:space="preserve">
+    <value>Its transcript and everything written from it go for good. The recording itself isn't touched.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+</root>
