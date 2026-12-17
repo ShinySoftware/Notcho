@@ -51,15 +51,21 @@ qualifies; the cask is the same.
 
      zap trash: [
        "~/Library/Application Support/Notcho",
+       "~/Library/Caches/net.shiny.notch",
        "~/Library/Preferences/net.shiny.notch.plist",
+       "~/Library/Preferences/net.shiny.notch.microsoft.maui.essentials.versiontracking.plist",
      ]
    end
    ```
 
    - `auto_updates true` because the app updates itself: `brew upgrade` leaves it alone unless `--greedy`, so
      Homebrew and the updater never fight over the bundle.
-   - `zap` has to list every place Notcho keeps data on a Mac (the database, the Assistant's conversations, Whisper
-     models, the File Tray, caches). Check each one in the code before the first release of the cask.
+   - `zap` lists every place Notcho keeps data on a Mac. Everything the code writes goes under
+     `LocalApplicationData/Notcho` (since .NET 8 that is `~/Library/Application Support` on a Mac: the database, the
+     Assistant's conversations, voice notes, episodes, the clipboard, Glint's queue), with the bundle id's caches and
+     preferences beside it. Keychain items (`Secrets`) stay: a cask can't remove them, and a reinstall finds them.
+     Check the list again on a clean Mac before the cask's first release, and whenever a feature adds a folder outside
+     `Notcho`.
    - Notarization already meets Homebrew's rule that a cask passes Gatekeeper.
 3. **In `release.yml`**: a `homebrew` job after `release`, skipped for prereleases. It takes the zip's checksum
    from `SHA256SUMS.txt`, writes `version` and `sha256` into the cask, and pushes to the tap with a fine-grained
@@ -148,7 +154,9 @@ Two ways in:
 
 **A first.** B only if the Store's own updates or its listing features come to matter, as a project of its own.
 
-1. **Partner Center**: an account for ShinySoft Technologies.
+1. **Partner Center**: a company account for ShinySoft Technologies (a one-off fee and a check of the business;
+   individual accounts are free but publish under a person's name). The same organisation check as Trusted Signing,
+   so start both together.
 2. **A privacy policy** page on the website, required by the Store. It says what Notcho sends: Glint usage data
    (only with **Share usage data** on) and crash and error reports, and that nothing else leaves the computer
    except what a feature sends where it's asked to (an AI service, translation, the weather).
@@ -170,6 +178,26 @@ Two ways in:
 The Windows head can't be built on a Mac, so the updater and the installer's changes are untried until they run on
 a PC.
 
+## 4. Other channels
+
+Cheap once the above exists, each reusing a file the release already has:
+
+- **Scoop** (Windows): a `notcho.json` manifest in a bucket of our own (`ShinySoftware/scoop-bucket`), pointing at
+  the installers with `innosetup: true`, and `checkver`/`autoupdate` from the GitHub release so Scoop's own tooling
+  bumps it. A quarter of a day; updated by the same job as the Homebrew tap, with the same kind of token.
+- **AUR** (Arch, Manjaro, EndeavourOS): a `notcho-bin` PKGBUILD that unpacks the `.deb` into `/opt/notcho`, with
+  Arch's names for the dependencies (`gtk4`, `libpulse`, `icu`). Pushed over SSH to `aur.archlinux.org` by a job
+  after `release`, with a key of its own as a secret. Half a day.
+- **Chocolatey**: not now. Its community repository moderates every version by hand and wants the installer signed;
+  winget and Scoop already cover people who install from a command line.
+
+**Not doing**:
+
+- **The Mac App Store.** It requires the App Sandbox, and Notcho is built on what the sandbox forbids: Accessibility
+  and event taps for global keys and Dictation's typing, the hosts file, ports for the Deck and Notcho pairing,
+  reading other apps' windows for snapping. The notarized download and Homebrew are the Mac's channels.
+- **Flathub and strict snaps**, for the reasons in 2.
+
 ## Order
 
 | # | What | Size | Needs |
@@ -181,6 +209,7 @@ a PC.
 | 5 | `WindowsAppUpdater`, `/RELAUNCH`, the signature check | two days, tried on a PC | 3 |
 | 6 | Store listing, privacy policy, `store` job | a day or two, plus certification | 3, 5 |
 | 7 | AppImage and a Linux `IAppUpdater` | a day or two | optional |
+| 8 | Scoop bucket, AUR `notcho-bin` | under a day | 1 (same kind of job) |
 
 ## What else changes
 
@@ -198,3 +227,4 @@ a PC.
 2. Whether ShinySoft Technologies qualifies for Trusted Signing, or there's a certificate already.
 3. Whether the `winget` job may open pull requests on `microsoft/winget-pkgs` from our account at every release.
 4. Store route A (the installer, our updater) or B (MSIX).
+5. Whether Scoop and the AUR are wanted at all, and who answers the AUR's comments when a dependency's name changes.
