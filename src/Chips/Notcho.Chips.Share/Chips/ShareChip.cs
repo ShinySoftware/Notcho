@@ -1,3 +1,4 @@
+using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
 using Notcho.Share.Server;
@@ -55,14 +56,29 @@ sealed class ShareDropTarget(ShareService share, ShareChipLocalized l) : IFileDr
     }
 }
 
-/// <summary>Transfers' progress, speed and time left move every second on the tab.</summary>
-sealed class ShareNotch : NotchBehaviour
+/// <summary>
+/// Transfers' progress, speed and time left move every second on the tab. While the share sheet's menu shows (the
+/// invitation being sent), the panel stays open under it, and may close once it's put away.
+/// </summary>
+sealed class ShareNotch(IEnumerable<IShareSheet> sheets) : NotchBehaviour
 {
+    readonly IShareSheet? sheet = sheets.FirstOrDefault();
+
     public override void Attach(INotch notch)
     {
+        if (this.sheet == null)
+            return;
+
+        this.On(h => this.sheet.OpenChanged += h, h => this.sheet.OpenChanged -= h, () =>
+        {
+            if (!this.sheet.IsOpen && notch.IsOpen)
+                notch.CloseSoon();
+        });
     }
 
     public override bool NeedsSeconds(INotch notch) => notch.IsShowing("Share");
+
+    public override bool HoldsOpen(INotch notch) => this.sheet?.IsOpen == true && notch.IsShowing("Share");
 }
 
 /// <summary>Someone's on the shared folder: how many, and while files move, how fast and which way.</summary>

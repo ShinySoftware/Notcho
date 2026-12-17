@@ -304,4 +304,7 @@
     <value>Copy invitation</value>
     <comment>Copies a message with the address, and the code when there is one, to send someone</comment>
   </data>
+  <data name="SendInvitationHint" xml:space="preserve">
+    <value>Send the invitation from an app of your choice, with nothing to paste</value>
+  </data>
 </root>

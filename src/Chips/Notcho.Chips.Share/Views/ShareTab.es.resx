@@ -280,4 +280,7 @@
   <data name="CopyInvitation" xml:space="preserve">
     <value>Copiar invitación</value>
   </data>
+  <data name="SendInvitationHint" xml:space="preserve">
+    <value>Enviar la invitación desde la app que elijas, sin pegar nada</value>
+  </data>
 </root>

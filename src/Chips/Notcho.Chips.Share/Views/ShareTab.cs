@@ -1,6 +1,7 @@
 using Microsoft.Maui.Controls.Shapes;
 using Shiny.Maui.Controls.Barcodes;
 using Shiny.Net.HttpServer.Ssh;
+using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Share.Server;
 
@@ -41,6 +42,7 @@ sealed class ShareTab : Grid, ILiveView
 
     readonly ShareService share;
     readonly ShareTabLocalized l;
+    readonly IShareSheet? sheet;
     readonly VerticalStackLayout transfers = new() { Spacing = 6 };
     readonly Label activityTitle;
     readonly RequestLog log;
@@ -54,10 +56,11 @@ sealed class ShareTab : Grid, ILiveView
     /// <summary>A transfer's row, and what fills its progress, speed and state in again.</summary>
     sealed record TransferLine(ShareTransfer Transfer, View View, Action Show);
 
-    public ShareTab(ShareService share, ShareTabLocalized l)
+    public ShareTab(ShareService share, ShareTabLocalized l, IEnumerable<IShareSheet> sheets)
     {
         this.share = share;
         this.l = l;
+        this.sheet = sheets.FirstOrDefault();
         this.HeightRequest = TabHeight;
         this.ColumnSpacing = 14;
         this.ColumnDefinitions = [new ColumnDefinition(ControlsWidth), new ColumnDefinition(GridLength.Star)];
@@ -305,8 +308,8 @@ sealed class ShareTab : Grid, ILiveView
 
     /// <summary>
     /// What to send someone: the whole message (the public link while it's open, this network's address otherwise,
-    /// and the code when there is one), the code alone while there is one, and the address as a QR code in the
-    /// activity's place. Each says what it does when pointed at, and the copies show a tick once they have.
+    /// and the code when there is one), copied or handed to the system's share sheet (Messages, Mail, AirDrop) where
+    /// there is one, the code alone while there is one, and the address as a QR code in the activity's place. Each says what it does when pointed at, and the copies show a tick once they have.
     /// </summary>
     View SendRow()
     {
@@ -319,6 +322,19 @@ sealed class ShareTab : Grid, ILiveView
         View invite = this.CopyChip(this.l.CopyInvitation, "envelope.fill", messageHint,
             address == null ? null : () => this.share.Invitation(address.Value.Url, address.Value.IsPublic));
 
+        if (this.sheet != null && address != null)
+        {
+            var (url, isPublic) = address.Value;
+            Border? send = null;
+            send = Ui.SymbolButton("square.and.arrow.up", () =>
+            {
+                Usage.Action("share.send");
+                this.sheet.ShareText(send!, this.share.InvitationSubject(), this.share.Invitation(url, isPublic));
+            }, 11, Ui.Text, this.l.SendInvitationHint, Ui.Raised, new Thickness(7), "ShareSendInvitation");
+            send.StrokeShape = new RoundRectangle { CornerRadius = 7 };
+            ToolTipProperties.SetText(send, this.l.SendInvitationHint);
+            buttons.Children.Add(send);
+        }
         if (this.share.UseCode)
             buttons.Children.Add(this.CopySymbol("key.fill", this.l.CopyCodeHint, () => this.share.Code));
         var showing = this.share.ShowingCode && address != null;

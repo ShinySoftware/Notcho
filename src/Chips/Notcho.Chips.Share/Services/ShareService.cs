@@ -506,6 +506,12 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
         return String.Join(Environment.NewLine, lines);
     }
 
+    /// <summary>
+    /// What the invitation is about, in the sender's language, for where a message has a subject (Mail's): its first
+    /// line, the folder or the files by name.
+    /// </summary>
+    public string InvitationSubject() => this.InviteWhat();
+
     /// <summary>The invitation's first line: the folder, or the files by name (the first few, and how many more).</summary>
     string InviteWhat()
     {

@@ -7,7 +7,6 @@ using DataPackage = global::Windows.ApplicationModel.DataTransfer.DataPackage;
 using DataPackageOperation = global::Windows.ApplicationModel.DataTransfer.DataPackageOperation;
 using global::Windows.Storage;
 using Launcher = global::Windows.System.Launcher;
-using WinUIWindow = Microsoft.UI.Xaml.Window;
 
 namespace Notcho.Windows;
 
@@ -15,9 +14,6 @@ namespace Notcho.Windows;
 [Singleton]
 sealed class WindowsFileActions : IFileActions
 {
-    /// <summary>The window whose share manager is hooked up. One handler per manager, reading <see cref="sharing"/>.</summary>
-    IntPtr hooked;
-    IReadOnlyList<string> sharing = [];
     readonly WindowsFileActionsLocalized l;
 
     public WindowsFileActions(Notcho.Windows.WindowsFileActionsLocalized l) => this.l = l;
@@ -73,41 +69,18 @@ sealed class WindowsFileActions : IFileActions
 
     public string ShareSymbol => "square.and.arrow.up";
 
-    /// <summary>
-    /// The share sheet, through the interop that ties it to a window - unpackaged apps have no
-    /// CoreWindow. The notch window, so the sheet opens by the notch.
-    /// </summary>
+    /// <summary>The share sheet with the files, by the notch (see <see cref="WindowsShareUi"/>).</summary>
     public void Share(IReadOnlyList<string> paths)
     {
-        var window = Microsoft.Maui.Controls.Application.Current?.Windows
-            .OrderByDescending(w => w.Title == "Notch")
-            .Select(w => w.Handler?.PlatformView)
-            .OfType<WinUIWindow>()
-            .FirstOrDefault();
-        if (window == null || paths.Count == 0)
+        if (paths.Count == 0)
             return;
 
-        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
-        this.sharing = paths.ToList();
-        if (this.hooked != hwnd)
+        var files = paths.ToList();
+        WindowsShareUi.Show(async request =>
         {
-            this.hooked = hwnd;
-            DataTransferManagerInterop.GetForWindow(hwnd).DataRequested += async (_, e) =>
-            {
-                var files = this.sharing;
-                var deferral = e.Request.GetDeferral();
-                try
-                {
-                    e.Request.Data.Properties.Title = files.Count == 1 ? Path.GetFileName(files[0]) : this.l.FilesFormat(files.Count);
-                    e.Request.Data.SetStorageItems(await Items(files));
-                }
-                finally
-                {
-                    deferral.Complete();
-                }
-            };
-        }
-        DataTransferManagerInterop.ShowShareUIForWindow(hwnd);
+            request.Data.Properties.Title = files.Count == 1 ? Path.GetFileName(files[0]) : this.l.FilesFormat(files.Count);
+            request.Data.SetStorageItems(await Items(files));
+        });
     }
 
     static async Task<List<IStorageItem>> Items(IReadOnlyList<string> paths)
