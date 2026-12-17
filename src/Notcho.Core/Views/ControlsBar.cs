@@ -21,11 +21,16 @@ sealed class ControlsBar : Grid, ILiveView
     readonly Border? mute;
     readonly Slider? volume;
     readonly Slider? brightness;
+    /// <summary>The brightness slider's card, the last column, in the bar only while there's a brightness to set.</summary>
+    readonly View? brightnessCard;
     bool syncing;
 
     /// <param name="showPlay">False on the Media tab, which has its own transport right above.</param>
     /// <param name="showVolume">The volume slider is on in Settings.</param>
-    /// <param name="showBrightness">The brightness slider is on in Settings; it shows only where the display's brightness can be set.</param>
+    /// <param name="showBrightness">
+    /// The brightness slider is on in Settings; it shows only while a brightness can be set: the built-in panel's, or
+    /// the monitors' own, whose first reading can come after the bar is built.
+    /// </param>
     public ControlsBar(INowPlayingService media, SystemControlsService controls, bool showPlay, bool showVolume, bool showBrightness)
     {
         this.media = media;
@@ -40,10 +45,9 @@ sealed class ControlsBar : Grid, ILiveView
             cards.Add(this.SliderCard(this.mute, controls.Volume ?? 0, Ui.Teal, Ui.Purple, v => controls.SetVolume((float)v), out var volume));
             this.volume = volume;
         }
-        var level = showBrightness ? controls.DisplayBrightness : null;
-        if (level is { } brightness)
+        if (showBrightness)
         {
-            cards.Add(this.SliderCard(Ui.Symbol("sun.max.fill", 13, Ui.Secondary), brightness, Ui.Red, Ui.Yellow, v => controls.SetBrightness((float)v), out var slider));
+            this.brightnessCard = this.SliderCard(Ui.Symbol("sun.max.fill", 13, Ui.Secondary), controls.DisplayBrightness ?? 0, Ui.Red, Ui.Yellow, v => controls.SetBrightness((float)v), out var slider);
             this.brightness = slider;
         }
 
@@ -53,6 +57,7 @@ sealed class ControlsBar : Grid, ILiveView
             this.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             this.Children.Add(card.At(column: this.ColumnDefinitions.Count - 1));
         }
+        this.ShowBrightness();
 
         if (showPlay && media.Current is { } now)
         {
@@ -62,8 +67,36 @@ sealed class ControlsBar : Grid, ILiveView
             this.Children.Add(this.play.At(column: 0));
         }
 
-        this.IsVisible = this.Children.Count > 0;
+        this.Fit();
     }
+
+    /// <summary>
+    /// Puts the brightness slider in the bar, as its last column, while there's a brightness to set, and takes it out
+    /// when there isn't, so the volume slider has the width (a hidden column would still keep its spacing).
+    /// </summary>
+    void ShowBrightness()
+    {
+        if (this.brightnessCard == null)
+            return;
+        var wanted = this.controls.DisplayBrightness != null;
+        var shown = this.Children.Contains(this.brightnessCard);
+        if (wanted == shown)
+            return;
+        if (wanted)
+        {
+            this.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            this.Children.Add(this.brightnessCard.At(column: this.ColumnDefinitions.Count - 1));
+        }
+        else
+        {
+            this.Children.Remove(this.brightnessCard);
+            this.ColumnDefinitions.RemoveAt(this.ColumnDefinitions.Count - 1);
+        }
+        this.Fit();
+    }
+
+    /// <summary>The bar shows only with something in it: the play button, or a slider that's showing.</summary>
+    void Fit() => this.IsVisible = this.Children.OfType<View>().Any(c => c.IsVisible);
 
     View SliderCard(View icon, double value, Color cold, Color hot, Action<double> changed, out Slider slider)
     {
@@ -99,6 +132,7 @@ sealed class ControlsBar : Grid, ILiveView
         if (this.brightness != null)
             Sync(this.brightness, this.controls.DisplayBrightness);
         this.syncing = false;
+        this.ShowBrightness();
 
         this.mute?.SetSymbol(this.VolumeSymbol(), 13, Ui.Secondary);
         if (this.play != null && this.media.Current is { } now)

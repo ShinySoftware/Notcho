@@ -30,6 +30,7 @@ public sealed class DisplayChip : NotchoChip
         chip.PresentationStep<DisplayPresentationStep>();
         chip.Services.AddSingleton<VirtualDisplaysStart>();
         chip.Lifecycle<VirtualDisplaysStart>();
+        chip.Lifecycle<MonitorBrightness>();
     }
 }
 

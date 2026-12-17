@@ -33,6 +33,7 @@ public sealed class SystemControlsService : IDisposable
     float? lastVolume;
     bool lastMuted;
     float? lastBrightness;
+    IMonitorBrightness? monitors;
     DateTimeOffset suppressUntil;
     bool started;
 
@@ -55,7 +56,17 @@ public sealed class SystemControlsService : IDisposable
 
     public float? Volume => this.lastVolume;
     public bool IsMuted => this.lastMuted;
-    public float? DisplayBrightness => this.lastBrightness;
+    /// <summary>
+    /// The built-in panel's brightness, or, where there's no panel to set (a closed lid, a desktop), the monitors' own
+    /// (see <see cref="UseMonitors"/>); null when neither can be set.
+    /// </summary>
+    public float? DisplayBrightness => this.lastBrightness ?? this.monitors?.Brightness;
+
+    /// <summary>
+    /// The monitors whose own brightness the slider sets when the system has no panel to set. Given by the Display chip
+    /// as it starts.
+    /// </summary>
+    public void UseMonitors(IMonitorBrightness monitors) => this.monitors = monitors;
 
     public void Start()
     {
@@ -90,6 +101,11 @@ public sealed class SystemControlsService : IDisposable
 
     public void SetBrightness(float value)
     {
+        if (this.lastBrightness == null && this.monitors != null)
+        {
+            this.monitors.SetBrightness(value);
+            return;
+        }
         this.SuppressExternal();
         this.brightness.SetBrightness(value);
         this.lastBrightness = this.brightness.Brightness;
