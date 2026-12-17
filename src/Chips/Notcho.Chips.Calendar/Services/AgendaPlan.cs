@@ -10,17 +10,18 @@ public enum CalendarTabView
 
 /// <summary>
 /// The arithmetic behind the Calendar tab's week strip, month and agenda, kept apart from the views so it can be tested:
-/// where a week and a month's grid start, which days have something on, how many days the agenda shows, where it opens
-/// scrolled to and what an event's second line says.
+/// where a week and a month's grid start, which days have something on, how many days the agenda shows, how far above
+/// what it opens at it starts, and what an event's second line says.
 /// </summary>
 public static class AgendaPlan
 {
     /// <summary>The hour a day with nothing timed on it opens at: the start of a working day.</summary>
     public const int DefaultHour = 8;
 
-    /// <summary>How far above now, or above the first event, the agenda opens: an hour of what's just been, and a little room over the first event.</summary>
-    static readonly TimeSpan BeforeNow = TimeSpan.FromHours(1);
-    static readonly TimeSpan BeforeFirst = TimeSpan.FromMinutes(30);
+    /// <summary>How far above now the agenda opens on today: an hour of what's just been.</summary>
+    public static readonly TimeSpan BeforeNow = TimeSpan.FromHours(1);
+    /// <summary>How far above the first event the agenda opens on another day: a little room over it.</summary>
+    public static readonly TimeSpan BeforeFirst = TimeSpan.FromMinutes(30);
 
     /// <summary>The days the agenda shows side by side for a view: three, or one (the list shows the agenda's day when it shows one).</summary>
     public static int Days(CalendarTabView view) => view == CalendarTabView.ThreeDays ? 3 : 1;
@@ -66,30 +67,6 @@ public static class AgendaPlan
         }
         return days;
     }
-
-    /// <summary>
-    /// An event's end as the agenda draws it: one ending at midnight ends just before it, so it isn't drawn again as a sliver
-    /// at the top of the next day (the agenda counts it on every day from the one it starts to the one it ends).
-    /// </summary>
-    public static DateTime AgendaEnd(DateTime start, DateTime end)
-        => end > start && end.TimeOfDay == TimeSpan.Zero ? end.AddTicks(-1) : end;
-
-    /// <summary>
-    /// How far into the day the agenda opens scrolled: an hour before now on today, a little before the first timed event
-    /// on another day, and the start of a working day when there's nothing timed to show.
-    /// </summary>
-    public static TimeSpan ScrollTo(DateTime day, DateTime now, IEnumerable<(DateTime Start, bool AllDay)> events)
-    {
-        if (day.Date == now.Date)
-            return Clamp(now.TimeOfDay - BeforeNow);
-        var first = events
-            .Where(e => !e.AllDay && e.Start.Date == day.Date)
-            .Select(e => (DateTime?)e.Start)
-            .Min();
-        return first is { } start ? Clamp(start.TimeOfDay - BeforeFirst) : TimeSpan.FromHours(DefaultHour);
-    }
-
-    static TimeSpan Clamp(TimeSpan time) => time < TimeSpan.Zero ? TimeSpan.Zero : time;
 
     /// <summary>The line under an event's title in the agenda: where it is, else who organised it; null when neither is known.</summary>
     public static string? SecondLine(string? location, string? organizer)

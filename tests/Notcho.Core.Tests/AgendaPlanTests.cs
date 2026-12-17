@@ -70,33 +70,6 @@ public sealed class AgendaPlanTests
     }
 
     [Fact]
-    public void AnEventEndingAtMidnightEndsJustBeforeIt_SoTheNextDayDoesntDrawIt()
-    {
-        var start = Thursday.AddHours(23);
-        var end = AgendaPlan.AgendaEnd(start, Thursday.AddDays(1));
-        Assert.Equal(Thursday, end.Date);
-        Assert.True(end > Thursday.AddHours(23.99));
-        Assert.Equal(Thursday.AddHours(10), AgendaPlan.AgendaEnd(Thursday.AddHours(9), Thursday.AddHours(10)));
-    }
-
-    [Fact]
-    public void TheAgendaOpensAnHourBeforeNowOnToday_ElseBeforeTheFirstEvent_ElseAtEight()
-    {
-        var now = Thursday.AddHours(14.5);
-        Assert.Equal(TimeSpan.FromHours(13.5), AgendaPlan.ScrollTo(Thursday, now, []));
-        Assert.Equal(TimeSpan.Zero, AgendaPlan.ScrollTo(Thursday, Thursday.AddMinutes(20), []));
-
-        var friday = Thursday.AddDays(1);
-        Assert.Equal(TimeSpan.FromHours(10.5), AgendaPlan.ScrollTo(friday, now,
-        [
-            (friday, true),
-            (friday.AddHours(13), false),
-            (friday.AddHours(11), false)
-        ]));
-        Assert.Equal(TimeSpan.FromHours(AgendaPlan.DefaultHour), AgendaPlan.ScrollTo(friday, now, [(friday, true)]));
-    }
-
-    [Fact]
     public void TheSecondLineIsWhereItIs_ElseWhoOrganisedIt()
     {
         Assert.Equal("Room 4", AgendaPlan.SecondLine("Room 4", "Ada"));

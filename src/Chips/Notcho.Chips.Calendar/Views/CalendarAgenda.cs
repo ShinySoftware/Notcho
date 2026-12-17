@@ -1,6 +1,5 @@
 using System.Globalization;
 using Microsoft.Maui.Controls.Shapes;
-using Microsoft.Maui.Layouts;
 using Notcho.Services;
 using Shiny.Maui.Controls.Scheduler;
 
@@ -8,33 +7,22 @@ namespace Notcho.Views;
 
 /// <summary>
 /// The Calendar tab's agenda: a day (or three) of hours, each event a block in its calendar's colour from its start to its
-/// end, ones at the same time side by side, all-day events in a band over the hours, a line at now, and Join on meetings
-/// with a link that haven't ended. It's Shiny Controls' <see cref="SchedulerAgendaView"/>, fed from what
+/// end, ones at the same time side by side, all-day events in a band over the hours, a line at now behind the blocks, and
+/// Join on meetings with a link that haven't ended. It's Shiny Controls' <see cref="SchedulerAgendaView"/>, fed from what
 /// <see cref="CalendarService"/> already holds so it's built whole before it's on screen (the AppKit head never shows a
-/// view added to a layout after that). It opens scrolled to an hour before now, or to the day's first event, and grows
-/// with the panel's handle, up to the whole day.
+/// view added to a layout after that). It opens scrolled to an hour before now on today, or to just before the first event
+/// on another day, and grows with the panel's handle, up to the whole day.
 /// </summary>
 sealed class CalendarAgenda : Border
 {
     /// <summary>An hour's height: a half-hour meeting is a line of title with a Join beside it.</summary>
     public const double HourHeight = 52;
-    /// <summary>The scheduler's own column of hours, which the three-day headings line up past.</summary>
-    const double HoursColumn = 56;
-    /// <summary>The scheduler's room over midnight and under the last hour.</summary>
-    const double TimelinePadding = 20;
-    /// <summary>The scheduler's all-day band, when there are all-day events.</summary>
+    /// <summary>The scheduler's all-day band, when there are all-day events; it has no public value for it.</summary>
     const double AllDayBand = 32;
 
     readonly SchedulerAgendaView agenda;
     readonly double height;
     readonly double fullHeight;
-    readonly TimeSpan scrollTo;
-    readonly bool today;
-    readonly TimeProvider time;
-    ScrollView? scroller;
-    bool scrolled;
-    View? nowLine;
-    IDispatcherTimer? clock;
 
     /// <param name="day">The first day shown.</param>
     /// <param name="days">How many days, side by side.</param>
@@ -43,64 +31,49 @@ sealed class CalendarAgenda : Border
     public CalendarAgenda(CalendarService calendar, DateTime day, int days, TimeProvider time, double height, Action<MeetingLink>? join, CalendarTabLocalized l)
     {
         var now = time.GetLocalNow().DateTime;
-        this.time = time;
         this.height = height;
-        this.today = day.Date == now.Date;
         var shown = calendar.EventsBetween(day, day.AddDays(days));
-        this.fullHeight = 24 * HourHeight + TimelinePadding + (shown.Any(e => e.AllDay) ? AllDayBand : 0);
-        this.scrollTo = AgendaPlan.ScrollTo(day, now, shown.Select(e => (e.Start, e.AllDay)));
+        // The hours keep clear of a scroll bar that's always shown, as the panel's lists do.
+        var padding = new Thickness(0, 10, Ui.Platform?.ScrollBarRoom ?? 0, 10);
+        this.fullHeight = 24 * HourHeight + padding.VerticalThickness + (shown.Any(e => e.AllDay) ? AllDayBand : 0);
 
-        // The template and colours first: the scheduler reads them only when it lays out its days, so any set after the
-        // first property that lays them out (the days shown, the hour's height) would be missed until the next.
         this.agenda = new SchedulerAgendaView
         {
+            AutomationId = "CalendarAgenda",
             EventItemTemplate = new DataTemplate(() => new AgendaBlock(now, join, l)),
             TimezoneColor = Ui.Tertiary,
             DefaultEventColor = Ui.Blue,
-            AutomationId = "CalendarAgenda",
             // Notcho's own week strip and title pick the day, with the dots and the culture's first day of the week.
             DatePickerMode = AgendaDatePickerMode.None,
             ShowCarouselDatePicker = false,
             UseFeedback = false,
             DaysToShow = days,
             TimeSlotHeight = HourHeight,
+            TimelinePadding = padding,
             Use24HourTime = CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('H'),
             SeparatorColor = Ui.Separator,
             CurrentTimeMarkerColor = Ui.Red,
+            // Behind the events rather than over them: the blocks are washed, so the line shows through, under their titles.
+            CurrentTimeMarkerBehindEvents = true,
+            // The tab's title says the day; over three days, each column has its short name, today's in red.
+            ShowDayHeaders = days > 1,
+            DayHeaderFormat = l.ColumnDayPattern,
+            DayHeaderFontSize = 12,
+            DayHeaderTextColor = Ui.Secondary,
+            CurrentDayHeaderTextColor = Ui.Red,
+            InitialScroll = AgendaInitialScroll.Auto,
+            InitialScrollOffset = day.Date == now.Date ? AgendaPlan.BeforeNow : AgendaPlan.BeforeFirst,
+            InitialScrollTime = TimeSpan.FromHours(AgendaPlan.DefaultHour),
             SelectedDate = DateOnly.FromDateTime(day),
-            HeightRequest = height
+            HeightRequest = height,
+            Provider = new AgendaProvider(calendar)
         };
-        // Last, so the events are read once, with everything above in place; the provider answers at once, so they're laid
-        // out now, before the agenda is on screen.
-        this.agenda.Provider = new AgendaProvider(calendar);
-        // The scheduler rebuilds itself every minute to move its line at now, which leaves nothing on the AppKit head (it
-        // never shows views added after it's on screen) and scrolls back to now as it goes. With this off it lays out
-        // only when told to; the line is moved in place below instead.
-        this.agenda.ShowCurrentTimeMarker = false;
-        this.Tidy();
-
-        View content = this.agenda;
-        if (days > 1)
-            content = new VerticalStackLayout { Spacing = 0, Children = { DayHeadings(day, days, now, l), this.agenda } };
 
         this.StrokeThickness = 0;
         this.StrokeShape = new RoundRectangle { CornerRadius = Ui.CardRadius };
         this.BackgroundColor = Ui.Surface;
         this.Padding = new Thickness(0, 4, 4, 4);
-        this.Content = content;
-
-        this.Loaded += (_, _) => this.Shown();
-        // Loaded can come before the hours have a size to scroll in (and on AppKit it's not always raised for a tab built
-        // again), so the first size they're given counts as shown too.
-        if (this.scroller != null)
-            this.scroller.SizeChanged += (_, _) => this.Shown();
-        if (this.scroller?.Content is { } hours)
-            hours.SizeChanged += (_, _) => this.Shown();
-        this.Unloaded += (_, _) =>
-        {
-            this.clock?.Stop();
-            this.clock = null;
-        };
+        this.Content = this.agenda;
     }
 
     /// <summary>How much taller it can usefully get: the rest of the day.</summary>
@@ -111,124 +84,6 @@ sealed class CalendarAgenda : Border
     {
         this.agenda.HeightRequest = this.height + extra;
         return extra;
-    }
-
-    /// <summary>
-    /// Fits the scheduler's parts to the panel where it has no setting for them: its heading of the day goes (the tab's
-    /// title says the day, and over three days its long dates wouldn't fit, so the tab draws short ones), its hours keep
-    /// clear of a scroll bar that's always shown, events at the same time sit side by side rather than over each other (see
-    /// <see cref="SideBySide"/>), and its line at now goes behind the events and is found to be moved each minute.
-    /// </summary>
-    void Tidy()
-    {
-        if (this.agenda.Content is Grid root)
-        {
-            foreach (var heading in root.Children.OfType<Grid>().Where(g => Grid.GetRow(g) == 2))
-                heading.IsVisible = false;
-        }
-
-        var parts = this.agenda.GetVisualTreeDescendants().OfType<View>().ToList();
-        this.scroller = parts.OfType<ScrollView>().FirstOrDefault(s => s.Orientation == ScrollOrientation.Vertical);
-        if (this.scroller?.Content is Grid hours && Ui.Platform?.ScrollBarRoom is > 0 and var room)
-            hours.Padding = new Thickness(hours.Padding.Left, hours.Padding.Top, hours.Padding.Right + room, hours.Padding.Bottom);
-        this.nowLine = parts.FirstOrDefault(v => v.GetType().Name == "CurrentTimeIndicator");
-        // Behind the events rather than over them: the blocks are washed, so the line shows through, under their titles.
-        if (this.nowLine is { Parent: AbsoluteLayout behind } line)
-        {
-            behind.Children.Remove(line);
-            behind.Children.Insert(0, line);
-        }
-        foreach (var layer in parts.OfType<AbsoluteLayout>())
-            SideBySide(layer);
-    }
-
-    /// <summary>
-    /// Puts events at the same time side by side. The scheduler places the one in column c of n at a proportional x of c/n,
-    /// but an <see cref="AbsoluteLayout"/> takes a proportional x as a share of the room the view leaves (x·(W−w)), so
-    /// the second of three started under the first. Each is moved to c/(n−1), which lands it at c/n of the width.
-    /// </summary>
-    static void SideBySide(AbsoluteLayout layer)
-    {
-        var placed = layer.Children
-            .OfType<View>()
-            .Where(v => AbsoluteLayout.GetLayoutFlags(v).HasFlag(AbsoluteLayoutFlags.XProportional))
-            .Select(v => (View: v, Bounds: AbsoluteLayout.GetLayoutBounds(v)))
-            .Where(p => p.Bounds.Width is > 0 and < 1)
-            .ToList();
-        foreach (var (view, bounds) in placed)
-        {
-            var columns = (int)Math.Round(1 / bounds.Width);
-            var column = (int)Math.Round(bounds.X * columns);
-            var x = columns > 1 ? (double)column / (columns - 1) : 0;
-            AbsoluteLayout.SetLayoutBounds(view, new Rect(x, bounds.Y, bounds.Width, bounds.Height));
-        }
-    }
-
-    /// <summary>
-    /// Scrolls to where the day's worth looking, the first time the hours have a size: never again after, so growing the
-    /// panel or the line at now moving doesn't take the day away from where it was scrolled to.
-    /// </summary>
-    void ScrollOnce()
-    {
-        if (this.scrolled || this.scroller is not { Height: > 0 } scroller)
-            return;
-        this.scrolled = true;
-        var y = this.scrollTo.TotalHours * HourHeight;
-        // Asked again over the first moments: on AppKit a scroll asked for while the panel is still opening is taken (ScrollY
-        // says so) but not shown. Each is a hair off the last, so it's not skipped as already done; none once it's been
-        // scrolled by hand.
-        var asked = y;
-        foreach (var (wait, at) in new[] { (150, y), (600, y + 0.5), (1500, y) })
-        {
-            this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(wait), () =>
-            {
-                if (Math.Abs(scroller.ScrollY - asked) > 1 && wait > 150)
-                    return;
-                asked = at;
-                _ = scroller.ScrollToAsync(0, at, false);
-            });
-        }
-    }
-
-    /// <summary>On screen: scrolled to where the day's worth looking, and the line at now kept moving.</summary>
-    void Shown()
-    {
-        this.ScrollOnce();
-
-        if (!this.today || this.nowLine == null || this.clock != null)
-            return;
-        this.clock = this.Dispatcher.CreateTimer();
-        this.clock.Interval = TimeSpan.FromMinutes(1);
-        this.clock.Tick += (_, _) => this.MoveNowLine();
-        this.clock.Start();
-    }
-
-    /// <summary>Moves the scheduler's line at now to the minute, in place, with the time on it.</summary>
-    void MoveNowLine()
-    {
-        if (this.nowLine is not { } line)
-            return;
-        var now = this.time.GetLocalNow().DateTime;
-        AbsoluteLayout.SetLayoutBounds(line, new Rect(0, now.TimeOfDay.TotalHours * HourHeight, 1, 16));
-        var label = line.GetVisualTreeDescendants().OfType<Label>().FirstOrDefault();
-        if (label != null)
-            label.Text = now.ToString(this.agenda.Use24HourTime ? "HH:mm" : "h:mm tt", CultureInfo.CurrentCulture);
-    }
-
-    /// <summary>The three days' short names over their columns, past the scheduler's hours; today's in red.</summary>
-    static View DayHeadings(DateTime day, int days, DateTime now, CalendarTabLocalized l)
-    {
-        var grid = new Grid { Padding = new Thickness(0, 2, 0, 4) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition(HoursColumn));
-        for (var i = 0; i < days; i++)
-        {
-            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            var date = day.Date.AddDays(i);
-            var heading = Ui.Label(date.ToString(l.ColumnDayPattern), 12, bold: true, color: date == now.Date ? Ui.Red : Ui.Secondary);
-            heading.Margin = new Thickness(6, 0, 0, 0);
-            grid.Children.Add(heading.At(column: i + 1));
-        }
-        return grid;
     }
 }
 
@@ -243,7 +98,7 @@ sealed class AgendaEvent : SchedulerEvent
         this.Color = item.Color;
         this.IsAllDay = item.AllDay;
         this.Start = new DateTimeOffset(item.Start);
-        this.End = new DateTimeOffset(AgendaPlan.AgendaEnd(item.Start, item.End));
+        this.End = new DateTimeOffset(item.End);
     }
 
     public CalendarItem Item { get; }
