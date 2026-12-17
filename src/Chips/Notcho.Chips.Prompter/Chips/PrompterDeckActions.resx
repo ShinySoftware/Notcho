@@ -56,4 +56,10 @@
     <value>Teleprompter text size</value>
     <comment>Dial name.</comment>
   </data>
+  <data name="PrompterScreen" xml:space="preserve">
+    <value>Teleprompter screen</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Screen</value>
+  </data>
 </root>

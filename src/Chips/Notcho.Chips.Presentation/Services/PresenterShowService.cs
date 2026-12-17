@@ -431,6 +431,32 @@ sealed class PresenterShowService : ISlideShows
         return preview.Picture;
     }
 
+    /// <summary>
+    /// The deck's notes for the teleprompter, read as the show reads the deck (the same checks, nothing rendered), slides
+    /// the show skips left out. Null for a file the show wouldn't open.
+    /// </summary>
+    public async Task<IReadOnlyList<SlideNotes>?> ReadNotesAsync(string path)
+    {
+        if (DeckChecks.Check(path) != DeckRefusal.None)
+            return null;
+        try
+        {
+            using var cancel = new CancellationTokenSource(OpenTimeout);
+            var deck = await Task.Run(() => SlideDeck.OpenAsync(path, null, editable: false, cancel.Token)).ConfigureAwait(false);
+            return deck.Slides
+                .Where(slide => !slide.IsHidden)
+                .Select(slide => new SlideNotes(NullIfBlank(slide.Title), NullIfBlank(slide.Notes)))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Couldn't read a deck's notes for the teleprompter");
+            return null;
+        }
+    }
+
+    static string? NullIfBlank(string? text) => String.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
     /// <summary>The checks, then the renderer, for a recent deck's count and first slide; nothing kept but those.</summary>
     static async Task<RecentPreview> Preview(string path)
     {

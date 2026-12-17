@@ -49,4 +49,19 @@
   <data name="Speed" xml:space="preserve">
     <value>{0} pt/s</value>
   </data>
+  <data name="GuidanceScroll" xml:space="preserve">
+    <value>Vitesse fixe. Cliquez pour suivre votre voix mot à mot</value>
+  </data>
+  <data name="GuidanceWords" xml:space="preserve">
+    <value>Mot à mot avec votre voix. Cliquez pour défiler quand vous parlez</value>
+  </data>
+  <data name="GuidanceVoice" xml:space="preserve">
+    <value>Défile quand vous parlez. Cliquez pour une vitesse fixe</value>
+  </data>
+  <data name="ShowScreen" xml:space="preserve">
+    <value>Afficher l’écran du prompteur</value>
+  </data>
+  <data name="HideScreen" xml:space="preserve">
+    <value>Fermer l’écran du prompteur</value>
+  </data>
 </root>

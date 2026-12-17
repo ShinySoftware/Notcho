@@ -43,4 +43,10 @@
   <data name="PrompterTextSize" xml:space="preserve">
     <value>Taille du texte du prompteur</value>
   </data>
+  <data name="PrompterScreen" xml:space="preserve">
+    <value>Écran du prompteur</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Écran</value>
+  </data>
 </root>

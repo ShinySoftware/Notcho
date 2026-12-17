@@ -14,7 +14,14 @@ public sealed class PrompterSettings : ChipSettings
     public const double MaxTeleprompterHeight = 400;
 
     /// <summary>Backed up but never synced: the panel's size, which fits this computer's screen.</summary>
-    static readonly HashSet<string> NotSynced = [nameof(TeleprompterWidth), nameof(TeleprompterHeight)];
+    static readonly HashSet<string> NotSynced =
+    [
+        nameof(TeleprompterWidth), nameof(TeleprompterHeight),
+        nameof(TeleprompterScreenDisplay), nameof(TeleprompterScreenFlip), nameof(TeleprompterScreenFontSize)
+    ];
+
+    public const double MinScreenFontSize = 24;
+    public const double MaxScreenFontSize = 160;
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;
 
@@ -62,5 +69,62 @@ public sealed class PrompterSettings : ChipSettings
     {
         get => this.Bool(nameof(this.TeleprompterFollowVoice), false);
         set => this.Set(nameof(this.TeleprompterFollowVoice), value);
+    }
+
+    /// <summary>
+    /// How the script moves while it plays: on a timer, word by word with the voice, or on the timer while a voice is
+    /// heard. Until it's picked, it's word by word for someone who had Follow my voice on, so nothing changes for them.
+    /// </summary>
+    public PrompterGuidance TeleprompterGuidance
+    {
+        get => Enum.TryParse<PrompterGuidance>(this.Text(nameof(this.TeleprompterGuidance)), out var guidance)
+            ? guidance
+            : this.TeleprompterFollowVoice ? PrompterGuidance.Words : PrompterGuidance.Scroll;
+        set => this.Set(nameof(this.TeleprompterGuidance), value.ToString());
+    }
+
+    /// <summary>The script's typeface, on the notch and the screen.</summary>
+    public PrompterFont TeleprompterFont
+    {
+        get => Enum.TryParse<PrompterFont>(this.Text(nameof(this.TeleprompterFont)), out var font) ? font : PrompterFont.Sans;
+        set => this.Set(nameof(this.TeleprompterFont), value.ToString());
+    }
+
+    /// <summary>The colour the word being read is marked in.</summary>
+    public PrompterHighlight TeleprompterHighlight
+    {
+        get => Enum.TryParse<PrompterHighlight>(this.Text(nameof(this.TeleprompterHighlight)), out var colour) ? colour : PrompterHighlight.Yellow;
+        set => this.Set(nameof(this.TeleprompterHighlight), value.ToString());
+    }
+
+    /// <summary>
+    /// Keep the teleprompter out of screen shares and recordings, where the system allows: the notch while the Prompter
+    /// tab shows, and the teleprompter screen. On unless turned off: a script in a recording gives the game away.
+    /// </summary>
+    public bool TeleprompterHideFromShare
+    {
+        get => this.Bool(nameof(this.TeleprompterHideFromShare), true);
+        set => this.Set(nameof(this.TeleprompterHideFromShare), value);
+    }
+
+    /// <summary>The display the teleprompter screen covers, by id; null for the first one that isn't built in.</summary>
+    public string? TeleprompterScreenDisplay
+    {
+        get => this.Text(nameof(this.TeleprompterScreenDisplay));
+        set => this.Set(nameof(this.TeleprompterScreenDisplay), value);
+    }
+
+    /// <summary>How the teleprompter screen is turned: mirrored for a teleprompter's glass, upside down, or both.</summary>
+    public PrompterFlip TeleprompterScreenFlip
+    {
+        get => Enum.TryParse<PrompterFlip>(this.Text(nameof(this.TeleprompterScreenFlip)), out var flip) ? flip : PrompterFlip.None;
+        set => this.Set(nameof(this.TeleprompterScreenFlip), value.ToString());
+    }
+
+    /// <summary>The text size on the teleprompter screen, which is read from further away than the notch.</summary>
+    public double TeleprompterScreenFontSize
+    {
+        get => this.Double(nameof(this.TeleprompterScreenFontSize), 64);
+        set => this.Set(nameof(this.TeleprompterScreenFontSize), Math.Clamp(Math.Round(value), MinScreenFontSize, MaxScreenFontSize));
     }
 }

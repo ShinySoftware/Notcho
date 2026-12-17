@@ -48,6 +48,7 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
 
     const uint MAPVK_VK_TO_CHAR = 2;
     const int VK_CONTROL = 0x11;
+    const int VK_SHIFT = 0x10;
     const int VK_LWIN = 0x5B;
     const int VK_RWIN = 0x5C;
 
@@ -241,6 +242,9 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
     /// <summary>The audience view's invite windows, by handle, and their key handler: their keys are the invite's, not the show's.</summary>
     static readonly HashSet<IntPtr> InviteWindows = [];
     static Func<string, bool>? inviteKey;
+    /// <summary>The teleprompter screen's windows, by handle, and their key handler, which hears modifiers too (Ctrl+← is a page back).</summary>
+    static readonly HashSet<IntPtr> PrompterWindows = [];
+    static Func<string, bool>? prompterKey;
     static IntPtr hook;
 
     /// <summary>Windows placed in a window once already: moved or resized by hand since, they stay where they were put.</summary>
@@ -276,10 +280,13 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
     {
         if (window.Handler?.PlatformView is not WinUIWindow native)
             return;
-        if (role == ShowWindowRole.Invite)
-            InviteWindows.Add(Hwnd(native));
-        else
-            ShowWindows.Add(Hwnd(native));
+        var set = role switch
+        {
+            ShowWindowRole.Invite => InviteWindows,
+            ShowWindowRole.Prompter => PrompterWindows,
+            _ => ShowWindows
+        };
+        set.Add(Hwnd(native));
     }
 
     public void FullScreen(MauiWindow window, string displayId)
@@ -389,10 +396,26 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
         });
     }
 
-    /// <summary>The hook goes once neither the show nor an invite needs it.</summary>
+    public IDisposable BeginPrompter(Func<string, bool> key)
+    {
+        prompterKey = key;
+        if (hook == IntPtr.Zero)
+            hook = SetWindowsHookEx(WH_KEYBOARD, &OnKey, IntPtr.Zero, GetCurrentThreadId());
+        var awake = KeepDisplayOn();
+        return new Session(() =>
+        {
+            prompterKey = null;
+            Unhook();
+            LetDisplaySleep(awake);
+            // Its windows close with it: a handle may be another window's later.
+            PrompterWindows.Clear();
+        });
+    }
+
+    /// <summary>The hook goes once neither the show, an invite nor the teleprompter screen needs it.</summary>
     static void Unhook()
     {
-        if (showKey != null || inviteKey != null || hook == IntPtr.Zero)
+        if (showKey != null || inviteKey != null || prompterKey != null || hook == IntPtr.Zero)
             return;
         UnhookWindowsHookEx(hook);
         hook = IntPtr.Zero;
@@ -408,6 +431,8 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
     static IntPtr OnKey(int code, IntPtr wParam, IntPtr lParam)
     {
         var front = GetForegroundWindow();
+        if (code == HC_ACTION && prompterKey != null && PrompterWindows.Contains(front))
+            return OnPrompterKey(code, wParam, lParam);
         var handler = InviteWindows.Contains(front) ? inviteKey : ShowWindows.Contains(front) ? showKey : null;
         if (code != HC_ACTION || handler == null)
             return CallNextHookEx(hook, code, wParam, lParam);
@@ -425,6 +450,24 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
         if (name != null)
             MainThread.BeginInvokeOnMainThread(() => handler(name));
         return new IntPtr(1);
+    }
+
+    /// <summary>
+    /// A key in the teleprompter screen, named with Shift and Ctrl ("Primary", as ⌘ on a Mac) before it: kept when the
+    /// teleprompter used it; Alt and Windows-key shortcuts, and every key it doesn't use, go on.
+    /// The handler only queues the move, so it's asked here, inside the hook.
+    /// </summary>
+    static IntPtr OnPrompterKey(int code, IntPtr wParam, IntPtr lParam)
+    {
+        var vk = (int)wParam.ToInt64();
+        var flags = lParam.ToInt64();
+        var altDown = (flags & (1L << 29)) != 0;
+        if (altDown || GetKeyState(VK_LWIN) < 0 || GetKeyState(VK_RWIN) < 0 || IsPassedThrough(vk) || KeyName(vk) is not { } key)
+            return CallNextHookEx(hook, code, wParam, lParam);
+        var name = (GetKeyState(VK_CONTROL) < 0 ? "Primary+" : "") + (GetKeyState(VK_SHIFT) < 0 ? "Shift+" : "") + key;
+        // Only a key going down (or repeating) is the teleprompter's: the screen has nothing a key coming up could press.
+        var down = (flags & (1L << 31)) == 0;
+        return down && prompterKey!(name) ? new IntPtr(1) : CallNextHookEx(hook, code, wParam, lParam);
     }
 
     /// <summary>Modifiers alone, Caps Lock, and the browser, volume, media and launch keys.</summary>

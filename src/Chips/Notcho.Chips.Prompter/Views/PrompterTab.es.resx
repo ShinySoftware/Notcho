@@ -49,4 +49,19 @@
   <data name="Speed" xml:space="preserve">
     <value>{0} pt/s</value>
   </data>
+  <data name="GuidanceScroll" xml:space="preserve">
+    <value>Velocidad fija. Haz clic para seguir tu voz palabra a palabra</value>
+  </data>
+  <data name="GuidanceWords" xml:space="preserve">
+    <value>Palabra a palabra con tu voz. Haz clic para avanzar mientras hablas</value>
+  </data>
+  <data name="GuidanceVoice" xml:space="preserve">
+    <value>Avanza mientras hablas. Haz clic para una velocidad fija</value>
+  </data>
+  <data name="ShowScreen" xml:space="preserve">
+    <value>Mostrar la pantalla del teleprompter</value>
+  </data>
+  <data name="HideScreen" xml:space="preserve">
+    <value>Cerrar la pantalla del teleprompter</value>
+  </data>
 </root>

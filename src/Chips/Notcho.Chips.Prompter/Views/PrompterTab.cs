@@ -6,89 +6,38 @@ namespace Notcho.Views;
 /// The script, scrolling right under the camera and fading out at the edges, over a bar of controls. The bar
 /// has presentation mode's switch too, so a talk can start from here; its profile is edited on the Deck tab.
 /// </summary>
+/// <remarks>
+/// A click on the script puts the reader on the word clicked and lets the panel take the keyboard, so the keys while
+/// reading work (<see cref="PrompterKeys"/>) until another app is clicked or Esc. The notch never takes it otherwise.
+/// </remarks>
 sealed class PrompterTab : VerticalStackLayout, IShownView
 {
-    const double FadeHeight = 18;
-
     /// <summary>The shortest the script's window gets while the panel's edge is dragged: a line or so.</summary>
     const double MinViewport = 40;
 
     readonly TeleprompterService prompter;
+    readonly PrompterSettings settings;
     readonly PrompterTabLocalized l;
-    readonly ScrollView scroller;
-    readonly VerticalStackLayout script;
-    /// <summary>One label per line of the script, so the line a word is on can be found and redrawn alone.</summary>
-    readonly Label[] lines;
-    /// <summary>The script's window: the teleprompter's height, or what the panel's edge is being dragged to.</summary>
-    double viewportHeight;
-    /// <summary>The words drawn read and highlighted: up to this one.</summary>
-    int shownWord = -1;
+    readonly PrompterScriptView script;
+    readonly Label? page;
+    readonly BoxView? speaking;
+    bool typing;
 
-    public PrompterTab(TeleprompterService prompter, IPresentationMode presentation, Action openSettings, PrompterTabLocalized l)
+    public PrompterTab(TeleprompterService prompter, PrompterSettings settings, PrompterScreens screens, IPresentationMode presentation, Action openSettings, PrompterTabLocalized l)
     {
         this.prompter = prompter;
+        this.settings = settings;
         this.l = l;
-        this.viewportHeight = prompter.Height;
         this.Spacing = 10;
 
-        var width = prompter.Width - Ui.PanelPadding - 8;
-        this.lines = prompter.Follower.Paragraphs
-            .Select(text => new Label
-            {
-                // A blank line still takes a line's height.
-                Text = text.Length == 0 ? " " : text,
-                FontSize = prompter.FontSize,
-                FontAttributes = FontAttributes.Bold,
-                TextColor = Ui.Text,
-                LineBreakMode = LineBreakMode.WordWrap,
-                LineHeight = 1.15,
-                WidthRequest = width
-            })
-            .ToArray();
-        this.script = new VerticalStackLayout { Spacing = 0 };
-        foreach (var line in this.lines)
-            this.script.Children.Add(line);
-        // Room after the last line for it to scroll up under the camera.
-        var tail = new BoxView { HeightRequest = this.viewportHeight, Color = Colors.Transparent, InputTransparent = true };
-        this.script.Children.Add(tail);
-
-        this.scroller = new ScrollView
-        {
-            HeightRequest = this.viewportHeight,
-            Orientation = ScrollOrientation.Vertical,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Never,
-            Content = this.script
-        };
-        // A rebuilt tab (pause, end of script, a new text size) starts at the top. Put it back where the
-        // service says once the text has a size to scroll — the timer won't while paused.
-        this.script.SizeChanged += (_, _) => this.Scroll();
-        this.ShowWord(follow: false);
-
-        // The panel's colour fading to clear over the top and bottom, so lines slide in and out rather than
-        // being cut. The script sits in the middle of the panel, so a gradient panel fades from about there.
-        static BoxView Fade(bool top) => new()
-        {
-            HeightRequest = FadeHeight,
-            InputTransparent = true,
-            VerticalOptions = top ? LayoutOptions.Start : LayoutOptions.End,
-            Background = new LinearGradientBrush(
-                [new GradientStop(Ui.OpenFill.At(top ? 0.35 : 0.65), 0), new GradientStop(Ui.OpenFill.At(top ? 0.35 : 0.65).WithAlpha(0), 1)],
-                new Point(0, top ? 0 : 1),
-                new Point(0, top ? 1 : 0))
-        };
-        this.Children.Add(new Grid { Children = { this.scroller, Fade(true), Fade(false) } });
+        this.script = new PrompterScriptView(prompter, settings, new PrompterLook(prompter.Width - Ui.PanelPadding - 8, prompter.Height, prompter.FontSize, Ui.OpenFill.At(0.5), Leads: true));
+        this.script.Tapped += (_, _) => this.TakeKeys();
+        this.Children.Add(this.script);
 
         // Dragging the panel's edge resizes the script's window as it goes; letting go keeps the new height, and the tab
         // is built again at it.
-        var ownHeight = this.viewportHeight;
-        SizedTab.Attach(this, by =>
-        {
-            var height = Math.Max(MinViewport, ownHeight + by);
-            this.viewportHeight = height;
-            this.scroller.HeightRequest = height;
-            tail.HeightRequest = height;
-            this.Scroll();
-        });
+        var ownHeight = prompter.Height;
+        SizedTab.Attach(this, by => this.script.Resize(Math.Max(MinViewport, ownHeight + by)));
 
         var speed = Ui.Label(this.SpeedText(prompter.Speed), 10, bold: true, color: Ui.Secondary, width: 54);
         speed.HorizontalTextAlignment = TextAlignment.Center;
@@ -100,63 +49,65 @@ sealed class PrompterTab : VerticalStackLayout, IShownView
             speed.Text = this.SpeedText(prompter.Speed);
         }
 
-        var running = prompter.IsRunning;
-        var transport = new HorizontalStackLayout
+        var transport = new HorizontalStackLayout { Spacing = 6, Children = { this.PlayButton() } };
+        // Where there's a recognizer: the way play moves the script, a press to the next.
+        if (prompter.CanListen)
+            transport.Children.Add(this.GuidanceButton());
+        // Voice-activated: lit while a voice is heard, which is while the script scrolls.
+        if (prompter.Guidance == PrompterGuidance.Voice && prompter.IsListening)
         {
-            Spacing = 6,
+            this.speaking = new BoxView { WidthRequest = 8, HeightRequest = 8, CornerRadius = 4, VerticalOptions = LayoutOptions.Center };
+            this.ShowSpeaking();
+            transport.Children.Add(this.speaking);
+        }
+
+        var left = new HorizontalStackLayout
+        {
+            Spacing = 0,
+            VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                Ui.SymbolButton(running ? "pause.fill" : "play.fill", prompter.Toggle, 16, Colors.Black, running ? l.Pause : l.Play, Ui.Text, new Thickness(14, 6))
+                Ui.SymbolButton("backward.end.fill", prompter.Restart, 13, Ui.Secondary, l.Restart),
+                Ui.SymbolButton("chevron.up", () => prompter.Nudge(-40), 13, Ui.Secondary, l.Back),
+                Ui.SymbolButton("chevron.down", () => prompter.Nudge(40), 13, Ui.Secondary, l.Forward),
+                this.PresentButton(presentation)
             }
         };
-        // Offered when turned on in Settings: follow the voice rather than the clock.
-        if (prompter.CanFollowVoice)
+        // A script in pages says which page it's on.
+        if (prompter.Follower.PageStarts.Count > 1)
         {
-            var listening = prompter.IsListening;
-            transport.Children.Add(Ui.SymbolButton(
-                "mic.fill",
-                () => _ = prompter.ToggleListening(),
-                15,
-                listening ? Colors.White : Ui.Secondary,
-                listening ? l.StopFollowingVoice : l.FollowVoice,
-                listening ? Ui.Red : Ui.Raised,
-                new Thickness(12, 6)));
+            this.page = Ui.Label("", 10, bold: true, color: Ui.Secondary);
+            this.page.VerticalOptions = LayoutOptions.Center;
+            this.page.Margin = new Thickness(6, 0, 0, 0);
+            left.Children.Add(this.page);
         }
+
+        var right = new HorizontalStackLayout
+        {
+            Spacing = 0,
+            HorizontalOptions = LayoutOptions.End,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                Ui.SymbolButton("tortoise.fill", () => ChangeSpeed(-4), 13, Ui.Secondary, l.Slower),
+                speed,
+                Ui.SymbolButton("hare.fill", () => ChangeSpeed(4), 13, Ui.Secondary, l.Faster),
+                Ui.SymbolButton("textformat.size.smaller", () => prompter.ChangeFontSize(-2), 13, Ui.Secondary, l.SmallerText),
+                Ui.SymbolButton("textformat.size.larger", () => prompter.ChangeFontSize(2), 13, Ui.Secondary, l.LargerText)
+            }
+        };
+        // The teleprompter screen, on a head that can cover a display.
+        if (screens.IsAvailable)
+        {
+            var on = screens.IsOn;
+            right.Children.Add(Ui.SymbolButton("display", screens.Toggle, 13, on ? Colors.Black : Ui.Secondary, on ? l.HideScreen : l.ShowScreen, on ? Ui.Orange : null));
+        }
+        right.Children.Add(Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, l.EditScript));
 
         var bar = new Grid
         {
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
-            Children =
-            {
-                new HorizontalStackLayout
-                {
-                    Spacing = 0,
-                    VerticalOptions = LayoutOptions.Center,
-                    Children =
-                    {
-                        Ui.SymbolButton("backward.end.fill", prompter.Restart, 13, Ui.Secondary, l.Restart),
-                        Ui.SymbolButton("chevron.up", () => prompter.Nudge(-40), 13, Ui.Secondary, l.Back),
-                        Ui.SymbolButton("chevron.down", () => prompter.Nudge(40), 13, Ui.Secondary, l.Forward),
-                        this.PresentButton(presentation)
-                    }
-                }.At(column: 0),
-                transport.At(column: 1),
-                new HorizontalStackLayout
-                {
-                    Spacing = 0,
-                    HorizontalOptions = LayoutOptions.End,
-                    VerticalOptions = LayoutOptions.Center,
-                    Children =
-                    {
-                        Ui.SymbolButton("tortoise.fill", () => ChangeSpeed(-4), 13, Ui.Secondary, l.Slower),
-                        speed,
-                        Ui.SymbolButton("hare.fill", () => ChangeSpeed(4), 13, Ui.Secondary, l.Faster),
-                        Ui.SymbolButton("textformat.size.smaller", () => prompter.ChangeFontSize(-2), 13, Ui.Secondary, l.SmallerText),
-                        Ui.SymbolButton("textformat.size.larger", () => prompter.ChangeFontSize(2), 13, Ui.Secondary, l.LargerText),
-                        Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, l.EditScript)
-                    }
-                }.At(column: 2)
-            }
+            Children = { left.At(column: 0), transport.At(column: 1), right.At(column: 2) }
         };
         if (prompter.CanFollowVoice && Dictation.Problem(prompter.Speech) is { } speechProblem)
         {
@@ -169,6 +120,55 @@ sealed class PrompterTab : VerticalStackLayout, IShownView
             this.Children.Add(caption);
         }
         this.Children.Add(Ui.Card(bar, new Thickness(6, 4)));
+        this.ShowPage();
+
+        // The keys while reading reach the tab only once a click on the script has let the panel take the keyboard.
+        Ui.Platform.TrackKeys(this, this.OnKey);
+        this.Loaded += (_, _) => Ui.Platform.HideFromCapture(this, settings.TeleprompterHideFromShare);
+        this.Unloaded += (_, _) =>
+        {
+            this.script.Release();
+            this.LetGoOfKeys();
+            Ui.Platform.HideFromCapture(this, false);
+        };
+    }
+
+    /// <summary>
+    /// Play and pause. In a voice mode it's the microphone: red while listening, which is when the script moves.
+    /// </summary>
+    Border PlayButton()
+    {
+        var prompter = this.prompter;
+        if (prompter.Guidance == PrompterGuidance.Scroll)
+        {
+            var running = prompter.IsRunning;
+            return Ui.SymbolButton(running ? "pause.fill" : "play.fill", prompter.Toggle, 16, Colors.Black, running ? this.l.Pause : this.l.Play, Ui.Text, new Thickness(14, 6));
+        }
+        var listening = prompter.IsListening;
+        return Ui.SymbolButton(
+            listening ? "pause.fill" : "mic.fill",
+            prompter.Toggle,
+            15,
+            Colors.White,
+            listening ? this.l.StopFollowingVoice : this.l.FollowVoice,
+            listening ? Ui.Red : Ui.Raised,
+            new Thickness(14, 6));
+    }
+
+    /// <summary>The way play moves the script, shown by its symbol; a press picks the next (Settings has the three by name).</summary>
+    Border GuidanceButton()
+    {
+        var guidance = this.prompter.Guidance;
+        var (symbol, hint) = guidance switch
+        {
+            PrompterGuidance.Words => ("text.alignleft", this.l.GuidanceWords),
+            PrompterGuidance.Voice => ("waveform", this.l.GuidanceVoice),
+            _ => ("timer", this.l.GuidanceScroll)
+        };
+        var next = (PrompterGuidance)(((int)guidance + 1) % 3);
+        var button = Ui.SymbolButton(symbol, () => this.settings.TeleprompterGuidance = next, 13, Ui.Secondary, hint, Ui.Raised, new Thickness(10, 6));
+        ToolTipProperties.SetText(button, hint);
+        return button;
     }
 
     /// <summary>
@@ -185,98 +185,66 @@ sealed class PrompterTab : VerticalStackLayout, IShownView
         return button;
     }
 
-    /// <summary>
-    /// Draws the words read so far dimmed and the one being read highlighted, then scrolls it into view
-    /// a third of the way down. Called when the reader moves on a word.
-    /// </summary>
-    public void ShowWord(bool follow = true)
+    /// <summary>Clicked: the panel takes the keyboard until another app is clicked, so the keys while reading reach it.</summary>
+    void TakeKeys()
     {
-        var words = this.prompter.Follower.Words;
-        var current = this.prompter.Follower.Current;
-        var was = this.shownWord;
-        this.shownWord = current;
-
-        int Line(int word) => word >= 0 && word < words.Count ? words[word].Paragraph : -1;
-        var fromLine = Math.Max(0, Math.Min(Line(was), Line(current)));
-        var toLine = Math.Max(Line(was), Line(current));
-        // Only the lines between the old word and the new one change.
-        for (var i = fromLine; i <= toLine && i < this.lines.Length; i++)
-            this.DrawLine(i, current);
-
-        if (follow && current >= 0 && current < words.Count)
-            this.FollowWord(words[current]);
-    }
-
-    void DrawLine(int index, int current)
-    {
-        var label = this.lines[index];
-        var words = this.prompter.Follower.Words;
-        var text = this.prompter.Follower.Paragraphs[index];
-        var word = current >= 0 && current < words.Count ? words[current] : null;
-
-        if (word == null || index > word.Paragraph)
-        {
-            label.FormattedText = null;
-            label.TextColor = Ui.Text;
-        }
-        else if (index < word.Paragraph)
-        {
-            label.FormattedText = null;
-            label.TextColor = Ui.Secondary;
-        }
-        else
-        {
-            var end = word.Start + word.Length;
-            label.FormattedText = new FormattedString
-            {
-                Spans =
-                {
-                    this.Span(text[..word.Start], Ui.Secondary),
-                    this.Span(text[word.Start..end], Ui.Yellow, Ui.Yellow.WithAlpha(0.2f)),
-                    this.Span(text[end..], Ui.Text)
-                }
-            };
-        }
-    }
-
-    Span Span(string text, Color color, Color? background = null) => new()
-    {
-        Text = text,
-        TextColor = color,
-        BackgroundColor = background,
-        FontSize = this.prompter.FontSize,
-        FontAttributes = FontAttributes.Bold,
-        LineHeight = 1.15
-    };
-
-    /// <summary>
-    /// Where the word is: its line's top, plus how far through the line it is — the line wraps evenly, so
-    /// the share of its characters before the word is close to the share of its height.
-    /// </summary>
-    void FollowWord(ScriptWord word)
-    {
-        var line = this.lines[word.Paragraph];
-        if (line.Height <= 0)
+        if (this.typing)
             return;
+        this.typing = true;
+        Ui.Platform.AllowTyping(this, true, this.LetGoOfKeys);
+    }
 
-        var length = Math.Max(1, this.prompter.Follower.Paragraphs[word.Paragraph].Length);
-        var y = line.Y + line.Height * word.Start / length;
-        this.prompter.SeekTo(y - this.viewportHeight / 3);
+    void LetGoOfKeys()
+    {
+        if (!this.typing)
+            return;
+        this.typing = false;
+        Ui.Platform.AllowTyping(this, false);
+    }
+
+    bool OnKey(string key)
+    {
+        var move = PrompterKeys.Move(key);
+        if (move == PrompterMove.None)
+            return false;
+        // Esc stops, and gives the keyboard back to the app that had it.
+        if (move == PrompterMove.Stop)
+            this.LetGoOfKeys();
+        this.prompter.Move(move);
+        return true;
+    }
+
+    void ShowPage()
+    {
+        if (this.page == null)
+            return;
+        var (page, count) = this.prompter.Pages;
+        this.page.Text = $"{page + 1}/{count}";
+    }
+
+    void ShowSpeaking()
+    {
+        if (this.speaking != null)
+            this.speaking.Color = this.prompter.IsSpeaking ? Ui.Green : Ui.Secondary.WithAlpha(0.4f);
+    }
+
+    /// <summary>Voice-activated: the dot lit or not, in place.</summary>
+    public void SpeakingChanged() => this.ShowSpeaking();
+
+    /// <summary>The reader moved on a word: drawn, and scrolled to.</summary>
+    public void ShowWord()
+    {
+        this.script.ShowWord();
+        this.ShowPage();
     }
 
     string SpeedText(double speed) => this.l.SpeedFormat(speed.ToString("0"));
 
-
-    /// <summary>Follows the service's offset. Called on every teleprompter frame.</summary>
+    /// <summary>Follows the teleprompter's place. Called on every frame.</summary>
     public void Scroll()
     {
-        var max = Math.Max(0, this.scroller.ContentSize.Height - this.viewportHeight);
-        this.prompter.Measured(max);
-        if (max > 0 && this.prompter.Offset >= max)
-            this.prompter.ReachedEnd();
-
-        // The voice moves a line at a time: glide there. The timer moves a little every frame already.
-        _ = this.scroller.ScrollToAsync(0, Math.Min(this.prompter.Offset, max > 0 ? max : this.prompter.Offset), this.prompter.IsListening);
+        this.script.Scroll();
+        this.ShowPage();
     }
 
     /// <summary>A fresh teleprompter starts at the top: back to where the script is, once it's laid out.</summary>

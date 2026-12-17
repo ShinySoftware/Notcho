@@ -950,5 +950,94 @@ public static class DevFlowActions
             return $"schedule={settings.DecorSchedule} theme={decor.Theme?.ToString() ?? "none"} showing={decor.IsShowing} still={decor.IsStill} steppedAside={decor.SteppedAside} " +
                 $"edges={settings.DecorEdges} motion={settings.DecorMotion} style={settings.DecorStyle} size={settings.DecorSize} inShares={settings.DecorInShares} falling={settings.DecorFalling} supported={decor.IsSupported} canFall={decor.CanFall}";
         });
+
+    [DevFlowAction("prompter-script", Description = "Sets the teleprompter's script, as Save in Settings does: sample (a few sentences over two pages), or the text given (\\n for a new line, --- on a line of its own for a page)")]
+    public static Task<string> PrompterScript([Description("sample, or the script's text")] string text = "sample")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Services.PrompterSettings>();
+            settings.TeleprompterScript = text == "sample"
+                ? "Good morning, everyone. Thanks for coming along today.\nThis talk is about reading a script without looking like it. The words roll right under the camera, so your eyes stay on the lens.\n---\nPage two starts here. Press the right arrow for the next sentence! Hold shift for a single word.\nAnd that is the end of the sample."
+                : text.Replace("\\n", "\n");
+            return PrompterStateText();
+        });
+
+    [DevFlowAction("prompter-play", Description = "Plays or pauses the teleprompter as its play button does (play, pause or toggle), in the way picked (prompter-mode)")]
+    public static Task<string> PrompterPlay([Description("play, pause or toggle")] string what = "toggle")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(async () =>
+        {
+            var prompter = Services.GetRequiredService<Services.TeleprompterService>();
+            if (String.Equals(what, "play", StringComparison.OrdinalIgnoreCase))
+                await prompter.PlayAsync();
+            else if (String.Equals(what, "pause", StringComparison.OrdinalIgnoreCase))
+                prompter.Pause();
+            else
+                prompter.Toggle();
+            return PrompterStateText();
+        });
+
+    [DevFlowAction("prompter-mode", Description = "Sets how the teleprompter moves (scroll, words, voice), and optionally its font (sans, serif, mono), highlight colour (yellow, white, green, blue, pink, orange), the screen's flip (none, horizontal, vertical, both) and hiding from screen shares (on, off: off to take screenshots of it); empty leaves one as it is")]
+    public static Task<string> PrompterMode(string guidance = "", string font = "", string highlight = "", string flip = "", string hide = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Services.PrompterSettings>();
+            if (Enum.TryParse<Services.PrompterGuidance>(guidance, true, out var g))
+                settings.TeleprompterGuidance = g;
+            if (Enum.TryParse<Services.PrompterFont>(font, true, out var f))
+                settings.TeleprompterFont = f;
+            if (Enum.TryParse<Services.PrompterHighlight>(highlight, true, out var h))
+                settings.TeleprompterHighlight = h;
+            if (Enum.TryParse<Services.PrompterFlip>(flip, true, out var turned))
+                settings.TeleprompterScreenFlip = turned;
+            if (hide is "on" or "off")
+                settings.TeleprompterHideFromShare = hide == "on";
+            return PrompterStateText();
+        });
+
+    [DevFlowAction("prompter-move", Description = "Moves the teleprompter as a key while reading does: a key's name (Space, Left, Right, Shift+Left, Shift+Right, Up, Down, Primary+Up, Primary+Left, Primary+Right, Escape), word:<n> to jump to a word as a tap does, or heard:<text> to feed the voice follower as speech would")]
+    public static Task<string> PrompterMove([Description("A key's name, word:<n>, or heard:<text>")] string key = "Right")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var prompter = Services.GetRequiredService<Services.TeleprompterService>();
+            if (key.StartsWith("word:", StringComparison.OrdinalIgnoreCase) && Int32.TryParse(key[5..], out var word))
+                prompter.JumpTo(word);
+            else if (key.StartsWith("heard:", StringComparison.OrdinalIgnoreCase))
+                prompter.Hear(key[6..]);
+            else
+                prompter.Move(Notcho.Services.PrompterKeys.Move(key));
+            return PrompterStateText();
+        });
+
+    [DevFlowAction("prompter-screen", Description = "Shows or puts away the teleprompter screen (show, hide or toggle) on the display picked in Settings (or the first that isn't built in), and says which displays there are")]
+    public static Task<string> PrompterScreen([Description("show, hide or toggle")] string what = "toggle", [Description("A display's id to put it on; empty leaves it as it is")] string display = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var screens = Services.GetRequiredService<Services.PrompterScreens>();
+            if (display.Length > 0)
+                Services.GetRequiredService<Services.PrompterSettings>().TeleprompterScreenDisplay = display;
+            if (String.Equals(what, "show", StringComparison.OrdinalIgnoreCase))
+                screens.Show();
+            else if (String.Equals(what, "hide", StringComparison.OrdinalIgnoreCase))
+                screens.Hide();
+            else
+                screens.Toggle();
+            return $"available={screens.IsAvailable} on={screens.IsOn} display={screens.Display?.Id ?? "none"} displays={String.Join(",", screens.Displays.Select(d => $"{d.Id}:{d.Name}{(d.IsBuiltIn ? "(built-in)" : "")}"))} " + PrompterStateText();
+        });
+
+    [DevFlowAction("prompter-state", Description = "Says what the teleprompter is doing: the mode, playing, listening, speaking, the place, the word and the page")]
+    public static Task<string> PrompterState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(PrompterStateText);
+
+    static string PrompterStateText()
+    {
+        var prompter = Services.GetRequiredService<Services.TeleprompterService>();
+        var follower = prompter.Follower;
+        var current = follower.Current;
+        var word = current >= 0 && current < follower.Words.Count ? follower.Words[current] : null;
+        var text = word == null ? "none" : follower.Paragraphs[word.Paragraph].Substring(word.Start, word.Length);
+        var (page, pages) = prompter.Pages;
+        return $"guidance={prompter.Guidance} canListen={prompter.CanListen} running={prompter.IsRunning} listening={prompter.IsListening} speaking={prompter.IsSpeaking} " +
+            $"offset={prompter.Offset:0} height={prompter.ScriptHeight:0} progress={prompter.Progress:0.000} word={current}:{text} page={page + 1}/{pages} words={follower.Words.Count}";
+    }
 }
 #endif

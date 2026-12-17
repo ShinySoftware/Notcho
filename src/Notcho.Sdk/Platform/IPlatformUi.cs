@@ -94,6 +94,42 @@ public interface IPlatformUi
     }
 
     /// <summary>
+    /// Reports keys pressed while the window holding <paramref name="view"/> has the keyboard (which the notch's has only
+    /// after <see cref="AllowTyping"/>), for the teleprompter's keys while reading. Named as
+    /// <see cref="IShowWindows.BeginShow"/> names them, with "Shift+" and "Primary+" (⌘ on a Mac, Ctrl on Windows) before
+    /// them when held: "Space", "Shift+Left", "Primary+Up", "Escape". <paramref name="key"/> says whether it used the key;
+    /// one it didn't goes on as usual. A head that can't does nothing.
+    /// </summary>
+    void TrackKeys(View view, Func<string, bool> key)
+    {
+    }
+
+    /// <summary>The head can keep a window out of screen shares and recordings (<see cref="HideFromCapture"/>).</summary>
+    bool CanHideFromCapture => false;
+
+    /// <summary>
+    /// Keeps the window holding <paramref name="view"/> out of screen shares and recordings, or lets it be seen again:
+    /// the teleprompter, which a recording shouldn't show. Only where the system allows (a Mac's recent capture may show
+    /// it anyway). A head that can't does nothing.
+    /// </summary>
+    void HideFromCapture(View view, bool hide)
+    {
+    }
+
+    /// <summary>
+    /// Draws <paramref name="view"/> mirrored left to right, upside down, or both, about its middle: the teleprompter
+    /// screen, for a teleprompter's glass. Called again when the view is resized. By default the view's own scale is
+    /// turned over; a head whose views don't scale around their centre (AppKit) does it its own way.
+    /// </summary>
+    void Flip(View view, bool horizontal, bool vertical)
+    {
+        view.AnchorX = 0.5;
+        view.AnchorY = 0.5;
+        view.ScaleX = horizontal ? -1 : 1;
+        view.ScaleY = vertical ? -1 : 1;
+    }
+
+    /// <summary>
     /// An encoded image (PNG/JPEG) shrunk to <paramref name="size"/>×<paramref name="size"/> RGBA pixels,
     /// for picking a colour out of it. Null when it can't be decoded.
     /// </summary>

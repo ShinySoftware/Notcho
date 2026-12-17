@@ -56,13 +56,15 @@ public sealed class DeckTeleprompter : IDeckTeleprompter
         this.dispatcher = dispatcher;
         this.l = l;
         prompter.StateChanged += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+        // Voice-activated: the script starts or stops scrolling with the voice, so phones glide or hold.
+        prompter.SpeakingChanged += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         prompter.Scrolled += (_, _) => this.Moved?.Invoke(this, EventArgs.Empty);
         prompter.WordChanged += (_, _) => this.Moved?.Invoke(this, EventArgs.Empty);
         settings.Changed += (_, key) =>
         {
             // Only what a phone shows; the width and height change nothing there (the place is a share of the script).
             if (key is nameof(PrompterSettings.TeleprompterScript) or nameof(PrompterSettings.TeleprompterSpeed)
-                or nameof(PrompterSettings.TeleprompterFontSize) or nameof(PrompterSettings.TeleprompterFollowVoice))
+                or nameof(PrompterSettings.TeleprompterFontSize) or nameof(PrompterSettings.TeleprompterFollowVoice) or nameof(PrompterSettings.TeleprompterGuidance))
                 this.Changed?.Invoke(this, EventArgs.Empty);
         };
     }
@@ -75,7 +77,6 @@ public sealed class DeckTeleprompter : IDeckTeleprompter
 
     public TeleprompterView Snapshot()
     {
-        var height = this.prompter.ScriptHeight;
         var running = this.prompter.IsRunning;
         var follower = this.prompter.Follower;
         var words = follower.Words;
@@ -86,8 +87,9 @@ public sealed class DeckTeleprompter : IDeckTeleprompter
             this.prompter.Script,
             running,
             this.prompter.Progress,
-            // How fast the share moves while it rolls, for the phone to glide between frames; unknown until measured.
-            running && height > 0 ? this.prompter.Speed / height : 0,
+            // How fast the share moves while it rolls (voice-activated, while a voice is heard), for the phone to glide
+            // between frames; unknown until measured.
+            this.prompter.ProgressRate,
             this.prompter.Speed,
             this.prompter.FontSize,
             this.prompter.CanFollowVoice,
@@ -102,7 +104,7 @@ public sealed class DeckTeleprompter : IDeckTeleprompter
     /// <summary>Not while it plays: the words would change under the reader.</summary>
     bool Edit(string script)
     {
-        if (this.prompter.IsRunning || this.prompter.IsListening)
+        if (this.prompter.IsPlaying)
             return false;
         this.settings.TeleprompterScript = script;
         return true;

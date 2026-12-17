@@ -9,13 +9,18 @@ namespace Notcho.Services;
 /// offset on every frame and scrolls its text to it.
 /// </summary>
 /// <remarks>
-/// Two ways to move: the timer scrolls at a set speed, or listening follows the reader's voice through the
-/// script word by word, with the speech to text Settings picks (the computer's own, or Whisper, which moves a
-/// phrase at a time). Starting one stops the other.
+/// Three ways to move (<see cref="PrompterGuidance"/>), picked in Settings, and play starts the one picked: the timer
+/// scrolls at a set speed; listening follows the reader's voice through the script word by word, with the speech to text
+/// Settings picks (the computer's own, or Whisper, which moves a phrase at a time); or the timer scrolls only while a
+/// voice is heard. The voice modes take the microphone as every voice input does (<see cref="VoiceInputs"/>), and pause
+/// when another feature takes it.
 /// </remarks>
-[Singleton]
-public sealed class TeleprompterService
+[Singleton(AsSelf = true)]
+public sealed class TeleprompterService : IVoiceInput
 {
+    /// <summary>How long the screen waits for the tab before it measures the script itself: the tab measures on every frame.</summary>
+    static readonly TimeSpan LeadFor = TimeSpan.FromSeconds(1);
+
     readonly PrompterSettings settings;
     readonly IDispatcherTimer timer;
     readonly TimeProvider time;
@@ -23,7 +28,13 @@ public sealed class TeleprompterService
     readonly SpeechToText speech;
     readonly ILogger logger;
     readonly TeleprompterServiceLocalized l;
+    readonly VoiceInputs? voices;
+    readonly VoicePacer pacer = new();
     DateTimeOffset lastTick;
+    /// <summary>When the tab last measured the script: until a second has gone by, the screen doesn't.</summary>
+    DateTimeOffset lastLead = DateTimeOffset.MinValue;
+    /// <summary>The text size the script was measured at: the speed is the tab's points, so it's scaled to the screen's.</summary>
+    double measuredFontSize;
     /// <summary>
     /// Where it is, 0 to 1, while there's no layout to work it out from: the last place before the script or its size
     /// changed, or a phone's seek before the tab ever laid the script out.
@@ -32,9 +43,10 @@ public sealed class TeleprompterService
     /// <summary>A phone sought while there was no layout: the tab goes there once it measures the script.</summary>
     bool seekPending;
 
-    public TeleprompterService(PrompterSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, ILogger<TeleprompterService> logger, Notcho.Services.TeleprompterServiceLocalized l)
+    public TeleprompterService(PrompterSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, ILogger<TeleprompterService> logger, Notcho.Services.TeleprompterServiceLocalized l, VoiceInputs? voices = null)
     {
         this.l = l;
+        this.voices = voices;
         this.settings = settings;
         this.time = time;
         this.dispatcher = dispatcher;
@@ -56,14 +68,15 @@ public sealed class TeleprompterService
             {
                 this.heldProgress = this.Progress;
                 this.ScriptHeight = 0;
+                // Put back at the same share once it's measured again, whoever measures.
+                this.seekPending = true;
             }
-            // Turned off while listening: stop, and drop the highlight with it.
-            else if (key == nameof(PrompterSettings.TeleprompterFollowVoice) && !this.CanFollowVoice)
+            // Another way to move while it plays: it pauses, and play starts the new one.
+            else if (key is nameof(PrompterSettings.TeleprompterGuidance) or nameof(PrompterSettings.TeleprompterFollowVoice))
             {
-                this.Follower.Reset();
                 this.ListenProblem = null;
-                if (this.IsListening)
-                    _ = this.StopListening();
+                if (this.IsPlaying)
+                    this.Pause();
             }
         };
 
@@ -85,8 +98,35 @@ public sealed class TeleprompterService
     /// <summary>This computer can follow a voice: with its own recognizer, or with Whisper (on Linux, the only one).</summary>
     public bool CanListen => this.speech.IsSupported;
 
-    /// <summary>It can, and Settings says to offer it.</summary>
-    public bool CanFollowVoice => this.CanListen && this.settings.TeleprompterFollowVoice;
+    /// <summary>It can, and Settings picked one of the voice modes: play turns the microphone on.</summary>
+    public bool CanFollowVoice => this.CanListen && this.settings.TeleprompterGuidance != PrompterGuidance.Scroll;
+
+    /// <summary>How play moves the script: Settings' choice, or the timer where there's no recognizer to listen with.</summary>
+    public PrompterGuidance Guidance => this.CanListen ? this.settings.TeleprompterGuidance : PrompterGuidance.Scroll;
+
+    /// <summary>Rolling or listening: play was pressed and pause wasn't.</summary>
+    public bool IsPlaying => this.IsRunning || this.IsListening;
+
+    /// <summary>
+    /// The script moving on its own now: the timer runs, and in the voice-activated mode a voice is being heard. What
+    /// phones glide by.
+    /// </summary>
+    public bool IsScrolling => this.IsRunning && (this.Guidance != PrompterGuidance.Voice || this.IsSpeaking);
+
+    /// <summary>The speed in the points the script was measured in: the tab's, or the screen's at its bigger size.</summary>
+    double PointsPerSecond => this.Speed * (this.measuredFontSize > 0 ? this.measuredFontSize / this.FontSize : 1);
+
+    /// <summary>How far through the script it moves a second, 0 when it isn't moving or hasn't been measured: what phones glide by.</summary>
+    public double ProgressRate => this.IsScrolling && this.ScriptHeight > 0 ? this.PointsPerSecond / this.ScriptHeight : 0;
+
+    /// <summary>Voice-activated, and a voice was heard a moment ago: the script scrolls.</summary>
+    public bool IsSpeaking { get; private set; }
+
+    /// <summary>
+    /// The word at the reading line of whatever shows the script, for keys that move a sentence or a page from where the
+    /// timer has got to (it moves no word). Set by the tab while it shows.
+    /// </summary>
+    public Func<int>? WordInView { get; set; }
 
     /// <summary>Why listening couldn't start (no permission, say), until it next does.</summary>
     public string? ListenProblem { get; private set; }
@@ -110,17 +150,31 @@ public sealed class TeleprompterService
     /// </summary>
     public double Progress => this.ScriptHeight > 0 ? Math.Clamp(this.Offset / this.ScriptHeight, 0, 1) : this.heldProgress;
 
-    /// <summary>The tab measured the script. A phone's seek from before it had is carried out now, in the same scroll.</summary>
-    public void Measured(double height)
+    /// <summary>
+    /// The tab (or, while no tab shows, the screen: <paramref name="leads"/> false) measured the script, at a text size. A
+    /// phone's seek from before it had is carried out now, in the same scroll; measured afresh at another height, the
+    /// place is kept as a share of it, so changing who measures never jumps.
+    /// </summary>
+    /// <returns>Whether the measure was taken: the place is in this view's points.</returns>
+    public bool Measured(double height, double fontSize, bool leads = true)
     {
         if (height <= 0)
-            return;
+            return false;
+        var now = this.time.GetUtcNow();
+        if (leads)
+            this.lastLead = now;
+        else if (now - this.lastLead < LeadFor)
+            return false;
+        if (this.ScriptHeight > 0 && Math.Abs(height - this.ScriptHeight) > 0.5 && !this.seekPending)
+            this.Offset = this.Offset * height / this.ScriptHeight;
         this.ScriptHeight = height;
+        this.measuredFontSize = fontSize;
         if (this.seekPending)
         {
             this.seekPending = false;
             this.Offset = this.heldProgress * height;
         }
+        return true;
     }
 
     public string Script => this.settings.TeleprompterScript;
@@ -138,22 +192,135 @@ public sealed class TeleprompterService
     /// <summary>The reader moved on to another word.</summary>
     public event EventHandler? WordChanged;
 
+    /// <summary>Voice-activated: a voice started or stopped being heard, so the script started or stopped scrolling.</summary>
+    public event EventHandler? SpeakingChanged;
+
+    /// <summary>Esc, or the end of the script: the screen goes, and the tab gives the keyboard back.</summary>
+    public event EventHandler? Stopped;
+
+    /// <summary>Play or pause, the way Settings picked: the timer, the voice, or the timer while a voice is heard.</summary>
     public void Toggle()
     {
+        if (this.IsPlaying)
+            this.Pause();
+        else
+            _ = this.PlayAsync();
+    }
+
+    /// <summary>Starts the way Settings picked. Played at the end, it starts again from the top.</summary>
+    public async Task PlayAsync()
+    {
+        if (this.IsPlaying)
+            return;
+        if (this.AtEnd)
+            this.Restart();
+        if (this.Guidance != PrompterGuidance.Scroll)
+        {
+            await this.StartListening();
+            if (!this.IsListening || this.Guidance != PrompterGuidance.Voice)
+                return;
+        }
+        this.pacer.Reset();
+        this.IsSpeaking = false;
+        this.IsRunning = true;
+        this.lastTick = this.time.GetUtcNow();
+        this.timer.Start();
+        this.StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Stops the timer and the microphone, keeping the place.</summary>
+    public void Pause()
+    {
+        var was = this.IsPlaying;
+        this.IsRunning = false;
+        this.IsSpeaking = false;
+        this.timer.Stop();
         if (this.IsListening)
             _ = this.StopListening();
+        else if (was)
+            this.StateChanged?.Invoke(this, EventArgs.Empty);
+    }
 
-        this.IsRunning = !this.IsRunning;
-        if (this.IsRunning)
+    /// <summary>The script has all gone by: the timer ran it off the end, or the voice read its last word.</summary>
+    bool AtEnd => this.Guidance == PrompterGuidance.Words
+        ? this.Follower.IsAtEnd
+        : this.ScriptHeight > 0 && this.Offset >= this.ScriptHeight;
+
+    /// <summary>A key or a tap: moves the place, plays, pauses or stops.</summary>
+    public void Move(PrompterMove move)
+    {
+        var follower = this.Follower;
+        // The word moves start from the marked word, unless the timer has carried the script on past it.
+        var from = this.Guidance == PrompterGuidance.Words || (!this.IsRunning && follower.Current >= 0)
+            ? follower.Current
+            : this.WordInView?.Invoke() ?? follower.Current;
+        switch (move)
         {
-            this.lastTick = this.time.GetUtcNow();
-            this.timer.Start();
+            case PrompterMove.Toggle:
+                this.Toggle();
+                break;
+            case PrompterMove.Stop:
+                this.Pause();
+                this.Stopped?.Invoke(this, EventArgs.Empty);
+                break;
+            case PrompterMove.Start:
+                this.Restart();
+                break;
+            case PrompterMove.ScreenUp:
+                this.Nudge(-this.Height * 0.8);
+                break;
+            case PrompterMove.ScreenDown:
+                this.Nudge(this.Height * 0.8);
+                break;
+            case PrompterMove.PreviousWord:
+                this.JumpTo(Math.Max(0, from - 1));
+                break;
+            case PrompterMove.NextWord:
+                this.JumpTo(from + 1);
+                break;
+            case PrompterMove.PreviousSentence:
+                this.JumpTo(follower.SentenceFrom(Math.Max(0, from), forward: false));
+                break;
+            case PrompterMove.NextSentence:
+                this.JumpTo(follower.SentenceFrom(from, forward: true));
+                break;
+            case PrompterMove.PreviousPage:
+                this.JumpTo(follower.PageStart(this.PageBack(from)));
+                break;
+            case PrompterMove.NextPage:
+                this.JumpTo(follower.PageStart(follower.PageOf(Math.Max(0, from)) + 1));
+                break;
         }
-        else
+    }
+
+    /// <summary>Back a page: to the start of this one, or the one before when it's already at its start.</summary>
+    int PageBack(int from)
+    {
+        var page = this.Follower.PageOf(Math.Max(0, from));
+        return from > this.Follower.PageStart(page) ? page : page - 1;
+    }
+
+    /// <summary>How many pages the script has, and the one being read (from 0).</summary>
+    public (int Page, int Count) Pages
+    {
+        get
         {
-            this.timer.Stop();
+            var from = this.Guidance == PrompterGuidance.Words || !this.IsRunning ? this.Follower.Current : this.WordInView?.Invoke() ?? this.Follower.Current;
+            return (this.Follower.PageOf(Math.Max(0, from)), this.Follower.PageStarts.Count);
         }
-        this.StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Puts the reader on a word, tapped or reached by a key: it's marked, the script scrolls to it, and the voice expects
+    /// it next. The timer, running, carries on from there.
+    /// </summary>
+    public void JumpTo(int word)
+    {
+        if (word < 0)
+            return;
+        this.seekPending = false;
+        this.Follower.JumpTo(word);
+        this.WordChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void Restart()
@@ -199,11 +366,25 @@ public sealed class TeleprompterService
         this.Scrolled?.Invoke(this, EventArgs.Empty);
     }
 
-    public Task ToggleListening() => this.IsListening ? this.StopListening() : this.StartListening();
+    /// <summary>The microphone on or off: the phone's and the Deck's voice button, which is play in the voice modes.</summary>
+    public Task ToggleListening()
+    {
+        if (this.IsListening)
+        {
+            this.Pause();
+            return Task.CompletedTask;
+        }
+        return this.CanFollowVoice ? this.PlayAsync() : Task.CompletedTask;
+    }
 
     async Task StartListening()
     {
-        if (this.speech.IsListening || !this.CanFollowVoice)
+        if (this.IsListening || !this.CanFollowVoice)
+            return;
+        // Dictation or the Assistant listening lets go first; the recognizer is one, shared.
+        if (this.voices != null)
+            await this.voices.TakeAsync(this);
+        if (this.speech.IsListening)
             return;
         // Whisper without its model: the bar says so, with the way to Settings, rather than failing here.
         if (!this.speech.IsReady)
@@ -223,12 +404,6 @@ public sealed class TeleprompterService
                     : this.l.AllowMicrophone;
                 this.StateChanged?.Invoke(this, EventArgs.Empty);
                 return;
-            }
-
-            if (this.IsRunning)
-            {
-                this.IsRunning = false;
-                this.timer.Stop();
             }
 
             await this.speech.Start(new SpeechRecognitionOptions
@@ -265,10 +440,51 @@ public sealed class TeleprompterService
 
     void OnHeard(SpeechRecognitionResult result)
     {
-        if (this.IsListening)
-            Views.Dictation.Heard();
-        if (this.IsListening && this.Follower.Hear(result.Text, result.IsFinal))
-            this.WordChanged?.Invoke(this, EventArgs.Empty);
+        if (!this.IsListening)
+            return;
+        Views.Dictation.Heard();
+        this.Hear(result.Text, result.IsFinal);
+    }
+
+    /// <summary>
+    /// What the recognizer heard, taken on in the mode picked. Public so the voice modes can be checked without a
+    /// microphone (DevFlow's prompter-move): there it's heard whether listening or not.
+    /// </summary>
+    public void Hear(string text, bool isFinal = true)
+    {
+        if (this.Guidance == PrompterGuidance.Voice)
+        {
+            this.pacer.Heard(text, this.time.GetUtcNow());
+            if (isFinal)
+                this.pacer.Ended();
+            this.CheckSpeaking();
+            return;
+        }
+        if (!this.Follower.Hear(text, isFinal))
+            return;
+        this.WordChanged?.Invoke(this, EventArgs.Empty);
+        // The last word read: the script is done, and so is listening.
+        if (this.Follower.IsAtEnd && this.IsPlaying)
+            this.End();
+    }
+
+    /// <summary>Voice-activated: says so when a voice starts or stops being heard.</summary>
+    void CheckSpeaking()
+    {
+        var speaking = this.IsRunning && this.pacer.IsSpeaking(this.time.GetUtcNow());
+        if (speaking == this.IsSpeaking)
+            return;
+        this.IsSpeaking = speaking;
+        // The timer starts afresh from now rather than catching up on the silence.
+        this.lastTick = this.time.GetUtcNow();
+        this.SpeakingChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The end of the script: it stops, the screen goes, and the panel folds away.</summary>
+    void End()
+    {
+        this.Pause();
+        this.Stopped?.Invoke(this, EventArgs.Empty);
     }
 
     void OnSpeechError(SpeechRecognitionError error)
@@ -280,6 +496,9 @@ public sealed class TeleprompterService
         if (this.IsListening && !this.speech.IsListening)
         {
             this.IsListening = false;
+            this.IsRunning = false;
+            this.IsSpeaking = false;
+            this.timer.Stop();
             this.ListenProblem = VoiceNotesText.Explain(error.Message);
             this.StateChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -292,20 +511,31 @@ public sealed class TeleprompterService
 
     void OnTick()
     {
+        if (this.Guidance == PrompterGuidance.Voice)
+        {
+            this.CheckSpeaking();
+            if (!this.IsSpeaking)
+                return;
+        }
         var now = this.time.GetUtcNow();
-        this.Offset += this.Speed * (now - this.lastTick).TotalSeconds;
+        // The speed is in the tab's points: measured on the screen, at a bigger size, it scrolls as far in words.
+        this.Offset += this.PointsPerSecond * (now - this.lastTick).TotalSeconds;
         this.lastTick = now;
         this.Scrolled?.Invoke(this, EventArgs.Empty);
+        if (this.ScriptHeight > 0 && this.Offset >= this.ScriptHeight)
+            this.ReachedEnd();
     }
 
-    /// <summary>The script ran off the end; stop where it is.</summary>
+    /// <summary>The script ran off the end: stop where it is.</summary>
     public void ReachedEnd()
     {
         if (!this.IsRunning)
             return;
-
-        this.IsRunning = false;
-        this.timer.Stop();
-        this.StateChanged?.Invoke(this, EventArgs.Empty);
+        this.End();
     }
+
+    string IVoiceInput.Id => "prompter";
+
+    /// <summary>Another feature took the microphone: the teleprompter pauses where it is, until play is pressed again.</summary>
+    Task IVoiceInput.LetGoAsync() => this.dispatcher.DispatchAsync(this.Pause);
 }

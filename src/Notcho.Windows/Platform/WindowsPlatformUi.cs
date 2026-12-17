@@ -22,6 +22,38 @@ namespace Notcho.Windows;
 [Singleton]
 sealed class WindowsPlatformUi : IPlatformUi
 {
+    const uint WDA_NONE = 0x00;
+    const uint WDA_EXCLUDEFROMCAPTURE = 0x11;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
+
+    public bool CanHideFromCapture => true;
+
+    /// <summary>
+    /// Left out of captures the way the edge light is (<c>WDA_EXCLUDEFROMCAPTURE</c>): the teleprompter's window shows
+    /// black, or not at all, in a share or a recording. The window is remembered when hidden: by the time the view
+    /// unloads, it may have left it.
+    /// </summary>
+    public void HideFromCapture(View view, bool hide)
+    {
+        var window = view.Window?.Handler?.PlatformView is Microsoft.UI.Xaml.Window native ? WinRT.Interop.WindowNative.GetWindowHandle(native) : IntPtr.Zero;
+        if (window == IntPtr.Zero && !hide && this.hiddenWindows.TryGetValue(view, out var was))
+            window = was.Handle;
+        if (window == IntPtr.Zero)
+            return;
+        if (hide)
+            this.hiddenWindows.AddOrUpdate(view, new HiddenWindow(window));
+        else
+            this.hiddenWindows.Remove(view);
+        SetWindowDisplayAffinity(window, hide ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+    }
+
+    /// <summary>A window handle kept against the view that hid it.</summary>
+    sealed record HiddenWindow(IntPtr Handle);
+
+    readonly System.Runtime.CompilerServices.ConditionalWeakTable<View, HiddenWindow> hiddenWindows = new();
+
     /// <summary>Segoe Fluent Icons ships with Windows 11; Windows 10 has MDL2, which shares the code points used here.</summary>
     static readonly string IconFont = Environment.OSVersion.Version.Build >= 22000 ? "Segoe Fluent Icons" : "Segoe MDL2 Assets";
 

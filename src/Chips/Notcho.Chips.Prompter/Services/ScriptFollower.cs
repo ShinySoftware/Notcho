@@ -39,17 +39,52 @@ public sealed partial class ScriptFollower
     {
         this.Paragraphs = script.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
         var words = new List<ScriptWord>();
+        var pages = new List<int> { 0 };
         for (var p = 0; p < this.Paragraphs.Count; p++)
         {
-            foreach (Match m in WordPattern().Matches(this.Paragraphs[p]))
+            // A page break is a line of its own and never spoken: the next page starts at the next line.
+            if (IsPageBreak(this.Paragraphs[p]))
             {
-                var key = Normalize(m.Value);
-                if (key.Length > 0)
-                    words.Add(new ScriptWord(p, m.Index, m.Length, key));
+                if (p + 1 < this.Paragraphs.Count)
+                    pages.Add(p + 1);
+            }
+            else
+            {
+                words.AddRange(WordPattern()
+                    .Matches(this.Paragraphs[p])
+                    .Select(m => new ScriptWord(p, m.Index, m.Length, Normalize(m.Value)))
+                    .Where(w => w.Key.Length > 0));
             }
         }
         this.Words = words;
+        this.PageStarts = pages;
         this.keys = words.Select(w => w.Key).ToArray();
+        this.sentenceStarts = SentenceStarts(words, this.Paragraphs);
+    }
+
+    /// <summary>A line that starts a new page: three or more dashes and nothing else, as Markdown draws a rule.</summary>
+    public static bool IsPageBreak(string line)
+    {
+        var trimmed = line.Trim();
+        return trimmed.Length >= 3 && trimmed.All(c => c == '-');
+    }
+
+    /// <summary>The first line of each page, the first page's (0) included. A script without breaks is one page.</summary>
+    public IReadOnlyList<int> PageStarts { get; }
+
+    /// <summary>The words that start a sentence: the first of a line, or one after a word ending . ! ? or …</summary>
+    readonly int[] sentenceStarts;
+
+    static int[] SentenceStarts(List<ScriptWord> words, IReadOnlyList<string> paragraphs)
+    {
+        bool Ends(ScriptWord word)
+        {
+            var text = paragraphs[word.Paragraph].AsSpan(word.Start, word.Length).TrimEnd("\"')]”’»");
+            return text.Length > 0 && text[^1] is '.' or '!' or '?' or '…';
+        }
+        return Enumerable.Range(0, words.Count)
+            .Where(i => i == 0 || words[i].Paragraph != words[i - 1].Paragraph || Ends(words[i - 1]))
+            .ToArray();
     }
 
     public IReadOnlyList<string> Paragraphs { get; }
@@ -59,10 +94,101 @@ public sealed partial class ScriptFollower
     /// <summary>The word last read, or -1 before the first.</summary>
     public int Current { get; private set; } = -1;
 
+    /// <summary>The word marked when the current utterance began: where the reader was before they spoke again.</summary>
+    int rest = -1;
+
     public void Reset()
     {
         this.Current = -1;
         this.anchor = 0;
+        this.rest = -1;
+    }
+
+    /// <summary>The script's last word has been read: there's nothing left to follow.</summary>
+    public bool IsAtEnd => this.Words.Count > 0 && this.Current >= this.Words.Count - 1;
+
+    /// <summary>
+    /// Puts the reader on a word (tapped, or reached by a key): it's marked, and it's the next one expected, so reading
+    /// it aloud keeps the place rather than moving on. Kept to the script; false when nothing changed.
+    /// </summary>
+    public bool JumpTo(int word)
+    {
+        if (this.Words.Count == 0)
+            return false;
+        word = Math.Clamp(word, 0, this.Words.Count - 1);
+        var moved = word != this.Current;
+        this.Current = word;
+        this.anchor = word;
+        this.rest = word;
+        return moved;
+    }
+
+    /// <summary>The page the word is on, from 0 (0 before the first word).</summary>
+    public int PageOf(int word)
+    {
+        if (word < 0 || word >= this.Words.Count)
+            return 0;
+        var paragraph = this.Words[word].Paragraph;
+        return this.PageStarts.Count(start => start <= paragraph) - 1;
+    }
+
+    /// <summary>The first word on or after a line, or -1 when there's none after it.</summary>
+    public int FirstWordFrom(int paragraph)
+    {
+        for (var i = 0; i < this.Words.Count; i++)
+        {
+            if (this.Words[i].Paragraph >= paragraph)
+                return i;
+        }
+        return -1;
+    }
+
+    /// <summary>The first word of a page, kept to the pages there are; -1 for a script with no words.</summary>
+    public int PageStart(int page)
+    {
+        page = Math.Clamp(page, 0, this.PageStarts.Count - 1);
+        var first = this.FirstWordFrom(this.PageStarts[page]);
+        return first >= 0 ? first : this.Words.Count - 1;
+    }
+
+    /// <summary>
+    /// The word a sentence away from <paramref name="from"/>: forward, the next sentence's first word; back, the start of
+    /// the sentence it's in, or of the one before when it's already at a start (as a text editor's ⌥← does).
+    /// </summary>
+    public int SentenceFrom(int from, bool forward)
+    {
+        if (this.Words.Count == 0)
+            return -1;
+        if (forward)
+        {
+            var next = this.sentenceStarts.FirstOrDefault(s => s > from, -1);
+            return next >= 0 ? next : this.Words.Count - 1;
+        }
+        var before = this.sentenceStarts.LastOrDefault(s => s < from, -1);
+        return before >= 0 ? before : 0;
+    }
+
+    /// <summary>
+    /// The word nearest a place on a line: <paramref name="share"/> is how far through the line's text, 0 to 1 (a tap's
+    /// place among its wrapped rows). A line without words gives the next word after it, or the script's last.
+    /// </summary>
+    public int WordAt(int paragraph, double share)
+    {
+        if (this.Words.Count == 0 || paragraph < 0 || paragraph >= this.Paragraphs.Count)
+            return -1;
+        var on = Enumerable.Range(0, this.Words.Count).Where(i => this.Words[i].Paragraph == paragraph).ToList();
+        if (on.Count == 0)
+        {
+            var after = this.FirstWordFrom(paragraph);
+            return after >= 0 ? after : this.Words.Count - 1;
+        }
+        var at = Math.Clamp(share, 0, 1) * this.Paragraphs[paragraph].Length;
+        // The word the place falls in, or the nearest by its middle.
+        return on.MinBy(i =>
+        {
+            var w = this.Words[i];
+            return at >= w.Start && at <= w.Start + w.Length ? 0 : Math.Abs(w.Start + w.Length / 2.0 - at);
+        });
     }
 
     /// <summary>Takes the place on from a recognition result. True when the current word moved.</summary>
@@ -72,7 +198,7 @@ public sealed partial class ScriptFollower
         var before = this.Current;
 
         var next = this.anchor;
-        var current = this.anchor - 1;
+        var current = this.rest;
         var misses = 0;
         foreach (var word in heard)
         {
@@ -103,7 +229,10 @@ public sealed partial class ScriptFollower
         // With nothing matched yet this utterance, that is where the last one left off.
         this.Current = current;
         if (isFinal)
+        {
             this.anchor = next;
+            this.rest = current;
+        }
 
         return this.Current != before;
     }
@@ -124,14 +253,10 @@ public sealed partial class ScriptFollower
     {
         var best = -1;
         var bestDistance = int.MaxValue;
-        for (var i = 0; i + phrase.Length <= this.keys.Length; i++)
+        var starts = Enumerable.Range(0, Math.Max(0, this.keys.Length - phrase.Length + 1))
+            .Where(i => phrase.Select((key, j) => this.keys[i + j] == key).All(same => same));
+        foreach (var i in starts)
         {
-            var match = true;
-            for (var j = 0; j < phrase.Length && match; j++)
-                match = this.keys[i + j] == phrase[j];
-            if (!match)
-                continue;
-
             var end = i + phrase.Length - 1;
             // Going back costs double: re-reading happens, but less often than skipping on.
             var distance = end >= near ? end - near : (near - end) * 2;

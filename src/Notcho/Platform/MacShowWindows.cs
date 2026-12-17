@@ -49,6 +49,8 @@ sealed class MacShowWindows : IShowWindows, IDisposable
     static readonly HashSet<IntPtr> ShowWindows = [];
     /// <summary>The audience view's invite windows: they take the keyboard borderless too, but their keys are the invite's, not the show's.</summary>
     static readonly HashSet<IntPtr> InviteWindows = [];
+    /// <summary>The teleprompter screen's windows: borderless and keyed too, with keys of their own, modifiers and all.</summary>
+    static readonly HashSet<IntPtr> PrompterWindows = [];
     /// <summary>What the window class answered before it was taught, for every window that isn't the show's.</summary>
     static unsafe delegate* unmanaged<IntPtr, IntPtr, byte> inheritedCanBecomeKey;
 
@@ -78,10 +80,13 @@ sealed class MacShowWindows : IShowWindows, IDisposable
     {
         if (window.Handler?.PlatformView is not NSWindow native)
             return;
-        if (role == ShowWindowRole.Invite)
-            InviteWindows.Add(native.Handle.Handle);
-        else
-            ShowWindows.Add(native.Handle.Handle);
+        var set = role switch
+        {
+            ShowWindowRole.Invite => InviteWindows,
+            ShowWindowRole.Prompter => PrompterWindows,
+            _ => ShowWindows
+        };
+        set.Add(native.Handle.Handle);
         Teach(native);
         native.ReleaseWhenClosed(false);
         native.Appearance = NSAppearance.GetAppearance(NSAppearance.NameDarkAqua);
@@ -146,7 +151,7 @@ sealed class MacShowWindows : IShowWindows, IDisposable
         // opened last): asked again once it has.
         NSTimer.CreateScheduledTimer(TimeSpan.FromMilliseconds(150), _ =>
         {
-            if (native.IsVisible && (ShowWindows.Contains(native.Handle.Handle) || InviteWindows.Contains(native.Handle.Handle)))
+            if (native.IsVisible && IsKeyed(native.Handle.Handle))
                 native.MakeKeyAndOrderFront(null);
         });
     }
@@ -176,6 +181,50 @@ sealed class MacShowWindows : IShowWindows, IDisposable
             InviteWindows.Clear();
         });
     }
+
+    public IDisposable BeginPrompter(Func<string, bool> key)
+    {
+        var monitor = NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.KeyDown, e => OnPrompterKey(e, key));
+        // The display stays on while the script's up, as for a show.
+        var activity = NSProcessInfo.ProcessInfo.BeginActivity(NSActivityOptions.IdleDisplaySleepDisabled | NSActivityOptions.UserInitiated, "Teleprompter");
+        return new Session(() =>
+        {
+            NSEvent.RemoveMonitor(monitor);
+            NSProcessInfo.ProcessInfo.EndActivity(activity);
+            PrompterWindows.Clear();
+        });
+    }
+
+    /// <summary>
+    /// A key in the teleprompter screen goes to the teleprompter with its modifiers (⌘← is a page back); one it doesn't
+    /// use goes on as usual, so ⌘Q and ⌘W still work.
+    /// </summary>
+    static NSEvent OnPrompterKey(NSEvent e, Func<string, bool> key)
+    {
+        var window = e.Window;
+        if (window == null || !PrompterWindows.Contains(window.Handle.Handle))
+            return e;
+        return ModifiedKeyName(e) is { } name && key(name) ? null! : e;
+    }
+
+    /// <summary>
+    /// The key's name with the modifiers held before it, as <see cref="IShowWindows.BeginPrompter"/> promises them:
+    /// "Shift+Left", "Primary+Up" (⌘), "Control+Space". Null for a key it has no name for.
+    /// </summary>
+    internal static string? ModifiedKeyName(NSEvent e)
+    {
+        if (KeyName(e) is not { } name)
+            return null;
+        var flags = e.ModifierFlags;
+        var prefix = ((flags & NSEventModifierMask.ControlKeyMask) != 0 ? "Control+" : "")
+            + ((flags & NSEventModifierMask.AlternateKeyMask) != 0 ? "Alt+" : "")
+            + ((flags & NSEventModifierMask.CommandKeyMask) != 0 ? "Primary+" : "")
+            + ((flags & NSEventModifierMask.ShiftKeyMask) != 0 ? "Shift+" : "");
+        return prefix + name;
+    }
+
+    /// <summary>A show, invite or teleprompter window: one that takes the keyboard borderless.</summary>
+    static bool IsKeyed(IntPtr handle) => ShowWindows.Contains(handle) || InviteWindows.Contains(handle) || PrompterWindows.Contains(handle);
 
     /// <summary>A key in an invite window goes to the invite, ⌘ and ⌃ shortcuts aside; every other key there is kept, as in the show's.</summary>
     static NSEvent OnInviteKey(NSEvent e, Func<string, bool> key)
@@ -252,7 +301,7 @@ sealed class MacShowWindows : IShowWindows, IDisposable
 
     [UnmanagedCallersOnly]
     static unsafe byte CanBecomeKey(IntPtr self, IntPtr selector)
-        => ShowWindows.Contains(self) || InviteWindows.Contains(self) ? (byte)1 : inheritedCanBecomeKey(self, selector);
+        => IsKeyed(self) ? (byte)1 : inheritedCanBecomeKey(self, selector);
 
     /// <summary>MAUI's own size is set too, or it puts the window back to that on its next layout.</summary>
     static void SetFrame(Window window, NSWindow native, CGRect frame)

@@ -43,4 +43,10 @@
   <data name="PrompterTextSize" xml:space="preserve">
     <value>Tamaño del texto del teleprompter</value>
   </data>
+  <data name="PrompterScreen" xml:space="preserve">
+    <value>Pantalla del teleprompter</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Pantalla</value>
+  </data>
 </root>

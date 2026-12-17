@@ -78,4 +78,15 @@ public interface ISlideShows
 
     /// <summary>The show started, ended, or moved (slide, click, screen, timer), or a deck opened or closed. On the main thread.</summary>
     event EventHandler? Changed;
+
+    /// <summary>
+    /// The presenter notes of a .pptx or .ppsx, a slide at a time in the order the show plays them (hidden slides left
+    /// out), without opening it as the show: for the teleprompter's script. Null when the file can't be read.
+    /// </summary>
+    Task<IReadOnlyList<SlideNotes>?> ReadNotesAsync(string path) => Task.FromResult<IReadOnlyList<SlideNotes>?>(null);
 }
+
+/// <summary>One slide's presenter notes.</summary>
+/// <param name="Title">The slide's title, or null.</param>
+/// <param name="Notes">Its notes, or null when it has none.</param>
+public sealed record SlideNotes(string? Title, string? Notes);

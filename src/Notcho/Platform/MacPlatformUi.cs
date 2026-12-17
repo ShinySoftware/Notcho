@@ -181,6 +181,74 @@ sealed class MacPlatformUi : IPlatformUi
         return false;
     }
 
+    /// <summary>The views keys are reported for, held weakly so a tab that's gone isn't kept by its keys.</summary>
+    readonly List<(WeakReference<View> View, Func<string, bool> Key)> keyViews = [];
+    NSObject? keyMonitor;
+
+    /// <summary>
+    /// One local monitor for every view, as for scrolls: a key goes to the view in the key window that asked, while it's
+    /// on screen. Named with its modifiers, as the teleprompter screen's keys are.
+    /// </summary>
+    public void TrackKeys(View view, Func<string, bool> key)
+    {
+        this.keyViews.Add((new WeakReference<View>(view), key));
+        this.keyMonitor ??= NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.KeyDown, this.OnKey);
+    }
+
+    NSEvent OnKey(NSEvent e)
+    {
+        this.keyViews.RemoveAll(r => !r.View.TryGetTarget(out _));
+        var to = this.keyViews.FirstOrDefault(r => IsIn(r.View, e.Window));
+        if (to.Key == null)
+            return e;
+        return MacShowWindows.ModifiedKeyName(e) is { } name && to.Key(name) ? null! : e;
+    }
+
+    /// <summary>Whether the view is on screen in that window.</summary>
+    static bool IsIn(WeakReference<View> reference, NSWindow? window)
+        => window != null && reference.TryGetTarget(out var view) && view.Handler?.PlatformView is NSView { Hidden: false } native && native.Window == window;
+
+    /// <summary>
+    /// Turned over through the view's layer: a sublayer transform, scaled about the middle (an AppKit layer's anchor is
+    /// its corner, which MAUI's scale turns it about, out of sight).
+    /// </summary>
+    public void Flip(View view, bool horizontal, bool vertical)
+    {
+        if (view.Handler?.PlatformView is not NSView native)
+            return;
+        native.WantsLayer = true;
+        if (native.Layer is not { } layer)
+            return;
+        var bounds = native.Bounds;
+        var turn = CoreAnimation.CATransform3D.MakeTranslation(bounds.Width / 2, bounds.Height / 2, 0)
+            .Scale(horizontal ? -1 : 1, vertical ? -1 : 1, 1)
+            .Translate(-bounds.Width / 2, -bounds.Height / 2, 0);
+        layer.SublayerTransform = turn;
+    }
+
+    public bool CanHideFromCapture => true;
+
+    /// <summary>
+    /// The window's sharing type: none keeps it out of the window server's captures (screenshots, the older capture APIs).
+    /// ScreenCaptureKit on recent macOS may capture it anyway, which is why Settings says "where the system allows".
+    /// </summary>
+    /// <remarks>The window is remembered when hidden: by the time the view unloads, it may have left it.</remarks>
+    public void HideFromCapture(View view, bool hide)
+    {
+        var window = view.Handler?.PlatformView is NSView { Window: { } now } ? now : null;
+        if (window == null && !hide && this.hiddenWindows.TryGetValue(view, out var was))
+            window = was;
+        if (window == null)
+            return;
+        if (hide)
+            this.hiddenWindows.AddOrUpdate(view, window);
+        else
+            this.hiddenWindows.Remove(view);
+        window.SharingType = hide ? NSWindowSharingType.None : NSWindowSharingType.ReadOnly;
+    }
+
+    readonly System.Runtime.CompilerServices.ConditionalWeakTable<View, NSWindow> hiddenWindows = new();
+
     /// <summary>AppKit's screen coordinates count up from the bottom; turned over so down is positive.</summary>
     public double? PointerY() => -AppKit.NSEvent.CurrentMouseLocation.Y;
 

@@ -4,17 +4,11 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-    <data name="FollowVoice" xml:space="preserve">
-    <value>Follow my voice with speech-to-text</value>
-  </data>
-  <data name="Height" xml:space="preserve">
+    <data name="Height" xml:space="preserve">
     <value>Height</value>
   </data>
   <data name="Speed" xml:space="preserve">
     <value>Speed</value>
-  </data>
-  <data name="TeleprompterFooter" xml:space="preserve">
-    <value>Your script scrolls right under the camera, so you read while looking at the lens.</value>
   </data>
   <data name="TextSize" xml:space="preserve">
     <value>Text size</value>
@@ -27,10 +21,139 @@
     <comment>Tab name</comment>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>script, scrolling speed, text size, font, width, height, follow voice, speech recognition, autocue</value>
+    <value>script, scrolling speed, text size, font, width, height, follow voice, voice-activated, speech recognition, autocue, mirror, flip, second screen, pages, PowerPoint notes, hide from screen share</value>
     <comment>Search keywords for the Teleprompter page in Settings, comma separated</comment>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Your script scrolling under the camera: its speed, its size, and following your voice.</value>
+    <value>Your script scrolling under the camera: how it moves, how it looks, and a teleprompter screen on another display.</value>
+  </data>
+  <data name="ScriptFooter" xml:space="preserve">
+    <value>A line of --- starts a new page: ⌘← and ⌘→ go a page back and on while you read. Opened files and imported notes go in the box above; press Save to keep them.</value>
+  </data>
+  <data name="OpenScript" xml:space="preserve">
+    <value>Open script…</value>
+  </data>
+  <data name="SaveScript" xml:space="preserve">
+    <value>Save script…</value>
+  </data>
+  <data name="ImportNotes" xml:space="preserve">
+    <value>Import notes from PowerPoint…</value>
+  </data>
+  <data name="ScriptFileName" xml:space="preserve">
+    <value>Script.txt</value>
+  </data>
+  <data name="CouldntOpen" xml:space="preserve">
+    <value>Couldn't open that file</value>
+  </data>
+  <data name="CouldntSave" xml:space="preserve">
+    <value>Couldn't save the script</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Script saved</value>
+  </data>
+  <data name="NoNotes" xml:space="preserve">
+    <value>That deck has no presenter notes</value>
+  </data>
+  <data name="NotesImportedFormat" xml:space="preserve">
+    <value>Notes from {0} slides, a page each. Press Save to keep them.</value>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Look</value>
+  </data>
+  <data name="Font" xml:space="preserve">
+    <value>Font</value>
+  </data>
+  <data name="FontSans" xml:space="preserve">
+    <value>Sans</value>
+  </data>
+  <data name="FontSerif" xml:space="preserve">
+    <value>Serif</value>
+  </data>
+  <data name="FontMono" xml:space="preserve">
+    <value>Mono</value>
+  </data>
+  <data name="Highlight" xml:space="preserve">
+    <value>Word being read</value>
+  </data>
+  <data name="Yellow" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>White</value>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="Blue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="Pink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="Orange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="HideFromShare" xml:space="preserve">
+    <value>Hide from screen sharing</value>
+  </data>
+  <data name="HideFooter" xml:space="preserve">
+    <value>Hidden from screen shares and recordings where the system allows it: the notch while the Teleprompter shows, and the teleprompter screen.</value>
+  </data>
+  <data name="Moving" xml:space="preserve">
+    <value>Moving</value>
+  </data>
+  <data name="Guidance" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="GuidanceScroll" xml:space="preserve">
+    <value>Steady speed</value>
+  </data>
+  <data name="GuidanceWords" xml:space="preserve">
+    <value>Word by word</value>
+  </data>
+  <data name="GuidanceVoice" xml:space="preserve">
+    <value>While I speak</value>
+  </data>
+  <data name="MovingFooter" xml:space="preserve">
+    <value>Steady speed scrolls on its own. Word by word follows your voice and marks each word as you say it. While I speak scrolls at the speed only while it hears you. Click the script to jump to a word and use the keys: Space plays, ← → a sentence, ⇧← ⇧→ a word, ↑ ↓ a screen, ⌘↑ the top, Esc stops.</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Click the script to jump to a word and use the keys: Space plays, ← → a sentence, ⇧← ⇧→ a word, ↑ ↓ a screen, ⌘↑ the top, Esc stops.</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Teleprompter screen</value>
+  </data>
+  <data name="ScreenFooter" xml:space="preserve">
+    <value>The script large on another display, in step with the notch: a second monitor, an iPad by Sidecar, or the monitor under a teleprompter's glass (flip it left to right for the glass). Esc puts it away.</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="Flip" xml:space="preserve">
+    <value>Flip</value>
+  </data>
+  <data name="FlipNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="FlipHorizontal" xml:space="preserve">
+    <value>Left to right</value>
+  </data>
+  <data name="FlipVertical" xml:space="preserve">
+    <value>Upside down</value>
+  </data>
+  <data name="FlipBoth" xml:space="preserve">
+    <value>Both</value>
+  </data>
+  <data name="ScreenTextSize" xml:space="preserve">
+    <value>Text size on the screen</value>
+  </data>
+  <data name="ShowScreen" xml:space="preserve">
+    <value>Show the teleprompter screen</value>
+  </data>
+  <data name="HideScreen" xml:space="preserve">
+    <value>Put the teleprompter screen away</value>
   </data>
 </root>

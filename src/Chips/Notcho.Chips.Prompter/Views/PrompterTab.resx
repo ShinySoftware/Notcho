@@ -51,4 +51,19 @@
     <value>{0} pt/s</value>
     <comment>Scroll speed in points per second</comment>
   </data>
+  <data name="GuidanceScroll" xml:space="preserve">
+    <value>Steady speed. Click to follow your voice word by word</value>
+  </data>
+  <data name="GuidanceWords" xml:space="preserve">
+    <value>Word by word with your voice. Click to scroll while you speak</value>
+  </data>
+  <data name="GuidanceVoice" xml:space="preserve">
+    <value>Scrolls while you speak. Click for a steady speed</value>
+  </data>
+  <data name="ShowScreen" xml:space="preserve">
+    <value>Show the teleprompter screen</value>
+  </data>
+  <data name="HideScreen" xml:space="preserve">
+    <value>Put the teleprompter screen away</value>
+  </data>
 </root>

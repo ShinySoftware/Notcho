@@ -20,7 +20,7 @@ public sealed class PrompterChip : NotchoChip
         chip.Services.AddPrompterChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<PrompterSettings>();
-        chip.Tab((sp, host) => new PrompterTab(sp.GetRequiredService<TeleprompterService>(), sp.GetRequiredService<IPresentationMode>(), host.OpenSettings, sp.GetRequiredService<PrompterTabLocalized>()), t =>
+        chip.Tab((sp, host) => new PrompterTab(sp.GetRequiredService<TeleprompterService>(), sp.GetRequiredService<PrompterSettings>(), sp.GetRequiredService<PrompterScreens>(), sp.GetRequiredService<IPresentationMode>(), host.OpenSettings, sp.GetRequiredService<PrompterTabLocalized>()), t =>
         {
             t.Id = "Prompter";
             t.Symbol = "text.alignleft";
@@ -38,10 +38,13 @@ public sealed class PrompterChip : NotchoChip
             };
             // Presentation mode's switch is on the tab.
             t.RebuildOn<IPresentationMode>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            // The screen's button says whether it's up.
+            t.RebuildOn<PrompterScreens>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             // Only the settings the tab draws with; the speed (say) changes nothing on screen.
             t.RebuildOnSettings<PrompterSettings>(
                 nameof(PrompterSettings.TeleprompterScript), nameof(PrompterSettings.TeleprompterFontSize), nameof(PrompterSettings.TeleprompterWidth),
-                nameof(PrompterSettings.TeleprompterHeight), nameof(PrompterSettings.TeleprompterFollowVoice));
+                nameof(PrompterSettings.TeleprompterHeight), nameof(PrompterSettings.TeleprompterFollowVoice), nameof(PrompterSettings.TeleprompterGuidance),
+                nameof(PrompterSettings.TeleprompterFont), nameof(PrompterSettings.TeleprompterHighlight), nameof(PrompterSettings.TeleprompterHideFromShare));
         });
         chip.SettingsPage<PrompterPage>();
         chip.Notch<PrompterNotch>();
@@ -54,7 +57,7 @@ public sealed class PrompterChip : NotchoChip
 
 /// <summary>
 /// Starting and stopping builds the tab again, and once it's stopped, the panel goes back to closing on its own. The
-/// highlighted word and the scroll move in place, many times a second.
+/// highlighted word, the scroll and the voice-activated dot move in place, many times a second.
 /// </summary>
 sealed class PrompterNotch(TeleprompterService prompter) : NotchBehaviour
 {
@@ -75,6 +78,11 @@ sealed class PrompterNotch(TeleprompterService prompter) : NotchBehaviour
         {
             if (notch.Body is PrompterTab tab)
                 tab.Scroll();
+        });
+        this.On(h => prompter.SpeakingChanged += h, h => prompter.SpeakingChanged -= h, () =>
+        {
+            if (notch.Body is PrompterTab tab)
+                tab.SpeakingChanged();
         });
     }
 

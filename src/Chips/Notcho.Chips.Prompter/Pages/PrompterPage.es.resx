@@ -4,17 +4,11 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-    <data name="FollowVoice" xml:space="preserve">
-    <value>Seguir mi voz con voz a texto</value>
-  </data>
-  <data name="Height" xml:space="preserve">
+    <data name="Height" xml:space="preserve">
     <value>Altura</value>
   </data>
   <data name="Speed" xml:space="preserve">
     <value>Velocidad</value>
-  </data>
-  <data name="TeleprompterFooter" xml:space="preserve">
-    <value>Tu guion se desplaza justo debajo de la cámara, para que leas mirando al lente.</value>
   </data>
   <data name="TextSize" xml:space="preserve">
     <value>Tamaño del texto</value>
@@ -26,9 +20,138 @@
     <value>Teleprompter</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>guion, velocidad, tamaño de texto, fuente, ancho, alto, seguir la voz, reconocimiento de voz, autocue</value>
+    <value>guion, velocidad, tamaño de texto, fuente, ancho, alto, seguir la voz, activación por voz, reconocimiento de voz, autocue, espejo, voltear, segunda pantalla, páginas, notas de PowerPoint, ocultar al compartir pantalla</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Tu guion desplazándose bajo la cámara: su velocidad, su tamaño y el seguimiento de tu voz.</value>
+    <value>Tu guion desplazándose bajo la cámara: cómo avanza, cómo se ve y una pantalla de teleprompter en otro monitor.</value>
+  </data>
+  <data name="ScriptFooter" xml:space="preserve">
+    <value>Una línea de --- empieza una página nueva: ⌘← y ⌘→ retroceden o avanzan una página mientras lees. Los archivos abiertos y las notas importadas van en el cuadro de arriba; pulsa Guardar para conservarlos.</value>
+  </data>
+  <data name="OpenScript" xml:space="preserve">
+    <value>Abrir guion…</value>
+  </data>
+  <data name="SaveScript" xml:space="preserve">
+    <value>Guardar guion…</value>
+  </data>
+  <data name="ImportNotes" xml:space="preserve">
+    <value>Importar notas de PowerPoint…</value>
+  </data>
+  <data name="ScriptFileName" xml:space="preserve">
+    <value>Guion.txt</value>
+  </data>
+  <data name="CouldntOpen" xml:space="preserve">
+    <value>No se pudo abrir ese archivo</value>
+  </data>
+  <data name="CouldntSave" xml:space="preserve">
+    <value>No se pudo guardar el guion</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Guion guardado</value>
+  </data>
+  <data name="NoNotes" xml:space="preserve">
+    <value>Esa presentación no tiene notas del orador</value>
+  </data>
+  <data name="NotesImportedFormat" xml:space="preserve">
+    <value>Notas de {0} diapositivas, una página cada una. Pulsa Guardar para conservarlas.</value>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Aspecto</value>
+  </data>
+  <data name="Font" xml:space="preserve">
+    <value>Fuente</value>
+  </data>
+  <data name="FontSans" xml:space="preserve">
+    <value>Sans</value>
+  </data>
+  <data name="FontSerif" xml:space="preserve">
+    <value>Serif</value>
+  </data>
+  <data name="FontMono" xml:space="preserve">
+    <value>Mono</value>
+  </data>
+  <data name="Highlight" xml:space="preserve">
+    <value>Palabra que lees</value>
+  </data>
+  <data name="Yellow" xml:space="preserve">
+    <value>Amarillo</value>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>Blanco</value>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>Verde</value>
+  </data>
+  <data name="Blue" xml:space="preserve">
+    <value>Azul</value>
+  </data>
+  <data name="Pink" xml:space="preserve">
+    <value>Rosa</value>
+  </data>
+  <data name="Orange" xml:space="preserve">
+    <value>Naranja</value>
+  </data>
+  <data name="HideFromShare" xml:space="preserve">
+    <value>Ocultar al compartir pantalla</value>
+  </data>
+  <data name="HideFooter" xml:space="preserve">
+    <value>Oculto al compartir pantalla y en las grabaciones cuando el sistema lo permite: el notch mientras se ve el Teleprompter, y la pantalla del teleprompter.</value>
+  </data>
+  <data name="Moving" xml:space="preserve">
+    <value>Avance</value>
+  </data>
+  <data name="Guidance" xml:space="preserve">
+    <value>Reproducir</value>
+  </data>
+  <data name="GuidanceScroll" xml:space="preserve">
+    <value>Velocidad fija</value>
+  </data>
+  <data name="GuidanceWords" xml:space="preserve">
+    <value>Palabra a palabra</value>
+  </data>
+  <data name="GuidanceVoice" xml:space="preserve">
+    <value>Mientras hablo</value>
+  </data>
+  <data name="MovingFooter" xml:space="preserve">
+    <value>Velocidad fija avanza sola. Palabra a palabra sigue tu voz y marca cada palabra al decirla. Mientras hablo avanza a la velocidad elegida solo cuando te oye. Haz clic en el guion para saltar a una palabra y usar las teclas: Espacio reproduce, ← → una frase, ⇧← ⇧→ una palabra, ↑ ↓ una pantalla, ⌘↑ el principio, Esc detiene.</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Haz clic en el guion para saltar a una palabra y usar las teclas: Espacio reproduce, ← → una frase, ⇧← ⇧→ una palabra, ↑ ↓ una pantalla, ⌘↑ el principio, Esc detiene.</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Pantalla del teleprompter</value>
+  </data>
+  <data name="ScreenFooter" xml:space="preserve">
+    <value>El guion en grande en otro monitor, al mismo tiempo que el notch: un segundo monitor, un iPad con Sidecar o el monitor bajo el cristal de un teleprompter (voltéalo de izquierda a derecha para el cristal). Esc la cierra.</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automática</value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="Flip" xml:space="preserve">
+    <value>Voltear</value>
+  </data>
+  <data name="FlipNone" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="FlipHorizontal" xml:space="preserve">
+    <value>Izquierda-derecha</value>
+  </data>
+  <data name="FlipVertical" xml:space="preserve">
+    <value>Arriba-abajo</value>
+  </data>
+  <data name="FlipBoth" xml:space="preserve">
+    <value>Ambos</value>
+  </data>
+  <data name="ScreenTextSize" xml:space="preserve">
+    <value>Tamaño del texto en la pantalla</value>
+  </data>
+  <data name="ShowScreen" xml:space="preserve">
+    <value>Mostrar la pantalla del teleprompter</value>
+  </data>
+  <data name="HideScreen" xml:space="preserve">
+    <value>Cerrar la pantalla del teleprompter</value>
   </data>
 </root>

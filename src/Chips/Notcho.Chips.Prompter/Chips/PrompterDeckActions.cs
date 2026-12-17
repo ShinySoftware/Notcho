@@ -11,19 +11,22 @@ sealed class PrompterDeckActions : IDeckActionSource
     public int Order => 40;
 
     readonly TeleprompterService prompter;
+    readonly PrompterScreens screens;
     readonly PrompterSettings settings;
     readonly PrompterDeckActionsLocalized l;
     readonly IReadOnlyList<DeckAction> actions;
     readonly IReadOnlyList<DeckDialAction> dials;
 
-    public PrompterDeckActions(TeleprompterService prompter, PrompterSettings settings, PrompterDeckActionsLocalized l)
+    public PrompterDeckActions(TeleprompterService prompter, PrompterScreens screens, PrompterSettings settings, PrompterDeckActionsLocalized l)
     {
         this.prompter = prompter;
+        this.screens = screens;
         this.settings = settings;
         this.l = l;
         this.actions = this.BuildActions().ToList();
         this.dials = this.BuildDials().ToList();
         prompter.StateChanged += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+        screens.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         settings.Changed += (_, key) =>
         {
             if (key is nameof(PrompterSettings.TeleprompterSpeed) or nameof(PrompterSettings.TeleprompterFontSize))
@@ -64,6 +67,12 @@ sealed class PrompterDeckActions : IDeckActionSource
             Id = "prompter.listen", Name = this.l.PrompterListen, Group = this.l.GroupPrompter, Look = Look("microphone", "microphone", Green, stateful: true),
             Available = () => this.prompter.CanFollowVoice,
             Run = (_, _) => this.prompter.ToggleListening(), State = _ => new DeckActionState(this.prompter.IsListening), Describe = _ => this.l.FollowMe
+        };
+        yield return new DeckAction
+        {
+            Id = "prompter.screen", Name = this.l.PrompterScreen, Group = this.l.GroupPrompter, Look = Look("expand", "collapse", Orange, stateful: true),
+            Available = () => this.screens.IsAvailable,
+            Run = (_, _) => Done(this.screens.Toggle), State = _ => new DeckActionState(this.screens.IsOn), Describe = _ => this.l.Screen
         };
     }
 

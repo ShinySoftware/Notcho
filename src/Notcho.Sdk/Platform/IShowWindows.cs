@@ -18,7 +18,13 @@ public enum ShowWindowRole
     /// The audience view's invite: its code and address covering a display, with or without a show. Above a show's slides
     /// (it takes their place on that display while it's up), and its keys are its own (<see cref="IShowWindows.BeginInvite"/>).
     /// </summary>
-    Invite
+    Invite,
+
+    /// <summary>
+    /// The teleprompter screen: the script large, covering a display (flipped for a teleprompter's glass when asked),
+    /// with keys of its own (<see cref="IShowWindows.BeginPrompter"/>).
+    /// </summary>
+    Prompter
 }
 
 /// <summary>
@@ -61,6 +67,14 @@ public interface IShowWindows
     /// phone. Dispose to stop.
     /// </summary>
     IDisposable BeginInvite(Func<string, bool> key) => NoKeys.Instance;
+
+    /// <summary>
+    /// For as long as the teleprompter screen (<see cref="ShowWindowRole.Prompter"/>) is up: keys pressed in it go to
+    /// <paramref name="key"/>, named as <see cref="IPlatformUi.TrackKeys"/> names them (with "Shift+" and "Primary+"
+    /// before them), which says whether it used them. A head that can't leaves this as it is, and the screen is driven
+    /// from the notch. Dispose to stop.
+    /// </summary>
+    IDisposable BeginPrompter(Func<string, bool> key) => NoKeys.Instance;
 
     /// <summary>What <see cref="BeginInvite"/> gives back where keys can't be had: nothing to stop.</summary>
     private sealed class NoKeys : IDisposable

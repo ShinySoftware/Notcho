@@ -4,17 +4,11 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-    <data name="FollowVoice" xml:space="preserve">
-    <value>Suivre ma voix par reconnaissance vocale</value>
-  </data>
-  <data name="Height" xml:space="preserve">
+    <data name="Height" xml:space="preserve">
     <value>Hauteur</value>
   </data>
   <data name="Speed" xml:space="preserve">
     <value>Vitesse</value>
-  </data>
-  <data name="TeleprompterFooter" xml:space="preserve">
-    <value>Votre texte défile juste sous la caméra, pour lire en regardant l'objectif.</value>
   </data>
   <data name="TextSize" xml:space="preserve">
     <value>Taille du texte</value>
@@ -26,9 +20,138 @@
     <value>Prompteur</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>script, vitesse de défilement, taille du texte, police, largeur, hauteur, suivre la voix, reconnaissance vocale, prompteur</value>
+    <value>script, vitesse de défilement, taille du texte, police, largeur, hauteur, suivre la voix, activation vocale, reconnaissance vocale, prompteur, miroir, retourner, second écran, pages, notes PowerPoint, masquer du partage d’écran</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Votre texte qui défile sous la caméra : sa vitesse, sa taille, et le suivi de votre voix.</value>
+    <value>Votre texte qui défile sous la caméra : comment il avance, son apparence, et un écran de prompteur sur un autre moniteur.</value>
+  </data>
+  <data name="ScriptFooter" xml:space="preserve">
+    <value>Une ligne de --- commence une nouvelle page : ⌘← et ⌘→ reculent ou avancent d’une page pendant la lecture. Les fichiers ouverts et les notes importées vont dans la zone ci-dessus ; appuyez sur Enregistrer pour les garder.</value>
+  </data>
+  <data name="OpenScript" xml:space="preserve">
+    <value>Ouvrir un texte…</value>
+  </data>
+  <data name="SaveScript" xml:space="preserve">
+    <value>Enregistrer le texte…</value>
+  </data>
+  <data name="ImportNotes" xml:space="preserve">
+    <value>Importer les notes d’un PowerPoint…</value>
+  </data>
+  <data name="ScriptFileName" xml:space="preserve">
+    <value>Texte.txt</value>
+  </data>
+  <data name="CouldntOpen" xml:space="preserve">
+    <value>Impossible d’ouvrir ce fichier</value>
+  </data>
+  <data name="CouldntSave" xml:space="preserve">
+    <value>Impossible d’enregistrer le texte</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Texte enregistré</value>
+  </data>
+  <data name="NoNotes" xml:space="preserve">
+    <value>Cette présentation n’a pas de notes</value>
+  </data>
+  <data name="NotesImportedFormat" xml:space="preserve">
+    <value>Les notes de {0} diapositives, une page chacune. Appuyez sur Enregistrer pour les garder.</value>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Apparence</value>
+  </data>
+  <data name="Font" xml:space="preserve">
+    <value>Police</value>
+  </data>
+  <data name="FontSans" xml:space="preserve">
+    <value>Sans</value>
+  </data>
+  <data name="FontSerif" xml:space="preserve">
+    <value>Serif</value>
+  </data>
+  <data name="FontMono" xml:space="preserve">
+    <value>Mono</value>
+  </data>
+  <data name="Highlight" xml:space="preserve">
+    <value>Mot en cours</value>
+  </data>
+  <data name="Yellow" xml:space="preserve">
+    <value>Jaune</value>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>Blanc</value>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>Vert</value>
+  </data>
+  <data name="Blue" xml:space="preserve">
+    <value>Bleu</value>
+  </data>
+  <data name="Pink" xml:space="preserve">
+    <value>Rose</value>
+  </data>
+  <data name="Orange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="HideFromShare" xml:space="preserve">
+    <value>Masquer du partage d’écran</value>
+  </data>
+  <data name="HideFooter" xml:space="preserve">
+    <value>Masqué des partages d’écran et des enregistrements quand le système le permet : l’encoche pendant que le Prompteur s’affiche, et l’écran du prompteur.</value>
+  </data>
+  <data name="Moving" xml:space="preserve">
+    <value>Défilement</value>
+  </data>
+  <data name="Guidance" xml:space="preserve">
+    <value>Lecture</value>
+  </data>
+  <data name="GuidanceScroll" xml:space="preserve">
+    <value>Vitesse fixe</value>
+  </data>
+  <data name="GuidanceWords" xml:space="preserve">
+    <value>Mot à mot</value>
+  </data>
+  <data name="GuidanceVoice" xml:space="preserve">
+    <value>Quand je parle</value>
+  </data>
+  <data name="MovingFooter" xml:space="preserve">
+    <value>Vitesse fixe défile tout seul. Mot à mot suit votre voix et marque chaque mot prononcé. Quand je parle défile à la vitesse choisie seulement quand il vous entend. Cliquez sur le texte pour aller à un mot et utiliser les touches : Espace lance, ← → une phrase, ⇧← ⇧→ un mot, ↑ ↓ un écran, ⌘↑ le début, Échap arrête.</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Cliquez sur le texte pour aller à un mot et utiliser les touches : Espace lance, ← → une phrase, ⇧← ⇧→ un mot, ↑ ↓ un écran, ⌘↑ le début, Échap arrête.</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Écran du prompteur</value>
+  </data>
+  <data name="ScreenFooter" xml:space="preserve">
+    <value>Le texte en grand sur un autre moniteur, en même temps que l’encoche : un second écran, un iPad avec Sidecar, ou le moniteur sous la vitre d’un prompteur (retournez-le de gauche à droite pour la vitre). Échap le ferme.</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatique</value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Moniteur</value>
+  </data>
+  <data name="Flip" xml:space="preserve">
+    <value>Retourner</value>
+  </data>
+  <data name="FlipNone" xml:space="preserve">
+    <value>Non</value>
+  </data>
+  <data name="FlipHorizontal" xml:space="preserve">
+    <value>Gauche-droite</value>
+  </data>
+  <data name="FlipVertical" xml:space="preserve">
+    <value>Haut-bas</value>
+  </data>
+  <data name="FlipBoth" xml:space="preserve">
+    <value>Les deux</value>
+  </data>
+  <data name="ScreenTextSize" xml:space="preserve">
+    <value>Taille du texte à l’écran</value>
+  </data>
+  <data name="ShowScreen" xml:space="preserve">
+    <value>Afficher l’écran du prompteur</value>
+  </data>
+  <data name="HideScreen" xml:space="preserve">
+    <value>Fermer l’écran du prompteur</value>
   </data>
 </root>
