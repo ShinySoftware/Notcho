@@ -14,9 +14,9 @@
     <value>Añadir</value>
   </data>
   <data name="Placeholder" xml:space="preserve">
-    <value>Pega o escribe enlaces a grabaciones, uno por línea: un MP3, un MP4, un episodio de pódcast</value>
+    <value>Pega o escribe enlaces, uno por línea: un vídeo, una lista o un canal de YouTube, o un enlace directo a una grabación</value>
   </data>
   <data name="Note" xml:space="preserve">
-    <value>Enlaces directos al archivo de audio o vídeo, no a una página web. Los enlaces que ya están se omiten.</value>
+    <value>Una lista o un canal añade cada uno de sus vídeos. Para otros sitios hace falta un enlace directo al archivo de audio o vídeo. Los enlaces que ya están se omiten.</value>
   </data>
 </root>

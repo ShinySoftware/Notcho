@@ -136,9 +136,6 @@
   <data name="Cancel" xml:space="preserve">
     <value>Cancelar</value>
   </data>
-  <data name="DropDetail" xml:space="preserve">
-    <value>o añade enlaces a grabaciones, como los episodios de un pódcast, para transcribir todo un catálogo</value>
-  </data>
   <data name="NoDecoders" xml:space="preserve">
     <value>No se pueden leer grabaciones aquí: Notcho necesita GStreamer, que tienen la mayoría de escritorios Linux, o ffmpeg.</value>
   </data>
@@ -147,5 +144,8 @@
   </data>
   <data name="OneChapter" xml:space="preserve">
     <value>1 capítulo</value>
+  </data>
+  <data name="DropDetail" xml:space="preserve">
+    <value>o añade enlaces a vídeos, listas o canales de YouTube para transcribir todo un catálogo</value>
   </data>
 </root>

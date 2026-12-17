@@ -11,7 +11,8 @@ namespace Notcho.Services;
 /// The Episode tab's queue and list: recordings dropped or picked, and links typed or pasted, taken one at a time
 /// (downloaded, their sound taken out, transcribed by Whisper, then titles, descriptions, chapters and tags written by the
 /// Assistant's AI service), and kept once done, to copy from, save as Markdown or subtitles, or delete. Made for
-/// backfilling a channel: a folder's worth at a time, and what's already here is never added twice.
+/// backfilling a channel: a YouTube playlist's or channel's link opens out into its videos, and what's already here is
+/// never added twice.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,6 +34,7 @@ public sealed class EpisodeService
 
     readonly SpeechToText speech;
     readonly EpisodeMedia media;
+    readonly EpisodeYouTube youtube;
     readonly IEnumerable<IAiChat> chats;
     readonly IFileDialogs dialogs;
     readonly IDispatcher dispatcher;
@@ -48,10 +50,11 @@ public sealed class EpisodeService
     DateTimeOffset lastProgress;
     int copiedToken;
 
-    public EpisodeService(SpeechToText speech, EpisodeMedia media, IEnumerable<IAiChat> chats, IFileDialogs dialogs, IDispatcher dispatcher, Notcho.Services.EpisodeServiceLocalized l, ILogger<EpisodeService> logger)
+    public EpisodeService(SpeechToText speech, EpisodeMedia media, EpisodeYouTube youtube, IEnumerable<IAiChat> chats, IFileDialogs dialogs, IDispatcher dispatcher, Notcho.Services.EpisodeServiceLocalized l, ILogger<EpisodeService> logger)
     {
         this.speech = speech;
         this.media = media;
+        this.youtube = youtube;
         this.chats = chats;
         this.dialogs = dialogs;
         this.dispatcher = dispatcher;
@@ -158,7 +161,7 @@ public sealed class EpisodeService
 
     /// <summary>The links in what was typed or pasted, onto the end of the queue. How many were new.</summary>
     public int AddLinks(string? text)
-        => this.Add(EpisodeText.Links(text).Select(link => (link, Uri.TryCreate(link, UriKind.Absolute, out var uri) ? uri.Host + uri.PathAndQuery : link)));
+        => this.Add(EpisodeText.Links(text).Select(EpisodeYouTube.Canonical).Distinct(StringComparer.Ordinal).Select(link => (link, Uri.TryCreate(link, UriKind.Absolute, out var uri) ? uri.Host + uri.PathAndQuery : link)));
 
     int Add(IEnumerable<(string Source, string Name)> sources)
     {
@@ -380,6 +383,7 @@ public sealed class EpisodeService
                 item.Error = ex switch
                 {
                     EpisodeNotARecordingException => this.l.NotARecording,
+                    EpisodeYouTubeException youtube => this.l.YouTubeRefusedFormat(youtube.Message),
                     EpisodeCantReadException cant => this.l.CantReadFormat(cant.Extension.TrimStart('.').ToUpperInvariant()),
                     _ => ex.Message
                 };
@@ -402,8 +406,50 @@ public sealed class EpisodeService
     async Task ProcessAsync(EpisodeItem item, CancellationToken ct)
     {
         if (item.Lines.Count == 0)
+        {
+            if (EpisodeYouTube.Kind(item.Source) is EpisodeLinkKind.Playlist or EpisodeLinkKind.Channel)
+            {
+                await this.OpenOutAsync(item, ct).ConfigureAwait(false);
+                return;
+            }
             await this.TranscribeAsync(item, ct).ConfigureAwait(false);
+        }
         await this.WriteAsync(item, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>A YouTube playlist or channel is replaced in the queue, where it was, by its videos (those not already here).</summary>
+    async Task OpenOutAsync(EpisodeItem item, CancellationToken ct)
+    {
+        this.Step(item, EpisodeState.Fetching);
+        var links = await this.youtube.VideosAsync(item.Source, ct).ConfigureAwait(false);
+        if (links.Count == 0)
+            throw new InvalidOperationException(this.l.NothingAtLink);
+
+        var added = new List<EpisodeItem>();
+        lock (this.gate)
+        {
+            var at = this.items.IndexOf(item);
+            if (at < 0)
+                return;
+            this.items.RemoveAt(at);
+            foreach (var link in links.Where(link => !this.items.Any(i => SameSource(i.Source, link.Url))))
+            {
+                var video = new EpisodeItem
+                {
+                    Source = link.Url,
+                    Name = link.Title ?? link.Url,
+                    Added = item.Added,
+                    State = EpisodeState.Waiting
+                };
+                this.items.Insert(at + added.Count, video);
+                added.Add(video);
+            }
+        }
+        TryDelete(this.PathOf(item));
+        foreach (var video in added)
+            this.Save(video);
+        Usage.Action("episode.playlist", ("count", added.Count.ToString()));
+        this.Raise();
     }
 
     async Task TranscribeAsync(EpisodeItem item, CancellationToken ct)
@@ -416,7 +462,9 @@ public sealed class EpisodeService
             if (item.IsLink)
             {
                 this.Step(item, EpisodeState.Fetching);
-                var (path, title) = await EpisodeMedia.DownloadAsync(item.Source, this.downloads, item.Id, this.ProgressOf(item), ct).ConfigureAwait(false);
+                var (path, title) = EpisodeYouTube.Kind(item.Source) == EpisodeLinkKind.Video
+                    ? await this.youtube.DownloadAsync(item.Source, this.downloads, item.Id, this.ProgressOf(item), ct).ConfigureAwait(false)
+                    : await EpisodeMedia.DownloadAsync(item.Source, this.downloads, item.Id, this.ProgressOf(item), ct).ConfigureAwait(false);
                 downloaded = path;
                 input = path;
                 if (title is { Length: > 0 })

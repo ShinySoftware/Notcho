@@ -6,8 +6,9 @@ namespace Notcho.Services;
 
 /// <summary>
 /// Links to add to the Episode queue, typed or pasted into the shared quick entry popup (the notch never takes the
-/// keyboard, see <see cref="EntryWindow"/>): as many as wanted, a line each, each straight to an audio or
-/// video file (a web page, a video site's, is turned away when it's downloaded). Opens with what's on the clipboard when it's links. Add puts them in the queue (Return is a new
+/// keyboard, see <see cref="EntryWindow"/>): as many as wanted, a line each, a YouTube video's,
+/// playlist's or channel's, or one straight to an audio or video file (another site's page is turned away when it's
+/// downloaded). Opens with what's on the clipboard when it's links. Add puts them in the queue (Return is a new
 /// line, for the next link); Escape or clicking away adds nothing.
 /// </summary>
 [Singleton]

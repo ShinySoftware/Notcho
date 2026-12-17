@@ -141,9 +141,6 @@
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
-  <data name="DropDetail" xml:space="preserve">
-    <value>or add links to recordings, such as a podcast's episodes, to transcribe a whole back catalogue</value>
-  </data>
   <data name="NoDecoders" xml:space="preserve">
     <value>Can't read recordings here: Notcho needs GStreamer, which most Linux desktops have, or ffmpeg.</value>
   </data>
@@ -152,5 +149,8 @@
   </data>
   <data name="OneChapter" xml:space="preserve">
     <value>1 chapter</value>
+  </data>
+  <data name="DropDetail" xml:space="preserve">
+    <value>or add links to YouTube videos, playlists or channels to transcribe a whole back catalogue</value>
   </data>
 </root>

@@ -14,9 +14,9 @@
     <value>Add</value>
   </data>
   <data name="Placeholder" xml:space="preserve">
-    <value>Paste or type links to recordings, one a line: an MP3, an MP4, a podcast episode</value>
+    <value>Paste or type links, one a line: a YouTube video, playlist or channel, or a link straight to a recording</value>
   </data>
   <data name="Note" xml:space="preserve">
-    <value>Links straight to the audio or video file, not a web page. Links already here are left out.</value>
+    <value>A playlist or a channel adds each of its videos. Other sites need a link straight to the audio or video file. Links already here are left out.</value>
   </data>
 </root>

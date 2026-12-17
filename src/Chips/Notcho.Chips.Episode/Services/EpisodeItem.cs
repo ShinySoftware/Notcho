@@ -7,7 +7,7 @@ public enum EpisodeState
 {
     /// <summary>In the queue, its turn not come yet.</summary>
     Waiting,
-    /// <summary>A link's recording being downloaded.</summary>
+    /// <summary>A link's recording being downloaded, or a YouTube playlist or channel opened out into its videos.</summary>
     Fetching,
     /// <summary>Its sound being taken out for Whisper (the system's decoders, to 16 kHz WAV).</summary>
     Preparing,

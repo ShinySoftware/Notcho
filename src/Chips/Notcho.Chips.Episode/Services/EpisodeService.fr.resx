@@ -52,11 +52,18 @@
   <data name="UnreadableAnswer" xml:space="preserve">
     <value>La réponse du service d'IA n'a pas pu être lue.</value>
   </data>
-  <data name="NotARecording" xml:space="preserve">
-    <value>Ce lien mène à une page web, pas à un enregistrement. Utilisez un lien direct vers le fichier audio ou vidéo.</value>
-  </data>
   <data name="CantRead" xml:space="preserve">
     <value>Cet ordinateur ne sait pas lire les fichiers {0}. Enregistrez-le en MP4 ou en MP3, puis ajoutez celui-ci.</value>
     <comment>{0} is a kind of file (WEBM, MKV)</comment>
+  </data>
+  <data name="NotARecording" xml:space="preserve">
+    <value>Ce lien mène à une page web, pas à un enregistrement. Utilisez un lien YouTube, ou un lien direct vers le fichier audio ou vidéo.</value>
+  </data>
+  <data name="NothingAtLink" xml:space="preserve">
+    <value>Rien à télécharger à ce lien.</value>
+  </data>
+  <data name="YouTubeRefused" xml:space="preserve">
+    <value>YouTube n'a pas donné le son de cette vidéo ({0}). Utilisez l'enregistrement d'origine, ou téléchargez-la depuis YouTube Studio.</value>
+    <comment>{0} is YouTube's reason, in English</comment>
   </data>
 </root>

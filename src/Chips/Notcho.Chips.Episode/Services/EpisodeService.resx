@@ -52,11 +52,18 @@
   <data name="UnreadableAnswer" xml:space="preserve">
     <value>The AI service's answer couldn't be read.</value>
   </data>
-  <data name="NotARecording" xml:space="preserve">
-    <value>This link is to a web page, not a recording. Use a link straight to the audio or video file.</value>
-  </data>
   <data name="CantRead" xml:space="preserve">
     <value>This computer can't read {0} files. Save it as MP4 or MP3 and add that instead.</value>
     <comment>{0} is a kind of file (WEBM, MKV)</comment>
+  </data>
+  <data name="NotARecording" xml:space="preserve">
+    <value>This link is to a web page, not a recording. Use a YouTube link, or a link straight to the audio or video file.</value>
+  </data>
+  <data name="NothingAtLink" xml:space="preserve">
+    <value>Nothing to download at this link.</value>
+  </data>
+  <data name="YouTubeRefused" xml:space="preserve">
+    <value>YouTube wouldn't give this video's sound ({0}). Use the original recording, or download it from YouTube Studio.</value>
+    <comment>{0} is YouTube's reason, in English</comment>
   </data>
 </root>

@@ -91,6 +91,8 @@
         <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="11.0.1" />
         <PackageVersion Include="System.Management" Version="11.0.1" />
         <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
+        <!-- Episode: a YouTube video's sound, a playlist's or a channel's videos, in the app (nothing to install). -->
+        <PackageVersion Include="YoutubeExplode" Version="6.6.4" />
         <!-- The Assistant: Microsoft.Extensions.AI's chat clients (OpenAI and every OpenAI-compatible service, and
              Anthropic's own SDK), Shiny's sessions over them, the AgentView that draws a session (AG-UI and A2UI), and
              the tools Shiny.Contacts and Shiny.Calendar give a model. -->

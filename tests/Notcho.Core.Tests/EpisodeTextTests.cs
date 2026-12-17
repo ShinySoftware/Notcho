@@ -107,6 +107,31 @@ public sealed class EpisodeTextTests
     }
 
     [Theory]
+    [InlineData("https://www.youtube.com/watch?v=dQw4w9WgXcQ", EpisodeLinkKind.Video)]
+    [InlineData("https://youtu.be/dQw4w9WgXcQ", EpisodeLinkKind.Video)]
+    [InlineData("https://www.youtube.com/shorts/dQw4w9WgXcQ", EpisodeLinkKind.Video)]
+    [InlineData("https://m.youtube.com/watch?v=dQw4w9WgXcQ&list=PLOU2XLYxmsIJGErt5rrCqaSGTMyyqNt2H", EpisodeLinkKind.Video)]
+    [InlineData("https://www.youtube.com/playlist?list=PLOU2XLYxmsIJGErt5rrCqaSGTMyyqNt2H", EpisodeLinkKind.Playlist)]
+    [InlineData("https://www.youtube.com/@SomeChannel", EpisodeLinkKind.Channel)]
+    [InlineData("https://www.youtube.com/@SomeChannel/videos", EpisodeLinkKind.Channel)]
+    [InlineData("https://www.youtube.com/channel/UCSJ4gkVC6NrvII8umztf0Ow", EpisodeLinkKind.Channel)]
+    [InlineData("https://www.youtube.com/c/SomeChannel", EpisodeLinkKind.Channel)]
+    [InlineData("https://example.com/show.mp3", EpisodeLinkKind.Other)]
+    [InlineData("https://example.com/watch?v=dQw4w9WgXcQ&list=PLOU2XLYxmsIJGErt5rrCqaSGTMyyqNt2H", EpisodeLinkKind.Other)]
+    [InlineData("https://vimeo.com/123456", EpisodeLinkKind.Other)]
+    public void YouTubeLinksAreToldApart(string url, EpisodeLinkKind kind)
+        => Assert.Equal(kind, EpisodeYouTube.Kind(url));
+
+    [Theory]
+    [InlineData("https://youtu.be/dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ")]
+    [InlineData("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=UU4QobU6STFB0P71PMvOGN5A&index=1", "https://www.youtube.com/watch?v=dQw4w9WgXcQ")]
+    [InlineData("https://www.youtube.com/shorts/dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ")]
+    [InlineData("https://www.youtube.com/@SomeChannel", "https://www.youtube.com/@SomeChannel")]
+    [InlineData("https://example.com/show.mp3", "https://example.com/show.mp3")]
+    public void AVideoIsAlwaysTheSameLink(string url, string canonical)
+        => Assert.Equal(canonical, EpisodeYouTube.Canonical(url));
+
+    [Theory]
     [InlineData("audio/mpeg", ".mp3")]
     [InlineData("Audio/X-M4A", ".m4a")]
     [InlineData("video/mp4", ".mp4")]

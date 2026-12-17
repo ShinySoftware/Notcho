@@ -79,6 +79,7 @@ public static class OpenSourceLicenses
         new("PeachPDF", "0.10.1", "BSD-3-Clause", "https://github.com/jhaygood86/PeachPDF", OpenSourceGroup.Others, OpenSourceNote.None, null),
         new("Tmds.DBus.Protocol", "0.95.2", "MIT", "https://github.com/tmds/Tmds.DBus", OpenSourceGroup.Others, OpenSourceNote.None, null),
         new("UnitsNet", "5.75.1", "MIT-0", "https://github.com/angularsen/UnitsNet", OpenSourceGroup.Others, OpenSourceNote.None, null),
+        new("YoutubeExplode", "6.6.4", "MIT", "https://github.com/Tyrrrz/YoutubeExplode", OpenSourceGroup.Others, OpenSourceNote.None, null),
         new("Whisper.net", "1.9.1", "MIT", "https://github.com/sandrohanea/whisper.net", OpenSourceGroup.Bundled, OpenSourceNote.Through, "Shiny.Speech.Whisper"),
         new("sherpa-onnx", "2.0.3", "Apache-2.0", "https://github.com/k2-fsa/sherpa-onnx", OpenSourceGroup.Bundled, OpenSourceNote.Through, "Shiny.Speech.Parakeet"),
         new("whisper.cpp", "", "MIT", "https://github.com/ggml-org/whisper.cpp", OpenSourceGroup.Bundled, OpenSourceNote.Through, "Whisper.net"),

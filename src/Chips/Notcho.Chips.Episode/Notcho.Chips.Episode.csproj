@@ -2,5 +2,7 @@
     <ItemGroup>
         <!-- Transcribing is Dictation's Whisper (Settings ▸ Dictation picks and downloads its model). -->
         <ProjectReference Include="../../Libraries/Notcho.Speech/Notcho.Speech.csproj" />
+        <!-- YouTube links: a video's audio stream, and a playlist's or a channel's videos. -->
+        <PackageReference Include="YoutubeExplode" />
     </ItemGroup>
 </Project>

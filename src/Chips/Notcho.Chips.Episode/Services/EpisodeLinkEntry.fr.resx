@@ -14,9 +14,9 @@
     <value>Ajouter</value>
   </data>
   <data name="Placeholder" xml:space="preserve">
-    <value>Collez ou tapez des liens vers des enregistrements, un par ligne : un MP3, un MP4, un épisode de podcast</value>
+    <value>Collez ou tapez des liens, un par ligne : une vidéo, une playlist ou une chaîne YouTube, ou un lien direct vers un enregistrement</value>
   </data>
   <data name="Note" xml:space="preserve">
-    <value>Des liens directs vers le fichier audio ou vidéo, pas vers une page web. Les liens déjà là sont ignorés.</value>
+    <value>Une playlist ou une chaîne ajoute chacune de ses vidéos. Pour les autres sites, il faut un lien direct vers le fichier audio ou vidéo. Les liens déjà là sont ignorés.</value>
   </data>
 </root>
