@@ -8,8 +8,8 @@ namespace Notcho.Views;
 
 /// <summary>
 /// Decorations at a glance: a still of the theme that's up (or would be) on a small screen, what's up now and why, and
-/// the few choices worth making from the notch: off, through the year or one all year, which theme, how the lights
-/// move, and confetti. The rest is on the Settings page, behind the gear.
+/// the few choices worth making from the notch: off, through the year or one all year, which theme and how the lights
+/// move; and a button for each celebration that's on. The rest is on the Settings page, behind the gear.
 /// </summary>
 sealed class DecorTab : VerticalStackLayout
 {
@@ -72,12 +72,18 @@ sealed class DecorTab : VerticalStackLayout
             Motion(words.Chase, DecorBlinkKind.Chase),
             Motion(words.Steady, DecorBlinkKind.Steady)
         };
-        if (decor.CanFall)
-            row.Add(this.Chip(l.Confetti, decor.Celebrate, false, Ui.Pink, "sparkles"));
         var gear = Ui.SymbolButton("gearshape.fill", () => host.OpenSettings(), 13, Ui.Secondary, l.Settings, Ui.Raised, new Thickness(7, 5));
         gear.VerticalOptions = LayoutOptions.Center;
         row.Add(gear);
         this.Children.Add(Row(row));
+
+        // Celebrations, played over everything at once (slide shows too): the reason to have them on a tab.
+        var celebrations = decor.CanCelebrate ? decor.CelebrationsOn : [];
+        if (celebrations.Count > 0)
+        {
+            View Play(DecorCelebrationKind kind) => this.Chip(DecorPage.CelebrationName(words, kind), () => decor.Play(kind), false, Ui.Pink, DecorPage.CelebrationSymbol(kind));
+            this.Children.Add(SettingsKit.ChipRows(celebrations.Select(Play), Ui.ContentWidth));
+        }
     }
 
     /// <summary>A chip as wide as its text, so <see cref="SettingsKit.ChipRows"/> can pack them.</summary>

@@ -856,6 +856,20 @@ public static class DevFlowActions
             return String.Join("\n", layout.Folders.Select(f => $"{(f.Name.Length > 0 ? f.Name : f.Id)}: {String.Join(" ", f.Keys.Select(k => k == null ? "-" : k.ActionId + (k.Parameter("layout") is { } l ? "(" + l + ")" : "")))}"));
         });
 
+    [DevFlowAction("deck-press", Description = "Presses the first deck key with an action (decor.nachos, slides.next), anywhere in the deck, as the notch or a phone does through DeckService.PressAsync, and says how it went")]
+    public static Task<string> DeckPress(string action)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => PressDeckKey(action));
+
+    static async Task<string> PressDeckKey(string action)
+    {
+        var deck = Services.GetRequiredService<Services.Deck.DeckService>();
+        var key = deck.Layout.Folders.SelectMany(f => f.Keys).FirstOrDefault(k => k?.ActionId == action);
+        if (key == null)
+            return $"No key for {action} in the deck";
+        var result = await deck.PressAsync(key.Id);
+        return $"{action}: {result.Status} {result.Message}";
+    }
+
     [DevFlowAction("deck-reset", Description = "Resets the deck to the starting deck as Settings ▸ Deck's Reset does (undo with deck-undo-reset)")]
     public static Task<bool> DeckReset()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
@@ -946,7 +960,7 @@ public static class DevFlowActions
                 settings.DecorFalling = newFalling;
             var decor = Services.GetRequiredService<Services.DecorService>();
             if (confetti)
-                decor.Celebrate();
+                decor.Play(Notcho.Services.DecorCelebrationKind.Confetti);
             return $"schedule={settings.DecorSchedule} theme={decor.Theme?.ToString() ?? "none"} showing={decor.IsShowing} still={decor.IsStill} steppedAside={decor.SteppedAside} " +
                 $"edges={settings.DecorEdges} motion={settings.DecorMotion} style={settings.DecorStyle} size={settings.DecorSize} inShares={settings.DecorInShares} falling={settings.DecorFalling} supported={decor.IsSupported} canFall={decor.CanFall}";
         });
@@ -1038,6 +1052,36 @@ public static class DevFlowActions
         var (page, pages) = prompter.Pages;
         return $"guidance={prompter.Guidance} canListen={prompter.CanListen} running={prompter.IsRunning} listening={prompter.IsListening} speaking={prompter.IsSpeaking} " +
             $"offset={prompter.Offset:0} height={prompter.ScriptHeight:0} progress={prompter.Progress:0.000} word={current}:{text} page={page + 1}/{pages} words={follower.Words.Count}";
+    }
+
+    [DevFlowAction("decor-celebrate", Description = "Plays a celebration (confetti, nachos, fireworks) now, as its button does; still (true, false, empty for what the system asks) shows the held-still version; stop=true takes one playing away. Says what's playing")]
+    public static Task<string> DecorCelebrate(string kind = "confetti", string still = "", bool stop = false)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var decor = Services.GetRequiredService<Services.DecorService>();
+            if (stop)
+                decor.StopCelebrating();
+            else if (Enum.TryParse<Notcho.Services.DecorCelebrationKind>(kind, true, out var picked))
+                decor.Play(picked, bool.TryParse(still, out var held) ? (bool?)held : null);
+            return DescribeCelebration(decor);
+        });
+
+    [DevFlowAction("decor-celebration", Description = "Says what celebration is playing or last played: its kind, how far in, whether held still, the displays and their pieces, the keys and Settings' choices")]
+    public static Task<string> DecorCelebration()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => DescribeCelebration(Services.GetRequiredService<Services.DecorService>()));
+
+    static string DescribeCelebration(Services.DecorService decor)
+    {
+        var settings = Services.GetRequiredService<Services.DecorSettings>();
+        var keys = String.Join(",", Enum.GetValues<Notcho.Services.DecorCelebrationKind>().Select(k => $"{k}:{decor.KeyFor(k)?.Name ?? "none"}{(decor.IsWatching(k) ? "(watched)" : "")}"));
+        var head = $"canCelebrate={decor.CanCelebrate} on={String.Join(",", decor.CelebrationsOn)} length={settings.DecorCelebrationLength} amount={settings.DecorCelebrationAmount} " +
+            $"features={settings.DecorCelebrate}:{settings.DecorCelebrateWith} keys={keys} displays={(decor.CelebrationDisplays() is { } ids ? String.Join(",", ids) : "*")}";
+        if (decor.LastPlayed is not { } last)
+            return $"{head} last=none";
+        var seconds = (DateTimeOffset.UtcNow - last.At).TotalSeconds;
+        var playing = !last.Celebration.IsOver(seconds);
+        var screens = AppKit.NSScreen.Screens.Select(s => $"{s.LocalizedName}:{last.Celebration.CountFor(s.Frame.Width, s.Frame.Height)}");
+        return $"{head} last={last.Kind} playing={playing} at={seconds:0.0}s of {last.Celebration.Length.TotalSeconds:0}s still={last.Celebration.Still} fps={last.Celebration.FramesPerSecond} piecesPerScreen={String.Join(",", screens)}";
     }
 }
 #endif

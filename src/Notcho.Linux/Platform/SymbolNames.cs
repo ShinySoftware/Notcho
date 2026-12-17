@@ -152,6 +152,9 @@ static class SymbolNames
         ["hourglass"] = ["content-loading-symbolic", "preferences-system-time-symbolic"],
         ["arrowtriangle.up.fill"] = ["pan-up-symbolic", "go-up-symbolic"],
         ["arrowtriangle.down.fill"] = ["pan-down-symbolic", "go-down-symbolic"],
+        // Decorations' celebrations: a nacho chip, and fireworks as a burst.
+        ["triangle.fill"] = ["pan-up-symbolic", "go-up-symbolic"],
+        ["fireworks"] = ["weather-clear-symbolic", "starred-symbolic"],
         ["battery.100percent"] = ["battery-level-100-symbolic", "battery-full-symbolic"],
         ["battery.75percent"] = ["battery-level-70-symbolic", "battery-good-symbolic"],
         ["battery.50percent"] = ["battery-level-50-symbolic", "battery-good-symbolic"],

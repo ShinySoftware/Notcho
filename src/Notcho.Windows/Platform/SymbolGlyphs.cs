@@ -271,6 +271,9 @@ static class SymbolGlyphs
         ["hourglass"] = "\uE823",
         ["arrowtriangle.up.fill"] = "\uEDDB",
         ["arrowtriangle.down.fill"] = "\uEDDC",
+        // Decorations' celebrations: a nacho chip, and fireworks as a burst.
+        ["triangle.fill"] = "\uEDDB",
+        ["fireworks"] = Sun,
         ["battery.100percent"] = "\uE85A",
         ["battery.75percent"] = "\uE857",
         ["battery.50percent"] = "\uE855",

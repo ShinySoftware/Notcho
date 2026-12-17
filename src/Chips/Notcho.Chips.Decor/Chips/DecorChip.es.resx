@@ -23,6 +23,27 @@
     <value>Confeti</value>
   </data>
   <data name="DecorationsKeywords" xml:space="preserve">
-    <value>decoraciones tema temas navidad luces fiestas temporada nieve halloween san valentín fiesta cumpleaños confeti festivo</value>
+    <value>decoraciones tema temas navidad luces fiestas temporada nieve halloween san valentín fiesta cumpleaños confeti festivo nachos fuegos artificiales celebrar celebración</value>
+  </data>
+  <data name="DecorNachos" xml:space="preserve">
+    <value>Lluvia de nachos</value>
+  </data>
+  <data name="DecorNachosShort" xml:space="preserve">
+    <value>Nachos</value>
+  </data>
+  <data name="DecorFireworks" xml:space="preserve">
+    <value>Lanzar fuegos artificiales</value>
+  </data>
+  <data name="DecorFireworksShort" xml:space="preserve">
+    <value>Fuegos artificiales</value>
+  </data>
+  <data name="GuideCelebrate" xml:space="preserve">
+    <value>Celebra en pantalla</value>
+  </data>
+  <data name="GuideCelebrateDetail" xml:space="preserve">
+    <value>Confeti, lluvia de nachos o fuegos artificiales sobre todo, presentaciones incluidas: desde la pestaña Decoraciones, una tecla del Deck o una tecla tuya.</value>
+  </data>
+  <data name="GuideThrowConfetti" xml:space="preserve">
+    <value>Lanzar confeti</value>
   </data>
 </root>

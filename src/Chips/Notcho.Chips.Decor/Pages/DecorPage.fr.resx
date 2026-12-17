@@ -8,7 +8,7 @@
     <value>Décorations</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>décorations, thème, noël, fêtes, guirlande, lumières, neige, fromage, nacho, halloween, nouvel an, confettis, saint-valentin, cœurs, anniversaire, fête, saison, festif</value>
+    <value>décorations, thème, noël, fêtes, guirlande, lumières, neige, fromage, nacho, halloween, nouvel an, confettis, saint-valentin, cœurs, anniversaire, fête, saison, festif, célébration, célébrer, feu d’artifice, nachos, présentation</value>
   </data>
   <data name="Description" xml:space="preserve">
     <value>Des lumières, du fromage ou de la neige au bord de l’écran, selon la saison.</value>
@@ -155,10 +155,10 @@
     <value>L’encoche se déguise aussi</value>
   </data>
   <data name="Celebrate" xml:space="preserve">
-    <value>Confettis pour les célébrations</value>
+    <value>Célébrer la fin d’un minuteur ou la nouvelle année</value>
   </data>
   <data name="TryIt" xml:space="preserve">
-    <value>Lancer des confettis</value>
+    <value>Essayer</value>
   </data>
   <data name="ThisComputer" xml:space="preserve">
     <value>Sur cet ordinateur</value>
@@ -210,5 +210,74 @@
   </data>
   <data name="MainDisplay" xml:space="preserve">
     <value>Écran principal</value>
+  </data>
+  <data name="Confetti" xml:space="preserve">
+    <value>Confettis</value>
+  </data>
+  <data name="Nachos" xml:space="preserve">
+    <value>Nachos</value>
+  </data>
+  <data name="Fireworks" xml:space="preserve">
+    <value>Feu d’artifice</value>
+  </data>
+  <data name="Celebrations" xml:space="preserve">
+    <value>Célébrations</value>
+  </data>
+  <data name="CelebrationsFooter" xml:space="preserve">
+    <value>Joués par-dessus tout pendant quelques secondes quand vous le demandez, même pendant une présentation et par-dessus un diaporama : sur l’écran du diaporama s’il y en a un, sinon là où vont les décorations. Avec Réduire les animations, le mode Économie d’énergie ou l’économiseur de batterie, les morceaux apparaissent et s’effacent au lieu de bouger. Ils sont visibles dans les partages d’écran, car ils sont pour ceux qui regardent, et Échap en arrête un. Une fonction ne célèbre que lorsque les décorations sont affichées.</value>
+  </data>
+  <data name="CelebrationsNote" xml:space="preserve">
+    <value>Cliquez sur l’une pour la désactiver ou la réactiver.</value>
+  </data>
+  <data name="Length" xml:space="preserve">
+    <value>Durée</value>
+  </data>
+  <data name="Short" xml:space="preserve">
+    <value>Courte</value>
+  </data>
+  <data name="MediumLength" xml:space="preserve">
+    <value>Moyenne</value>
+  </data>
+  <data name="Long" xml:space="preserve">
+    <value>Longue</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>Quantité</value>
+  </data>
+  <data name="Few" xml:space="preserve">
+    <value>Un peu</value>
+  </data>
+  <data name="Some" xml:space="preserve">
+    <value>Assez</value>
+  </data>
+  <data name="Lots" xml:space="preserve">
+    <value>Beaucoup</value>
+  </data>
+  <data name="CelebrateWith" xml:space="preserve">
+    <value>Célébrer avec</value>
+  </data>
+  <data name="CelebrationKeys" xml:space="preserve">
+    <value>Touches des célébrations</value>
+  </data>
+  <data name="CelebrationKeysFooter" xml:space="preserve">
+    <value>Touchez une touche seule dans n’importe quelle app pour jouer une célébration : une touche de modification utilisée dans un raccourci ne joue rien. Seules les touches qu’aucune autre fonction n’utilise sont proposées.</value>
+  </data>
+  <data name="KeyForFormat" xml:space="preserve">
+    <value>Touche pour {0}</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
+  <data name="TakenFormat" xml:space="preserve">
+    <value>{0} est maintenant la touche d’une autre fonction : elle ne joue rien.</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Accessibilité requise</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Pour voir les touches dans les autres apps, Notcho a besoin de l'accessibilité (la même que pour la saisie vocale et les touches de diapositives).</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser l'accessibilité</value>
   </data>
 </root>

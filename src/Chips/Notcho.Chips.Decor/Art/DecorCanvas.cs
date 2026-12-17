@@ -76,6 +76,24 @@ static class Shapes
         return Math.Abs(y - f(x)) / Math.Sqrt(1 + s * s) - r;
     };
 
+    /// <summary>
+    /// A line along a quadratic curve from one point to another, bent towards a control point, <paramref name="r"/>
+    /// either side of it with round ends: as near as a few straight pieces get it, which no one sees at this size.
+    /// </summary>
+    public static Shape Quadratic(double ax, double ay, double cx, double cy, double bx, double by, double r, int pieces = 8)
+    {
+        (double X, double Y) At(double t) => ((1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cx + t * t * bx, (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cy + t * t * by);
+        var lines = Enumerable.Range(0, pieces).Select(i =>
+        {
+            var (from, to) = (At(i / (double)pieces), At((i + 1) / (double)pieces));
+            return Line(from.X, from.Y, to.X, to.Y, r);
+        }).ToArray();
+        return Union(lines);
+    }
+
+    /// <summary>A ring round a point: the band <paramref name="width"/> wide along a circle of radius <paramref name="r"/>.</summary>
+    public static Shape Ring(double cx, double cy, double r, double width) => (x, y) => Math.Abs(Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - r) - width / 2;
+
     /// <summary>Everything below a curve <c>y = f(x)</c> (towards the edge it hangs from: smaller y).</summary>
     public static Shape Above(Func<double, double> f) => (x, y) => y - f(x);
 

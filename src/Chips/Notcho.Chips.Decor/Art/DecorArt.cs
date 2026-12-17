@@ -306,4 +306,152 @@ sealed class DecorArt(double u, bool eightBit)
         c.Fill(Within(cone, Line(1 * u, 13 * u, 13 * u, 1 * u, 1.6 * u)), 0xFFFF5A5F);
         c.Fill(Within(cone, Line(1 * u, 23 * u, 23 * u, 1 * u, 1.6 * u)), 0xFFFF5A5F);
     });
+
+    // ---------------------------------------------------------------------------------------------
+    // Celebrations
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// A tortilla chip as Notcho's website draws it, <paramref name="size"/> units across: golden, outlined in toasted
+    /// brown, a wave of cheese along it and a few toasted spots. Drawn upright; it tumbles as it falls.
+    /// </summary>
+    public DecorSprite NachoChip(double size) => this.Sprite($"nacho-{size}", size, size, c =>
+    {
+        var k = size / 40 * u;
+        var chip = Triangle(5 * k, 34 * k, 20 * k, 4 * k, 36 * k, 31 * k);
+        c.Fill((x, y) => chip(x, y) - 1.3 * k, 0xFF9C5A0C);
+        c.Fill((x, y) => chip(x, y) + 1.3 * k, 0xFFF4B23E);
+        c.Fill(Union(Quadratic(11 * k, 27 * k, 15.5 * k, 33 * k, 20 * k, 27 * k, 2.25 * k), Quadratic(20 * k, 27 * k, 24 * k, 32.5 * k, 28.5 * k, 27.5 * k, 2.25 * k)), 0xFFFFD23F);
+        c.Fill(Circle(19 * k, 17 * k, 1.6 * k), 0xFFB9701A, 0.6);
+        c.Fill(Circle(25 * k, 22 * k, 1.2 * k), 0xFFB9701A, 0.6);
+    });
+
+    /// <summary>A slice of jalapeño, as the website's: dark skin, green flesh, pale middle and its seeds.</summary>
+    public DecorSprite PepperSlice(double size) => this.Sprite($"pepper-{size}", size, size, c =>
+    {
+        var k = size / 40 * u;
+        c.Fill(Circle(20 * k, 20 * k, 15 * k), 0xFF2E7D32);
+        c.Fill(Circle(20 * k, 20 * k, 12 * k), 0xFF8BC34A);
+        c.Fill(Circle(20 * k, 20 * k, 9 * k), 0xFFC5E1A5);
+        foreach (var (x, y) in new[] { (20.0, 14.0), (25.0, 18.0), (24.0, 24.0), (16.0, 24.0), (15.0, 18.0) })
+            c.Fill(Circle(x * k, y * k, 1.8 * k), 0xFFFFF6C8);
+    });
+
+    /// <summary>A cube of tomato.</summary>
+    public DecorSprite Tomato(double size) => this.Sprite($"tomato-{size}", size, size, c =>
+    {
+        var k = size / 40 * u;
+        var cube = Box(20 * k, 20 * k, 11 * k, 10 * k, 5 * k);
+        c.Fill((x, y) => cube(x, y) - 1.1 * k, 0xFF7A1A12);
+        c.Fill((x, y) => cube(x, y) + 1.1 * k, 0xFFE53935);
+        c.Fill(Quadratic(14 * k, 16 * k, 18 * k, 13 * k, 23 * k, 15 * k, 1.5 * k), 0xFFFF8A80);
+        c.Fill(Circle(22 * k, 23 * k, 2 * k), 0xFFFFD0C4, 0.8);
+    });
+
+    /// <summary>A ring of red onion.</summary>
+    public DecorSprite Onion(double size) => this.Sprite($"onion-{size}", size, size, c =>
+    {
+        var k = size / 40 * u;
+        c.Fill(Ring(20 * k, 20 * k, 13 * k, 5 * k), 0xFF7A3F86);
+        c.Fill(Ring(20 * k, 20 * k, 13 * k, 2.6 * k), 0xFFF3E6F6);
+        c.Fill(Ring(20 * k, 20 * k, 7.5 * k, 2.4 * k), 0xFFE9D3EF);
+    });
+
+    /// <summary>A wedge of lime, cut side up: the rind, the flesh and its segments.</summary>
+    public DecorSprite Lime(double size) => this.Sprite($"lime-{size}", size, size, c =>
+    {
+        var k = size / 40 * u;
+        Shape Half(double r) => Within(Circle(20 * k, 26 * k, r * k), (x, y) => y - 26 * k);
+        c.Fill((x, y) => Half(16)(x, y) - 1.2 * k, 0xFF33691E);
+        c.Fill(Half(16), 0xFFCDDC39);
+        c.Fill(Half(11.5), 0xFFE6EE9C);
+        foreach (var (x, y) in new[] { (20.0, 15.0), (12.5, 18.5), (27.5, 18.5) })
+            c.Fill(Line(20 * k, 26 * k, x * k, y * k, 0.8 * k), 0xFFCDDC39);
+    });
+
+    /// <summary>Half an avocado: dark skin, pale flesh and the stone.</summary>
+    public DecorSprite Avocado(double size) => this.Sprite($"avocado-{size}", size, size, c =>
+    {
+        var k = size / 40 * u;
+        var skin = Melt(Ellipse(20 * k, 15 * k, 9 * k, 11 * k), Circle(20 * k, 26 * k, 11.5 * k), 4 * k);
+        c.Fill((x, y) => skin(x, y) - 1.1 * k, 0xFF1F3D10);
+        c.Fill(skin, 0xFF558B2F);
+        c.Fill((x, y) => skin(x, y) + 3.5 * k, 0xFFD4E157);
+        c.Fill(Circle(20 * k, 23 * k, 7.3 * k), 0xFF4E2A10);
+        c.Fill(Circle(20 * k, 23 * k, 5.7 * k), 0xFF8D5524);
+        c.Fill(Circle(18 * k, 21 * k, 1.8 * k), 0xFFB9774A);
+    });
+
+    /// <summary>A slice of black olive.</summary>
+    public DecorSprite Olive(double size) => this.Sprite($"olive-{size}", size, size, c =>
+    {
+        var k = size / 40 * u;
+        c.Fill(Circle(20 * k, 20 * k, 13 * k), 0xFF000000);
+        c.Fill(Circle(20 * k, 20 * k, 12 * k), 0xFF2B2B2B);
+        c.Fill(Circle(20 * k, 20 * k, 4.5 * k), 0xFF22110A);
+        c.Fill(Quadratic(13 * k, 15 * k, 16 * k, 11 * k, 21 * k, 11 * k, 1 * k), 0xFF6E6E6E);
+    });
+
+    /// <summary>A pinch of grated cheese: three wavy shreds.</summary>
+    public DecorSprite CheesePinch(double size) => this.Sprite($"cheese-pinch-{size}", size, size, c =>
+    {
+        var k = size / 40 * u;
+        // Each shred two curves end to end, the second bending back the other way, as the website's are.
+        (double X0, double Y0, double C0X, double C0Y, double X1, double Y1, double C1X, double C1Y, double X2, double Y2)[] shreds =
+        [
+            (6, 14, 14, 8, 22, 14, 30, 20, 36, 16),
+            (5, 24, 14, 19, 22, 25, 30, 31, 35, 23),
+            (10, 33, 17, 29, 24, 33, 31, 37, 34, 31)
+        ];
+        foreach (var (r, colour) in new[] { (2.25, 0xFFFFB300u), (1.1, 0xFFFFE45Cu) })
+        {
+            foreach (var p in shreds)
+            {
+                c.Fill(Union(Quadratic(p.X0 * k, p.Y0 * k, p.C0X * k, p.C0Y * k, p.X1 * k, p.Y1 * k, r * k),
+                    Quadratic(p.X1 * k, p.Y1 * k, p.C1X * k, p.C1Y * k, p.X2 * k, p.Y2 * k, r * k)), colour);
+            }
+        }
+    });
+
+    /// <summary>A dollop of salsa: a rounded red square and its shine.</summary>
+    public DecorSprite Salsa(double size) => this.Sprite($"salsa-{size}", size, size, c =>
+    {
+        var k = size / 40 * u;
+        c.Fill(Box(20 * k, 20 * k, 11 * k, 11 * k, 6 * k), 0xFFE53935);
+        c.Fill(Box(16.5 * k, 14.5 * k, 3.5 * k, 2.5 * k, 2 * k), 0xFFFF8A80);
+    });
+
+    /// <summary>
+    /// A firework's rocket climbing, pointing right (the head turns it): a bright head and a trail of sparks behind it
+    /// that fades out.
+    /// </summary>
+    public DecorSprite Rocket() => this.Sprite("rocket", 40, 12, c =>
+    {
+        const uint gold = 0xFFFFD98A;
+        // The trail: thin and faint far behind, thicker and brighter towards the head.
+        for (var i = 0; i < 10; i++)
+        {
+            var from = 2 + i * 2.8;
+            c.Fill(Line(from * u, 6 * u, (from + 2.8) * u, 6 * u, (0.4 + i * 0.09) * u), gold, 0.08 + i * 0.09);
+        }
+        c.Glow(33 * u, 6 * u, 6 * u, gold, 0.95);
+        c.Fill(Circle(33 * u, 6 * u, 2.2 * u), 0xFFFFFFFF);
+    });
+
+    /// <summary>
+    /// A spark of a burst in a colour, pointing the way it flies (right, until the head turns it): a white-hot head in a
+    /// glow of the colour, and a streak of it behind that fades away.
+    /// </summary>
+    public DecorSprite Spark(uint colour) => this.Sprite($"spark-{colour:X8}", 44, 14, c =>
+    {
+        // A long streak: it points back to the burst's middle, so a ring of them draws the burst's lines.
+        for (var i = 0; i < 12; i++)
+        {
+            var from = 1.5 + i * 2.6;
+            c.Fill(Line(from * u, 7 * u, (from + 2.6) * u, 7 * u, (0.35 + i * 0.1) * u), colour, 0.06 + i * 0.075);
+        }
+        c.Glow(36 * u, 7 * u, 7 * u, colour, 1);
+        c.Glow(36 * u, 7 * u, 4 * u, 0xFFFFFFFF, 0.5);
+        c.Fill(Circle(36 * u, 7 * u, 2.4 * u), Hue.Lighter(colour, 0.7));
+    });
 }

@@ -42,6 +42,23 @@ public enum DecorSize { Small, Medium, Large }
 /// <summary>How they're drawn: smooth, or blocky 8-bit to go with Pixel Pals. Stored by name: never renamed.</summary>
 public enum DecorStyle { Smooth, EightBit }
 
+/// <summary>Something played over everything on purpose, for a few seconds. Stored by name: never renamed.</summary>
+public enum DecorCelebrationKind
+{
+    /// <summary>Confetti fluttering down.</summary>
+    Confetti,
+    /// <summary>Nachos and their fixins raining down, tumbling, as on Notcho's website.</summary>
+    Nachos,
+    /// <summary>Rockets rising and bursting into sparks that fall and fade.</summary>
+    Fireworks
+}
+
+/// <summary>How long a celebration plays. Stored by name: never renamed.</summary>
+public enum DecorCelebrationLength { Short, Medium, Long }
+
+/// <summary>How much of a celebration there is. Stored by name: never renamed.</summary>
+public enum DecorCelebrationAmount { Few, Some, Lots }
+
 /// <summary>The screen's decorations' settings.</summary>
 public sealed class DecorSettings : ChipSettings
 {
@@ -108,11 +125,88 @@ public sealed class DecorSettings : ChipSettings
         set => this.Set(nameof(this.DecorStyle), value.ToString());
     }
 
-    /// <summary>Confetti when something's celebrated (a timer done, a deck key) while the decorations are up.</summary>
+    /// <summary>
+    /// A celebration when a feature celebrates something (a timer done, the year turning) while the decorations are up:
+    /// <see cref="DecorCelebrateWith"/>.
+    /// </summary>
     public bool DecorCelebrate
     {
         get => this.Bool(nameof(this.DecorCelebrate), true);
         set => this.Set(nameof(this.DecorCelebrate), value);
+    }
+
+    /// <summary>The celebration a feature's celebrating plays: confetti, to start with.</summary>
+    public DecorCelebrationKind DecorCelebrateWith
+    {
+        get => Enum.TryParse<DecorCelebrationKind>(this.Text(nameof(this.DecorCelebrateWith)), out var kind) ? kind : DecorCelebrationKind.Confetti;
+        set => this.Set(nameof(this.DecorCelebrateWith), value.ToString());
+    }
+
+    /// <summary>The celebrations turned off, by name: no button, deck key or key for them. All on to start with.</summary>
+    public IReadOnlySet<DecorCelebrationKind> DecorCelebrationsOff
+    {
+        get => (this.List(nameof(this.DecorCelebrationsOff)) ?? []).Select(n => Enum.TryParse<DecorCelebrationKind>(n, out var k) ? (DecorCelebrationKind?)k : null).OfType<DecorCelebrationKind>().ToHashSet();
+        set => this.Set(nameof(this.DecorCelebrationsOff), value.Select(k => k.ToString()).Order(StringComparer.Ordinal).ToArray());
+    }
+
+    /// <summary>How long a celebration plays.</summary>
+    public DecorCelebrationLength DecorCelebrationLength
+    {
+        get => Enum.TryParse<DecorCelebrationLength>(this.Text(nameof(this.DecorCelebrationLength)), out var length) ? length : DecorCelebrationLength.Medium;
+        set => this.Set(nameof(this.DecorCelebrationLength), value.ToString());
+    }
+
+    /// <summary>How much of a celebration there is: how many pieces, how many rockets.</summary>
+    public DecorCelebrationAmount DecorCelebrationAmount
+    {
+        get => Enum.TryParse<DecorCelebrationAmount>(this.Text(nameof(this.DecorCelebrationAmount)), out var amount) ? amount : DecorCelebrationAmount.Some;
+        set => this.Set(nameof(this.DecorCelebrationAmount), value.ToString());
+    }
+
+    /// <summary>The key (a <see cref="KeyBinding"/> name) tapped in any app to throw confetti; empty for none.</summary>
+    public string DecorConfettiKey
+    {
+        get => this.Text(nameof(this.DecorConfettiKey)) ?? "";
+        set => this.Set(nameof(this.DecorConfettiKey), value);
+    }
+
+    /// <summary>The key tapped in any app to rain nachos; empty for none.</summary>
+    public string DecorNachosKey
+    {
+        get => this.Text(nameof(this.DecorNachosKey)) ?? "";
+        set => this.Set(nameof(this.DecorNachosKey), value);
+    }
+
+    /// <summary>The key tapped in any app to set off fireworks; empty for none.</summary>
+    public string DecorFireworksKey
+    {
+        get => this.Text(nameof(this.DecorFireworksKey)) ?? "";
+        set => this.Set(nameof(this.DecorFireworksKey), value);
+    }
+
+    /// <summary>A celebration's key, by kind.</summary>
+    public string KeyFor(DecorCelebrationKind kind) => kind switch
+    {
+        DecorCelebrationKind.Nachos => this.DecorNachosKey,
+        DecorCelebrationKind.Fireworks => this.DecorFireworksKey,
+        _ => this.DecorConfettiKey
+    };
+
+    /// <summary>Sets a celebration's key, by kind.</summary>
+    public void SetKey(DecorCelebrationKind kind, string binding)
+    {
+        switch (kind)
+        {
+            case DecorCelebrationKind.Nachos:
+                this.DecorNachosKey = binding;
+                break;
+            case DecorCelebrationKind.Fireworks:
+                this.DecorFireworksKey = binding;
+                break;
+            default:
+                this.DecorConfettiKey = binding;
+                break;
+        }
     }
 
     /// <summary>The day the party theme comes out through the year, "MM-dd"; empty for none.</summary>

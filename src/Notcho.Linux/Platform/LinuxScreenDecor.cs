@@ -11,8 +11,9 @@ namespace Notcho.Linux;
 /// Kept above other windows, or below them on the desktop, on every workspace and out of the taskbar and pager.
 /// </summary>
 /// <remarks>
-/// Nothing falls here (<see cref="CanFall"/> is false): with no compositor to move pieces for us, falling snow would mean
-/// drawing the whole screen over and over, which is just what the decorations mustn't cost. Registered only off Wayland,
+/// Nothing falls here (<see cref="CanFall"/> is false) and there are no celebrations (<see cref="IScreenDecor.CanCelebrate"/>
+/// is left false): with no compositor to move pieces for us, falling snow or confetti would mean drawing the whole screen
+/// over and over, which is just what the decorations mustn't cost. Registered only off Wayland,
 /// as the edge light is. Plain GTK windows, placed by X; a monitor plugged in or taken away lays them out again.
 /// </remarks>
 sealed class LinuxScreenDecor : IScreenDecor
@@ -67,9 +68,6 @@ sealed class LinuxScreenDecor : IScreenDecor
         this.scene = null;
         this.Layout();
     });
-
-    /// <summary>Nothing falls on X11.</summary>
-    public void Burst(DecorFall burst) { }
 
     static void Post(Action action) => GLib.Functions.IdleAdd(IdlePriority, () =>
     {

@@ -23,6 +23,27 @@
     <value>Confetti</value>
   </data>
   <data name="DecorationsKeywords" xml:space="preserve">
-    <value>decorations theme themes christmas lights holiday seasonal snow halloween valentine party birthday confetti festive</value>
+    <value>decorations theme themes christmas lights holiday seasonal snow halloween valentine party birthday confetti festive nachos fireworks celebrate celebration</value>
+  </data>
+  <data name="DecorNachos" xml:space="preserve">
+    <value>Rain nachos</value>
+  </data>
+  <data name="DecorNachosShort" xml:space="preserve">
+    <value>Nachos</value>
+  </data>
+  <data name="DecorFireworks" xml:space="preserve">
+    <value>Set off fireworks</value>
+  </data>
+  <data name="DecorFireworksShort" xml:space="preserve">
+    <value>Fireworks</value>
+  </data>
+  <data name="GuideCelebrate" xml:space="preserve">
+    <value>Celebrate on screen</value>
+  </data>
+  <data name="GuideCelebrateDetail" xml:space="preserve">
+    <value>Confetti, raining nachos or fireworks over everything, slide shows too: from the Decorations tab, a Deck key or a key of your own.</value>
+  </data>
+  <data name="GuideThrowConfetti" xml:space="preserve">
+    <value>Throw confetti</value>
   </data>
 </root>

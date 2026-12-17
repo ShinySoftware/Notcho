@@ -8,7 +8,7 @@
     <value>Decorations</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>decorations, theme, christmas, holiday, lights, fairy lights, snow, cheese, nacho, halloween, spooky, new year, confetti, valentine, hearts, birthday, party, seasonal, festive, fun</value>
+    <value>decorations, theme, christmas, holiday, lights, fairy lights, snow, cheese, nacho, halloween, spooky, new year, confetti, valentine, hearts, birthday, party, seasonal, festive, fun, celebration, celebrate, fireworks, nachos, presentation</value>
   </data>
   <data name="Description" xml:space="preserve">
     <value>Lights, cheese or snow round the edges of your screen, for the time of year.</value>
@@ -155,10 +155,10 @@
     <value>The notch dresses up too</value>
   </data>
   <data name="Celebrate" xml:space="preserve">
-    <value>Confetti for celebrations</value>
+    <value>Celebrate when a timer ends or the year turns</value>
   </data>
   <data name="TryIt" xml:space="preserve">
-    <value>Throw confetti</value>
+    <value>Try</value>
   </data>
   <data name="ThisComputer" xml:space="preserve">
     <value>On this computer</value>
@@ -210,5 +210,74 @@
   </data>
   <data name="MainDisplay" xml:space="preserve">
     <value>Main display</value>
+  </data>
+  <data name="Confetti" xml:space="preserve">
+    <value>Confetti</value>
+  </data>
+  <data name="Nachos" xml:space="preserve">
+    <value>Nachos</value>
+  </data>
+  <data name="Fireworks" xml:space="preserve">
+    <value>Fireworks</value>
+  </data>
+  <data name="Celebrations" xml:space="preserve">
+    <value>Celebrations</value>
+  </data>
+  <data name="CelebrationsFooter" xml:space="preserve">
+    <value>Played over everything for a few seconds when you ask, while you present and over a slide show too: on the slide show’s display while one runs, otherwise where the decorations go. With Reduce Motion, Low Power Mode or Battery Saver, the pieces fade in and out instead of moving. They show in screen shares, as they’re for the people watching, and Esc takes one away. A feature celebrates only while the decorations are up.</value>
+  </data>
+  <data name="CelebrationsNote" xml:space="preserve">
+    <value>Click one to turn it off, or on again.</value>
+  </data>
+  <data name="Length" xml:space="preserve">
+    <value>How long</value>
+  </data>
+  <data name="Short" xml:space="preserve">
+    <value>Short</value>
+  </data>
+  <data name="MediumLength" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="Long" xml:space="preserve">
+    <value>Long</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>How much</value>
+  </data>
+  <data name="Few" xml:space="preserve">
+    <value>A little</value>
+  </data>
+  <data name="Some" xml:space="preserve">
+    <value>Some</value>
+  </data>
+  <data name="Lots" xml:space="preserve">
+    <value>Lots</value>
+  </data>
+  <data name="CelebrateWith" xml:space="preserve">
+    <value>Celebrate with</value>
+  </data>
+  <data name="CelebrationKeys" xml:space="preserve">
+    <value>Celebration keys</value>
+  </data>
+  <data name="CelebrationKeysFooter" xml:space="preserve">
+    <value>Tap a key on its own in any app to play a celebration: a modifier used in a shortcut plays nothing. Only keys no other feature uses are offered.</value>
+  </data>
+  <data name="KeyForFormat" xml:space="preserve">
+    <value>Key for {0}</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="TakenFormat" xml:space="preserve">
+    <value>{0} is another feature’s key now, so it plays nothing.</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Needs Accessibility</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>To see the keys in other apps, Notcho needs Accessibility (the same one Dictation and the slide keys use).</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow Accessibility</value>
   </data>
 </root>

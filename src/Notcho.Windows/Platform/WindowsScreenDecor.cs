@@ -10,15 +10,23 @@ namespace Notcho.Windows;
 /// monitor is a layered window only as deep as its pieces (never the whole screen), drawn with SkiaSharp from pictures
 /// made once, and drawn again only as often as its pieces change (a chase at each step, a twinkle eight times a second,
 /// a steady string never). What falls is a tiny layered window per piece, its picture drawn once, that's only moved:
-/// the Desktop Window Manager does the rest, and nothing the size of the screen is ever drawn.
+/// the Desktop Window Manager does the rest, and nothing the size of the screen is ever drawn. A celebration is the same,
+/// a tiny topmost window per piece (at most <see cref="DecorCelebration.MaxPieces"/> on a monitor), there only while it
+/// plays.
 /// </summary>
 /// <remarks>
 /// Plain Win32 on a thread of its own with a message loop, per-monitor DPI aware, as the edge light is. Click-through
 /// (<c>WS_EX_TRANSPARENT</c>), never activated, left out of captures unless the scene says otherwise. Everything stops
 /// while the session's locked or the displays are off, the edges and what falls hide while an app is in full screen
 /// (or presenting), and what falls stops while a maximised window covers its monitor. Holds still for "Show animations
-/// in Windows" being off and for Battery Saver. A monitor plugged in or taken away lays it all out again. Untried on a
-/// PC: written and type-checked on a Mac.
+/// in Windows" being off and for Battery Saver. A monitor plugged in or taken away lays it all out again.
+/// <para>
+/// A celebration is asked for, so it goes over everything, full screen apps and slide shows too, and shows in captures.
+/// Its pieces move at its own <see cref="DecorCelebration.FramesPerSecond"/> for the few seconds it plays: each a window
+/// as big as its picture turned any way, drawn again only when its turn or size has changed by a step (a 64th of a turn,
+/// a 20th of its size), and otherwise only moved and faded by <c>UpdateLayeredWindow</c> without its picture. Then every
+/// window is destroyed and the pictures let go of. Untried on a PC: written and type-checked on a Mac.
+/// </para>
 /// </remarks>
 [Singleton]
 sealed class WindowsScreenDecor : IScreenDecor
@@ -26,6 +34,7 @@ sealed class WindowsScreenDecor : IScreenDecor
     const nuint StripTimer = 1;
     const nuint FallTimer = 2;
     const nuint WatchTimer = 3;
+    const nuint PartyTimer = 4;
     /// <summary>What falls is moved this often: smooth enough for snow, and only a few dozen small moves each time.</summary>
     const uint FallMilliseconds = 66;
 
@@ -33,7 +42,6 @@ sealed class WindowsScreenDecor : IScreenDecor
     readonly Lock gate = new();
     readonly List<Strip> strips = [];
     readonly List<Flake> flakes = [];
-    readonly List<(List<Flake> Pieces, DecorFall Fall, long Started, Monitor Monitor)> bursts = [];
     readonly Dictionary<DecorImage, SKImage> pictures = new(ReferenceEqualityComparer.Instance);
     readonly long started = Environment.TickCount64;
     Thread? thread;
@@ -44,6 +52,7 @@ sealed class WindowsScreenDecor : IScreenDecor
     bool displaysOff;
     bool fullScreen;
     bool relayoutQueued;
+    Party? party;
     static readonly WindowProc Procedure = Dispatch;
     static readonly ConcurrentDictionary<IntPtr, WindowsScreenDecor> Owners = new();
     static readonly ConcurrentDictionary<IntPtr, bool> AtBottom = new();
@@ -87,21 +96,65 @@ sealed class WindowsScreenDecor : IScreenDecor
         this.Layout();
     });
 
-    public void Burst(DecorFall burst) => this.Post(() =>
+    public bool CanCelebrate => true;
+
+    public void Celebrate(DecorCelebration celebration, IReadOnlyList<string>? displays) => this.Post(() =>
     {
+        this.EndParty();
         var monitors = Monitors();
-        var on = this.scene is { } shown ? shown.On(monitors, m => m.Device, m => m.Primary) : monitors.Where(m => m.Primary).Take(1).ToList();
+        var on = DecorScene.Chosen(monitors, displays, m => m.Device, m => m.Primary);
+        var pictures = new Dictionary<DecorImage, SKImage>(ReferenceEqualityComparer.Instance);
+        var pieces = new List<Sparkle>();
         foreach (var monitor in on)
         {
             var (width, height) = monitor.Points(monitor.Bounds);
-            var pieces = Enumerable.Range(0, burst.CountFor(width, height))
-                .Select(i => this.MakeFlake(burst, i, monitor, topmost: true))
-                .ToList();
-            this.bursts.Add((pieces, burst, Environment.TickCount64, monitor));
+            for (var i = 0; i < celebration.CountFor(width, height); i++)
+            {
+                var image = celebration.Sprites[celebration.SpriteOf(i)].Image(monitor.Scale, DecorEdge.Top);
+                if (!pictures.ContainsKey(image))
+                    pictures[image] = MakePicture(image);
+                var sparkle = new Sparkle(i, monitor, pictures[image]);
+                Owners[sparkle.Window] = this;
+                pieces.Add(sparkle);
+            }
         }
-        this.Tick();
-        this.Schedule();
+        this.party = new Party(celebration, pieces, pictures, Environment.TickCount64);
+        this.OnPartyTimer();
+        SetTimer(this.waker, PartyTimer, (uint)Math.Max(10, Math.Round(1000 / celebration.FramesPerSecond)), IntPtr.Zero);
     });
+
+    public void StopCelebrating() => this.Post(this.EndParty);
+
+    /// <summary>Every piece of the celebration where the clock puts it; all of it taken away once it's over.</summary>
+    void OnPartyTimer()
+    {
+        if (this.party is not { } playing)
+            return;
+        var seconds = (Environment.TickCount64 - playing.Started) / 1000.0;
+        if (playing.Celebration.IsOver(seconds))
+        {
+            this.EndParty();
+            return;
+        }
+        foreach (var piece in playing.Pieces)
+        {
+            var (width, height) = piece.Monitor.Points(piece.Monitor.Bounds);
+            piece.Place(playing.Celebration.At(piece.Index, seconds, width, height));
+        }
+    }
+
+    /// <summary>The celebration taken away: its timer stopped, every window destroyed and its pictures let go of.</summary>
+    void EndParty()
+    {
+        KillTimer(this.waker, PartyTimer);
+        if (this.party is not { } playing)
+            return;
+        this.party = null;
+        foreach (var piece in playing.Pieces)
+            piece.Dispose();
+        foreach (var picture in playing.Pictures.Values)
+            picture.Dispose();
+    }
 
     /// <summary>Runs on the decorations' thread, starting it the first time.</summary>
     void Post(Action action)
@@ -176,7 +229,7 @@ sealed class WindowsScreenDecor : IScreenDecor
             {
                 var (fullWidth, fullHeight) = monitor.Points(monitor.Bounds);
                 for (var i = 0; i < fall.CountFor(fullWidth, fullHeight); i++)
-                    this.flakes.Add(this.MakeFlake(fall, i, monitor, topmost: false));
+                    this.flakes.Add(this.MakeFlake(fall, i, monitor));
             }
         }
         this.fall = scene.Fall;
@@ -207,7 +260,7 @@ sealed class WindowsScreenDecor : IScreenDecor
             SetTimer(this.waker, StripTimer, (uint)Math.Max(40, every.TotalMilliseconds), IntPtr.Zero);
         else
             KillTimer(this.waker, StripTimer);
-        var falling = !this.locked && !this.displaysOff && ((this.flakes.Count > 0 && !this.fullScreen) || this.bursts.Count > 0);
+        var falling = !this.locked && !this.displaysOff && this.flakes.Count > 0 && !this.fullScreen;
         if (falling)
             SetTimer(this.waker, FallTimer, FallMilliseconds, IntPtr.Zero);
         else
@@ -221,27 +274,13 @@ sealed class WindowsScreenDecor : IScreenDecor
             strip.Render(now);
     }
 
-    /// <summary>Every falling piece where the clock puts it, in one deferred move; a burst that's fallen goes.</summary>
+    /// <summary>Every falling piece where the clock puts it, in one deferred move.</summary>
     void Tick()
     {
         var now = this.Seconds;
         if (this.fall is { } fall)
             Move(this.flakes.Where(f => f.Shown).ToList(), fall, now);
-        foreach (var burst in this.bursts.ToList())
-        {
-            var seconds = (Environment.TickCount64 - burst.Started) / 1000.0;
-            var (_, height) = burst.Monitor.Points(burst.Monitor.Bounds);
-            if (seconds > burst.Fall.Lasts(height).TotalSeconds)
-            {
-                burst.Pieces.ForEach(p => p.Dispose());
-                this.bursts.Remove(burst);
-            }
-            else
-            {
-                Move(burst.Pieces, burst.Fall, seconds);
-            }
-        }
-        if (this.bursts.Count == 0 && (this.flakes.Count == 0 || this.fullScreen))
+        if (this.flakes.Count == 0 || this.fullScreen)
             this.Schedule();
     }
 
@@ -256,9 +295,9 @@ sealed class WindowsScreenDecor : IScreenDecor
             var at = fall.At(piece.Index, seconds, w, h);
             var x = piece.Monitor.Bounds.Left + (int)Math.Round(at.X * piece.Monitor.Scale);
             var y = piece.Monitor.Bounds.Top + (int)Math.Round(at.Y * piece.Monitor.Scale);
-            var flags = SwpNoSize | SwpNoActivate | (at.Opacity > 0 ? SwpShowWindow : SwpHideWindow) | (piece.Topmost ? SwpNoZOrder : 0);
+            var flags = SwpNoSize | SwpNoActivate | (at.Opacity > 0 ? SwpShowWindow : SwpHideWindow);
             if (batch != IntPtr.Zero)
-                batch = DeferWindowPos(batch, piece.Window, piece.Topmost ? IntPtr.Zero : HwndBottom, x, y, 0, 0, flags);
+                batch = DeferWindowPos(batch, piece.Window, HwndBottom, x, y, 0, 0, flags);
         }
         if (batch != IntPtr.Zero)
             EndDeferWindowPos(batch);
@@ -284,13 +323,12 @@ sealed class WindowsScreenDecor : IScreenDecor
             flake.Shown = !full && flake.Monitor.Handle != covered;
     }
 
-    Flake MakeFlake(DecorFall fall, int index, Monitor monitor, bool topmost)
+    Flake MakeFlake(DecorFall fall, int index, Monitor monitor)
     {
         var image = fall.Flakes[index % fall.Flakes.Count].Image(monitor.Scale, DecorEdge.Top);
-        var flake = new Flake(index, monitor, image, topmost, this.scene?.InShares ?? false);
+        var flake = new Flake(index, monitor, image, this.scene?.InShares ?? false);
         Owners[flake.Window] = this;
-        if (!topmost)
-            AtBottom[flake.Window] = true;
+        AtBottom[flake.Window] = true;
         flake.Draw(this.Picture(image));
         return flake;
     }
@@ -299,10 +337,16 @@ sealed class WindowsScreenDecor : IScreenDecor
     {
         if (this.pictures.TryGetValue(image, out var made))
             return made;
-        var info = new SKImageInfo(image.Width, image.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
-        made = SKImage.FromPixelCopy(info, MemoryMarshal.AsBytes(image.Pixels.AsSpan()));
+        made = MakePicture(image);
         this.pictures[image] = made;
         return made;
+    }
+
+    /// <summary>A picture made from the painted pixels, which are already in the order Skia takes.</summary>
+    static SKImage MakePicture(DecorImage image)
+    {
+        var info = new SKImageInfo(image.Width, image.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        return SKImage.FromPixelCopy(info, MemoryMarshal.AsBytes(image.Pixels.AsSpan()));
     }
 
     void Clear()
@@ -315,8 +359,7 @@ sealed class WindowsScreenDecor : IScreenDecor
         this.flakes.Clear();
         this.fall = null;
         KillTimer(this.waker, StripTimer);
-        if (this.bursts.Count == 0)
-            KillTimer(this.waker, FallTimer);
+        KillTimer(this.waker, FallTimer);
     }
 
     static IntPtr Dispatch(IntPtr window, uint message, IntPtr wParam, IntPtr lParam)
@@ -389,6 +432,8 @@ sealed class WindowsScreenDecor : IScreenDecor
             this.Tick();
         else if (id == WatchTimer)
             this.Watch();
+        else if (id == PartyTimer)
+            this.OnPartyTimer();
     }
 
     static string Register()
@@ -477,6 +522,29 @@ sealed class WindowsScreenDecor : IScreenDecor
             }
         }
 
+        /// <summary>
+        /// What's on the surface handed to the window at a place and an opacity; or, with <paramref name="drawn"/> false,
+        /// the window only moved and faded, its picture left as it was handed last.
+        /// </summary>
+        protected void PresentAt(int left, int top, byte alpha, bool drawn)
+        {
+            var screen = GetDC(IntPtr.Zero);
+            var position = new Point { X = left, Y = top };
+            var size = new Size { Width = this.Width, Height = this.Height };
+            var origin = new Point();
+            var blend = new BlendFunction { Operation = AcSrcOver, Alpha = alpha, Format = AcSrcAlpha };
+            if (drawn)
+            {
+                this.Surface.Canvas.Flush();
+                UpdateLayeredWindow(this.Window, screen, ref position, ref size, this.memory, ref origin, 0, ref blend, UlwAlpha);
+            }
+            else
+            {
+                UpdateLayeredWindow(this.Window, screen, ref position, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0, ref blend, UlwAlpha);
+            }
+            ReleaseDC(IntPtr.Zero, screen);
+        }
+
         /// <summary>What's on the surface, handed to the window.</summary>
         protected void Present()
         {
@@ -553,19 +621,17 @@ sealed class WindowsScreenDecor : IScreenDecor
     /// <summary>One falling piece: a window its picture's size, drawn once, and only moved after that.</summary>
     sealed class Flake : Layered
     {
-        public Flake(int index, Monitor monitor, DecorImage image, bool topmost, bool inShares)
-            : base(monitor.Bounds.Left, monitor.Bounds.Top - image.Height, image.Width, image.Height, topmost, inShares)
+        public Flake(int index, Monitor monitor, DecorImage image, bool inShares)
+            : base(monitor.Bounds.Left, monitor.Bounds.Top - image.Height, image.Width, image.Height, false, inShares)
         {
             this.Index = index;
             this.Monitor = monitor;
             this.Image = image;
-            this.Topmost = topmost;
         }
 
         public int Index { get; }
         public Monitor Monitor { get; }
         public DecorImage Image { get; }
-        public bool Topmost { get; }
 
         public void Draw(SKImage picture)
         {
@@ -575,6 +641,81 @@ sealed class WindowsScreenDecor : IScreenDecor
             this.Present();
         }
     }
+
+    /// <summary>
+    /// One piece of a celebration: a topmost window square enough to hold its picture turned any way and grown a little,
+    /// moved and faded on each frame, its picture drawn again only when its turn or size has moved on a step.
+    /// </summary>
+    sealed class Sparkle : Layered
+    {
+        const int TurnSteps = 64;
+        const double SizeSteps = 20;
+        /// <summary>How much bigger than its picture a piece may be drawn.</summary>
+        const double Grows = 1.2;
+
+        readonly SKImage picture;
+        int turnStep = -1;
+        int sizeStep = -1;
+        bool visible;
+
+        public Sparkle(int index, Monitor monitor, SKImage picture)
+            : base(monitor.Bounds.Left, monitor.Bounds.Top, Side(picture), Side(picture), true, true)
+        {
+            this.Index = index;
+            this.Monitor = monitor;
+            this.picture = picture;
+        }
+
+        public int Index { get; }
+        public Monitor Monitor { get; }
+
+        /// <summary>The window's side: its picture's diagonal, grown, so no turn or size is clipped.</summary>
+        static int Side(SKImage picture) => (int)Math.Ceiling(Math.Sqrt(picture.Width * picture.Width + picture.Height * picture.Height) * Grows) + 2;
+
+        /// <summary>Where the clock puts it now: hidden while it isn't there, otherwise moved, faded and turned.</summary>
+        public void Place(DecorSpark at)
+        {
+            if (at.Opacity <= 0)
+            {
+                if (this.visible)
+                {
+                    this.visible = false;
+                    ShowWindow(this.Window, HideWindow);
+                }
+                return;
+            }
+            var turn = (int)Math.Round(at.Angle / (2 * Math.PI) * TurnSteps) % TurnSteps;
+            turn = turn < 0 ? turn + TurnSteps : turn;
+            var size = (int)Math.Round(Math.Clamp(at.Scale, 0.05, Grows) * SizeSteps);
+            var redraw = turn != this.turnStep || size != this.sizeStep;
+            if (redraw)
+            {
+                this.turnStep = turn;
+                this.sizeStep = size;
+                var canvas = this.Surface.Canvas;
+                canvas.Clear(SKColors.Transparent);
+                canvas.Save();
+                canvas.Translate(this.Width / 2f, this.Height / 2f);
+                canvas.RotateDegrees(360f * turn / TurnSteps);
+                canvas.Scale((float)(size / SizeSteps));
+                using var paint = new SKPaint { IsAntialias = true };
+                canvas.DrawImage(this.picture, SKRect.Create(-this.picture.Width / 2f, -this.picture.Height / 2f, this.picture.Width, this.picture.Height),
+                    new SKSamplingOptions(SKFilterMode.Linear), paint);
+                canvas.Restore();
+            }
+            var left = this.Monitor.Bounds.Left + (int)Math.Round(at.X * this.Monitor.Scale) - this.Width / 2;
+            var top = this.Monitor.Bounds.Top + (int)Math.Round(at.Y * this.Monitor.Scale) - this.Height / 2;
+            this.PresentAt(left, top, (byte)Math.Round(Math.Clamp(at.Opacity, 0, 1) * 255), redraw);
+            if (!this.visible)
+            {
+                this.visible = true;
+                ShowWindow(this.Window, ShowNoActivate);
+            }
+        }
+    }
+
+    /// <summary>A celebration playing: its pieces on every monitor, the pictures they share, and when it started.</summary>
+    sealed record Party(DecorCelebration Celebration, List<Sparkle> Pieces, Dictionary<DecorImage, SKImage> Pictures, long Started);
 
     // ---------------------------------------------------------------------------------------------
     // Win32
@@ -813,6 +954,10 @@ sealed class WindowsScreenDecor : IScreenDecor
 
     [DllImport("user32.dll")]
     static extern bool UpdateLayeredWindow(IntPtr window, IntPtr screen, ref Point position, ref Size size, IntPtr source, ref Point sourcePosition, uint key, ref BlendFunction blend, uint flags);
+
+    /// <summary>The same, moving and fading the window without handing it a picture (size, source and its place all null).</summary>
+    [DllImport("user32.dll")]
+    static extern bool UpdateLayeredWindow(IntPtr window, IntPtr screen, ref Point position, IntPtr size, IntPtr source, IntPtr sourcePosition, uint key, ref BlendFunction blend, uint flags);
 
     [DllImport("user32.dll")]
     static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);

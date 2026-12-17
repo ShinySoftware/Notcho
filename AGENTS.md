@@ -303,8 +303,16 @@ The design, so it isn't redone:
   it, and a `Key` that's part of the peek's key so the notch is rebuilt only when it changes. Core knows the interface,
   never the chip.
 - **Celebrations** (`Celebrations` in the SDK) is how a feature says something's done (`Celebrate("timer")`) without
-  knowing about decorations; `DecorService` throws confetti if it's up and the setting's on. Take it as an optional
-  constructor parameter.
+  knowing about decorations; `DecorService` plays the celebration Settings picks (`DecorCelebrateWith`) if they're up
+  and the setting's on. Take it as an optional constructor parameter.
+- **A celebration played on purpose** (`DecorCelebrationKind`: confetti, nachos, fireworks; stored by name) is a
+  `DecorCelebration` in the SDK (`DecorRain`, `DecorFireworks`), every piece placed by `At(index, seconds)` alone and
+  capped at `MaxPieces` a display, played by `IScreenDecor.Celebrate` and then torn down whole (windows closed, pictures
+  let go of). From the tab, deck keys `decor.confetti`, `decor.nachos`, `decor.fireworks` (in the starting deck's
+  Presentation folder) and keys of their own (`IGlobalKey` owners `Decor.<kind>`), decorations up or not. It goes over
+  everything (macOS `ScreenSaver + 1` with `FullScreenAuxiliary`, Windows topmost) and in shares; on the slide show's
+  display while one runs, else the decorations' displays; never stepping aside for presentation mode. Its timer runs at
+  `FramesPerSecond` only while it plays; held still (`PrefersStill`) its pieces only fade. Linux has none (`CanCelebrate`).
 - Edges sit on the desktop behind windows unless `DecorOverWindows` (Always on top, off to start with) is on.
 - Edges, displays, always on top, size and still on battery are `MachineKeys`; the rest syncs.
 

@@ -11,7 +11,8 @@ namespace Notcho.MacOS;
 /// The screen's decorations on a Mac: a borderless, click-through window for each decorated edge of each display, only
 /// as deep as its pieces, holding a layer per piece whose picture is shared by every piece alike (a hundred red bulbs,
 /// one picture). What falls is a layer per piece (at most <see cref="DecorFall.MaxCount"/> on a display) in a window
-/// behind every app window.
+/// behind every app window. A celebration is a layer per piece (at most <see cref="DecorCelebration.MaxPieces"/>) in a
+/// window over everything on each display it plays on, there only while it plays.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -27,6 +28,12 @@ namespace Notcho.MacOS;
 /// The edges sit on the desktop, behind the windows, or always on top on the floating level, under the menu bar, the
 /// notch and the Dock; on every Space but never over a full screen app (no <c>FullScreenAuxiliary</c>). Laid out again
 /// when displays change. Holds still for Reduce Motion and Low Power Mode (<see cref="PrefersStill"/>).
+/// </para>
+/// <para>
+/// A celebration is asked for, so it goes over everything: above a slide show's audience window (<c>ScreenSaver + 1</c>),
+/// beside full screen apps, and in screen shares. Its layers are moved by a timer too, at its own
+/// <see cref="DecorCelebration.FramesPerSecond"/> for the few seconds it plays, and then its windows are closed and its
+/// pictures let go of, so nothing of it costs anything afterwards.
 /// </para>
 /// </remarks>
 [Singleton]
@@ -47,6 +54,7 @@ sealed class MacScreenDecor : IScreenDecor
     DecorScene? scene;
     NSTimer? stripTimer;
     NSTimer? fallTimer;
+    Party? party;
     NSObject? screensObserver;
     NSObject? motionObserver;
     NSObject? powerObserver;
@@ -163,7 +171,7 @@ sealed class MacScreenDecor : IScreenDecor
                 this.strips.Add(new Strip(window, blinking, this.Watch(window)));
             }
             if (scene.Fall is { } fall)
-                this.falls.Add(this.Fall(screen, fall, DesktopLevel, scene.InShares, this.images, kept, now, ends: null));
+                this.falls.Add(this.Fall(screen, fall, scene.InShares, kept, now));
         }
         // Pictures the new scene doesn't use are let go of.
         foreach (var gone in this.images.Keys.Where(i => !kept.Contains(i)).ToList())
@@ -197,9 +205,9 @@ sealed class MacScreenDecor : IScreenDecor
     /// Pieces falling over the whole display, a layer each, its picture shared with the others of its kind; placed by
     /// the clock on each tick, so nothing is kept but the layers.
     /// </summary>
-    Faller Fall(NSScreen screen, DecorFall fall, NSWindowLevel level, bool inShares, Dictionary<DecorImage, CGImage> pictures, HashSet<DecorImage> kept, double started, double? ends)
+    Faller Fall(NSScreen screen, DecorFall fall, bool inShares, HashSet<DecorImage> kept, double started)
     {
-        var window = MakeWindow(screen.Frame, level, inShares);
+        var window = MakeWindow(screen.Frame, DesktopLevel, inShares);
         var root = window.ContentView!.Layer!;
         var size = screen.Frame.Size;
         var scale = screen.BackingScaleFactor;
@@ -211,7 +219,7 @@ sealed class MacScreenDecor : IScreenDecor
             var layer = new CALayer
             {
                 Frame = new CGRect(0, -sprite.Height * 2, sprite.Width, sprite.Height),
-                Contents = this.Picture(image, pictures),
+                Contents = this.Picture(image, this.images),
                 ContentsScale = scale,
                 ContentsGravity = CALayer.GravityResize
             };
@@ -219,12 +227,12 @@ sealed class MacScreenDecor : IScreenDecor
             return layer;
         }).ToList();
         window.OrderFrontRegardless();
-        var faller = new Faller(window, layers, fall, size, started, ends, this.Watch(window));
+        var faller = new Faller(window, layers, fall, size, started, this.Watch(window));
         Place(faller, this.Seconds);
         return faller;
     }
 
-    /// <summary>Every piece where the clock puts it; a burst's that has fallen is hidden.</summary>
+    /// <summary>Every piece where the clock puts it.</summary>
     static void Place(Faller faller, double now)
     {
         var seconds = now - faller.Started;
@@ -233,28 +241,117 @@ sealed class MacScreenDecor : IScreenDecor
             var at = faller.Fall.At(i, seconds, faller.Size.Width, faller.Size.Height);
             var layer = faller.Layers[i];
             var bounds = layer.Bounds;
-            layer.Hidden = at.Opacity <= 0;
             // Counted down from the top in the fall, up from the bottom in the layer.
             layer.Position = new CGPoint(at.X + bounds.Width / 2, faller.Size.Height - at.Y - bounds.Height / 2);
         }
     }
 
-    public void Burst(DecorFall burst) => OnMain(() =>
+    public bool CanCelebrate => true;
+
+    public void Celebrate(DecorCelebration celebration, IReadOnlyList<string>? displays) => OnMain(() =>
     {
-        var screens = ScreensFor(this.scene);
-        var now = this.Seconds;
-        foreach (var screen in screens)
-        {
-            // Over the windows, under the menu bar and the notch, for as long as it takes to fall; its own pictures,
-            // let go of with it.
-            var pictures = new Dictionary<DecorImage, CGImage>(ReferenceEqualityComparer.Instance);
-            var faller = this.Fall(screen, burst with { Once = true }, NSWindowLevel.Floating, this.scene?.InShares ?? false, pictures, [], now,
-                ends: now + burst.Lasts(screen.Frame.Height).TotalSeconds);
-            faller.Pictures = pictures;
-            this.falls.Add(faller);
-        }
-        this.Schedule();
+        this.StopParty();
+        var screens = NSScreen.Screens;
+        var ids = MacPlateWindows.DisplayIds(screens);
+        var indexes = DecorScene.Chosen(Enumerable.Range(0, screens.Length).ToList(), displays, i => ids[i], i => i == 0);
+        var pictures = new Dictionary<DecorImage, CGImage>(ReferenceEqualityComparer.Instance);
+        var stages = indexes.Select(i => this.StageOn(screens[i], celebration, pictures)).ToList();
+        this.party = new Party(celebration, stages, pictures, this.Seconds);
+        this.Play();
+        this.party.Timer = Repeating(1 / celebration.FramesPerSecond, this.Play);
     });
+
+    public void StopCelebrating() => OnMain(this.StopParty);
+
+    /// <summary>
+    /// A celebration's window on one display: over everything, a slide show's audience window too, and in screen shares;
+    /// a layer a piece, its picture shared with every piece alike, hidden until the clock brings it on.
+    /// </summary>
+    Stage StageOn(NSScreen screen, DecorCelebration celebration, Dictionary<DecorImage, CGImage> pictures)
+    {
+        var window = MakeWindow(screen.Frame, NSWindowLevel.ScreenSaver + 1, inShares: true, overFullScreen: true);
+        var root = window.ContentView!.Layer!;
+        var size = screen.Frame.Size;
+        var scale = screen.BackingScaleFactor;
+        var layers = Enumerable.Range(0, celebration.CountFor(size.Width, size.Height)).Select(i =>
+        {
+            var sprite = celebration.Sprites[celebration.SpriteOf(i)];
+            var layer = new CALayer
+            {
+                Bounds = new CGRect(0, 0, sprite.Width, sprite.Height),
+                Contents = this.Picture(sprite.Image(scale, DecorEdge.Top), pictures),
+                ContentsScale = scale,
+                ContentsGravity = CALayer.GravityResize,
+                Hidden = true
+            };
+            root.AddSublayer(layer);
+            return layer;
+        }).ToList();
+        window.OrderFrontRegardless();
+        return new Stage(window, layers, size);
+    }
+
+    /// <summary>Every piece of the celebration where the clock puts it, with implicit animations off; taken away once it's over.</summary>
+    void Play()
+    {
+        if (this.party is not { } playing)
+            return;
+        var seconds = this.Seconds - playing.Started;
+        if (playing.Celebration.IsOver(seconds))
+        {
+            this.StopParty();
+            return;
+        }
+        CATransaction.Begin();
+        CATransaction.DisableActions = true;
+        foreach (var stage in playing.Stages)
+        {
+            for (var i = 0; i < stage.Layers.Count; i++)
+            {
+                var at = playing.Celebration.At(i, seconds, stage.Size.Width, stage.Size.Height);
+                var layer = stage.Layers[i];
+                var shown = at.Opacity > 0;
+                if (layer.Hidden == shown)
+                    layer.Hidden = !shown;
+                if (shown)
+                {
+                    // Counted down from the top in the celebration, up from the bottom in the layer, so its turn goes the other way.
+                    layer.Position = new CGPoint(at.X, stage.Size.Height - at.Y);
+                    layer.AffineTransform = CGAffineTransform.Scale(CGAffineTransform.MakeRotation((nfloat)(-at.Angle)), (nfloat)at.Scale, (nfloat)at.Scale);
+                    layer.Opacity = (float)at.Opacity;
+                }
+            }
+        }
+        CATransaction.Commit();
+    }
+
+    /// <summary>The celebration taken away: its timer stopped, its windows closed and its pictures let go of.</summary>
+    void StopParty()
+    {
+        if (this.party is not { } playing)
+            return;
+        this.party = null;
+        playing.Dispose();
+    }
+
+    /// <summary>A celebration's window on one display, a layer a piece, and the display's size in points.</summary>
+    sealed record Stage(NSWindow Window, List<CALayer> Layers, CGSize Size);
+
+    /// <summary>A celebration playing: its windows, the pictures they share, when it started, and the timer moving it.</summary>
+    sealed record Party(DecorCelebration Celebration, List<Stage> Stages, Dictionary<DecorImage, CGImage> Pictures, double Started) : IDisposable
+    {
+        public NSTimer? Timer { get; set; }
+
+        public void Dispose()
+        {
+            this.Timer?.Invalidate();
+            this.Timer = null;
+            foreach (var stage in this.Stages)
+                Close(stage.Window);
+            foreach (var picture in this.Pictures.Values)
+                picture.Dispose();
+        }
+    }
 
     /// <summary>Tells the decorations when a window is covered or uncovered, so the timers run only while there's something to see.</summary>
     NSObject Watch(NSWindow window)
@@ -281,7 +378,7 @@ sealed class MacScreenDecor : IScreenDecor
             this.stripTimer = null;
         }
 
-        var falling = this.falls.Any(f => f.Ends != null || Seen(f.Window));
+        var falling = this.falls.Any(f => Seen(f.Window));
         if (falling)
         {
             this.fallTimer ??= Repeating(1 / FallFrames, this.Drop);
@@ -320,23 +417,15 @@ sealed class MacScreenDecor : IScreenDecor
         CATransaction.Commit();
     }
 
-    /// <summary>The falling pieces moved, where they can be seen; a burst that's done is taken away.</summary>
+    /// <summary>The falling pieces moved, where they can be seen.</summary>
     void Drop()
     {
         var now = this.Seconds;
         CATransaction.Begin();
         CATransaction.DisableActions = true;
-        foreach (var faller in this.falls.Where(f => f.Ends != null || Seen(f.Window)))
+        foreach (var faller in this.falls.Where(f => Seen(f.Window)))
             Place(faller, now);
         CATransaction.Commit();
-        var done = this.falls.Where(f => f.Ends is { } ends && now > ends).ToList();
-        foreach (var faller in done)
-        {
-            this.falls.Remove(faller);
-            faller.Dispose();
-        }
-        if (done.Count > 0)
-            this.Schedule();
     }
 
     /// <summary>One edge of one display: its window, the pieces in it that blink, and its occlusion observer.</summary>
@@ -349,17 +438,13 @@ sealed class MacScreenDecor : IScreenDecor
         }
     }
 
-    /// <summary>What falls on one display: its window, a layer a piece, and, for a burst, when it's done and its own pictures.</summary>
-    sealed record Faller(NSWindow Window, List<CALayer> Layers, DecorFall Fall, CGSize Size, double Started, double? Ends, NSObject Observer) : IDisposable
+    /// <summary>What falls on one display: its window, a layer a piece, and its occlusion observer.</summary>
+    sealed record Faller(NSWindow Window, List<CALayer> Layers, DecorFall Fall, CGSize Size, double Started, NSObject Observer) : IDisposable
     {
-        public Dictionary<DecorImage, CGImage>? Pictures { get; set; }
-
         public void Dispose()
         {
             NSNotificationCenter.DefaultCenter.RemoveObserver(this.Observer);
             Close(this.Window);
-            foreach (var picture in this.Pictures?.Values ?? Enumerable.Empty<CGImage>())
-                picture.Dispose();
         }
     }
 
@@ -377,8 +462,10 @@ sealed class MacScreenDecor : IScreenDecor
         return made;
     }
 
-    static NSWindow MakeWindow(CGRect frame, NSWindowLevel level, bool inShares)
+    /// <param name="overFullScreen">Over full screen apps too (a celebration); otherwise never, as that's the one place decorations would be in the way.</param>
+    static NSWindow MakeWindow(CGRect frame, NSWindowLevel level, bool inShares, bool overFullScreen = false)
     {
+        var behaviour = NSWindowCollectionBehavior.CanJoinAllSpaces | NSWindowCollectionBehavior.Stationary | NSWindowCollectionBehavior.IgnoresCycle;
         var window = new NSWindow(frame, NSWindowStyle.Borderless, NSBackingStore.Buffered, false)
         {
             IsOpaque = false,
@@ -387,8 +474,7 @@ sealed class MacScreenDecor : IScreenDecor
             Level = level,
             IgnoresMouseEvents = true,
             SharingType = inShares ? NSWindowSharingType.ReadOnly : NSWindowSharingType.None,
-            // Every Space, but never over a full screen app: that's the one place they'd be in the way.
-            CollectionBehavior = NSWindowCollectionBehavior.CanJoinAllSpaces | NSWindowCollectionBehavior.Stationary | NSWindowCollectionBehavior.IgnoresCycle
+            CollectionBehavior = overFullScreen ? behaviour | NSWindowCollectionBehavior.FullScreenAuxiliary : behaviour
         };
         window.ReleaseWhenClosed(false);
         window.SetFrame(frame, false);
@@ -403,18 +489,11 @@ sealed class MacScreenDecor : IScreenDecor
         foreach (var strip in this.strips)
             strip.Dispose();
         this.strips.Clear();
-        // A burst carries on falling through a change of scene; it goes when it's done.
-        var scenery = this.falls.Where(f => f.Ends == null).ToList();
-        foreach (var faller in scenery)
-        {
-            this.falls.Remove(faller);
+        foreach (var faller in this.falls)
             faller.Dispose();
-        }
-        if (this.falls.Count == 0)
-        {
-            this.fallTimer?.Invalidate();
-            this.fallTimer = null;
-        }
+        this.falls.Clear();
+        this.fallTimer?.Invalidate();
+        this.fallTimer = null;
         if (!keepImages)
         {
             foreach (var image in this.images.Values)

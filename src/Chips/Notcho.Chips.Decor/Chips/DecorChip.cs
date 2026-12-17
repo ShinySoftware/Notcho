@@ -8,8 +8,9 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Decorations: lights, cheese, icicles or bunting along the screen's edges for the time of year, something in the
-/// corners, snow or the like falling on the desktop, and the closed notch dressed to match. A tab to put them up and
-/// pick one at a glance, its page in Settings for the rest, and its deck keys.
+/// corners, snow or the like falling on the desktop, and the closed notch dressed to match; and celebrations (confetti,
+/// nachos, fireworks) played over everything on purpose. A tab to put them up, pick one and celebrate at a glance, its
+/// page in Settings for the rest, and its deck keys.
 /// </summary>
 public sealed class DecorChip : NotchoChip
 {
@@ -24,6 +25,18 @@ public sealed class DecorChip : NotchoChip
         chip.Services.AddSingleton<DecorService>();
         chip.Services.AddSingleton<INotchDressing>(sp => sp.GetRequiredService<DecorService>());
         chip.Settings<DecorSettings>();
+        chip.GuideStep(DecorGuide.Celebrated, GuideGoals.Present, s => s
+            .Order(40)
+            .Symbol("sparkles")
+            .Title<DecorChipLocalized>(l => l.GuideCelebrate)
+            .Detail<DecorChipLocalized>(l => l.GuideCelebrateDetail)
+            .AvailableWhen(sp => sp.GetRequiredService<DecorService>().CanCelebrate)
+            .DoIt<DecorChipLocalized>(l => l.GuideThrowConfetti, context =>
+            {
+                context.Services.GetRequiredService<DecorService>().Play(DecorCelebrationKind.Confetti);
+                return Task.CompletedTask;
+            })
+            .New("7.2"));
         chip.Tab<DecorTab>(t =>
         {
             t.Id = TabId;
@@ -36,7 +49,7 @@ public sealed class DecorChip : NotchoChip
             t.CanBeWidget = false;
             t.RebuildOn<DecorService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             t.RebuildOnSettings<DecorSettings>(nameof(DecorSettings.DecorSchedule), nameof(DecorSettings.DecorTheme), nameof(DecorSettings.DecorMotion),
-                nameof(DecorSettings.DecorBulbs), nameof(DecorSettings.DecorStyle), nameof(DecorSettings.DecorEdges));
+                nameof(DecorSettings.DecorBulbs), nameof(DecorSettings.DecorStyle), nameof(DecorSettings.DecorEdges), nameof(DecorSettings.DecorCelebrationsOff));
         });
         chip.SettingsPage<DecorPage>();
         chip.Lifecycle<DecorService>(StartPhase.Late);
@@ -84,14 +97,19 @@ sealed class DecorDeckActions : IDeckActionSource
             Run = (_, _) => Done(this.Next),
             Describe = _ => this.l.DecorNextShort
         };
-        yield return new DeckAction
-        {
-            Id = "decor.confetti", Name = this.l.DecorConfetti, Group = this.l.Decorations, Look = Look("rocket", accent: Yellow),
-            Available = () => this.decor.CanFall,
-            Run = (_, _) => Done(this.decor.Celebrate),
-            Describe = _ => this.l.DecorConfettiShort
-        };
+        yield return this.Celebration("decor.confetti", DecorCelebrationKind.Confetti, this.l.DecorConfetti, this.l.DecorConfettiShort, "rocket", Yellow);
+        yield return this.Celebration("decor.nachos", DecorCelebrationKind.Nachos, this.l.DecorNachos, this.l.DecorNachosShort, "triangle", Orange);
+        yield return this.Celebration("decor.fireworks", DecorCelebrationKind.Fireworks, this.l.DecorFireworks, this.l.DecorFireworksShort, "sun", Red);
     }
+
+    /// <summary>A key that plays a celebration, there while it's switched on and this computer can play it.</summary>
+    DeckAction Celebration(string id, DecorCelebrationKind kind, string name, string shortName, string icon, string accent) => new()
+    {
+        Id = id, Name = name, Group = this.l.Decorations, Look = Look(icon, accent: accent),
+        Available = () => this.decor.CanPlay(kind),
+        Run = (_, _) => Done(() => this.decor.Play(kind)),
+        Describe = _ => shortName
+    };
 
     /// <summary>Off, or on again: through the year when something's in season today, else the theme picked for all year.</summary>
     void Toggle()

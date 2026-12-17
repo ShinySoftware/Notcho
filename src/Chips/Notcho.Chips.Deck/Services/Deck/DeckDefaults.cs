@@ -5,7 +5,7 @@ namespace Notcho.Services.Deck;
 /// <summary>
 /// The deck Notcho starts with, 8 × 4 with a volume and a brightness dial: media, sound and brightness; the timer, focus,
 /// voice and the teleprompter; live keys, lights and the menu bar; window snapping; then a Presentation folder with a
-/// slides wheel, and a More folder of the next keys along with the jog wheels for frames and scrolling.
+/// slides wheel and the celebrations, and a More folder of the next keys along with the jog wheels for frames and scrolling.
 /// </summary>
 public static class DeckDefaults
 {
@@ -13,9 +13,9 @@ public static class DeckDefaults
     /// Raised when the starting deck gains keys, so a deck someone has already changed is topped up once (see
     /// <see cref="TopUp"/>). 3: the More folder filled and the Presentation folder's audience and poll keys. 4: the jog
     /// dials, in the More and Presentation folders' empty dial slots, as the phone's Jog page went. 5: dark mode and Lock
-    /// screen, in the More folder.
+    /// screen, in the More folder. 6: the celebrations (confetti, nachos, fireworks), in the Presentation folder.
     /// </summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     public static DeckLayout Create(DeckCatalog catalog)
     {
@@ -240,7 +240,9 @@ public static class DeckDefaults
     [
         "present.mode", "slides.start", "slides.previous", "slides.next",
         "present.icons", "present.dock", "slides.black", "slides.end", "awake.toggle",
-        "presentation.audience", "presentation.invite", "presentation.pollnext", "presentation.pollresults"
+        "presentation.audience", "presentation.invite", "presentation.pollnext", "presentation.pollresults",
+        // Decorations' celebrations, over the slides at a press: played while presenting, for the room.
+        "decor.confetti", "decor.nachos", "decor.fireworks"
     ];
 
     /// <summary>

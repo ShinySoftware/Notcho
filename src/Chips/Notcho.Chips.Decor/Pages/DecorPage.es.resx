@@ -8,7 +8,7 @@
     <value>Decoraciones</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>decoraciones, tema, navidad, fiestas, luces, guirnalda, nieve, queso, nacho, halloween, año nuevo, confeti, san valentín, corazones, cumpleaños, fiesta, temporada, festivo</value>
+    <value>decoraciones, tema, navidad, fiestas, luces, guirnalda, nieve, queso, nacho, halloween, año nuevo, confeti, san valentín, corazones, cumpleaños, fiesta, temporada, festivo, celebración, celebrar, fuegos artificiales, nachos, presentación</value>
   </data>
   <data name="Description" xml:space="preserve">
     <value>Luces, queso o nieve en los bordes de la pantalla, según la época del año.</value>
@@ -155,10 +155,10 @@
     <value>La muesca también se disfraza</value>
   </data>
   <data name="Celebrate" xml:space="preserve">
-    <value>Confeti para celebrar</value>
+    <value>Celebrar cuando termina un temporizador o empieza el año</value>
   </data>
   <data name="TryIt" xml:space="preserve">
-    <value>Lanzar confeti</value>
+    <value>Probar</value>
   </data>
   <data name="ThisComputer" xml:space="preserve">
     <value>En este ordenador</value>
@@ -210,5 +210,74 @@
   </data>
   <data name="MainDisplay" xml:space="preserve">
     <value>Pantalla principal</value>
+  </data>
+  <data name="Confetti" xml:space="preserve">
+    <value>Confeti</value>
+  </data>
+  <data name="Nachos" xml:space="preserve">
+    <value>Nachos</value>
+  </data>
+  <data name="Fireworks" xml:space="preserve">
+    <value>Fuegos artificiales</value>
+  </data>
+  <data name="Celebrations" xml:space="preserve">
+    <value>Celebraciones</value>
+  </data>
+  <data name="CelebrationsFooter" xml:space="preserve">
+    <value>Se muestran sobre todo durante unos segundos cuando lo pides, también mientras presentas y sobre una presentación de diapositivas: en la pantalla de la presentación si hay una, si no donde van las decoraciones. Con Reducir movimiento, el modo de bajo consumo o el ahorro de batería, las piezas aparecen y se desvanecen en lugar de moverse. Se ven al compartir pantalla, porque son para quien mira, y Esc quita la que esté en marcha. Una función solo celebra mientras las decoraciones están puestas.</value>
+  </data>
+  <data name="CelebrationsNote" xml:space="preserve">
+    <value>Haz clic en una para desactivarla o volver a activarla.</value>
+  </data>
+  <data name="Length" xml:space="preserve">
+    <value>Duración</value>
+  </data>
+  <data name="Short" xml:space="preserve">
+    <value>Corta</value>
+  </data>
+  <data name="MediumLength" xml:space="preserve">
+    <value>Media</value>
+  </data>
+  <data name="Long" xml:space="preserve">
+    <value>Larga</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>Cantidad</value>
+  </data>
+  <data name="Few" xml:space="preserve">
+    <value>Poco</value>
+  </data>
+  <data name="Some" xml:space="preserve">
+    <value>Bastante</value>
+  </data>
+  <data name="Lots" xml:space="preserve">
+    <value>Mucho</value>
+  </data>
+  <data name="CelebrateWith" xml:space="preserve">
+    <value>Celebrar con</value>
+  </data>
+  <data name="CelebrationKeys" xml:space="preserve">
+    <value>Teclas de las celebraciones</value>
+  </data>
+  <data name="CelebrationKeysFooter" xml:space="preserve">
+    <value>Pulsa una tecla sola en cualquier app para lanzar una celebración: un modificador usado en un atajo no lanza nada. Solo se ofrecen teclas que no usa ninguna otra función.</value>
+  </data>
+  <data name="KeyForFormat" xml:space="preserve">
+    <value>Tecla para {0}</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="TakenFormat" xml:space="preserve">
+    <value>{0} es ahora la tecla de otra función, así que no lanza nada.</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Necesita Accesibilidad</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Para ver las teclas en otras apps, Notcho necesita Accesibilidad (la misma que usan el Dictado y las teclas de diapositivas).</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Permitir Accesibilidad</value>
   </data>
 </root>

@@ -203,17 +203,16 @@ public readonly record struct DecorBlink(DecorBlinkKind Kind, double Period, dou
 public sealed record DecorString(IReadOnlyList<DecorSprite> Beads, double Spacing, DecorSprite? Swag, Func<int, DecorBlink> Blink, IReadOnlyList<DecorSprite>? Unlit = null);
 
 /// <summary>
-/// Pieces falling from the top of the screen to the bottom (snow, chips, leaves), or once (a celebration's confetti):
-/// where each one is worked out from the clock alone, so a head that draws frames needs no state, and its pictures can
-/// stay painted. A head that has a particle system of its own (Core Animation's emitter) uses the numbers instead.
+/// Pieces falling from the top of the screen to the bottom (snow, chips, leaves) behind the windows: where each one is
+/// worked out from the clock alone, so a head that draws frames needs no state, and its pictures can stay painted. A
+/// celebration's pieces are a <see cref="DecorCelebration"/>'s instead.
 /// </summary>
 /// <param name="Flakes">The pieces, taken in turn.</param>
 /// <param name="Density">How many are falling at once on a million square points (a laptop's screen is about 1.3).</param>
 /// <param name="Speed">How fast they fall, in points a second, on average: each is between 0.6 and 1.4 times it.</param>
 /// <param name="Sway">How far each drifts either side as it falls, in points.</param>
 /// <param name="Spin">The most turns a second a piece spins (a head without spinning ignores it).</param>
-/// <param name="Once">Falls once, from just above the top, and is gone: a celebration.</param>
-public sealed record DecorFall(IReadOnlyList<DecorSprite> Flakes, double Density, double Speed, double Sway, double Spin, bool Once = false)
+public sealed record DecorFall(IReadOnlyList<DecorSprite> Flakes, double Density, double Speed, double Sway, double Spin)
 {
     /// <summary>The most pieces falling at once on one display, however big: what keeps a head that moves each one cheap.</summary>
     public const int MaxCount = 48;
@@ -222,18 +221,9 @@ public sealed record DecorFall(IReadOnlyList<DecorSprite> Flakes, double Density
     public int CountFor(double width, double height)
         => Math.Clamp((int)Math.Round(this.Density * width * height / 1_000_000), 1, MaxCount);
 
-    /// <summary>For <see cref="Once"/>: how long until the last piece has fallen past the bottom.</summary>
-    public TimeSpan Lasts(double height) => TimeSpan.FromSeconds((height * (1 + StaggerOnce) + this.Biggest * 2) / (this.Speed * 0.6));
-
-    /// <summary>A burst's pieces start up to this many screen heights above the top, so they don't all arrive at once.</summary>
-    const double StaggerOnce = 0.35;
-
-    double Biggest => this.Flakes.Count == 0 ? 0 : this.Flakes.Max(f => Math.Max(f.Width, f.Height));
-
     /// <summary>
     /// Where the piece at <paramref name="index"/> is <paramref name="seconds"/> in, on a display of the size given, in
-    /// points from its top left (its picture's top left). Falling for good, each comes round again from above the top at
-    /// a new place across; once, it's off the bottom for good when it's fallen.
+    /// points from its top left (its picture's top left). Each comes round again from above the top at a new place across.
     /// </summary>
     public DecorFlake At(int index, double seconds, double width, double height)
     {
@@ -241,35 +231,27 @@ public sealed record DecorFall(IReadOnlyList<DecorSprite> Flakes, double Density
             return new DecorFlake(0, 0, 0, 0);
         var sprite = index % this.Flakes.Count;
         var size = Math.Max(this.Flakes[sprite].Width, this.Flakes[sprite].Height);
-        var speed = this.Speed * (0.6 + 0.8 * Unit(index, 1));
+        var speed = this.Speed * (0.6 + 0.8 * DecorRandom.Unit(index, 1));
         var travel = height + size * 2;
-        var swayPhase = Unit(index, 2);
-        var swayRate = 0.08 + 0.12 * Unit(index, 3);
+        var swayPhase = DecorRandom.Unit(index, 2);
+        var swayRate = 0.08 + 0.12 * DecorRandom.Unit(index, 3);
 
-        double fallen;
-        long lap;
-        if (this.Once)
-        {
-            fallen = seconds * speed - Unit(index, 4) * height * StaggerOnce;
-            lap = 0;
-        }
-        else
-        {
-            // Spread round the loop to start with, so the screen begins full rather than with a wave from the top.
-            var run = seconds * speed + Unit(index, 4) * travel;
-            lap = (long)Math.Floor(run / travel);
-            fallen = run - lap * travel;
-        }
+        // Spread round the loop to start with, so the screen begins full rather than with a wave from the top.
+        var run = seconds * speed + DecorRandom.Unit(index, 4) * travel;
+        var lap = (long)Math.Floor(run / travel);
+        var fallen = run - lap * travel;
 
-        var across = Unit(index, 5 + lap * 7) * width;
+        var across = DecorRandom.Unit(index, 5 + lap * 7) * width;
         var x = across + this.Sway * Math.Sin(2 * Math.PI * (seconds * swayRate + swayPhase)) - this.Flakes[sprite].Width / 2;
-        var y = fallen - size;
-        var gone = this.Once && (y > height || fallen < 0);
-        return new DecorFlake(sprite, x, y, gone ? 0 : 1);
+        return new DecorFlake(sprite, x, fallen - size, 1);
     }
+}
 
+/// <summary>Numbers that look random but are always the same for the same piece and salt, so motion needs no state.</summary>
+static class DecorRandom
+{
     /// <summary>A number from 0 to 1 that's always the same for the same piece and salt (splitmix64).</summary>
-    static double Unit(int index, long salt)
+    public static double Unit(long index, long salt)
     {
         var z = unchecked((ulong)index * 0x9E3779B97F4A7C15UL + (ulong)salt * 0xBF58476D1CE4E5B9UL + 0x94D049BB133111EBUL);
         z = unchecked((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL);
@@ -497,7 +479,7 @@ public interface IScreenDecor
     /// </summary>
     IReadOnlyList<DecorDisplay> Displays => [];
 
-    /// <summary>What falls can be shown here (<see cref="DecorScene.Fall"/>, <see cref="Burst"/>).</summary>
+    /// <summary>What falls can be shown here (<see cref="DecorScene.Fall"/>).</summary>
     bool CanFall { get; }
 
     /// <summary>
@@ -519,9 +501,21 @@ public interface IScreenDecor
     /// <summary>Takes it all away, and lets go of what it was drawn with. Any thread.</summary>
     void Hide();
 
+    /// <summary>A <see cref="DecorCelebration"/> can be shown here, over everything, slide shows too.</summary>
+    bool CanCelebrate => false;
+
     /// <summary>
-    /// Pieces falling once over the windows on every display the scene's on (confetti for a celebration), gone by
-    /// themselves; nothing where <see cref="CanFall"/> is false. Any thread.
+    /// Plays a celebration over everything on the displays given (by <see cref="DecorDisplay.Id"/>, as
+    /// <see cref="DecorScene.Chosen{T}"/> picks them; null for every display), in place of any still playing, and takes
+    /// it all away (windows closed, pictures let go of) once it's over. Shown in screen shares and recordings: it's for
+    /// the people watching. Nothing where <see cref="CanCelebrate"/> is false. Any thread.
     /// </summary>
-    void Burst(DecorFall burst);
+    void Celebrate(DecorCelebration celebration, IReadOnlyList<string>? displays)
+    {
+    }
+
+    /// <summary>Takes away a celebration still playing, at once. Any thread.</summary>
+    void StopCelebrating()
+    {
+    }
 }

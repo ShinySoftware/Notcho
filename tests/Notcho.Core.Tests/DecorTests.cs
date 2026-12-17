@@ -132,15 +132,205 @@ public sealed class DecorTests
         Assert.Equal(DecorFall.MaxCount, fall.CountFor(7680, 4320));
     }
 
-    [Fact]
-    public void ABurstIsGoneOnceItsFallen()
+    // ---------------------------------------------------------------------------------------------
+    // Celebrations
+    // ---------------------------------------------------------------------------------------------
+
+    static DecorCelebration Celebration(DecorCelebrationKind kind, bool still = false, Action<DecorSettings>? set = null)
+        => DecorThemes.Celebration(kind, Settings(set), still);
+
+    [Theory]
+    [InlineData(DecorCelebrationKind.Confetti)]
+    [InlineData(DecorCelebrationKind.Nachos)]
+    [InlineData(DecorCelebrationKind.Fireworks)]
+    public void ACelebrationIsOverByItsLengthWithNothingLeft(DecorCelebrationKind kind)
     {
-        var sprite = new DecorSprite("c", 4, 8, _ => Numbered(4, 8));
-        var burst = new DecorFall([sprite], 60, 260, 30, 1, Once: true);
-        var after = burst.Lasts(1000).TotalSeconds;
-        var count = burst.CountFor(1500, 1000);
-        Assert.All(Enumerable.Range(0, count), i => Assert.Equal(0, burst.At(i, after + 0.1, 1500, 1000).Opacity));
-        Assert.Contains(Enumerable.Range(0, count), i => burst.At(i, 1, 1500, 1000).Opacity > 0);
+        foreach (var length in Enum.GetValues<DecorCelebrationLength>())
+        {
+            var celebration = Celebration(kind, set: s => s.DecorCelebrationLength = length);
+            var end = celebration.Length.TotalSeconds;
+            Assert.Equal(DecorThemes.SecondsOf(length), end);
+            var count = celebration.CountFor(1512, 982);
+            Assert.All(Enumerable.Range(0, count), i => Assert.Equal(0, celebration.At(i, end, 1512, 982).Opacity));
+            // Something is on the screen half way through.
+            Assert.Contains(Enumerable.Range(0, count), i => celebration.At(i, end / 2, 1512, 982).Opacity > 0);
+            Assert.True(celebration.IsOver(end));
+            Assert.False(celebration.IsOver(end - 0.1));
+        }
+    }
+
+    [Theory]
+    [InlineData(DecorCelebrationKind.Confetti)]
+    [InlineData(DecorCelebrationKind.Nachos)]
+    [InlineData(DecorCelebrationKind.Fireworks)]
+    public void NoDisplayGetsMoreThanTheCapHoweverBigOrHowMuch(DecorCelebrationKind kind)
+    {
+        var lots = Celebration(kind, set: s =>
+        {
+            s.DecorCelebrationAmount = DecorCelebrationAmount.Lots;
+            s.DecorCelebrationLength = DecorCelebrationLength.Long;
+        });
+        Assert.InRange(lots.CountFor(7680, 4320), 1, DecorCelebration.MaxPieces);
+        var few = Celebration(kind, set: s => s.DecorCelebrationAmount = DecorCelebrationAmount.Few);
+        Assert.True(few.CountFor(1512, 982) <= Celebration(kind).CountFor(1512, 982));
+        Assert.True(Celebration(kind).CountFor(1512, 982) <= lots.CountFor(1512, 982));
+        Assert.All(Enumerable.Range(0, lots.CountFor(7680, 4320)), i => Assert.InRange(lots.SpriteOf(i), 0, lots.Sprites.Count - 1));
+    }
+
+    [Theory]
+    [InlineData(DecorCelebrationKind.Confetti)]
+    [InlineData(DecorCelebrationKind.Nachos)]
+    public void RainFallsFromAboveTheTopToPastTheBottomOnceEach(DecorCelebrationKind kind)
+    {
+        var rain = Assert.IsType<DecorRain>(Celebration(kind));
+        var (width, height) = (1512.0, 982.0);
+        for (var i = 0; i < rain.CountFor(width, height); i++)
+        {
+            var start = rain.Delay(i);
+            var fall = rain.FallSeconds(i);
+            Assert.True(start + fall <= rain.Length.TotalSeconds + 1e-9);
+            Assert.Equal(0, rain.At(i, start - 0.01, width, height).Opacity);
+            Assert.Equal(0, rain.At(i, start + fall + 0.01, width, height).Opacity);
+            var steps = Enumerable.Range(0, 21).Select(n => rain.At(i, start + 1e-6 + (fall - 2e-6) * n / 20, width, height)).ToList();
+            Assert.All(steps, at => Assert.Equal(1, at.Opacity));
+            Assert.True(steps[0].Y < 0, "starts above the top");
+            Assert.True(steps[^1].Y > height, "ends past the bottom");
+            // Always downwards.
+            Assert.All(steps.Zip(steps.Skip(1)), pair => Assert.True(pair.Second.Y >= pair.First.Y));
+            Assert.Equal(rain.At(i, start + fall / 2, width, height), rain.At(i, start + fall / 2, width, height));
+        }
+    }
+
+    [Fact]
+    public void NachosQuickenAsTheyFall()
+    {
+        Assert.Equal(0, DecorRain.Accelerating(0));
+        Assert.Equal(1, DecorRain.Accelerating(1), 9);
+        var steps = Enumerable.Range(0, 11).Select(n => DecorRain.Accelerating(n / 10.0)).ToList();
+        var gaps = steps.Zip(steps.Skip(1), (a, b) => b - a).ToList();
+        Assert.All(gaps, gap => Assert.True(gap > 0));
+        Assert.True(gaps[^1] > gaps[0] * 3, "quicker at the bottom than the top");
+        // Half the chips are chips, as on the website; the rest the fixins.
+        var nachos = Celebration(DecorCelebrationKind.Nachos);
+        Assert.InRange(nachos.Sprites.Count(s => s.Id.StartsWith("nacho-", StringComparison.Ordinal)) / (double)nachos.Sprites.Count, 0.5, 0.6);
+    }
+
+    [Fact]
+    public void ARocketClimbsThenBurstsIntoSparksThatFlyOutFallAndFade()
+    {
+        var fireworks = Assert.IsType<DecorFireworks>(Celebration(DecorCelebrationKind.Fireworks));
+        var (width, height) = (1512.0, 982.0);
+        var rockets = fireworks.RocketsFor(width, height);
+        Assert.Equal(rockets * DecorFireworks.PiecesPerRocket, fireworks.CountFor(width, height));
+        for (var rocket = 0; rocket < rockets; rocket++)
+        {
+            var first = rocket * DecorFireworks.PiecesPerRocket;
+            Assert.Equal(0, fireworks.SpriteOf(first));
+            var launch = fireworks.Launch(rocket, rockets);
+            var climb = DecorFireworks.Climb(rocket);
+            var (_, startY, burstX, burstY) = DecorFireworks.Path(rocket, width, height);
+            Assert.True(launch + climb + DecorFireworks.LongestSpark <= fireworks.Length.TotalSeconds + 1e-9);
+
+            // Climbing: from below the bottom, up, slower near the top.
+            var rising = Enumerable.Range(0, 11).Select(n => fireworks.At(first, launch + climb * n / 10.5, width, height)).ToList();
+            Assert.All(rising, at => Assert.Equal(1, at.Opacity));
+            Assert.True(rising[0].Y >= height - 1);
+            Assert.All(rising.Zip(rising.Skip(1)), pair => Assert.True(pair.Second.Y < pair.First.Y));
+            Assert.True(rising[1].Y - rising[0].Y < rising[^1].Y - rising[^2].Y, "slowing as it climbs");
+            Assert.InRange(rising[0].Angle, -Math.PI * 0.75, -Math.PI * 0.25);
+            // Gone at the burst, where its sparks start.
+            Assert.Equal(0, fireworks.At(first, launch + climb + 0.01, width, height).Opacity);
+            var reach = DecorFireworks.Reach(rocket, width, height);
+            for (var part = 1; part < DecorFireworks.PiecesPerRocket; part++)
+            {
+                var spark = first + part;
+                Assert.InRange(fireworks.SpriteOf(spark), 1, fireworks.Sprites.Count - 1);
+                Assert.Equal(0, fireworks.At(spark, launch + climb - 0.01, width, height).Opacity);
+                var born = fireworks.At(spark, launch + climb + 0.001, width, height);
+                Assert.True(Math.Abs(born.X - burstX) < 3 && Math.Abs(born.Y - burstY) < 3, "starts at the burst");
+                var out1 = fireworks.At(spark, launch + climb + 0.6, width, height);
+                var distance = Math.Sqrt((out1.X - burstX) * (out1.X - burstX) + (out1.Y - burstY) * (out1.Y - burstY));
+                Assert.InRange(distance, reach * 0.3, reach * 1.2);
+                Assert.Equal(1, out1.Opacity);
+                // Falling by the end, and faded.
+                var late = fireworks.At(spark, launch + climb + 1.5, width, height);
+                Assert.True(late.Y > fireworks.At(spark, launch + climb + 1.0, width, height).Y - 1e-6 || late.Opacity == 0);
+                Assert.True(late.Opacity < 1);
+                Assert.Equal(0, fireworks.At(spark, launch + climb + DecorFireworks.LongestSpark, width, height).Opacity);
+            }
+            // The sparks fly out all round, not one way.
+            var angles = Enumerable.Range(1, DecorFireworks.SparksPerRocket).Select(p => fireworks.At(first + p, launch + climb + 0.3, width, height))
+                .Select(at => Math.Atan2(at.Y - burstY, at.X - burstX)).ToList();
+            Assert.Contains(angles, a => a > 0);
+            Assert.Contains(angles, a => a < 0);
+            Assert.True(startY > burstY);
+        }
+    }
+
+    [Theory]
+    [InlineData(DecorCelebrationKind.Confetti)]
+    [InlineData(DecorCelebrationKind.Nachos)]
+    [InlineData(DecorCelebrationKind.Fireworks)]
+    public void HeldStillAPieceNeverMovesItOnlyFades(DecorCelebrationKind kind)
+    {
+        var celebration = Celebration(kind, still: true);
+        Assert.True(celebration.Still);
+        Assert.Equal(DecorCelebration.StillFrames, celebration.FramesPerSecond);
+        var (width, height) = (1512.0, 982.0);
+        var seen = 0;
+        for (var i = 0; i < celebration.CountFor(width, height); i++)
+        {
+            var shown = Enumerable.Range(0, 120).Select(n => celebration.At(i, celebration.Length.TotalSeconds * n / 120, width, height)).Where(at => at.Opacity > 0).ToList();
+            seen += shown.Count > 0 ? 1 : 0;
+            Assert.All(shown, at => Assert.Equal((shown[0].X, shown[0].Y, shown[0].Angle, shown[0].Scale), (at.X, at.Y, at.Angle, at.Scale)));
+            Assert.All(shown, at => Assert.InRange(at.Y, -1, height + 1));
+        }
+        Assert.True(seen > 0);
+        Assert.Equal(DecorCelebration.SmoothFrames, Celebration(kind).FramesPerSecond);
+    }
+
+    [Fact]
+    public void EveryCelebrationPaintsInBothStylesAtEveryScaleQuickly()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var kind in Enum.GetValues<DecorCelebrationKind>())
+        {
+            foreach (var style in Enum.GetValues<DecorStyle>())
+            {
+                var celebration = Celebration(kind, set: s =>
+                {
+                    s.DecorStyle = style;
+                    s.DecorSize = DecorSize.Large;
+                });
+                foreach (var scale in new[] { 1.0, 2.0 })
+                {
+                    foreach (var sprite in celebration.Sprites)
+                    {
+                        var image = sprite.Image(scale, DecorEdge.Top);
+                        Assert.Equal((int)Math.Ceiling(sprite.Width * scale), image.Width);
+                        Assert.Contains(image.Pixels, x => x >> 24 > 0);
+                    }
+                }
+            }
+        }
+        // Painted on the head's thread as one starts: never long enough to be seen as a pause.
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), $"Took {watch.Elapsed}");
+    }
+
+    [Fact]
+    public void CelebrationsTurnedOffAndTheirKeysAreKept()
+    {
+        var settings = Settings();
+        Assert.Empty(settings.DecorCelebrationsOff);
+        settings.DecorCelebrationsOff = new HashSet<DecorCelebrationKind> { DecorCelebrationKind.Fireworks };
+        Assert.Equal([DecorCelebrationKind.Fireworks], settings.DecorCelebrationsOff);
+        foreach (var kind in Enum.GetValues<DecorCelebrationKind>())
+            Assert.Equal("", settings.KeyFor(kind));
+        settings.SetKey(DecorCelebrationKind.Nachos, "F13");
+        Assert.Equal("F13", settings.DecorNachosKey);
+        Assert.Equal("F13", settings.KeyFor(DecorCelebrationKind.Nachos));
+        Assert.Equal("", settings.KeyFor(DecorCelebrationKind.Confetti));
+        Assert.Equal(DecorCelebrationKind.Confetti, settings.DecorCelebrateWith);
     }
 
     [Theory]

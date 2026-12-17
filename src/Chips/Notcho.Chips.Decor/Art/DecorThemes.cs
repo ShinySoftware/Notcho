@@ -29,12 +29,56 @@ static class DecorThemes
         return new DecorScene(key, line, corner, settings.DecorFalling && !still ? fall : null, settings.DecorEdges, displays, settings.DecorOverWindows, settings.DecorInShares);
     }
 
-    /// <summary>Confetti for a celebration, in the theme's size and style.</summary>
-    public static DecorFall Confetti(DecorSettings settings)
+    /// <summary>How long a celebration plays, in seconds.</summary>
+    public static double SecondsOf(DecorCelebrationLength length) => length switch
+    {
+        DecorCelebrationLength.Short => 4,
+        DecorCelebrationLength.Long => 9,
+        _ => 6
+    };
+
+    /// <summary>How much more of a celebration there is than to start with.</summary>
+    public static double AmountOf(DecorCelebrationAmount amount) => amount switch
+    {
+        DecorCelebrationAmount.Few => 0.5,
+        DecorCelebrationAmount.Lots => 1.6,
+        _ => 1
+    };
+
+    /// <summary>
+    /// A celebration, in the decorations' size and style, as long and as much as Settings says. <paramref name="still"/>
+    /// (Reduce Motion, Low Power Mode, Battery Saver) has its pieces appear and fade rather than move. Painted afresh
+    /// each time, so nothing of it is kept once it's over.
+    /// </summary>
+    public static DecorCelebration Celebration(DecorCelebrationKind kind, DecorSettings settings, bool still)
     {
         var art = new DecorArt(UnitOf(settings.DecorSize), settings.DecorStyle == DecorStyle.EightBit);
-        return new DecorFall(Rainbow.Select(art.Confetti).ToList(), 60, 260, 30, 1.2, Once: true);
+        var length = TimeSpan.FromSeconds(SecondsOf(settings.DecorCelebrationLength));
+        var amount = AmountOf(settings.DecorCelebrationAmount);
+        return kind switch
+        {
+            // As the website's: about one a 22 points across, 1.8 to 3.6 seconds each to fall, tumbling up to one and a
+            // quarter turns either way and drifting up to 120 points, quicker as they go.
+            DecorCelebrationKind.Nachos => new DecorRain(Nachos(art), 45 * amount, length, 2.7, 120, 1.25, 0, accelerates: true, still, most: 100),
+            DecorCelebrationKind.Fireworks => new DecorFireworks(art.Rocket(), Sparks.Select(art.Spark).ToList(), 4 * amount * length.TotalSeconds / 6, length, still),
+            // Paper flutters down at its own pace, swaying and spinning.
+            _ => new DecorRain(Rainbow.Select(art.Confetti).ToList(), 60 * amount, length, 3.6, 60, 3, 26, accelerates: false, still, most: 140)
+        };
     }
+
+    /// <summary>
+    /// What rains down for nachos, taken in turn: chips over half the time, at five sizes, and every fixin (jalapeño,
+    /// tomato, onion, lime, avocado, cheese, olive, salsa) among them.
+    /// </summary>
+    static List<DecorSprite> Nachos(DecorArt art) =>
+    [
+        art.NachoChip(62), art.PepperSlice(36), art.NachoChip(38), art.Tomato(34), art.NachoChip(50), art.Onion(40), art.NachoChip(30),
+        art.Lime(40), art.NachoChip(56), art.Avocado(42), art.NachoChip(44), art.CheesePinch(40), art.NachoChip(34), art.Olive(30),
+        art.NachoChip(48), art.Salsa(32), art.NachoChip(40), art.PepperSlice(30), art.NachoChip(58), art.NachoChip(36)
+    ];
+
+    /// <summary>Fireworks' colours: red, gold, green, blue, purple, pink and silver.</summary>
+    static readonly uint[] Sparks = [0xFFFF5A5F, 0xFFFFD93D, 0xFF6BCB77, 0xFF4D96FF, 0xFFB57BFF, 0xFFFF8FB1, 0xFFE8F1FF];
 
     static readonly uint[] Rainbow = [0xFFFF5A5F, 0xFFFFA62B, 0xFFFFD93D, 0xFF6BCB77, 0xFF4D96FF, 0xFF9B5DE5];
 

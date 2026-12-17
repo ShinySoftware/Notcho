@@ -10,36 +10,59 @@ namespace Notcho.Services;
 /// <see cref="IScreenDecor"/> while nothing says otherwise, and worn by the closed notch (<see cref="INotchDressing"/>).
 /// </summary>
 /// <remarks>
+/// <para>
 /// They step aside while presenting, and hold still (lit, nothing falling) when the system asks for less motion or the
 /// computer's on its battery: a scene is only ever shown again when what it would show has changed, and a still one
-/// leaves a head nothing to animate. The day is looked at again each midnight, when New Year's Eve's ends in a burst of
-/// confetti. A celebration from any feature (<see cref="Celebrations"/>) throws confetti while they're up.
+/// leaves a head nothing to animate. The day is looked at again each midnight, when New Year's Eve's ends in a
+/// celebration.
+/// </para>
+/// <para>
+/// Celebrations (confetti, nachos, fireworks) are played on purpose, from the tab, a deck key or a key of their own
+/// tapped in any app, whether the decorations are up or not, and over a slide show too: on the show's display while one
+/// runs full screen, otherwise on the displays the decorations go on. A feature's celebrating (<see cref="Celebrations"/>)
+/// plays the one Settings picks, but only while the decorations are up, so a presentation is never interrupted by one
+/// the presenter didn't ask for. Held still by the system, a celebration's pieces fade in and out where they'd be
+/// rather than move: it was asked for, so it still shows, without the motion.
+/// </para>
 /// </remarks>
 public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
 {
+    /// <summary>Each celebration's key's owner with <see cref="IGlobalKey"/> starts with this: <c>Decor.Nachos</c>.</summary>
+    public const string KeyOwnerPrefix = "Decor.";
+
     readonly IScreenDecor? decor;
     readonly IPresentationMode? presentation;
     readonly IBatteryReader? battery;
+    readonly IGlobalKey? key;
+    readonly ISlideShows? shows;
     readonly DecorSettings settings;
     readonly Celebrations celebrations;
     readonly TimeProvider time;
     readonly IDispatcher dispatcher;
     readonly ILogger<DecorService> logger;
+    readonly GuideMarks? guide;
+    readonly HashSet<string> watching = [];
+    /// <summary>The owner whose key is down with nothing else pressed since: up now, it's a tap.</summary>
+    string? tapping;
     ITimer? midnight;
     string? shownKey;
     bool started;
 
-    public DecorService(IEnumerable<IScreenDecor> decor, IEnumerable<IPresentationMode> presentation, IEnumerable<IBatteryReader> battery, DecorSettings settings,
-        Celebrations celebrations, TimeProvider time, IDispatcher dispatcher, ILogger<DecorService> logger)
+    public DecorService(IEnumerable<IScreenDecor> decor, IEnumerable<IPresentationMode> presentation, IEnumerable<IBatteryReader> battery, IEnumerable<IGlobalKey> keys,
+        IEnumerable<ISlideShows> shows, DecorSettings settings, Celebrations celebrations, TimeProvider time, IDispatcher dispatcher, ILogger<DecorService> logger,
+        GuideMarks? guide = null)
     {
         this.decor = decor.FirstOrDefault();
         this.presentation = presentation.FirstOrDefault();
         this.battery = battery.FirstOrDefault();
+        this.key = keys.FirstOrDefault();
+        this.shows = shows.FirstOrDefault();
         this.settings = settings;
         this.celebrations = celebrations;
         this.time = time;
         this.dispatcher = dispatcher;
         this.logger = logger;
+        this.guide = guide;
     }
 
     /// <summary>This head can put decorations on the screen (none under Wayland); the notch dresses up either way.</summary>
@@ -48,8 +71,11 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
     /// <summary>The displays connected now, the main one first; empty where the head can't say.</summary>
     public IReadOnlyList<DecorDisplay> Displays => this.decor?.Displays ?? [];
 
-    /// <summary>Falling snow and confetti can be shown here.</summary>
+    /// <summary>Falling snow and the like can be shown here.</summary>
     public bool CanFall => this.decor?.CanFall == true;
+
+    /// <summary>Celebrations can be played here (macOS and Windows; not Linux, which has no compositor to move them).</summary>
+    public bool CanCelebrate => this.decor?.CanCelebrate == true;
 
     /// <summary>The theme up today by the schedule, whether or not something has it stepping aside; null when none is.</summary>
     public DecorTheme? Theme => this.settings.DecorSchedule switch
@@ -78,7 +104,10 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
         {
             if (key.StartsWith("Decor", StringComparison.Ordinal))
                 this.OnMain(this.Apply);
+            if (key is nameof(DecorSettings.DecorConfettiKey) or nameof(DecorSettings.DecorNachosKey) or nameof(DecorSettings.DecorFireworksKey) or nameof(DecorSettings.DecorCelebrationsOff))
+                this.OnMain(this.FollowKeys);
         };
+        this.key?.Changed += (_, e) => this.OnKey(e);
         if (this.presentation != null)
             this.presentation.Changed += (_, _) => this.OnMain(this.Apply);
         if (this.battery != null)
@@ -88,11 +117,16 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
         this.celebrations.Celebrated += (_, what) => this.OnMain(() => this.Celebrate(what));
         this.ScheduleMidnight();
         this.OnMain(this.Apply);
+        this.OnMain(this.FollowKeys);
         return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken ct)
     {
+        foreach (var owner in this.watching)
+            this.key?.Stop(owner);
+        this.watching.Clear();
+        this.decor?.StopCelebrating();
         this.decor?.Hide();
         return Task.CompletedTask;
     }
@@ -127,17 +161,173 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Confetti, while they're up and moving, unless Settings has turned celebrations off.</summary>
-    void Celebrate(string what)
+    // ---------------------------------------------------------------------------------------------
+    // Celebrations
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>The celebrations switched on in Settings, in the order they're offered.</summary>
+    public IReadOnlyList<DecorCelebrationKind> CelebrationsOn
+        => Enum.GetValues<DecorCelebrationKind>().Where(k => !this.settings.DecorCelebrationsOff.Contains(k)).ToList();
+
+    /// <summary>A celebration can be played now: this computer can, and it's switched on.</summary>
+    public bool CanPlay(DecorCelebrationKind kind) => this.CanCelebrate && !this.settings.DecorCelebrationsOff.Contains(kind);
+
+    /// <summary>
+    /// Plays a celebration now, asked for on purpose (the tab, a deck key, its key): over everything, while presenting
+    /// too, in place of one still playing. Nothing when this computer can't, or it's switched off.
+    /// </summary>
+    public void Play(DecorCelebrationKind kind) => this.Play(kind, null);
+
+    /// <summary>
+    /// <see cref="Play(DecorCelebrationKind)"/>, held still or not whatever the system asks (<paramref name="still"/>;
+    /// null for what it asks): so the still version can be seen without turning Reduce Motion on.
+    /// </summary>
+    public void Play(DecorCelebrationKind kind, bool? still)
     {
-        if (!this.IsShowing || !this.settings.DecorCelebrate || this.IsStill || this.decor is not { CanFall: true } d)
+        if (!this.CanPlay(kind))
             return;
-        this.logger.LogDebug("Celebrating {What}", what);
-        d.Burst(DecorThemes.Confetti(this.settings));
+        this.Show(kind, still);
+        Usage.Action("decor.celebrate", ("kind", kind.ToString()));
+        this.guide?.Mark(DecorGuide.Celebrated);
     }
 
-    /// <summary>Throws confetti now (Settings' Try it, the deck's key), while they're up.</summary>
-    public void Celebrate() => this.celebrations.Celebrate("decor");
+    /// <summary>The last celebration played: what, when (on <see cref="TimeProvider"/>'s clock), and how it was made.</summary>
+    public (DecorCelebrationKind Kind, DateTimeOffset At, DecorCelebration Celebration)? LastPlayed { get; private set; }
+
+    /// <summary>Takes away a celebration still playing (Esc does too).</summary>
+    public void StopCelebrating() => this.decor?.StopCelebrating();
+
+    /// <summary>A feature celebrated: the celebration Settings picks, while the decorations are up and Settings lets it.</summary>
+    void Celebrate(string what)
+    {
+        var kind = this.settings.DecorCelebrateWith;
+        if (!this.IsShowing || !this.settings.DecorCelebrate || !this.CanPlay(kind))
+            return;
+        this.logger.LogDebug("Celebrating {What}", what);
+        this.Show(kind);
+    }
+
+    void Show(DecorCelebrationKind kind, bool? still = null)
+    {
+        if (this.decor == null)
+            return;
+        try
+        {
+            var celebration = DecorThemes.Celebration(kind, this.settings, still ?? this.decor.PrefersStill);
+            this.LastPlayed = (kind, this.time.GetUtcNow(), celebration);
+            this.decor.Celebrate(celebration, this.CelebrationDisplays());
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Celebration {Kind} couldn't be played", kind);
+        }
+    }
+
+    /// <summary>
+    /// Where a celebration plays: on the slide show's display while one fills a display, where the audience is looking;
+    /// otherwise on the displays Settings puts the decorations on (the main display, to start with).
+    /// </summary>
+    public IReadOnlyList<string>? CelebrationDisplays()
+    {
+        if (this.shows?.Screen is { } screen)
+            return [screen.Id];
+        return this.settings.DecorAllDisplays ? null : this.settings.DecorDisplays;
+    }
+
+    /// <summary>A celebration's owner with <see cref="IGlobalKey"/>.</summary>
+    public static string KeyOwner(DecorCelebrationKind kind) => KeyOwnerPrefix + kind;
+
+    /// <summary>The keys the head offers.</summary>
+    public IReadOnlyList<KeyBinding> Bindings => (this.key?.Bindings ?? []).Select(KeyBinding.Find).OfType<KeyBinding>().ToList();
+
+    /// <summary>A head that watches keys in other apps.</summary>
+    public bool HasKeys => this.key != null;
+
+    /// <summary>The system lets Notcho see keys in other apps (Accessibility, on a Mac).</summary>
+    public bool KeysTrusted => this.key?.IsTrusted == true;
+
+    /// <summary>Asks for what <see cref="KeysTrusted"/> needs.</summary>
+    public void RequestKeyTrust() => this.key?.RequestTrust();
+
+    /// <summary>A celebration's key, while the head offers it; null when it has none.</summary>
+    public KeyBinding? KeyFor(DecorCelebrationKind kind)
+    {
+        var found = KeyBinding.Find(this.settings.KeyFor(kind));
+        return found != null && this.key?.Bindings.Contains(found.Name) == true ? found : null;
+    }
+
+    /// <summary>
+    /// The keys another owner has (Dictation's, Capture's, another celebration's): not offered for this one, and a key
+    /// taken by another is left to it.
+    /// </summary>
+    public IReadOnlySet<string> TakenFrom(DecorCelebrationKind kind)
+    {
+        var watched = (this.key?.Watched ?? new Dictionary<string, string>()).Where(w => w.Key != KeyOwner(kind)).Select(w => w.Value);
+        var mine = Enum.GetValues<DecorCelebrationKind>().Where(k => k != kind).Select(this.settings.KeyFor).Where(k => k.Length > 0);
+        return watched.Concat(mine).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>A celebration's key is being watched now (chosen, switched on, and allowed).</summary>
+    public bool IsWatching(DecorCelebrationKind kind) => this.key?.Watched.ContainsKey(KeyOwner(kind)) == true;
+
+    /// <summary>
+    /// Each celebration's key watched while it's chosen and the celebration's on, and let go otherwise. Public so
+    /// Settings can try again once Accessibility may have been allowed.
+    /// </summary>
+    public void FollowKeys()
+    {
+        if (this.key == null || !this.started)
+            return;
+        this.tapping = null;
+        var wanted = this.CanCelebrate
+            ? Enum.GetValues<DecorCelebrationKind>()
+                .Where(k => !this.settings.DecorCelebrationsOff.Contains(k))
+                .Select(k => (Owner: KeyOwner(k), Binding: this.KeyFor(k)))
+                .Where(k => k.Binding != null)
+                .ToDictionary(k => k.Owner, k => k.Binding!.Name)
+            : [];
+        foreach (var owner in this.watching.Where(o => !wanted.ContainsKey(o)).ToList())
+        {
+            this.key.Stop(owner);
+            this.watching.Remove(owner);
+        }
+        foreach (var (owner, binding) in wanted)
+        {
+            if (this.key.Watch(owner, binding))
+                this.watching.Add(owner);
+            else
+                this.logger.LogInformation("Decorations: {Owner}'s key isn't allowed yet", owner);
+        }
+    }
+
+    /// <summary>
+    /// A tap of a celebration's key plays it: down and up again with nothing else pressed between, so a modifier used
+    /// for a shortcut plays nothing. Esc, which reaches every owner, takes one playing away.
+    /// </summary>
+    void OnKey(GlobalKeyEventArgs e)
+    {
+        if (e.Event == GlobalKeyEvent.Escape && this.watching.Contains(e.Owner))
+        {
+            this.StopCelebrating();
+            return;
+        }
+        if (!this.watching.Contains(e.Owner))
+            return;
+        switch (e.Event)
+        {
+            case GlobalKeyEvent.Down:
+                this.tapping = e.Owner;
+                break;
+            case GlobalKeyEvent.Up when this.tapping == e.Owner:
+                this.tapping = null;
+                if (Enum.TryParse<DecorCelebrationKind>(e.Owner[KeyOwnerPrefix.Length..], out var kind) && !this.TakenFrom(kind).Contains(this.settings.KeyFor(kind)))
+                    this.Play(kind);
+                break;
+            default:
+                this.tapping = null;
+                break;
+        }
+    }
 
     /// <summary>
     /// The next local midnight: the day's theme is looked at again, and New Year's Eve's goes out with a bang. Set again
@@ -197,7 +387,15 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
 
     public void Dispose()
     {
+        this.decor?.StopCelebrating();
         this.midnight?.Dispose();
         this.midnight = null;
     }
+}
+
+/// <summary>Decorations' Get started steps. Ids are stored once done: never renamed.</summary>
+public static class DecorGuide
+{
+    /// <summary>A celebration was played on purpose.</summary>
+    public const string Celebrated = "decor.celebrate";
 }
