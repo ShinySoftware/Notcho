@@ -763,6 +763,11 @@ sealed class MacMenuBar : IMenuBarExtras, IDisposable
             }
             while (this.refreshAgain);
         }
+        catch (Exception ex)
+        {
+            // Said rather than lost in a task no one waits on: the list would otherwise stay as it was without a word.
+            this.logger.LogWarning(ex, "Menu bar: listing the items failed");
+        }
         finally
         {
             this.refreshing = null;
@@ -771,9 +776,18 @@ sealed class MacMenuBar : IMenuBarExtras, IDisposable
 
     async Task RefreshOnceAsync()
     {
-        var apps = NSWorkspace.SharedWorkspace.RunningApplications
+        var running = NSWorkspace.SharedWorkspace.RunningApplications
             .Where(a => a.ProcessIdentifier != Environment.ProcessId)
-            .Select(a => (Pid: a.ProcessIdentifier, Key: a.BundleIdentifier ?? $"pid{a.ProcessIdentifier}", Name: AppName(a)))
+            .ToList();
+        // One app running more than once (test runs start several Chromes) gives each copy a key of its own, or their
+        // items would share ids.
+        var shared = running
+            .GroupBy(a => a.BundleIdentifier ?? "")
+            .Where(g => g.Key.Length > 0 && g.Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet();
+        var apps = running
+            .Select(a => (Pid: a.ProcessIdentifier, Key: AppKeyOf(a, shared), Name: AppName(a)))
             .ToList();
         var raws = await Task.Run(() => ReadItems(apps));
         var pictures = this.picturesWanted;
@@ -781,6 +795,17 @@ sealed class MacMenuBar : IMenuBarExtras, IDisposable
         var picture = pictures && CGPreflightScreenCaptureAccess() ? Capture(raws) : new Dictionary<Raw, byte[]>();
         this.Merge(raws, picture, apps.Select(a => a.Pid).ToHashSet());
     }
+
+    /// <summary>
+    /// The app's part of its items' ids: its bundle id, which stays the same from one run to the next, with the pid added
+    /// while more than one copy of it runs (in <paramref name="shared"/>), and the pid alone for an app without one.
+    /// </summary>
+    static string AppKeyOf(NSRunningApplication app, HashSet<string> shared) => app.BundleIdentifier switch
+    {
+        null => $"pid{app.ProcessIdentifier}",
+        var bundle when shared.Contains(bundle) => $"{bundle}@{app.ProcessIdentifier}",
+        var bundle => bundle
+    };
 
     static string AppName(NSRunningApplication app)
         => SystemApps.Contains(app.BundleIdentifier ?? "") ? "macOS" : app.LocalizedName ?? app.BundleIdentifier ?? $"{app.ProcessIdentifier}";
@@ -840,7 +865,10 @@ sealed class MacMenuBar : IMenuBarExtras, IDisposable
             this.seen.TryGetValue(id, out var before);
             var picture = pictures.TryGetValue(r, out var png) ? png : before?.Picture;
             return new Seen(id, r.Pid, r.AppKey, r.AppName, r.Label, this.SectionOf(r.Frame), r.Frame.X, r.Frame.Width, picture, true);
-        }).ToDictionary(s => s.Id);
+        })
+        // Two items with one id would stop every refresh from here on, the list frozen as it was: the first is kept.
+        .GroupBy(s => s.Id)
+        .ToDictionary(g => g.Key, g => g.First());
 
         // Hidden items aren't in Accessibility at all: kept as they were last seen, while their app still runs. One shown
         // that's gone was taken out by its app.
