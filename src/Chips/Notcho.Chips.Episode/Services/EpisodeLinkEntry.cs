@@ -38,6 +38,7 @@ public sealed class EpisodeLinkEntry(IQuickEntryService quickEntry, EpisodeServi
         editor.Loaded += (_, _) => editor.Dispatcher.Dispatch(() => editor.Focus());
 
         var note = Ui.Label(l.Note, 10, color: Ui.Tertiary);
+        note.MaxLines = 3;
         note.LineBreakMode = LineBreakMode.WordWrap;
 
         void Add()

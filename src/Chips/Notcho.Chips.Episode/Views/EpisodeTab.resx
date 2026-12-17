@@ -147,4 +147,10 @@
   <data name="NoDecoders" xml:space="preserve">
     <value>Can't read recordings here: Notcho needs GStreamer, which most Linux desktops have, or ffmpeg.</value>
   </data>
+  <data name="OneTitle" xml:space="preserve">
+    <value>1 title</value>
+  </data>
+  <data name="OneChapter" xml:space="preserve">
+    <value>1 chapter</value>
+  </data>
 </root>

@@ -424,6 +424,42 @@ public static class DevFlowActions
             return String.Join(" | ", converter.Items.Select(i => $"{i.Name}: {i.State} {i.Format} -> {String.Join(",", i.Targets.Select(t => t.Name))}"));
         });
 
+    [DevFlowAction("episode-files", Description = "Adds recordings to the Episode queue, as a drop on the notch would, and opens the tab")]
+    public static Task<string> EpisodeFiles([Description("Full paths of the recordings to add")] string[] paths)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var added = Services.GetRequiredService<Services.EpisodeService>().AddFiles(paths);
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Episode");
+            return $"added {added}";
+        });
+
+    [DevFlowAction("episode-links", Description = "Adds links to the Episode queue, as the Links popup's Add does, and opens the tab")]
+    public static Task<string> EpisodeLinks([Description("Links, a line each")] string text)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var added = Services.GetRequiredService<Services.EpisodeService>().AddLinks(text);
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Episode");
+            return $"added {added}";
+        });
+
+    [DevFlowAction("episode-show", Description = "Shows an episode in full on the Episode tab by its id, as its row's chevron does; empty goes back to the list")]
+    public static Task<string> EpisodeShow(string id = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            Services.GetRequiredService<Services.EpisodeService>().Show(String.IsNullOrEmpty(id) ? null : id);
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Episode");
+            return id;
+        });
+
+    [DevFlowAction("episode-state", Description = "Each episode: id, name, state, progress, error, length, lines, titles, chapters and who wrote them")]
+    public static Task<string> EpisodeState()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var episodes = Services.GetRequiredService<Services.EpisodeService>();
+            return $"whisper={episodes.CanTranscribe} ({episodes.WhisperModel}) extract={episodes.CanExtract} writer={episodes.Writer?.ServiceName} | " +
+                   String.Join(" | ", episodes.Items.Select(i => $"{i.Id} {i.Name}: {i.State} {i.Progress:0.00} err={i.Error} len={i.Duration:0} lang={i.Language} lines={i.Lines.Count} titles={i.Titles.Count} chapters={i.Chapters.Count} by={i.WrittenBy} problem={i.WriteProblem}"));
+        });
+
     [DevFlowAction("assistant-attach", Description = "Attaches files to the Assistant's next message, as a drop on the notch would (opening a conversation if none is), opens its tab, and lists what waits; empty only lists it")]
     public static async Task<string> AssistantAttach([Description("Full paths of the files to attach")] string[] paths)
     {

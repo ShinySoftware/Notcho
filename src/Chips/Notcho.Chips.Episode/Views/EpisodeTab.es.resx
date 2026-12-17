@@ -142,4 +142,10 @@
   <data name="NoDecoders" xml:space="preserve">
     <value>No se pueden leer grabaciones aquí: Notcho necesita GStreamer, que tienen la mayoría de escritorios Linux, o ffmpeg.</value>
   </data>
+  <data name="OneTitle" xml:space="preserve">
+    <value>1 título</value>
+  </data>
+  <data name="OneChapter" xml:space="preserve">
+    <value>1 capítulo</value>
+  </data>
 </root>

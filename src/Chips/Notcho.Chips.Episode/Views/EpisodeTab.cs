@@ -75,6 +75,7 @@ sealed class EpisodeTab : VerticalStackLayout
     View Header(EpisodeLinkEntry links, IFileDialogs dialogs)
     {
         var lead = Ui.Label(this.l.Lead, 11, color: Ui.Secondary);
+        lead.MaxLines = 2;
         lead.LineBreakMode = LineBreakMode.WordWrap;
         lead.VerticalOptions = LayoutOptions.Center;
         var buttons = new HorizontalStackLayout
@@ -114,6 +115,7 @@ sealed class EpisodeTab : VerticalStackLayout
     static View Note(string text, Color color, View? action)
     {
         var label = Ui.Label(text, 11, color: color);
+        label.MaxLines = 4;
         label.LineBreakMode = LineBreakMode.WordWrap;
         label.VerticalOptions = LayoutOptions.Center;
         var grid = new Grid
@@ -132,6 +134,7 @@ sealed class EpisodeTab : VerticalStackLayout
         var symbol = Ui.Symbol("captions.bubble", 24, Ui.Pink);
         symbol.HorizontalOptions = LayoutOptions.Center;
         var detail = Ui.Label(this.l.DropDetail, 11, color: Ui.Secondary).Centered();
+        detail.MaxLines = 2;
         detail.LineBreakMode = LineBreakMode.WordWrap;
         return new Border
         {
@@ -228,9 +231,9 @@ sealed class EpisodeTab : VerticalStackLayout
     {
         var parts = new List<string> { EpisodeText.Time(item.Duration) };
         if (item.Titles.Count > 0)
-            parts.Add(this.l.TitlesCountFormat(item.Titles.Count));
+            parts.Add(item.Titles.Count == 1 ? this.l.OneTitle : this.l.TitlesCountFormat(item.Titles.Count));
         if (item.Chapters.Count > 0)
-            parts.Add(this.l.ChaptersCountFormat(item.Chapters.Count));
+            parts.Add(item.Chapters.Count == 1 ? this.l.OneChapter : this.l.ChaptersCountFormat(item.Chapters.Count));
         if (item.Finished is { } finished)
             parts.Add(finished.LocalDateTime.ToString("d"));
         return String.Join(" · ", parts);
@@ -305,6 +308,7 @@ sealed class EpisodeTab : VerticalStackLayout
             {
                 var title = item.Titles[i];
                 var text = Ui.Label(title, 12);
+                text.MaxLines = 2;
                 text.LineBreakMode = LineBreakMode.WordWrap;
                 text.VerticalOptions = LayoutOptions.Center;
                 titles.Children.Add(new Grid
@@ -337,7 +341,7 @@ sealed class EpisodeTab : VerticalStackLayout
         this.Children.Add(GrowingList.Attach(this, sections, DetailHeight));
     }
 
-    /// <summary>"1:02:03 · EN · written by Claude".</summary>
+    /// <summary>"1:02:03 · EN · written by Claude · talk.mp4".</summary>
     string Meta(EpisodeItem item)
     {
         var parts = new List<string> { EpisodeText.Time(item.Duration) };
@@ -345,7 +349,7 @@ sealed class EpisodeTab : VerticalStackLayout
             parts.Add(language.ToUpperInvariant());
         if (item.WrittenBy is { Length: > 0 } by)
             parts.Add(this.l.WrittenByFormat(by));
-        parts.Add(item.Source);
+        parts.Add(item.IsLink ? item.Source : System.IO.Path.GetFileName(item.Source));
         return String.Join(" · ", parts);
     }
 
@@ -369,8 +373,10 @@ sealed class EpisodeTab : VerticalStackLayout
     View ConfirmDelete(EpisodeItem item)
     {
         var question = Ui.Label(this.l.DeleteQuestionFormat(item.Name), 12, bold: true);
+        question.MaxLines = 3;
         question.LineBreakMode = LineBreakMode.WordWrap;
         var detail = Ui.Label(this.l.DeleteDetail, 11, color: Ui.Secondary);
+        detail.MaxLines = 2;
         detail.LineBreakMode = LineBreakMode.WordWrap;
         var buttons = new HorizontalStackLayout
         {
@@ -400,6 +406,7 @@ sealed class EpisodeTab : VerticalStackLayout
     static Label Body(string text, Color? color = null)
     {
         var label = Ui.Label(text, 12, color: color ?? Ui.Text);
+        label.MaxLines = 60;
         label.LineBreakMode = LineBreakMode.WordWrap;
         return label;
     }
