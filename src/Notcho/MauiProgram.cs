@@ -31,6 +31,8 @@ public static class MauiProgram
         Shiny.Maui.Controls.Office.MauiAppBuilderExtensions.UseShinyOffice(builder);
         // Gradient and frosted glass backgrounds for the notch's surfaces.
         NotchSurfaceHandler.Register(builder);
+        // Scroll views that hide their bars keep them hidden: the platform's orientation mapping puts them back.
+        MacScrollBars.Register(builder);
         // Quitting ends the process without disposing the services: chip settings still waiting to be written go now.
         builder.ConfigureLifecycleEvents(events => events.AddMacOS(mac => mac.WillTerminate(_ =>
             IPlatformApplication.Current?.Services.GetService<ChipStorage>()?.Flush()
