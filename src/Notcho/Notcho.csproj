@@ -38,6 +38,11 @@
         <CodesignEntitlements>Entitlements.plist</CodesignEntitlements>
         <UseHardenedRuntime Condition="'$(CodesignKey)' != ''">true</UseHardenedRuntime>
         <EnableCodeSigning>true</EnableCodeSigning>
+        <!-- Trims .NET's own libraries, which is nearly all there is to gain: the app from 291 MB to 165 MB, and its
+             download from 112 MB to 70 MB, with no trim warnings. A full trim is about the same size, but warns in MAUI,
+             Anthropic's SDK, Shiny.DocumentDb, Glint and UnitsNet, any of which could lose what it only reaches by
+             reflection. -->
+        <LinkMode>SdkOnly</LinkMode>
     </PropertyGroup>
 
     <ItemGroup>
