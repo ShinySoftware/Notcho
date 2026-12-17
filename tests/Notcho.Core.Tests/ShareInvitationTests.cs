@@ -8,8 +8,8 @@ using Notcho.Services;
 namespace Notcho.Core.Tests;
 
 /// <summary>
-/// The invitation Share copies: every language Notcho speaks, the sender's first, and through the public link the
-/// hour it lasts and the tunnel's warning page.
+/// The invitation Share copies and sends: in the language picked (Notcho's own until one is), or every language Notcho
+/// speaks with the sender's first, and through the public link the hour it lasts and the tunnel's warning page.
 /// </summary>
 public sealed class ShareInvitationTests : IDisposable
 {
@@ -57,6 +57,7 @@ public sealed class ShareInvitationTests : IDisposable
     public void EveryLanguageIsInItTheSendersFirst()
     {
         var share = this.provider.GetRequiredService<ShareService>();
+        share.SetInviteLanguage(ShareService.AllLanguages);
 
         var english = In("en", () => share.Invitation("https://example.link/", isPublic: true));
         var spanish = In("es", () => share.Invitation("https://example.link/", isPublic: true));
@@ -79,6 +80,43 @@ public sealed class ShareInvitationTests : IDisposable
             return CultureInfo.CurrentUICulture.Name;
         });
         Assert.Equal("es", after);
+    }
+
+    [Fact]
+    public void ItsInNotchosOwnLanguageUntilOneIsPicked()
+    {
+        var share = this.provider.GetRequiredService<ShareService>();
+
+        var spanish = In("es", () => share.Invitation("https://example.link/", isPublic: true));
+
+        Assert.Equal("es", In("es", () => share.InviteLanguage));
+        Assert.Contains("durante 60 minutos", spanish);
+        Assert.DoesNotContain("---", spanish);
+        Assert.DoesNotContain("60 minutes, while I'm sharing", spanish);
+        // A language Notcho doesn't write in gets English.
+        Assert.Equal("en", In("de", () => share.InviteLanguage));
+    }
+
+    [Fact]
+    public void APickedLanguageIsTheOnlyOneWhateverTheSendersIs()
+    {
+        var share = this.provider.GetRequiredService<ShareService>();
+        share.SetInviteLanguage("fr");
+
+        var text = In("en", () => share.Invitation("https://example.link/", isPublic: true));
+        var subject = In("en", () => share.InvitationSubject());
+
+        Assert.Contains("pendant 60 minutes", text);
+        Assert.DoesNotContain("60 minutes, while I'm sharing", text);
+        Assert.DoesNotContain("---", text);
+        Assert.Equal(text.Split(Environment.NewLine)[0], subject);
+        Assert.Equal("fr", this.provider.GetRequiredService<ShareSettings>().ShareInviteLanguage);
+        // Writing it in French leaves the sender's language as it was.
+        Assert.Equal("en", In("en", () =>
+        {
+            share.Invitation("https://example.link/", isPublic: true);
+            return CultureInfo.CurrentUICulture.Name;
+        }));
     }
 
     [Fact]
@@ -122,7 +160,7 @@ public sealed class ShareInvitationTests : IDisposable
             var text = In("en", () => share.Invitation("http://192.168.1.20:47900/", isPublic: false));
             Assert.Contains("I'm sharing a file with you: \"notes.txt\".", text);
             Assert.Contains("all of them at once as a zip", text);
-            Assert.DoesNotContain("folder", text.Split("---")[2]);
+            Assert.DoesNotContain("folder", text);
         }
         finally
         {

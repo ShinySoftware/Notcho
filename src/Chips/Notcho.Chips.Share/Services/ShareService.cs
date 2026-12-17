@@ -452,12 +452,42 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
     /// </summary>
     public void CopyText(string text) => this.clipboard.SetText(text);
 
+    /// <summary>The invitation's language, as <see cref="InviteLanguage"/> has it, when it's written in every one.</summary>
+    public const string AllLanguages = "all";
+
+    /// <summary>
+    /// The language the invitation is written in: the one picked on the tab, or <see cref="AllLanguages"/>; until one
+    /// is, Notcho's own (English where Notcho's isn't one it writes in).
+    /// </summary>
+    public string InviteLanguage
+    {
+        get
+        {
+            var picked = this.settings.ShareInviteLanguage;
+            if (picked == AllLanguages || Languages.Supported.Any(language => language.Code == picked))
+                return picked;
+            var mine = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            return Languages.Supported.Any(language => language.Code == mine) ? mine : Languages.Supported[0].Code;
+        }
+    }
+
+    /// <summary>Writes the invitation in <paramref name="code"/> (or <see cref="AllLanguages"/>) from now on.</summary>
+    public void SetInviteLanguage(string code)
+    {
+        this.settings.ShareInviteLanguage = code;
+        this.RaiseChanged();
+    }
+
     /// <summary>
     /// An invitation, ready to paste into a message: the folder, the address, the code when there is one, and what
-    /// the person can do.
+    /// the person can do, in <see cref="InviteLanguage"/>.
     /// </summary>
     public string Invitation(string url, bool isPublic)
     {
+        var language = this.InviteLanguage;
+        if (language != AllLanguages)
+            return this.InvitationIn(CultureInfo.GetCultureInfo(language), url, isPublic);
+
         // The sender's language first, then every other one Notcho speaks, each under its own name: the person
         // receiving it may read Spanish while the sender reads English.
         var mine = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
@@ -468,13 +498,16 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
     }
 
     /// <summary>The invitation in one language: the strings are read in <paramref name="culture"/> while it's written.</summary>
-    string InvitationIn(CultureInfo culture, string url, bool isPublic)
+    string InvitationIn(CultureInfo culture, string url, bool isPublic) => In(culture, () => this.InvitationLines(url, isPublic));
+
+    /// <summary>Text written with the strings read in <paramref name="culture"/>, the sender's language put back after.</summary>
+    static string In(CultureInfo culture, Func<string> write)
     {
         var before = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = culture;
         try
         {
-            return this.InvitationLines(url, isPublic);
+            return write();
         }
         finally
         {
@@ -507,10 +540,13 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
     }
 
     /// <summary>
-    /// What the invitation is about, in the sender's language, for where a message has a subject (Mail's): its first
-    /// line, the folder or the files by name.
+    /// What the invitation is about, for where a message has a subject (Mail's): its first line, the folder or the
+    /// files by name, in the invitation's language (the sender's when it's in all of them).
     /// </summary>
-    public string InvitationSubject() => this.InviteWhat();
+    public string InvitationSubject()
+        => this.InviteLanguage is var language && language != AllLanguages
+            ? In(CultureInfo.GetCultureInfo(language), this.InviteWhat)
+            : this.InviteWhat();
 
     /// <summary>The invitation's first line: the folder, or the files by name (the first few, and how many more).</summary>
     string InviteWhat()

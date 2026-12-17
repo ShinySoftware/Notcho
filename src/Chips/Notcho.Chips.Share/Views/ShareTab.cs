@@ -272,8 +272,29 @@ sealed class ShareTab : Grid, ILiveView
             Children = { FormLabel(this.l.Code).At(column: 0), this.CodeRow().At(column: 1) }
         });
 
+        rows.Children.Add(new Grid
+        {
+            ColumnSpacing = 10,
+            ColumnDefinitions = [new ColumnDefinition(LabelWidth), new ColumnDefinition(GridLength.Star)],
+            Children = { FormLabel(this.l.LanguageLabel).At(column: 0), this.LanguageRow().At(column: 1) }
+        });
+
         rows.Children.Add(this.SendRow());
         return rows;
+    }
+
+    /// <summary>
+    /// The language the invitation is copied and sent in: each Notcho writes in, named in itself so the person it's for
+    /// can be thought of rather than the sender, or all of them, one after another.
+    /// </summary>
+    View LanguageRow()
+    {
+        var picked = this.share.InviteLanguage;
+        var segments = Languages.Supported
+            .Select(language => new Segment(language.Name, null, picked == language.Code, Ui.Blue, () => this.share.SetInviteLanguage(language.Code), this.l.LanguageHintFormat(language.Name), "ShareLanguage." + language.Code))
+            .Append(new Segment(this.l.AllLanguages, "globe", picked == ShareService.AllLanguages, Ui.Blue, () => this.share.SetInviteLanguage(ShareService.AllLanguages), this.l.AllLanguagesHint, "ShareLanguage.all"))
+            .ToArray();
+        return Segmented(segments);
     }
 
     /// <summary>The code on or off, and the code itself with a button for a new one; or who can open it without one.</summary>

@@ -50,6 +50,16 @@ public sealed class ShareSettings : ChipSettings
         set => this.Set(nameof(this.ShareUseCode), value, notify: false);
     }
 
+    /// <summary>
+    /// The language the invitation is written in: a code from <c>Languages.Supported</c>, or <c>all</c> for every one
+    /// of them. Empty until picked, when it's Notcho's own language.
+    /// </summary>
+    public string ShareInviteLanguage
+    {
+        get => this.Text(nameof(this.ShareInviteLanguage)) ?? "";
+        set => this.Set(nameof(this.ShareInviteLanguage), value, notify: false);
+    }
+
     /// <summary>The access code, kept so a code already handed out goes on working. Not backed up.</summary>
     public string ShareCode
     {

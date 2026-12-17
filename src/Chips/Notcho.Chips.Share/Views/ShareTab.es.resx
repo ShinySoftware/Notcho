@@ -283,4 +283,16 @@
   <data name="SendInvitationHint" xml:space="preserve">
     <value>Enviar la invitación desde la app que elijas, sin pegar nada</value>
   </data>
+  <data name="LanguageLabel" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="LanguageHint" xml:space="preserve">
+    <value>Copiar y enviar la invitación en {0}</value>
+  </data>
+  <data name="AllLanguages" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="AllLanguagesHint" xml:space="preserve">
+    <value>Copiar y enviar la invitación en todos los idiomas de Notcho, uno tras otro</value>
+  </data>
 </root>
