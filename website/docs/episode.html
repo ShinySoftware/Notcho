@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Episode · Notcho user guide</title>
+<meta name="description" content="Turn recordings and YouTube videos into transcripts, subtitles, titles, descriptions, YouTube chapters and tags, a whole back catalogue at a time, with nothing to install.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=2">
+</head>
+<body data-page="episode">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Voice</p>
+      <h1>Episode</h1>
+      <p class="lede">Everything a YouTube upload or a podcast episode needs, from the recording itself: a transcript, subtitles, five titles to choose from, a description and a short one, YouTube chapters and search tags. Queue a whole back catalogue in one go, then copy out what you need. New in 7.1.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux (with GStreamer, which most desktops have)</li>
+        <li class="needs">Needs a Whisper model, and an AI service for the writing</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/episode-tab.png" alt="The Episode tab: Files and Links at the top, a queue with Shiny Talk 41 being written by Anthropic Claude and Shiny Talk 42 waiting, and the Transcribed list with Me at the zoo and Three quick tips, each with its length, 5 titles, its chapters and the date" loading="lazy">
+        <figcaption>The Episode tab: one episode being written up, the next waiting, and the ones done.</figcaption>
+      </figure>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Download a Whisper model in Settings ▸ Dictation (Settings ▸ Speech to Text on Linux), if you haven't already. Episode uses it whichever engine Dictation is set to: Whisper is the one that says when each phrase was said, which the chapters and subtitles need.</li>
+        <li>Set up an AI service in Settings ▸ Assistant. It writes the titles, descriptions, chapters and tags; without one you still get the transcript and subtitles. See <a href="assistant.html">Assistant</a>.</li>
+        <li>Drop a recording or a video on the notch and pick <b>Transcribe</b>, or open the <b>Episode</b> tab and press <b>Files</b>, or press <b>Links</b> and paste a YouTube link.</li>
+        <li>When it's done, it moves to <b>Transcribed</b>. Press the arrow beside it to see everything written, and copy what you need.</li>
+      </ol>
+
+      <h2>Adding recordings</h2>
+      <ul>
+        <li><b>Drop</b> audio or video on the notch: it offers <b>Transcribe</b> among what it can do with the files. With the Episode tab open, drop them straight on it. As many at a time as you like.</li>
+        <li><b>Files</b> opens the system's file picker, for any number of recordings.</li>
+        <li><b>Links</b> opens a small window to paste or type links into, one a line. It starts with any links already on your clipboard. Press <b>Add</b> to queue them.</li>
+      </ul>
+      <p>Notcho reads recordings and videos with your computer's own media support, so there's nothing to install. A Mac reads MP3, M4A, AAC, WAV, AIFF, FLAC, MP4, MOV and M4V. Windows reads those and WMA, WMV, AVI and MKV too, and WebM and Ogg with the Web Media Extensions most PCs have. Linux reads whatever its GStreamer plugins do. If you already have ffmpeg installed, Notcho uses it for anything the computer can't read itself.</p>
+
+      <h2 id="youtube">YouTube links</h2>
+      <ul>
+        <li><b>A video</b>: a watch link, a youtu.be link or a Short. Only its sound is downloaded, so a long video doesn't take long.</li>
+        <li><b>A playlist</b> adds each of its videos, in its order.</li>
+        <li><b>A channel</b> (its @handle, or its channel link) adds each of its uploads, newest first.</li>
+      </ul>
+      <p>Anything already in the tab is left out, so you can paste your channel's link again later to pick up only what's new. Other sites need a link straight to the audio or video file, such as a podcast episode's MP3.</p>
+      <div class="callout warn"><span class="callout-title">When YouTube says no</span><p>YouTube changes how its pages work now and then, and turns some videos away: age-restricted, members only, not in your region, or behind a check that you're not a robot. The episode then says why, with <b>Try again</b>. Your original recording does the same job, and you can download your own uploads in YouTube Studio. YouTube's terms allow downloading only through its own features, so use links for your own videos.</p></div>
+
+      <h2>The queue</h2>
+      <p>Episodes are taken one at a time, in the order they were added. Each goes through these steps, shown under its name with a progress bar:</p>
+      <ol class="steps">
+        <li><b>Downloading</b>, for a link.</li>
+        <li><b>Preparing</b>: its sound taken out of the recording or the video.</li>
+        <li><b>Transcribing</b>: Whisper writes down what was said, and when, on your computer. Nothing is sent anywhere.</li>
+        <li><b>Writing</b>: the transcript goes to the Assistant's AI service, which writes five titles, a description of about 150 words, a short one of about 50, YouTube chapters (the first at 0:00, at least ten seconds apart, about one every five to ten minutes) and search tags, in the language that was spoken.</li>
+      </ol>
+      <p>The x beside an episode takes it out of the queue; <b>Clear</b> takes them all. A step that fails says why, with <b>Try again</b>. The queue carries on where it was when Notcho starts again, and waits while there's no Whisper model.</p>
+
+      <figure class="shot">
+        <img src="../assets/docs/episode-detail.png" alt="An episode opened: Shiny Talk 41, 10:41, EN, written by Anthropic Claude, with Copy Markdown, Save .md, Save .srt and Delete, five titles each with a copy button, and the description" loading="lazy">
+        <figcaption>An episode opened, with its titles and description, each with its copy button.</figcaption>
+      </figure>
+
+      <h2>Copying, saving and exporting</h2>
+      <p>Press the arrow beside an episode in <b>Transcribed</b> to open it. Its length, the language heard and the service that wrote it are under its name, then:</p>
+      <ul>
+        <li><b>Titles</b>, each with its own copy button, and one to copy all five.</li>
+        <li><b>Description</b> and <b>Short description</b>, ready for YouTube's description box or your podcast host.</li>
+        <li><b>Chapters</b>, as YouTube wants them in a description: "00:00 Welcome", a line each.</li>
+        <li><b>Tags</b>, separated by commas, for YouTube's tags box.</li>
+        <li><b>Transcript</b>, in paragraphs with the time each starts.</li>
+      </ul>
+      <p><b>Copy Markdown</b> copies the whole episode as one Markdown document; <b>Save .md</b> saves it as a file. <b>Save .srt</b> saves the subtitles, which YouTube and every video editor take. The copy button on each row of the list copies its Markdown without opening it. <b>Export all</b> writes every episode's Markdown and subtitles into a folder you pick, each named for its episode.</p>
+
+      <h2>Without an AI service</h2>
+      <p>Episodes are still transcribed, with their subtitles and transcript, and say that nothing was written. Once a service is set up in Settings ▸ Assistant, press <b>Write</b> on the episode to have it written.</p>
+
+      <h2>Deleting</h2>
+      <p><b>Delete</b> asks first, then removes the episode: its transcript and everything written from it. The recording it came from is never touched. Downloads are deleted as soon as they're transcribed; only the text is kept.</p>
+
+      <h2>Privacy</h2>
+      <p>Transcribing happens on your computer. Only the transcript is sent, to the AI service you picked for the Assistant, to be written up, and nowhere else. Episodes are kept on this computer and aren't synced to your other computers.</p>
+
+      <h2>Related</h2>
+      <p><a href="dictation.html">Dictation and speech to text</a>: downloading a Whisper model. <a href="assistant.html">Assistant</a>: setting up an AI service. <a href="file-tray.html">File tray</a>: what else dropping files on the notch can do.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=4"></script>
+</body>
+</html>

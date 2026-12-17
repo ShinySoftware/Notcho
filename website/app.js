@@ -3665,7 +3665,7 @@
   function neonFlip() {
     const el = $('#neonVer');
     if (!el || reduced) return;
-    el.innerHTML = '<span class="flip"><span class="d old">6</span><span class="d new">7</span></span>.<span class="flip"><span class="d old">1</span><span class="d new">0</span></span>';
+    el.innerHTML = '7.<span class="flip"><span class="d old">0</span><span class="d new">1</span></span>';
     setTimeout(() => el.classList.add('flipped'), 1700);
   }
 

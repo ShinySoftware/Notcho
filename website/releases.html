@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Releases · Notcho</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Every Notcho release, newest first: what came in each version, from 7.0 back to 1.0.">
+<meta name="description" content="Every Notcho release, newest first: what came in each version, from 7.1 back to 1.0.">
 <meta name="theme-color" content="#140a05">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Every Notcho release, from 1.0 to now">
-<meta property="og:description" content="Every Notcho release, newest first: what came in each version, from 7.0 back to 1.0.">
+<meta property="og:description" content="Every Notcho release, newest first: what came in each version, from 7.1 back to 1.0.">
 <meta property="og:url" content="https://shinysoftware.github.io/Notcho/releases.html">
 <meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
 <meta property="og:image:width" content="1200">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="Notcho: a MacBook notch opened into a weather panel, next to the nacho hat logo and the slogan Notcho Notcho Man, we got all the fixins">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Every Notcho release, from 1.0 to now">
-<meta name="twitter:description" content="Every Notcho release, newest first: what came in each version, from 7.0 back to 1.0.">
+<meta name="twitter:description" content="Every Notcho release, newest first: what came in each version, from 7.1 back to 1.0.">
 <meta name="twitter:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icon.png" sizes="256x256">
@@ -25,15 +25,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Lilita+One&family=Monoton&family=Pacifico&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=7.0.3">
-<link rel="stylesheet" href="deck.css?v=7.0">
+<link rel="stylesheet" href="styles.css?v=7.1">
+<link rel="stylesheet" href="deck.css?v=7.1">
 <link rel="canonical" href="https://shinysoftware.github.io/Notcho/releases.html">
 <link rel="alternate" hreflang="en" href="https://shinysoftware.github.io/Notcho/releases.html?lang=en">
 <link rel="alternate" hreflang="fr" href="https://shinysoftware.github.io/Notcho/releases.html?lang=fr">
 <link rel="alternate" hreflang="es" href="https://shinysoftware.github.io/Notcho/releases.html?lang=es">
 <link rel="alternate" hreflang="x-default" href="https://shinysoftware.github.io/Notcho/releases.html">
 <!-- English, French or Spanish (see i18n.js): picks the language and loads its table before the page is drawn. -->
-<script src="i18n.js?v=7.0.3"></script>
+<script src="i18n.js?v=7.1"></script>
 </head>
 <body data-page="releases">
 
@@ -99,6 +99,7 @@
         <h1>One fixin at a time,<br><em>from 1.0 to now.</em></h1>
         <p class="lede">What came in each version of Notcho, newest first. Every one is on the <a href="https://github.com/ShinySoftware/Notcho/releases" target="_blank" rel="noopener">releases page</a>.</p>
         <nav class="page-nav rel-jump" aria-label="Versions">
+          <a href="#v7-1">7.1</a>
           <a href="#v7-0">7.0</a>
           <a href="#v6-1">6.1</a>
           <a href="#v6-0">6.0</a>
@@ -110,10 +111,17 @@
         </nav>
       </div>
       <ol class="rel-list">
-        <li class="rel reveal rel-current" id="v7-0">
+        <li class="rel reveal rel-current" id="v7-1">
+          <div class="rel-ver">7.1</div>
+          <div class="rel-body">
+            <h3>Transcribe it, title it, chapter it<span class="rel-latest">Latest</span></h3>
+            <ul><li><b>Episode</b>: recordings and videos dropped on the notch or picked, and YouTube videos, playlists and channels or links straight to a recording, transcribed by Whisper on your computer with the time of every phrase, then given five titles, a description of about 150 words and a short one of about 50, YouTube chapters and search tags by the Assistant's AI service, in the language spoken</li><li><b>A queue for a back catalogue</b>: one at a time, carried on after a restart; a playlist or a channel adds each of its videos, and what's already there is left out</li><li><b>Copy, save and export</b>: a title or a section at a time, Markdown or subtitles (.srt), <b>Export all</b> into a folder, and <b>Delete</b> after asking</li><li><b>Nothing to install</b>: the computer's own decoders (AVFoundation, Media Foundation, GStreamer) and YouTube's sound downloaded by Notcho itself; transcripts and subtitles without an AI service, written later with <b>Write</b></li><li>Fixed: the Menu Bar tab's list when an app is running more than once</li></ul>
+          </div>
+        </li>
+        <li class="rel reveal" id="v7-0">
           <div class="rel-ver">7.0</div>
           <div class="rel-body">
-            <h3>Ask it, say it, deck it<span class="rel-latest">Latest</span></h3>
+            <h3>Ask it, say it, deck it</h3>
             <ul><li><b>Assistant</b>: chat with the AI of your choice in its own tab (OpenAI, Anthropic Claude, GitHub Copilot, xAI Grok, Meta Muse, Google Gemini, Mistral, OpenRouter, Azure OpenAI, Ollama or LM Studio), as many services as you like with one answering; conversations kept and listed, memory of what you ask it to remember, small screens of its own drawn in the chat, and the keys and GitHub sign-in synced to your other computers</li><li><b>Decorations</b>: the screen dressed up for the time of year (holiday lights, New Year's gold, winter's icicles, hearts, cobwebs, Notcho's own melted cheese and party bunting on your birthday), put up and taken down by the date or one kept up all year, along the top, the bottom or all round, behind your windows or always on top, smooth or 8-bit, with snow and the like falling on the desktop, the notch in a trim to match, confetti when a timer ends, a tab and Deck keys; each picture drawn once and only what blinks changed, a few times a second</li><li><b>Pixel Pals</b>: a little 8-bit scene to glance at (Notcho's own party, a room, a town, a campsite, and Christmas in December) whose characters get on with their day by your clock, on its tab or on the desktop as a widget, a strip or a floating panel</li><li><b>A clear desktop</b> while presenting: presentation mode takes the plate, the desktop widgets, Pixel Pals and the decorations off the screen, and puts them back after</li><li><b>Tidy</b> shows a spinner while it scans or cleans, with <b>Stop</b>, and carries on to the end with the panel closed</li><li><b>Share usage data</b> in Settings ▸ Feedback: which tabs, pages and keys you use, by their ids only, on unless turned off, this computer only</li><li><b>Calendar and contacts</b> for the Assistant: it looks up your events and people, and adds or changes them only once you allow it in Settings</li><li><b>Talk to the Assistant</b>: a key of your own in any app, a spoken question and the reply read aloud, cut short by "stop" or the key; one microphone, shared with Dictation one at a time; macOS and Windows</li><li><b>Automatic cleaning</b> in Tidy: cleans of your own, each with its rows and how often, run by themselves once due and the computer is idle (no input for 10 minutes, the processor quiet, on power), with when each last ran, what it freed, and Run now; the tab measures only when you press <b>Scan</b></li><li><b>Tablets, monitors and foldables</b> on the Deck's phone app: pages laid out by the room they have, split view with two pages side by side (one on each screen of a foldable), and the bar as a rail down the side on a wide screen</li><li><b>Settings</b> saves typed text only with <b>Save</b> or Return, with Unsaved changes and Revert under the boxes</li><li>Fixed: the Assistant's Send button answers a click</li><li>7.0.1: All tabs fits the panel, its tiles scrolling and the panel's handle showing more of them; the last rows, the controls and the strip were cut off on macOS</li><li>7.0.2: on Windows, Settings moves between pages quickly, building only the page beside the sidebar again rather than the whole window, and the open notch shows the desktop beside its neck instead of grey or black blocks</li><li>7.0.3: Decorations on the displays you pick; microphones and speakers of your choice for Dictation, the Assistant, Translation and the Teleprompter, in an order of your own; and Recently used in All tabs, the last five tabs you opened</li></ul>
           </div>
         </li>
@@ -391,7 +399,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 <script>NotchoI18n.apply();</script>
-<script src="downloads.js?v=7.0.3"></script>
-<script src="app.js?v=7.0.3"></script>
+<script src="downloads.js?v=7.1"></script>
+<script src="app.js?v=7.1"></script>
 </body>
 </html>

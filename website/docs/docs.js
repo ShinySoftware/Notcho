@@ -42,7 +42,8 @@
     { title: 'Voice', pages: [
       ['dictation', 'Dictation and speech to text', 'Hold a key, speak, and it’s typed.'],
       ['voice-notes', 'Voice notes', 'Record a thought, read it back.'],
-      ['translation', 'Translation', 'Type or speak, in any language.']
+      ['translation', 'Translation', 'Type or speak, in any language.'],
+      ['episode', 'Episode', 'Recordings and YouTube videos, transcribed and written up.']
     ] },
     { title: 'At a glance', pages: [
       ['now-playing', 'Now Playing', 'The music, its artwork and its controls.'],
