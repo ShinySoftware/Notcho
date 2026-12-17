@@ -34,14 +34,25 @@ public sealed class DisplayChip : NotchoChip
     }
 }
 
-/// <summary>The virtual displays made again, as Notcho starts, when Settings has that on.</summary>
-sealed class VirtualDisplaysStart(VirtualDisplayService displays) : IChipLifecycle
+/// <summary>
+/// The virtual displays made again, as Notcho starts, when Settings has that on, and what a crash left taken away;
+/// at quit, taken away where they'd outlive Notcho (Windows).
+/// </summary>
+sealed class VirtualDisplaysStart(VirtualDisplayService displays, IDispatcher dispatcher) : IChipLifecycle
 {
+    /// <summary>
+    /// Not waited for: bringing them back can take a while (Windows' display changes, Linux's portal), and nothing else
+    /// at launch needs them. On a Mac it's all done before this returns, as it always was.
+    /// </summary>
     public Task StartAsync(CancellationToken ct)
     {
-        displays.Start();
+        _ = displays.StartAsync();
         return Task.CompletedTask;
     }
+
+    /// <summary>On the main thread, where the displays are changed; straight away when this is it, so a quit waiting on it can't hold it up.</summary>
+    public Task StopAsync(CancellationToken ct)
+        => dispatcher.IsDispatchRequired ? dispatcher.DispatchAsync(displays.StopAsync) : displays.StopAsync();
 }
 
 /// <summary>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>Sous Windows, les écrans virtuels ont besoin d'un pilote d'affichage : le Virtual Display Driver, open source, fourni avec Notcho. L'installer demande une fois les droits d'administrateur.</value>
+  </data>
+  <data name="DriverNotBundled" xml:space="preserve">
+    <value>Les écrans virtuels ont besoin du Virtual Display Driver, absent de cette version de Notcho.</value>
+  </data>
+  <data name="DriverNeedsSetup" xml:space="preserve">
+    <value>Le Virtual Display Driver est installé, mais pas configuré pour Notcho (quatre écrans, aux tailles proposées). Le configurer remplace ses réglages et demande une fois les droits d'administrateur.</value>
+  </data>
+  <data name="Install" xml:space="preserve">
+    <value>Installer le pilote</value>
+  </data>
+  <data name="SetUp" xml:space="preserve">
+    <value>Configurer le pilote</value>
+  </data>
+  <data name="NoOutput" xml:space="preserve">
+    <value>Le pilote n'a plus de sortie libre pour lui. Configurez de nouveau le pilote.</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>Windows n'a pas voulu modifier les écrans (code {0}).</value>
+  </data>
+  <data name="SetupFailed" xml:space="preserve">
+    <value>Le pilote ne s'est pas installé (code {0}).</value>
+  </data>
+  <data name="NotReady" xml:space="preserve">
+    <value>Le pilote est installé, mais Windows ne l'a pas encore démarré. Redémarrez l'ordinateur s'il n'apparaît pas d'ici une minute.</value>
+  </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Notcho : écran virtuel {0}</value>
+  </data>
+  <data name="CaptureUnsupported" xml:space="preserve">
+    <value>Cette version de Windows ne peut pas afficher un écran dans une fenêtre.</value>
+  </data>
+  <data name="NotOnDesktop" xml:space="preserve">
+    <value>L'écran n'est pas encore sur le bureau.</value>
+  </data>
+</root>

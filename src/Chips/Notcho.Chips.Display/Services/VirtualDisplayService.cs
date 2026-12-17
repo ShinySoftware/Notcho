@@ -11,8 +11,15 @@ namespace Notcho.Services;
 /// each change so their cards appear. Everything here is on the main thread.
 /// </summary>
 /// <remarks>
-/// A size is changed by making the display again at the new size, with the same serial: on macOS a virtual
-/// display's mode can't be changed once it's made.
+/// <para>
+/// A size is changed where the display is when the platform can (Windows), and otherwise by making the display again
+/// at the new size, with the same serial: on macOS a virtual display's mode can't be changed once it's made.
+/// </para>
+/// <para>
+/// Where a display outlives Notcho (Windows), the ones alive are recorded (<see cref="DisplaySettings.VirtualDisplayRestore"/>)
+/// and taken away at quit; what a crash left is taken away at the next start. Changes are made one at a time, as the
+/// platform may take a while over one (Windows' display changes, Linux's portal dialog).
+/// </para>
 /// </remarks>
 [Singleton]
 public sealed class VirtualDisplayService
@@ -27,6 +34,8 @@ public sealed class VirtualDisplayService
     readonly VirtualDisplayServiceLocalized l;
     readonly List<VirtualDisplaySpec> alive = [];
     readonly Dictionary<uint, IVirtualDisplayWindow> windows = [];
+    /// <summary>One change at a time: a second tap waits for the first to finish rather than racing it for a serial.</summary>
+    readonly SemaphoreSlim changing = new(1, 1);
 
     public VirtualDisplayService(DisplaySettings settings, IEnumerable<IVirtualDisplays> platform, DisplayService display, IDispatcher dispatcher, Notcho.Services.VirtualDisplayServiceLocalized l)
     {
@@ -35,6 +44,8 @@ public sealed class VirtualDisplayService
         this.display = display;
         this.dispatcher = dispatcher;
         this.l = l;
+        if (this.platform != null)
+            this.platform.Ended += (_, serial) => this.dispatcher.Dispatch(() => this.OnEnded(serial));
     }
 
     /// <summary>A display was added, resized or removed, a window opened or closed, or something went wrong.</summary>
@@ -45,28 +56,107 @@ public sealed class VirtualDisplayService
 
     public VirtualDisplayAbilities Abilities => this.platform?.Abilities ?? new VirtualDisplayAbilities(0, 0, []);
 
+    /// <summary>What has to be done once before a display can be made (Windows' driver); null when nothing.</summary>
+    public VirtualDisplaySetup? Setup => this.IsSupported ? this.platform!.SetupNeeded : null;
+
+    /// <summary>The setup is under way (the administrator prompt, the driver installing).</summary>
+    public bool IsInstalling { get; private set; }
+
+    /// <summary>A change is under way, for the tab to say so rather than look as if nothing happened.</summary>
+    public bool IsBusy { get; private set; }
+
     /// <summary>The virtual displays there now, oldest first.</summary>
     public IReadOnlyList<VirtualDisplaySpec> Displays => this.alive.ToList();
+
+    /// <summary>Another display can be added.</summary>
+    public bool CanAdd => VirtualDisplayPlan.CanAdd(this.Abilities, this.alive.Count);
+
+    /// <summary>The display shows up among the monitors, so its card waits for it; on Linux it never does.</summary>
+    public bool ListedAsMonitor => this.platform?.ListedAsMonitor ?? true;
 
     /// <summary>What went wrong last, to say on the tab; null when nothing has.</summary>
     public string? Problem { get; private set; }
 
-    /// <summary>Makes the remembered displays again, when Settings has that on. Once, as Notcho starts.</summary>
-    public void Start()
+    /// <summary>
+    /// As Notcho starts: takes away what a crash left behind, then makes the remembered displays again when Settings
+    /// has that on.
+    /// </summary>
+    public async Task StartAsync()
     {
         if (!this.IsSupported)
             return;
+        // Remembered but not made while the setup is missing (Windows' driver uninstalled), so they come back after it.
+        var ready = this.platform!.SetupNeeded == null;
+        var bringBack = this.settings.VirtualDisplaysBringBack && ready
+            ? VirtualDisplayPlan.ToBringBack(this.settings.VirtualDisplays, this.Abilities)
+            : [];
         if (!this.settings.VirtualDisplaysBringBack)
-        {
             this.settings.VirtualDisplays = [];
-            return;
-        }
 
-        foreach (var spec in VirtualDisplayPlan.Load(this.settings.VirtualDisplays))
-            this.TryCreate(spec);
-        this.Save();
+        await this.changing.WaitAsync();
+        try
+        {
+            var leftovers = VirtualDisplayPlan.LeftoversToRemove(this.settings.VirtualDisplayRestore, bringBack);
+            if (leftovers.Count > 0)
+                await this.TryAsync(() => this.platform!.RemoveLeftoversAsync(leftovers));
+
+            foreach (var spec in bringBack)
+                await this.TryCreateAsync(spec);
+            if (this.settings.VirtualDisplaysBringBack && ready)
+                this.Save();
+            else
+                this.Record();
+        }
+        finally
+        {
+            this.changing.Release();
+        }
         if (this.alive.Count > 0)
             this.RefreshSoon();
+        this.Raise();
+    }
+
+    /// <summary>
+    /// At quit, where displays outlive Notcho: their windows closed and the displays taken away, without forgetting
+    /// them (they're brought back at the next start). Elsewhere the system takes them away with Notcho.
+    /// </summary>
+    public async Task StopAsync()
+    {
+        if (this.platform is not { OutlivesNotcho: true } || this.alive.Count == 0)
+            return;
+        foreach (var serial in this.windows.Keys.ToList())
+            await this.HideWindowAsync(serial);
+        foreach (var spec in this.alive.ToList())
+            await this.TryAsync(() => this.platform.RemoveAsync(spec.Serial));
+        this.alive.Clear();
+        this.Record();
+    }
+
+    /// <summary>Does the setup <see cref="Setup"/> asks for (Windows: installs the driver, asking for administrator rights).</summary>
+    public async Task InstallAsync()
+    {
+        if (!this.IsSupported || this.IsInstalling)
+            return;
+        this.Problem = null;
+        this.IsInstalling = true;
+        this.Raise();
+        try
+        {
+            await this.platform!.InstallAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // The person said no to the administrator prompt: nothing to say.
+        }
+        catch (Exception ex)
+        {
+            this.Problem = this.l.CouldntInstallFormat(ex.Message);
+        }
+        finally
+        {
+            this.IsInstalling = false;
+        }
+        this.RefreshSoon();
         this.Raise();
     }
 
@@ -74,70 +164,116 @@ public sealed class VirtualDisplayService
     public VirtualDisplaySpec? Find(string monitorId)
         => this.platform == null ? null : this.alive.FirstOrDefault(d => this.platform.MonitorId(d) == monitorId);
 
+    /// <summary>What the system made, when it isn't what was asked for.</summary>
+    public string? Note(uint serial) => this.platform?.Note(serial);
+
     /// <summary>Makes a new virtual display at a size the platform offers.</summary>
-    public void Add(int width, int height, bool hiDpi)
+    public async Task AddAsync(int width, int height, bool hiDpi)
     {
         if (!this.IsSupported)
             return;
-        this.Problem = null;
-        if (!VirtualDisplayPlan.CanMake(this.Abilities, width, height, hiDpi))
+        await this.changing.WaitAsync();
+        try
         {
-            this.Problem = this.l.SizeNotOffered;
-            this.Raise();
-            return;
-        }
+            this.Problem = null;
+            if (!VirtualDisplayPlan.CanMake(this.Abilities, width, height, hiDpi))
+            {
+                this.Problem = this.l.SizeNotOffered;
+                return;
+            }
+            if (!this.CanAdd)
+            {
+                this.Problem = this.l.NoMoreFormat(this.Abilities.MaxCount);
+                return;
+            }
 
-        var spec = new VirtualDisplaySpec(VirtualDisplayPlan.NextSerial(this.alive), width, height, hiDpi);
-        if (this.TryCreate(spec))
-        {
-            this.Save();
-            this.RefreshSoon();
+            var spec = new VirtualDisplaySpec(VirtualDisplayPlan.NextSerial(this.alive), width, height, hiDpi);
+            this.Busy(true);
+            if (await this.TryCreateAsync(spec))
+            {
+                this.Save();
+                this.RefreshSoon();
+            }
         }
-        this.Raise();
+        finally
+        {
+            this.Busy(false);
+            this.changing.Release();
+            this.Raise();
+        }
     }
 
-    /// <summary>Makes the display again at a new size, keeping its serial (and so where it's arranged); its window comes back with it.</summary>
+    /// <summary>
+    /// Changes the display's size: where it is when the platform can, otherwise by making it again at the new size,
+    /// keeping its serial (and so where it's arranged), its window coming back with it.
+    /// </summary>
     public async Task ResizeAsync(uint serial, int width, int height, bool hiDpi)
     {
-        if (this.alive.FirstOrDefault(d => d.Serial == serial) is not { } old)
-            return;
-        this.Problem = null;
-        if (!VirtualDisplayPlan.CanMake(this.Abilities, width, height, hiDpi))
+        await this.changing.WaitAsync();
+        try
         {
-            this.Problem = this.l.SizeNotOffered;
-            this.Raise();
-            return;
+            if (this.alive.FirstOrDefault(d => d.Serial == serial) is not { } old)
+                return;
+            this.Problem = null;
+            if (!VirtualDisplayPlan.CanMake(this.Abilities, width, height, hiDpi))
+            {
+                this.Problem = this.l.SizeNotOffered;
+                return;
+            }
+
+            this.Busy(true);
+            var resized = old with { Width = width, Height = height, HiDpi = hiDpi };
+            var index = this.alive.IndexOf(old);
+            if (await this.TryResizeInPlaceAsync(resized))
+            {
+                this.alive[index] = resized;
+                this.Save();
+                this.RefreshSoon();
+                return;
+            }
+
+            var hadWindow = this.windows.ContainsKey(serial);
+            this.alive.Remove(old);
+            await this.HideWindowAsync(serial);
+            await this.TryAsync(() => this.platform!.RemoveAsync(serial));
+
+            // Made again as it was when the new size won't take, so a failed resize doesn't lose the display.
+            var made = await this.TryCreateAsync(resized, index) || await this.TryCreateAsync(old, index, quiet: true);
+            this.Save();
+            this.RefreshSoon();
+            if (made && hadWindow)
+                this.dispatcher.DispatchDelayed(Settle, () => this.ShowWindow(serial));
         }
-
-        var hadWindow = this.windows.ContainsKey(serial);
-        // Out of the list before the first await, so a second resize meanwhile finds nothing to do.
-        var index = this.alive.IndexOf(old);
-        this.alive.Remove(old);
-        await this.HideWindowAsync(serial);
-        this.platform!.Remove(serial);
-
-        var resized = old with { Width = width, Height = height, HiDpi = hiDpi };
-        // Made again as it was when the new size won't take, so a failed resize doesn't lose the display.
-        var made = this.TryCreate(resized, index) || this.TryCreate(old, index, quiet: true);
-        this.Save();
-        this.RefreshSoon();
-        this.Raise();
-        if (made && hadWindow)
-            this.dispatcher.DispatchDelayed(Settle, () => this.ShowWindow(serial));
+        finally
+        {
+            this.Busy(false);
+            this.changing.Release();
+            this.Raise();
+        }
     }
 
     /// <summary>Takes the display away, and its window with it.</summary>
     public async Task RemoveAsync(uint serial)
     {
-        if (this.alive.FirstOrDefault(d => d.Serial == serial) is not { } spec)
-            return;
-        this.Problem = null;
-        this.alive.Remove(spec);
-        await this.HideWindowAsync(serial);
-        this.platform!.Remove(serial);
-        this.Save();
-        this.RefreshSoon();
-        this.Raise();
+        await this.changing.WaitAsync();
+        try
+        {
+            if (this.alive.FirstOrDefault(d => d.Serial == serial) is not { } spec)
+                return;
+            this.Problem = null;
+            this.alive.Remove(spec);
+            await this.HideWindowAsync(serial);
+            this.Busy(true);
+            await this.TryAsync(() => this.platform!.RemoveAsync(serial));
+            this.Save();
+            this.RefreshSoon();
+        }
+        finally
+        {
+            this.Busy(false);
+            this.changing.Release();
+            this.Raise();
+        }
     }
 
     /// <summary>Its window is open.</summary>
@@ -208,11 +344,29 @@ public sealed class VirtualDisplayService
         }
     }
 
-    bool TryCreate(VirtualDisplaySpec spec, int index = -1, bool quiet = false)
+    /// <summary>The system took a display away: its card and window go, and it's forgotten, as if it had been removed.</summary>
+    void OnEnded(uint serial)
+    {
+        if (this.alive.FirstOrDefault(d => d.Serial == serial) is not { } spec)
+            return;
+        this.alive.Remove(spec);
+        _ = this.HideWindowAsync(serial);
+        this.Problem = this.l.EndedFormat(VirtualDisplayPlan.Describe(spec));
+        this.Save();
+        this.RefreshSoon();
+        this.Raise();
+    }
+
+    async Task<bool> TryCreateAsync(VirtualDisplaySpec spec, int index = -1, bool quiet = false)
     {
         try
         {
-            this.platform!.Create(spec);
+            await this.platform!.CreateAsync(spec);
+        }
+        catch (OperationCanceledException)
+        {
+            // The person turned down the system's own dialog (Linux's portal): nothing to say.
+            return false;
         }
         catch (Exception ex)
         {
@@ -227,7 +381,52 @@ public sealed class VirtualDisplayService
         return true;
     }
 
-    void Save() => this.settings.VirtualDisplays = this.alive.Select(VirtualDisplayPlan.Serialize).ToList();
+    /// <summary>The platform changed the size where the display is; false when it can't, or couldn't (then it's made again).</summary>
+    async Task<bool> TryResizeInPlaceAsync(VirtualDisplaySpec spec)
+    {
+        try
+        {
+            return await this.platform!.ResizeAsync(spec);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>A removal that fails leaves nothing to do but say so: the display's card goes either way.</summary>
+    async Task TryAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            this.Problem = this.l.CouldntRemoveFormat(ex.Message);
+        }
+    }
+
+    void Busy(bool busy)
+    {
+        if (this.IsBusy == busy)
+            return;
+        this.IsBusy = busy;
+        this.Raise();
+    }
+
+    /// <summary>Remembers the displays for the next start, and records them where they outlive Notcho.</summary>
+    void Save()
+    {
+        this.settings.VirtualDisplays = this.alive.Select(VirtualDisplayPlan.Serialize).ToList();
+        this.Record();
+    }
+
+    void Record()
+    {
+        if (this.platform is { OutlivesNotcho: true })
+            this.settings.VirtualDisplayRestore = this.alive.Select(VirtualDisplayPlan.Serialize).ToList();
+    }
 
     void RefreshSoon() => this.dispatcher.DispatchDelayed(Settle, this.display.Refresh);
 

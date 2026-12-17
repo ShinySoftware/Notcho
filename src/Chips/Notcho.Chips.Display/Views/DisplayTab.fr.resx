@@ -82,4 +82,13 @@
   <data name="BringBack" xml:space="preserve">
     <value>Recréer au démarrage</value>
   </data>
+  <data name="Changing" xml:space="preserve">
+    <value>Modification des écrans…</value>
+  </data>
+  <data name="AllInUse" xml:space="preserve">
+    <value>C'est le nombre maximal d'écrans virtuels possible ici : retirez-en un pour en ajouter un autre.</value>
+  </data>
+  <data name="Installing" xml:space="preserve">
+    <value>Préparation… Autorisez-la quand le système le demande.</value>
+  </data>
 </root>

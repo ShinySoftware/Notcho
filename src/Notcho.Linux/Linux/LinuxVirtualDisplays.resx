@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Cancelled" xml:space="preserve">
+    <value>The desktop's dialog was closed without sharing a virtual screen.</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>The desktop wouldn't make a virtual screen ({0}).</value>
+    <comment>{0} is the portal call that failed, like Start.</comment>
+  </data>
+  <data name="NoStream" xml:space="preserve">
+    <value>The desktop made no virtual screen.</value>
+  </data>
+  <data name="NoGStreamer" xml:space="preserve">
+    <value>Reading the virtual screen needs GStreamer (gst-launch-1.0, with the PipeWire plugin).</value>
+  </data>
+  <data name="OwnSize" xml:space="preserve">
+    <value>The desktop didn't take that size and picked its own.</value>
+  </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Notcho: virtual display {0}</value>
+    <comment>{0} is a size like 1920 × 1080.</comment>
+  </data>
+  <data name="StreamEnded" xml:space="preserve">
+    <value>The virtual screen's picture stopped.</value>
+  </data>
+</root>

@@ -13,4 +13,16 @@
   <data name="CouldntShow" xml:space="preserve">
     <value>Impossible d'afficher l'écran virtuel : {0}</value>
   </data>
+  <data name="CouldntInstall" xml:space="preserve">
+    <value>Impossible de préparer les écrans virtuels : {0}</value>
+  </data>
+  <data name="CouldntRemove" xml:space="preserve">
+    <value>Impossible de retirer l'écran virtuel : {0}</value>
+  </data>
+  <data name="NoMore" xml:space="preserve">
+    <value>C'est le nombre maximal d'écrans virtuels possible ici ({0}).</value>
+  </data>
+  <data name="Ended" xml:space="preserve">
+    <value>Le système a retiré l'écran virtuel {0}.</value>
+  </data>
 </root>

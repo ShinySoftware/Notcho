@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>Virtual displays on Windows need a display driver: the open-source Virtual Display Driver, which comes with Notcho. Installing it asks for administrator rights once.</value>
+    <comment>Shown in the Display tab above the Install Driver button.</comment>
+  </data>
+  <data name="DriverNotBundled" xml:space="preserve">
+    <value>Virtual displays need the Virtual Display Driver, which isn't in this build of Notcho.</value>
+  </data>
+  <data name="DriverNeedsSetup" xml:space="preserve">
+    <value>The Virtual Display Driver is installed, but not set up for Notcho (four displays, at the sizes it offers). Setting it up replaces its settings and asks for administrator rights once.</value>
+  </data>
+  <data name="Install" xml:space="preserve">
+    <value>Install Driver</value>
+  </data>
+  <data name="SetUp" xml:space="preserve">
+    <value>Set Up Driver</value>
+  </data>
+  <data name="NoOutput" xml:space="preserve">
+    <value>The driver has no output free for it. Set the driver up again.</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>Windows wouldn't change the displays (code {0}).</value>
+    <comment>{0} is ChangeDisplaySettingsEx's result, a negative number.</comment>
+  </data>
+  <data name="SetupFailed" xml:space="preserve">
+    <value>The driver didn't install (code {0}).</value>
+    <comment>{0} is the installer's exit code.</comment>
+  </data>
+  <data name="NotReady" xml:space="preserve">
+    <value>The driver was installed, but Windows hasn't started it yet. Restart the computer if it doesn't appear in a minute.</value>
+  </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Notcho: virtual display {0}</value>
+    <comment>{0} is a size like 1920 × 1080.</comment>
+  </data>
+  <data name="CaptureUnsupported" xml:space="preserve">
+    <value>This version of Windows can't show a display in a window.</value>
+  </data>
+  <data name="NotOnDesktop" xml:space="preserve">
+    <value>The display isn't on the desktop yet.</value>
+  </data>
+</root>

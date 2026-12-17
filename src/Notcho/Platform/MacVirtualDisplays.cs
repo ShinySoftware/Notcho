@@ -151,6 +151,19 @@ sealed class MacVirtualDisplays : IVirtualDisplays, IDisposable
             Release(display);
     }
 
+    /// <summary>Made at once, on the main thread: nothing to wait for.</summary>
+    public Task CreateAsync(VirtualDisplaySpec spec)
+    {
+        this.Create(spec);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveAsync(uint serial)
+    {
+        this.Remove(serial);
+        return Task.CompletedTask;
+    }
+
     public IVirtualDisplayWindow OpenWindow(VirtualDisplaySpec spec)
         => new MacVirtualDisplayWindow(this.DisplayId(spec.Serial), spec, this.l, this.snapper);
 

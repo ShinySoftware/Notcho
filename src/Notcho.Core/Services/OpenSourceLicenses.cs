@@ -87,5 +87,6 @@ public static class OpenSourceLicenses
         new("Shiny conversions", "", "MIT", "https://github.com/shinyorg/conversions", OpenSourceGroup.Bundled, OpenSourceNote.CopiedIn, null),
         new("playfair (UxPlay)", "", "GPL-3.0-or-later", "https://github.com/FDH2/UxPlay", OpenSourceGroup.Bundled, OpenSourceNote.Helper, null),
         new("FFmpeg", "", "LGPL-2.1-or-later", "https://github.com/FFmpeg/FFmpeg", OpenSourceGroup.Bundled, OpenSourceNote.IfInstalled, null),
+        new("Virtual Display Driver", "26.12.3", "MIT", "https://github.com/VirtualDrivers/Virtual-Display-Driver", OpenSourceGroup.Bundled, OpenSourceNote.Helper, null),
     ];
 }

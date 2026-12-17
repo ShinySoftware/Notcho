@@ -82,4 +82,13 @@
   <data name="BringBack" xml:space="preserve">
     <value>Recrear al iniciar</value>
   </data>
+  <data name="Changing" xml:space="preserve">
+    <value>Cambiando las pantallas…</value>
+  </data>
+  <data name="AllInUse" xml:space="preserve">
+    <value>Ya hay tantas pantallas virtuales como se puede aquí: quita una para añadir otra.</value>
+  </data>
+  <data name="Installing" xml:space="preserve">
+    <value>Preparando… Permítelo cuando el sistema lo pida.</value>
+  </data>
 </root>

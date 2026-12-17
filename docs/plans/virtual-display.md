@@ -26,9 +26,51 @@ and back when it starts.
 Learned while building: **macOS remembers a display's mode by vendor, product and serial**, and a remembered mode wins
 over the one asked for (serial 1 made plain, then HiDPI, came back plain, even after being removed). So the serial macOS
 sees carries the size too (`MacVirtualDisplays.SystemSerial`): each size of each display keeps its own arrangement and
-mode. Not built yet: Custom sizes, the pointer (Phase 3b), Windows (Phases 5 and 6, waiting on Decisions 1 and 2) and
-Linux (Phase 4), and the Words of Phase 7 beyond the README. The window's capture is untested on a build with Screen
-Recording allowed (Debug builds lose it at every rebuild).
+mode. Not built yet: Custom sizes, the pointer (Phase 3b), and the Words of Phase 7 beyond the README. The window's
+capture is untested on a build with Screen Recording allowed (Debug builds lose it at every rebuild).
+
+**Windows and Linux (Phases 4 to 6) are built, and untried**: neither head can run on the Mac they were written on
+(the Windows files are type-checked in a scratch project against the SDK and MAUI; the Linux head builds). Decisions 1
+and 2 are made: the Virtual Display Driver, bundled, installed on demand. What was built:
+
+- **SDK**: `IVirtualDisplays` is async (`CreateAsync`, `RemoveAsync`, `ResizeAsync` in place where it can), with
+  `SetupNeeded`/`InstallAsync`, `OutlivesNotcho`, `ListedAsMonitor`, `RemoveLeftoversAsync`, `Note` and `Ended`, all
+  defaulted so the Mac only gained two one-line wrappers. `VirtualDisplayAbilities.MaxCount` (Windows: 4).
+- **Service and plan**: one change at a time; `VirtualDisplayRestore` (never backed up or synced) records the ones alive
+  where they outlive Notcho, emptied when they're taken away at quit (`StopAsync`), so what's left at start is a crash's
+  and is taken away (`VirtualDisplayPlan.LeftoversToRemove`, tested, as are `CanAdd` and `ToBringBack`). The tab shows
+  the setup line and **Install Driver**, and Linux's cards without waiting for a monitor.
+- **Windows**: `WindowsVirtualDisplayDriver`, `WindowsVirtualDisplays`, `WindowsVirtualDisplayWindow`. The release
+  workflow downloads the driver's 26.12.3 driver-only packages (x64, ARM64), checks their SHA-256, and puts them in
+  `VirtualDisplayDriver\` beside the exe; the installer copies them and nothing more. **Install Driver** starts Notcho's
+  own exe elevated (`runas`, one UAC prompt) with `--notcho-virtual-display-setup`; `App`'s constructor sees it before
+  anything else, writes the driver's settings, makes the `Root\MttVDD` device node through SetupAPI if it's missing and
+  runs `UpdateDriverForPlugAndPlayDevices` (what `devcon install` does), then exits.
+- **Linux**: `LinuxVirtualDisplays` and `LinuxVirtualDisplayWindow`, as planned, except `OpenPipeWireRemote` (below).
+
+Learned from the driver's source (26.12.3, `Driver.cpp`), which changed the Windows design: **the driver reads
+`vdd_settings.xml` only when its device starts** (`loadSettings` is called from `DeviceAdd`; the pipe's `RELOAD_DRIVER`
+re-initialises the adapter with the count and modes already loaded, and `SETDISPLAYCOUNT` only rewrites the file), so a
+rewrite would take a device restart, which needs administrator rights each time. And **every output offers every size in
+the file**. So the driver is set up once, as it's installed (4 outputs, the tab's four sizes at 60 Hz, replacing whatever
+settings it had), and a virtual display is one of its outputs put on the desktop at a size, resized and taken off again
+through `ChangeDisplaySettingsEx`, as Settings ▸ Display's Extend and Disconnect do: no administrator rights after the
+install, and no other virtual display blinks. Serial n is the driver's n-th output (`\\.\DISPLAYn` order), so its
+monitor id is known before it's read and leftovers are found again. The driver's pipe (`\\.\pipe\MTTVirtualDisplayPipe`,
+`PING`, `SETDISPLAYCOUNT n`, `RELOAD_DRIVER`, `GETSETTINGS`, open to everyone) isn't used. The settings live where the
+driver looks: `HKLM\SOFTWARE\MikeTheTech\VirtualDisplayDriver\VDDPATH`, else `C:\VirtualDisplayDriver`.
+
+Linux, like Shiny.ScreenRecorder, reads the stream's node through the PipeWire daemon's own socket rather than
+`OpenPipeWireRemote`'s descriptor, which only a sandboxed app needs and .NET can't hand to a child process. The size is
+asked for as GStreamer caps on what `pipewiresrc` reads; when that read fails at once, it's read again at the desktop's
+size and the card says so. The window takes over the read while it's open (one reader at a time), and the display's own
+`fakesink` read starts again when it closes.
+
+Still to try by hand: on Windows, the install on a clean Windows 11 (the signature, the UAC prompt, whether the four
+outputs come up without a restart), whether `EnumDisplayDevices` lists an IddCx adapter's detached outputs so they can be
+attached (if not, `SetDisplayConfig` with all paths is the fallback), and the window's capture. On Linux, GNOME and
+Plasma: the dialog, the restore token, which sizes are honoured, and whether the monitor survives the hand-over between
+the two reads. Uninstalling Notcho leaves the driver installed (it's removed from Device Manager).
 
 ## Spike results (December 2026)
 
@@ -75,7 +117,7 @@ Run on macOS 27.2.1, Apple M5 Pro, with two external monitors, from a throwaway 
   60 Hz unless the platform offers more.
 - Each virtual display then has a card like any monitor, marked **Virtual**, with **Show in window** and **Remove**.
   Brightness and contrast aren't offered (there's no panel); resolution chips change its size by making the display
-  again at the new size (on Windows, by rewriting the driver's settings and reloading it).
+  again at the new size (on Windows, by changing that output's mode where it is: see Status).
 - **Show in window** opens a window of its own, outside the notch, like an AirPlay device's: keep on top, Fit / 50% /
   100%, a screenshot button. Closing the window leaves the display; Remove takes both away.
 - Virtual displays are removed when Notcho quits, and brought back when it starts if **Bring back when Notcho starts**
@@ -140,7 +182,7 @@ Notcho can't make a display on Windows without a signed kernel-mode-free (UMDF) 
 | `MonitorInfo.IsVirtual` | `Notcho.Core/Platform/IDisplayControls.cs` | Each head marks the monitors that are virtual displays, so the card shows the pill, Show in window and Remove, and hides brightness and contrast |
 | Display tab | `Notcho.Core/Views/DisplayTab.cs` | The Add chip and its sizes, the setup line (Install driver), the virtual cards. A size picked on a virtual card changes the display's size through the service, never through `SetMode` (see Risks) |
 | macOS | `Notcho/Platform/MacVirtualDisplays.cs`, `Notcho/VirtualDisplay/MacVirtualDisplayWindow.cs` | `CGVirtualDisplayDescriptor` (name, maximum pixels, size in millimetres, vendor, product, serial, queue, termination handler), `CGVirtualDisplaySettings` with one `CGVirtualDisplayMode` (and HiDPI), `applySettings:`. The display is released to remove it. The window is an `SCStream` filtered to the display |
-| Windows | `Notcho.Windows/Platform/WindowsVirtualDisplays.cs`, a window beside it | Finds the driver (SetupAPI, by hardware id), installs it elevated, tells it the displays over its pipe, matches each to `\\.\DISPLAYn` by name. The window is Windows.Graphics.Capture into a swap chain |
+| Windows | `Notcho.Windows/Platform/WindowsVirtualDisplays.cs`, `WindowsVirtualDisplayDriver.cs`, `WindowsVirtualDisplayWindow.cs` | Finds the driver's outputs by adapter name, installs it elevated (SetupAPI), puts output n on the desktop for serial n at its size and takes it off again (`ChangeDisplaySettingsEx`). The window is Windows.Graphics.Capture, copied to memory and drawn with GDI |
 | Linux | `Notcho.Linux/Platform/LinuxVirtualDisplays.cs`, a window beside it | The portal's ScreenCast over Tmds.DBus (as `LinuxScreenCapture` already talks to it): `CreateSession`, `SelectSources` with `types = 4` and `persist_mode = 2`, `Start`, `OpenPipeWireRemote`. The restore token is kept in settings. GStreamer's `pipewiresrc` reads the stream into the window, or into a `fakesink` when there's no window, which keeps the monitor alive |
 | Strings | `.resx` beside each, English, French and Spanish | |
 
@@ -175,7 +217,8 @@ Notcho can't make a display on Windows without a signed kernel-mode-free (UMDF) 
   Display tab's trial skip virtual monitors (a failed change would only show as an error).
 - **HiDPI below 4K** isn't where macOS starts a virtual display, and its mode can't be changed afterwards, so only
   4K-class HiDPI is offered until a way is found.
-- **Resizing on Windows blinks everything**: the driver has no per-display size, so a change reloads it.
+- **Resizing on Windows blinks everything**: the driver has no per-display size, so a change reloads it. Avoided as
+  built: every output offers every size, so only the one display's mode changes (see Status).
 - **The window on its own display.** A window showing a virtual display, dragged onto that display, draws itself
   forever. The window is kept off the display it shows.
 - **Windows drivers** bring signing, antivirus and administrator prompts, and a display that outlives a crash. The

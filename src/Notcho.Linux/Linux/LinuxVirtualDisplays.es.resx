@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Cancelled" xml:space="preserve">
+    <value>El diálogo del escritorio se cerró sin compartir una pantalla virtual.</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>El escritorio no quiso crear una pantalla virtual ({0}).</value>
+  </data>
+  <data name="NoStream" xml:space="preserve">
+    <value>El escritorio no creó ninguna pantalla virtual.</value>
+  </data>
+  <data name="NoGStreamer" xml:space="preserve">
+    <value>Leer la pantalla virtual necesita GStreamer (gst-launch-1.0, con el complemento de PipeWire).</value>
+  </data>
+  <data name="OwnSize" xml:space="preserve">
+    <value>El escritorio no aceptó ese tamaño y eligió el suyo.</value>
+  </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Notcho: pantalla virtual {0}</value>
+  </data>
+  <data name="StreamEnded" xml:space="preserve">
+    <value>La imagen de la pantalla virtual se detuvo.</value>
+  </data>
+</root>

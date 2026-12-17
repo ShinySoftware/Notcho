@@ -96,6 +96,8 @@ static class SymbolNames
         ["cup.and.saucer.fill"] = ["caffeine-cup-full-symbolic", "view-reveal-symbolic"],
         ["infinity"] = ["media-playlist-repeat-symbolic"],
         ["display"] = ["video-display-symbolic", "display-brightness-symbolic"],
+        ["plus.rectangle.on.rectangle"] = ["video-display-symbolic", "list-add-symbolic"],
+        ["arrow.down.circle"] = ["folder-download-symbolic", "go-down-symbolic"],
         ["lightbulb.fill"] = ["display-brightness-symbolic", "weather-clear-symbolic"],
         ["gamecontroller.fill"] = ["input-gaming-symbolic", "applications-games-symbolic"],
         ["person.2.badge.key.fill"] = ["dialog-password-symbolic", "system-users-symbolic"],

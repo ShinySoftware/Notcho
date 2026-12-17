@@ -7,7 +7,7 @@ namespace Notcho.Services;
 public sealed class DisplaySettings : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(PresentRestoreDisplays), nameof(PresentDisplayModes)];
+    static readonly HashSet<string> NotBackedUp = [nameof(PresentRestoreDisplays), nameof(PresentDisplayModes), nameof(VirtualDisplayRestore)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
@@ -21,6 +21,17 @@ public sealed class DisplaySettings : ChipSettings
     {
         get => this.List(nameof(this.VirtualDisplays)) ?? [];
         set => this.Set(nameof(this.VirtualDisplays), value.ToArray(), notify: false);
+    }
+
+    /// <summary>
+    /// The virtual displays alive now where they outlive Notcho (Windows), one line each as
+    /// <see cref="VirtualDisplays"/>: emptied when they're taken away at quit, so what's left at the next start is what
+    /// a crash left behind, and is taken away then.
+    /// </summary>
+    public IReadOnlyList<string> VirtualDisplayRestore
+    {
+        get => this.List(nameof(this.VirtualDisplayRestore)) ?? [];
+        set => this.Set(nameof(this.VirtualDisplayRestore), value.ToArray(), notify: false);
     }
 
     /// <summary>The virtual displays are made again when Notcho starts.</summary>

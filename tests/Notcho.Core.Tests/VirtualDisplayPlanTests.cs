@@ -71,4 +71,33 @@ public class VirtualDisplayPlanTests
         Assert.Equal("1920 × 1080", VirtualDisplayPlan.Describe(new(1, 1920, 1080, false)));
         Assert.Equal("1920 × 1080 HiDPI", VirtualDisplayPlan.Describe(new(1, 1920, 1080, true)));
     }
+
+    /// <summary>Windows' driver is set up with four outputs, so there can be four at most; elsewhere there's no limit.</summary>
+    [Fact]
+    public void AddsUpToTheMaximumCount()
+    {
+        var windows = new VirtualDisplayAbilities(3840, 2160, [], 4);
+        Assert.True(VirtualDisplayPlan.CanAdd(windows, 3));
+        Assert.False(VirtualDisplayPlan.CanAdd(windows, 4));
+        Assert.True(VirtualDisplayPlan.CanAdd(Mac, 40));
+    }
+
+    /// <summary>Only what can still be made comes back, as many as there can be, oldest first.</summary>
+    [Fact]
+    public void BringsBackWhatCanStillBeMade()
+    {
+        var windows = new VirtualDisplayAbilities(3840, 2160, [], 2);
+        var back = VirtualDisplayPlan.ToBringBack(["1|1920|1080|1", "2|7680|4320|0", "3|1280|720|0", "4|2560|1440|0", "5|3840|2160|0"], windows);
+        Assert.Equal([new VirtualDisplaySpec(3, 1280, 720, false), new VirtualDisplaySpec(4, 2560, 1440, false)], back);
+        Assert.Empty(VirtualDisplayPlan.ToBringBack(["1|1920|1080|0"], new VirtualDisplayAbilities(0, 0, [])));
+    }
+
+    /// <summary>A crash's leftovers go at the next start, unless the same display is being brought back over itself.</summary>
+    [Fact]
+    public void RemovesLeftoversNotBroughtBack()
+    {
+        var leftovers = VirtualDisplayPlan.LeftoversToRemove(["1|1920|1080|0", "2|2560|1440|0", "junk"], [new VirtualDisplaySpec(2, 1280, 720, false)]);
+        Assert.Equal([new VirtualDisplaySpec(1, 1920, 1080, false)], leftovers);
+        Assert.Empty(VirtualDisplayPlan.LeftoversToRemove([], []));
+    }
 }

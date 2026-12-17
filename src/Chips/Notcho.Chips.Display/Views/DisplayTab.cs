@@ -149,7 +149,9 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
         var serial = spec.Serial;
         var shown = this.virtualDisplays.HasWindow(serial);
         var pill = Ui.Label(this.l.Virtual, 10, bold: true, color: Ui.Purple);
-        var detail = Ui.Label(monitor == null ? this.l.SettingUp : VirtualDisplayPlan.Describe(spec), 11, color: Ui.Tertiary);
+        // Linux's never show among the monitors, so theirs is the size asked for straight away.
+        var waiting = monitor == null && this.virtualDisplays.ListedAsMonitor;
+        var detail = Ui.Label(waiting ? this.l.SettingUp : VirtualDisplayPlan.Describe(spec), 11, color: Ui.Tertiary);
         detail.HorizontalOptions = LayoutOptions.End;
         var heading = new Grid
         {
@@ -183,6 +185,8 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
         actions.Children.Add(Ui.Chip(this.l.Remove, () => _ = this.virtualDisplays.RemoveAsync(serial), tint: Ui.Red, symbol: "xmark", id: "VirtualDisplayRemove"));
 
         var rows = new VerticalStackLayout { Spacing = 8, Children = { heading, actions, this.Sizes(spec) } };
+        if (this.virtualDisplays.Note(serial) is { } note)
+            rows.Children.Add(TabParts.Wrapped(Ui.Label(note, 11, color: Ui.Secondary)));
         if (this.virtualDisplays.WindowProblem(serial) is { } problem)
             rows.Children.Add(TabParts.Wrapped(Ui.Label(problem, 11, color: Ui.Orange)));
         return Ui.Card(rows, new Thickness(12, 10));
@@ -213,14 +217,18 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
                     if (!isCurrent)
                         _ = this.virtualDisplays.ResizeAsync(existing.Serial, width, height, hiDpi);
                 }
-                : () => this.virtualDisplays.Add(width, height, hiDpi);
+                : () => _ = this.virtualDisplays.AddAsync(width, height, hiDpi);
             var chip = Ui.Chip(text, tapped, selected: isCurrent, tint: current == null ? Ui.Purple : Ui.Teal, symbol: current == null ? "plus" : null, id: $"VirtualDisplaySize{width}x{height}{(hiDpi ? "HiDpi" : "")}");
             grid.Children.Add(chip.At(row: i / ChipColumns, column: i % ChipColumns));
         }
         return grid;
     }
 
-    /// <summary>Adding a virtual display: what it's for, a chip per size, and whether they come back when Notcho starts.</summary>
+    /// <summary>
+    /// Adding a virtual display: what it's for, a chip per size, and whether they come back when Notcho starts. Where
+    /// the platform needs something first (Windows' driver), what's missing and the button that sees to it instead of
+    /// the sizes.
+    /// </summary>
     View AddCard()
     {
         var bringBack = this.virtualDisplays.BringBack;
@@ -238,11 +246,34 @@ sealed class DisplayTab : VerticalStackLayout, ILiveView
         var rows = new VerticalStackLayout
         {
             Spacing = 8,
-            Children = { heading, TabParts.Wrapped(Ui.Label(this.l.AddVirtualHint, 11, color: Ui.Secondary)), this.Sizes(null) }
+            Children = { heading, TabParts.Wrapped(Ui.Label(this.l.AddVirtualHint, 11, color: Ui.Secondary)) }
         };
+        if (this.virtualDisplays.Setup is { } setup)
+            rows.Children.Add(this.SetupRow(setup));
+        else if (this.virtualDisplays.IsBusy)
+            rows.Children.Add(TabParts.Wrapped(Ui.Label(this.l.Changing, 11, color: Ui.Tertiary)));
+        else if (this.virtualDisplays.CanAdd)
+            rows.Children.Add(this.Sizes(null));
+        else
+            rows.Children.Add(TabParts.Wrapped(Ui.Label(this.l.AllInUse, 11, color: Ui.Tertiary)));
         if (this.virtualDisplays.Problem is { } problem)
             rows.Children.Add(TabParts.Wrapped(Ui.Label(problem, 11, color: Ui.Orange)));
         return Ui.Card(rows, new Thickness(12, 10));
+    }
+
+    /// <summary>What the platform needs before a display can be made, and the button that sees to it (or that it's under way).</summary>
+    View SetupRow(VirtualDisplaySetup setup)
+    {
+        var rows = new VerticalStackLayout { Spacing = 6, Children = { TabParts.Wrapped(Ui.Label(setup.Reason, 11, color: Ui.Orange)) } };
+        if (this.virtualDisplays.IsInstalling)
+            rows.Children.Add(TabParts.Wrapped(Ui.Label(this.l.Installing, 11, color: Ui.Tertiary)));
+        else if (setup.Action is { } action)
+        {
+            var install = Ui.Chip(action, () => _ = this.virtualDisplays.InstallAsync(), tint: Ui.Purple, symbol: "arrow.down.circle", id: "VirtualDisplayInstall");
+            install.HorizontalOptions = LayoutOptions.Start;
+            rows.Children.Add(install);
+        }
+        return rows;
     }
 
     /// <summary>An icon and a slider, or the icon dimmed and why there's no slider.</summary>

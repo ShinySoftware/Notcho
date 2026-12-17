@@ -62,6 +62,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
+; The publish output, the Virtual Display Driver's package in VirtualDisplayDriver\ among it (the release workflow puts a
+; checksummed copy there). It's only copied here: Notcho installs the driver, asking for administrator rights, when
+; someone first adds a virtual display.
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]

@@ -13,4 +13,16 @@
   <data name="CouldntShow" xml:space="preserve">
     <value>No se pudo mostrar la pantalla virtual: {0}</value>
   </data>
+  <data name="CouldntInstall" xml:space="preserve">
+    <value>No se pudieron preparar las pantallas virtuales: {0}</value>
+  </data>
+  <data name="CouldntRemove" xml:space="preserve">
+    <value>No se pudo quitar la pantalla virtual: {0}</value>
+  </data>
+  <data name="NoMore" xml:space="preserve">
+    <value>Ya hay tantas pantallas virtuales como se puede aquí ({0}).</value>
+  </data>
+  <data name="Ended" xml:space="preserve">
+    <value>El sistema quitó la pantalla virtual {0}.</value>
+  </data>
 </root>

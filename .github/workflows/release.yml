@@ -34,6 +34,12 @@ env:
   WINDOWS_PROJECT: src/Notcho.Windows/Notcho.Windows.csproj
   LINUX_PROJECT: src/Notcho.Linux/Notcho.Linux.csproj
   NFPM_VERSION: 2.48.0
+  # The Virtual Display Driver (VirtualDrivers/Virtual-Display-Driver, MIT) that virtual displays on Windows are outputs
+  # of: a pinned release, each architecture's package checked against its SHA-256 before it goes in the installer.
+  # Notcho installs it only when someone asks for a virtual display (the Display tab's Install Driver).
+  VDD_VERSION: 26.12.3
+  VDD_SHA256_X64: 9238068c6288e05445381e7bfb111d71e1a554d44f5f9293d5156d181c83c066
+  VDD_SHA256_ARM64: 7cab01391c58219fd37d04d01114a1f9b55241c321b3b0b074ffbaa3868c2274
   # Glint's ingest key for Notcho's project: the builds read it as an MSBuild property (Notcho.Feedback), so feedback and
   # crash reports are sent to glint.acrhome.ca. A secret, never in the repo.
   GLINT_INGEST_KEY: ${{ secrets.GLINT_INGEST_KEY }}
@@ -235,6 +241,26 @@ jobs:
               -p:InformationalVersion="$env:VERSION" `
               -o "publish/win-$arch"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      # Beside the exe, in VirtualDisplayDriver\ (WindowsVirtualDisplayDriver.FolderName): the .inf, .cat, .dll and its
+      # settings file, from the driver's signed driver-only package for the architecture.
+      - name: Virtual Display Driver
+        run: |
+          foreach ($arch in 'x64', 'arm64') {
+            $name = if ($arch -eq 'x64') { 'x64' } else { 'ARM64' }
+            $expected = if ($arch -eq 'x64') { $env:VDD_SHA256_X64 } else { $env:VDD_SHA256_ARM64 }
+            $zip = "$env:RUNNER_TEMP\vdd-$arch.zip"
+            Invoke-WebRequest -UseBasicParsing -OutFile $zip `
+              "https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/download/$env:VDD_VERSION/VirtualDisplayDriver-$name.Driver.Only.zip"
+            $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+            if ($actual -ne $expected) { throw "Virtual Display Driver $arch is $actual, expected $expected" }
+            $target = "publish/win-$arch/VirtualDisplayDriver"
+            New-Item -ItemType Directory -Force $target | Out-Null
+            Expand-Archive -Path $zip -DestinationPath $target -Force
+            foreach ($file in 'MttVDD.inf', 'MttVDD.cat', 'MttVDD.dll', 'vdd_settings.xml') {
+              if (-not (Test-Path "$target/$file")) { throw "Virtual Display Driver $arch has no $file" }
+            }
           }
 
       - name: Inno Setup

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>En Windows, las pantallas virtuales necesitan un controlador de pantalla: el Virtual Display Driver, de código abierto, que viene con Notcho. Instalarlo pide permisos de administrador una vez.</value>
+  </data>
+  <data name="DriverNotBundled" xml:space="preserve">
+    <value>Las pantallas virtuales necesitan el Virtual Display Driver, que no está en esta compilación de Notcho.</value>
+  </data>
+  <data name="DriverNeedsSetup" xml:space="preserve">
+    <value>El Virtual Display Driver está instalado, pero no configurado para Notcho (cuatro pantallas, en los tamaños que ofrece). Configurarlo reemplaza sus ajustes y pide permisos de administrador una vez.</value>
+  </data>
+  <data name="Install" xml:space="preserve">
+    <value>Instalar controlador</value>
+  </data>
+  <data name="SetUp" xml:space="preserve">
+    <value>Configurar controlador</value>
+  </data>
+  <data name="NoOutput" xml:space="preserve">
+    <value>El controlador no tiene ninguna salida libre para ella. Vuelve a configurar el controlador.</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>Windows no quiso cambiar las pantallas (código {0}).</value>
+  </data>
+  <data name="SetupFailed" xml:space="preserve">
+    <value>El controlador no se instaló (código {0}).</value>
+  </data>
+  <data name="NotReady" xml:space="preserve">
+    <value>El controlador se instaló, pero Windows aún no lo ha iniciado. Reinicia el equipo si no aparece en un minuto.</value>
+  </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Notcho: pantalla virtual {0}</value>
+  </data>
+  <data name="CaptureUnsupported" xml:space="preserve">
+    <value>Esta versión de Windows no puede mostrar una pantalla en una ventana.</value>
+  </data>
+  <data name="NotOnDesktop" xml:space="preserve">
+    <value>La pantalla aún no está en el escritorio.</value>
+  </data>
+</root>

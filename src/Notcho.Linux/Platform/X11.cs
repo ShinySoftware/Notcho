@@ -156,6 +156,19 @@ static class X11
         Pin(native, above ? "_NET_WM_STATE_ABOVE" : "_NET_WM_STATE_BELOW");
     }
 
+    /// <summary>
+    /// Over other windows or not, and nothing else about it changed: an ordinary window that floats when asked (a virtual
+    /// display's), staying in the taskbar so it can be picked to share. Asked again each time it's mapped, as the window
+    /// manager drops it on an unmap.
+    /// </summary>
+    public static void Above(Gtk.Window native, bool above)
+    {
+        if (Handles(native) is not { } h)
+            return;
+        Send(h.Display, h.Window, "_NET_WM_STATE", above ? NetWmStateAdd : NetWmStateRemove, (long)XInternAtom(h.Display, "_NET_WM_STATE_ABOVE", false), 0, 1);
+        XFlush(h.Display);
+    }
+
     /// <summary>Below other windows, on every workspace, and out of the taskbar and pager (EWMH).</summary>
     public static void KeepBelow(Gtk.Window native) => Pin(native, "_NET_WM_STATE_BELOW");
 

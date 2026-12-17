@@ -144,6 +144,9 @@ def bundled(pinned):
         ('Shiny conversions', '', 'MIT', 'https://github.com/shinyorg/conversions', 'CopiedIn', None),
         ('playfair (UxPlay)', '', 'GPL-3.0-or-later', 'https://github.com/FDH2/UxPlay', 'Helper', None),
         ('FFmpeg', '', 'LGPL-2.1-or-later', 'https://github.com/FFmpeg/FFmpeg', 'IfInstalled', None),
+        # Windows only: beside the app, installed when someone first adds a virtual display. Its version is the
+        # release workflow's VDD_VERSION.
+        ('Virtual Display Driver', '26.12.3', 'MIT', 'https://github.com/VirtualDrivers/Virtual-Display-Driver', 'Helper', None),
     ]
     return entries
 

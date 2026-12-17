@@ -173,6 +173,14 @@ sealed unsafe partial class WindowsDisplayControls : IDisplayControls, IDisposab
         var interfaceName = InterfaceName(monitor.Device);
         var name = DeviceString(monitor.Device) ?? monitor.Device;
 
+        // One of the virtual display driver's outputs: no panel to brighten, and its size is the Display tab's to change.
+        if (WindowsVirtualDisplays.IsVirtual(monitor.Device))
+        {
+            this.reach[monitor.Device] = new Reach(IntPtr.Zero, 0, 0);
+            return new MonitorInfo(monitor.Device, name, false, monitor.Primary, BrightnessVia.None, false, null, null,
+                null, null, modes, resolutionNote, IsVirtual: true);
+        }
+
         // The laptop's panel: WMI knows it by the same hardware and instance ids as its device path.
         var builtIn = interfaceName != null && panels.Any(p => SameDevice(interfaceName, p));
         if (builtIn)

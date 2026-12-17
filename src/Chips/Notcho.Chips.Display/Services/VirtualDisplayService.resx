@@ -15,4 +15,20 @@
     <value>Couldn't show the virtual display: {0}</value>
     <comment>{0} is the system's reason.</comment>
   </data>
+  <data name="CouldntInstall" xml:space="preserve">
+    <value>Couldn't set up virtual displays: {0}</value>
+    <comment>{0} is the system's reason.</comment>
+  </data>
+  <data name="CouldntRemove" xml:space="preserve">
+    <value>Couldn't take the virtual display away: {0}</value>
+    <comment>{0} is the system's reason.</comment>
+  </data>
+  <data name="NoMore" xml:space="preserve">
+    <value>That's as many virtual displays as there can be here ({0}).</value>
+    <comment>{0} is how many there can be.</comment>
+  </data>
+  <data name="Ended" xml:space="preserve">
+    <value>The {0} virtual display was taken away by the system.</value>
+    <comment>{0} is a size like 1920 × 1080.</comment>
+  </data>
 </root>
