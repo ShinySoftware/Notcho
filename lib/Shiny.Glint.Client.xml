@@ -12,7 +12,7 @@
             <remarks>
             <para>
             <b>The session is the run.</b> <see cref="M:Shiny.Glint.Client.GlintClient.Start"/> at launch begins it (a new session id every time) and sends its
-            context: the app, the device, the OS, the runtime and every loaded assembly. It ends at quit with <see cref="M:Shiny.Glint.Client.GlintClient.EndAsync(System.Threading.CancellationToken)"/>,
+            context: the app, the device, the OS and the runtime. It ends at quit with <see cref="M:Shiny.Glint.Client.GlintClient.EndAsync(System.Threading.CancellationToken)"/>,
             or if the app never says, on .NET's process exit: ok, or errored when it reported errors. A crash can't wait for the
             network: it's written to a file as it happens, its session ended as crashed, and sent at the next <see cref="M:Shiny.Glint.Client.GlintClient.Start"/>.
             A run killed outright never sends an end, which the server counts as abnormal.
@@ -101,6 +101,9 @@
         <member name="M:Shiny.Glint.Client.GlintClient.TakeCrash">
             <summary>The last run's crash, taken from its file (the file deleted, sent or not); null when there was none.</summary>
         </member>
+        <member name="F:Shiny.Glint.Client.GlintClient.SdkVersion">
+            <summary>The client's version, as sent with each batch (kept here: reading it from the assembly is reflection).</summary>
+        </member>
         <member name="M:Shiny.Glint.Client.GlintClient.SendAsync(Shiny.Glint.Protocol.TelemetryBatch,System.Boolean,System.Threading.CancellationToken)">
             <summary>Sends a batch, never throwing. With <paramref name="withContext"/>, this session's context goes in the first batch to need it.</summary>
         </member>
@@ -112,9 +115,9 @@
         </member>
         <member name="M:Shiny.Glint.Client.GlintClient.Frames(System.Exception)">
             <summary>
-            The exception's stack, innermost call last, with what the server needs to put the lines back from the PDBs (the
-            module's MVID, the method's token, the IL offset). The app's own frames (<see cref="P:Shiny.Glint.Client.GlintOptions.InAppPrefixes"/>)
-            are marked in-app.
+            The exception's stack, innermost call last, read from its stack trace text (<see cref="T:Shiny.Glint.Client.StackTraceText"/>): no
+            reflection, so it's the same in an app compiled ahead of time and trimmed. The app's own frames
+            (<see cref="P:Shiny.Glint.Client.GlintOptions.InAppPrefixes"/>, matched on the frame's type) are marked in-app.
             </summary>
         </member>
         <member name="M:Shiny.Glint.Client.GlintClient.ReadInstallId">
@@ -200,19 +203,13 @@
             <summary>The platform as Glint names it: ios, android, windows, macos, maccatalyst, linux, tvos.</summary>
         </member>
         <member name="P:Shiny.Glint.Client.GlintEnvironment.Version">
-            <summary>The app's version as it's shipped: the entry assembly's informational version (a prerelease tag kept), else AppInfo's.</summary>
+            <summary>The app's version as it's shipped (AppInfo's). No reflection: an app wanting a prerelease tag sets <see cref="P:Shiny.Glint.Client.GlintOptions.Release"/>.</summary>
         </member>
         <member name="P:Shiny.Glint.Client.GlintEnvironment.DefaultEnvironment">
             <summary>development while a debugger is attached, else production.</summary>
         </member>
         <member name="P:Shiny.Glint.Client.GlintEnvironment.DefaultRelease">
             <summary>The release when the app names none: <c>{package}@{version}+{build}</c>.</summary>
-        </member>
-        <member name="M:Shiny.Glint.Client.GlintEnvironment.Assemblies">
-            <summary>
-            Every assembly loaded now, with its MVID: what the server needs to find the right PDB for each frame. Dynamic
-            assemblies have no file and no PDB, so they're left out.
-            </summary>
         </member>
         <member name="M:Shiny.Glint.Client.GlintEnvironment.Now(System.String)">
             <summary>What changes while the app runs, as it is at the moment of a report.</summary>
@@ -264,7 +261,7 @@
             <summary>Where the install id and a crash waiting to be sent are kept. Null is the app's own data folder.</summary>
         </member>
         <member name="P:Shiny.Glint.Client.GlintOptions.InAppPrefixes">
-            <summary>Assembly name prefixes whose stack frames are the app's own (marked in-app, for grouping).</summary>
+            <summary>Namespace prefixes (<c>MyApp</c>) whose stack frames are the app's own (marked in-app, for grouping): matched on the frame's type.</summary>
         </member>
         <member name="P:Shiny.Glint.Client.GlintOptions.IsEnabled">
             <summary>
@@ -294,11 +291,27 @@
             time, so turning it off stops them at once. Null follows <see cref="P:Shiny.Glint.Client.GlintOptions.IsEnabled"/>.
             </summary>
         </member>
+        <member name="P:Shiny.Glint.Client.GlintOptions.SendDeviceName">
+            <summary>
+            Sends the device's own name ("Sam's iPhone", a computer's name) with its model. True by default; an app whose
+            privacy policy promises less turns it off.
+            </summary>
+        </member>
         <member name="P:Shiny.Glint.Client.GlintOptions.UsageSendInterval">
             <summary>How often queued usage and spans are sent: they're frequent, so they go in batches, never one by one.</summary>
         </member>
         <member name="P:Shiny.Glint.Client.GlintOptions.MaxUsageQueued">
             <summary>Usage events and spans kept waiting at most, the oldest dropped first, so an app offline for long can't grow without end.</summary>
+        </member>
+        <member name="T:Shiny.Glint.Client.StackTraceText">
+            <summary>
+            An exception's frames read from its stack trace text, without reflection: what the runtime wrote is all an app
+            compiled ahead of time (tvOS, iOS, NativeAOT, trimmed) reliably has, so the client never asks for a frame's method.
+            Reads CoreCLR's form (<c>at N.T.M(Int32 x) in /f.cs:line 42</c>) and Mono's (<c>at N.T.M (System.Int32 x) [0x0001c] in /f.cs:42</c>).
+            </summary>
+        </member>
+        <member name="M:Shiny.Glint.Client.StackTraceText.Frames(System.String,System.Func{System.String,System.Boolean})">
+            <summary>The frames, innermost call last. <paramref name="inApp"/> says whether a type is the app's own.</summary>
         </member>
         <member name="M:Microsoft.Extensions.DependencyInjection.GlintServiceCollectionExtensions.AddGlint(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{System.IServiceProvider,Shiny.Glint.Client.GlintOptions})">
             <summary>

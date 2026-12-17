@@ -145,9 +145,12 @@ jobs:
           if [ -z "$IDENTITY" ]; then echo "No Developer ID Application identity in the certificate"; exit 1; fi
           echo "SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
 
+      # Published, so it's compiled ahead of time (NativeAOT, see Notcho.csproj): one native executable with the
+      # native libraries beside it in Contents/MonoBundle, every one signed by the SDK with the hardened runtime, so the
+      # signature check and notarization below cover it as they did the JIT build. Into the same APP_PATH; no installer.
       - name: Build
         run: >
-          dotnet build src/Notcho/Notcho.csproj -c Release
+          dotnet publish src/Notcho/Notcho.csproj -c Release
           -p:CodesignKey="$SIGNING_IDENTITY"
           -p:ApplicationDisplayVersion="$APP_VERSION"
           -p:ApplicationVersion="${{ github.run_number }}"

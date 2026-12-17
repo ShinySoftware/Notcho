@@ -33,6 +33,7 @@ public sealed class FeedbackLibrary : NotchoChip
             if (Uri.TryCreate(other, UriKind.Absolute, out var endpoint))
                 o.Endpoint = endpoint;
             o.DataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho", "Glint");
+            o.Release = Release();
             o.InAppPrefixes.Add("Notcho");
             // Usage: Notcho's own source, the switch asked each time, so it stops at once. The settings are found when
             // first asked, not here: the client is made before the chips' settings are loaded.
@@ -45,6 +46,30 @@ public sealed class FeedbackLibrary : NotchoChip
         // Early: crashes are heard from as soon as possible, and the last run's goes before anything else starts.
         chip.Lifecycle<FeedbackLifecycle>(StartPhase.Early);
         chip.Lifecycle<UsageWatch>();
+    }
+
+    /// <summary>
+    /// The release reports are filed under, as Glint names one (<c>net.shiny.notch@5.3.0-beta1+412</c>) but from the
+    /// whole tag the build was stamped with: the bundle's own version holds only the numbers, so without this a beta's
+    /// reports would be filed under the release it leads to. Null (Glint's own) when the app wasn't stamped.
+    /// </summary>
+    static string? Release()
+    {
+        var stamped = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (String.IsNullOrWhiteSpace(stamped))
+            return null;
+        var version = stamped.Split('+')[0];
+        try
+        {
+            var package = AppInfo.Current.PackageName;
+            var build = AppInfo.Current.BuildString;
+            return !String.IsNullOrWhiteSpace(build) && build != version ? $"{package}@{version}+{build}" : $"{package}@{version}";
+        }
+        catch (Exception)
+        {
+            // A head without AppInfo: Glint works the release out its own way.
+            return null;
+        }
     }
 }
 

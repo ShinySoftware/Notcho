@@ -137,8 +137,11 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   messages into AG-UI ones for the view and runs turns through `RunAgUiAsync`; A2UI surfaces come from the lazy
   `render_ui` tool.
 - **Services** are `AiProvider` lines in `AssistantProviders` (`id|kind|model|endpoint|name`), one answering
-  (`AssistantProvider`), all through Microsoft.Extensions.AI: Anthropic's SDK for Claude, the OpenAI client for every
-  other kind at its endpoint (`AiProviderInfo.All`). Keys are `Secrets` (`AssistantKey|<id>`), so they sync;
+  (`AssistantProvider`), all through Microsoft.Extensions.AI: Notcho's own `ClaudeChatClient` for Claude
+  (`Services/Claude`, the Messages API over `HttpClient` with a source-generated `ClaudeJson`), the OpenAI client for
+  every other kind at its endpoint (`AiProviderInfo.All`). Never Anthropic's SDK: its JSON is all reflection, which
+  NativeAOT can't run (every request threw). A Claude feature the Assistant needs is added to `ClaudeChatClient`, with
+  a canned-HTTP test in `ClaudeChatClientTests`. Keys are `Secrets` (`AssistantKey|<id>`), so they sync;
   Copilot's GitHub token too (`CopilotSignIn`, the device flow, exchanged for Copilot's short-lived token per call).
   `IChatClientProvider` has no session, so the answering service is global, from the next message on.
 - **Other chips that want a model to write** (Episode's titles and chapters) take `IEnumerable<IAiChat>` (SDK; the
@@ -323,12 +326,13 @@ The design, so it isn't redone:
 - No `continue` in loops: filter first, or invert the condition and nest. Never construct an object inside an `if`
   condition: assign it to a local first.
 - Doc comments are full sentences saying what a thing is for and why, as the rest of the code is written.
-- Notcho's own code stays ready for NativeAOT and a full trim (what stops it today is Anthropic's SDK; see the comment
-  in `src/Notcho/Notcho.csproj`): JSON only through a source-generated `JsonSerializerContext` (DocumentDb with
+- The Mac head's release is NativeAOT (`dotnet publish`, see the comment in `src/Notcho/Notcho.csproj`), so Notcho's
+  own code, and anything it takes in, works without reflection or a JIT: JSON only through a source-generated `JsonSerializerContext` (DocumentDb with
   `UseReflectionFallback = false`), never a `Type` that's lost its `[DynamicallyAccessedMembers]` (keep the generic,
   or a factory made from it, as `ChipBuilder.Notch<T>` does), and `Type.GetType` only on a constant name. Check with
-  `dotnet build src/Notcho/Notcho.csproj -c Release -p:PublishAot=true -p:_IsPublishing=true -p:LinkMode=Full -p:TrimmerSingleWarn=false`:
-  no warning may name a `Notcho.` type.
+  `dotnet build src/Notcho/Notcho.csproj -c Release -p:_IsPublishing=true -p:TrimmerSingleWarn=false`: no warning may
+  name a `Notcho.` type. A file shipped beside the code (`MonoBundle`) is found through `AppContext.BaseDirectory`,
+  which `Program.Main` points there (under AOT it would be `Contents/MacOS`), never `Assembly.Location` (empty).
 - Tests: `dotnet test tests/Notcho.Core.Tests` (and `tests/Notcho.Deck.Tests` for the Deck). Build the Mac head with
   `dotnet build src/Notcho/Notcho.csproj`; `-t:Run` launches the build already there, so build first.
 - Debug builds expose DevFlow actions (`maui_list_actions`) to drive the app: `open-notch-tab`, `open-settings`,

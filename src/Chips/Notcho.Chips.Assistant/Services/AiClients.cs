@@ -2,22 +2,22 @@ using System.ClientModel;
 using System.ClientModel.Primitives;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using Anthropic;
 using Microsoft.Extensions.AI;
 using OpenAI;
 
 namespace Notcho.Services;
 
 /// <summary>
-/// Makes the chat client for a service set up in Settings ▸ Assistant, and lists the models it offers: Anthropic's own
-/// SDK for Claude, OpenAI's for everything else (OpenAI, Azure, and every service that speaks its chat completions at an
-/// address of its own: Copilot, Grok, Muse, Gemini, Mistral, OpenRouter and the local servers). Both as
-/// Microsoft.Extensions.AI's <see cref="IChatClient"/>.
+/// Makes the chat client for a service set up in Settings ▸ Assistant, and lists the models it offers: Notcho's own
+/// client for Claude (<see cref="ClaudeChatClient"/>: Anthropic's SDK can't run under NativeAOT), OpenAI's for
+/// everything else (OpenAI, Azure, and every service that speaks its chat completions at an address of its own:
+/// Copilot, Grok, Muse, Gemini, Mistral, OpenRouter and the local servers). Both as Microsoft.Extensions.AI's
+/// <see cref="IChatClient"/>.
 /// </summary>
 [Singleton]
 public sealed class AiClients(Secrets secrets, CopilotSignIn copilot, Notcho.Services.AiClientsLocalized l)
 {
-    /// <summary>A reply's longest: Claude's client needs one, and a long answer shouldn't be cut off.</summary>
+    /// <summary>A reply's longest: Claude's API needs one, and a long answer shouldn't be cut off.</summary>
     const int MaxOutputTokens = 16_000;
 
     /// <summary>Why the service can't be used yet (no key, no address, no model); null when it can.</summary>
@@ -41,7 +41,7 @@ public sealed class AiClients(Secrets secrets, CopilotSignIn copilot, Notcho.Ser
             throw new InvalidOperationException(problem);
         var model = provider.Model.Trim();
         if (provider.Kind == AiProviderKind.Anthropic)
-            return new AnthropicClient { ApiKey = secrets.AssistantKey(provider.Id)! }.AsIChatClient(model, defaultMaxOutputTokens: MaxOutputTokens);
+            return new ClaudeChatClient(secrets.AssistantKey(provider.Id)!, model, MaxOutputTokens);
         var openAi = await this.OpenAiAsync(provider, ct).ConfigureAwait(false);
         return openAi.GetChatClient(model).AsIChatClient();
     }
@@ -61,17 +61,11 @@ public sealed class AiClients(Secrets secrets, CopilotSignIn copilot, Notcho.Ser
 
         IEnumerable<string> ids = provider.Kind switch
         {
-            AiProviderKind.Anthropic => await AnthropicModelsAsync(key!).ConfigureAwait(false),
+            AiProviderKind.Anthropic => await new ClaudeChatClient(key!).ListModelsAsync(ct).ConfigureAwait(false),
             AiProviderKind.GitHubCopilot => await this.CopilotModelsAsync(provider, ct).ConfigureAwait(false),
             _ => (await (await this.OpenAiAsync(provider, ct, key).ConfigureAwait(false)).GetOpenAIModelClient().GetModelsAsync(ct).ConfigureAwait(false)).Value.Select(m => m.Id)
         };
         return ids.Where(id => !String.IsNullOrWhiteSpace(id)).Distinct().Order(StringComparer.OrdinalIgnoreCase).ToList();
-    }
-
-    static async Task<IEnumerable<string>> AnthropicModelsAsync(string key)
-    {
-        var page = await new AnthropicClient { ApiKey = key }.Models.List().ConfigureAwait(false);
-        return page.Items.Select(m => m.ID).ToList();
     }
 
     /// <summary>Copilot's models: its own list, with the headers its API wants and the short-lived Copilot token.</summary>

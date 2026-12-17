@@ -38,16 +38,20 @@
         <CodesignEntitlements>Entitlements.plist</CodesignEntitlements>
         <UseHardenedRuntime Condition="'$(CodesignKey)' != ''">true</UseHardenedRuntime>
         <EnableCodeSigning>true</EnableCodeSigning>
-        <!-- Trims .NET's own libraries, which is nearly all there is to gain: the app from 291 MB to 165 MB, and its
-             download from 112 MB to 70 MB, with no trim warnings. A full trim is 156 MB (a 67 MB download), starts and
-             runs the same, and only works with Anthropic's SDK kept whole (TrimmerRootAssembly): trimmed, Claude's client
-             fails on its first message, as its JSON is all reflection.
-             NativeAOT (PublishAot with dotnet publish) builds and runs, and starts in about 1.5 s rather than 2 s with
-             half the CPU, but Anthropic's SDK can't work under it: System.Text.Json's reflection makes generic
-             converters (ImmutableArray of each model, dictionaries of JsonElement) that were never compiled, so every
-             request and reply throws NotSupportedException, kept whole or not. It's also bigger (227 MB, a 96 MB
-             download). It waits for an Anthropic SDK that's AOT-compatible, or a Claude client of Notcho's own. -->
-        <LinkMode>SdkOnly</LinkMode>
+        <!-- NativeAOT when published (dotnet publish, as release.yml builds it), with a full trim. Against the JIT build
+             trimmed to .NET's own libraries (SdkOnly) it uses about 40% less CPU over its first 30 s (5 s rather than 8)
+             and no more memory (a footprint of about 330 MB rather than 350 to 490), and starts in the same 2 s; it's
+             bigger (195 MB rather than 153, a 96 MB download rather than 64), as the code is compiled for the machine.
+             It waited for Claude: Anthropic's SDK reads and writes its JSON by reflection, which NativeAOT can't do (every
+             request threw NotSupportedException), so the Assistant has a Claude client of its own (Services/Claude in the
+             Assistant chip). A plain Release build (no publish) stays on the JIT, trimming only .NET's own libraries.
+             Check what AOT would warn of with
+             dotnet build src/Notcho/Notcho.csproj -c Release -p:_IsPublishing=true -p:TrimmerSingleWarn=false. -->
+        <PublishAot>true</PublishAot>
+        <LinkMode Condition="'$(_IsPublishing)' == 'true'">Full</LinkMode>
+        <LinkMode Condition="'$(_IsPublishing)' != 'true'">SdkOnly</LinkMode>
+        <!-- The release is the zipped app (notarized, and what installed copies update from), never an installer package. -->
+        <CreatePackage>false</CreatePackage>
     </PropertyGroup>
 
     <ItemGroup>

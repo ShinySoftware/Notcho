@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
         <!-- The chat clients: OpenAI's (and every OpenAI-compatible service's, Copilot, Grok, Muse, Gemini and the local
-             servers among them) and Anthropic's own, both as Microsoft.Extensions.AI's IChatClient. -->
-        <PackageReference Include="Anthropic" />
+             servers among them), and Notcho's own for Claude (Services/Claude: Anthropic's SDK reads its JSON by reflection,
+             so it can't run under NativeAOT), both as Microsoft.Extensions.AI's IChatClient. -->
         <PackageReference Include="Microsoft.Extensions.AI" />
         <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
         <!-- The conversation's view: AG-UI's runs drawn as a chat, and A2UI surfaces the model draws in it. -->

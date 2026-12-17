@@ -46,7 +46,7 @@ public sealed record AiProvider(string Id, AiProviderKind Kind, string Model, st
 
 /// <summary>What Notcho knows about each kind of service: its name, address, a model to start with, and what it needs.</summary>
 /// <param name="Name">The service's own name (a brand, not translated); null for one named in Notcho's language.</param>
-/// <param name="Endpoint">Its OpenAI-compatible address; null for OpenAI's and Anthropic's own clients' default.</param>
+/// <param name="Endpoint">Its OpenAI-compatible address; null for OpenAI's own client's default, and for Claude's (Notcho's client, at api.anthropic.com).</param>
 /// <param name="EndpointEditable">The person gives the address (Azure's resource, a local server's port, a custom service).</param>
 /// <param name="NeedsKey">An API key is required; the local servers and custom services may do without.</param>
 /// <param name="TakesKey">An API key can be given at all (Copilot signs in instead).</param>
