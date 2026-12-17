@@ -28,6 +28,9 @@ public sealed class GrowingList
     /// <summary>A scrolling list of <paramref name="content"/>, <paramref name="height"/> tall until grown, belonging to <paramref name="tab"/>.</summary>
     public static ScrollView Attach(View tab, View content, double height)
     {
+        // Clear of a scroll bar that's always shown, so nothing at the end of a row is hidden under it.
+        if (Ui.Platform?.ScrollBarRoom is > 0 and var room)
+            content.Margin = new Thickness(content.Margin.Left, content.Margin.Top, content.Margin.Right + room, content.Margin.Bottom);
         var scroll = new ScrollView { Content = content, HeightRequest = height };
         double Hidden()
         {

@@ -57,6 +57,14 @@ public interface IPlatformUi
     double? PointerY() => null;
 
     /// <summary>
+    /// How much of a scrolling list's width its vertical scroll bar covers, in points: none where the bar floats over
+    /// the content and fades (a Mac with a trackpad), a bar's width where it's always shown (a Mac with a mouse, or
+    /// System Settings saying always). A list keeps its content clear of it, or what's at the end of its rows is
+    /// hidden under the bar. Read each time a list is built, since plugging in a mouse changes it.
+    /// </summary>
+    double ScrollBarRoom => 0;
+
+    /// <summary>
     /// A text box in the panel can be typed in. The notch never takes the keyboard otherwise, so it never takes
     /// focus from the app in front; where this is false, text is typed in the quick entry popup instead.
     /// </summary>

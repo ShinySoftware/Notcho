@@ -184,6 +184,14 @@ sealed class MacPlatformUi : IPlatformUi
     /// <summary>AppKit's screen coordinates count up from the bottom; turned over so down is positive.</summary>
     public double? PointerY() => -AppKit.NSEvent.CurrentMouseLocation.Y;
 
+    /// <summary>
+    /// A legacy scroller takes its width out of the scroll view's, but MAUI lays the content out at the whole of it;
+    /// an overlay one floats over the content and takes nothing.
+    /// </summary>
+    public double ScrollBarRoom => AppKit.NSScroller.PreferredScrollerStyle == AppKit.NSScrollerStyle.Legacy
+        ? AppKit.NSScroller.GetScrollerWidth(AppKit.NSControlSize.Regular, AppKit.NSScrollerStyle.Legacy)
+        : 0;
+
     public void TrackHover(View view, Action<bool> changed)
     {
         // Captured by the view's HandlerChanged handler, so it lives as long as the view: a tracking area

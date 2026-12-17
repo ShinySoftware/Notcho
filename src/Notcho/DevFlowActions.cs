@@ -451,6 +451,19 @@ public static class DevFlowActions
             return id;
         });
 
+    [DevFlowAction("code-view", Description = "Shows the Code tab on a view (Inbox, Issues, PullRequests, Builds), and the inbox on a filter (All, Unread, ReviewRequested...), as their chips do, and opens the tab")]
+    public static Task<string> CodeView(string view = "Inbox", string filter = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var code = Services.GetRequiredService<Notcho.Services.CodeService>();
+            var picked = Enum.TryParse<Notcho.Services.CodeView>(view, true, out var v) ? v : Notcho.Services.CodeView.Inbox;
+            code.SetView(picked);
+            if (Enum.TryParse<Notcho.Services.InboxFilter>(filter, true, out var f))
+                code.SetInboxFilter(f);
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Code");
+            return $"{picked} {code.InboxFilter}";
+        });
+
     [DevFlowAction("episode-state", Description = "Each episode: id, name, state, progress, error, length, lines, titles, chapters and who wrote them")]
     public static Task<string> EpisodeState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
