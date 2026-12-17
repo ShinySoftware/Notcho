@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calendar · Notcho user guide</title>
-<meta name="description" content="The Calendar tab: the rest of today and tomorrow, a week strip, new events, a Join button for meetings and Focus while they're on.">
+<meta name="description" content="The Calendar tab: the rest of today and tomorrow, a day or three by the hour, the week and the month, new events, a Join button for meetings and Focus while they're on.">
 <meta name="theme-color" content="#140a05">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,7 +26,7 @@
     <article class="doc">
       <p class="crumb">At a glance</p>
       <h1>Calendar</h1>
-      <p class="lede">The rest of today and tomorrow, from every calendar on your computer, a click away under the notch. A meeting with a video link gets a <b>Join</b> button, and Notcho can turn Focus on while the meeting is on.</p>
+      <p class="lede">The rest of today and tomorrow, from every calendar on your computer, a click away under the notch, or a day (or three) laid out by the hour. A meeting with a video link gets a <b>Join</b> button, and Notcho can turn Focus on while the meeting is on.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
@@ -49,15 +49,30 @@
 
       <h2>On the tab</h2>
       <ul>
-        <li><b>The week</b>: seven days around the day you're looking at, with today's date in red. Click a day to see its events; <b>‹ ›</b> step a week back or forward, and <b>Today</b> brings you back.</li>
-        <li><b>Events</b>: each with its calendar's colour, its time (or All day) and its location. One that's on or starts within the hour has a badge: <b>Now</b>, or how many minutes until it starts.</li>
+        <li><b>The week</b>: seven days around the day you're looking at, with today's date in red, the day you picked in a filled circle, and a dot under every day with something on. Click a day to see its events; <b>‹ ›</b> step a week back or forward, and <b>Today</b> brings you back.</li>
+        <li><b>The month</b>: click the date at the top to open the whole month, its days dotted the same way; <b>‹ ›</b> then step a month. Click it again for the week.</li>
+        <li><b>List</b>, <b>Day</b> and <b>3 Days</b>: how the events show (below). The tab remembers your choice.</li>
+        <li><b>Events</b>, in the list: each with its calendar's colour, its time (or All day) and its location. One that's on or starts within the hour has a badge: <b>Now</b>, or how many minutes until it starts. Drag the panel taller to see more of them.</li>
         <li><b>+</b> (New event) opens a small window over the app you're in: a title, an optional location, the calendar, the day, and All day or a time. <b>Add</b> saves it to your calendar.</li>
+      </ul>
+
+      <h2 id="agenda">Day and 3 Days</h2>
+      <p><b>Day</b> lays out the day you picked by the hour, and <b>3 Days</b> that day and the next two side by side.</p>
+      <figure class="shot">
+        <img src="../assets/docs/calendar-agenda.png" alt="The Calendar tab in Day view for Friday, December 18: List, Day and 3 Days at the top with Day picked, the week strip with dots under the days with events, an all-day Company holiday party above the hours, and from 9 AM blocks in their calendars' colours: Stand-up, Design review: agenda view in Room 4.12, then 1:1 with Grace and Customer call side by side with green Join buttons, and Lunch at the Café" loading="lazy">
+        <figcaption>Day: each event a block by the hour, ones at the same time side by side, with Join on meetings.</figcaption>
+      </figure>
+      <ul>
+        <li>Each event is a block in its calendar's colour, from its start to its end, with where it is under its title when there's room. Ones at the same time sit side by side, and one that's over is dimmed.</li>
+        <li>All-day events go in a band above the hours, and a line marks now.</li>
+        <li>A meeting with a meeting link has <b>Join</b> on its block until it ends (just the camera on a short one).</li>
+        <li>It opens an hour before now on today, or just before the first event on another day. Drag the panel taller to see more of the day, up to all of it.</li>
       </ul>
 
       <h2>Join</h2>
       <p>A meeting with a Zoom, Microsoft Teams, Google Meet, Webex, Slack huddle, Chime, GoTo, Jitsi, Whereby or Around link in its invite gets a <b>Join</b> button, so you don't have to dig through the invite for the link. You'll find it:</p>
       <ul>
-        <li>on the meeting in the Calendar tab, green when it's on or starts within the hour;</li>
+        <li>on the meeting in the Calendar tab's list, green when it's on or starts within the hour, and on its block in Day and 3 Days;</li>
         <li>on the closed notch, beside the meeting about to start (the notch opens on a click there, so the button can be reached);</li>
         <li>on the <a href="notcho-plate.html">plate</a>'s <b>Timer or meeting</b> tile.</li>
       </ul>

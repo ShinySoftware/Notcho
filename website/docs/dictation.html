@@ -30,7 +30,7 @@
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
-        <li class="no">Dictation not on Linux (speech to text is)</li>
+        <li class="yes">Linux on X11, or Wayland with GNOME 48 or Plasma 6 (untried)</li>
         <li class="needs">Needs the microphone</li>
         <li class="needs">Needs Accessibility on a Mac</li>
       </ul>
@@ -40,7 +40,7 @@
         <li>Open Settings ▸ Dictation.</li>
         <li>Pick the <b>Engine</b> at the top. <b>Parakeet</b> is the one to use for dictation: press <b>Download</b> next to its model and wait for it to come down.</li>
         <li>Turn on <b>Dictation</b>. On a Mac, allow Accessibility when it asks, and the microphone the first time you speak.</li>
-        <li>Click where you want the words, in any app. Hold right <kbd>⌥</kbd> (right <kbd>Ctrl</kbd> on Windows), speak, and let go.</li>
+        <li>Click where you want the words, in any app. Hold right <kbd>⌥</kbd> (right <kbd>Ctrl</kbd> on Windows and on Linux under X11), speak, and let go. Under Wayland, see <a href="#linux">On Linux</a>.</li>
       </ol>
 
       <h2>Using Dictation</h2>
@@ -60,7 +60,7 @@
       <h2>Settings ▸ Dictation</h2>
       <table>
         <tr><th>Setting</th><th>What it does</th></tr>
-        <tr><td><b>Hold to talk</b></td><td>The key: right <kbd>⌥</kbd> on a Mac or right <kbd>Ctrl</kbd> on Windows to start with, or right <kbd>⌘</kbd>, right <kbd>⇧</kbd>, <kbd>fn</kbd>, or <kbd>F13</kbd> to <kbd>F19</kbd>.</td></tr>
+        <tr><td><b>Hold to talk</b></td><td>The key: right <kbd>⌥</kbd> on a Mac, or right <kbd>Ctrl</kbd> on Windows and Linux, to start with; or another right-hand modifier, <kbd>fn</kbd> on a Mac, or <kbd>F13</kbd> to <kbd>F19</kbd>. Under Wayland the desktop keeps the key; see <a href="#linux">On Linux</a>.</td></tr>
         <tr><td><b>Double tap for hands free</b></td><td>Lets a double tap start listening until the key is pressed again.</td></tr>
         <tr><td><b>Show words as you speak</b></td><td>The pill over everything, on a Mac.</td></tr>
         <tr><td><b>Put text in by</b></td><td><b>Paste</b> is fast and right in every keyboard layout, and the pasted text is kept out of clipboard managers, the <a href="clipboard.html">Clipboard</a> tab included. <b>Type</b> presses the keys, for apps that won't take a paste.</td></tr>
@@ -74,7 +74,7 @@
       <div class="callout"><span class="callout-title">Where nothing can type</span><p>In a password field, or a terminal with Secure Keyboard Entry on, nothing can type. The text is left on the clipboard instead, and the notch says so.</p></div>
 
       <h2>Engines and models</h2>
-      <p>Everything that listens uses one engine, picked at the top of Settings ▸ Dictation (Settings ▸ Speech to Text on Linux, which has no Dictation). Switching takes effect straight away, with no restart.</p>
+      <p>Everything that listens uses one engine, picked at the top of Settings ▸ Dictation (Settings ▸ Speech to Text on a Linux desktop where Dictation can't run). Switching takes effect straight away, with no restart.</p>
       <table>
         <tr><th>Engine</th><th>What it's like</th></tr>
         <tr><td><b>Apple</b> (macOS) or <b>Windows</b></td><td>The computer's own recognizer. Words appear as you say them. On a Mac it only runs while Dictation is on in System Settings ▸ Keyboard; each place that listens says so, with <b>Use Whisper instead</b>. Windows' recognizer can't transcribe a voice note after it's recorded; Whisper can.</td></tr>
@@ -97,7 +97,15 @@
       <h2>With the Assistant</h2>
       <p>Talking to the <a href="assistant.html#voice">Assistant</a> can be on too, on a key of its own. The key you press last has the microphone: press the Assistant's while you dictate, and what you've said so far is typed first; press Dictation's while the Assistant is listening or reading a reply, and it goes quiet until you press its key again.</p>
 
-      <div class="callout warn"><span class="callout-title">Where it runs</span><p>Dictation is on macOS and Windows, not Linux. On Linux, speech to text is still there for voice notes, Translation and the Teleprompter, with Whisper or Parakeet, in Settings ▸ Speech to Text.</p></div>
+      <h2 id="linux">On Linux</h2>
+      <p>Dictation works on Linux too, in two ways, depending on your desktop's session:</p>
+      <table>
+        <tr><th>Session</th><th>How it works</th></tr>
+        <tr><td><b>X11</b></td><td>As on Windows: right <kbd>Ctrl</kbd> unless you pick another key, a modifier held on its own included, and nothing to allow. The words are pasted or typed into the app in front.</td></tr>
+        <tr><td><b>Wayland</b> (GNOME 48 or later, KDE Plasma 6)</td><td>The desktop keeps the key. The first time, it shows its own window to confirm the key Notcho suggests (<kbd>F13</kbd> unless you pick another) or choose any shortcut you like; from then on it's changed in the desktop's keyboard settings, and Settings ▸ Dictation shows the key it bound. A modifier held on its own (right <kbd>Alt</kbd>) can't be bound there, and <kbd>Esc</kbd> doesn't call a dictation off. To type, Notcho asks the desktop once to let it send keys (GNOME shows its sharing indicator while it can).</td></tr>
+      </table>
+      <p>Closed the desktop's window or turned it down? Settings ▸ Dictation says so, with <b>Ask the desktop again</b>. The <a href="capture.html">Screenshot key</a> and the <a href="assistant.html#voice">Assistant</a>'s key work the same way.</p>
+      <div class="callout warn"><span class="callout-title">Where it runs</span><p>Dictation is on macOS, Windows and Linux. The Linux version is built but hasn't been tried on a Linux desktop yet. A Wayland desktop without the shortcuts and remote desktop portals (Sway and other wlroots desktops, GNOME before 48) has no Dictation; speech to text is still there for voice notes, Translation and the Teleprompter, with Whisper or Parakeet, in Settings ▸ Speech to Text.</p></div>
     </article>
     <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>

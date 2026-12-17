@@ -14,7 +14,8 @@
       ['present-a-deck', 'Present a deck', 'Show a PowerPoint deck on one screen or several, with a presenter window.'],
       ['audience', 'Audience view', 'The room follows your slides, asks and votes, from an invite on the screen.'],
       ['draw', 'Draw, spotlight and magnifier', 'Arrows, circles, a laser and a lens over everything.'],
-      ['teleprompter', 'Teleprompter', 'Your script scrolling under the camera.']
+      ['teleprompter', 'Teleprompter', 'Your script under the camera, following your voice, and on a screen of its own.'],
+      ['celebrations', 'Celebrations', 'Confetti, nachos or fireworks over everything, slide shows too.']
     ] },
     { title: 'NotchoDeck and phones', pages: [
       ['deck', 'NotchoDeck', 'Keys and dials in the notch, live values on them, jog wheels, and the starting deck.'],
@@ -48,7 +49,7 @@
     { title: 'At a glance', pages: [
       ['now-playing', 'Now Playing', 'The music, its artwork and its controls.'],
       ['weather', 'Weather', 'Where you are and every place you add.'],
-      ['calendar', 'Calendar', 'Today, tomorrow, and Join for meetings.'],
+      ['calendar', 'Calendar', 'Today, tomorrow, the day by the hour, and Join for meetings.'],
       ['world-clock', 'World Clock', 'Your cities, and a time spoken aloud.'],
       ['timer', 'Timer and focus', 'Countdowns and focus sessions.'],
       ['scores-news', 'Scores, stocks and news', 'Sports, Stocks, News and RSS.'],

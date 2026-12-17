@@ -3937,7 +3937,7 @@
     bunting();
     floaters();
     parakeet();
-    $$('#hat, #rainBtn').forEach(b => b.addEventListener('click', nachoRain));
+    $$('#hat, #rainBtn, [data-nacho-rain]').forEach(b => b.addEventListener('click', nachoRain));
   }
 
   // ======================================================================

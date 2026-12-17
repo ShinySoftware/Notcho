@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Teleprompter · Notcho user guide</title>
-<meta name="description" content="Your script scrolling right under the camera, at your speed or following your voice, and on your phone in big type.">
+<meta name="description" content="Your script scrolling right under the camera at a steady speed, word by word with your voice or while you speak, with keys, pages and PowerPoint notes, a full-screen teleprompter screen flipped for glass, and your phone in big type.">
 <meta name="theme-color" content="#140a05">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,25 +26,25 @@
     <article class="doc">
       <p class="crumb">Presenting</p>
       <h1>Teleprompter</h1>
-      <p class="lede">The teleprompter scrolls your script right under the camera, so you read while looking at the lens. Set the speed and text size, or let it follow your voice as you read. Your phone can show the same script in big type, drive it, and edit it.</p>
+      <p class="lede">The teleprompter scrolls your script right under the camera, so you read while looking at the lens. It moves at a steady speed, word by word as you read aloud, or only while you speak. Keys move it while you read, pages split it up, and PowerPoint's notes come straight in. A teleprompter screen puts it large on another display, flipped for a teleprompter's glass, and your phone can show it, drive it and edit it.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
-        <li class="yes">Linux</li>
-        <li class="needs">Follow my voice needs the microphone</li>
+        <li class="yes">Linux (no teleprompter screen)</li>
+        <li class="needs">The voice modes need the microphone</li>
       </ul>
 
       <figure class="shot">
-        <img src="../assets/docs/teleprompter-tab.png" alt="The Teleprompter tab: the welcome script in large type, and a bar under it with from the top, back, forward, the presentation button, play, slower, 28 pt/s, faster, smaller and larger text, and edit script" loading="lazy">
-        <figcaption>The Teleprompter tab, with its controls under the script.</figcaption>
+        <img src="../assets/docs/teleprompter-tab.png" alt="The Teleprompter tab: the welcome script in large type, the lines already read dimmed and the word so marked in yellow, and a bar under it with from the top, back, forward and the presentation button, play and the steady speed button, slower, 28 pt/s, faster, smaller and larger text, the teleprompter screen and edit script" loading="lazy">
+        <figcaption>The Teleprompter tab, with the word you're on marked and its controls under the script.</figcaption>
       </figure>
 
       <h2>Getting started</h2>
       <ol class="steps">
         <li>Open the <strong>Teleprompter</strong> tab and click <strong>Edit script</strong> (the pencil at the right of its bar). Settings ▸ Teleprompter opens.</li>
-        <li>Paste or type your script into the box.</li>
-        <li>Back on the tab, press play. The script scrolls, and the notch stays open while it runs, even when the pointer moves away.</li>
-        <li>Press pause to stop.</li>
+        <li>Paste or type your script into the box, or use <strong>Open script…</strong> or <strong>Import notes from PowerPoint…</strong> under it, then press <strong>Save</strong>.</li>
+        <li>Back on the tab, press play. The script moves, and the notch stays open while it runs, even when the pointer moves away.</li>
+        <li>Press pause to stop. At the end of the script it stops by itself, and the notch folds away.</li>
       </ol>
 
       <h2>The controls</h2>
@@ -52,21 +52,67 @@
         <tr><th>Button</th><th>What it does</th></tr>
         <tr><td>Restart</td><td>Back to the top of the script.</td></tr>
         <tr><td>Back, Forward</td><td>Nudge the script a little either way.</td></tr>
-        <tr><td>Play, Pause</td><td>Start and stop the scrolling.</td></tr>
-        <tr><td>Follow my voice</td><td>Scrolls as you read (below). Shown when it's turned on in Settings.</td></tr>
+        <tr><td>Start presenting</td><td>Starts <a href="presentation.html">presentation mode</a>, and stops it again with everything put back.</td></tr>
+        <tr><td>Play, Pause</td><td>Start and stop it, in the way it moves (below).</td></tr>
+        <tr><td>How it moves</td><td>Beside play: steady speed, word by word or while you speak. Click it for the next. Shown where something can listen.</td></tr>
         <tr><td>Slower, Faster</td><td>The speed, shown between them in points a second.</td></tr>
         <tr><td>Smaller text, Larger text</td><td>The script's text size.</td></tr>
+        <tr><td>Teleprompter screen</td><td>Shows the script on another display, or puts it away (below). macOS and Windows.</td></tr>
         <tr><td>Edit script</td><td>Opens Settings ▸ Teleprompter.</td></tr>
-        <tr><td>Start presenting</td><td>Starts <a href="presentation.html">presentation mode</a>, and stops it again with everything put back.</td></tr>
       </table>
-      <p>Deck keys and dials can do the same from the notch or your phone: play or pause, from the top, faster, slower, follow my voice, and dials for the speed and text size. See <a href="deck.html">NotchoDeck</a>.</p>
+      <p>Deck keys and dials can do the same from the notch or your phone: play or pause, from the top, faster, slower, follow my voice, the teleprompter screen, and dials for the speed and text size. See <a href="deck.html">NotchoDeck</a>.</p>
+
+      <h2 id="moving">Three ways to move</h2>
+      <p>Settings ▸ Teleprompter ▸ <strong>Play</strong> picks what play does, and the button beside play on the tab steps through them:</p>
+      <table>
+        <tr><th>Play</th><th>What it does</th></tr>
+        <tr><td><strong>Steady speed</strong></td><td>Scrolls on its own at the speed you set.</td></tr>
+        <tr><td><strong>Word by word</strong></td><td>Follows your voice as you read, marking each word as you say it. Skip ahead or go back a bit and it finds you again.</td></tr>
+        <tr><td><strong>While I speak</strong></td><td>Scrolls at the speed you set, but only while it hears you, and waits while you pause.</td></tr>
+      </table>
+      <p>In the two voice modes a dot lights while it hears a voice, and pausing is the mute. They listen with the speech to text engine picked in Settings ▸ Dictation (Settings ▸ Speech to Text on a Linux desktop without Dictation), and ask for the microphone the first time. Whisper moves a phrase at a time. Where nothing can listen, play is a steady speed.</p>
+      <p>The microphone is one: pressing <a href="dictation.html">Dictation</a>'s key, or the <a href="assistant.html#voice">Assistant</a>'s, while the teleprompter listens pauses it.</p>
+      <div class="callout"><span class="callout-title">Nothing leaves your computer</span><p>With Whisper or Parakeet, what you say is written out on your computer. See <a href="dictation.html">Dictation and speech to text</a> for the engines.</p></div>
+
+      <h2 id="keys">Keys while reading</h2>
+      <p>Click the script and the teleprompter jumps to the word you clicked, and takes the keyboard until you click another app. The notch never takes the keyboard until you do.</p>
+      <table>
+        <tr><th>Key</th><th>What it does</th></tr>
+        <tr><td><kbd>Space</kbd></td><td>Play or pause.</td></tr>
+        <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>A sentence back or on.</td></tr>
+        <tr><td><kbd>⇧</kbd><kbd>←</kbd> <kbd>⇧</kbd><kbd>→</kbd></td><td>A word back or on.</td></tr>
+        <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>A screen back or on.</td></tr>
+        <tr><td><kbd>⌘</kbd><kbd>←</kbd> <kbd>⌘</kbd><kbd>→</kbd></td><td>A page back or on.</td></tr>
+        <tr><td><kbd>⌘</kbd><kbd>↑</kbd></td><td>Back to the top.</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Stops.</td></tr>
+      </table>
+      <p>On Windows it's <kbd>Ctrl</kbd> for <kbd>⌘</kbd>. The scroll wheel over the script moves it ahead or back, and it carries on from there.</p>
+      <div class="callout warn"><span class="callout-title">On Windows</span><p>The keys work on the teleprompter screen, but not yet on the notch itself: there, use the bar's buttons, the Deck or your phone.</p></div>
+
+      <h2 id="pages">Pages</h2>
+      <p>A line with only <code>---</code> on it starts a new page. It shows as a rule across the script and is never read out; <kbd>⌘</kbd><kbd>←</kbd> and <kbd>⌘</kbd><kbd>→</kbd> go to the start of the page before or after, and the bar says which page you're on.</p>
 
       <h2>Settings</h2>
-      <p>Settings ▸ Teleprompter has the script, and makes the teleprompter <strong>Width</strong> and <strong>Height</strong> wider or taller. It keeps its own size, so dragging the panel's edge changes that too. <strong>Speed</strong> and <strong>Text size</strong> are there as well.</p>
+      <table>
+        <tr><th>Setting</th><th>What it does</th></tr>
+        <tr><td>The script</td><td>The box at the top, saved with <strong>Save</strong>. Under it, <strong>Open script…</strong> puts a text file in the box, <strong>Save script…</strong> saves what's in it to a file, and <strong>Import notes from PowerPoint…</strong> takes a deck's presenter notes, a page a slide, leaving out hidden slides. What's opened or imported waits in the box for you to read it over and press <strong>Save</strong>.</td></tr>
+        <tr><td>Text size, Font</td><td>The script's size, and <strong>Sans</strong>, <strong>Serif</strong> or <strong>Mono</strong>.</td></tr>
+        <tr><td>Word being read</td><td>The colour the word you're on is marked in: yellow, white, green, blue, pink or orange.</td></tr>
+        <tr><td>Width, Height</td><td>The teleprompter's own size in the notch. Dragging the panel's edge changes it too.</td></tr>
+        <tr><td>Hide from screen sharing</td><td>On to start with: the notch while the Teleprompter shows, and the teleprompter screen, are left out of screen shares and recordings, where the system allows it. macOS and Windows.</td></tr>
+        <tr><td>Play, Speed</td><td>How it moves (above), and the speed in points a second.</td></tr>
+      </table>
+      <div class="callout warn"><span class="callout-title">Hidden where the system allows</span><p>Recent versions of macOS let some screen capture tools see windows that ask to be left out, so check a share or a recording before you rely on it.</p></div>
 
-      <h2>Follow my voice</h2>
-      <p>Turn on <strong>Follow my voice with speech-to-text</strong> in Settings ▸ Teleprompter, then click <strong>Follow my voice</strong> on the tab. The script scrolls with you as you read, marking the word you're on. It uses the speech to text engine picked in Settings ▸ Dictation (Settings ▸ Speech to Text on Linux), and asks for the microphone the first time. Whisper moves a phrase at a time. It works on Linux too, with Whisper.</p>
-      <div class="callout"><span class="callout-title">Nothing leaves your computer</span><p>With Whisper or Parakeet, what you say is written out on your computer. See <a href="dictation.html">Dictation and speech to text</a> for the engines.</p></div>
+      <h2 id="screen">The teleprompter screen</h2>
+      <p>The script large and white on black, covering another display, in step with the notch: the same place and the same word. Use it on a second monitor, an iPad by Sidecar, or the monitor under a teleprompter's glass.</p>
+      <ol class="steps">
+        <li>In Settings ▸ Teleprompter ▸ <strong>Teleprompter screen</strong>, pick the <strong>Display</strong>. <strong>Automatic</strong> is the first one that isn't built in.</li>
+        <li>For a teleprompter's glass, set <strong>Flip</strong> to <strong>Left to right</strong> (or <strong>Upside down</strong>, or <strong>Both</strong>, as your rig needs).</li>
+        <li>Set its own <strong>Text size on the screen</strong>, as it's read from further away than the notch.</li>
+        <li>Click <strong>Show the teleprompter screen</strong>, the screen button on the tab's bar, or a Deck key.</li>
+      </ol>
+      <p><kbd>Esc</kbd> on it, the end of the script, or the same button puts it away. The keys while reading work on it while it's in front. macOS and Windows; Linux has no teleprompter screen.</p>
 
       <h2>On your phone</h2>
       <p>The NotchoDeck phone app's <strong>Prompter</strong> page, in <strong>Script</strong> mode, shows the same script in big type and scrolls it in step with the notch, with the word you're on marked as the notch marks it. From the phone you can:</p>

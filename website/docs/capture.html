@@ -83,6 +83,7 @@
         <tr><th></th><th>Keys you can pick</th></tr>
         <tr><td>macOS</td><td>Right <kbd>⌥</kbd>, right <kbd>⌘</kbd>, right <kbd>⌃</kbd>, right <kbd>⇧</kbd>, <kbd>fn</kbd>, or <kbd>F13</kbd> to <kbd>F19</kbd></td></tr>
         <tr><td>Windows</td><td>Right <kbd>Alt</kbd>, right <kbd>Windows</kbd>, right <kbd>Ctrl</kbd>, right <kbd>Shift</kbd>, or <kbd>F13</kbd> to <kbd>F19</kbd></td></tr>
+        <tr><td>Linux</td><td>On X11, as on Windows. Under Wayland (GNOME 48 or later, KDE Plasma 6) the desktop binds it as a shortcut in its own window, as it does <a href="dictation.html#linux">Dictation's</a>; untried on Linux yet.</td></tr>
       </table>
       <p><b>What it takes</b> is an <b>Area screenshot</b> to start with. It can be a <b>Window screenshot</b>, the <b>Whole screen</b>, <b>Record an area (tap again to stop)</b>, <b>Text from an area</b>, or <b>Pick a colour</b>.</p>
       <p>Holding the key with another (right <kbd>⌘</kbd> <kbd>C</kbd>) is a shortcut and takes nothing. Dictation's key isn't offered. It's off until you pick one, and on a Mac it needs Accessibility, which the page asks for.</p>
@@ -94,7 +95,7 @@
       <h2>On Windows and Linux</h2>
       <ul>
         <li><b>Windows.</b> An area is dragged out the same way, on any monitor, frozen too. Windows are picked from a list. Recordings have no sound, and record whole displays, so an area's recording takes a moment after Stop to be cropped.</li>
-        <li><b>Linux.</b> The desktop's own dialog picks the screen, window or area, and freezes the screen or not as it does. Recording a screen or a window needs xdg-desktop-portal with GStreamer's PipeWire plugin, or ffmpeg on X11; an area can't be recorded. Text, Colour and the screenshot key aren't on Linux.</li>
+        <li><b>Linux.</b> The desktop's own dialog picks the screen, window or area, and freezes the screen or not as it does. Recording a screen or a window needs xdg-desktop-portal with GStreamer's PipeWire plugin, or ffmpeg on X11; an area can't be recorded. Text and Colour aren't on Linux; the screenshot key is (above).</li>
         <li>GIFs need ffmpeg on Windows and Linux.</li>
       </ul>
 

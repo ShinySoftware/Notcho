@@ -26,12 +26,12 @@
     <article class="doc">
       <p class="crumb">Screen and windows</p>
       <h1>Display</h1>
-      <p class="lede">Every connected monitor on a card of its own, with its brightness, contrast and resolution a click away. On a Mac you can also add a virtual display, a monitor that isn't there, to share in a call or use as extra space.</p>
+      <p class="lede">Every connected monitor on a card of its own, with its brightness, contrast and resolution a click away. You can also add a virtual display, a monitor that isn't there, to share in a call or use as extra space.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
         <li class="yes">Linux (with ddcutil and xrandr)</li>
-        <li class="needs">Virtual displays: macOS only</li>
+        <li class="needs">Virtual displays: macOS, Windows and Linux under Wayland (untried on Windows and Linux)</li>
       </ul>
 
       <figure class="shot">
@@ -63,7 +63,22 @@
         <li>Virtual displays go when Notcho quits. With <b>Bring Back at Start</b> on, they come back when it starts, each size of each one where you last arranged it.</li>
       </ul>
 
-      <div class="callout"><span class="callout-title">Screen Recording</span><p>Show in Window needs Screen Recording, as <a href="capture.html">Capture</a> does. Adding a virtual display doesn't.</p></div>
+      <div class="callout"><span class="callout-title">Screen Recording</span><p>On a Mac, Show in Window needs Screen Recording, as <a href="capture.html">Capture</a> does. Adding a virtual display doesn't.</p></div>
+
+      <h3 id="virtual-windows">Virtual displays on Windows</h3>
+      <ul>
+        <li>A virtual display comes from the open-source Virtual Display Driver (MIT), which comes with Notcho but isn't installed until you ask. The first time, the Display tab says it's needed: <b>Install Driver</b> asks for administrator rights once. Adding, resizing and removing displays after that needs none.</li>
+        <li>Up to four, at the same sizes as on a Mac but without HiDPI (Windows scales any display itself). Changing one's size keeps its windows on it.</li>
+        <li><b>Show in Window</b> shows it live, with no permission to give.</li>
+        <li>They'd outlive Notcho, so Notcho takes them away when it quits, and anything a crash left behind the next time it starts.</li>
+      </ul>
+      <h3 id="virtual-linux">Virtual displays on Linux</h3>
+      <ul>
+        <li>On a Wayland desktop whose screen-sharing portal makes virtual screens (GNOME 47 and later, KDE Plasma 6). The desktop's own dialog asks the first time, and remembers your answer for that display.</li>
+        <li>It needs GStreamer (<code>gst-launch-1.0</code> with the PipeWire plugin). A desktop that won't take the size asked for picks its own, and the card says so.</li>
+        <li>Not on X11, or on wlroots desktops such as Sway.</li>
+      </ul>
+      <div class="callout warn"><span class="callout-title">Untried</span><p>Virtual displays on Windows and Linux are built, but haven't been tried on a PC or a Linux desktop yet.</p></div>
 
       <h2>On Windows and Linux</h2>
       <ul>
