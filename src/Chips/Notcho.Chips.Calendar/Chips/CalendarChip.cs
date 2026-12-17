@@ -24,7 +24,7 @@ public sealed class CalendarChip : NotchoChip
         chip.Settings<CalendarSettings>();
         chip.SettingsPage<CalendarPage>();
         chip.Tab((sp, host) => new CalendarTab(
-            sp.GetRequiredService<CalendarService>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<IPlatformShell>(),
+            sp.GetRequiredService<CalendarService>(), sp.GetRequiredService<CalendarSettings>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<IPlatformShell>(),
             host.Rebuild, sp.GetRequiredService<EventEntry>().Show,
             sp.GetRequiredService<CalendarSettings>().CalendarShowJoin ? sp.GetRequiredService<MeetingJoin>().Join : null,
             sp.GetRequiredService<CalendarTabLocalized>()), t =>
@@ -37,12 +37,12 @@ public sealed class CalendarChip : NotchoChip
             t.GroupOrder = 3;
             t.StripByDefault = 3;
             t.RebuildOn<CalendarService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
-            t.RebuildOnSettings<CalendarSettings>(nameof(CalendarSettings.CalendarShowJoin));
-            // Coming back to the calendar starts on today, not whatever day was last picked.
+            t.RebuildOnSettings<CalendarSettings>(nameof(CalendarSettings.CalendarShowJoin), nameof(CalendarSettings.CalendarView));
+            // Coming back to the calendar starts on today's week, not whatever day was last picked or the month.
             t.OnOpen = sp =>
             {
                 var calendar = sp.GetRequiredService<CalendarService>();
-                if (calendar.SelectedDate != null)
+                if (calendar.SelectedDate != null || calendar.MonthShown)
                     _ = calendar.SelectAsync(null);
             };
         });

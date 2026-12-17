@@ -463,6 +463,60 @@ public static class DevFlowActions
             return $"{picked} {code.InboxFilter}";
         });
 
+    [DevFlowAction("calendar-view", Description = "Shows the Calendar tab as List, Day or ThreeDays, as its switch does, on a day (yyyy-MM-dd, or a number of days from today; empty is today), with the month open or not (month=true), and opens the tab; returns the view, the day and its events (time, title, Join)")]
+    public static async Task<string> CalendarView(string view = "Day", string day = "", bool month = false)
+    {
+        var dispatcher = Services.GetRequiredService<IDispatcher>();
+        var calendar = Services.GetRequiredService<Notcho.Services.CalendarService>();
+        var today = DateTime.Today;
+        var picked = Int32.TryParse(day, out var offset) ? today.AddDays(offset) : DateTime.TryParse(day, out var date) ? date.Date : today;
+        var shown = Enum.TryParse<Notcho.Services.CalendarTabView>(view, true, out var v) ? v : Notcho.Services.CalendarTabView.Day;
+        await dispatcher.DispatchAsync(() =>
+        {
+            Services.GetRequiredService<Notcho.Services.CalendarSettings>().CalendarView = shown;
+            // Opening the tab goes back to today's week, so the day is picked after.
+            Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned("Calendar");
+        });
+        await dispatcher.DispatchAsync(() => calendar.SelectAsync(picked));
+        if (month)
+            await dispatcher.DispatchAsync(() => calendar.ShowMonth(true));
+        var events = calendar.EventsBetween(picked, picked.AddDays(Notcho.Services.AgendaPlan.Days(shown)));
+        return $"{shown} {picked:yyyy-MM-dd} month={calendar.MonthShown}\n" + String.Join("\n", events.Select(e =>
+            $"{(e.AllDay ? "all day" : $"{e.Start:ddd HH:mm}-{e.End:HH:mm}")} {e.Title}{(e.Join != null ? $" [Join {e.Join.ServiceName}]" : "")}"));
+    }
+
+    [DevFlowAction("calendar-samples", Description = "Adds made-up events to the Calendar tab's agenda for this session, never saved to the calendar: a day of meetings (some at the same time, some with Zoom, Teams or Meet links), an all-day event and one running past midnight, on a day (yyyy-MM-dd or days from today; empty is today); 'clear' takes them away")]
+    public static Task<string> CalendarSamples(string day = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(async () =>
+        {
+            var calendar = Services.GetRequiredService<Notcho.Services.CalendarService>();
+            if (day == "clear")
+            {
+                await calendar.UseSamplesAsync([]);
+                return "cleared";
+            }
+            var on = Int32.TryParse(day, out var offset) ? DateTime.Today.AddDays(offset) : DateTime.TryParse(day, out var date) ? date.Date : DateTime.Today;
+            var zoom = Notcho.Services.MeetingLinks.Find("https://us02web.zoom.us/j/81234567890?pwd=abc");
+            var teams = Notcho.Services.MeetingLinks.Find("https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0");
+            var meet = Notcho.Services.MeetingLinks.Find("https://meet.google.com/abc-defg-hij");
+            Notcho.Services.CalendarItem At(string title, double from, double to, string colour, string? where = null, Notcho.Services.MeetingLink? link = null, string? who = null)
+                => new(title, on.AddHours(from), on.AddHours(to), false, Color.FromArgb(colour), where, link, who);
+            Notcho.Services.CalendarItem[] items =
+            [
+                new("Company holiday party", on, on.AddDays(1), true, Color.FromArgb("#FF9F0A"), null),
+                At("Stand-up", 9, 9.25, "#0A84FF", "Microsoft Teams", teams),
+                At("Design review: agenda view", 10, 11, "#BF5AF2", "Room 4.12", who: "Ada Lovelace"),
+                At("1:1 with Grace", 10.5, 11, "#30D158", "Zoom", zoom),
+                At("Customer call", 10.5, 11.5, "#FF453A", "Google Meet", meet),
+                At("Lunch", 12, 13, "#64D2FF", "Café"),
+                At("Sprint planning", 14, 15.5, "#0A84FF", "Microsoft Teams", teams, "Alan Turing"),
+                At("Focus time", 16, 17, "#5E5CE6"),
+                At("Release night", 23, 26, "#FF375F", "Ops room")
+            ];
+            await calendar.UseSamplesAsync(items);
+            return $"{items.Length} on {on:yyyy-MM-dd}";
+        });
+
     [DevFlowAction("episode-state", Description = "Each episode: id, name, state, progress, error, length, lines, titles, chapters and who wrote them")]
     public static Task<string> EpisodeState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

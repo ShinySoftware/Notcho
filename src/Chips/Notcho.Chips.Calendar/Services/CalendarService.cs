@@ -1,3 +1,4 @@
+using System.Globalization;
 using Shiny;
 using Shiny.Calendar;
 
@@ -6,7 +7,8 @@ namespace Notcho.Services;
 /// <summary>An event as the calendar shows it.</summary>
 /// <param name="Location">Where it is, tidied: a bare meeting link reads as its service's name (see <see cref="MeetingLinks.Tidy"/>).</param>
 /// <param name="Join">The link to join it by, from its URL, where it is or its notes; null when it has none.</param>
-public sealed record CalendarItem(string Title, DateTime Start, DateTime End, bool AllDay, Color Color, string? Location, MeetingLink? Join = null);
+/// <param name="Organizer">Who organised it, by name or address, for the agenda's second line when it has no place; null when unknown.</param>
+public sealed record CalendarItem(string Title, DateTime Start, DateTime End, bool AllDay, Color Color, string? Location, MeetingLink? Join = null, string? Organizer = null);
 
 /// <summary>A calendar a new event can go in.</summary>
 public sealed record WritableCalendar(string Id, string Name, Color Color);
@@ -38,9 +40,49 @@ public sealed class CalendarService
     IReadOnlyList<CalendarItem> fetched = [];
     IReadOnlyList<CalendarItem> selectedEvents = [];
     int selectVersion;
+    /// <summary>Every event in <see cref="AgendaPlan.Range"/> of the day showing, for the agenda and the strip's dots.</summary>
+    IReadOnlyList<CalendarItem> inRange = [];
+    HashSet<DateTime> busyDays = [];
+    IReadOnlyList<CalendarItem> samples = [];
 
     /// <summary>The day picked in the week strip; null is today, which shows <see cref="Upcoming"/> instead.</summary>
     public DateTime? SelectedDate { get; private set; }
+
+    /// <summary>
+    /// The strip under the tab's title shows the picked day's month rather than its week. Not a setting: like the day
+    /// picked, it's put back (to the week) when the tab is opened again.
+    /// </summary>
+    public bool MonthShown { get; private set; }
+
+    /// <summary>Shows the month in the strip, or the week again.</summary>
+    public void ShowMonth(bool shown)
+    {
+        if (this.MonthShown == shown)
+            return;
+        this.MonthShown = shown;
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// The events overlapping <paramref name="from"/> up to <paramref name="to"/>, from those kept for the day showing (its
+    /// month and the agenda's days): answered at once, so the agenda is built whole before it's on screen.
+    /// </summary>
+    public IReadOnlyList<CalendarItem> EventsBetween(DateTime from, DateTime to)
+        => this.inRange.Where(e => e.Start < to && (e.End > from || (e.End == e.Start && e.Start >= from))).ToList();
+
+    /// <summary>
+    /// Made-up events shown in the agenda and the strip beside the real ones, for this session only and never written to
+    /// the calendar: so automation can see a full day (meetings at the same time, links to join) without touching anyone's
+    /// calendar. Read again for the day showing.
+    /// </summary>
+    public Task UseSamplesAsync(IReadOnlyList<CalendarItem> items)
+    {
+        this.samples = items;
+        return this.SelectAsync(this.SelectedDate, keepMonth: true);
+    }
+
+    /// <summary>Whether anything is on <paramref name="day"/>, for the dot under it in the strip; false outside the month showing.</summary>
+    public bool HasEvents(DateTime day) => this.busyDays.Contains(day.Date);
 
     /// <summary>Every event on <see cref="SelectedDate"/>, past ones included.</summary>
     public IReadOnlyList<CalendarItem> SelectedEvents => this.selectedEvents;
@@ -92,13 +134,28 @@ public sealed class CalendarService
     }
 
     /// <summary>Picks a day to show; today (or null) goes back to the upcoming list.</summary>
-    public async Task SelectAsync(DateTime? date)
+    /// <param name="keepMonth">The month stays showing in the strip (stepping a month, a refresh); otherwise picking a day shows its week.</param>
+    public async Task SelectAsync(DateTime? date, bool keepMonth = false)
     {
         var today = this.time.GetLocalNow().Date;
         date = date?.Date == today ? null : date?.Date;
         var version = ++this.selectVersion;
         this.SelectedDate = date;
+        this.MonthShown = this.MonthShown && keepMonth;
         this.selectedEvents = [];
+
+        if (this.IsAuthorized)
+        {
+            try
+            {
+                var colors = await this.GetColorsAsync().ConfigureAwait(true);
+                await this.LoadRangeAsync(date ?? today, colors, version).ConfigureAwait(true);
+            }
+            catch
+            {
+                // The strip goes without its dots and the agenda without events; the list below still asks for its own.
+            }
+        }
 
         if (date is { } day && this.IsAuthorized)
         {
@@ -179,6 +236,31 @@ public sealed class CalendarService
         await this.RefreshAsync().ConfigureAwait(true);
     }
 
+    /// <summary>
+    /// Reads the events of <see cref="AgendaPlan.Range"/> around <paramref name="day"/>, for the agenda and the strip's
+    /// dots, unless a newer pick has come along meanwhile (<paramref name="version"/>).
+    /// </summary>
+    async Task LoadRangeAsync(DateTime day, Dictionary<string, Color> colors, int version)
+    {
+        var (from, to) = AgendaPlan.Range(day, CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
+        var events = await this.store
+            .Query()
+            .Between(from, to)
+            .ToListAsync()
+            .ConfigureAwait(true);
+        if (version != this.selectVersion)
+            return;
+
+        this.inRange = events
+            .Select(e => ToItem(e, colors))
+            .Concat(this.samples)
+            .Where(e => e.End > from && e.Start < to)
+            .OrderBy(e => e.AllDay ? 0 : 1)
+            .ThenBy(e => e.Start)
+            .ToList();
+        this.busyDays = AgendaPlan.DaysWithEvents(this.inRange.Select(e => (e.Start, e.End)), from, to);
+    }
+
     async Task<Dictionary<string, Color>> GetColorsAsync()
     {
         var calendars = await this.store.GetAll().ConfigureAwait(true);
@@ -197,7 +279,8 @@ public sealed class CalendarService
             e.IsAllDay,
             e.CalendarId is not null && colors.TryGetValue(e.CalendarId, out var color) ? color : DefaultColor,
             MeetingLinks.Tidy(e.Location, join),
-            join
+            join,
+            String.IsNullOrWhiteSpace(e.Organizer?.Name) ? e.Organizer?.Email : e.Organizer?.Name
         );
     }
 
@@ -238,11 +321,8 @@ public sealed class CalendarService
             .Take(24)
             .ToList();
 
-        // A store change can touch the picked day too; re-reading it raises Changed for both.
-        if (this.SelectedDate is { } selected)
-            await this.SelectAsync(selected).ConfigureAwait(true);
-        else
-            this.Changed?.Invoke(this, EventArgs.Empty);
+        // A store change can touch the picked day (and the agenda's days) too; re-reading them raises Changed for all.
+        await this.SelectAsync(this.SelectedDate, keepMonth: true).ConfigureAwait(true);
     }
 
     /// <summary>The next timed event starting within <paramref name="window"/>, for the peek.</summary>

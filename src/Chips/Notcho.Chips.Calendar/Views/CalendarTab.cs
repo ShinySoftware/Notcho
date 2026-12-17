@@ -6,15 +6,19 @@ using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>
-/// The week across the top with today in red and the picked day ringed, then what's left of today and
-/// tomorrow - or, with another day picked, everything on that day. With access, + adds an event on the
-/// picked day. Dragging the panel taller shows more of the events, up to all of them.
+/// The week across the top with today in red, the picked day ringed and a dot under days with something on (or the
+/// month, from the title), then either the list - what's left of today and tomorrow, or with another day picked,
+/// everything on that day - or the agenda: that day's hours (or three days'), each event a block (see
+/// <see cref="CalendarAgenda"/>). List, Day and 3 Days switch between them, remembered in the chip's settings. With
+/// access, + adds an event on the picked day. Dragging the panel taller shows more of the events, or more of the day.
 /// </summary>
 sealed class CalendarTab : VerticalStackLayout
 {
     /// <summary>Events shown at the tab's own size.</summary>
     const int MaxShown = 5;
     const double Gap = 8;
+    /// <summary>The agenda's height at the tab's own size: about six hours of the day.</summary>
+    const double AgendaHeight = 300;
 
     /// <summary>The events past the first few, each with the day's heading it starts (if any): hidden until the panel is dragged taller.</summary>
     readonly List<View[]> more = [];
@@ -27,7 +31,7 @@ sealed class CalendarTab : VerticalStackLayout
 
     /// <param name="addEvent">Opens the new event form on a day.</param>
     /// <param name="join">Joins a meeting by its link; null when Settings has turned Join off.</param>
-    public CalendarTab(CalendarService calendar, TimeProvider time, IPlatformShell shell, Action rebuild, Action<DateTime> addEvent, Action<MeetingLink>? join, CalendarTabLocalized l)
+    public CalendarTab(CalendarService calendar, CalendarSettings settings, TimeProvider time, IPlatformShell shell, Action rebuild, Action<DateTime> addEvent, Action<MeetingLink>? join, CalendarTabLocalized l)
     {
         this.l = l;
         this.join = join;
@@ -35,7 +39,8 @@ sealed class CalendarTab : VerticalStackLayout
         var now = time.GetLocalNow().DateTime;
 
         var selected = calendar.SelectedDate ?? now.Date;
-        this.Children.Add(this.Week(now, selected, date => _ = calendar.SelectAsync(date), calendar.IsAuthorized ? () => addEvent(selected) : null));
+        var view = settings.CalendarView;
+        this.Children.Add(this.Strip(calendar, now, selected, view, v => settings.CalendarView = v, calendar.IsAuthorized ? () => addEvent(selected) : null));
 
         if (!calendar.IsAuthorized)
         {
@@ -59,6 +64,14 @@ sealed class CalendarTab : VerticalStackLayout
                 }, selected: true, symbol: "calendar.badge.plus"));
             }
             this.Children.Add(Ui.Card(message, new Thickness(14, 12)));
+            return;
+        }
+
+        if (view != CalendarTabView.List)
+        {
+            var agenda = new CalendarAgenda(calendar, selected, AgendaPlan.Days(view), time, AgendaHeight, join, l);
+            this.Children.Add(agenda);
+            GrowingList.Attach(this, () => agenda.MaxExtra, agenda.Grow);
             return;
         }
 
@@ -177,77 +190,162 @@ sealed class CalendarTab : VerticalStackLayout
     }
 
     /// <summary>
-    /// Seven days from Sunday (or the culture's first day) around the picked day. Today's date is red,
-    /// the picked one sits in a filled circle; arrows step a week either way.
+    /// Seven days from Sunday (or the culture's first day) around the picked day, or its whole month when the title is
+    /// clicked. Today's date is red, the picked one sits in a filled circle, and a dot under a day says something's on.
+    /// Arrows step a week either way (a month, with the month showing); List, Day and 3 Days pick how events show.
     /// </summary>
     /// <param name="add">Adds an event; null without access to the calendar.</param>
-    View Week(DateTime now, DateTime selected, Action<DateTime> select, Action? add)
+    View Strip(CalendarService calendar, DateTime now, DateTime selected, CalendarTabView view, Action<CalendarTabView> pick, Action? add)
     {
         var first = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
-        var start = selected.AddDays(-(((int)selected.DayOfWeek - (int)first + 7) % 7));
+        var month = calendar.MonthShown;
+        var start = month ? AgendaPlan.MonthGridStart(selected, first) : AgendaPlan.WeekStart(selected, first);
+        var weeks = month ? AgendaPlan.MonthWeeks(selected, first) : 1;
+        void Select(DateTime date) => _ = calendar.SelectAsync(date);
 
         var grid = new Grid { RowSpacing = 2 };
+        grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         for (var i = 0; i < 7; i++)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             var date = start.AddDays(i);
-            var today = date == now.Date;
-            var picked = date == selected;
-
-            grid.Children.Add(Ui.Label(date.ToString("ddd")[..1].ToUpper(), 10, bold: true, color: today ? Ui.Red : Ui.Tertiary).Centered().At(row: 0, column: i));
-
-            // The circle and the number are siblings, each centred in the cell: a label filling a Border
-            // draws its text at the top on AppKit, which left the number sitting high in the circle.
-            var number = Ui.Label(date.Day.ToString(), 13, bold: true, color: picked ? (today ? Ui.Text : Colors.Black) : today ? Ui.Red : date < now.Date ? Ui.Tertiary : Ui.Text).Centered();
-            number.VerticalOptions = LayoutOptions.Center;
-            number.InputTransparent = true;
-            var cell = new Grid
-            {
-                HeightRequest = 28,
-                BackgroundColor = Colors.Transparent,
-                Children =
-                {
-                    new Border
-                    {
-                        StrokeThickness = 0,
-                        StrokeShape = new RoundRectangle { CornerRadius = 14 },
-                        BackgroundColor = picked ? (today ? Ui.Red : Ui.Text) : Colors.Transparent,
-                        WidthRequest = 28,
-                        HeightRequest = 28,
-                        HorizontalOptions = LayoutOptions.Center,
-                        VerticalOptions = LayoutOptions.Center,
-                        InputTransparent = true
-                    },
-                    number
-                }
-            };
-            cell.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => select(date)) });
-            grid.Children.Add(cell.At(row: 1, column: i));
+            grid.Children.Add(Ui.Label(date.ToString("ddd")[..1].ToUpper(), 10, bold: true, color: !month && date == now.Date ? Ui.Red : Ui.Tertiary).Centered().At(row: 0, column: i));
         }
-        grid.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
+        for (var w = 0; w < weeks; w++)
+        {
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            for (var i = 0; i < 7; i++)
+            {
+                var date = start.AddDays(w * 7 + i);
+                var outside = month && date.Month != selected.Month;
+                grid.Children.Add(DayCell(date, now, selected, outside, calendar.HasEvents(date), Select).At(row: w + 1, column: i));
+            }
+        }
+
+        // The title opens the month to pick from, and closes it again: the month in the list, as it always was; the day
+        // over the agenda, which shows only that day.
+        var titleText = month || view == CalendarTabView.List
+            ? Ui.Caption(selected.ToString(this.l.MonthPattern), Ui.Red)
+            : Ui.Label(selected.ToString(this.l.DayPattern), 13, bold: true);
+        titleText.HorizontalOptions = LayoutOptions.Start;
+        var title = new HorizontalStackLayout
+        {
+            Spacing = 4,
+            VerticalOptions = LayoutOptions.Center,
+            BackgroundColor = Colors.Transparent,
+            Children = { titleText, Ui.Symbol(month ? "chevron.up" : "chevron.down", 8, month || view == CalendarTabView.List ? Ui.Red : Ui.Secondary) }
+        };
+        title.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => calendar.ShowMonth(!month)) });
+        ToolTipProperties.SetText(title, month ? this.l.ShowWeek : this.l.ShowMonth);
+        SemanticProperties.SetDescription(title, month ? this.l.ShowWeek : this.l.ShowMonth);
+
+        // With the month showing, the arrows step a month and it stays open; otherwise a week.
+        void Step(int by) => _ = month ? calendar.SelectAsync(selected.AddMonths(by), keepMonth: true) : calendar.SelectAsync(selected.AddDays(7 * by));
 
         var header = new Grid
         {
             ColumnSpacing = 2,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
             Children =
             {
-                Ui.Caption(selected.ToString(this.l.MonthPattern), Ui.Red).At(column: 0),
-                Ui.SymbolButton("chevron.left", () => select(selected.AddDays(-7)), 11, Ui.Secondary, this.l.PreviousWeek, padding: new Thickness(6, 2)).At(column: 2),
-                Ui.SymbolButton("chevron.right", () => select(selected.AddDays(7)), 11, Ui.Secondary, this.l.NextWeek, padding: new Thickness(6, 2)).At(column: 3)
+                title.At(column: 0),
+                this.ViewSwitch(view, pick).At(column: 2),
+                Ui.SymbolButton("chevron.left", () => Step(-1), 11, Ui.Secondary, month ? this.l.PreviousMonth : this.l.PreviousWeek, padding: new Thickness(6, 2)).At(column: 3),
+                Ui.SymbolButton("chevron.right", () => Step(1), 11, Ui.Secondary, month ? this.l.NextMonth : this.l.NextWeek, padding: new Thickness(6, 2)).At(column: 4)
             }
         };
         if (add != null)
-            header.Children.Add(Ui.SymbolButton("plus", add, 12, Ui.Red, this.l.NewEvent, padding: new Thickness(6, 2)).At(column: 4));
+            header.Children.Add(Ui.SymbolButton("plus", add, 12, Ui.Red, this.l.NewEvent, padding: new Thickness(6, 2)).At(column: 5));
         if (selected != now.Date)
         {
             var back = Ui.Caption(this.l.Today, Ui.Red);
             back.Margin = new Thickness(0, 0, 6, 0);
-            back.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => select(now.Date)) });
+            back.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => Select(now.Date)) });
             header.Children.Add(back.At(column: 1));
         }
 
         return Ui.Card(new VerticalStackLayout { Spacing = 6, Children = { header, grid } }, new Thickness(12, 10));
+    }
+
+    /// <summary>
+    /// A day in the strip: its number, red for today, in a filled circle when picked, dimmed when past or outside the month
+    /// showing, with a dot under it when something's on.
+    /// </summary>
+    static View DayCell(DateTime date, DateTime now, DateTime selected, bool outside, bool busy, Action<DateTime> select)
+    {
+        var today = date == now.Date;
+        var picked = date == selected;
+
+        // The circle and the number are siblings, each centred in the cell: a label filling a Border
+        // draws its text at the top on AppKit, which left the number sitting high in the circle.
+        var number = Ui.Label(date.Day.ToString(), 13, bold: true, color: picked ? (today ? Ui.Text : Colors.Black) : today ? Ui.Red : outside || date < now.Date ? Ui.Tertiary : Ui.Text).Centered();
+        number.VerticalOptions = LayoutOptions.Start;
+        number.HeightRequest = 28;
+        number.InputTransparent = true;
+        var cell = new Grid
+        {
+            HeightRequest = 33,
+            BackgroundColor = Colors.Transparent,
+            Children =
+            {
+                new Border
+                {
+                    StrokeThickness = 0,
+                    StrokeShape = new RoundRectangle { CornerRadius = 14 },
+                    BackgroundColor = picked ? (today ? Ui.Red : Ui.Text) : Colors.Transparent,
+                    WidthRequest = 28,
+                    HeightRequest = 28,
+                    HorizontalOptions = LayoutOptions.Center,
+                    VerticalOptions = LayoutOptions.Start,
+                    InputTransparent = true
+                },
+                number,
+                new BoxView
+                {
+                    Color = today ? Ui.Red : Ui.Secondary,
+                    CornerRadius = 2,
+                    WidthRequest = 4,
+                    HeightRequest = 4,
+                    HorizontalOptions = LayoutOptions.Center,
+                    VerticalOptions = LayoutOptions.End,
+                    IsVisible = busy,
+                    InputTransparent = true
+                }
+            }
+        };
+        cell.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => select(date)) });
+        return cell;
+    }
+
+    /// <summary>List, Day and 3 Days side by side as one small control, the one showing filled.</summary>
+    View ViewSwitch(CalendarTabView view, Action<CalendarTabView> pick)
+    {
+        var row = new HorizontalStackLayout { Spacing = 2 };
+        foreach (var (choice, name) in new[] { (CalendarTabView.List, this.l.ViewList), (CalendarTabView.Day, this.l.ViewDay), (CalendarTabView.ThreeDays, this.l.ViewThreeDays) })
+        {
+            var on = choice == view;
+            var segment = new Border
+            {
+                AutomationId = $"CalendarView{choice}",
+                StrokeThickness = 0,
+                StrokeShape = new RoundRectangle { CornerRadius = 6 },
+                BackgroundColor = on ? Ui.Separator : Colors.Transparent,
+                Padding = new Thickness(8, 2),
+                HeightRequest = 20,
+                Content = Ui.Label(name, 11, bold: on, color: on ? Ui.Text : Ui.Secondary)
+            };
+            row.Children.Add(segment.Pressable(() => pick(choice)));
+        }
+        return new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 8 },
+            BackgroundColor = Ui.Raised,
+            Padding = 2,
+            Margin = new Thickness(0, 0, 4, 0),
+            VerticalOptions = LayoutOptions.Center,
+            Content = row
+        };
     }
 
     View Event(CalendarItem e, DateTime now)

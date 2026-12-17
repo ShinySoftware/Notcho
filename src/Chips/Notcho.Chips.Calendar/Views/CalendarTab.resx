@@ -74,4 +74,28 @@
     <value>Join on {0}</value>
     <comment>Tooltip on the Join button. {0} is the meeting service (Zoom, Microsoft Teams, Google Meet)</comment>
   </data>
+  <data name="ViewList" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="ViewDay" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="ViewThreeDays" xml:space="preserve">
+    <value>3 Days</value>
+  </data>
+  <data name="ShowMonth" xml:space="preserve">
+    <value>Show the month</value>
+  </data>
+  <data name="ShowWeek" xml:space="preserve">
+    <value>Show the week</value>
+  </data>
+  <data name="PreviousMonth" xml:space="preserve">
+    <value>Previous month</value>
+  </data>
+  <data name="NextMonth" xml:space="preserve">
+    <value>Next month</value>
+  </data>
+  <data name="ColumnDayPattern" xml:space="preserve">
+    <value>ddd d</value>
+  </data>
 </root>

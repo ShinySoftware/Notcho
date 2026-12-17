@@ -1,6 +1,6 @@
 namespace Notcho.Services;
 
-/// <summary>The calendar's settings: whether a meeting with a link to join it by carries a Join button.</summary>
+/// <summary>The calendar's settings: whether a meeting with a link to join it by carries a Join button, and how the tab shows events.</summary>
 public sealed class CalendarSettings : ChipSettings
 {
     /// <summary>Backed up but never synced: whether this computer still owes Focus a turning off.</summary>
@@ -13,6 +13,16 @@ public sealed class CalendarSettings : ChipSettings
     {
         get => this.Bool(nameof(this.CalendarShowJoin), true);
         set => this.Set(nameof(this.CalendarShowJoin), value);
+    }
+
+    /// <summary>
+    /// How the tab shows events: the list of what's next, or the agenda's hours for a day or three days. Picked on the tab,
+    /// and synced: it's how someone likes to read their calendar, not anything about this computer.
+    /// </summary>
+    public CalendarTabView CalendarView
+    {
+        get => Enum.TryParse<CalendarTabView>(this.Text(nameof(this.CalendarView)), out var view) ? view : CalendarTabView.List;
+        set => this.Set(nameof(this.CalendarView), value.ToString());
     }
 
     /// <summary>Focus (Do Not Disturb) while a meeting with a link to join it by is on. Off unless turned on.</summary>

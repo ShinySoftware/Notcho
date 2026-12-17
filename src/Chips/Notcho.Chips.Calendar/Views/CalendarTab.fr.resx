@@ -67,4 +67,28 @@
   <data name="JoinOnFormat" xml:space="preserve">
     <value>Rejoindre sur {0}</value>
   </data>
+  <data name="ViewList" xml:space="preserve">
+    <value>Liste</value>
+  </data>
+  <data name="ViewDay" xml:space="preserve">
+    <value>Jour</value>
+  </data>
+  <data name="ViewThreeDays" xml:space="preserve">
+    <value>3 jours</value>
+  </data>
+  <data name="ShowMonth" xml:space="preserve">
+    <value>Afficher le mois</value>
+  </data>
+  <data name="ShowWeek" xml:space="preserve">
+    <value>Afficher la semaine</value>
+  </data>
+  <data name="PreviousMonth" xml:space="preserve">
+    <value>Mois précédent</value>
+  </data>
+  <data name="NextMonth" xml:space="preserve">
+    <value>Mois suivant</value>
+  </data>
+  <data name="ColumnDayPattern" xml:space="preserve">
+    <value>ddd d</value>
+  </data>
 </root>
