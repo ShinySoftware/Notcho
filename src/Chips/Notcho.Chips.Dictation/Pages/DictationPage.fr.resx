@@ -115,4 +115,23 @@
   <data name="Description" xml:space="preserve">
     <value>Maintenez une touche, parlez, et c'est tapé : le moteur, la touche et les remplacements.</value>
   </data>
+  <data name="DictationDesktopKeyTitle" xml:space="preserve">
+    <value>Le bureau demande quelle touche utiliser</value>
+  </data>
+  <data name="DictationDesktopKeyFormat" xml:space="preserve">
+    <value>Le bureau a mis la saisie vocale sur {0}</value>
+    <comment>{0} = the key or shortcut as the desktop describes it</comment>
+  </data>
+  <data name="DictationDesktopKeyNote" xml:space="preserve">
+    <value>Sous Wayland, c'est le bureau qui garde la touche : la première fois, il affiche sa propre fenêtre pour confirmer la touche choisie ici ou en choisir une autre, puis elle se change dans les réglages du clavier du bureau. Une touche de modification seule, comme Alt droite, n'y est pas possible, et Échap n'annule pas une saisie.</value>
+  </data>
+  <data name="DictationDesktopRefusedTitle" xml:space="preserve">
+    <value>Le bureau n'a pas attribué la touche</value>
+  </data>
+  <data name="DictationDesktopRefused" xml:space="preserve">
+    <value>Notcho demande la touche de la saisie vocale au bureau, dans sa propre fenêtre, qui a été fermée ou refusée. Redemandez pour y choisir une touche.</value>
+  </data>
+  <data name="DictationDesktopAskAgain" xml:space="preserve">
+    <value>Redemander au bureau</value>
+  </data>
 </root>

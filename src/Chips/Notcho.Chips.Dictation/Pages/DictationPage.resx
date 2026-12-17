@@ -119,4 +119,23 @@
   <data name="Description" xml:space="preserve">
     <value>Hold a key, speak, and it's typed: the engine, the key and replacements.</value>
   </data>
+  <data name="DictationDesktopKeyTitle" xml:space="preserve">
+    <value>The desktop asks which key to use</value>
+  </data>
+  <data name="DictationDesktopKeyFormat" xml:space="preserve">
+    <value>The desktop has Dictation on {0}</value>
+    <comment>{0} = the key or shortcut as the desktop describes it</comment>
+  </data>
+  <data name="DictationDesktopKeyNote" xml:space="preserve">
+    <value>On Wayland the desktop keeps the key itself: the first time, it shows its own window to confirm the key picked here or choose another, and from then on it's changed in the desktop's keyboard settings. A modifier held on its own, such as right Alt, can't be used there, and Esc doesn't call a dictation off.</value>
+  </data>
+  <data name="DictationDesktopRefusedTitle" xml:space="preserve">
+    <value>The desktop didn't bind the key</value>
+  </data>
+  <data name="DictationDesktopRefused" xml:space="preserve">
+    <value>Notcho asks the desktop for Dictation's key in the desktop's own window, and it was closed or turned down. Ask again to choose a key there.</value>
+  </data>
+  <data name="DictationDesktopAskAgain" xml:space="preserve">
+    <value>Ask the desktop again</value>
+  </data>
 </root>

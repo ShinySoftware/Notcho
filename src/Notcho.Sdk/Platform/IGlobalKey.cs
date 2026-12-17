@@ -19,7 +19,8 @@ public sealed record GlobalKeyEventArgs(string Owner, GlobalKeyEvent Event);
 /// <summary>
 /// Watches keys anywhere on the computer, whatever app is in front: Dictation's push to talk, Capture's screenshot key.
 /// Each owner (by name) has one key; one tap or hook serves them all. One per head that can (macOS: an event tap, which
-/// needs Accessibility; Windows: a low-level keyboard hook). Events come on the main thread.
+/// needs Accessibility; Windows: a low-level keyboard hook; Linux: XRecord on X11, the desktop portal's GlobalShortcuts
+/// under Wayland). Events come on the main thread.
 /// </summary>
 public interface IGlobalKey
 {
@@ -44,6 +45,20 @@ public interface IGlobalKey
     /// this as it is.
     /// </summary>
     bool CanWatchShortcuts => false;
+
+    /// <summary>
+    /// The desktop binds the keys itself rather than Notcho seeing them (Linux under Wayland, through the portal's
+    /// GlobalShortcuts): the key Notcho asks for is only a suggestion, the desktop shows its own dialog to confirm it or pick
+    /// another, and it's changed in the desktop's settings from then on. Esc and other keys pressed while one is held
+    /// aren't seen. A head that sees keys itself leaves this as it is.
+    /// </summary>
+    bool DesktopBindsKeys => false;
+
+    /// <summary>
+    /// What the desktop has bound for an owner, as it describes it ("Ctrl+Alt+D"), where <see cref="DesktopBindsKeys"/>;
+    /// null when it hasn't said (not bound yet, or a head that sees keys itself).
+    /// </summary>
+    string? DesktopTrigger(string owner) => null;
 
     /// <summary>Stops watching the owner's key; the tap or hook goes once no owner is left.</summary>
     void Stop(string owner);

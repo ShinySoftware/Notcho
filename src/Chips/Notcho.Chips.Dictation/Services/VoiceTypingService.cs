@@ -28,8 +28,9 @@ public enum VoiceTypingState
 /// along as you speak; the text is tidied (<see cref="VoiceTypingText"/>) and pasted or typed in.
 /// </summary>
 /// <remarks>
-/// Without an <see cref="IGlobalKey"/> and an <see cref="ITextInserter"/> for the platform (Linux) there's no
-/// Dictation, and Settings doesn't offer it. The microphone is open only while listening. Its key takes the microphone
+/// Without an <see cref="IGlobalKey"/> and an <see cref="ITextInserter"/> for the platform (Linux without XRecord, or
+/// under Wayland without the desktop portal's GlobalShortcuts and RemoteDesktop) there's no Dictation, and Settings
+/// doesn't offer it. The microphone is open only while listening. Its key takes the microphone
 /// from another voice input (<see cref="VoiceInputs"/>, the Assistant's voice) when pressed, and pressing theirs while
 /// it listens types what it has so far.
 /// </remarks>
@@ -124,6 +125,15 @@ public sealed class VoiceTypingService : IVoiceInput
 
     /// <summary>The keys the platform offers.</summary>
     public IReadOnlyList<KeyBinding> Bindings => (this.key?.Bindings ?? []).Select(KeyBinding.Find).OfType<KeyBinding>().ToList();
+
+    /// <summary>
+    /// The desktop binds the key, not Notcho (Linux under Wayland): the key picked is only a suggestion, confirmed or changed
+    /// in the desktop's own dialog, and Esc doesn't call a dictation off.
+    /// </summary>
+    public bool DesktopBindsKey => this.key?.DesktopBindsKeys == true;
+
+    /// <summary>The key the desktop has bound for Dictation, as it describes it, where <see cref="DesktopBindsKey"/>; null until it says.</summary>
+    public string? DesktopTrigger => this.key?.DesktopTrigger(KeyOwner);
 
     /// <summary>The key in use.</summary>
     public KeyBinding Binding => KeyBinding.Resolve(this.settings.VoiceTypingKey, this.key?.Bindings ?? []);

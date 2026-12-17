@@ -8,7 +8,8 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Dictation: hold a key in any app, speak, let go, and the words are typed there. Its page in Settings, its keys, and
-/// its badge on the closed notch and the plate whatever's turned on. Only where the platform can (not Linux).
+/// its badge on the closed notch and the plate whatever's turned on. Only where the platform can: macOS, Windows, and
+/// Linux on X11 or under a Wayland desktop with the portal's GlobalShortcuts and RemoteDesktop.
 /// </summary>
 public sealed class DictationChip : NotchoChip
 {

@@ -54,6 +54,15 @@ public static class MauiProgram
             // The screen's decorations too, for the same reason; the notch still dresses up under Wayland.
             builder.Services.AddSingleton<IScreenDecor, LinuxScreenDecor>();
         }
+        // Keys watched anywhere (Dictation's push to talk, Capture's key, the Assistant's voice) and text typed into the app
+        // in front: XRecord and XTest on X11, the desktop portal's GlobalShortcuts and RemoteDesktop under Wayland. Only
+        // where the session has them: with none registered, Dictation and the rest hide, as on a wlroots desktop.
+        var keys = LinuxGlobalKey.Detect();
+        if (keys != LinuxInputBackend.None)
+            builder.Services.AddSingleton<IGlobalKey>(s => new LinuxGlobalKey(keys, s.GetRequiredService<IDispatcher>(), s.GetRequiredService<ILogger<LinuxGlobalKey>>()));
+        var (typing, remoteDesktopVersion) = LinuxTextInserter.Detect();
+        if (typing != LinuxInputBackend.None)
+            builder.Services.AddSingleton<ITextInserter>(s => new LinuxTextInserter(typing, remoteDesktopVersion, s.GetRequiredService<IClipboardWatcher>(), s.GetRequiredService<ILogger<LinuxTextInserter>>()));
         // This head's own strings (Linux/*.resx), for the classes above. Core's generator made a class of the same
         // name in the same namespace, which InternalsVisibleTo shows here, so the extension method call would be
         // ambiguous: this head's class is named instead, and wins over Core's (that's what CS0436 reports).

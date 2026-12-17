@@ -80,8 +80,16 @@ sealed class DictationPage : ChipSettingsPage
         section.Cells.Add(on);
         if (settings.VoiceTypingOn && !dictation.IsTrusted)
         {
-            section.Cells.Add(new LabelCell { Title = this.l.DictationNeedsAccessTitle, Description = this.l.DictationNeedsAccess, IconSource = Ui.SymbolSource("lock.fill", 16, Ui.Orange), IsSelectable = false });
-            section.Cells.Add(Button(this.l.PlateAllowAccess, () =>
+            // Under Wayland nothing is allowed in the system's settings: the desktop was asked for the key and said no.
+            var desktop = dictation.DesktopBindsKey;
+            section.Cells.Add(new LabelCell
+            {
+                Title = desktop ? this.l.DictationDesktopRefusedTitle : this.l.DictationNeedsAccessTitle,
+                Description = desktop ? this.l.DictationDesktopRefused : this.l.DictationNeedsAccess,
+                IconSource = Ui.SymbolSource("lock.fill", 16, Ui.Orange),
+                IsSelectable = false
+            });
+            section.Cells.Add(Button(desktop ? this.l.DictationDesktopAskAgain : this.l.PlateAllowAccess, () =>
             {
                 dictation.RequestTrust();
                 this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.page.RebuildPage());
@@ -89,7 +97,7 @@ sealed class DictationPage : ChipSettingsPage
         }
         else if (settings.VoiceTypingOn && dictation.IsWatching)
         {
-            section.Cells.Add(new LabelCell { Title = this.l.DictationReadyFormat(dictation.Binding.DisplayName(OperatingSystem.IsMacOS())), IconSource = Ui.SymbolSource("checkmark.circle.fill", 16, Ui.Green), IsSelectable = false });
+            section.Cells.Add(new LabelCell { Title = this.l.DictationReadyFormat(dictation.DesktopTrigger ?? dictation.Binding.DisplayName(OperatingSystem.IsMacOS())), IconSource = Ui.SymbolSource("checkmark.circle.fill", 16, Ui.Green), IsSelectable = false });
         }
         return section;
     }
@@ -107,6 +115,18 @@ sealed class DictationPage : ChipSettingsPage
             }, b == current, Ui.Red))
             .ToList();
         section.Cells.Add(Captioned(this.l.DictationKey, ChipRows(chips)));
+        // Under Wayland the desktop binds the key: what's picked here is only what it's asked for first.
+        if (dictation.DesktopBindsKey)
+        {
+            var trigger = dictation.DesktopTrigger;
+            section.Cells.Add(new LabelCell
+            {
+                Title = trigger != null ? this.l.DictationDesktopKeyFormat(trigger) : this.l.DictationDesktopKeyTitle,
+                Description = this.l.DictationDesktopKeyNote,
+                IconSource = Ui.SymbolSource("keyboard", 16, Ui.Blue),
+                IsSelectable = false
+            });
+        }
         var doubleTap = Switch(this.l.DictationDoubleTap, "hand.tap.fill", Ui.Orange, settings.VoiceTypingDoubleTap, on => settings.VoiceTypingDoubleTap = on);
         doubleTap.Description = this.l.DictationDoubleTapNote;
         section.Cells.Add(doubleTap);

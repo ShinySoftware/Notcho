@@ -13,7 +13,8 @@ What it adds that FluidVoice doesn't have is the notch: the closed notch is wher
 
 ## Status (December 2026)
 
-Built for macOS and Windows: Phases 0 to 5, and the README part of Phase 6.
+Built for macOS and Windows: Phases 0 to 5, and the README part of Phase 6. Built for Linux too (decision 4 changed to
+both X11 and Wayland), but not tried on a Linux machine yet.
 
 - **Phase 0 (measured on an M5 Pro, from .NET):** Parakeet v3 int8 through sherpa-onnx 2.0.3 loads in about a second
   and decodes 34 s of speech in 0.9 s on 4 CPU threads (8 threads was slower). onnxruntime's CoreML provider was
@@ -31,8 +32,20 @@ Built for macOS and Windows: Phases 0 to 5, and the README part of Phase 6.
   the monitor and history exclusions, Ctrl+V); the notch badge with a live level meter and the plate's tile; Settings
   ▸ Dictation; the Deck's **Dictate** and **Paste last dictation**; DevFlow actions `dictation-state`,
   `dictation-toggle` and `dictation-transcribe-file`.
+- **Linux:** `LinuxGlobalKey` picks the way as the app starts, from the session (`LinuxKeys.Backend`, tested): on X11,
+  `X11GlobalKeys` reads XRecord's record of every key on a thread of its own with two display connections of its own
+  (any key, a modifier on its own included, as on the other heads; F keys and shortcuts grabbed on the root window so
+  the app in front never gets them; Esc, other keys and Draw's showing keys too), and `X11Typing` presses Ctrl+V or
+  types through XTest. Under Wayland, `PortalGlobalKeys` binds each owner as a shortcut through the portal's
+  GlobalShortcuts (Activated and Deactivated are push to talk), and `PortalTyping` sends Ctrl+V or the text's keysyms
+  through a RemoteDesktop session with only the keyboard, its restore token kept so the desktop asks once. Under
+  Wayland the desktop keeps the key (Notcho's choice is only the trigger it suggests, F13 to F19 or a shortcut; a
+  modifier on its own can't be bound), Esc and other keys aren't seen, and every key can't be watched; Settings ▸
+  Dictation says so and shows the key the desktop bound. Where neither way is there (wlroots desktops, GNOME before 48,
+  X11 without XRecord) nothing is registered and Dictation hides as before. Parakeet's linux-x64 and linux-arm64
+  natives come with sherpa-onnx's package and land in the Linux build; the Speech library registers it on every head.
 - **Not tried yet:** holding the key for real on a Mac (a debug build needs Accessibility allowed again after every
-  rebuild) and anything on Windows (the head can't build on a Mac).
+  rebuild), anything on Windows (the head can't build on a Mac), and anything on Linux, X11 or Wayland.
 - **Differences from the plan:** a space goes *after* the text (a setting) rather than *before* it when the cursor
   follows a word, which would need reading the focused field through Accessibility; Windows restores only the text
   that was on the clipboard, not pictures or files; the key is picked from a list, not by pressing it; in French the
@@ -98,15 +111,16 @@ enough (see Phase 0).
 
 | | macOS | Windows | Linux |
 |---|---|---|---|
-| The key, anywhere | A `CGEventTap` on key and modifier events (`flagsChanged` for a modifier alone, as right ⌥ is), from the main run loop | A low-level keyboard hook (`WH_KEYBOARD_LL`), no administrator rights | X11 only (XRecord); Wayland lets no app see keys meant for others |
-| Permission | Accessibility (the same one the slide keys and the phone's keyboard use) and the Microphone | Microphone (Settings ▸ Privacy) | |
-| Pasting | `NSPasteboard`, then ⌘V posted with `CGEvent` | `SetClipboardData`, then Ctrl+V with `SendInput` | `xdotool`-style XTest on X11 |
-| Blocked by | Secure Keyboard Entry and password fields | Windows run as administrator (a normal Notcho can't send input to them) | Wayland |
+| The key, anywhere | A `CGEventTap` on key and modifier events (`flagsChanged` for a modifier alone, as right ⌥ is), from the main run loop | A low-level keyboard hook (`WH_KEYBOARD_LL`), no administrator rights | X11: XRecord on its own thread. Wayland: the portal's GlobalShortcuts, a shortcut the desktop binds and confirms in its own dialog (no modifier on its own) |
+| Permission | Accessibility (the same one the slide keys and the phone's keyboard use) and the Microphone | Microphone (Settings ▸ Privacy) | X11: none. Wayland: the desktop's own dialogs, for the key and for typing (once, with a restore token) |
+| Pasting | `NSPasteboard`, then ⌘V posted with `CGEvent` | `SetClipboardData`, then Ctrl+V with `SendInput` | GTK's clipboard, then Ctrl+V with XTest (X11) or the RemoteDesktop portal's `NotifyKeyboardKeysym` (Wayland) |
+| Blocked by | Secure Keyboard Entry and password fields | Windows run as administrator (a normal Notcho can't send input to them) | Wayland desktops without the GlobalShortcuts and RemoteDesktop portals (wlroots, GNOME before 48) |
 
 ## Decided
 
-All five as recommended: Parakeet in the first version, right ⌥ / right Ctrl, fillers and replacements (no language
-model yet), not on Linux, and "Dictation".
+All five as recommended at first: Parakeet in the first version, right ⌥ / right Ctrl, fillers and replacements (no
+language model yet), not on Linux, and "Dictation". Linux was then changed to both: XRecord and XTest on X11, and the
+desktop portal's GlobalShortcuts and RemoteDesktop under Wayland.
 
 ## The choices that were offered
 

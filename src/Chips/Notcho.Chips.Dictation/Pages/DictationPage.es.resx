@@ -115,4 +115,23 @@
   <data name="Description" xml:space="preserve">
     <value>Mantén una tecla, habla y se escribe: el motor, la tecla y los reemplazos.</value>
   </data>
+  <data name="DictationDesktopKeyTitle" xml:space="preserve">
+    <value>El escritorio pregunta qué tecla usar</value>
+  </data>
+  <data name="DictationDesktopKeyFormat" xml:space="preserve">
+    <value>El escritorio tiene el dictado en {0}</value>
+    <comment>{0} = the key or shortcut as the desktop describes it</comment>
+  </data>
+  <data name="DictationDesktopKeyNote" xml:space="preserve">
+    <value>En Wayland es el escritorio quien guarda la tecla: la primera vez muestra su propia ventana para confirmar la tecla elegida aquí o escoger otra, y después se cambia en los ajustes de teclado del escritorio. Una tecla modificadora sola, como Alt derecha, no se puede usar allí, y Esc no cancela un dictado.</value>
+  </data>
+  <data name="DictationDesktopRefusedTitle" xml:space="preserve">
+    <value>El escritorio no asignó la tecla</value>
+  </data>
+  <data name="DictationDesktopRefused" xml:space="preserve">
+    <value>Notcho pide al escritorio la tecla del dictado en su propia ventana, y se cerró o se rechazó. Vuelve a pedirla para elegir una tecla allí.</value>
+  </data>
+  <data name="DictationDesktopAskAgain" xml:space="preserve">
+    <value>Volver a pedírsela al escritorio</value>
+  </data>
 </root>
