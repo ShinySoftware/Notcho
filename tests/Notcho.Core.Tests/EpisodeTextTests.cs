@@ -107,12 +107,15 @@ public sealed class EpisodeTextTests
     }
 
     [Theory]
-    [InlineData("https://example.com/feed/episode-12.mp3?token=1", true)]
-    [InlineData("https://cdn.example.com/talk.MP4", true)]
-    [InlineData("https://www.youtube.com/watch?v=abc", false)]
-    [InlineData("https://www.youtube.com/playlist?list=PL1", false)]
-    public void DirectLinksAreTheOnesToARecording(string url, bool direct)
-        => Assert.Equal(direct, EpisodeText.IsDirectLink(url));
+    [InlineData("audio/mpeg", ".mp3")]
+    [InlineData("Audio/X-M4A", ".m4a")]
+    [InlineData("video/mp4", ".mp4")]
+    [InlineData("video/quicktime", ".mov")]
+    [InlineData("text/html", null)]
+    [InlineData("application/octet-stream", null)]
+    [InlineData(null, null)]
+    public void ADownloadsTypeGivesItsExtension(string? type, string? extension)
+        => Assert.Equal(extension, EpisodeText.ExtensionOf(type));
 
     [Fact]
     public void TranscriptIsParagraphsWithTheirTimes()

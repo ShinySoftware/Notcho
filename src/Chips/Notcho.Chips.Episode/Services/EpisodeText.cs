@@ -30,7 +30,7 @@ public sealed record EpisodeWriting(
 /// </summary>
 public static class EpisodeText
 {
-    /// <summary>The kinds of file Episode takes: what ffmpeg reads that's a recording.</summary>
+    /// <summary>The kinds of file Episode takes: recordings and videos the system's decoders read (each computer some of them).</summary>
     public static readonly IReadOnlySet<string> MediaExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         ".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wma", ".aiff", ".aif",
@@ -47,8 +47,28 @@ public static class EpisodeText
 
     public static bool IsLink(string source) => source.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || source.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A link straight to a recording (its path ends in a media file's extension), which is downloaded as it is rather than through yt-dlp.</summary>
-    public static bool IsDirectLink(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && IsMedia(uri.AbsolutePath);
+    /// <summary>A download's extension from its content type ("audio/mpeg" is ".mp3"), for a link whose path doesn't say; null for anything else.</summary>
+    public static string? ExtensionOf(string? mediaType) => mediaType?.ToLowerInvariant() switch
+    {
+        "audio/mpeg" or "audio/mp3" => ".mp3",
+        "audio/mp4" or "audio/m4a" or "audio/x-m4a" => ".m4a",
+        "audio/aac" or "audio/x-aac" => ".aac",
+        "audio/wav" or "audio/x-wav" or "audio/wave" or "audio/vnd.wave" => ".wav",
+        "audio/flac" or "audio/x-flac" => ".flac",
+        "audio/ogg" => ".ogg",
+        "audio/opus" => ".opus",
+        "audio/aiff" or "audio/x-aiff" => ".aiff",
+        "audio/x-ms-wma" => ".wma",
+        "audio/webm" or "video/webm" => ".webm",
+        "video/mp4" => ".mp4",
+        "video/quicktime" => ".mov",
+        "video/x-m4v" => ".m4v",
+        "video/x-matroska" => ".mkv",
+        "video/x-msvideo" => ".avi",
+        "video/x-ms-wmv" => ".wmv",
+        "video/mpeg" => ".mpg",
+        _ => null
+    };
 
     /// <summary>The web links in what was typed or pasted, one per word, in order and without repeats.</summary>
     public static IReadOnlyList<string> Links(string? text)

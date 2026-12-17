@@ -11,8 +11,7 @@ namespace Notcho.Services;
 /// The Episode tab's queue and list: recordings dropped or picked, and links typed or pasted, taken one at a time
 /// (downloaded, their sound taken out, transcribed by Whisper, then titles, descriptions, chapters and tags written by the
 /// Assistant's AI service), and kept once done, to copy from, save as Markdown or subtitles, or delete. Made for
-/// backfilling a channel: a playlist's or a channel's link opens out into its videos, and what's already here is never
-/// added twice.
+/// backfilling a channel: a folder's worth at a time, and what's already here is never added twice.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -107,23 +106,11 @@ public sealed class EpisodeService
     /// <summary>The Whisper model in use, by name, for the tab to say.</summary>
     public string WhisperModel => this.speech.Models.Selected.FileName;
 
-    public bool HasFfmpeg => this.media.Ffmpeg != null;
-
-    public bool HasYtDlp => this.media.YtDlp != null;
+    /// <summary>Something here can take the sound out of a recording (the system can, but on a Linux without GStreamer).</summary>
+    public bool CanExtract => this.media.CanExtract;
 
     /// <summary>The AI service that writes, when one is set up and ready.</summary>
     public IAiChat? Writer => this.chats.FirstOrDefault(c => c.IsReady);
-
-    /// <summary>How to install a tool here, as a command to paste in a terminal.</summary>
-    public static string InstallCommand(string tool) => (tool, OperatingSystem.IsMacOS(), OperatingSystem.IsWindows()) switch
-    {
-        ("yt-dlp", true, _) => "brew install yt-dlp",
-        ("yt-dlp", _, true) => "winget install yt-dlp",
-        ("yt-dlp", _, _) => "pipx install yt-dlp",
-        (_, true, _) => "brew install ffmpeg",
-        (_, _, true) => "winget install ffmpeg",
-        _ => "sudo apt install ffmpeg"
-    };
 
     /// <summary>Reads the episodes kept here, and carries on with the queue.</summary>
     public void Start()
@@ -390,9 +377,12 @@ public sealed class EpisodeService
             {
                 this.logger.LogWarning(ex, "Episode {Name} failed", item.Name);
                 item.State = EpisodeState.Failed;
-                item.Error = ex is EpisodeToolMissingException missing
-                    ? this.l.NeedsToolFormat(missing.Tool, InstallCommand(missing.Tool))
-                    : ex.Message;
+                item.Error = ex switch
+                {
+                    EpisodeNotARecordingException => this.l.NotARecording,
+                    EpisodeCantReadException cant => this.l.CantReadFormat(cant.Extension.TrimStart('.').ToUpperInvariant()),
+                    _ => ex.Message
+                };
                 item.Progress = null;
                 this.SaveIfKept(item);
                 this.Raise();
@@ -412,61 +402,8 @@ public sealed class EpisodeService
     async Task ProcessAsync(EpisodeItem item, CancellationToken ct)
     {
         if (item.Lines.Count == 0)
-        {
-            if (item.IsLink && !item.Resolved && !EpisodeText.IsDirectLink(item.Source) && await this.OpenOutAsync(item, ct).ConfigureAwait(false))
-                return;
             await this.TranscribeAsync(item, ct).ConfigureAwait(false);
-        }
         await this.WriteAsync(item, ct).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Looks at a link through yt-dlp: a playlist or a channel is replaced in the queue by its videos (those not already
-    /// here), true; a single video carries on, with its title, false.
-    /// </summary>
-    async Task<bool> OpenOutAsync(EpisodeItem item, CancellationToken ct)
-    {
-        this.Step(item, EpisodeState.Fetching);
-        var links = await this.media.ResolveAsync(item.Source, ct).ConfigureAwait(false);
-        if (links.Count == 0)
-            throw new InvalidOperationException(this.l.NothingAtLink);
-
-        if (links.Count == 1)
-        {
-            item.Resolved = true;
-            if (links[0].Title is { Length: > 0 } title)
-                item.Name = title;
-            this.SaveIfKept(item);
-            return false;
-        }
-
-        var added = new List<EpisodeItem>();
-        lock (this.gate)
-        {
-            var at = this.items.IndexOf(item);
-            if (at < 0)
-                return true;
-            this.items.RemoveAt(at);
-            foreach (var link in links.Where(link => !this.items.Any(i => SameSource(i.Source, link.Url))))
-            {
-                var video = new EpisodeItem
-                {
-                    Source = link.Url,
-                    Name = link.Title ?? link.Url,
-                    Added = item.Added,
-                    State = EpisodeState.Waiting,
-                    Resolved = true
-                };
-                this.items.Insert(at + added.Count, video);
-                added.Add(video);
-            }
-        }
-        TryDelete(this.PathOf(item));
-        foreach (var video in added)
-            this.Save(video);
-        Usage.Action("episode.playlist", ("count", added.Count.ToString()));
-        this.Raise();
-        return true;
     }
 
     async Task TranscribeAsync(EpisodeItem item, CancellationToken ct)
@@ -479,10 +416,10 @@ public sealed class EpisodeService
             if (item.IsLink)
             {
                 this.Step(item, EpisodeState.Fetching);
-                var (path, title) = await this.media.DownloadAsync(item.Source, this.downloads, item.Id, this.ProgressOf(item), ct).ConfigureAwait(false);
+                var (path, title) = await EpisodeMedia.DownloadAsync(item.Source, this.downloads, item.Id, this.ProgressOf(item), ct).ConfigureAwait(false);
                 downloaded = path;
                 input = path;
-                if (title is { Length: > 0 } && !item.Resolved)
+                if (title is { Length: > 0 })
                     item.Name = title;
             }
             else if (!File.Exists(input))
@@ -491,7 +428,7 @@ public sealed class EpisodeService
             }
 
             this.Step(item, EpisodeState.Preparing);
-            await this.media.ExtractAudioAsync(input, wav, ct).ConfigureAwait(false);
+            await this.media.ExtractAudioAsync(input, wav, this.ProgressOf(item), ct).ConfigureAwait(false);
 
             this.Step(item, EpisodeState.Transcribing);
             using var timing = Usage.Time("episode.transcribe");

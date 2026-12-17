@@ -4,8 +4,8 @@ using Notcho.Views;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Episode: recordings (audio or video) dropped or picked, and links (a video's, a playlist's, a channel's, or a
-/// recording's own) typed or pasted, transcribed by Dictation's Whisper and written up by the Assistant's AI service
+/// Episode: recordings (audio or video) dropped or picked, and links straight to recordings typed or pasted, their
+/// sound read by the system's own decoders (nothing to install), transcribed by Dictation's Whisper and written up by the Assistant's AI service
 /// (titles, descriptions, YouTube chapters, tags), with subtitles from the transcript. A queue taken one at a time, for
 /// backfilling a channel, and a list of those done to copy from, save as Markdown or SRT, or delete.
 /// </summary>

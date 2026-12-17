@@ -6,8 +6,8 @@ namespace Notcho.Services;
 
 /// <summary>
 /// Links to add to the Episode queue, typed or pasted into the shared quick entry popup (the notch never takes the
-/// keyboard, see <see cref="EntryWindow"/>): as many as wanted, a line each, a video's, a playlist's or a channel's, or a
-/// recording's own. Opens with what's on the clipboard when it's links. Add puts them in the queue (Return is a new
+/// keyboard, see <see cref="EntryWindow"/>): as many as wanted, a line each, each straight to an audio or
+/// video file (a web page, a video site's, is turned away when it's downloaded). Opens with what's on the clipboard when it's links. Add puts them in the queue (Return is a new
 /// line, for the next link); Escape or clicking away adds nothing.
 /// </summary>
 [Singleton]
@@ -37,7 +37,7 @@ public sealed class EpisodeLinkEntry(IQuickEntryService quickEntry, EpisodeServi
         };
         editor.Loaded += (_, _) => editor.Dispatcher.Dispatch(() => editor.Focus());
 
-        var note = Ui.Label(episodes.HasYtDlp ? l.Note : l.NoteNeedsYtDlpFormat(EpisodeService.InstallCommand("yt-dlp")), 10, color: episodes.HasYtDlp ? Ui.Tertiary : Ui.Orange);
+        var note = Ui.Label(l.Note, 10, color: Ui.Tertiary);
         note.LineBreakMode = LineBreakMode.WordWrap;
 
         void Add()

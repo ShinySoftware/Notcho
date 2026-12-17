@@ -100,16 +100,13 @@ sealed class EpisodeTab : VerticalStackLayout
         this.episodes.AddFiles(paths);
     }
 
-    /// <summary>What's missing, and how to get it: Whisper's model, ffmpeg, an AI service.</summary>
+    /// <summary>What's missing, and how to get it: Whisper's model, a way to read recordings (Linux without GStreamer), an AI service.</summary>
     IEnumerable<View> Notes()
     {
         if (!this.episodes.CanTranscribe)
             yield return Note(this.l.NeedsWhisper, Ui.Orange, Ui.Chip(this.l.Settings, () => SpeechNote.OpenSettings?.Invoke(), tint: Ui.Orange, symbol: "waveform"));
-        if (!this.episodes.HasFfmpeg)
-        {
-            var command = EpisodeService.InstallCommand("ffmpeg");
-            yield return Note(this.l.NeedsFfmpegFormat(command), Ui.Orange, this.CopyButton("install/ffmpeg", command));
-        }
+        if (!this.episodes.CanExtract)
+            yield return Note(this.l.NoDecoders, Ui.Orange, null);
         if (this.episodes.Writer == null)
             yield return Note(this.l.NoWriter, Ui.Secondary, null);
     }

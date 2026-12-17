@@ -7,9 +7,9 @@ public enum EpisodeState
 {
     /// <summary>In the queue, its turn not come yet.</summary>
     Waiting,
-    /// <summary>A link being looked at (a playlist opened out) or downloaded.</summary>
+    /// <summary>A link's recording being downloaded.</summary>
     Fetching,
-    /// <summary>Its sound being taken out for Whisper (ffmpeg, to 16 kHz WAV).</summary>
+    /// <summary>Its sound being taken out for Whisper (the system's decoders, to 16 kHz WAV).</summary>
     Preparing,
     /// <summary>Whisper working through it.</summary>
     Transcribing,
@@ -38,7 +38,7 @@ public sealed class EpisodeItem
     /// <summary>A file's path, or the link it came from.</summary>
     public string Source { get; set; } = "";
 
-    /// <summary>What it's called: the file's name, or the video's title once it's known.</summary>
+    /// <summary>What it's called: the file's name, or the link's.</summary>
     public string Name { get; set; } = "";
 
     public DateTimeOffset Added { get; set; }
@@ -46,9 +46,6 @@ public sealed class EpisodeItem
     public DateTimeOffset? Finished { get; set; }
 
     public EpisodeState State { get; set; }
-
-    /// <summary>A link already looked at by yt-dlp (one video, not a playlist to open out): only downloaded now.</summary>
-    public bool Resolved { get; set; }
 
     /// <summary>Why it stopped, for <see cref="EpisodeState.Failed"/>.</summary>
     public string? Error { get; set; }

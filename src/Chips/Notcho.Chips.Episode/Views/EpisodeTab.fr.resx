@@ -19,17 +19,11 @@
   <data name="Settings" xml:space="preserve">
     <value>Paramètres</value>
   </data>
-  <data name="NeedsFfmpeg" xml:space="preserve">
-    <value>Il faut ffmpeg pour lire les enregistrements : {0}</value>
-  </data>
   <data name="NoWriter" xml:space="preserve">
     <value>Aucun service d'IA n'est configuré dans Paramètres ▸ Assistant : vous aurez transcriptions et sous-titres, et le reste pourra être rédigé plus tard.</value>
   </data>
   <data name="Drop" xml:space="preserve">
     <value>Déposez de l'audio ou de la vidéo ici</value>
-  </data>
-  <data name="DropDetail" xml:space="preserve">
-    <value>ou ajoutez des liens vers des vidéos, playlists ou chaînes YouTube pour transcrire tout un catalogue</value>
   </data>
   <data name="Queue" xml:space="preserve">
     <value>File · {0}</value>
@@ -141,5 +135,11 @@
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Annuler</value>
+  </data>
+  <data name="DropDetail" xml:space="preserve">
+    <value>ou ajoutez des liens vers des enregistrements, comme les épisodes d'un podcast, pour transcrire tout un catalogue</value>
+  </data>
+  <data name="NoDecoders" xml:space="preserve">
+    <value>Impossible de lire les enregistrements ici : Notcho a besoin de GStreamer, présent sur la plupart des bureaux Linux, ou de ffmpeg.</value>
   </data>
 </root>

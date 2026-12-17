@@ -37,13 +37,6 @@
   <data name="ExportAll" xml:space="preserve">
     <value>Export every episode to a folder</value>
   </data>
-  <data name="NeedsTool" xml:space="preserve">
-    <value>Needs {0}: install it with {1}, then try again.</value>
-    <comment>{0} is a tool (ffmpeg, yt-dlp), {1} the command that installs it</comment>
-  </data>
-  <data name="NothingAtLink" xml:space="preserve">
-    <value>Nothing to download at this link.</value>
-  </data>
   <data name="FileGone" xml:space="preserve">
     <value>The file isn't there any more.</value>
   </data>
@@ -58,5 +51,12 @@
   </data>
   <data name="UnreadableAnswer" xml:space="preserve">
     <value>The AI service's answer couldn't be read.</value>
+  </data>
+  <data name="NotARecording" xml:space="preserve">
+    <value>This link is to a web page, not a recording. Use a link straight to the audio or video file.</value>
+  </data>
+  <data name="CantRead" xml:space="preserve">
+    <value>This computer can't read {0} files. Save it as MP4 or MP3 and add that instead.</value>
+    <comment>{0} is a kind of file (WEBM, MKV)</comment>
   </data>
 </root>

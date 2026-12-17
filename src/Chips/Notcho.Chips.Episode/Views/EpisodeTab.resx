@@ -19,18 +19,11 @@
   <data name="Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="NeedsFfmpeg" xml:space="preserve">
-    <value>Needs ffmpeg to read recordings: {0}</value>
-    <comment>{0} is the command that installs ffmpeg</comment>
-  </data>
   <data name="NoWriter" xml:space="preserve">
     <value>No AI service is set up in Settings ▸ Assistant: you'll get transcripts and subtitles, and can have the rest written later.</value>
   </data>
   <data name="Drop" xml:space="preserve">
     <value>Drop audio or video here</value>
-  </data>
-  <data name="DropDetail" xml:space="preserve">
-    <value>or add links to YouTube videos, playlists or channels to transcribe a whole back catalogue</value>
   </data>
   <data name="Queue" xml:space="preserve">
     <value>Queue · {0}</value>
@@ -147,5 +140,11 @@
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
+  </data>
+  <data name="DropDetail" xml:space="preserve">
+    <value>or add links to recordings, such as a podcast's episodes, to transcribe a whole back catalogue</value>
+  </data>
+  <data name="NoDecoders" xml:space="preserve">
+    <value>Can't read recordings here: Notcho needs GStreamer, which most Linux desktops have, or ffmpeg.</value>
   </data>
 </root>

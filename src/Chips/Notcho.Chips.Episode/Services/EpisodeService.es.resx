@@ -37,12 +37,6 @@
   <data name="ExportAll" xml:space="preserve">
     <value>Exportar todos los episodios a una carpeta</value>
   </data>
-  <data name="NeedsTool" xml:space="preserve">
-    <value>Hace falta {0}: instálalo con {1} y vuelve a intentarlo.</value>
-  </data>
-  <data name="NothingAtLink" xml:space="preserve">
-    <value>No hay nada que descargar en este enlace.</value>
-  </data>
   <data name="FileGone" xml:space="preserve">
     <value>El archivo ya no está.</value>
   </data>
@@ -57,5 +51,12 @@
   </data>
   <data name="UnreadableAnswer" xml:space="preserve">
     <value>No se pudo leer la respuesta del servicio de IA.</value>
+  </data>
+  <data name="NotARecording" xml:space="preserve">
+    <value>Este enlace lleva a una página web, no a una grabación. Usa un enlace directo al archivo de audio o vídeo.</value>
+  </data>
+  <data name="CantRead" xml:space="preserve">
+    <value>Este ordenador no puede leer archivos {0}. Guárdalo como MP4 o MP3 y añade ese.</value>
+    <comment>{0} is a kind of file (WEBM, MKV)</comment>
   </data>
 </root>
