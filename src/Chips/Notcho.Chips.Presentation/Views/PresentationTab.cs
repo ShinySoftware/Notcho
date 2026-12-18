@@ -43,7 +43,9 @@ sealed class PresentationTab : Grid
             ? named ? l.PresentPresentingFormat(presentation.ModeName) : l.PresentPresenting
             : named ? l.PresentModeSwitchFormat(presentation.ModeName) : l.PresentModeSwitch, 15, bold: true);
         var summary = Ui.Caption(presentation.Summary);
-        summary.LineBreakMode = LineBreakMode.WordWrap;
+        // Two lines at most, ending in an ellipsis when every step doesn't fit: word wrapped and cut at two lines, the list
+        // stopped mid-sentence ("opens the slide keys and") as if that were all it did.
+        summary.LineBreakMode = LineBreakMode.TailTruncation;
         summary.MaxLines = 2;
         var toggle = Ui.Chip(on ? l.PresentPresenting : l.PresentModeSwitch, presentation.Toggle, selected: on, tint: Ui.Orange,
             symbol: on ? "stop.fill" : "play.rectangle.fill", id: "PresentationToggle");
