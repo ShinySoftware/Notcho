@@ -20,7 +20,7 @@ sealed class MacFileDialogs : IFileDialogs
         panel.NameFieldStringValue = suggestedName;
         panel.AllowedContentTypes = [UTTypes.Json];
         panel.CanCreateDirectories = true;
-        return Task.FromResult(Run(panel) ? panel.Url?.Path : null);
+        return RunAsync(panel, () => panel.Url?.Path);
     }
 
     public Task<string?> OpenAsync(string title)
@@ -31,7 +31,7 @@ sealed class MacFileDialogs : IFileDialogs
         panel.CanChooseFiles = true;
         panel.CanChooseDirectories = false;
         panel.AllowsMultipleSelection = false;
-        return Task.FromResult(Run(panel) ? panel.Url?.Path : null);
+        return RunAsync(panel, () => panel.Url?.Path);
     }
 
     public Task<string?> PickAnyAsync(string title)
@@ -43,7 +43,7 @@ sealed class MacFileDialogs : IFileDialogs
         panel.AllowsMultipleSelection = false;
         // Apps are bundles: offered as one item, not opened up as folders.
         panel.TreatsFilePackagesAsDirectories = false;
-        return Task.FromResult(Run(panel) ? panel.Url?.Path : null);
+        return RunAsync(panel, () => panel.Url?.Path);
     }
 
     public Task<string?> PickFileAsync(string title, IReadOnlyList<string> extensions)
@@ -55,7 +55,7 @@ sealed class MacFileDialogs : IFileDialogs
         panel.CanChooseFiles = true;
         panel.CanChooseDirectories = false;
         panel.AllowsMultipleSelection = false;
-        return Task.FromResult(Run(panel) ? panel.Url?.Path : null);
+        return RunAsync(panel, () => panel.Url?.Path);
     }
 
     /// <summary>Any number of files, picked together with Command or Shift held.</summary>
@@ -67,8 +67,7 @@ sealed class MacFileDialogs : IFileDialogs
         panel.CanChooseDirectories = false;
         panel.AllowsMultipleSelection = true;
         panel.TreatsFilePackagesAsDirectories = false;
-        IReadOnlyList<string> chosen = Run(panel) ? panel.Urls.Select(u => u.Path).OfType<string>().ToList() : [];
-        return Task.FromResult(chosen);
+        return RunAsync<IReadOnlyList<string>>(panel, () => panel.Urls.Select(u => u.Path).OfType<string>().ToList(), []);
     }
 
     public Task<string?> PickFolderAsync(string title)
@@ -80,18 +79,43 @@ sealed class MacFileDialogs : IFileDialogs
         panel.CanChooseDirectories = true;
         panel.CanCreateDirectories = true;
         panel.AllowsMultipleSelection = false;
-        return Task.FromResult(Run(panel) ? panel.Url?.Path : null);
+        return RunAsync(panel, () => panel.Url?.Path);
     }
 
     /// <summary>
-    /// Runs the panel modally. Notcho is an agent app with no Dock icon, so it's brought forward first, or
-    /// the panel would open behind whatever app was in front; and it's put over the notch (Status), so a panel kept open
-    /// stays open without covering the dialog.
+    /// Shows the panel and gives what was picked, or <paramref name="cancelled"/>. Asked for from a window of Notcho's
+    /// own with a title bar (Settings, the setup window), it's a sheet on that window: Settings is kept over the notch
+    /// (one level above Status) and put back there as it becomes key, so a panel run on its own at that level went
+    /// behind it, and with a modal run waiting nothing else answered, which looked like Notcho had locked up. A sheet
+    /// can't fall behind its window. Asked for from the notch's panel (borderless), it's run on its own, over Settings
+    /// too, and Notcho is brought forward first: it's an agent app with no Dock icon, so the panel would otherwise open
+    /// behind whatever app was in front.
     /// </summary>
-    static bool Run(NSSavePanel panel)
+    static Task<T> RunAsync<T>(NSSavePanel panel, Func<T> picked, T cancelled)
     {
-        panel.Level = NSWindowLevel.Status + 1;
         NSApplication.SharedApplication.Activate();
-        return panel.RunModal() == (nint)(long)NSModalResponse.OK;
+        var owner = Owner();
+        if (owner == null)
+        {
+            panel.Level = NSWindowLevel.Status + 2;
+            var ok = panel.RunModal() == (nint)(long)NSModalResponse.OK;
+            return Task.FromResult(ok ? picked() : cancelled);
+        }
+
+        var done = new TaskCompletionSource<T>();
+        panel.BeginSheet(owner, response => done.TrySetResult(response == (nint)(long)NSModalResponse.OK ? picked() : cancelled));
+        return done.Task;
+    }
+
+    static Task<string?> RunAsync(NSSavePanel panel, Func<string?> picked) => RunAsync(panel, picked, null);
+
+    /// <summary>The window of Notcho's that asked, when it's one with a title bar that a sheet can hang from.</summary>
+    static NSWindow? Owner()
+    {
+        var app = NSApplication.SharedApplication;
+        var window = app.KeyWindow ?? app.MainWindow;
+        if (window == null || !window.IsVisible || window.AttachedSheet != null)
+            return null;
+        return window.StyleMask.HasFlag(NSWindowStyle.Titled) ? window : null;
     }
 }
