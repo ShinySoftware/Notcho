@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <!-- Notcho pairing: the computers the keyboard and mouse go to, and the link they go over. -->
+        <ProjectReference Include="../../Libraries/Notcho.Computers/Notcho.Computers.csproj" />
+    </ItemGroup>
+</Project>
