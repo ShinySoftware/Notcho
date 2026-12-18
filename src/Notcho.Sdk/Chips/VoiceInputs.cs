@@ -5,7 +5,8 @@ namespace Notcho.Chips;
 /// <summary>
 /// A feature that listens through the microphone when its own key is pressed: Dictation, the Assistant's voice. Several
 /// can be on at once, each on its key, but only one listens at a time: the one whose key was pressed last takes the
-/// microphone (<see cref="VoiceInputs.TakeAsync"/>), and the one listening lets go of it first.
+/// microphone (<see cref="VoiceInputs.TakeAsync"/>), and the one listening lets go of it first. One that
+/// <see cref="CanStartRemotely"/> can also be started and stopped from a paired phone, whose microphone it then hears.
 /// </summary>
 public interface IVoiceInput
 {
@@ -20,6 +21,36 @@ public interface IVoiceInput
     /// Assistant stops reading its reply and closes the microphone until its key is pressed again).
     /// </summary>
     Task LetGoAsync();
+
+    /// <summary>
+    /// What the phone's Microphone page calls it, in Notcho's language. Only read for an input that
+    /// <see cref="CanStartRemotely"/>.
+    /// </summary>
+    string Name => this.Id;
+
+    /// <summary>
+    /// It can be started without its key, from a paired phone that's the microphone (the Deck's Microphone page): false
+    /// for an input that only ever listens on its own key, which is every one that doesn't say otherwise.
+    /// </summary>
+    bool CanStartRemotely => false;
+
+    /// <summary>
+    /// Why it can't be started from a phone right now (turned off, not allowed to type), as a sentence for the phone to
+    /// show; null when it can. Asked every few seconds while a phone has the page open, so it's cheap.
+    /// </summary>
+    string? RemoteProblem => null;
+
+    /// <summary>
+    /// Starts listening as its key would, but for as long as the phone talks rather than while a key is held. It still
+    /// takes the microphone through <see cref="VoiceInputs.TakeAsync"/>, so one listener at a time holds.
+    /// </summary>
+    Task StartRemotelyAsync() => Task.CompletedTask;
+
+    /// <summary>
+    /// The phone stopped talking (let go, or went away mid-word): whatever was heard is used, as letting go of the key does
+    /// (Dictation types it). The phone's audio has already ended when this is called.
+    /// </summary>
+    Task StopRemotelyAsync() => Task.CompletedTask;
 }
 
 /// <summary>

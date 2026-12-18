@@ -88,6 +88,7 @@
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Prompter/Notcho.Deck.Pages.Prompter.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Music/Notcho.Deck.Pages.Music.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Sound/Notcho.Deck.Pages.Sound.csproj" />
+        <Project Path="src/DeckPages/Notcho.Deck.Pages.Microphone/Notcho.Deck.Pages.Microphone.csproj" />
     </Folder>
     <Project Path="src/Notcho/Notcho.csproj" />
     <Project Path="src/Notcho.Linux/Notcho.Linux.csproj" />

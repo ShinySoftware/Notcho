@@ -25,4 +25,16 @@
   <data name="CouldntType" xml:space="preserve">
     <value>No se pudo escribir: está en la lista reciente</value>
   </data>
+  <data name="Name" xml:space="preserve">
+    <value>Dictado</value>
+  </data>
+  <data name="RemoteOff" xml:space="preserve">
+    <value>El Dictado está desactivado en el ordenador: actívalo en Ajustes ▸ Dictado.</value>
+  </data>
+  <data name="RemoteNotAllowed" xml:space="preserve">
+    <value>Notcho aún no tiene permiso para escribir en el ordenador: permítelo en Ajustes ▸ Dictado.</value>
+  </data>
+  <data name="RemoteUnsupported" xml:space="preserve">
+    <value>El Dictado no puede escribir en las apps de este ordenador.</value>
+  </data>
 </root>

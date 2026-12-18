@@ -8,8 +8,8 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Speech to text, for everything in Notcho that listens (voice notes, Dictation, Translation's Speak, the Teleprompter
-/// following your voice): the engine, its models and their downloads, its page in Settings and the download's badge.
-/// No tab of its own. Chips that listen say <c>chip.Requires(SpeechChip.ChipId)</c>.
+/// following your voice): the engine, its models and their downloads, its page in Settings and the download's badge,
+/// and a paired phone as the microphone (the Deck's Microphone page). No tab of its own. Chips that listen say <c>chip.Requires(SpeechChip.ChipId)</c>.
 /// </summary>
 /// <remarks>
 /// The head registers the platform's own recognizer (where there is one), Shiny.Audio's services and Shiny.Net.Http's
@@ -41,6 +41,12 @@ public sealed class SpeechChip : NotchoChip
         chip.Item<ModelDownloadItem>();
         chip.Services.AddSingleton<SpeechNotes>();
         chip.Lifecycle<SpeechNotes>(StartPhase.Early);
+
+        // A paired phone as the microphone (the Deck's Microphone page), for Dictation and the Assistant's voice. By its
+        // class only: as an IAudioSource it would stand in for the head's microphone everywhere.
+        chip.Services.AddSingleton<PhoneMicrophone>();
+        chip.DeckPage<MicrophoneModule>();
+        chip.WebGrant<MicrophoneGrant>();
     }
 }
 

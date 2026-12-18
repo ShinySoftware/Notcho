@@ -1,0 +1,194 @@
+/* The Microphone page: what to talk to across the top, the big button in the middle of whatever room is left, its meter
+   and a line under it, and hold or tap at the bottom, under a thumb. Sized by the room the page is given (the .deck-page
+   container), never the screen's: the button is as big as fits, and side by side with the rest when the room is wide
+   and short. The colours are app.css's (:root). */
+.mic-page {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 100%;
+    padding: 6px var(--pad) var(--pad);
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.mic-top {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 34px;
+}
+
+.mic-inputs, .mic-modes {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border-radius: var(--radius);
+    background: var(--well);
+}
+
+.mic-input, .mic-mode {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: calc(var(--radius) - 4px);
+    background: transparent;
+    color: var(--secondary);
+    font: inherit;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--press), color var(--press);
+}
+
+.mic-input.picked, .mic-mode.picked {
+    background: var(--raised);
+    color: var(--text);
+    box-shadow: var(--edge), var(--lip);
+}
+
+.mic-input.not-ready {
+    color: var(--faint);
+}
+
+.mic-middle {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+/* Round and as big as fits: never past the room's width or most of its height. */
+.mic-button {
+    --level: 0;
+    width: min(64cqw, 46cqh, 320px);
+    height: min(64cqw, 46cqh, 320px);
+    min-width: 120px;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--raised);
+    color: var(--text);
+    box-shadow: var(--edge), 0 4px 0 rgba(0, 0, 0, 0.45);
+    font: inherit;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--press), background-color var(--press), box-shadow var(--press);
+}
+
+.mic-button svg {
+    width: 38%;
+    height: 38%;
+    fill: currentColor;
+}
+
+.mic-button-text {
+    padding: 0 14px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--secondary);
+}
+
+.mic-button:disabled {
+    opacity: 0.4;
+}
+
+/* Talking: red, pressed in, and a ring that grows with the level. */
+.mic-button.talking {
+    background: var(--salsa);
+    color: #2a0603;
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--salsa-deep), 0 0 0 calc(4px + var(--level) * 22px) rgba(255, 90, 78, 0.28);
+}
+
+.mic-button.talking .mic-button-text {
+    color: #2a0603;
+}
+
+.mic-meter {
+    --level: 0;
+    width: min(64cqw, 320px);
+    height: 8px;
+    border-radius: 4px;
+    background: var(--well);
+    overflow: hidden;
+}
+
+.mic-meter-fill {
+    width: 100%;
+    height: 100%;
+    background: var(--guac);
+    transform-origin: left center;
+    transform: scaleX(var(--level));
+    transition: transform 60ms linear;
+}
+
+.mic-note {
+    max-width: 34em;
+    min-height: 3em;
+    padding: 0 12px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--secondary);
+}
+
+/* Short and wide (a phone on its side, half a split view): the choices beside the button instead of above and below. */
+@container page (max-height: 479px) and (min-width: 600px) {
+    .mic-page {
+        display: grid;
+        grid-template-columns: 1fr minmax(0, 1.4fr);
+        grid-template-rows: auto auto 1fr auto;
+        column-gap: 18px;
+    }
+
+    .mic-top {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .mic-inputs {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .mic-modes {
+        grid-column: 1;
+        grid-row: 4;
+    }
+
+    .mic-middle {
+        grid-column: 2;
+        grid-row: 1 / span 4;
+    }
+
+    .mic-button {
+        width: min(36cqw, 62cqh, 280px);
+        height: min(36cqw, 62cqh, 280px);
+    }
+
+    .mic-meter {
+        width: min(36cqw, 280px);
+    }
+}
+
+/* Plenty of room (a tablet, a monitor): the choices kept to a width that reads as one row. */
+@container page (min-width: 1024px) {
+    .mic-inputs, .mic-modes {
+        align-self: center;
+        width: 520px;
+    }
+}

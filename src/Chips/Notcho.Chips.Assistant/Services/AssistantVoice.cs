@@ -19,7 +19,9 @@ namespace Notcho.Services;
 /// Only on while <see cref="AssistantSettings.AssistantVoiceOn"/>; it can be on with Dictation, each on its own key, and
 /// the key pressed last has the microphone (<see cref="VoiceInputs"/>): pressing Dictation's while this listens or reads
 /// a reply pauses it (the microphone closed, the reply silent, still shown), until this key is pressed again. Pressing
-/// the key while a reply is read stops it and listens again; Esc stops it.
+/// the key while a reply is read stops it and listens again; Esc stops it. A paired phone can be its microphone (the
+/// Deck's Microphone page): its button is the key, and while it's attached the voice hears the phone, by Parakeet or
+/// Whisper on this computer (<see cref="SpeechToText.FromPhone"/>), reply and all.
 /// </remarks>
 [Singleton(AsSelf = true)]
 public sealed class AssistantVoice : IVoiceInput
@@ -30,6 +32,8 @@ public sealed class AssistantVoice : IVoiceInput
     readonly IGlobalKey? key;
     readonly AssistantService assistant;
     readonly AssistantSettings settings;
+    readonly AiClients clients;
+    readonly AssistantVoiceLocalized l;
     readonly INotches notches;
     readonly VoiceInputs voiceInputs;
     /// <summary>Tells Get started when the person has talked to the Assistant.</summary>
@@ -50,6 +54,8 @@ public sealed class AssistantVoice : IVoiceInput
         IEnumerable<IAudioPlayer> players,
         AssistantService assistant,
         AssistantSettings settings,
+        AiClients clients,
+        Notcho.Services.AssistantVoiceLocalized l,
         INotches notches,
         VoiceInputs voiceInputs,
         IDispatcher dispatcher,
@@ -61,6 +67,8 @@ public sealed class AssistantVoice : IVoiceInput
         this.key = keys.FirstOrDefault();
         this.assistant = assistant;
         this.settings = settings;
+        this.clients = clients;
+        this.l = l;
         this.notches = notches;
         this.voiceInputs = voiceInputs;
         this.dispatcher = dispatcher;
@@ -190,6 +198,25 @@ public sealed class AssistantVoice : IVoiceInput
             this.logger.LogDebug(ex, "Letting go of the microphone for Dictation");
         }
     }
+
+    string IVoiceInput.Name => this.l.Name;
+
+    /// <summary>Everywhere: talking from a phone needs no key.</summary>
+    bool IVoiceInput.CanStartRemotely => true;
+
+    string? IVoiceInput.RemoteProblem
+        => !this.settings.AssistantVoiceOn ? this.l.VoiceOff
+            : this.settings.CurrentProvider() is not { } provider || this.clients.Problem(provider) != null ? this.l.NoService
+            : null;
+
+    /// <summary>The phone's button down: as the key's press, the notch opening on the Assistant and the voice listening.</summary>
+    Task IVoiceInput.StartRemotelyAsync() => this.TalkAsync();
+
+    /// <summary>
+    /// The phone's button up: nothing to do here, as the phone's audio has ended and the recognizer has finished the phrase,
+    /// which the voice takes as said.
+    /// </summary>
+    Task IVoiceInput.StopRemotelyAsync() => Task.CompletedTask;
 
     async Task AttachAsync(IAiSession session)
     {

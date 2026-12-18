@@ -48,5 +48,6 @@
         <ProjectReference Include="../DeckPages/Notcho.Deck.Pages.Music/Notcho.Deck.Pages.Music.csproj" />
         <ProjectReference Include="../DeckPages/Notcho.Deck.Pages.Sound/Notcho.Deck.Pages.Sound.csproj" />
         <ProjectReference Include="../DeckPages/Notcho.Deck.Pages.Lights/Notcho.Deck.Pages.Lights.csproj" />
+        <ProjectReference Include="../DeckPages/Notcho.Deck.Pages.Microphone/Notcho.Deck.Pages.Microphone.csproj" />
     </ItemGroup>
 </Project>

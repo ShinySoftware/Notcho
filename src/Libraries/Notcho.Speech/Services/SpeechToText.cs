@@ -33,6 +33,12 @@ namespace Notcho.Services;
 /// <see cref="SpeechSettings.SpeechInputs"/>, chosen by Shiny.Speech), the system's default when none is; except Windows' own recognizer, which
 /// always listens to the default (<see cref="InputFollowsDefault"/>).
 /// </para>
+/// <para>
+/// While a paired phone is the microphone (<see cref="FromPhone"/>, the Deck's Microphone page), listening is to the
+/// phone instead, by Parakeet or Whisper (<see cref="PhoneEngine"/>): the computer's own recognizer opens its own
+/// microphone and can't be given another, so with it picked, whichever model is on this computer hears the phone.
+/// Settings' choices are never changed for it.
+/// </para>
 /// </remarks>
 [Singleton]
 public sealed class SpeechToText
@@ -41,6 +47,10 @@ public sealed class SpeechToText
     readonly ISpeechToTextService? platform;
     readonly ISpeechToTextService whisper;
     readonly ISpeechToTextService parakeet;
+    /// <summary>Whisper and Parakeet hearing a paired phone instead of the computer's microphone.</summary>
+    readonly ISpeechToTextService phoneWhisper;
+    readonly ISpeechToTextService phoneParakeet;
+    readonly PhoneMicrophone phone;
     readonly IVoiceTranscriber platformFiles;
     readonly IWhisperTranscriber whisperFiles;
     readonly IParakeetTranscriber parakeetFiles;
@@ -61,6 +71,7 @@ public sealed class SpeechToText
         ParakeetSpeechToTextProvider parakeetProvider,
         ParakeetDownloads parakeetModels,
         IAudioSource audio,
+        PhoneMicrophone phone,
         IVoiceTranscriber platformFiles,
         IWhisperTranscriber whisperFiles,
         IParakeetTranscriber parakeetFiles,
@@ -75,6 +86,10 @@ public sealed class SpeechToText
         this.platform = OperatingSystem.IsLinux() ? null : platform.FirstOrDefault();
         this.whisper = new CloudSpeechToText(whisperProvider, audio, logging.CreateLogger<CloudSpeechToText>());
         this.parakeet = new CloudSpeechToText(parakeetProvider, audio, logging.CreateLogger<CloudSpeechToText>());
+        this.phone = phone;
+        this.Audio = audio;
+        this.phoneWhisper = new CloudSpeechToText(whisperProvider, phone, logging.CreateLogger<CloudSpeechToText>());
+        this.phoneParakeet = new CloudSpeechToText(parakeetProvider, phone, logging.CreateLogger<CloudSpeechToText>());
         this.platformFiles = platformFiles;
         // Counted, so Whisper's model is never let go (idle, or for another model) while a file is being transcribed.
         this.whisperFiles = new CountedWhisperTranscriber(whisperFiles, models);
@@ -82,7 +97,7 @@ public sealed class SpeechToText
         this.logger = logging.CreateLogger<SpeechToText>();
         this.shownEngine = this.Engine;
 
-        foreach (var service in new[] { this.platform, this.whisper, this.parakeet }.OfType<ISpeechToTextService>())
+        foreach (var service in new[] { this.platform, this.whisper, this.parakeet, this.phoneWhisper, this.phoneParakeet }.OfType<ISpeechToTextService>())
         {
             var source = service;
             source.ResultReceived += (_, result) =>
@@ -111,6 +126,40 @@ public sealed class SpeechToText
 
     /// <summary>Parakeet's models, and their downloads.</summary>
     public ParakeetDownloads ParakeetModels { get; }
+
+    /// <summary>The computer's own microphone, as the head gives it.</summary>
+    public IAudioSource Audio { get; }
+
+    /// <summary>A paired phone's microphone, which is listened to instead of the computer's while it's attached.</summary>
+    public PhoneMicrophone Phone => this.phone;
+
+    /// <summary>A phone is the microphone now: <see cref="Start"/> and <see cref="Microphone"/> hear it.</summary>
+    public bool FromPhone => this.phone.IsAttached;
+
+    /// <summary>What to capture from for audio of one's own (Dictation's): the phone while it's attached, else the computer's microphone.</summary>
+    public IAudioSource Microphone => this.FromPhone ? this.phone : this.Audio;
+
+    /// <summary>The engine that hears a phone: Parakeet or Whisper as <see cref="ForPhone"/> picks; null when neither has a model here.</summary>
+    public SpeechEngine? PhoneEngine => ForPhone(this.settings.SpeechEngine, this.ParakeetModels.IsSelectedReady, this.Models.IsSelectedReady);
+
+    /// <summary>
+    /// The engine that hears a phone. A phone can only be heard by a model on this computer (the computer's own recognizer
+    /// opens its own microphone): the one picked when it's Parakeet or Whisper and downloaded, else whichever of the two
+    /// is downloaded, Parakeet first, as it's the quicker; null when neither is.
+    /// </summary>
+    public static SpeechEngine? ForPhone(SpeechEngine picked, bool parakeetReady, bool whisperReady)
+    {
+        if (picked == SpeechEngine.Parakeet && parakeetReady)
+            return SpeechEngine.Parakeet;
+        if (picked == SpeechEngine.Whisper && whisperReady)
+            return SpeechEngine.Whisper;
+        if (parakeetReady)
+            return SpeechEngine.Parakeet;
+        return whisperReady ? SpeechEngine.Whisper : null;
+    }
+
+    /// <summary>The engine listening would use now: the phone's while one is attached, else <see cref="Engine"/>; null when the phone has none.</summary>
+    public SpeechEngine? Hearing => this.FromPhone ? this.PhoneEngine : this.Engine;
 
     /// <summary>The Parakeet transcriber, for Dictation's push to talk (the audio kept while the key is held).</summary>
     public IParakeetTranscriber Parakeet => this.parakeetFiles;
@@ -216,21 +265,38 @@ public sealed class SpeechToText
         _ => this.platform
     };
 
+    /// <summary>The recognizer <see cref="Start"/> uses now: the phone's while one is attached (null when it has no model), else <see cref="Current"/>.</summary>
+    ISpeechToTextService? Listener => !this.FromPhone ? this.Current : this.PhoneEngine switch
+    {
+        SpeechEngine.Whisper => this.phoneWhisper,
+        SpeechEngine.Parakeet => this.phoneParakeet,
+        _ => null
+    };
+
+    /// <summary>The recognizer is Whisper, hearing the computer or a phone: its model is in use while it listens.</summary>
+    bool IsWhisperService(ISpeechToTextService service) => ReferenceEquals(service, this.whisper) || ReferenceEquals(service, this.phoneWhisper);
+
     public Task<AccessState> RequestAccess()
         => this.Current is { } current ? current.RequestAccess() : Task.FromResult(AccessState.NotSupported);
 
-    /// <summary>Starts listening with the engine in use, to the picked microphones (see <see cref="InputDevices"/>). Throws, with a sentence to show, when Whisper has no model yet.</summary>
+    /// <summary>
+    /// Starts listening with the engine in use, to the picked microphones (see <see cref="InputDevices"/>), or to the
+    /// phone while one is attached (<see cref="FromPhone"/>). Throws, with a sentence to show, when there's no model yet.
+    /// </summary>
     public async Task Start(SpeechRecognitionOptions? options = null)
     {
-        var current = this.Current ?? throw new InvalidOperationException(SpeechText.NoRecognition);
-        if (this.NeedsModel)
+        var fromPhone = this.FromPhone;
+        if (fromPhone && this.PhoneEngine == null)
+            throw new InvalidOperationException(SpeechText.NeedsModel);
+        var current = this.Listener ?? throw new InvalidOperationException(SpeechText.NoRecognition);
+        if (!fromPhone && this.NeedsModel)
             throw new InvalidOperationException(SpeechText.NeedsModel);
         // The picked microphones, unless the caller named its own (a voice note hears what it records).
         options ??= new SpeechRecognitionOptions();
         if (options.InputDevices is not { Count: > 0 })
             options = options with { InputDevices = this.InputDevices };
         this.started = current;
-        if (ReferenceEquals(current, this.whisper) && !this.listeningWithWhisper)
+        if (this.IsWhisperService(current) && !this.listeningWithWhisper)
         {
             this.listeningWithWhisper = true;
             this.Models.BeginUse();
@@ -267,7 +333,7 @@ public sealed class SpeechToText
     /// <summary>Live listening with Whisper ended: its model can be let go again (when idle, or now if it was asked for).</summary>
     void EndWhisperListening(ISpeechToTextService stopped)
     {
-        if (ReferenceEquals(stopped, this.whisper) && this.listeningWithWhisper)
+        if (this.IsWhisperService(stopped) && this.listeningWithWhisper)
         {
             this.listeningWithWhisper = false;
             this.Models.EndUse();
@@ -302,7 +368,7 @@ public sealed class SpeechToText
         this.logger.LogInformation("Speech to text is now {Engine}", engine);
 
         // Listening with the engine that was: it stops, and whoever started it hears why.
-        if (this.started is { } listening && !ReferenceEquals(listening, this.Current))
+        if (this.started is { } listening && !ReferenceEquals(listening, this.Current) && !ReferenceEquals(listening, this.Listener))
         {
             this.started = null;
             _ = this.StopSwitchedAsync(listening);

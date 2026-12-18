@@ -25,4 +25,16 @@
   <data name="CouldntType" xml:space="preserve">
     <value>Impossible de le taper : il est dans la liste récente</value>
   </data>
+  <data name="Name" xml:space="preserve">
+    <value>Saisie vocale</value>
+  </data>
+  <data name="RemoteOff" xml:space="preserve">
+    <value>La saisie vocale est désactivée sur l'ordinateur : activez-la dans Réglages ▸ Saisie vocale.</value>
+  </data>
+  <data name="RemoteNotAllowed" xml:space="preserve">
+    <value>Notcho n'a pas encore le droit de taper sur l'ordinateur : autorisez-le dans Réglages ▸ Saisie vocale.</value>
+  </data>
+  <data name="RemoteUnsupported" xml:space="preserve">
+    <value>La saisie vocale ne peut pas taper dans les apps sur cet ordinateur.</value>
+  </data>
 </root>

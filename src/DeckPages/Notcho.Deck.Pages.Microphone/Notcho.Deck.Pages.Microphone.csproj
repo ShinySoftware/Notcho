@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    <!-- The Microphone page: the phone's microphone heard by Dictation or the Assistant's voice on the computer, over the
+         Speech library's microphone module. -->
+</Project>

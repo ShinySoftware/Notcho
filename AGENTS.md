@@ -92,7 +92,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | Unique per feature (`"Dictation"`, `"Capture"`, `"MenuBar"`); a chip with several keys prefixes them (`"Draw.<tool>"`, `"Draw.Clear"`, `"Snap.<layout>"`). A key is a key held on its own (`KeyBinding`) or a shortcut (`KeyShortcuts`, `Control+Option+Left`). Settings offers only keys no other owner has (`Watched`). |
 | Focus holder (`FocusModeService.HoldAsync(owner)`) | Who wants Focus / Do Not Disturb on; the last to let go turns it off | Unique per feature (`"Presentation"`, `"Timer"`, `"Meeting"`). Never turn Focus on through `IFocusMode` directly: hold it, and keep a restore flag in the chip's settings for `PutBackLeftoverAsync`. |
 | Deck action id | Saved in deck layouts | `<chip>.<action>`, unique, never renamed. |
-| Web grant id (`IWebGrant.Id`) | Each paired phone's grants (`DeckPhoneGrants`), a phone page module's `Grant` | Lower case, unique, never renamed (`input`, `draw`). |
+| Web grant id (`IWebGrant.Id`) | Each paired phone's grants (`DeckPhoneGrants`), a phone page module's `Grant` | Lower case, unique, never renamed (`input`, `draw`, `microphone`). |
 | DevFlow action name | `[DevFlowAction("...")]` in `src/Notcho/DevFlowActions.cs` | Unique; prefix with the feature. |
 | Notcho feature id (`INotchoFeature.Id`) | Each paired computer's switches (`ComputersFeatures`), a channel's `FeatureId` | Lower case, unique, never renamed (`clipboard`, `drop`, `sync`). |
 | Notcho channel id (`INotchoChannel.Id`) | On the wire between computers (`/link/v1/c/<id>`), so an older Notcho has to know it | Lower case letters, digits and dashes, unique, never renamed. |
@@ -165,12 +165,26 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   registered as an `ISpeechToTextService` (that list is the heads' recognizers), and speaks through the head's
   `ITextToSpeechService`, silent where there's none. Its key is the `IGlobalKey` owner `"Assistant"`; a press is a
   push-to-talk tap on the conversation the tab has open, and the view is given the conversation again after a spoken turn.
+  From a phone (the Microphone page) the button is the key, and `SpeechToText` hears the phone while it's attached: the
+  voice needs nothing of its own for it.
 - **One listener at a time.** Anything that listens on a key of its own (Dictation, the Assistant's voice) can be on
   with the others, each on its own key, and is an `IVoiceInput` (its own `[Singleton]` service implements it). Before it
   starts listening it calls `VoiceInputs.TakeAsync(this)` (the SDK's singleton), which asks the one that had the
   microphone to let go if it's still using it (`LetGoAsync`: Dictation types what it has, the Assistant's voice pauses,
   its reply silent, until its key is pressed again). A new one is added the same way, never by checking another chip's
   settings or state.
+- **A phone as the microphone** (the Deck's Microphone page, module and grant `microphone`, in the Speech library) is
+  `PhoneMicrophone`, a Shiny.Audio `IAudioSource` over the phone's 16 kHz PCM, registered by its class only (as an
+  `IAudioSource` it would replace the head's microphone everywhere). While a phone is attached (`SpeechToText.FromPhone`)
+  `SpeechToText.Start` listens to it with Parakeet or Whisper (`SpeechToText.ForPhone`: the picked one if it's a model
+  that's downloaded, else whichever is, Parakeet first; the platform recognizer opens its own microphone, so never), and
+  a feature capturing audio itself takes `SpeechToText.Microphone` and `Hearing`, never the `IAudioSource` directly.
+  Settings' choices are never changed for it. An input offers itself to the phone with `IVoiceInput`'s default members
+  (`CanStartRemotely`, `Name`, `RemoteProblem`, `StartRemotelyAsync`, `StopRemotelyAsync`): Dictation (hands free until
+  the phone stops, then types) and the Assistant's voice (a push-to-talk tap; the end of the phone's audio ends the
+  phrase). Starting still goes through `VoiceInputs.TakeAsync`. The module attaches the phone before starting the input
+  (what's said meanwhile waits for the first capture), ends the audio before stopping it, and lets the phone go once
+  the input stops listening, or the socket ends, or two seconds pass without audio: Dictation types what it has.
 
 ## Usage data
 

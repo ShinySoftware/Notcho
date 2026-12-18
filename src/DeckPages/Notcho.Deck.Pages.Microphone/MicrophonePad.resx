@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="TalkTo" xml:space="preserve">
+    <value>Talk to</value>
+  </data>
+  <data name="HowToTalk" xml:space="preserve">
+    <value>How to talk</value>
+  </data>
+  <data name="Hold" xml:space="preserve">
+    <value>Hold to talk</value>
+  </data>
+  <data name="Tap" xml:space="preserve">
+    <value>Tap on and off</value>
+  </data>
+  <data name="Listening" xml:space="preserve">
+    <value>Listening</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="NotReady" xml:space="preserve">
+    <value>Not ready</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="NotAllowedShort" xml:space="preserve">
+    <value>Not allowed</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="HoldToTalk" xml:space="preserve">
+    <value>Hold to talk</value>
+  </data>
+  <data name="LetGoToStop" xml:space="preserve">
+    <value>Let go to stop</value>
+  </data>
+  <data name="TapToTalk" xml:space="preserve">
+    <value>Tap to talk</value>
+  </data>
+  <data name="TapToStop" xml:space="preserve">
+    <value>Tap to stop</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>This phone isn't paired any more. Open the deck to pair it again.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can't reach the computer. Is Notcho still running?</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>This phone isn't allowed to be the microphone. Allow it on the computer, in Settings ▸ Paired Devices.</value>
+  </data>
+  <data name="Blocked" xml:space="preserve">
+    <value>The browser won't let this page use the microphone. Allow it in the browser's settings for this site, then try again.</value>
+  </data>
+  <data name="Unsupported" xml:space="preserve">
+    <value>This browser can't send the microphone from a page.</value>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>Couldn't open the phone's microphone. Try again.</value>
+  </data>
+  <data name="PickOne" xml:space="preserve">
+    <value>Pick what to talk to.</value>
+  </data>
+  <data name="DictationHint" xml:space="preserve">
+    <value>What you say is typed on the computer, where the cursor is.</value>
+  </data>
+  <data name="AssistantHint" xml:space="preserve">
+    <value>What you say goes to the Assistant, and its answer shows on the computer.</value>
+  </data>
+  <data name="Busy" xml:space="preserve">
+    <value>Another phone is talking to the computer.</value>
+  </data>
+  <data name="Ended" xml:space="preserve">
+    <value>Stopped on the computer.</value>
+  </data>
+  <data name="Quiet" xml:space="preserve">
+    <value>The computer stopped hearing this phone.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Couldn't start on the computer.</value>
+  </data>
+</root>

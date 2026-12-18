@@ -32,7 +32,10 @@ public enum VoiceTypingState
 /// under Wayland without the desktop portal's GlobalShortcuts and RemoteDesktop) there's no Dictation, and Settings
 /// doesn't offer it. The microphone is open only while listening. Its key takes the microphone
 /// from another voice input (<see cref="VoiceInputs"/>, the Assistant's voice) when pressed, and pressing theirs while
-/// it listens types what it has so far.
+/// it listens types what it has so far. A paired phone can be the microphone (the Deck's Microphone page): it starts and
+/// stops a dictation as the key's double tap and next press would (<see cref="IVoiceInput.StartRemotelyAsync"/>), and
+/// the audio is the phone's (<see cref="SpeechToText.Microphone"/>), worked out by whichever of Parakeet and Whisper is
+/// on this computer (<see cref="SpeechToText.PhoneEngine"/>).
 /// </remarks>
 [Singleton(AsSelf = true)]
 public sealed class VoiceTypingService : IVoiceInput
@@ -59,7 +62,6 @@ public sealed class VoiceTypingService : IVoiceInput
 
     readonly IGlobalKey? key;
     readonly ITextInserter? inserter;
-    readonly IAudioSource audio;
     readonly SpeechToText speech;
     readonly VoiceInputs voiceInputs;
     /// <summary>Tells Get started when the person has done one of its steps.</summary>
@@ -76,6 +78,10 @@ public sealed class VoiceTypingService : IVoiceInput
     /// <summary>The computer's own recognizer's words not yet final.</summary>
     string partial = "";
     MemoryStream? pcm;
+    /// <summary>What this dictation captures from: the computer's microphone, or a paired phone's.</summary>
+    IAudioSource? source;
+    /// <summary>The engine working this dictation out, chosen as it starts (a phone's is Parakeet or Whisper).</summary>
+    SpeechEngine engine;
     Task? capturing;
     CancellationTokenSource? session;
     /// <summary>The words-so-far loop's, inside the session's: finishing stops it so the final transcription isn't kept waiting.</summary>
@@ -88,7 +94,6 @@ public sealed class VoiceTypingService : IVoiceInput
     public VoiceTypingService(
         IEnumerable<IGlobalKey> keys,
         IEnumerable<ITextInserter> inserters,
-        IAudioSource audio,
         SpeechToText speech,
         DictationSettings settings,
         IDispatcher dispatcher,
@@ -102,7 +107,6 @@ public sealed class VoiceTypingService : IVoiceInput
         this.guide = guide;
         this.key = keys.FirstOrDefault();
         this.inserter = inserters.FirstOrDefault();
-        this.audio = audio;
         this.speech = speech;
         this.settings = settings;
         this.dispatcher = dispatcher;
@@ -237,7 +241,7 @@ public sealed class VoiceTypingService : IVoiceInput
         var watching = this.key.Watch(KeyOwner, this.Binding.Name);
         this.logger.LogInformation("Dictation on {Key}: {Watching}", this.Binding.Name, watching ? "watching" : "not allowed yet");
         if (watching)
-            _ = this.audio.RequestAccess();
+            _ = this.speech.Audio.RequestAccess();
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -295,7 +299,8 @@ public sealed class VoiceTypingService : IVoiceInput
             this.gesture.Reset();
             return;
         }
-        if (this.speech.NeedsModel)
+        // A phone heard only by a model on this computer; the computer's microphone by the engine Settings picks.
+        if (this.speech.Hearing is not { } engine || (!this.speech.FromPhone && this.speech.NeedsModel))
         {
             this.gesture.Reset();
             this.Show(VoiceTypingState.Problem, this.l.NeedsModel);
@@ -322,11 +327,13 @@ public sealed class VoiceTypingService : IVoiceInput
         this.SetHeard("");
         this.startedAt = this.time.GetUtcNow();
         this.Level = 0;
-        this.live = this.speech.IsPlatform;
+        this.engine = engine;
+        this.source = this.speech.Microphone;
+        this.live = engine == SpeechEngine.Platform;
         this.Show(VoiceTypingState.Listening, null);
         this.Cue(start: true);
         // The model loads (about a second for Parakeet) while you speak, not after.
-        if (this.speech.IsParakeet)
+        if (engine == SpeechEngine.Parakeet)
             _ = this.speech.ParakeetModels.PrepareAsync();
 
         try
@@ -339,9 +346,11 @@ public sealed class VoiceTypingService : IVoiceInput
             else
             {
                 this.pcm = new MemoryStream(AudioStartsAt);
-                this.audio.InputLevelChanged += this.OnLevel;
-                // Raw, from the first connected of the microphones picked in Settings (the system's default when none is).
-                var stream = await this.audio.StartCaptureAsync(new AudioCaptureOptions { InputDevices = this.speech.InputDevices }, this.session.Token).ConfigureAwait(true);
+                var source = this.source;
+                source.InputLevelChanged += this.OnLevel;
+                // Raw, from the first connected of the microphones picked in Settings (the system's default when none is),
+                // or the phone's.
+                var stream = await source.StartCaptureAsync(new AudioCaptureOptions { InputDevices = this.speech.InputDevices }, this.session.Token).ConfigureAwait(true);
                 var into = this.pcm;
                 var cancel = this.session.Token;
                 this.capturing = Task.Run(async () =>
@@ -362,7 +371,7 @@ public sealed class VoiceTypingService : IVoiceInput
                     }
                 });
                 // Only Parakeet is quick enough to work the words out again every second; Whisper shows the meter alone.
-                if (this.speech.IsParakeet)
+                if (engine == SpeechEngine.Parakeet)
                     _ = this.PreviewAsync(mine, into, this.preview.Token);
             }
         }
@@ -457,6 +466,7 @@ public sealed class VoiceTypingService : IVoiceInput
     {
         // This session's, taken before the first await: a dictation started meanwhile keeps its own.
         var live = this.live;
+        var source = this.source;
         var kept = this.pcm;
         var reading = this.capturing;
         this.pcm = null;
@@ -477,10 +487,12 @@ public sealed class VoiceTypingService : IVoiceInput
             return ReadOnlyMemory<byte>.Empty;
         }
 
-        this.audio.InputLevelChanged -= this.OnLevel;
+        if (source == null)
+            return ReadOnlyMemory<byte>.Empty;
+        source.InputLevelChanged -= this.OnLevel;
         try
         {
-            await this.audio.StopCaptureAsync().ConfigureAwait(true);
+            await source.StopCaptureAsync().ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -505,6 +517,37 @@ public sealed class VoiceTypingService : IVoiceInput
         this.gesture.Reset();
         return this.FinishAsync();
     });
+
+    string IVoiceInput.Name => this.l.Name;
+
+    /// <summary>Wherever it can type into apps: the phone needs no key, so the key's own support doesn't matter.</summary>
+    bool IVoiceInput.CanStartRemotely => this.inserter != null;
+
+    string? IVoiceInput.RemoteProblem
+        => this.inserter == null ? this.l.RemoteUnsupported
+            : !this.settings.VoiceTypingOn ? this.l.RemoteOff
+            : !this.inserter.IsTrusted ? this.l.RemoteNotAllowed
+            : null;
+
+    /// <summary>The phone's button: listening hands free (the key's gestures can't end it) until the phone stops.</summary>
+    Task IVoiceInput.StartRemotelyAsync() => this.dispatcher.DispatchAsync(() =>
+    {
+        if (this.State == VoiceTypingState.Listening)
+            return Task.CompletedTask;
+        this.gesture.StartHandsFree();
+        return this.BeginAsync();
+    });
+
+    /// <summary>The phone let go, or went: what it said is typed. Not waited for, so the phone's next words aren't held up.</summary>
+    Task IVoiceInput.StopRemotelyAsync()
+    {
+        this.dispatcher.Dispatch(() =>
+        {
+            this.gesture.Reset();
+            _ = this.FinishAsync();
+        });
+        return Task.CompletedTask;
+    }
 
     async Task FinishAsync()
     {
@@ -573,7 +616,7 @@ public sealed class VoiceTypingService : IVoiceInput
         await this.transcribing.WaitAsync(cancel).ConfigureAwait(true);
         try
         {
-            if (this.speech.IsParakeet)
+            if (this.engine == SpeechEngine.Parakeet)
                 return (await this.speech.Parakeet.TranscribePcm16Async(audio, 16000, cancellationToken: cancel).ConfigureAwait(true)).Text;
             var samples = WhisperAudio.FromPcm16(audio.Span, 16000);
             return (await this.speech.Whisper.TranscribeSamplesAsync(samples, cancellationToken: cancel).ConfigureAwait(true)).Text;

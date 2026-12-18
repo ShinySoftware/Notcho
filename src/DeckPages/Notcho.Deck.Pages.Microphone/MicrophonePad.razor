@@ -1,0 +1,206 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject MicrophonePadLocalized L
+
+@* The Microphone page: the phone's microphone heard by Dictation or the Assistant on the computer. Which one at the top,
+   then the big button (held to talk, or tapped on and off), its meter, and how it's used. microphone.js owns the socket,
+   the button's touches and the audio; this draws the page and says where things stand. The button and the meter are
+   never replaced while the page shows, so the handlers and the level microphone.js puts on them stay. Its look is
+   MicrophonePad.razor.css, apart from the status pill it shares with the other pages (app.css). *@
+<div class="mic-page">
+    <div class="mic-top">
+        <div class="remote-status @this.StatusClass">@this.StatusText</div>
+    </div>
+
+    <div class="mic-inputs" role="radiogroup" aria-label="@L.TalkTo">
+        @foreach (var input in this.Inputs)
+        {
+            <button class="mic-input @(input.Id == this.input ? "picked" : "") @(input.Ready ? "" : "not-ready")"
+                    role="radio" aria-checked="@(input.Id == this.input ? "true" : "false")"
+                    @onclick="() => this.PickAsync(input.Id)">@input.Name</button>
+        }
+    </div>
+
+    <div class="mic-middle">
+        <button class="mic-button @this.TalkClass" @ref="this.button" disabled="@(!this.CanTalk)" aria-label="@this.ButtonLabel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@MicPath" /></svg>
+            <span class="mic-button-text">@this.ButtonLabel</span>
+        </button>
+        <div class="mic-meter" @ref="this.meter" aria-hidden="true"><div class="mic-meter-fill"></div></div>
+        <div class="mic-note">@this.Note</div>
+    </div>
+
+    <div class="mic-modes" role="radiogroup" aria-label="@L.HowToTalk">
+        <button class="mic-mode @(this.mode == "hold" ? "picked" : "")" role="radio" aria-checked="@(this.mode == "hold" ? "true" : "false")" @onclick='() => this.ModeAsync("hold")'>@L.Hold</button>
+        <button class="mic-mode @(this.mode == "toggle" ? "picked" : "")" role="radio" aria-checked="@(this.mode == "toggle" ? "true" : "false")" @onclick='() => this.ModeAsync("toggle")'>@L.Tap</button>
+    </div>
+</div>
+
+@code {
+    /// <summary>The page's id: on the wire, in localStorage and in <c>?page=</c>. Never renamed.</summary>
+    public const string PageId = "microphone";
+
+    /// <summary>The page's own script, an ES module: imported the first time the page shows, so index.html names no page.</summary>
+    const string Script = "./_content/Notcho.Deck.Pages.Microphone/microphone.js";
+
+    const string MicPath = "M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z";
+
+    ElementReference button;
+    ElementReference meter;
+    DotNetObjectReference<MicrophonePad>? self;
+    IJSObjectReference? module;
+    bool disposed;
+    /// <summary>connecting, live (a status has come), offline, unpaired or denied.</summary>
+    string connection = "connecting";
+    /// <summary>idle, starting, talking or ending: microphone.js's.</summary>
+    string talk = "idle";
+    string? why;
+    string? problem;
+    string? input;
+    string mode = "hold";
+    MicrophoneFrame? status;
+
+    IReadOnlyList<MicrophoneInput> Inputs => this.status?.Inputs ?? [];
+
+    MicrophoneInput? Picked => this.Inputs.FirstOrDefault(i => i.Id == this.input);
+
+    bool CanTalk => this.connection == "live" && this.Picked is { Ready: true } && this.problem != "unsupported";
+
+    string StatusText => this.connection switch
+    {
+        "live" when this.talk is "talking" or "starting" or "ending" => L.Listening,
+        "live" => this.Picked is { Ready: true } ? L.Ready : L.NotReady,
+        "offline" or "unpaired" => L.Offline,
+        "denied" => L.NotAllowedShort,
+        _ => L.Connecting
+    };
+
+    string StatusClass => this.connection == "live" && this.Picked is { Ready: true } ? "on" : this.connection == "connecting" ? "wait" : "off";
+
+    string TalkClass => this.talk is "talking" or "starting" or "ending" ? "talking" : "";
+
+    string ButtonLabel => this.talk is "talking" or "starting" or "ending"
+        ? (this.mode == "toggle" ? L.TapToStop : L.LetGoToStop)
+        : (this.mode == "toggle" ? L.TapToTalk : L.HoldToTalk);
+
+    /// <summary>The one line under the button: what's wrong first, else what happened last, else how it's used.</summary>
+    string Note => this.connection switch
+    {
+        "unpaired" => L.NotPaired,
+        "offline" => L.Unreachable,
+        "denied" => L.NotAllowed,
+        "connecting" => L.Connecting,
+        _ => this.problem switch
+        {
+            "blocked" => L.Blocked,
+            "unsupported" => L.Unsupported,
+            "nomic" => L.NoMicrophone,
+            _ => this.Picked is { Ready: false } picked ? picked.Message ?? this.status?.Message ?? L.NotReady
+                : this.Picked == null ? L.PickOne
+                : this.Why ?? (this.Picked.Id == "assistant" ? L.AssistantHint : L.DictationHint)
+        }
+    };
+
+    string? Why => this.why switch
+    {
+        MicrophoneStops.Busy => L.Busy,
+        MicrophoneStops.Ended => L.Ended,
+        MicrophoneStops.Quiet => L.Quiet,
+        MicrophoneStops.Failed => L.Failed,
+        _ => null
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        this.self = DotNetObjectReference.Create(this);
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", Script);
+        // Left before the script came: nothing to start, and nothing to leave running.
+        if (this.disposed)
+        {
+            await module.DisposeAsync();
+            return;
+        }
+        this.module = module;
+        var saved = await module.InvokeAsync<string>("start", this.self, this.button, this.meter);
+        var parts = saved.Split('|');
+        this.input = parts[0].Length > 0 ? parts[0] : null;
+        this.mode = parts.Length > 1 && parts[1] == "toggle" ? "toggle" : "hold";
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void OnConnection(string state)
+    {
+        this.connection = state;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task OnStatus(string json)
+    {
+        this.status = JsonSerializer.Deserialize(json, MicrophoneJson.Default.MicrophoneFrame);
+        this.connection = "live";
+        // Nothing picked yet, or what was picked isn't offered here: the first that's ready, else the first.
+        if (this.Picked == null && this.Inputs.Count > 0)
+        {
+            var first = this.Inputs.FirstOrDefault(i => i.Ready) ?? this.Inputs[0];
+            await this.PickAsync(first.Id);
+            return;
+        }
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void OnTalk(string state, string? why)
+    {
+        this.talk = state;
+        // A new press clears what happened to the last one.
+        if (state == "starting" || why != null)
+            this.why = why;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void OnProblem(string? problem)
+    {
+        this.problem = problem;
+        StateHasChanged();
+    }
+
+    async Task PickAsync(string id)
+    {
+        this.input = id;
+        this.why = null;
+        StateHasChanged();
+        if (this.module != null)
+            await this.module.InvokeVoidAsync("setInput", id);
+    }
+
+    async Task ModeAsync(string mode)
+    {
+        this.mode = mode;
+        StateHasChanged();
+        if (this.module != null)
+            await this.module.InvokeVoidAsync("setMode", mode);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        this.disposed = true;
+        try
+        {
+            if (this.module != null)
+            {
+                await this.module.InvokeVoidAsync("stop");
+                await this.module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
+        this.self?.Dispose();
+    }
+}

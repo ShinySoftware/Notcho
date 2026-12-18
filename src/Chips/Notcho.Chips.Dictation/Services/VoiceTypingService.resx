@@ -25,4 +25,16 @@
   <data name="CouldntType" xml:space="preserve">
     <value>Couldn't type it in: it's in the recent list</value>
   </data>
+  <data name="Name" xml:space="preserve">
+    <value>Dictation</value>
+  </data>
+  <data name="RemoteOff" xml:space="preserve">
+    <value>Dictation is off on the computer: turn it on in Settings ▸ Dictation.</value>
+  </data>
+  <data name="RemoteNotAllowed" xml:space="preserve">
+    <value>Notcho isn't allowed to type on the computer yet: allow it in Settings ▸ Dictation.</value>
+  </data>
+  <data name="RemoteUnsupported" xml:space="preserve">
+    <value>Dictation can't type into apps on this computer.</value>
+  </data>
 </root>
