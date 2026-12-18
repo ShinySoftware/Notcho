@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    <!-- The Scan page: the phone's camera takes a picture of a page or a whiteboard and sends it to the computer, into the
+         File Tray with its text read, or to the Assistant, over the Scan chip's module. -->
+</Project>

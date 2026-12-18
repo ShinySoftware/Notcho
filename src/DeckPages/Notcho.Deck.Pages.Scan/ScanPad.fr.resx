@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Numériser</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Hors ligne</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Ce téléphone n'est plus jumelé. Ouvrez le deck pour le jumeler à nouveau.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Impossible de joindre l'ordinateur. Remote est-il toujours activé ?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>La numérisation n'est plus proposée aux téléphones.</value>
+  </data>
+  <data name="Denied" xml:space="preserve">
+    <value>Ce téléphone n'a pas le droit d'envoyer des numérisations. Autorisez-le sur l'ordinateur, dans Réglages ▸ Appareils jumelés.</value>
+  </data>
+  <data name="SendTo" xml:space="preserve">
+    <value>Envoyer vers</value>
+  </data>
+  <data name="Tray" xml:space="preserve">
+    <value>Plateau</value>
+  </data>
+  <data name="Assistant" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="TheAssistant" xml:space="preserve">
+    <value>l’Assistant</value>
+  </data>
+  <data name="TakePicture" xml:space="preserve">
+    <value>Prendre une photo</value>
+  </data>
+  <data name="ChoosePhotos" xml:space="preserve">
+    <value>Choisir des photos</value>
+  </data>
+  <data name="PhotoForFormat" xml:space="preserve">
+    <value>Photo pour {0}</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Pas maintenant</value>
+  </data>
+  <data name="TextHint" xml:space="preserve">
+    <value>Le texte qu'elle contient est lu sur l'ordinateur et gardé à côté.</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Tenez le téléphone à plat au-dessus de la page, en bonne lumière.</value>
+  </data>
+  <data name="SendingFormat" xml:space="preserve">
+    <value>Envoi {0} %</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>En attente…</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Sur l'ordinateur…</value>
+  </data>
+  <data name="InTray" xml:space="preserve">
+    <value>Dans le plateau</value>
+  </data>
+  <data name="InTrayWithText" xml:space="preserve">
+    <value>Dans le plateau, avec son texte</value>
+  </data>
+  <data name="SentToFormat" xml:space="preserve">
+    <value>Envoyée à {0}</value>
+  </data>
+  <data name="NotAPicture" xml:space="preserve">
+    <value>L'ordinateur n'a pas pu la lire comme une image</value>
+  </data>
+  <data name="TooBig" xml:space="preserve">
+    <value>Trop lourde pour être envoyée</value>
+  </data>
+  <data name="NotSent" xml:space="preserve">
+    <value>Non envoyée. Réessayez dans un instant.</value>
+  </data>
+  <data name="Shots" xml:space="preserve">
+    <value>Envoyées depuis ce téléphone</value>
+  </data>
+</root>

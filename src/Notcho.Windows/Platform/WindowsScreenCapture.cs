@@ -195,6 +195,23 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
         return String.Join("\n", result.Lines.Select(l => l.Text).Where(t => !String.IsNullOrWhiteSpace(t)));
     }
 
+    public bool ReadsFileText => true;
+
+    /// <summary>
+    /// The same OCR on a picture file (a page photographed on a phone, which the phone's Scan page sends upright), decoded
+    /// with SkiaSharp and shrunk to what OCR takes.
+    /// </summary>
+    public async Task<string> RecogniseFileTextAsync(string path, CancellationToken cancellationToken)
+    {
+        var engine = global::Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages()
+            ?? throw new InvalidOperationException(L.NoTextRecognition);
+        var bytes = await File.ReadAllBytesAsync(path, cancellationToken);
+        using var bitmap = await Task.Run(() => OcrBitmap(bytes), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var result = await engine.RecognizeAsync(bitmap);
+        return String.Join("\n", result.Lines.Select(l => l.Text).Where(t => !String.IsNullOrWhiteSpace(t)));
+    }
+
     /// <summary>
     /// A picture as OCR takes it: BGRA, and no bigger than its largest side (a whole 8K display is shrunk to fit, which
     /// still reads ordinary text).

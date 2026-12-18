@@ -236,7 +236,31 @@ sealed class MacScreenCapture : IScreenCapture
         return await Task.Run(() => Recognise(image), cancellationToken);
     }
 
-    static string Recognise(CGImage image)
+    public bool ReadsFileText => true;
+
+    /// <summary>
+    /// The same recogniser on a picture file (a page photographed on a phone), read with ImageIO and turned the way its
+    /// orientation says, so a photo taken sideways reads as it was held.
+    /// </summary>
+    public Task<string> RecogniseFileTextAsync(string path, CancellationToken cancellationToken) => Task.Run(() =>
+    {
+        using var url = NSUrl.FromFilename(path);
+        using var source = CGImageSource.FromUrl(url) ?? throw new IOException(path);
+        using var image = source.CreateImage(0, new CGImageOptions()) ?? throw new IOException(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Recognise(image, OrientationOf(source));
+    }, cancellationToken);
+
+    /// <summary>The picture's EXIF orientation, up when it has none.</summary>
+    static CGImagePropertyOrientation OrientationOf(CGImageSource source)
+    {
+        using var properties = source.CopyProperties((NSDictionary?)null, 0);
+        var value = properties?[ImageIO.CGImageProperties.Orientation] as NSNumber;
+        var orientation = value?.Int32Value ?? 1;
+        return orientation is >= 1 and <= 8 ? (CGImagePropertyOrientation)orientation : CGImagePropertyOrientation.Up;
+    }
+
+    static string Recognise(CGImage image, CGImagePropertyOrientation orientation = CGImagePropertyOrientation.Up)
     {
         using var request = new VNRecognizeTextRequest((VNRequestCompletionHandler?)null)
         {
@@ -244,12 +268,14 @@ sealed class MacScreenCapture : IScreenCapture
             UsesLanguageCorrection = true,
             AutomaticallyDetectsLanguage = true
         };
-        using var handler = new VNImageRequestHandler(image, new NSDictionary());
+        using var handler = new VNImageRequestHandler(image, orientation, new NSDictionary());
         if (!handler.Perform([request], out var error))
             throw new InvalidOperationException(error?.LocalizedDescription);
 
-        var width = (double)image.Width;
-        var height = (double)image.Height;
+        // Vision's boxes are of the picture turned upright: a quarter turn (orientations 5 to 8) swaps its sides.
+        var turned = orientation >= CGImagePropertyOrientation.LeftMirrored;
+        var width = (double)(turned ? image.Height : image.Width);
+        var height = (double)(turned ? image.Width : image.Height);
         // Vision's boxes are 0 to 1 from the bottom-left: in pixels from the top-left, as the runs are.
         var runs = (request.Results ?? [])
             .Select(o => (Box: o.BoundingBox, Text: o.TopCandidates(1).FirstOrDefault()?.String))

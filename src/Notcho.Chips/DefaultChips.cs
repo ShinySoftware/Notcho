@@ -25,6 +25,7 @@ public static class DefaultChips
         builder.AddNotchoChip<SoundChip>();
         builder.AddNotchoChip<DeckChip>();
         builder.AddNotchoChip<LightsChip>();
+        builder.AddNotchoChip<ScanChip>();
         builder.AddNotchoChip<WeatherChip>();
         builder.AddNotchoChip<CalendarChip>();
         builder.AddNotchoChip<SportsChip>();

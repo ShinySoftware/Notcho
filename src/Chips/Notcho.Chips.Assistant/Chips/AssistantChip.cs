@@ -11,7 +11,8 @@ namespace Notcho.Chips;
 /// AgentView. Conversations are Shiny.AiConversation sessions, kept in a database of their own on this computer; the
 /// model is given the tools other chips offer (<see cref="IAiToolSource"/>), as each is allowed in Settings. Files go
 /// with a message: dropped on the notch (<see cref="AssistantDropTarget"/>), chosen, from the File Tray or the
-/// screenshots, or a selfie taken on the Mirror (<see cref="PhotoRequests"/>).
+/// screenshots, a photo asked of the Mirror or a phone (<see cref="PhotoRequests"/>), or a page a phone sends unasked
+/// (<see cref="IPhotoTarget"/>).
 /// </summary>
 public sealed class AssistantChip : NotchoChip
 {
@@ -84,6 +85,30 @@ public sealed class AssistantChip : NotchoChip
         chip.SettingsPage<AssistantPage>();
         chip.Notch<AssistantNotch>();
         chip.DropTarget<AssistantDropTarget>();
+        // Photos a phone's Scan page sends here unasked: they wait with the next message, as a drop does.
+        chip.Services.AddSingleton<IPhotoTarget, AssistantPhotoTarget>();
+    }
+}
+
+/// <summary>
+/// The Assistant as somewhere a photo can be sent unasked (a page scanned on a phone): it waits to go with the next message
+/// of the open conversation (a new one when none is open). Ready once a service is set up.
+/// </summary>
+sealed class AssistantPhotoTarget(AssistantService assistant, AssistantAttachments attachments, AssistantSettings settings, AssistantChipLocalized l) : IPhotoTarget
+{
+    /// <summary>Named by a phone to send here: never renamed.</summary>
+    public string Id => "assistant";
+
+    public string Name => l.Assistant;
+
+    public string? TabId => AssistantChip.TabId;
+
+    public bool IsReady => settings.AssistantProviders.Count > 0;
+
+    public async Task TakeAsync(IReadOnlyList<string> paths)
+    {
+        await assistant.EnsureOpenAsync();
+        await attachments.AddAsync(paths);
     }
 }
 

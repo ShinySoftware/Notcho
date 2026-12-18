@@ -28,6 +28,7 @@ public class LocalizationTests
         .Append(typeof(Notcho.Deck.Pages.Sound.SoundPage).Assembly)
         .Append(typeof(Notcho.Deck.Pages.Lights.LightsPad).Assembly)
         .Append(typeof(Notcho.Deck.Pages.Microphone.MicrophonePad).Assembly)
+        .Append(typeof(Notcho.Deck.Pages.Scan.ScanPad).Assembly)
         .DistinctBy(a => a.FullName)
         .ToArray();
 

@@ -10,4 +10,7 @@
   <data name="MirrorKeywords" xml:space="preserve">
     <value>cámara, webcam, captura, video, videollamada, llamada, selfie, verme, iluminación, reunión, facetime, zoom</value>
   </data>
+  <data name="TakeSelfie" xml:space="preserve">
+    <value>Hacerse un selfie</value>
+  </data>
 </root>

@@ -12,4 +12,8 @@
     <value>camera, webcam, capture, video, call, selfie, look, lighting, meeting, facetime, zoom</value>
     <comment>Search keywords for the Mirror tab, comma separated</comment>
   </data>
+  <data name="TakeSelfie" xml:space="preserve">
+    <value>Take a selfie</value>
+    <comment>Button where another feature (the Assistant) asks for a photo from the Mirror's camera</comment>
+  </data>
 </root>

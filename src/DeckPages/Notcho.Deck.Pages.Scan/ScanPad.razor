@@ -1,0 +1,357 @@
+@implements IAsyncDisposable
+@inject ScanPadLocalized L
+@inject IUniversalHubClient<IScanHub> Client
+@inject DeckSession Session
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* The Scan page: a big shutter that opens the phone's camera on the back lens, and Choose photos for pictures already
+   taken; where they go (the File Tray, or a feature that takes them, the Assistant), or, while the computer is waiting
+   for a photo, who for, with Not now. Each picture is shown as it goes up and says where it ended up. This holds the line
+   to the scan hub (DeckHubLink) and scan.js the pictures: made upright, shrunk and sent one at a time, the hub told where
+   each goes just before it does. Its look is ScanPad.razor.css, apart from the status pill (app.css). *@
+<div class="scan-page">
+    <div class="scan-top">
+        <div class="remote-status @this.StatusClass">@this.StatusText</div>
+    </div>
+
+    @if (this.state != DeckLinkStatus.Live)
+    {
+        <div class="scan-note">@this.Blocked</div>
+    }
+    else
+    {
+        <div class="scan-take">
+            @if (this.view.PhotoFor is { } asker)
+            {
+                <div class="asked" role="status">
+                    <span>@L.PhotoForFormat(asker)</span>
+                    <button class="not-now" @onclick="this.DeclineAsync">@L.NotNow</button>
+                </div>
+            }
+            else
+            {
+                <div class="send-to">
+                    <span class="label">@L.SendTo</span>
+                    <div class="targets" role="radiogroup" aria-label="@L.SendTo">
+                        <button role="radio" aria-checked="@Checked(ScanRoutes.Tray)" class="target @On(ScanRoutes.Tray)" @onclick="() => this.Pick(ScanRoutes.Tray)">@L.Tray</button>
+                        @foreach (var place in this.view.Places)
+                        {
+                            <button role="radio" aria-checked="@Checked(place.Id)" class="target @On(place.Id)" @key="place.Id" @onclick="() => this.Pick(place.Id)">@this.PlaceName(place)</button>
+                        }
+                    </div>
+                </div>
+            }
+
+            <label class="shutter">
+                <input type="file" accept="image/*" capture="environment" @ref="this.camera" @onchange="() => this.TakeAsync(this.camera)" />
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@CameraPath" /></svg>
+                <span>@L.TakePicture</span>
+            </label>
+            <label class="library">
+                <input type="file" accept="image/*" multiple @ref="this.library" @onchange="() => this.TakeAsync(this.library)" />
+                <span>@L.ChoosePhotos</span>
+            </label>
+            <div class="hint">@L.Hint @(this.view.ReadsText && this.view.PhotoFor == null && this.Destination == ScanRoutes.Tray ? L.TextHint : "")</div>
+        </div>
+
+        @if (this.shots.Count > 0)
+        {
+            <section class="shots">
+                <h2>@L.Shots</h2>
+                <div class="shot-list">
+                    @foreach (var shot in Enumerable.Reverse(this.shots))
+                    {
+                        <div class="shot @shot.Tone" @key="shot.Key">
+                            <img src="@shot.Url" alt="" />
+                            <span class="shot-state">@this.StateOf(shot)</span>
+                            @if (shot.State == ShotState.Sending)
+                            {
+                                <progress max="1" value="@Number(shot.Progress)"></progress>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>The page's id: on the wire, in localStorage and in <c>?page=</c>. Never renamed.</summary>
+    public const string PageId = "scan";
+
+    /// <summary>The page's own script, an ES module.</summary>
+    const string Script = "./_content/Notcho.Deck.Pages.Scan/scan.js";
+
+    /// <summary>The place the phone has its own words for: the Assistant's id, as its chip names it.</summary>
+    const string AssistantPlace = "assistant";
+
+    const string CameraPath = "M12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 6.4a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8zM20 5h-3.17L15 3H9L7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 14H4V7h4.05l1.83-2h4.24l1.83 2H20v12z";
+
+    enum ShotState { Waiting, Sending, Checking, Done, Failed }
+
+    /// <summary>One picture this phone sent while the page was open.</summary>
+    sealed class Shot(string key, string url, string destination)
+    {
+        public string Key => key;
+        public string Url => url;
+        public string Destination => destination;
+        public ShotState State { get; set; } = ShotState.Waiting;
+        public double Progress { get; set; }
+        public string? UploadId { get; set; }
+        public ScanNews? News { get; set; }
+        public string? Failure { get; set; }
+
+        public string Tone => this.State switch
+        {
+            ShotState.Done => "done",
+            ShotState.Failed => "failed",
+            _ => "busy"
+        };
+    }
+
+    DeckHubLink<IScanHub>? link;
+    IJSObjectReference? module;
+    DotNetObjectReference<ScanPad>? self;
+    ElementReference camera;
+    ElementReference library;
+    string state = DeckLinkStatus.Connecting;
+    ScanView view = ScanView.Empty;
+    /// <summary>Where pictures go when nobody's waiting for one: the tray, or a place the person picked.</summary>
+    string target = ScanRoutes.Tray;
+    readonly List<Shot> shots = [];
+    /// <summary>The computer's news of pictures, by upload id: it can come before the upload's last answer here.</summary>
+    readonly Dictionary<string, ScanNews> news = [];
+    bool disposed;
+
+    /// <summary>Where a picture taken now goes: to the photo asked for while there is one, else the place picked (while it's there).</summary>
+    string Destination => this.view.PhotoFor != null ? ScanRoutes.Asked
+        : this.view.Places.Any(p => p.Id == this.target) ? this.target
+        : ScanRoutes.Tray;
+
+    string StatusText => this.state switch
+    {
+        DeckLinkStatus.Live => L.Connected,
+        DeckLinkStatus.Offline or DeckLinkStatus.Unpaired or DeckLinkStatus.Gone or DeckLinkStatus.Denied => L.Offline,
+        _ => L.Connecting
+    };
+
+    string Blocked => this.state switch
+    {
+        DeckLinkStatus.Unpaired => L.NotPaired,
+        DeckLinkStatus.Offline => L.Unreachable,
+        DeckLinkStatus.Gone => L.Gone,
+        DeckLinkStatus.Denied => L.Denied,
+        _ => L.Connecting
+    };
+
+    string StatusClass => this.state == DeckLinkStatus.Live ? "on" : this.state == DeckLinkStatus.Connecting ? "wait" : "off";
+
+    string Checked(string id) => this.Destination == id ? "true" : "false";
+
+    string On(string id) => this.Destination == id ? "on" : "";
+
+    void Pick(string id) => this.target = id;
+
+    /// <summary>A place by the phone's own word for it where it has one, else as the computer names it.</summary>
+    string PlaceName(ScanPlace place) => place.Id == AssistantPlace ? L.Assistant : place.Name;
+
+    /// <summary>Where a picture went, as "Sent to ..." says it.</summary>
+    string SentTo(string? place) => place == AssistantPlace ? L.TheAssistant
+        : this.view.Places.FirstOrDefault(p => p.Id == place)?.Name ?? place ?? "";
+
+    string StateOf(Shot shot) => shot.State switch
+    {
+        ShotState.Waiting => L.Waiting,
+        ShotState.Sending => L.SendingFormat((int)Math.Round(shot.Progress * 100)),
+        ShotState.Checking => L.Checking,
+        ShotState.Failed => shot.Failure == "tooBig" ? L.TooBig : shot.Failure == ScanStates.Refused ? L.NotAPicture : L.NotSent,
+        _ => shot.News switch
+        {
+            { State: ScanStates.Delivered } n => L.SentToFormat(n.Place ?? ""),
+            { State: ScanStates.Sent } n => L.SentToFormat(this.SentTo(n.Place)),
+            { Text: true } => L.InTrayWithText,
+            _ => L.InTray
+        }
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        var link = new DeckHubLink<IScanHub>(Client, Session, new Uri(Navigation.BaseUri), hub => hub.Join());
+        link.Hub.Changed += this.OnChanged;
+        link.Hub.Scanned += this.OnScanned;
+        link.StatusChanged += this.OnStatus;
+        this.link = link;
+        link.Start();
+
+        this.self = DotNetObjectReference.Create(this);
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", Script);
+        if (this.disposed)
+        {
+            await module.DisposeAsync();
+            return;
+        }
+        this.module = module;
+        await module.InvokeVoidAsync("start", this.self);
+    }
+
+    /// <summary>Where the line stands: connecting, live, offline, unpaired, denied, or gone.</summary>
+    void OnStatus()
+    {
+        if (this.link is not { } link)
+            return;
+        this.state = link.Status;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>What the computer offers, as it last said.</summary>
+    void OnChanged(ScanView view)
+    {
+        _ = InvokeAsync(() =>
+        {
+            this.view = view;
+            StateHasChanged();
+        });
+    }
+
+    /// <summary>What became of a picture: kept by id, since it can beat the upload's last answer here.</summary>
+    void OnScanned(ScanNews news)
+    {
+        _ = InvokeAsync(() =>
+        {
+            this.news[news.Id] = news;
+            if (this.shots.FirstOrDefault(s => s.UploadId == news.Id) is { } shot)
+                Apply(shot, news);
+            StateHasChanged();
+        });
+    }
+
+    static void Apply(Shot shot, ScanNews news)
+    {
+        shot.News = news;
+        shot.State = news.State switch
+        {
+            ScanStates.Checking => ShotState.Checking,
+            ScanStates.Refused => ShotState.Failed,
+            _ => ShotState.Done
+        };
+        shot.Failure = news.State == ScanStates.Refused ? ScanStates.Refused : null;
+    }
+
+    /// <summary>The pictures the input holds, queued in scan.js for where a picture goes now.</summary>
+    async Task TakeAsync(ElementReference input)
+    {
+        if (this.module == null)
+            return;
+        await this.module.InvokeAsync<int>("take", input, this.view.MaxUpload, this.Destination);
+    }
+
+    async Task DeclineAsync()
+    {
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
+        try
+        {
+            await link.Hub.Decline();
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the computer's next view says whether it's still waiting.
+        }
+    }
+
+    /// <summary>A picture is ready to go: shown, waiting its turn.</summary>
+    [JSInvokable]
+    public void OnShot(string key, string url, string destination)
+    {
+        this.shots.Add(new Shot(key, url, destination));
+        StateHasChanged();
+    }
+
+    /// <summary>A picture is about to go up: the computer is told where it goes first, which it reads once it's all in.</summary>
+    [JSInvokable]
+    public async Task OnShotStarting(string key)
+    {
+        if (this.Find(key) is not { } shot || this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
+        shot.State = ShotState.Sending;
+        StateHasChanged();
+        try
+        {
+            await link.Hub.SendTo(shot.Destination);
+        }
+        catch (Exception)
+        {
+            // The line dropped: the picture still goes up, and lands in the tray.
+        }
+    }
+
+    [JSInvokable]
+    public void OnShotProgress(string key, double sent, double total)
+    {
+        if (this.Find(key) is not { } shot)
+            return;
+        shot.State = ShotState.Sending;
+        shot.Progress = total > 0 ? sent / total : 0;
+        StateHasChanged();
+    }
+
+    /// <summary>Every byte is in: the computer's news of it comes on the hub by this id.</summary>
+    [JSInvokable]
+    public void OnShotSent(string key, string id)
+    {
+        if (this.Find(key) is not { } shot)
+            return;
+        shot.UploadId = id;
+        shot.Progress = 1;
+        shot.State = ShotState.Checking;
+        if (this.news.TryGetValue(id, out var known))
+            Apply(shot, known);
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void OnShotFailed(string key, string reason)
+    {
+        if (this.Find(key) is not { } shot)
+            return;
+        shot.State = ShotState.Failed;
+        shot.Failure = reason;
+        StateHasChanged();
+    }
+
+    Shot? Find(string key) => this.shots.FirstOrDefault(s => s.Key == key);
+
+    /// <summary>A fraction as the progress element reads it, whatever the phone's language.</summary>
+    static string Number(double value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        this.disposed = true;
+        if (this.module is { } module)
+        {
+            this.module = null;
+            try
+            {
+                await module.InvokeVoidAsync("stop");
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page is going anyway.
+            }
+        }
+        this.self?.Dispose();
+        if (this.link is { } link)
+        {
+            this.link = null;
+            link.Hub.Changed -= this.OnChanged;
+            link.Hub.Scanned -= this.OnScanned;
+            link.StatusChanged -= this.OnStatus;
+            await link.DisposeAsync();
+        }
+    }
+}

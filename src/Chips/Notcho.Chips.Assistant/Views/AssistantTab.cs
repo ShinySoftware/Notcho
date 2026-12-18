@@ -67,14 +67,15 @@ sealed class AssistantTab : VerticalStackLayout
         }
         if (assistant.Runner != null)
         {
-            // A selfie is taken on the Mirror's tab, which hands it back here (PhotoRequests); only where there's a camera.
-            var camera = photoSources.FirstOrDefault();
-            Action? selfie = camera == null ? null : () =>
+            // A photo is taken wherever one can be (a selfie on the Mirror's tab, a phone on the Deck's Scan page), which
+            // hands it back here (PhotoRequests); each source is offered by its own name, while it's there.
+            void Ask(IPhotoSource source)
             {
                 photos.Ask(new PhotoRequest(l.ForAssistant, AssistantChip.TabId, path => _ = attachments.AddAsync([path])));
-                host.OpenTab(camera.TabId);
-            };
-            this.attachPanel = new AssistantAttachPanel(attachments, tray, shelf, dialogs, selfie, l);
+                if (source.TabId is { } tab)
+                    host.OpenTab(tab);
+            }
+            this.attachPanel = new AssistantAttachPanel(attachments, tray, shelf, dialogs, photoSources.ToList(), Ask, l);
         }
         this.Children.Add(this.Header(providers));
         if (settings.AssistantVoiceOn && voice.IsSupported)

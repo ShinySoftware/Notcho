@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <!-- The scan module's hub (ScanHub): Shiny.UniversalHubs' core and its generator. -->
+        <ShinyHubs>true</ShinyHubs>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- Scans go into the File Tray. -->
+        <ProjectReference Include="../../Libraries/Notcho.Tray/Notcho.Tray.csproj" />
+    </ItemGroup>
+</Project>

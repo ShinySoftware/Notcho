@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Escanear</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Conectado</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Conectando…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Sin conexión</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Este teléfono ya no está emparejado. Abre el deck para emparejarlo de nuevo.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>No se puede conectar con el ordenador. ¿Sigue activado Remote?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>El escaneo ya no se ofrece a los teléfonos.</value>
+  </data>
+  <data name="Denied" xml:space="preserve">
+    <value>Este teléfono no tiene permiso para enviar escaneos. Permíteselo en el ordenador, en Ajustes ▸ Dispositivos emparejados.</value>
+  </data>
+  <data name="SendTo" xml:space="preserve">
+    <value>Enviar a</value>
+  </data>
+  <data name="Tray" xml:space="preserve">
+    <value>Bandeja</value>
+  </data>
+  <data name="Assistant" xml:space="preserve">
+    <value>Asistente</value>
+  </data>
+  <data name="TheAssistant" xml:space="preserve">
+    <value>el Asistente</value>
+  </data>
+  <data name="TakePicture" xml:space="preserve">
+    <value>Hacer una foto</value>
+  </data>
+  <data name="ChoosePhotos" xml:space="preserve">
+    <value>Elegir fotos</value>
+  </data>
+  <data name="PhotoForFormat" xml:space="preserve">
+    <value>Foto para {0}</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Ahora no</value>
+  </data>
+  <data name="TextHint" xml:space="preserve">
+    <value>El texto que contiene se lee en el ordenador y se guarda al lado.</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Sostén el teléfono plano sobre la página, con buena luz.</value>
+  </data>
+  <data name="SendingFormat" xml:space="preserve">
+    <value>Enviando {0} %</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>En espera…</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>En el ordenador…</value>
+  </data>
+  <data name="InTray" xml:space="preserve">
+    <value>En la bandeja</value>
+  </data>
+  <data name="InTrayWithText" xml:space="preserve">
+    <value>En la bandeja, con su texto</value>
+  </data>
+  <data name="SentToFormat" xml:space="preserve">
+    <value>Enviada a {0}</value>
+  </data>
+  <data name="NotAPicture" xml:space="preserve">
+    <value>El ordenador no pudo leerla como imagen</value>
+  </data>
+  <data name="TooBig" xml:space="preserve">
+    <value>Demasiado grande para enviarla</value>
+  </data>
+  <data name="NotSent" xml:space="preserve">
+    <value>No enviada. Inténtalo de nuevo en un momento.</value>
+  </data>
+  <data name="Shots" xml:space="preserve">
+    <value>Enviadas desde este teléfono</value>
+  </data>
+</root>

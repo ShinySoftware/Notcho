@@ -49,6 +49,8 @@ static class SymbolGlyphs
         ["list.bullet.rectangle"] = "\uE8FD",
         // Capture's Text (Font) and Colour (Eyedropper).
         ["text.viewfinder"] = "\uE8D2",
+        // The Deck's Scan page and its grant (Scan).
+        ["doc.viewfinder"] = "\uE8FE",
         ["eyedropper"] = "\uEF3C",
         ["camera.viewfinder"] = "",
         ["calendar"] = "",

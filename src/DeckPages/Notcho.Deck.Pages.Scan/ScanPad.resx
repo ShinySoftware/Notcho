@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Scan</value>
+    <comment>The page's name in the bar</comment>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>This phone isn't paired any more. Open the deck to pair it again.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can't reach the computer. Is Remote still on?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Scanning isn't offered to phones any more.</value>
+  </data>
+  <data name="Denied" xml:space="preserve">
+    <value>This phone isn't allowed to send scans. Allow it on the computer, in Settings ▸ Paired Devices.</value>
+  </data>
+  <data name="SendTo" xml:space="preserve">
+    <value>Send to</value>
+    <comment>Over the choice of where pictures go</comment>
+  </data>
+  <data name="Tray" xml:space="preserve">
+    <value>File Tray</value>
+    <comment>Where a picture goes: the computer's File Tray</comment>
+  </data>
+  <data name="Assistant" xml:space="preserve">
+    <value>Assistant</value>
+    <comment>Where a picture goes: the computer's Assistant (AI chat)</comment>
+  </data>
+  <data name="TheAssistant" xml:space="preserve">
+    <value>the Assistant</value>
+    <comment>As in Sent to the Assistant</comment>
+  </data>
+  <data name="TakePicture" xml:space="preserve">
+    <value>Take a picture</value>
+    <comment>The big shutter button</comment>
+  </data>
+  <data name="ChoosePhotos" xml:space="preserve">
+    <value>Choose photos</value>
+    <comment>Pick pictures already on the phone</comment>
+  </data>
+  <data name="PhotoForFormat" xml:space="preserve">
+    <value>Taking a photo for {0}</value>
+    <comment>{0}: who asked on the computer, like the Assistant</comment>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Not now</value>
+    <comment>Turns down the photo the computer asked for</comment>
+  </data>
+  <data name="TextHint" xml:space="preserve">
+    <value>The text in it is read on the computer and kept beside it.</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Hold the phone flat over the page, in good light.</value>
+  </data>
+  <data name="SendingFormat" xml:space="preserve">
+    <value>Sending {0}%</value>
+    <comment>{0}: how much has gone, 0 to 100</comment>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>Waiting…</value>
+    <comment>A picture waiting for the one before it to go</comment>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>On the computer…</value>
+    <comment>The computer is keeping it and reading its text</comment>
+  </data>
+  <data name="InTray" xml:space="preserve">
+    <value>In the File Tray</value>
+  </data>
+  <data name="InTrayWithText" xml:space="preserve">
+    <value>In the File Tray, with its text</value>
+  </data>
+  <data name="SentToFormat" xml:space="preserve">
+    <value>Sent to {0}</value>
+    <comment>{0}: where it went, like the Assistant</comment>
+  </data>
+  <data name="NotAPicture" xml:space="preserve">
+    <value>The computer couldn't read it as a picture</value>
+  </data>
+  <data name="TooBig" xml:space="preserve">
+    <value>Too big to send</value>
+  </data>
+  <data name="NotSent" xml:space="preserve">
+    <value>Not sent. Try again in a moment.</value>
+  </data>
+  <data name="Shots" xml:space="preserve">
+    <value>Sent from this phone</value>
+    <comment>Over the pictures sent so far</comment>
+  </data>
+</root>

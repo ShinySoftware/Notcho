@@ -62,6 +62,7 @@
     <Project Path="src/Chips/Notcho.Chips.Assistant/Notcho.Chips.Assistant.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Snap/Notcho.Chips.Snap.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Lights/Notcho.Chips.Lights.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Scan/Notcho.Chips.Scan.csproj" />
     <Project Path="src/Libraries/Notcho.Tray/Notcho.Tray.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Weather/Notcho.Chips.Weather.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Timer/Notcho.Chips.Timer.csproj" />
@@ -83,6 +84,7 @@
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Keys/Notcho.Deck.Pages.Keys.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Remote/Notcho.Deck.Pages.Remote.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Lights/Notcho.Deck.Pages.Lights.csproj" />
+        <Project Path="src/DeckPages/Notcho.Deck.Pages.Scan/Notcho.Deck.Pages.Scan.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Draw/Notcho.Deck.Pages.Draw.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Gamepad/Notcho.Deck.Pages.Gamepad.csproj" />
         <Project Path="src/DeckPages/Notcho.Deck.Pages.Prompter/Notcho.Deck.Pages.Prompter.csproj" />

@@ -211,6 +211,18 @@ public interface IScreenCapture
     /// </summary>
     Task<string> RecogniseTextAsync(CaptureTarget target, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    /// <summary>
+    /// The head can read the text in a picture that's already a file (<see cref="RecogniseFileTextAsync"/>), not only on
+    /// the screen: a page photographed on a phone. False where it has no text recogniser.
+    /// </summary>
+    bool ReadsFileText => false;
+
+    /// <summary>
+    /// The text in a picture file (JPEG or PNG), with the same recogniser and in the same reading order as
+    /// <see cref="RecogniseTextAsync"/>; empty when there's none. Only where <see cref="ReadsFileText"/> says so.
+    /// </summary>
+    Task<string> RecogniseFileTextAsync(string path, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     /// <summary>The head can hold the screen still while an area is picked (<see cref="FreezeAsync"/>).</summary>
     bool CanFreeze => false;
 

@@ -33,11 +33,15 @@ public sealed class MirrorChip : NotchoChip
 }
 
 /// <summary>The Mirror as somewhere another feature can ask for a photo (a selfie for the Assistant): its tab's camera.</summary>
-sealed class MirrorPhotoSource : IPhotoSource
+sealed class MirrorPhotoSource(MirrorChipLocalized l) : IPhotoSource
 {
     public const string MirrorTabId = "Mirror";
 
-    public string TabId => MirrorTabId;
+    public string? TabId => MirrorTabId;
+
+    public string Title => l.TakeSelfie;
+
+    public string Symbol => "camera.fill";
 }
 
 public static class MirrorHosting

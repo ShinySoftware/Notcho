@@ -141,8 +141,9 @@ sealed class AssistantWaitingStrip : VerticalStackLayout
 }
 
 /// <summary>
-/// Where files come from, under the header while it's open: choose files, take a selfie on the Mirror (where there's a
-/// camera), the File Tray's files and the latest screenshots, a tap each to attach. Read again each time it opens.
+/// Where files come from, under the header while it's open: choose files, a photo from each source there is now (a selfie
+/// on the Mirror where there's a camera, a phone on the Deck's Scan page), the File Tray's files and the latest
+/// screenshots, a tap each to attach. Read again each time it opens.
 /// </summary>
 sealed class AssistantAttachPanel : Border
 {
@@ -154,6 +155,10 @@ sealed class AssistantAttachPanel : Border
     readonly FileTrayService tray;
     readonly CaptureShelf shelf;
     readonly AssistantTabLocalized l;
+    readonly IReadOnlyList<IPhotoSource> photoSources;
+    readonly Action<IPhotoSource> askPhoto;
+    readonly IFileDialogs dialogs;
+    readonly HorizontalStackLayout sources = new() { Spacing = 6 };
     readonly HorizontalStackLayout trayRow = new() { Spacing = 6 };
     readonly HorizontalStackLayout shotsRow = new() { Spacing = 6 };
     readonly Label trayEmpty;
@@ -164,10 +169,14 @@ sealed class AssistantAttachPanel : Border
         FileTrayService tray,
         CaptureShelf shelf,
         IFileDialogs dialogs,
-        Action? takeSelfie,
+        IReadOnlyList<IPhotoSource> photoSources,
+        Action<IPhotoSource> askPhoto,
         AssistantTabLocalized l)
     {
         this.attachments = attachments;
+        this.photoSources = photoSources;
+        this.askPhoto = askPhoto;
+        this.dialogs = dialogs;
         this.tray = tray;
         this.shelf = shelf;
         this.l = l;
@@ -177,11 +186,6 @@ sealed class AssistantAttachPanel : Border
         this.StrokeShape = new RoundRectangle { CornerRadius = 12 };
         this.IsVisible = false;
 
-        var sources = new HorizontalStackLayout { Spacing = 6 };
-        sources.Children.Add(Ui.Chip(l.ChooseFiles, () => _ = this.ChooseAsync(dialogs), symbol: "folder", id: "Assistant choose files"));
-        if (takeSelfie != null)
-            sources.Children.Add(Ui.Chip(l.TakeSelfie, takeSelfie, symbol: "camera.fill", id: "Assistant selfie"));
-
         this.trayEmpty = Ui.Label(l.TrayEmpty, 11, color: Ui.Tertiary);
         this.shotsEmpty = Ui.Label(l.NoScreenshots, 11, color: Ui.Tertiary);
         this.Content = new VerticalStackLayout
@@ -189,7 +193,7 @@ sealed class AssistantAttachPanel : Border
             Spacing = 8,
             Children =
             {
-                sources,
+                Row(this.sources),
                 Ui.Caption(l.FromTray),
                 Row(this.trayRow),
                 this.trayEmpty,
@@ -217,6 +221,12 @@ sealed class AssistantAttachPanel : Border
 
     void Fill()
     {
+        // The photo sources as they are now: a phone is one only while it's on the Scan page.
+        this.sources.Children.Clear();
+        this.sources.Children.Add(Ui.Chip(this.l.ChooseFiles, () => _ = this.ChooseAsync(this.dialogs), symbol: "folder", id: "Assistant choose files"));
+        foreach (var source in this.photoSources.Where(s => s.IsAvailable))
+            this.sources.Children.Add(Ui.Chip(source.Title, () => this.AskPhoto(source), symbol: source.Symbol, id: $"Assistant photo {source.Symbol}"));
+
         this.trayRow.Children.Clear();
         foreach (var path in this.tray.Files.Where(File.Exists))
             this.trayRow.Children.Add(this.TrayFile(path));
@@ -278,6 +288,13 @@ sealed class AssistantAttachPanel : Border
             this.IsVisible = false;
             await this.attachments.AddAsync(paths);
         }
+    }
+
+    /// <summary>A photo asked of a source: the panel closes, and the photo waits with the rest once it comes.</summary>
+    void AskPhoto(IPhotoSource source)
+    {
+        this.IsVisible = false;
+        this.askPhoto(source);
     }
 
     void Attach(string path)

@@ -99,6 +99,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Notcho stream id (`INotchoStream.Id`) | On the wire between computers (`/link/v1/s/<id>`) | Lower case letters, digits and dashes, unique among streams, never renamed. |
 | AI tool source id (`IAiToolSource.Id`) | The Assistant's tool switches (`AssistantToolsOff`, `AssistantToolsWrite`) | Lower case, unique, never renamed: the chip's id (`contacts`, `calendar`). |
 | AI tool name (an `AITool`'s `Name`) | What the model calls, across every chip's tools in one turn | Unique across chips: a clash is dropped and logged, the first source (by id) keeping it. |
+| Photo target id (`IPhotoTarget.Id`) | What a phone's Scan page names to send a picture to | Lower case, unique, never renamed (`assistant`). |
 | Voice input id (`IVoiceInput.Id`) | Which feature has the microphone (`VoiceInputs.TakeOver`) | Lower case, unique, never renamed (`dictation`, `assistant`). |
 | Tour id, phone page id, hub module names | Stored or sent over the wire | Unique, never renamed. |
 | Generated strings classes | `<Class>Localized`, internal to each chip | Two classes of the same name in one chip clash; keep views, pages and services named for the feature. |
@@ -157,9 +158,11 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **Files** wait in `AssistantAttachments` (never on the tab, which is rebuilt) until the runner's `RunPreparing`
   puts them on the last user message as AG-UI parts (`AgUiAttachments`, which the speech library turns into the turn's
   input); a bubble finds them by message id (`SentWith`) or, read back, in the message's parts. They come from a drop
-  (`AssistantDropTarget`), the paperclip's panel (files, the File Tray, screenshots) or a selfie: a feature that wants a
-  photo asks through `PhotoRequests` in the SDK and opens the `IPhotoSource`'s tab (the Mirror's), whose shutter hands it
-  back (`Deliver`) and returns to the asking tab; neither chip references the other.
+  (`AssistantDropTarget`), the paperclip's panel (files, the File Tray, screenshots), a photo, or a phone's scan: a
+  feature that wants a photo asks through `PhotoRequests` in the SDK, offering every `IPhotoSource` that `IsAvailable`
+  by its own `Title` (the Mirror's selfie, a phone on the Scan page) and opening its `TabId` when it has one; whichever
+  takes one first hands it back (`Deliver`). A photo sent unasked comes through `IPhotoTarget` (`AssistantPhotoTarget`).
+  No chip references another (see **Scan from your phone**).
 - **Voice** is Shiny.AiConversation.Voice's `VoiceConversation`, built by `AssistantVoice` (never
   `AddShinyAiConversationVoice`): it hears through `AssistantSpeechToText` over Notcho's one `SpeechToText`, never
   registered as an `ISpeechToTextService` (that list is the heads' recognizers), and speaks through the head's
@@ -185,6 +188,27 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   phrase). Starting still goes through `VoiceInputs.TakeAsync`. The module attaches the phone before starting the input
   (what's said meanwhile waits for the first capture), ends the audio before stopping it, and lets the phone go once
   the input stops listening, or the socket ends, or two seconds pass without audio: Dictation types what it has.
+
+## Scan from your phone
+
+- Chip `scan`, no tab; phone page, module, hub and web grant all `scan` (the grant on for a new phone: a scan only adds a
+  picture for the person, never reads or drives the computer). The page is `src/DeckPages/Notcho.Deck.Pages.Scan`
+  (`ScanPad`, `scan.js`), the wire `ScanWire.cs` in the contracts, the module `ScanModule` (a hub plus `IDeckUploads`).
+- **The picture** is made upright and at most 3200 pixels a side on the phone (`scan.js`, `createImageBitmap` with its
+  EXIF orientation), so no head has to turn one. It goes up over tus, one at a time; just before each, the page calls
+  `SendTo` with where it goes, which the module reads when its last byte is in. The module believes its first bytes,
+  never its name (`ScanFiles.ExtensionOf`), and moves it to Pictures/Notcho (`ScanFiles.PathFor`, one name for the
+  picture and its text).
+- **Where it goes**, in `ScanModule.RouteAsync` (tested): `asked`, the photo another feature is waiting for through
+  `PhotoRequests` (the tray once nobody is); a place's id, an `IPhotoTarget` that `IsReady` (the tray once it isn't);
+  else the File Tray, with its text read by `IScreenCapture.RecogniseFileTextAsync` (`ReadsFileText`: Vision on a Mac,
+  `Windows.Media.Ocr` on Windows, none on Linux) into a .txt beside it, also in the tray, never on the clipboard.
+  `ScanService` does everything that touches another feature on the main thread, and the notch pops open on the tab it
+  went to (`ScanNotch`).
+- **Photos between features** are SDK-only: `IPhotoSource` (somewhere a photo can be taken when asked: the Mirror's tab,
+  `ScanPhotoSource` while a phone is on the page), `PhotoRequests` (one ask at a time; the Mirror's banner and the phone
+  both show it, whichever shoots first answers), `IPhotoTarget` (a feature that takes one unasked). A new camera or a
+  new taker is one of these, never a reference to the Assistant, the Mirror or Scan.
 
 ## Usage data
 

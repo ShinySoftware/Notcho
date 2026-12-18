@@ -58,9 +58,6 @@
   <data name="ChooseFilesTitle" xml:space="preserve">
     <value>Files for the Assistant</value>
   </data>
-  <data name="TakeSelfie" xml:space="preserve">
-    <value>Take a selfie</value>
-  </data>
   <data name="ForAssistant" xml:space="preserve">
     <value>the Assistant</value>
   </data>
