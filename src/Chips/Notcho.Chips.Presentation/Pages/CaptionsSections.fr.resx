@@ -4,17 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Title" xml:space="preserve">
-    <value>Sous-titres en direct</value>
-  </data>
-  <data name="Keywords" xml:space="preserve">
-    <value>sous-titres, sous-titrage, sous-titres en direct, malentendants, sourds, accessibilité, présentation, parole, transcription</value>
-  </data>
-  <data name="Description" xml:space="preserve">
-    <value>Ce que vous dites, écrit à l’écran au fur et à mesure, pour ceux qui ne vous entendent pas.</value>
-  </data>
   <data name="CaptionsTitle" xml:space="preserve">
-    <value>Sous-titres</value>
+    <value>Sous-titres en direct</value>
   </data>
   <data name="ShowCaptions" xml:space="preserve">
     <value>Afficher les sous-titres en direct</value>
@@ -25,23 +16,8 @@
   <data name="PreviewText" xml:space="preserve">
     <value>Bienvenue à tous. Aujourd’hui, je vais vous montrer les nouveautés.</value>
   </data>
-  <data name="OffFooter" xml:space="preserve">
-    <value>Les sous-titres passent par-dessus tout, diaporama compris, et apparaissent dans les partages d’écran et les enregistrements. Ils restent affichés en mode présentation.</value>
-  </data>
-  <data name="HearingComputer" xml:space="preserve">
-    <value>À l’écoute du micro de cet ordinateur.</value>
-  </data>
-  <data name="HearingPhone" xml:space="preserve">
-    <value>À l’écoute d’un téléphone.</value>
-  </data>
-  <data name="WaitingForPhone" xml:space="preserve">
-    <value>En attente d’un téléphone : choisissez Sous-titres sur la page Micro de NotchoDeck.</value>
-  </data>
-  <data name="WaitingForMicrophone" xml:space="preserve">
-    <value>En attente du micro : autre chose l’utilise.</value>
-  </data>
   <data name="SourceTitle" xml:space="preserve">
-    <value>Écoute</value>
+    <value>Sous-titres : écoute</value>
   </data>
   <data name="Source" xml:space="preserve">
     <value>Écouter</value>
@@ -62,7 +38,7 @@
     <value>Réglages de la parole</value>
   </data>
   <data name="TextTitle" xml:space="preserve">
-    <value>Texte</value>
+    <value>Sous-titres : texte</value>
   </data>
   <data name="Size" xml:space="preserve">
     <value>Taille</value>
@@ -86,7 +62,7 @@
     <value>Lignes affichées</value>
   </data>
   <data name="BackgroundTitle" xml:space="preserve">
-    <value>Fond</value>
+    <value>Sous-titres : fond</value>
   </data>
   <data name="BackgroundFooter" xml:space="preserve">
     <value>Sans fond, les mots ont une ombre pour ressortir sur n’importe quelle diapositive.</value>
@@ -101,7 +77,7 @@
     <value>Opacité</value>
   </data>
   <data name="PlaceTitle" xml:space="preserve">
-    <value>Emplacement</value>
+    <value>Sous-titres : emplacement</value>
   </data>
   <data name="PlaceFooter" xml:space="preserve">
     <value>Pendant un diaporama, les sous-titres vont sur son écran. Leur emplacement, leur marge et l’écran ne valent que pour cet ordinateur.</value>
@@ -146,7 +122,7 @@
     <value>Activer les sous-titres avec un diaporama</value>
   </data>
   <data name="KeyTitle" xml:space="preserve">
-    <value>Raccourci</value>
+    <value>Sous-titres : raccourci</value>
   </data>
   <data name="KeyFooter" xml:space="preserve">
     <value>Active et désactive les sous-titres depuis n’importe quelle app.</value>

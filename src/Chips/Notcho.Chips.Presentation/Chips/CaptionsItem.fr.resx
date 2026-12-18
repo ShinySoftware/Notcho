@@ -7,28 +7,10 @@
   <data name="Captions" xml:space="preserve">
     <value>Sous-titres</value>
   </data>
-  <data name="LiveCaptions" xml:space="preserve">
-    <value>Sous-titres en direct</value>
-  </data>
   <data name="Listening" xml:space="preserve">
     <value>À l’écoute…</value>
   </data>
   <data name="Waiting" xml:space="preserve">
     <value>En attente…</value>
-  </data>
-  <data name="Phone" xml:space="preserve">
-    <value>Téléphone</value>
-  </data>
-  <data name="On" xml:space="preserve">
-    <value>Activés</value>
-  </data>
-  <data name="GuideCaptions" xml:space="preserve">
-    <value>Sous-titrer ce que vous dites</value>
-  </data>
-  <data name="GuideCaptionsDetail" xml:space="preserve">
-    <value>Les sous-titres en direct écrivent à l’écran ce que vous dites, au fur et à mesure, pour ceux qui ne vous entendent pas.</value>
-  </data>
-  <data name="GuideOpen" xml:space="preserve">
-    <value>Régler les sous-titres</value>
   </data>
 </root>

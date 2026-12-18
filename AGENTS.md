@@ -89,7 +89,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Tab name | All tabs, the strip, search | Unique in every language. Don't reuse another tab's word ("Draw" isn't "Drawing", "Presentation" isn't "Present"). |
 | Setting names (`ChipSettings` property names) | Each chip's document, **and** first read from the one store Notcho had before chips, by name | Prefix with the chip: `DrawTools`, `MenuBarKey`, never `Key` or `Colour`. Never renamed (use a migration). |
 | Settings page id | Opening Settings on a page (`OpenSettings(id)`) | The chip's tab id when it has one. |
-| `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | Unique per feature (`"Dictation"`, `"Capture"`, `"MenuBar"`); a chip with several keys prefixes them (`"Draw.<tool>"`, `"Draw.Clear"`, `"Snap.<layout>"`). A key is a key held on its own (`KeyBinding`) or a shortcut (`KeyShortcuts`, `Control+Option+Left`). Settings offers only keys no other owner has (`Watched`). |
+| `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | Unique per feature (`"Dictation"`, `"Capture"`, `"MenuBar"`); a chip with several keys, or a key for one part of a chip, prefixes them (`"Draw.<tool>"`, `"Draw.Clear"`, `"Snap.<layout>"`, `"Presentation.Captions"`). A key is a key held on its own (`KeyBinding`) or a shortcut (`KeyShortcuts`, `Control+Option+Left`). Settings offers only keys no other owner has (`Watched`). |
 | Focus holder (`FocusModeService.HoldAsync(owner)`) | Who wants Focus / Do Not Disturb on; the last to let go turns it off | Unique per feature (`"Presentation"`, `"Timer"`, `"Meeting"`). Never turn Focus on through `IFocusMode` directly: hold it, and keep a restore flag in the chip's settings for `PutBackLeftoverAsync`. |
 | Deck action id | Saved in deck layouts | `<chip>.<action>`, unique, never renamed. |
 | Web grant id (`IWebGrant.Id`) | Each paired phone's grants (`DeckPhoneGrants`), a phone page module's `Grant` | Lower case, unique, never renamed (`input`, `draw`, `microphone`). |
@@ -355,13 +355,23 @@ The design, so it isn't redone:
   that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself
   (a global mouse monitor on macOS, a low-level mouse hook on Windows). Both show in shares and recordings.
 
-## Live captions
+## Live captions (part of Presentation)
 
-- Chip `captions`, no tab; Settings page `Captions` (group Presenting), deck key `captions.toggle`, `IGlobalKey` owner
-  `Captions` (a shortcut, none to start with), voice input `captions`, notch item `Captions`, Get started step
-  `captions.first` (goal present). Settings are `Captions*`; `CaptionsDisplay`, `CaptionsPosition`, `CaptionsMargin` and
-  `CaptionsSource` are `MachineKeys`. Whether captions are on is never a setting: on means the microphone is open, which
-  neither a restart nor sync should do.
+- **Part of Presentation** (chip `presentation`), not a chip of their own: the code is the Presentation chip's
+  (`Services/Captions*.cs`, `CaptionsItem`, `CaptionsLifecycle`, `Pages/CaptionsSections.cs`, `Views/CaptionsCard.cs`),
+  registered from `PresentationChip.Configure`. The tab has a **Live captions** card (`CaptionsCard`: Show or Hide, what
+  they're doing, This computer or A phone, and Look and place, which opens Settings ▸ Presentation); the Presentation
+  Settings page has their sections after presentation mode's (`CaptionsSections`: the switch and the preview, listening,
+  text, background, place with the display and Start captions with a slide show, the shortcut). Both are built again on
+  `CaptionsService.StatusChanged`, which goes only when on/off or `Status` changes, never for a retry failing the same
+  way. Deck key `presentation.captions` (lit while they're up, with Presentation's keys), `IGlobalKey` owner
+  `Presentation.Captions` (a shortcut, none to start with), voice input `captions` (`IVoiceInput.RemoteOrder` 100, so
+  the phone lists it after Dictation and the Assistant though Presentation is added first), notch item `Captions`, Get
+  started step `presentation.captions` (goal present), `Usage` `presentation.captions.on` (with `from`: person, phone,
+  show) and `presentation.captions.off`; never the words. Settings are `Captions*` in Presentation's `DesktopSettings`
+  (a partial, `Services/CaptionsSettings.cs`), and only those lay the overlay out again; `CaptionsDisplay`,
+  `CaptionsPosition`, `CaptionsMargin` and `CaptionsSource` are `MachineKeys`. Whether captions are on is never a
+  setting: on means the microphone is open, which neither a restart nor sync should do. They stay on until turned off.
 - **The overlay** is `ICaptionOverlay` (SDK): `MacCaptionOverlay` (a non-activating `NSPanel` that ignores the mouse, at
   `ScreenSaver + 1`) and `WindowsCaptionOverlay` (a layered, transparent, no-activate topmost window drawn with SkiaSharp,
   every call a `LibraryImport`); none on Linux. Both are in shares and recordings, never excluded from capture. The window
@@ -381,7 +391,6 @@ The design, so it isn't redone:
   to them. A phone's `StartRemotelyAsync` turns them on (the listening hears the phone underneath); `StopRemotelyAsync`
   leaves the listening once the phrase is shown with the phone as the source, and with the computer as the source they
   carry on hearing its microphone once the module lets the phone go (their `IsListening` is the phone talking to them).
-- `Usage`: `captions.on` (with `from`: person, phone, show) and `captions.off`; never the words.
 
 ## Keyboard and Mouse (the KVM)
 

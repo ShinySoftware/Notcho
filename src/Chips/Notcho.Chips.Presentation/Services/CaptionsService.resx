@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Captions</value>
+  </data>
+  <data name="RemoteUnsupported" xml:space="preserve">
+    <value>Live captions can’t be shown on this computer.</value>
+  </data>
+  <data name="AllowMicrophone" xml:space="preserve">
+    <value>Allow the microphone and speech recognition in system settings.</value>
+  </data>
+  <data name="CouldntListen" xml:space="preserve">
+    <value>Captions couldn’t start listening.</value>
+  </data>
+  <data name="OffAbout" xml:space="preserve">
+    <value>Captions go over everything, a slide show too, and show in screen shares and recordings. They stay up in presentation mode.</value>
+  </data>
+  <data name="HearingComputer" xml:space="preserve">
+    <value>Listening to this computer’s microphone.</value>
+  </data>
+  <data name="HearingPhone" xml:space="preserve">
+    <value>Listening to a phone.</value>
+  </data>
+  <data name="WaitingForPhone" xml:space="preserve">
+    <value>Waiting for a phone to talk: pick Captions on NotchoDeck’s Microphone page.</value>
+  </data>
+  <data name="WaitingForMicrophone" xml:space="preserve">
+    <value>Waiting for the microphone: something else is using it.</value>
+  </data>
+</root>

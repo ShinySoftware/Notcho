@@ -67,4 +67,16 @@
   <data name="Results" xml:space="preserve">
     <value>Résultats</value>
   </data>
+  <data name="LiveCaptions" xml:space="preserve">
+    <value>Sous-titres en direct</value>
+  </data>
+  <data name="CaptionsFromPhone" xml:space="preserve">
+    <value>Téléphone</value>
+  </data>
+  <data name="CaptionsOn" xml:space="preserve">
+    <value>Activés</value>
+  </data>
+  <data name="Captions" xml:space="preserve">
+    <value>Sous-titres</value>
+  </data>
 </root>

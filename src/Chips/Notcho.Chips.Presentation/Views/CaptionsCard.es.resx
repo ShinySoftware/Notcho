@@ -4,16 +4,22 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Name" xml:space="preserve">
-    <value>Captions</value>
+  <data name="LiveCaptions" xml:space="preserve">
+    <value>Subtítulos en directo</value>
   </data>
-  <data name="RemoteUnsupported" xml:space="preserve">
-    <value>Live captions can’t be shown on this computer.</value>
+  <data name="Show" xml:space="preserve">
+    <value>Mostrar</value>
   </data>
-  <data name="AllowMicrophone" xml:space="preserve">
-    <value>Allow the microphone and speech recognition in system settings.</value>
+  <data name="Hide" xml:space="preserve">
+    <value>Ocultar</value>
   </data>
-  <data name="CouldntListen" xml:space="preserve">
-    <value>Captions couldn’t start listening.</value>
+  <data name="ThisComputer" xml:space="preserve">
+    <value>Este ordenador</value>
+  </data>
+  <data name="APhone" xml:space="preserve">
+    <value>Un teléfono</value>
+  </data>
+  <data name="LookAndPlace" xml:space="preserve">
+    <value>Aspecto y posición</value>
   </data>
 </root>

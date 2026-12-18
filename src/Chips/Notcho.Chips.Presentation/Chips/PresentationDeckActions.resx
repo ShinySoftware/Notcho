@@ -88,4 +88,16 @@
     <value>Results</value>
     <comment>Short label on a deck key.</comment>
   </data>
+  <data name="LiveCaptions" xml:space="preserve">
+    <value>Live captions</value>
+  </data>
+  <data name="CaptionsFromPhone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="CaptionsOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Captions" xml:space="preserve">
+    <value>Captions</value>
+  </data>
 </root>

@@ -13,4 +13,13 @@
   <data name="GuideOpenPresentation" xml:space="preserve">
     <value>Ouvrir Présentation</value>
   </data>
+  <data name="GuideCaptions" xml:space="preserve">
+    <value>Sous-titrer ce que vous dites</value>
+  </data>
+  <data name="GuideCaptionsDetail" xml:space="preserve">
+    <value>Les sous-titres en direct écrivent à l’écran ce que vous dites, au fur et à mesure, pour ceux qui ne vous entendent pas.</value>
+  </data>
+  <data name="GuideOpenCaptions" xml:space="preserve">
+    <value>Régler les sous-titres</value>
+  </data>
 </root>

@@ -8,12 +8,12 @@
     <value>Présentation</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>mode présentation, présenter, mode sombre, mode clair, apparence, icônes du bureau, dock, concentration, ne pas déranger, lumière de bord, anneau lumineux, garder éveillé, résolution, écran</value>
+    <value>mode présentation, présenter, mode sombre, mode clair, apparence, icônes du bureau, dock, concentration, ne pas déranger, lumière de bord, anneau lumineux, garder éveillé, résolution, écran, sous-titres, sous-titrage, sous-titres en direct, malentendants, sourds, accessibilité, présentation, parole, transcription</value>
   </data>
   <data name="Footer" xml:space="preserve">
     <value>Le mode présentation prépare l'ordinateur à présenter d'un seul interrupteur, dans l'onglet Présentation, une touche du Deck ou sa touche globale, et remet tout en place à la fin. Les réglages du diaporama sont dans Réglages ▸ Deck.</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Un seul interrupteur pour préparer l'ordinateur à présenter, et ce qu'il change.</value>
+    <value>Un seul interrupteur pour préparer l'ordinateur à présenter, ce qu'il change, et les sous-titres en direct.</value>
   </data>
 </root>

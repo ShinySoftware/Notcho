@@ -7,28 +7,10 @@
   <data name="Captions" xml:space="preserve">
     <value>Captions</value>
   </data>
-  <data name="LiveCaptions" xml:space="preserve">
-    <value>Live captions</value>
-  </data>
   <data name="Listening" xml:space="preserve">
     <value>Listening…</value>
   </data>
   <data name="Waiting" xml:space="preserve">
     <value>Waiting…</value>
-  </data>
-  <data name="Phone" xml:space="preserve">
-    <value>Phone</value>
-  </data>
-  <data name="On" xml:space="preserve">
-    <value>On</value>
-  </data>
-  <data name="GuideCaptions" xml:space="preserve">
-    <value>Caption what you say</value>
-  </data>
-  <data name="GuideCaptionsDetail" xml:space="preserve">
-    <value>Live captions write what you say on the screen as you say it, for anyone in the room who can’t hear you.</value>
-  </data>
-  <data name="GuideOpen" xml:space="preserve">
-    <value>Set up captions</value>
   </data>
 </root>

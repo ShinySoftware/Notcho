@@ -10,29 +10,13 @@ public enum CaptionsSource
 }
 
 /// <summary>
-/// Live captions' settings. Names are prefixed with the chip's and never renamed. Whether captions are showing is never a
-/// setting: turned on, they open the microphone, which no other computer (through sync) and no restart should do unasked.
+/// Live captions' settings, in Presentation's document with the rest of its settings: named <c>Captions…</c> so they're
+/// told apart there, and never renamed. Whether captions are showing is never a setting: turned on, they open the
+/// microphone, which no other computer (through sync) and no restart should do unasked. Which display, where on it, how
+/// far in and what they listen to are this computer's (<see cref="MachineKeys"/>).
 /// </summary>
-public sealed class CaptionsSettings : ChipSettings
+public sealed partial class DesktopSettings
 {
-    /// <summary>The shortcuts Settings offers for turning captions on and off; none to start with.</summary>
-    public static readonly IReadOnlyList<string> KeyChoices = ["Control+Option+Command+C", "Control+Option+Command+T"];
-
-    /// <summary>The smallest and largest text size Settings offers, in points.</summary>
-    public const double SmallestSize = 18;
-    public const double LargestSize = 96;
-
-    /// <summary>The most lines Settings offers.</summary>
-    public const int MostLines = 4;
-
-    /// <summary>
-    /// Backed up but never synced: what fits this computer's displays and microphone (which display, where on it and how
-    /// far in, and whether this computer listens or a phone does), not the person's taste in how captions look.
-    /// </summary>
-    static readonly HashSet<string> ThisComputer = [nameof(CaptionsDisplay), nameof(CaptionsPosition), nameof(CaptionsMargin), nameof(CaptionsSource)];
-
-    public override IReadOnlySet<string> MachineKeys => ThisComputer;
-
     /// <summary>Where captions listen.</summary>
     public CaptionsSource CaptionsSource
     {
@@ -43,8 +27,8 @@ public sealed class CaptionsSettings : ChipSettings
     /// <summary>The text's size in points.</summary>
     public double CaptionsSize
     {
-        get => Math.Clamp(this.Double(nameof(this.CaptionsSize), 40), SmallestSize, LargestSize);
-        set => this.Set(nameof(this.CaptionsSize), Math.Clamp(Math.Round(value), SmallestSize, LargestSize));
+        get => Math.Clamp(this.Double(nameof(this.CaptionsSize), 40), CaptionsLook.SmallestSize, CaptionsLook.LargestSize);
+        set => this.Set(nameof(this.CaptionsSize), Math.Clamp(Math.Round(value), CaptionsLook.SmallestSize, CaptionsLook.LargestSize));
     }
 
     /// <summary>The font, by <see cref="CaptionFont"/> name.</summary>
@@ -106,8 +90,8 @@ public sealed class CaptionsSettings : ChipSettings
     /// <summary>The most lines shown at once; older ones move up and off.</summary>
     public int CaptionsLines
     {
-        get => (int)Math.Clamp(this.Double(nameof(this.CaptionsLines), 2), 1, MostLines);
-        set => this.Set(nameof(this.CaptionsLines), (double)Math.Clamp(value, 1, MostLines));
+        get => (int)Math.Clamp(this.Double(nameof(this.CaptionsLines), 2), 1, CaptionsLook.MostLines);
+        set => this.Set(nameof(this.CaptionsLines), (double)Math.Clamp(value, 1, CaptionsLook.MostLines));
     }
 
     /// <summary>The display captions go on when no slide show runs, by its id; empty for the main display.</summary>
@@ -131,16 +115,30 @@ public sealed class CaptionsSettings : ChipSettings
         set => this.Set(nameof(this.CaptionsKey), value);
     }
 
-    /// <summary>Everything the overlay draws with, from these settings.</summary>
-    public CaptionStyle Style => new(
+    /// <summary>Everything the captions' overlay draws with, from these settings.</summary>
+    public CaptionStyle CaptionsStyle => new(
         this.CaptionsFont,
         this.CaptionsBold,
         this.CaptionsSize,
-        Argb(this.CaptionsTextColour, 0xFFFFFFFF),
-        this.CaptionsBackgroundOn ? WithOpacity(Argb(this.CaptionsBackground, 0xFF000000), this.CaptionsBackgroundOpacity) : 0,
+        CaptionsLook.Argb(this.CaptionsTextColour, 0xFFFFFFFF),
+        this.CaptionsBackgroundOn ? CaptionsLook.WithOpacity(CaptionsLook.Argb(this.CaptionsBackground, 0xFF000000), this.CaptionsBackgroundOpacity) : 0,
         this.CaptionsPosition,
         this.CaptionsMargin,
         this.CaptionsLines);
+}
+
+/// <summary>The choices Settings offers for live captions' look and shortcut, and the sums over their colours.</summary>
+public static class CaptionsLook
+{
+    /// <summary>The shortcuts Settings offers for turning captions on and off; none to start with.</summary>
+    public static readonly IReadOnlyList<string> KeyChoices = ["Control+Option+Command+C", "Control+Option+Command+T"];
+
+    /// <summary>The smallest and largest text size Settings offers, in points.</summary>
+    public const double SmallestSize = 18;
+    public const double LargestSize = 96;
+
+    /// <summary>The most lines Settings offers.</summary>
+    public const int MostLines = 4;
 
     /// <summary>A colour as <c>#AARRGGBB</c> or <c>#RRGGBB</c>, as ARGB; <paramref name="fallback"/> when it can't be read.</summary>
     public static uint Argb(string hex, uint fallback)

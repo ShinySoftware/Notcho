@@ -4,16 +4,22 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Name" xml:space="preserve">
-    <value>Sous-titres</value>
+  <data name="LiveCaptions" xml:space="preserve">
+    <value>Sous-titres en direct</value>
   </data>
-  <data name="RemoteUnsupported" xml:space="preserve">
-    <value>Les sous-titres en direct ne peuvent pas s’afficher sur cet ordinateur.</value>
+  <data name="Show" xml:space="preserve">
+    <value>Afficher</value>
   </data>
-  <data name="AllowMicrophone" xml:space="preserve">
-    <value>Autorisez le micro et la reconnaissance vocale dans les réglages du système.</value>
+  <data name="Hide" xml:space="preserve">
+    <value>Masquer</value>
   </data>
-  <data name="CouldntListen" xml:space="preserve">
-    <value>Les sous-titres n’ont pas pu commencer à écouter.</value>
+  <data name="ThisComputer" xml:space="preserve">
+    <value>Cet ordinateur</value>
+  </data>
+  <data name="APhone" xml:space="preserve">
+    <value>Un téléphone</value>
+  </data>
+  <data name="LookAndPlace" xml:space="preserve">
+    <value>Apparence et emplacement</value>
   </data>
 </root>

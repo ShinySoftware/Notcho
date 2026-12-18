@@ -5,8 +5,9 @@ using Notcho.Platform;
 namespace Notcho.Services;
 
 /// <summary>
-/// Live captions: what the presenter says, written on the screen as it's said, for the people in the room who can't hear
-/// it. Turned on, the overlay (<see cref="ICaptionOverlay"/>) goes up on the slide show's display, or the one Settings
+/// Live captions, part of Presentation: what the presenter says, written on the screen as it's said, for the people in
+/// the room who can't hear it. Turned on from the Presentation tab, Settings ▸ Presentation, the deck key, the shortcut
+/// or a slide show starting, the overlay (<see cref="ICaptionOverlay"/>) goes up on the slide show's display, or the one Settings
 /// picks, and the words come from Notcho's one recognizer: the computer's microphone as Settings ▸ Speech picks it, or a
 /// paired phone's (the Deck's Microphone page, through <see cref="IVoiceInput.StartRemotelyAsync"/>).
 /// </summary>
@@ -28,14 +29,14 @@ namespace Notcho.Services;
 [Singleton(AsSelf = true)]
 sealed class CaptionsService : IVoiceInput
 {
-    /// <summary>Captions' name for their shortcut with <see cref="IGlobalKey"/>.</summary>
-    public const string KeyOwner = "Captions";
-
-    /// <summary>The Settings page's id: never renamed.</summary>
-    public const string PageId = "Captions";
+    /// <summary>Captions' name for their shortcut with <see cref="IGlobalKey"/>: Presentation's, as one of its keys.</summary>
+    public const string KeyOwner = "Presentation.Captions";
 
     /// <summary>Get started's step, done once captions first show a phrase (stored: never renamed).</summary>
-    public const string ShownStep = "captions.first";
+    public const string ShownStep = "presentation.captions";
+
+    /// <summary>The voice input's id, which the phone's Microphone page offers them by: never renamed.</summary>
+    public const string InputId = "captions";
 
     /// <summary>How often captions look at the quiet, and at joining the listening again, while they're on.</summary>
     public static readonly TimeSpan TickEvery = TimeSpan.FromSeconds(1);
@@ -47,7 +48,7 @@ sealed class CaptionsService : IVoiceInput
     const int LatestLength = 22;
 
     readonly ICaptionsHearing hearing;
-    readonly CaptionsSettings settings;
+    readonly DesktopSettings settings;
     readonly ICaptionOverlay? overlay;
     readonly ISlideShows? shows;
     readonly IDispatcher dispatcher;
@@ -70,10 +71,12 @@ sealed class CaptionsService : IVoiceInput
     bool started;
     string? shownDisplay;
     DateTimeOffset retryAt;
+    /// <summary>What the status said when <see cref="StatusChanged"/> last went.</summary>
+    string? shownStatus;
 
     public CaptionsService(
         ICaptionsHearing hearing,
-        CaptionsSettings settings,
+        DesktopSettings settings,
         IEnumerable<ICaptionOverlay> overlays,
         IEnumerable<ISlideShows> shows,
         IDispatcher dispatcher,
@@ -118,7 +121,7 @@ sealed class CaptionsService : IVoiceInput
     internal CaptionsTranscript Transcript => this.transcript;
 
     /// <summary>The overlay's look, from Settings.</summary>
-    public CaptionStyle Style => this.settings.Style;
+    public CaptionStyle Style => this.settings.CaptionsStyle;
 
     /// <summary>The display captions go on: the slide show's while one fills a display, else the one Settings picks (null for the main one).</summary>
     public string? DisplayId => this.shows?.Screen?.Id ?? (this.settings.CaptionsDisplay is { Length: > 0 } picked ? picked : null);
@@ -126,11 +129,43 @@ sealed class CaptionsService : IVoiceInput
     /// <summary>The displays the overlay can go on, for Settings.</summary>
     public IReadOnlyList<CaptionDisplay> Displays => this.overlay?.Displays ?? [];
 
-    /// <summary>On or off, hearing or waiting, or a problem: the page, the notch and the deck key show it. On the main thread.</summary>
+    /// <summary>On or off, hearing or waiting, or a problem: the notch and the deck key show it. On the main thread.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>
+    /// What <see cref="Status"/> says, or whether captions are on, changed: the Presentation tab and Settings are built again
+    /// on it, never for a retry that fails the same way again. On the main thread.
+    /// </summary>
+    public event EventHandler? StatusChanged;
+
+    /// <summary>A line on what captions are doing: off, hearing, or what they're waiting for.</summary>
+    public string Status
+    {
+        get
+        {
+            if (!this.IsOn)
+                return this.l.OffAbout;
+            if (this.Problem is { } problem)
+                return problem;
+            if (this.IsHearing)
+                return this.remote ? this.l.HearingPhone : this.l.HearingComputer;
+            return this.settings.CaptionsSource == CaptionsSource.Phone ? this.l.WaitingForPhone : this.l.WaitingForMicrophone;
+        }
+    }
 
     /// <summary>The words showing changed. On the main thread.</summary>
     public event EventHandler? WordsChanged;
+
+    /// <summary>Says something changed, and that what shows changed when it did.</summary>
+    void RaiseChanged()
+    {
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        var shown = $"{this.IsOn}|{this.Status}";
+        if (shown == this.shownStatus)
+            return;
+        this.shownStatus = shown;
+        this.StatusChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>Follows Settings and the slide show from launch.</summary>
     public void Start()
@@ -162,10 +197,10 @@ sealed class CaptionsService : IVoiceInput
         this.retryAt = default;
         this.transcript.Clear();
         this.Restyle();
-        Usage.Action("captions.on", ("from", from));
+        Usage.Action("presentation.captions.on", ("from", from));
         this.timer ??= this.MakeTimer();
         this.timer?.Start();
-        this.Changed?.Invoke(this, EventArgs.Empty);
+        this.RaiseChanged();
         this.WordsChanged?.Invoke(this, EventArgs.Empty);
         if (this.ShouldListen)
             await this.ListenAsync();
@@ -186,8 +221,8 @@ sealed class CaptionsService : IVoiceInput
         this.overlay?.Hide();
         this.shownDisplay = null;
         this.transcript.Clear();
-        Usage.Action("captions.off");
-        this.Changed?.Invoke(this, EventArgs.Empty);
+        Usage.Action("presentation.captions.off");
+        this.RaiseChanged();
         this.WordsChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -257,7 +292,7 @@ sealed class CaptionsService : IVoiceInput
         finally
         {
             this.starting = false;
-            this.Changed?.Invoke(this, EventArgs.Empty);
+            this.RaiseChanged();
         }
     }
 
@@ -291,7 +326,7 @@ sealed class CaptionsService : IVoiceInput
         if (this.listening is not { } joined)
             return;
         this.listening = null;
-        this.Changed?.Invoke(this, EventArgs.Empty);
+        this.RaiseChanged();
         try
         {
             if (finishPhrase)
@@ -336,24 +371,25 @@ sealed class CaptionsService : IVoiceInput
             return;
         this.listening = null;
         this.Fail(VoiceNotesText.Explain(error.Message));
-        this.Changed?.Invoke(this, EventArgs.Empty);
+        this.RaiseChanged();
     }
 
     void OnSetting(string name)
     {
         if (!this.IsOn)
             return;
-        if (name == nameof(CaptionsSettings.CaptionsSource))
+        if (name == nameof(DesktopSettings.CaptionsSource))
         {
             // A phone from now on: captions stop hearing the computer (a phone talking now carries on).
             if (this.settings.CaptionsSource == CaptionsSource.Phone && !this.remote)
                 _ = this.StopListeningAsync();
             this.Problem = null;
             this.retryAt = default;
-            this.Changed?.Invoke(this, EventArgs.Empty);
+            this.RaiseChanged();
         }
-        else if (name is not (nameof(CaptionsSettings.CaptionsKey) or nameof(CaptionsSettings.CaptionsWithShow)))
+        else if (name.StartsWith("Captions", StringComparison.Ordinal) && name is not (nameof(DesktopSettings.CaptionsKey) or nameof(DesktopSettings.CaptionsWithShow)))
         {
+            // Only the captions' own look and place: the rest of Presentation's settings are nothing to them.
             this.Restyle();
         }
     }
@@ -391,7 +427,10 @@ sealed class CaptionsService : IVoiceInput
         this.overlay.Update([.. this.transcript.Phrases], this.transcript.Partial);
     }
 
-    string IVoiceInput.Id => "captions";
+    string IVoiceInput.Id => InputId;
+
+    /// <summary>After Dictation and the Assistant on the phone's Microphone page, though Presentation is added before them.</summary>
+    int IVoiceInput.RemoteOrder => 100;
 
     /// <summary>A phone is talking to captions: while it is, the phone stays attached as the microphone.</summary>
     bool IVoiceInput.IsListening => this.remote;
@@ -430,7 +469,7 @@ sealed class CaptionsService : IVoiceInput
             await this.TurnOnAsync(CaptionsFrom.Phone);
         else
             await this.ListenAsync();
-        this.Changed?.Invoke(this, EventArgs.Empty);
+        this.RaiseChanged();
     }
 
     async Task FinishRemoteAsync()
@@ -438,7 +477,7 @@ sealed class CaptionsService : IVoiceInput
         if (!this.remote)
             return;
         this.remote = false;
-        this.Changed?.Invoke(this, EventArgs.Empty);
+        this.RaiseChanged();
         if (this.settings.CaptionsSource == CaptionsSource.Phone)
             await this.StopListeningAsync(finishPhrase: true);
     }

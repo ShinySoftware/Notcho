@@ -40,6 +40,13 @@ public interface IVoiceInput
     bool CanStartRemotely => false;
 
     /// <summary>
+    /// Where the phone's Microphone page lists it among the inputs that <see cref="CanStartRemotely"/>: lower first, and
+    /// inputs that say the same in the order their chips were added. Push-to-talk inputs keep the default, so an input that
+    /// only follows along (live captions) says a higher one to come after them wherever its chip is added.
+    /// </summary>
+    int RemoteOrder => 0;
+
+    /// <summary>
     /// Why it can't be started from a phone right now (turned off, not allowed to type), as a sentence for the phone to
     /// show; null when it can. Asked every few seconds while a phone has the page open, so it's cheap.
     /// </summary>

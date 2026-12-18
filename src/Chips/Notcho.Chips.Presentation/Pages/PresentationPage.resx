@@ -9,7 +9,7 @@
     <comment>Settings page title.</comment>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>presentation mode, present, dark mode, light mode, appearance, desktop icons, dock, focus, do not disturb, edge light, ring light, keep awake, resolution, display</value>
+    <value>presentation mode, present, dark mode, light mode, appearance, desktop icons, dock, focus, do not disturb, edge light, ring light, keep awake, resolution, display, captions, subtitles, live captions, hearing, deaf, accessibility, presenting, speech, transcript, overlay</value>
     <comment>Comma-separated words the Settings search finds this page by.</comment>
   </data>
   <data name="Footer" xml:space="preserve">
@@ -17,6 +17,6 @@
     <comment>Footer under the steps presentation mode takes</comment>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>One switch to get the computer ready to present, and what it changes.</value>
+    <value>One switch to get the computer ready to present, what it changes, and live captions.</value>
   </data>
 </root>

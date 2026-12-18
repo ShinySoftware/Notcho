@@ -314,7 +314,7 @@ static class SymbolGlyphs
         ["circle.fill"] = "\uEA3B",
         // Meeting minutes (People).
         ["person.2.wave.2.fill"] = "\uE716",
-        // Live captions' Settings: the font and bold (Segoe's Font and Bold).
+        // Live captions (Settings ▸ Presentation, the Presentation tab's card): the font and bold (Segoe's Font and Bold).
         ["textformat"] = "\uE8D2",
         ["bold"] = "\uE8DD"
     };

@@ -60,7 +60,7 @@ public sealed class MicrophoneModule : IDeckSocketModule
     internal MicrophoneModule(PhoneMicrophone phone, IEnumerable<IVoiceInput> inputs, Func<SpeechEngine?> engine, string pageName, string needsModel, TimeProvider time, ILogger logger)
     {
         this.phone = phone;
-        this.inputs = inputs.Where(i => i.CanStartRemotely).ToList();
+        this.inputs = inputs.Where(i => i.CanStartRemotely).OrderBy(i => i.RemoteOrder).ToList();
         this.engine = engine;
         this.pageName = pageName;
         this.needsModel = needsModel;

@@ -10,7 +10,9 @@ namespace Notcho.Views;
 /// The Presentation tab: presentation mode's switch and what this run did, over its modes (see
 /// <see cref="PresentModesSection"/>) and what the one picked does when it starts and puts back when it stops: a row (or
 /// a section) from every chip with a step. It's also started and stopped from the Deck
-/// tab's Present button, the Teleprompter's and Keep Awake's, and the deck's Presentation mode key.
+/// tab's Present button, the Teleprompter's and Keep Awake's, and the deck's Presentation mode key. Over the rows, the
+/// slide show's and the audience view's cards where the head can show slides, and live captions' card where it can show
+/// captions (<see cref="CaptionsCard"/>).
 /// </summary>
 /// <remarks>Built again whole whenever presentation mode or a step's rows change, as a Settings page is.</remarks>
 sealed class PresentationTab : Grid
@@ -28,7 +30,8 @@ sealed class PresentationTab : Grid
     const double MostExtra = 900;
 
     public PresentationTab(PresentationService presentation, PresenterShowService shows, IDispatcher dispatcher, Action rebuild, PresentationTabLocalized l, SlideShowCardLocalized cardStrings,
-        AudienceService audience, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized audienceStrings, InviteScreens? invite = null)
+        AudienceService audience, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized audienceStrings,
+        CaptionsService captions, DesktopSettings settings, Action openSettings, CaptionsCardLocalized captionStrings, InviteScreens? invite = null)
     {
         this.RowSpacing = 10;
         this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
@@ -66,14 +69,17 @@ sealed class PresentationTab : Grid
             this.Children.Add(report.At(row: 1));
 
         // The slide show, and the audience view that follows it on people's phones: only where the head can show one.
+        // Live captions under them, wherever the head can show those.
+        var cards = new VerticalStackLayout { Spacing = 10 };
         if (shows.CanPresent)
         {
-            this.Children.Add(new VerticalStackLayout
-            {
-                Spacing = 10,
-                Children = { SlideShowCard.Build(shows, cardStrings), AudienceCard.Build(audience, polls, library, editPolls, audienceStrings, invite) }
-            }.At(row: 2));
+            cards.Children.Add(SlideShowCard.Build(shows, cardStrings));
+            cards.Children.Add(AudienceCard.Build(audience, polls, library, editPolls, audienceStrings, invite));
         }
+        if (captions.IsSupported)
+            cards.Children.Add(CaptionsCard.Build(captions, settings, rebuild, openSettings, captionStrings));
+        if (cards.Children.Count > 0)
+            this.Children.Add(cards.At(row: 2));
 
         var table = new TableView
         {
@@ -96,7 +102,7 @@ sealed class PresentationTab : Grid
             SectionSeparatorHeight = 14,
             SectionSeparatorColor = Colors.Transparent
         };
-        var rowsHeight = shows.CanPresent ? RowsHeightUnderCards : RowsHeight;
+        var rowsHeight = cards.Children.Count > 0 ? RowsHeightUnderCards : RowsHeight;
         table.HeightRequest = rowsHeight;
         // Dragging the panel's handle shows more of the rows, up to all of them, as the list tabs do.
         GrowingList.Attach(this, () => RowsExtra(table, rowsHeight), extra =>
@@ -108,9 +114,9 @@ sealed class PresentationTab : Grid
         sections.Add(PresentModesSection.Build(presentation, l, rebuild));
         var whenItStarts = Section(l.PresentWhenItStarts, on ? l.PresentNextTime : null);
         sections.Add(whenItStarts);
-        var settings = new PresentationSettings(presentation.Running ?? presentation.Selected, on, whenItStarts, sections, rebuild, dispatcher);
+        var steps = new PresentationSettings(presentation.Running ?? presentation.Selected, on, whenItStarts, sections, rebuild, dispatcher);
         foreach (var step in presentation.Steps.OrderBy(s => s.SettingsOrder))
-            step.BuildSettings(settings);
+            step.BuildSettings(steps);
 
         // The AppKit head measures the rows before they're realised, as nothing, and the scroller's content kept the
         // table's own height: everything past the first screen couldn't be scrolled to. Measured again once the rows

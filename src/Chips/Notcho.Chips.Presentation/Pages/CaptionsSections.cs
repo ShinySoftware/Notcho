@@ -10,10 +10,11 @@ using Slider = Shiny.Maui.Controls.Slider;
 namespace Notcho.Pages;
 
 /// <summary>
-/// Settings ▸ Live captions: the switch and a preview of how they look, where the words come from, the text, the
-/// background, where they sit and on which display, and a shortcut. Every choice acts at once, and the preview follows.
+/// Live captions' part of Settings ▸ Presentation: the switch and a preview of how they look, where the words come from,
+/// the text, the background, where they sit and on which display, and a shortcut. Every choice acts at once, and the
+/// preview follows. Only where the head can show captions (macOS and Windows).
 /// </summary>
-sealed class CaptionsPage : ChipSettingsPage
+sealed class CaptionsSections
 {
     /// <summary>The text colours offered: the ones captions are usually shown in, all easy to read.</summary>
     static readonly IReadOnlyList<(string Name, Color Color)> TextSwatches =
@@ -38,16 +39,14 @@ sealed class CaptionsPage : ChipSettingsPage
     ];
 
     readonly CaptionsService captions;
-    readonly CaptionsSettings settings;
-    readonly CaptionsStart start;
+    readonly DesktopSettings settings;
+    readonly CaptionsLifecycle start;
     readonly SpeechSettingsPlace speech;
-    readonly CaptionsPageLocalized l;
+    readonly CaptionsSectionsLocalized l;
     CaptionPreview? preview;
     SettingsPageHost? host;
-    /// <summary>What the top of the page said when it was last built.</summary>
-    string? built;
 
-    public CaptionsPage(CaptionsService captions, CaptionsSettings settings, CaptionsStart start, SpeechSettingsPlace speech, CaptionsPageLocalized l)
+    public CaptionsSections(CaptionsService captions, DesktopSettings settings, CaptionsLifecycle start, SpeechSettingsPlace speech, CaptionsSectionsLocalized l)
     {
         this.captions = captions;
         this.settings = settings;
@@ -56,25 +55,20 @@ sealed class CaptionsPage : ChipSettingsPage
         this.l = l;
     }
 
-    public override string Id => CaptionsService.PageId;
-    public override string Title => this.l.Title;
-    public override string Keywords => this.l.Keywords;
-    public override string? Description => this.l.Description;
-    public override SettingsGroup Group => SettingsGroup.Presenting;
-    public override int Order => 30;
-    public override string? Symbol => "captions.bubble";
-    public override bool IsShown => this.captions.IsSupported;
+    /// <summary>This head can show captions.</summary>
+    public bool IsShown => this.captions.IsSupported;
 
-    public override void Appearing(SettingsPageHost page)
+    /// <summary>The page shows: built again when captions turn on or off or what they're doing changes, the preview at any choice.</summary>
+    public void Appearing(SettingsPageHost page)
     {
         this.host = page;
-        this.captions.Changed += this.OnCaptionsChanged;
+        this.captions.StatusChanged += this.OnStatusChanged;
         this.settings.Changed += this.OnSettingChanged;
     }
 
-    public override void Disappearing()
+    public void Disappearing()
     {
-        this.captions.Changed -= this.OnCaptionsChanged;
+        this.captions.StatusChanged -= this.OnStatusChanged;
         this.settings.Changed -= this.OnSettingChanged;
         this.host = null;
     }
@@ -83,30 +77,21 @@ sealed class CaptionsPage : ChipSettingsPage
     /// On or off, hearing or waiting: the switch and the line under it are built again, only when what they say has
     /// changed (a retry that fails the same way again leaves the page, and a slider being dragged, alone).
     /// </summary>
-    void OnCaptionsChanged(object? sender, EventArgs e)
-    {
-        if (this.host is not { } page)
-            return;
-        page.Dispatcher.Dispatch(() =>
-        {
-            if (this.Shown != this.built)
-                page.RebuildPage();
-        });
-    }
-
-    /// <summary>What the top of the page says: the switch and the status line.</summary>
-    string Shown => $"{this.captions.IsOn}|{this.Status()}";
-
-    /// <summary>Any choice made: the preview shows it at once, without building the page again (a slider keeps its drag).</summary>
-    void OnSettingChanged(object? sender, string name)
+    void OnStatusChanged(object? sender, EventArgs e)
     {
         if (this.host is { } page)
-            page.Dispatcher.Dispatch(() => this.preview?.Show(this.settings.Style));
+            page.Dispatcher.Dispatch(page.RebuildPage);
     }
 
-    public override void Build(IList<TableSection> sections, SettingsPageHost page)
+    /// <summary>A captions choice made: the preview shows it at once, without building the page again (a slider keeps its drag).</summary>
+    void OnSettingChanged(object? sender, string name)
     {
-        this.built = this.Shown;
+        if (this.host is { } page && name.StartsWith("Captions", StringComparison.Ordinal))
+            page.Dispatcher.Dispatch(() => this.preview?.Show(this.settings.CaptionsStyle));
+    }
+
+    public void Build(IList<TableSection> sections, SettingsPageHost page)
+    {
         sections.Add(this.ShowSection());
         sections.Add(this.SourceSection(page));
         sections.Add(this.TextSection());
@@ -119,7 +104,7 @@ sealed class CaptionsPage : ChipSettingsPage
     /// <summary>The switch, what captions are doing now, and the preview.</summary>
     TableSection ShowSection()
     {
-        var section = Section(this.l.CaptionsTitle, this.Status());
+        var section = Section(this.l.CaptionsTitle, this.captions.Status);
         section.Cells.Add(Switch(this.l.ShowCaptions, "captions.bubble", Ui.Yellow, this.captions.IsOn, on =>
         {
             if (on)
@@ -128,21 +113,9 @@ sealed class CaptionsPage : ChipSettingsPage
                 _ = this.captions.TurnOffAsync();
         }));
         this.preview = new CaptionPreview(this.l.PreviewText, CellContentWidth);
-        this.preview.Show(this.settings.Style);
+        this.preview.Show(this.settings.CaptionsStyle);
         section.Cells.Add(Captioned(this.l.Preview, this.preview));
         return section;
-    }
-
-    /// <summary>A line on what captions are doing: off, hearing, or what they're waiting for.</summary>
-    string Status()
-    {
-        if (!this.captions.IsOn)
-            return this.l.OffFooter;
-        if (this.captions.Problem is { } problem)
-            return problem;
-        if (this.captions.IsHearing)
-            return this.captions.FromPhone ? this.l.HearingPhone : this.l.HearingComputer;
-        return this.settings.CaptionsSource == CaptionsSource.Phone ? this.l.WaitingForPhone : this.l.WaitingForMicrophone;
     }
 
     /// <summary>Where the words come from: this computer's microphone, or a phone on NotchoDeck's Microphone page.</summary>
@@ -167,17 +140,17 @@ sealed class CaptionsPage : ChipSettingsPage
     {
         var section = Section(this.l.TextTitle, null);
         List<Slider> sliders = [];
-        section.Cells.Add(SliderCell(this.l.Size, "textformat.size", Ui.Blue, this.settings.CaptionsSize, CaptionsSettings.LargestSize, sliders,
-            size => this.settings.CaptionsSize = size, CaptionsSettings.SmallestSize));
+        section.Cells.Add(SliderCell(this.l.Size, "textformat.size", Ui.Blue, this.settings.CaptionsSize, CaptionsLook.LargestSize, sliders,
+            size => this.settings.CaptionsSize = size, CaptionsLook.SmallestSize));
         section.Cells.Add(ChoiceCell(this.l.Font, "textformat", Ui.Blue,
             [(CaptionFont.System, this.l.SystemFont), (CaptionFont.Verdana, "Verdana"), (CaptionFont.Georgia, "Georgia"), (CaptionFont.Trebuchet, "Trebuchet")],
             this.settings.CaptionsFont, font => this.settings.CaptionsFont = font));
         section.Cells.Add(Switch(this.l.Bold, "bold", Ui.Blue, this.settings.CaptionsBold, bold => this.settings.CaptionsBold = bold));
-        var (colour, _) = ColorCell(this.l.TextColour, Color.FromUint(CaptionsSettings.Argb(this.settings.CaptionsTextColour, 0xFFFFFFFF)),
+        var (colour, _) = ColorCell(this.l.TextColour, Color.FromUint(CaptionsLook.Argb(this.settings.CaptionsTextColour, 0xFFFFFFFF)),
             picked => this.settings.CaptionsTextColour = picked.ToArgbHex(), this.l.ColourHint, TextSwatches);
         section.Cells.Add(colour);
         section.Cells.Add(ChoiceCell(this.l.Lines, "text.alignleft", Ui.Blue,
-            Enumerable.Range(1, CaptionsSettings.MostLines).Select(n => (n, n.ToString())).ToList(),
+            Enumerable.Range(1, CaptionsLook.MostLines).Select(n => (n, n.ToString())).ToList(),
             this.settings.CaptionsLines, lines => this.settings.CaptionsLines = lines));
         return section;
     }
@@ -193,7 +166,7 @@ sealed class CaptionsPage : ChipSettingsPage
         }));
         if (!this.settings.CaptionsBackgroundOn)
             return section;
-        var (colour, _) = ColorCell(this.l.BackgroundColour, Color.FromUint(CaptionsSettings.Argb(this.settings.CaptionsBackground, 0xFF000000)),
+        var (colour, _) = ColorCell(this.l.BackgroundColour, Color.FromUint(CaptionsLook.Argb(this.settings.CaptionsBackground, 0xFF000000)),
             picked => this.settings.CaptionsBackground = picked.ToArgbHex(), this.l.ColourHint, BackgroundSwatches);
         section.Cells.Add(colour);
         section.Cells.Add(StepperCell(this.l.Opacity, "circle.lefthalf.filled", Ui.Purple, this.settings.CaptionsBackgroundOpacity, 10, 100, 10, "%",
@@ -237,7 +210,7 @@ sealed class CaptionsPage : ChipSettingsPage
         var section = Section(this.l.KeyTitle, this.l.KeyFooter);
         List<(string Value, string Text)> choices = [("", this.l.NoKey)];
         var mac = OperatingSystem.IsMacOS();
-        choices.AddRange(CaptionsSettings.KeyChoices.Select(k => (k, KeyShortcuts.Parse(k) is { } shortcut ? KeyShortcuts.Label(shortcut, mac) : k)));
+        choices.AddRange(CaptionsLook.KeyChoices.Select(k => (k, KeyShortcuts.Parse(k) is { } shortcut ? KeyShortcuts.Label(shortcut, mac) : k)));
         var current = this.settings.CaptionsKey;
         section.Cells.Add(ChoiceCell(this.l.Key, "keyboard", Ui.Purple, choices, choices.Any(c => c.Value == current) ? current : "", value => this.settings.CaptionsKey = value));
         return section;

@@ -7,7 +7,9 @@ namespace Notcho.Chips;
 /// <summary>
 /// Presentation mode: one switch over every chip's step (see <see cref="IPresentationStep"/>), its tab in the notch, its
 /// keys, and the desktop's own steps (the appearance, the icons and the Dock, Focus, the edge light). What a Notcho that quit too soon left
-/// changed is put back by the host, at launch, before any chip starts.
+/// changed is put back by the host, at launch, before any chip starts. Live captions are Presentation's too
+/// (<see cref="CaptionsService"/>): what the presenter says written over the screen, for anyone in the room who can't
+/// hear it, from the computer's microphone or a paired phone's, where the head has an overlay for them (macOS and Windows).
 /// </summary>
 public sealed class PresentationChip : NotchoChip
 {
@@ -17,6 +19,7 @@ public sealed class PresentationChip : NotchoChip
 
     public override void Configure(ChipBuilder chip)
     {
+        chip.Requires(SpeechChip.ChipId);
         chip.Services.AddPresentationChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<DesktopSettings>();
@@ -25,12 +28,21 @@ public sealed class PresentationChip : NotchoChip
             .Title<PresentationChipLocalized>(l => l.GuidePresent)
             .Detail<PresentationChipLocalized>(l => l.GuidePresentDetail)
             .DoItOpens<PresentationChipLocalized>(l => l.GuideOpenPresentation, "Presentation"));
+        chip.GuideStep(CaptionsService.ShownStep, GuideGoals.Present, s => s
+            .New("7.2")
+            .Order(40)
+            .Title<PresentationChipLocalized>(l => l.GuideCaptions)
+            .Detail<PresentationChipLocalized>(l => l.GuideCaptionsDetail)
+            .AvailableWhen(sp => sp.GetRequiredService<CaptionsService>().IsSupported)
+            .DoItSettings<PresentationChipLocalized>(l => l.GuideOpenCaptions, PresentationPage.PageId));
         chip.Services.AddSingleton<IPresentationMode>(sp => sp.GetRequiredService<PresentationService>());
         chip.Services.AddSingleton<ISlideShows>(sp => sp.GetRequiredService<PresenterShowService>());
         chip.Tab((sp, host) => new PresentationTab(sp.GetRequiredService<PresentationService>(), sp.GetRequiredService<PresenterShowService>(), sp.GetRequiredService<IDispatcher>(), host.Rebuild,
             sp.GetRequiredService<PresentationTabLocalized>(), sp.GetRequiredService<SlideShowCardLocalized>(),
             sp.GetRequiredService<AudienceService>(), sp.GetRequiredService<PollEntry>(), sp.GetRequiredService<PollLibrary>(),
-            () => sp.GetRequiredService<INotches>().OpenSettings(PollsPage.PageId), sp.GetRequiredService<AudienceCardLocalized>(), sp.GetRequiredService<InviteScreens>()), t =>
+            () => sp.GetRequiredService<INotches>().OpenSettings(PollsPage.PageId), sp.GetRequiredService<AudienceCardLocalized>(),
+            sp.GetRequiredService<CaptionsService>(), sp.GetRequiredService<DesktopSettings>(), () => sp.GetRequiredService<INotches>().OpenSettings(PresentationPage.PageId),
+            sp.GetRequiredService<CaptionsCardLocalized>(), sp.GetRequiredService<InviteScreens>()), t =>
         {
             t.Id = "Presentation";
             t.Symbol = "play.rectangle.fill";
@@ -50,6 +62,8 @@ public sealed class PresentationChip : NotchoChip
             t.RebuildOn<PollLibrary>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             // The invite screen: up or away, its displays.
             t.RebuildOn<InviteScreens>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            // Live captions' card: on or off, and what they're doing (never a word they hear).
+            t.RebuildOn<CaptionsService>((s, h) => s.StatusChanged += h, (s, h) => s.StatusChanged -= h);
         });
         // Presentation mode's steps in the Settings window too, where people look for them; the slide show's display and
         // what paired phones may do with it go in Settings ▸ Deck, with the phone pages.
@@ -75,6 +89,15 @@ public sealed class PresentationChip : NotchoChip
         // from the phone. The notch opens to the deck card when a phone loads one.
         chip.DeckPage<PresenterModule>();
         chip.Notch<PresentationNotch>();
+
+        // Live captions: their ears, their Settings sections on Presentation's page, the closed notch's words while
+        // they're up, and following Settings, the slide show and their shortcut from launch.
+        chip.Services.AddSingleton<ICaptionsHearing, CaptionsHearing>();
+        chip.Services.AddTransient<CaptionsSections>();
+        chip.Item<CaptionsItem>();
+        chip.Notch<CaptionsNotch>();
+        chip.Services.AddSingleton<CaptionsLifecycle>();
+        chip.Lifecycle<CaptionsLifecycle>();
     }
 }
 

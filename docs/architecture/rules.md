@@ -76,7 +76,7 @@ wins, or both act at once.
 | Every string in English, French and Spanish `.resx` beside its class | No language shows a missing string | `LocalizationTests` |
 | Text typed in Settings saved by Save (a `SettingsForm`), never as typed or on losing focus | One deliberate change, one sync and one backup | |
 | Settings sized by `SettingsKit.CellContentWidth` and `PageWidth`, never a number | Settings is resizable and rebuilds for a new width | |
-| `MachineKeys` for what fits this computer only; `LocalKeys`, `LocalSecret` and `PairingIdentity` never travel | Settings sync would otherwise copy one computer's displays and ports to another | Per-chip tests (Captions, Invite) |
+| `MachineKeys` for what fits this computer only; `LocalKeys`, `LocalSecret` and `PairingIdentity` never travel | Settings sync would otherwise copy one computer's displays and ports to another | Per-chip tests (`PresentationCaptionsTests`, `InviteTests`) |
 | A phone page reaches its module through a hub (`IDeckHubModule`, `UseDeckHttp`) or `deck-socket.js` (`IDeckSocketModule`) | iOS won't open a WebSocket to the Deck's certificate until it's trusted; both fall back to plain HTTP | `DeckFallbackTests`, `DeckHubModuleTests` |
 | A phone page lays out by `@container page`, `cqw` and `cqh` | The same page is right on a phone, a tablet, split view or a fold | `SourceRulesTests` (no size `@media`, no `vw`/`vh` units in `src/DeckPages`) |
 | No chip references another chip, and Core references no chip | A chip can be missing, fail or be turned off without taking others down | The project references |

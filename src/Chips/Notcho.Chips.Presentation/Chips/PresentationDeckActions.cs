@@ -6,7 +6,8 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Presentation mode's switch, the icons and the Dock on their own, and the brightness of Notcho's own edge light (keys
-/// and a dial; only presentation mode turns it on), and the audience view with its code on the slides. Ids are saved in
+/// and a dial; only presentation mode turns it on), the audience view with its code on the slides, and live captions, lit
+/// while they're up. Ids are saved in
 /// deck layouts: never renamed. "edgelight.toggle" is
 /// gone with the light's own switch, and a key saved with it shows as missing.
 /// </summary>
@@ -15,12 +16,13 @@ sealed class PresentationDeckActions : IDeckActionSource
     readonly IReadOnlyList<DeckAction> actions;
     readonly IReadOnlyList<DeckDialAction> dials;
 
-    public PresentationDeckActions(PresentationService presentation, PresentationDesktop desktop, EdgeLightService light, DesktopSettings settings, AudienceService audience, PresentationDeckActionsLocalized l)
+    public PresentationDeckActions(PresentationService presentation, PresentationDesktop desktop, EdgeLightService light, DesktopSettings settings, AudienceService audience, CaptionsService captions, PresentationDeckActionsLocalized l)
     {
         presentation.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         audience.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         desktop.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         light.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+        captions.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         this.actions =
         [
             // Which mode it starts: the first ("default") for a key saved before there were modes. While another mode runs,
@@ -85,6 +87,15 @@ sealed class PresentationDeckActions : IDeckActionSource
                 Run = (_, _) => audience.ToggleCodeAsync(),
                 State = _ => new DeckActionState(audience.Room.Screen == AudienceScreen.Code),
                 Describe = _ => l.Code
+            },
+            // Live captions on and off, saying while they're up whether a phone is talking to them.
+            new DeckAction
+            {
+                Id = "presentation.captions", Name = l.LiveCaptions, Group = l.GroupPresent, Look = Look("message", "message", Yellow, stateful: true),
+                Available = () => captions.IsSupported,
+                Run = (_, _) => captions.ToggleAsync(),
+                State = _ => captions.IsOn ? new DeckActionState(true, captions.FromPhone ? l.CaptionsFromPhone : l.CaptionsOn) : DeckActionState.Off,
+                Describe = _ => l.Captions
             }
         ];
         // Brightness in percent, of Notcho's own light; a press does nothing, as only presentation mode turns it on.

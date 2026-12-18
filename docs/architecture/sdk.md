@@ -254,10 +254,11 @@ More of the same kind:
 
 - `VoiceInputs` and `IVoiceInput`: Dictation and the Assistant's voice, the push-to-talk inputs, call
   `VoiceInputs.TakeAsync(this)` as their key is pressed, so only one has the words. Hearing itself is shared: everything
-  joins the Speech library's one listening (`SpeechToText.ListenAsync`), Captions and the Teleprompter never taking
-  turns. Captions implement `IVoiceInput` only so the phone's Microphone page offers them.
-- `IPresentationMode` (the Presentation chip's `PresentationService`) and `ISlideShows`: what Decor, Pixel Pals, Uptime,
-  Captions and Draw watch to step aside or follow a slide show.
+  joins the Speech library's one listening (`SpeechToText.ListenAsync`), live captions (Presentation's) and the
+  Teleprompter never taking turns. Captions implement `IVoiceInput` only so the phone's Microphone page offers them,
+  after the push-to-talk inputs (`RemoteOrder`).
+- `IPresentationMode` (the Presentation chip's `PresentationService`) and `ISlideShows`: what Decor, Pixel Pals, Uptime
+  and Draw watch to step aside or follow a slide show (Presentation's own live captions follow it too).
 - `IPhotoTarget`: the Assistant takes a photo nobody asked for (from the phone's Scan page).
 - `IAiToolSource` (`chip.AiTools<T>()`): Contacts and Calendar give the Assistant tools.
 - `IDavShare` (in the Dav library): Contacts and Calendar each serve their share through the one DAV server.

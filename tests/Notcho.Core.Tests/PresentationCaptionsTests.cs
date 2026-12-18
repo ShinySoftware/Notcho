@@ -6,11 +6,11 @@ using Notcho.Services;
 namespace Notcho.Core.Tests;
 
 /// <summary>
-/// Live captions: the words wrapped and trimmed to the lines shown, where the region and the box sit for each place, a
+/// Live captions, part of Presentation: the words wrapped and trimmed to the lines shown, where the region and the box sit for each place, a
 /// partial replacing the phrase being said and a final committing it, the style from Settings, and the captions taking
 /// turns with the microphone and a phone, all with fakes: never a microphone or a window.
 /// </summary>
-public sealed class CaptionsTests
+public sealed class PresentationCaptionsTests
 {
     /// <summary>Every character ten points wide: easy sums.</summary>
     static double Mono(string text) => text.Length * 10;
@@ -209,15 +209,15 @@ public sealed class CaptionsTests
         settings.CaptionsPosition = CaptionPosition.TopRight;
         settings.CaptionsLines = 9;
 
-        var style = settings.Style;
+        var style = settings.CaptionsStyle;
 
         Assert.Equal(0xFFFFE135u, style.Text);
         Assert.Equal(0x800B1F4Bu, style.Background);
         Assert.Equal(CaptionPosition.TopRight, style.Position);
-        Assert.Equal(CaptionsSettings.MostLines, style.MaxLines);
+        Assert.Equal(CaptionsLook.MostLines, style.MaxLines);
 
         settings.CaptionsBackgroundOn = false;
-        Assert.False(settings.Style.HasBackground);
+        Assert.False(settings.CaptionsStyle.HasBackground);
     }
 
     [Fact]
@@ -230,16 +230,18 @@ public sealed class CaptionsTests
         Assert.Equal(CaptionsSource.Computer, settings.CaptionsSource);
         Assert.Equal(2, settings.CaptionsLines);
         Assert.False(settings.CaptionsWithShow);
-        Assert.Contains(nameof(CaptionsSettings.CaptionsDisplay), settings.MachineKeys);
-        Assert.Contains(nameof(CaptionsSettings.CaptionsPosition), settings.MachineKeys);
-        Assert.DoesNotContain(nameof(CaptionsSettings.CaptionsSize), settings.MachineKeys);
+        Assert.Contains(nameof(DesktopSettings.CaptionsDisplay), settings.MachineKeys);
+        Assert.Contains(nameof(DesktopSettings.CaptionsPosition), settings.MachineKeys);
+        Assert.Contains(nameof(DesktopSettings.CaptionsMargin), settings.MachineKeys);
+        Assert.Contains(nameof(DesktopSettings.CaptionsSource), settings.MachineKeys);
+        Assert.DoesNotContain(nameof(DesktopSettings.CaptionsSize), settings.MachineKeys);
     }
 
     [Theory]
     [InlineData("#FF112233", 0xFF112233u)]
     [InlineData("#112233", 0xFF112233u)]
     [InlineData("nonsense", 0xFFFFFFFFu)]
-    public void Colours_ReadAsArgb(string hex, uint argb) => Assert.Equal(argb, CaptionsSettings.Argb(hex, 0xFFFFFFFF));
+    public void Colours_ReadAsArgb(string hex, uint argb) => Assert.Equal(argb, CaptionsLook.Argb(hex, 0xFFFFFFFF));
 
     [Fact]
     public async Task TurningOn_ShowsTheOverlay_AndJoinsTheListening()
@@ -384,6 +386,56 @@ public sealed class CaptionsTests
     }
 
     [Fact]
+    public async Task StatusChanged_GoesOnlyWhenWhatsShownChanges()
+    {
+        var c = Make();
+        var changes = 0;
+        c.Captions.StatusChanged += (_, _) => changes++;
+        c.Ears.Unavailable = new SpeechUnavailableException("No model");
+
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
+        Assert.Equal("No model", c.Captions.Status);
+        var afterOn = changes;
+        Assert.True(afterOn > 0);
+
+        // Tried again and failing the same way: the tab and Settings aren't built again for it.
+        c.Clock.Advance(CaptionsService.RetryAfter);
+        await c.Captions.TickAsync();
+        Assert.Equal(afterOn, changes);
+
+        c.Ears.Unavailable = null;
+        c.Clock.Advance(CaptionsService.RetryAfter);
+        await c.Captions.TickAsync();
+        Assert.True(changes > afterOn);
+        Assert.NotEqual("No model", c.Captions.Status);
+    }
+
+    [Fact]
+    public async Task OnlyTheCaptionsOwnSettings_LayTheOverlayOutAgain()
+    {
+        var c = Make();
+        c.Captions.Start();
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
+        var showings = c.Overlay.Showings;
+
+        // Presentation's other settings share the document: nothing to the captions.
+        c.Settings.PresentHideIcons = !c.Settings.PresentHideIcons;
+        Assert.Equal(showings, c.Overlay.Showings);
+
+        c.Settings.CaptionsSize = 60;
+        Assert.Equal(showings + 1, c.Overlay.Showings);
+    }
+
+    [Fact]
+    public void APhone_FindsCaptionsByTheirId_AfterThePushToTalkInputs()
+    {
+        var input = (IVoiceInput)Make().Captions;
+
+        Assert.Equal("captions", input.Id);
+        Assert.True(input.RemoteOrder > 0);
+    }
+
+    [Fact]
     public async Task NotAllowed_AsksForTheMicrophone()
     {
         var c = Make();
@@ -489,15 +541,15 @@ public sealed class CaptionsTests
         Assert.True(done());
     }
 
-    static CaptionsSettings Settings()
+    static DesktopSettings Settings()
     {
-        var settings = new CaptionsSettings();
+        var settings = new DesktopSettings();
         settings.Bind(new DrawTests.MemorySettings());
         return settings;
     }
 
     /// <summary>Captions over the real shared listening, its recognizer a fake.</summary>
-    sealed record Made(CaptionsService Captions, FakeRecognizer Recognizer, FakeEars Ears, SpeechListeners Listeners, FakeOverlay Overlay, VoiceInputs Voices, Clock Clock);
+    sealed record Made(CaptionsService Captions, FakeRecognizer Recognizer, FakeEars Ears, SpeechListeners Listeners, FakeOverlay Overlay, VoiceInputs Voices, Clock Clock, DesktopSettings Settings);
 
     static Made Make(CaptionsSource source = CaptionsSource.Computer, bool overlay = true, Shows? shows = null, bool withShow = false)
     {
@@ -512,7 +564,7 @@ public sealed class CaptionsTests
         var captions = new CaptionsService(
             new Hearing(listeners), settings, overlay ? [screen] : [], shows == null ? [] : [shows], new Inline(), clock,
             NullLogger<CaptionsService>.Instance, new CaptionsServiceLocalized(Strings.For<CaptionsService>()));
-        return new Made(captions, recognizer, ears, listeners, screen, new VoiceInputs(), clock);
+        return new Made(captions, recognizer, ears, listeners, screen, new VoiceInputs(), clock, settings);
     }
 
     /// <summary>Captions' ears as the chip has them, over the test's listening.</summary>
@@ -527,6 +579,7 @@ public sealed class CaptionsTests
         public bool Shown { get; private set; }
         public string? Display { get; private set; }
         public int Updates { get; private set; }
+        public int Showings { get; private set; }
         public (IReadOnlyList<string> Phrases, string Partial) Last { get; private set; } = ([], "");
 
         public bool IsSupported => true;
@@ -537,6 +590,7 @@ public sealed class CaptionsTests
         {
             this.Shown = true;
             this.Display = displayId;
+            this.Showings++;
         }
 
         public void Update(IReadOnlyList<string> phrases, string partial)

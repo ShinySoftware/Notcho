@@ -1,5 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-    <ItemGroup>
-        <ProjectReference Include="../../Libraries/Notcho.Speech/Notcho.Speech.csproj" />
-    </ItemGroup>
-</Project>

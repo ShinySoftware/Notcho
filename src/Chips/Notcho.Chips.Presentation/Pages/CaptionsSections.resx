@@ -4,17 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Title" xml:space="preserve">
-    <value>Live captions</value>
-  </data>
-  <data name="Keywords" xml:space="preserve">
-    <value>captions, subtitles, live captions, hearing, deaf, accessibility, presenting, speech, transcript, overlay</value>
-  </data>
-  <data name="Description" xml:space="preserve">
-    <value>What you say, written on the screen as you say it, for anyone in the room who can’t hear you.</value>
-  </data>
   <data name="CaptionsTitle" xml:space="preserve">
-    <value>Captions</value>
+    <value>Live captions</value>
   </data>
   <data name="ShowCaptions" xml:space="preserve">
     <value>Show live captions</value>
@@ -25,23 +16,8 @@
   <data name="PreviewText" xml:space="preserve">
     <value>Welcome, everyone. Today I’ll show you what’s new.</value>
   </data>
-  <data name="OffFooter" xml:space="preserve">
-    <value>Captions go over everything, a slide show too, and show in screen shares and recordings. They stay up in presentation mode.</value>
-  </data>
-  <data name="HearingComputer" xml:space="preserve">
-    <value>Listening to this computer’s microphone.</value>
-  </data>
-  <data name="HearingPhone" xml:space="preserve">
-    <value>Listening to a phone.</value>
-  </data>
-  <data name="WaitingForPhone" xml:space="preserve">
-    <value>Waiting for a phone to talk: pick Captions on NotchoDeck’s Microphone page.</value>
-  </data>
-  <data name="WaitingForMicrophone" xml:space="preserve">
-    <value>Waiting for the microphone: something else is using it.</value>
-  </data>
   <data name="SourceTitle" xml:space="preserve">
-    <value>Listening</value>
+    <value>Captions: listening</value>
   </data>
   <data name="Source" xml:space="preserve">
     <value>Listen to</value>
@@ -62,7 +38,7 @@
     <value>Speech settings</value>
   </data>
   <data name="TextTitle" xml:space="preserve">
-    <value>Text</value>
+    <value>Captions: text</value>
   </data>
   <data name="Size" xml:space="preserve">
     <value>Size</value>
@@ -86,7 +62,7 @@
     <value>Lines shown</value>
   </data>
   <data name="BackgroundTitle" xml:space="preserve">
-    <value>Background</value>
+    <value>Captions: background</value>
   </data>
   <data name="BackgroundFooter" xml:space="preserve">
     <value>Without a background, the words get a shadow so they stand out on any slide.</value>
@@ -101,7 +77,7 @@
     <value>Opacity</value>
   </data>
   <data name="PlaceTitle" xml:space="preserve">
-    <value>Place</value>
+    <value>Captions: place</value>
   </data>
   <data name="PlaceFooter" xml:space="preserve">
     <value>While a slide show runs, captions go on its display. Where they sit, how far in and which display are kept for this computer only.</value>
@@ -146,7 +122,7 @@
     <value>Start captions with a slide show</value>
   </data>
   <data name="KeyTitle" xml:space="preserve">
-    <value>Shortcut</value>
+    <value>Captions: shortcut</value>
   </data>
   <data name="KeyFooter" xml:space="preserve">
     <value>Turns captions on and off from any app.</value>

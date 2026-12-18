@@ -3,8 +3,8 @@ using Notcho.Chips;
 
 namespace Notcho.Services;
 
-/// <summary>Desktop's settings, under the names they always had.</summary>
-public sealed class DesktopSettings : ChipSettings
+/// <summary>Presentation's settings (once Desktop's, under the names they always had), live captions' among them.</summary>
+public sealed partial class DesktopSettings : ChipSettings
 {
     /// <summary>
     /// Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping. And what
@@ -15,10 +15,16 @@ public sealed class DesktopSettings : ChipSettings
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     /// <summary>
-    /// Backed up but never synced: the mode this computer's Presentation tab starts, a desk's choice, and the displays the
-    /// slide show goes on, which are this computer's.
+    /// Backed up but never synced: the mode this computer's Presentation tab starts, a desk's choice, the displays the
+    /// slide show goes on, which are this computer's, and what fits this computer's displays and microphone for live
+    /// captions (which display, where on it and how far in, and whether this computer listens or a phone does), not the
+    /// person's taste in how they look.
     /// </summary>
-    static readonly HashSet<string> NotSynced = [nameof(PresentProfile), nameof(SlideShowDisplays), nameof(SlideShowPresenterDisplay), nameof(PresentationInviteDisplays)];
+    static readonly HashSet<string> NotSynced =
+    [
+        nameof(PresentProfile), nameof(SlideShowDisplays), nameof(SlideShowPresenterDisplay), nameof(PresentationInviteDisplays),
+        nameof(CaptionsDisplay), nameof(CaptionsPosition), nameof(CaptionsMargin), nameof(CaptionsSource)
+    ];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;
 

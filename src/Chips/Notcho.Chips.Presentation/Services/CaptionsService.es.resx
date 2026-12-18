@@ -16,4 +16,19 @@
   <data name="CouldntListen" xml:space="preserve">
     <value>Los subtítulos no pudieron empezar a escuchar.</value>
   </data>
+  <data name="OffAbout" xml:space="preserve">
+    <value>Los subtítulos van por encima de todo, también de una presentación, y se ven al compartir pantalla y en las grabaciones. Siguen visibles en el modo presentación.</value>
+  </data>
+  <data name="HearingComputer" xml:space="preserve">
+    <value>Escuchando el micrófono de este ordenador.</value>
+  </data>
+  <data name="HearingPhone" xml:space="preserve">
+    <value>Escuchando un teléfono.</value>
+  </data>
+  <data name="WaitingForPhone" xml:space="preserve">
+    <value>Esperando a un teléfono: elige Subtítulos en la página Micrófono de NotchoDeck.</value>
+  </data>
+  <data name="WaitingForMicrophone" xml:space="preserve">
+    <value>Esperando el micrófono: otra cosa lo está usando.</value>
+  </data>
 </root>

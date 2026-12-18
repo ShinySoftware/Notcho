@@ -20,6 +20,8 @@
     <ItemGroup>
         <!-- The computer's network addresses (DeckNetwork), for the audience view's address, as Share has them. -->
         <ProjectReference Include="../../Notcho.Deck.Server/Notcho.Deck.Server.csproj" />
+        <!-- Live captions hear through speech to text's one listening, shared with everything else that hears. -->
+        <ProjectReference Include="../../Libraries/Notcho.Speech/Notcho.Speech.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -13,4 +13,13 @@
   <data name="GuideOpenPresentation" xml:space="preserve">
     <value>Open Presentation</value>
   </data>
+  <data name="GuideCaptions" xml:space="preserve">
+    <value>Caption what you say</value>
+  </data>
+  <data name="GuideCaptionsDetail" xml:space="preserve">
+    <value>Live captions write what you say on the screen as you say it, for anyone in the room who can’t hear you.</value>
+  </data>
+  <data name="GuideOpenCaptions" xml:space="preserve">
+    <value>Set up captions</value>
+  </data>
 </root>
