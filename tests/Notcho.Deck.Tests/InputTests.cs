@@ -35,7 +35,7 @@ public sealed class KeyComboTests
     [InlineData("   ")]
     [InlineData("Cmd+")]
     [InlineData("Hyper+A")]
-    [InlineData("F13")]
+    [InlineData("F25")]
     [InlineData("Cmd+Shift")]
     [InlineData("Banana")]
     public void RefusesWhatIsNoKey(string text) => Assert.Null(KeyCombo.Parse(text));
