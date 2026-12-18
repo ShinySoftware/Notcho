@@ -231,7 +231,12 @@ sealed class LinuxScreenDecor : IScreenDecor
             {
                 ClickThrough(this.window);
                 if (above)
+                {
+                    // In the notch's layer, and mapped after it, so on top of it: put back under it.
                     X11.KeepAbove(this.window);
+                    if (NotchWindowCorners.Find() is { } notch)
+                        X11.StackUnder(this.window, notch);
+                }
                 else
                     X11.KeepBelow(this.window);
                 X11.Move(this.window, at);

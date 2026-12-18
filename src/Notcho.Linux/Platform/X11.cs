@@ -17,6 +17,9 @@ static class X11
     const long SubstructureNotifyMask = 1L << 19;
     const long NetWmStateRemove = 0;
     const long NetWmStateAdd = 1;
+    // _NET_RESTACK_WINDOW's source (2, a pager or other tool) and X's stack mode Below.
+    const long RestackFromTool = 2;
+    const long RestackBelow = 1;
 
     /// <summary>
     /// A Wayland session, from its environment. Good before GTK has started (when the services are registered); once
@@ -166,6 +169,20 @@ static class X11
         if (Handles(native) is not { } h)
             return;
         Send(h.Display, h.Window, "_NET_WM_STATE", above ? NetWmStateAdd : NetWmStateRemove, (long)XInternAtom(h.Display, "_NET_WM_STATE_ABOVE", false), 0, 1);
+        XFlush(h.Display);
+    }
+
+    /// <summary>
+    /// Just under <paramref name="sibling"/> in the stack, through EWMH's restack request (from a tool, which the window
+    /// manager honours where it wouldn't an app's own raise): for something kept above app windows that still mustn't
+    /// cover the notch, which is in the same layer. Asked each time the window is mapped, as a newly mapped window goes on
+    /// top of its layer.
+    /// </summary>
+    public static void StackUnder(Gtk.Window native, Gtk.Window sibling)
+    {
+        if (Handles(native) is not { } h || Handles(sibling) is not { } s)
+            return;
+        Send(h.Display, h.Window, "_NET_RESTACK_WINDOW", RestackFromTool, (long)s.Window, RestackBelow);
         XFlush(h.Display);
     }
 

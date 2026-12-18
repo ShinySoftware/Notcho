@@ -12,7 +12,17 @@ namespace Notcho.Linux;
 static class NotchWindowCorners
 {
     /// <summary>The title Shiny's notch service gives its window, which is all that tells it from Notcho's others.</summary>
-    const string NotchTitle = "Notch";
+    public const string NotchTitle = "Notch";
+
+    /// <summary>The notch's window, once it's open: found by its title, as nothing else marks it.</summary>
+    public static Gtk.Window? Find()
+    {
+        var toplevels = Gtk.Window.GetToplevels();
+        return Enumerable.Range(0, (int)toplevels.GetNItems())
+            .Select(i => toplevels.GetObject((uint)i))
+            .OfType<Gtk.Window>()
+            .FirstOrDefault(w => w.GetTitle() == NotchTitle);
+    }
 
     const string CssClass = "notcho-notch-corners";
 
