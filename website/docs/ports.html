@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ports · Notcho user guide</title>
+<meta name="description" content="See what's listening on your computer, each port with its process and the project it was started in, and open it in the browser, show its folder or stop it.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=2">
+</head>
+<body data-page="ports">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Tools</p>
+      <h1>Ports</h1>
+      <p class="lede">What's listening on this computer, for when a port is already in use or you've lost track of which dev server is where. The <b>Ports</b> tab lists every port you can open as <code>localhost</code>, with the process behind it, the project it was started in, and whether other computers on the network can reach it too.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows (untried on a PC)</li>
+        <li class="yes">Linux (untried)</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/ports-tab.png" alt="The Ports tab: LISTENING ON THIS COMPUTER, with 13 yours, 26 in all at the right. Rows for port 1025, FinderSync, pid 1552, No project folder, this computer only; 3000, Python, pid 20494, orders-api, this computer only; 5000, AirPlay Receiver, pid 1368, No project folder, open to the network; 5037, adb, pid 3513, this computer only; 5173, Python, pid 20492, my-site, this computer only; and 6463, a helper app, this computer only. Each row ends in a globe button to open it, a folder button and a square stop button" loading="lazy">
+        <figcaption>The Ports tab: each port with its process, its project folder and who can reach it.</figcaption>
+      </figure>
+
+      <h2 id="getting-started">Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch and go to the <b>Ports</b> tab (it may be under <b>All tabs</b> until you star it onto the strip).</li>
+        <li>Find the port you're after: your own servers are at the top.</li>
+        <li>Open it in the browser, show its project folder, or stop it, with the buttons at the end of its row.</li>
+      </ol>
+
+      <h2 id="the-list">The list</h2>
+      <p>Every TCP listener you can open as <code>localhost</code> (on a loopback address or every interface) has a row, with:</p>
+      <ul>
+        <li>its <b>port</b>,</li>
+        <li>its <b>process</b> and <b>pid</b>,</li>
+        <li>the <b>project</b> it was started in, by the folder's name (hover for its full path), or <b>No project folder</b>,</li>
+        <li>and whether it's <b>this computer only</b> or <b>open to the network</b>, so other computers can reach it too.</li>
+      </ul>
+      <p>Your own servers come first: yours, above port 1024, in a project folder or on a port someone picked. The system's, helper apps' and Notcho's own are folded under <b>Others</b>.</p>
+      <p>The list is read every three seconds while the tab shows, and never while it doesn't.</p>
+
+      <h2 id="open-folder-stop">Open, folder and Stop</h2>
+      <table>
+        <tr><th>Button</th><th>What it does</th></tr>
+        <tr><td>Open (the globe)</td><td>Opens <code>http://localhost:&lt;port&gt;</code> in your browser.</td></tr>
+        <tr><td>The folder</td><td>Shows the project folder in Finder, File Explorer or Files.</td></tr>
+        <tr><td>Stop</td><td>Takes two clicks: the first names the process and the port and asks, the second stops it.</td></tr>
+      </table>
+      <p>A process is asked to finish up first (a SIGTERM on macOS and Linux; on Windows its window is asked to close, where it has one), and ended outright if it's still there three seconds later. If the system won't allow it (another user's process, or the system's), the tab says so. Notcho's own process has no Stop.</p>
+
+      <h2 id="project-folder">The project folder</h2>
+      <p>The project is the nearest folder at or above where the process was started that holds a project's marker: <code>.git</code>, <code>package.json</code>, a <code>.csproj</code>, <code>.sln</code> or <code>.slnx</code>, <code>Cargo.toml</code>, <code>go.mod</code>, <code>pyproject.toml</code>, <code>Gemfile</code>, <code>pom.xml</code> and the like. Your home folder and the root never count.</p>
+
+      <h2 id="where-it-runs">Where it runs</h2>
+      <div class="callout warn"><span class="callout-title">Only what you may read</span><p>Ports is on macOS, Windows and Linux. Only what you're allowed to read is listed: on a Mac and Linux, the processes of other users and the system are left out or shown without a name. The Windows and Linux versions are built but haven't been tried on a PC or a Linux desktop yet.</p></div>
+
+      <h2 id="related">Related</h2>
+      <p><a href="hosts.html">Hosts</a> sends names like <code>app.test</code> to your own servers. <a href="system.html">System and processes</a> has the computer's processes and its network.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=5"></script>
+</body>
+</html>

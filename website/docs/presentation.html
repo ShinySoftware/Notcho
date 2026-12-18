@@ -112,6 +112,41 @@
       <p>When presentation mode starts, Notcho reads what each light is doing and writes it down, then turns them on. When it stops, each goes back as it was: off, or on at its own brightness in its own white or colour. If Notcho quits mid-talk, the lights go back the next time it starts. A Litra can't say what it's doing, so one Notcho hadn't lit before is turned off again afterwards.</p>
       <p>The row shows once you have lights, or a Hue bridge paired; with none found yet, it has a button to Settings ▸ Lights to find them.</p>
 
+      <h2 id="live-captions">Live captions</h2>
+      <p>What you say, written on the screen as you say it, for anyone in the room who can't hear you. Your words appear over everything, a slide show and full-screen apps too, the newest at the bottom and older lines moving up and off.</p>
+      <figure class="shot">
+        <img src="../assets/docs/presentation-captions.png" alt="The Presentation tab's Live captions card: the title Live captions, the line Captions go over everything, a slide show too, and show in screen shares and recordings. They stay up in presentation mode. A Show button, then the chips This computer, picked, and A phone, and a Look and place button" loading="lazy">
+        <figcaption>The Live captions card on the Presentation tab.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li>On the Presentation tab's <strong>Live captions</strong> card, pick <strong>This computer</strong> or <strong>A phone</strong>.</li>
+        <li>Press <strong>Show</strong>, or the Deck's <strong>Live captions</strong> key, or a shortcut of your own.</li>
+        <li>Talk. When you're done, press <strong>Hide</strong>, the key or the shortcut again.</li>
+      </ol>
+      <ul>
+        <li><strong>On until you say.</strong> Captions stay up until you turn them off, whether or not presentation mode is on. The card says what they're doing: listening to this computer or a phone, or what they're waiting for.</li>
+        <li><strong>As you speak.</strong> With the computer's own recognizer picked in Settings ▸ Speech to Text, the line being said grows word by word and is settled once you pause; Parakeet and Whisper write a phrase at a time. A quiet spell clears the lines, so old words don't sit on the screen.</li>
+        <li><strong>From this computer or a phone.</strong> Captions hear the microphone picked in Settings ▸ Speech to Text, or a paired phone: on the phone's <a href="phone-pages.html#microphone">Microphone page</a>, pick <strong>Captions</strong> and talk, and its button turns captions on if they're off. A phone is heard by Parakeet or Whisper on the computer, so one of their models needs to be downloaded.</li>
+        <li><strong>Made for presenting.</strong> Captions stay up in presentation mode, and show in screen shares and recordings so people on a call can read them too. They never take the mouse or the keyboard.</li>
+        <li><strong>Alongside everything else.</strong> Captions keep going while you dictate, talk to the Assistant or follow the Teleprompter: they all hear the same words at once, so what you dictate is captioned too. The closed notch shows the bubble and the last few words while they're up.</li>
+      </ul>
+      <h3>Their look and place</h3>
+      <figure class="shot">
+        <img src="../assets/docs/settings-captions.png" alt="Settings, Presentation, scrolled to the captions. LIVE CAPTIONS, with a Show live captions switch and a Preview: a slide with the caption Welcome, everyone. Today I'll show you what's new. Then CAPTIONS: TEXT, with Size at 40 pt, Font with System, Verdana, Georgia and Trebuchet, a Bold switch, Text colour with a row of swatches and #FFFFFF, and Lines shown from 1 to 4 with 2 picked" loading="lazy">
+        <figcaption>Settings ▸ Presentation's captions, with a preview of each change as you make it.</figcaption>
+      </figure>
+      <p>The card's <strong>Look and place</strong> opens Settings ▸ Presentation at the captions, under the presentation mode's pieces, with a preview that shows each change as you make it.</p>
+      <table>
+        <tr><th>Setting</th><th>What it does</th></tr>
+        <tr><td>Text</td><td>The size, the font (System, Verdana, Georgia or Trebuchet), bold, and the text's colour.</td></tr>
+        <tr><td>Lines shown</td><td>One to four lines at a time.</td></tr>
+        <tr><td>Background</td><td>A colour and its opacity, or none, when the words get a shadow instead.</td></tr>
+        <tr><td>Where it sits</td><td>Top, middle or bottom, left, centre or right (bottom centre to start with), a margin in from the edges, and which display. While a slide show runs, captions go on its display.</td></tr>
+        <tr><td>With a slide show</td><td>Optionally, captions come on with a slide show and go when it ends.</td></tr>
+      </table>
+      <p>Where captions sit and which display are kept for each computer, not synced.</p>
+      <div class="callout warn"><span class="callout-title">Where it works</span><p>Live captions are on macOS and Windows. The Windows overlay is built but hasn't been tried on a PC yet. They aren't on Linux, where Wayland lets no app keep a window over the others.</p></div>
+
       <h2>The Remote page: mouse and keyboard from a phone</h2>
       <p>A paired phone's <strong>Remote</strong> page drives the computer's real pointer and keyboard, so it works in any app:</p>
       <ul>
@@ -136,12 +171,13 @@
         <li><a href="audience.html">Audience view</a>: the room follows your slides, asks and votes.</li>
         <li><a href="draw.html">Draw, spotlight and magnifier</a>: point at things over your slides.</li>
         <li><a href="phones.html">Paired devices</a> and <a href="phone-pages.html">Phone pages</a>.</li>
+        <li><a href="dictation.html">Dictation and speech to text</a>: the engine and models live captions hear with.</li>
       </ul>
     </article>
     <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=4"></script>
+<script src="docs.js?v=5"></script>
 </body>
 </html>

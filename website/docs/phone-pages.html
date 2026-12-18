@@ -26,7 +26,7 @@
     <article class="doc">
       <p class="crumb">NotchoDeck and phones</p>
       <h1>Phone pages</h1>
-      <p class="lede">Once a phone is paired, its browser holds more than the deck. Each feature brings a page of its own: a touchpad and keyboard, a pad to draw on the screen, a game controller, your script or your slides, the music, the computer's sound and your lights. The bar along the bottom shows the pages that are on, with <strong>More</strong> when they don't fit, and the phone opens on the page it was last on.</p>
+      <p class="lede">Once a phone is paired, its browser holds more than the deck. Each feature brings a page of its own: a touchpad and keyboard, a pad to draw on the screen, a game controller, your script or your slides, the music, the computer's sound, your lights, a microphone, and a camera to scan pages onto the computer. The bar along the bottom shows the pages that are on, with <strong>More</strong> when they don't fit, and the phone opens on the page it was last on.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
@@ -52,6 +52,8 @@
         <tr><td>Music</td><td>What the computer is playing.</td><td>macOS, Windows, Linux</td></tr>
         <tr><td>Sound</td><td>The computer's speakers and microphones.</td><td>macOS, Windows, Linux</td></tr>
         <tr><td>Lights</td><td>Your Hue, Govee, Elgato and Litra lights: on and off, brightness, colour, white and scenes.</td><td>macOS, Windows, Linux</td></tr>
+        <tr><td>Microphone</td><td>The phone as the computer's microphone, for Dictation, the Assistant or live captions.</td><td>Wherever Dictation, the Assistant's voice or live captions are</td></tr>
+        <tr><td>Scan</td><td>Photograph a page, a receipt or a whiteboard into the File Tray or the Assistant.</td><td>macOS, Windows, Linux (the text read out on macOS and Windows)</td></tr>
       </table>
 
       <h3>Deck</h3>
@@ -100,6 +102,25 @@
       <h3>Lights</h3>
       <p>Every light Notcho found, by room: <strong>All lights</strong> first, then a card for each room and each of its lights, with a big switch and a brightness strip. Tap a card's name for its colour (a hue strip, a saturation strip and eight quick colours), its white (a strip across that light's own range, and the usual whites), and on a room's card, the scenes you made for it in the Hue app. It follows your finger as you drag, and keeps up while it's open, so a key, a dial or the light's own app shows on the phone too. It's there once you have lights set up in Settings ▸ Lights; any paired phone may use it until you turn <strong>Control the lights</strong> off for that phone in Settings ▸ Paired Devices. See <a href="lights.html#on-your-phone">Lights</a>.</p>
 
+      <h3 id="microphone">Microphone</h3>
+      <p>Your phone as the computer's microphone, for a desktop without one or for walking about while you present. Pick what it's for at the top, then hold the big button and talk, or switch to <strong>Tap on and off</strong> and tap it to start and again to stop. A meter shows the phone hearing you.</p>
+      <ul>
+        <li><strong>Dictation</strong> types what you said where the cursor is, as its own key does. If the phone goes to sleep or out of range mid-word, it types what it heard. See <a href="dictation.html">Dictation</a>.</li>
+        <li><strong>Assistant</strong> opens the <a href="assistant.html">Assistant</a> on the notch, takes what you said as a message and answers there, reading its reply aloud if a voice is set up.</li>
+        <li><strong>Captions</strong> writes it on the screen for the room, turning Presentation's <a href="presentation.html#live-captions">live captions</a> on if they're off.</li>
+      </ul>
+      <p>The computer hears the phone with Parakeet or Whisper, whichever has a model downloaded (the one picked in Settings ▸ Speech to Text when it's one of them), so with the computer's own recognizer picked it still works once either model is there; without one, the page says so. It also says when Dictation or the Assistant's voice is turned off, or Notcho isn't allowed to type yet. One phone talks at a time.</p>
+      <div class="callout"><span class="callout-title">Only when you say so</span><p>The Microphone page is off for every phone until you turn <strong>Be the microphone</strong> on for it in Settings ▸ Paired Devices, since what it hears is typed on the computer. The phone asks to use its microphone the first time, and needs the Deck over HTTPS.</p></div>
+
+      <h3 id="scan">Scan</h3>
+      <p>Photograph a page, a receipt or a whiteboard with your phone and it's on the computer. The big button opens the phone's camera on the back lens, and <strong>Choose photos</strong> takes ones already on the phone, several at once. <strong>Send to</strong> picks where they go:</p>
+      <ul>
+        <li><strong>File Tray</strong>: a picture comes with its text. Notcho reads it on the computer and puts a .txt of the same name beside it in the <a href="file-tray.html">tray</a>, to copy or drag out.</li>
+        <li><strong>Assistant</strong>, once it's set up. While the <a href="assistant.html">Assistant</a> is waiting for a photo you asked for from its paperclip (<strong>From your phone</strong>), the page says so and the next picture goes there; <strong>Not now</strong> turns it down.</li>
+      </ul>
+      <p>Each picture is turned the way you held it and made no bigger than reading it needs before it's sent. It goes up resumably, so a phone that locks mid-send carries on, and the page says where it ended up. Scans are kept in Pictures/Notcho, named for when they came, and the notch opens for a moment on where each one went.</p>
+      <p>Any paired phone may send scans until you turn <strong>Send scans</strong> off for it in Settings ▸ Paired Devices. Reading the text needs macOS (Vision) or Windows (its own text recognition); on Linux a scan goes to the tray without it.</p>
+
       <h2 id="bigger-screens">Tablets, monitors and foldables</h2>
       <p>Every page lays itself out for the room it has, not just for a phone. On a tablet, an unfolded foldable or a monitor, the keys grow (a wide deck flows into fewer, bigger columns on a tablet held upright), the dials sit beside the keys when there's width to spare, and the pages spread out: the Remote's buttons beside its touchpad, Draw's tools beside its pad, Music's artwork beside its controls, Sound's outputs and inputs side by side, and the Prompter's slides as a presenter view, the slide on screen big with the one before and after beside it and your notes in a column of their own.</p>
       <ul>
@@ -116,6 +137,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=4"></script>
+<script src="docs.js?v=5"></script>
 </body>
 </html>

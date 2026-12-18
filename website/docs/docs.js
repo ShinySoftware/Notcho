@@ -10,7 +10,7 @@
       ['settings', 'Settings, search and backups', 'Find any setting, choose your tabs, back up and restore.']
     ] },
     { title: 'Presenting', pages: [
-      ['presentation', 'Presentation mode', 'One switch to get ready, with a mode for a talk, a call or a recording.'],
+      ['presentation', 'Presentation mode', 'One switch to get ready, a mode for a talk, a call or a recording, and live captions.'],
       ['present-a-deck', 'Present a deck', 'Show a PowerPoint deck on one screen or several, with a presenter window.'],
       ['audience', 'Audience view', 'The room follows your slides, asks and votes, from an invite on the screen.'],
       ['draw', 'Draw, spotlight and magnifier', 'Arrows, circles, a laser and a lens over everything.'],
@@ -21,12 +21,13 @@
       ['deck', 'NotchoDeck', 'Keys and dials in the notch, live values on them, jog wheels, and the starting deck.'],
       ['phones', 'Paired devices', 'Settings ▸ Paired Devices, and what each one may do.'],
       ['lights', 'Lights', 'Hue, Govee, Elgato and Litra on the Deck and your phone, and key lights for your talk.'],
-      ['phone-pages', 'Phone pages', 'Keys, Remote, Draw, Prompter, Music, Sound and Lights.'],
+      ['phone-pages', 'Phone pages', 'Keys, Remote, Draw, Prompter, Music, Sound, Lights, Microphone and Scan.'],
       ['game-controllers', 'Game controllers', 'Phones as controllers every game sees.']
     ] },
     { title: 'Your computers', pages: [
       ['notcho-pairing', 'Notcho pairing', 'Pair your computers once, for everything.'],
       ['settings-sync', 'Settings sync', 'The same Notcho on every computer.'],
+      ['keyboard-mouse', 'Keyboard and Mouse', 'One keyboard and mouse for all your computers.'],
       ['clipboard', 'Clipboard and snippets', 'History, snippets, text expansion and sharing.'],
       ['notcho-drop', 'Notcho Drop', 'Send files to a Notcho nearby.'],
       ['share', 'Share', 'Hand over a folder, not your whole computer.'],
@@ -44,7 +45,8 @@
       ['dictation', 'Dictation and speech to text', 'Hold a key, speak, and it’s typed.'],
       ['voice-notes', 'Voice notes', 'Record a thought, read it back.'],
       ['translation', 'Translation', 'Type or speak, in any language.'],
-      ['episode', 'Episode', 'Recordings and YouTube videos, transcribed and written up.']
+      ['episode', 'Episode', 'Recordings and YouTube videos, transcribed and written up.'],
+      ['meeting-minutes', 'Meeting minutes', 'Record a meeting, get a transcript, a summary and the action items.']
     ] },
     { title: 'At a glance', pages: [
       ['now-playing', 'Now Playing', 'The music, its artwork and its controls.'],
@@ -54,6 +56,7 @@
       ['timer', 'Timer and focus', 'Countdowns and focus sessions.'],
       ['scores-news', 'Scores, stocks and news', 'Sports, Stocks, News and RSS.'],
       ['system', 'System and processes', 'CPU, memory, disks, network and speed test.'],
+      ['uptime', 'Uptime', 'Your sites and certificates watched, the notch red when one is down.'],
       ['tidy', 'Tidy', 'Disk space back from build output, caches, temp and the Trash.'],
       ['in-use', 'In Use', 'Which programs have a file, folder or disk open, and eject it.'],
       ['keep-awake', 'Keep Awake', 'Keep the computer up for as long as you like.'],
@@ -66,6 +69,7 @@
       ['file-tray', 'File tray', 'A shelf for files on their way somewhere.'],
       ['passwords', 'Passwords', 'Make a strong one in a click.'],
       ['hosts', 'Hosts', 'The hosts file without a text editor.'],
+      ['ports', 'Ports', 'What’s listening on your computer, and which project it’s from.'],
       ['assistant', 'Assistant', 'Chat with the AI of your choice, and let it use your calendar and contacts.'],
       ['post-social', 'Post, Social and Code', 'One post for every network, and your inbox.'],
       ['contacts', 'Contacts', 'Your people, a hover away.']

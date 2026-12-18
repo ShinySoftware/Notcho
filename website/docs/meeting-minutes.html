@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meeting minutes · Notcho user guide</title>
+<meta name="description" content="Record a meeting's microphone and computer sound with one press, then get a transcript made on your computer, a summary and the action items, which go onto your task list.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=2">
+</head>
+<body data-page="meeting-minutes">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">Voice</p>
+      <h1>Meeting minutes</h1>
+      <p class="lede">Press <b>Record</b> and Notcho records your microphone and your computer's sound together, so both sides of a call are heard. Press <b>Stop</b> and it's transcribed on your computer, then written up with a summary and the action items, which go onto your task list.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS 15 and later</li>
+        <li class="no">Not on Windows yet</li>
+        <li class="no">Not on Linux yet</li>
+        <li class="needs">Needs the microphone, and Screen Recording for the computer's sound</li>
+        <li class="needs">A Whisper model, and an AI service for the minutes</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/minutes-tab.png" alt="The Minutes tab: a big red record button beside Record a meeting, and the line Records your microphone and the computer's sound, so both sides of a call are heard. Stop it to get a transcript, a summary and the action items. Under it, in orange, Tell everyone in the meeting before you record, and record only where it's allowed. At the bottom, a row saying The system hasn't allowed the microphone or the computer's sound yet, with a Settings button" loading="lazy">
+        <figcaption>The Minutes tab before the microphone and the computer's sound are allowed.</figcaption>
+      </figure>
+
+      <h2 id="getting-started">Getting started</h2>
+      <ol class="steps">
+        <li>Open Settings ▸ Meeting minutes (or <b>Settings</b> on the <b>Minutes</b> tab) and allow the microphone, and Screen Recording for the computer's sound. Nothing on screen is recorded.</li>
+        <li>Download a Whisper model in Settings ▸ Dictation, if you haven't already for <a href="dictation.html">Dictation</a> or <a href="episode.html">Episode</a>.</li>
+        <li>Set up an AI service for the <a href="assistant.html">Assistant</a>, which writes the summary and the action items.</li>
+        <li>When the meeting starts, tell everyone you're recording, then press <b>Record</b> on the <b>Minutes</b> tab.</li>
+      </ol>
+      <div class="callout warn"><span class="callout-title">Ask first</span><p>Recording only ever starts when you press Record. Tell everyone in the meeting before you do, and record only where it's allowed.</p></div>
+
+      <h2 id="recording">Recording</h2>
+      <p>Start a recording with <b>Record</b> on the Minutes tab, a <a href="deck.html">NotchoDeck</a> key, or a shortcut you pick. While it records, the closed notch shows a red dot and the time, and nothing hides it: not presentation mode, not a full-screen app, not the notch's own settings.</p>
+      <p>Settings ▸ Meeting minutes picks the microphone, and can leave the computer's sound out.</p>
+
+      <h2 id="afterwards">Afterwards</h2>
+      <p>Press <b>Stop</b> and the recording is transcribed on your computer by Episode's Whisper, with the time of every phrase. Then the AI service set up for the Assistant writes a summary and the action items, in the language that was spoken.</p>
+      <ul>
+        <li><b>Action items</b> go straight onto your <a href="tasks.html">Tasks</a> list (a switch in Settings ▸ Meeting minutes), or one at a time with <b>Tasks</b> beside each.</li>
+        <li><b>The name</b> is the meeting on in your calendar at the time, or else the AI's title for it.</li>
+        <li><b>Each meeting is kept</b> on this computer. Open it to copy its summary, action items or transcript, <b>Copy as Markdown</b> or save it as a Markdown document, or <b>Delete</b> it (asked first).</li>
+        <li><b>The recording</b> is deleted once it's transcribed, unless you turn on <b>Keep the recording</b>.</li>
+      </ul>
+
+      <h2 id="without-a-model">Without a model or an AI service</h2>
+      <p>Without a Whisper model a meeting waits, and the tab says where to download one. Without an AI service you get the transcript, and the minutes are written as soon as one is set up.</p>
+
+      <h2 id="quit-mid-meeting">If Notcho quits mid-meeting</h2>
+      <p>A Notcho that quits mid-meeting keeps what was recorded up to then, and transcribes it at the next start.</p>
+
+      <h2 id="where-it-runs">Where it runs</h2>
+      <div class="callout warn"><span class="callout-title">macOS 15 and later</span><p>Meeting minutes needs macOS 15 on a Mac, the microphone, and Screen Recording for the computer's sound. It isn't on Windows or Linux yet.</p></div>
+
+      <h2 id="related">Related</h2>
+      <p><a href="episode.html">Episode</a> transcribes recordings and videos with the same Whisper. <a href="assistant.html">Assistant</a>: setting up an AI service. <a href="tasks.html">Tasks</a>: where the action items go. <a href="dictation.html">Dictation and speech to text</a>: downloading a Whisper model.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=5"></script>
+</body>
+</html>

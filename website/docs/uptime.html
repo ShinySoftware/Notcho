@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uptime · Notcho user guide</title>
+<meta name="description" content="Watch a few sites, APIs and certificates from your computer: the notch turns red and the Deck's Uptime key lights when one is down or a certificate is about to run out.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=2">
+</head>
+<body data-page="uptime">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">At a glance</p>
+      <h1>Uptime</h1>
+      <p class="lede">A few sites, APIs and certificates, watched from this computer. Each has a row on the <b>Uptime</b> tab with how it's doing, and when one goes down, or a certificate is about to run out, the closed notch turns red and says which.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="yes">Watches sync to your other computers</li>
+      </ul>
+
+      <figure class="shot">
+        <img src="../assets/docs/settings-uptime.png" alt="Settings, Uptime, with no watches yet. Under WATCHES, an Add box with the placeholder https://example.com or host:443. The footer says: Type a web address (https://example.com/health) to check that it answers, or a host and port (mail.example.com:993) to check only its certificate. Two failed checks in a row, or a certificate about to run out, turn the notch red and light the deck's Uptime key. Your watches sync to your other computers" loading="lazy">
+        <figcaption>Settings ▸ Uptime before anything is watched.</figcaption>
+      </figure>
+
+      <h2 id="getting-started">Getting started</h2>
+      <ol class="steps">
+        <li>Open Settings ▸ Uptime.</li>
+        <li>In the <b>Add</b> box under <b>Watches</b>, type a web address, such as <code>https://example.com/health</code>, to check that it answers, or a host and port, such as <code>mail.example.com:993</code>, to check only its certificate.</li>
+        <li>Open the notch and go to the <b>Uptime</b> tab (it may be under <b>All tabs</b> until you star it onto the strip) to see how each one is doing.</li>
+      </ol>
+
+      <h2 id="watches">What's watched</h2>
+      <table>
+        <tr><th>You type</th><th>What's checked</th></tr>
+        <tr><td>A web address</td><td>That it answers, every 1, 5 or 15 minutes. It's up on any 2xx or 3xx answer, or, if you like, only when the page has some text you give.</td></tr>
+        <tr><td>A host and port</td><td>Only its certificate, with a warning a number of days before it runs out (14 to start with).</td></tr>
+      </table>
+
+      <h2 id="the-tab">The tab</h2>
+      <p>Each watch has a row on the <b>Uptime</b> tab with:</p>
+      <ul>
+        <li>a <b>green, orange or red dot</b>, and what's up with it,</li>
+        <li>a line of its <b>recent response times</b>, and the last of them,</li>
+        <li><b>when it was last checked</b>,</li>
+        <li>and its <b>certificate's days left</b>.</li>
+      </ul>
+
+      <h2 id="red-notch">When the notch turns red</h2>
+      <p>Two failed checks in a row, or a certificate about to run out (or untrusted, or expired), turn the closed notch red, with a line saying what, such as <b>api.example.com down</b>. One failed check alone doesn't: it takes two in a row.</p>
+
+      <h2 id="deck-key">On the Deck</h2>
+      <p><a href="deck.html">NotchoDeck</a>'s <b>Uptime status</b> key lights up too, for every watch or one you pick. Press it to check again.</p>
+
+      <h2 id="certificates">Certificates</h2>
+      <p>The tab shows how many days each watch's certificate has left. A certificate that's about to run out, isn't trusted or has expired turns the notch red just as a site that's down does. Watch a host and port, such as a mail server's <code>mail.example.com:993</code>, when it's only the certificate you care about.</p>
+
+      <h2 id="sync">On your other computers</h2>
+      <p>Your watches sync to your other computers with <a href="settings-sync.html">Settings sync</a>, so each one keeps an eye on the same list.</p>
+
+      <h2 id="related">Related</h2>
+      <p><a href="system.html">System and processes</a> has the network's speed and a speed test. <a href="deck.html">NotchoDeck</a>: putting the <b>Uptime status</b> key on your deck.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=5"></script>
+</body>
+</html>
