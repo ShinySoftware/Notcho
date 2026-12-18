@@ -229,9 +229,21 @@ jobs:
       - name: Workloads
         run: dotnet workload install maui-windows --version "$env:WORKLOAD_VERSION"
 
-      # Self-contained - .NET and the Windows App SDK both - so nobody has to install a runtime first. Unsigned for
-      # now: SmartScreen warns about an unknown publisher until there is a certificate to sign with. Stamped like
-      # the Mac: the numbers where Windows wants numbers, the whole tag as the informational version.
+      # NativeAOT links with Visual Studio's C++ tools, the ARM64 ones too for win-arm64 (cross-compiled on this x64
+      # runner). Checked first, so a runner image without them fails here and says why rather than at the link.
+      - name: C++ build tools
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          foreach ($component in 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', 'Microsoft.VisualStudio.Component.VC.Tools.ARM64') {
+            if (-not (& $vswhere -latest -products * -requires $component -property installationPath)) {
+              throw "NativeAOT needs $component, which this runner's Visual Studio doesn't have"
+            }
+          }
+
+      # NativeAOT (PublishAot in Notcho.Windows.csproj's Release), self-contained with the Windows App SDK, so nobody
+      # has to install a runtime first. Unsigned for now: SmartScreen warns about an unknown publisher until there is a
+      # certificate to sign with. Stamped like the Mac: the numbers where Windows wants numbers, the whole tag as the
+      # informational version.
       - name: Build
         run: |
           foreach ($arch in 'x64', 'arm64') {

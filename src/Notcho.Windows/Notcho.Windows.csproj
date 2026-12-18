@@ -28,6 +28,20 @@
         <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
     </PropertyGroup>
 
+    <!-- NativeAOT when published (dotnet publish, as release.yml builds it), as the Mac head is: one native exe beside the
+         Windows App SDK's own files, with no JIT and no managed assemblies to load. Notcho's own Windows code is AOT-clean
+         for it: COM through source-generated interfaces (Platform/ComInterop.cs, CoreAudio.cs, Wmi.cs), never [ComImport]
+         or System.Management, which NativeAOT can't run. A plain Release build (no publish) stays on the JIT. The exe's
+         symbols (about 740 MB) stay in obj rather than going into the publish folder and so the installer.
+         Check what AOT would warn of with
+         dotnet publish src/Notcho.Windows/Notcho.Windows.csproj -c Release -r win-arm64 -p:TrimmerSingleWarn=false:
+         no warning may name a Notcho. type. Publishing needs Visual Studio's C++ build tools for the architecture
+         (Desktop development with C++, and the ARM64 tools for win-arm64). -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <PublishAot>true</PublishAot>
+        <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    </PropertyGroup>
+
     <ItemGroup>
         <MauiIcon Include="../Notcho/Resources/AppIcon/appicon.png" Link="Resources/AppIcon/appicon.png" Color="#000000" />
     </ItemGroup>
@@ -36,12 +50,10 @@
         <PackageReference Include="Microsoft.Maui.Controls" />
         <PackageReference Include="Microsoft.Extensions.Localization" />
         <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
-        <!-- Brightness lives in WMI, GPU load in the performance counters, display changes in SystemEvents. -->
-        <PackageReference Include="System.Management" />
+        <!-- GPU load lives in the performance counters, display changes in SystemEvents. Brightness is WMI, reached
+             through Platform/Wmi.cs rather than System.Management, whose built-in COM NativeAOT doesn't have. -->
         <PackageReference Include="System.Diagnostics.PerformanceCounter" />
         <PackageReference Include="Microsoft.Win32.SystemEvents" />
-        <!-- Phones as Xbox controllers, through the ViGEmBus driver (installed separately). -->
-        <PackageReference Include="Nefarius.ViGEm.Client" />
     </ItemGroup>
 
     <ItemGroup>

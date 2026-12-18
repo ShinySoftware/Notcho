@@ -359,7 +359,7 @@
     <value>Appuyer sur des touches nécessite d'autoriser Notcho dans Réglages Système ▸ Confidentialité et sécurité ▸ Accessibilité.</value>
   </data>
   <data name="GamepadGetDriver" xml:space="preserve">
-    <value>Obtenir ViGEmBus</value>
+    <value>Obtenir le pilote</value>
   </data>
   <data name="GamepadCheckAgain" xml:space="preserve">
     <value>Vérifier à nouveau</value>

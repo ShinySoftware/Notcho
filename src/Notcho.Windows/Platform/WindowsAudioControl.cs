@@ -1,20 +1,20 @@
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
 using Shiny;
 using Notcho.Platform;
+using static Notcho.Windows.CoreAudio;
 
 namespace Notcho.Windows;
 
 /// <summary>
 /// Core Audio: the default render endpoint's master volume and mute, with a volume callback on it and a
-/// notification client that moves the callback when the default device changes (headphones in).
+/// notification client that moves the callback when the default device changes (headphones in). Source-generated COM
+/// (<see cref="CoreAudio"/>), so it runs under NativeAOT.
 /// </summary>
 [Singleton]
-sealed class WindowsAudioControl : IAudioControl
+sealed partial class WindowsAudioControl : IAudioControl
 {
-    static readonly Guid AudioEndpointVolumeId = typeof(IAudioEndpointVolume).GUID;
-    const int ClsCtxAll = 23;
-
-    readonly IMMDeviceEnumerator enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+    readonly IMMDeviceEnumerator enumerator = NewEnumerator();
     readonly VolumeCallback volumeCallback;
     readonly DeviceCallback deviceCallback;
     IAudioEndpointVolume? endpoint;
@@ -129,23 +129,17 @@ sealed class WindowsAudioControl : IAudioControl
             if (device == null)
                 return;
 
-            var iid = AudioEndpointVolumeId;
-            if (device.Activate(ref iid, ClsCtxAll, IntPtr.Zero, out var activated) == 0 && activated is IAudioEndpointVolume volume)
+            if (Activate(device) is { } volume)
             {
                 this.endpoint = volume;
                 if (this.changed != null)
                     volume.RegisterControlChangeNotify(this.volumeCallback);
             }
-            else if (activated != null && Marshal.IsComObject(activated))
-            {
-                Marshal.ReleaseComObject(activated);
-            }
         }
         finally
         {
             // The endpoint holds its own reference to the device.
-            if (device != null)
-                Marshal.ReleaseComObject(device);
+            ComInterop.Release(device);
         }
     }
 
@@ -158,100 +152,14 @@ sealed class WindowsAudioControl : IAudioControl
             this.endpoint.UnregisterControlChangeNotify(this.volumeCallback);
         }
         catch (COMException) { }
-        Marshal.ReleaseComObject(this.endpoint);
+        ComInterop.Release(this.endpoint);
         this.endpoint = null;
         this.endpointId = null;
     }
 
-    // ---------------------------------------------------------------------------------------------
-    // COM
-    // ---------------------------------------------------------------------------------------------
-
-    enum EDataFlow
-    {
-        Render,
-        Capture,
-        All
-    }
-
-    enum ERole
-    {
-        Console,
-        Multimedia,
-        Communications
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    struct PropertyKey
-    {
-        public Guid FormatId;
-        public int PropertyId;
-    }
-
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    class MMDeviceEnumerator;
-
-    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IMMDeviceEnumerator
-    {
-        [PreserveSig] int EnumAudioEndpoints(EDataFlow dataFlow, int stateMask, out IntPtr devices);
-        [PreserveSig] int GetDefaultAudioEndpoint(EDataFlow dataFlow, ERole role, out IMMDevice endpoint);
-        [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
-        [PreserveSig] int RegisterEndpointNotificationCallback(IMMNotificationClient client);
-        [PreserveSig] int UnregisterEndpointNotificationCallback(IMMNotificationClient client);
-    }
-
-    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IMMDevice
-    {
-        [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object instance);
-        [PreserveSig] int OpenPropertyStore(int access, out IntPtr properties);
-        [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
-        [PreserveSig] int GetState(out int state);
-    }
-
-    [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioEndpointVolume
-    {
-        [PreserveSig] int RegisterControlChangeNotify(IAudioEndpointVolumeCallback notify);
-        [PreserveSig] int UnregisterControlChangeNotify(IAudioEndpointVolumeCallback notify);
-        [PreserveSig] int GetChannelCount(out uint count);
-        [PreserveSig] int SetMasterVolumeLevel(float levelDb, ref Guid eventContext);
-        [PreserveSig] int SetMasterVolumeLevelScalar(float level, ref Guid eventContext);
-        [PreserveSig] int GetMasterVolumeLevel(out float levelDb);
-        [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
-        [PreserveSig] int SetChannelVolumeLevel(uint channel, float levelDb, ref Guid eventContext);
-        [PreserveSig] int SetChannelVolumeLevelScalar(uint channel, float level, ref Guid eventContext);
-        [PreserveSig] int GetChannelVolumeLevel(uint channel, out float levelDb);
-        [PreserveSig] int GetChannelVolumeLevelScalar(uint channel, out float level);
-        [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid eventContext);
-        [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
-        [PreserveSig] int GetVolumeStepInfo(out uint step, out uint stepCount);
-        [PreserveSig] int VolumeStepUp(ref Guid eventContext);
-        [PreserveSig] int VolumeStepDown(ref Guid eventContext);
-        [PreserveSig] int QueryHardwareSupport(out uint mask);
-        [PreserveSig] int GetVolumeRange(out float minDb, out float maxDb, out float incrementDb);
-    }
-
-    [ComImport, Guid("657804FA-D6AD-4496-8A60-352752AF4F89"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioEndpointVolumeCallback
-    {
-        [PreserveSig] int OnNotify(IntPtr notifyData);
-    }
-
-    [ComImport, Guid("7991EEC9-7E89-4D85-8390-6C703CEC60C0"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IMMNotificationClient
-    {
-        [PreserveSig] int OnDeviceStateChanged([MarshalAs(UnmanagedType.LPWStr)] string deviceId, int newState);
-        [PreserveSig] int OnDeviceAdded([MarshalAs(UnmanagedType.LPWStr)] string deviceId);
-        [PreserveSig] int OnDeviceRemoved([MarshalAs(UnmanagedType.LPWStr)] string deviceId);
-        [PreserveSig] int OnDefaultDeviceChanged(EDataFlow flow, ERole role, [MarshalAs(UnmanagedType.LPWStr)] string? defaultDeviceId);
-        [PreserveSig] int OnPropertyValueChanged([MarshalAs(UnmanagedType.LPWStr)] string deviceId, PropertyKey key);
-    }
-
     /// <summary>Volume or mute changed, from the keys, the flyout or the mixer. Arrives on an audio thread.</summary>
-    [ComVisible(true)]
-    sealed class VolumeCallback(Action changed) : IAudioEndpointVolumeCallback
+    [GeneratedComClass]
+    internal sealed partial class VolumeCallback(Action changed) : IAudioEndpointVolumeCallback
     {
         public int OnNotify(IntPtr notifyData)
         {
@@ -261,8 +169,8 @@ sealed class WindowsAudioControl : IAudioControl
     }
 
     /// <summary>A new default output device. The reader follows it on the main thread.</summary>
-    [ComVisible(true)]
-    sealed class DeviceCallback(Action changed) : IMMNotificationClient
+    [GeneratedComClass]
+    internal sealed partial class DeviceCallback(Action changed) : IMMNotificationClient
     {
         public int OnDeviceStateChanged(string deviceId, int newState) => 0;
         public int OnDeviceAdded(string deviceId) => 0;

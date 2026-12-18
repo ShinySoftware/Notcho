@@ -29,15 +29,15 @@
       <p class="lede">A paired phone can be a game controller. The deck's phone app has a <strong>Gamepad</strong> page with two sticks, a D-pad, A, B, X and Y, bumpers, triggers, Start and Back, and the computer turns it into a controller every game sees. Up to four phones can play at once.</p>
       <ul class="d-facts">
         <li class="yes">macOS (as keys)</li>
-        <li class="yes">Windows (x64 and x86)</li>
+        <li class="no">Not on Windows</li>
         <li class="yes">Linux</li>
-        <li class="needs">Accessibility on a Mac; a driver on Windows</li>
+        <li class="needs">Accessibility on a Mac; uinput access on Linux</li>
       </ul>
 
       <h2>Getting started</h2>
       <ol class="steps">
         <li>In <strong>Settings ▸ Deck ▸ Game controllers</strong>, turn on <strong>Let phones be game controllers</strong>. It's off until you do.</li>
-        <li>Do what the section asks for this computer, below: install the driver on Windows, allow Notcho in Accessibility on a Mac.</li>
+        <li>Do what the section asks for this computer, below: allow Notcho in Accessibility on a Mac, give it <code>/dev/uinput</code> on Linux.</li>
         <li>Pair each phone (see <a href="phones.html">Paired devices</a>) and open its <strong>Gamepad</strong> page.</li>
         <li>Start the game.</li>
       </ol>
@@ -47,7 +47,7 @@
 
       <h2>On each computer</h2>
       <h3>Windows</h3>
-      <p>Each phone is an Xbox 360 controller, made with ViGEmBus, the driver Steam and most games already know. Install it once: Settings ▸ Deck has <strong>Get ViGEmBus</strong> to download it and <strong>Check again</strong> once it's in. x64 and x86 only.</p>
+      <p>Not on Windows: the Gamepad page doesn't show on phones paired with a PC, and Settings ▸ Deck has no Game controllers section there.</p>
       <h3>Linux</h3>
       <p>Each phone is an Xbox 360 controller, made through uinput. Notcho needs access to <code>/dev/uinput</code>, which Steam's udev rule gives; Settings ▸ Deck shows what's missing when it can't.</p>
       <h3>macOS</h3>

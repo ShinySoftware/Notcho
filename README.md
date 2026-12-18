@@ -243,7 +243,7 @@ Philips Hue, Govee and Elgato lights on your network and Logitech Litra lights o
 New in 5.1, on NotchoDeck. A paired phone as a game controller: the Deck's phone app gets a **Gamepad** page, an on-screen controller (Shiny Controls' gamepad) with two sticks, a D-pad, A, B, X and Y, bumpers, triggers, Start and Back, and the computer turns it into a controller every game sees.
 
 - **Up to four players.** Each phone that opens the page is the lowest free player, 1 to 4, shown on the phone and in Settings ▸ Deck. A fifth is told the controllers are full and joins when one leaves.
-- **Windows:** an Xbox 360 controller on [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest), the driver Steam and most games already know (installed once; Settings links to it). x64 and x86 only.
+- **Windows:** not there. It made an Xbox 360 controller through the ViGEmBus driver's client, which loads its own code in a way NativeAOT can't run, so it went when Windows moved to NativeAOT.
 - **Linux:** an Xbox 360 controller made through uinput, which needs access to `/dev/uinput` (Steam's udev rule gives it; Settings shows the rule when it's missing).
 - **macOS:** an app can't make a controller on a Mac, so each player's buttons press keys you map in Settings ▸ Deck (player 1's are RetroArch's, player 2 has the other side of the keyboard), which most emulators take. Needs the Accessibility permission.
 - **Rumble.** A game's rumble comes back to the phone and buzzes it, the heavy motor stronger than the light one, three seconds at most (Android; iOS doesn't let a page vibrate).

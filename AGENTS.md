@@ -326,12 +326,16 @@ The design, so it isn't redone:
 - No `continue` in loops: filter first, or invert the condition and nest. Never construct an object inside an `if`
   condition: assign it to a local first.
 - Doc comments are full sentences saying what a thing is for and why, as the rest of the code is written.
-- The Mac head's release is NativeAOT (`dotnet publish`, see the comment in `src/Notcho/Notcho.csproj`), so Notcho's
-  own code, and anything it takes in, works without reflection or a JIT: JSON only through a source-generated `JsonSerializerContext` (DocumentDb with
+- The Mac and Windows heads' releases are NativeAOT (`dotnet publish`, see the comments in `src/Notcho/Notcho.csproj`
+  and `src/Notcho.Windows/Notcho.Windows.csproj`), so Notcho's own code, and anything it takes in, works without
+  reflection or a JIT: JSON only through a source-generated `JsonSerializerContext` (DocumentDb with
   `UseReflectionFallback = false`), never a `Type` that's lost its `[DynamicallyAccessedMembers]` (keep the generic,
   or a factory made from it, as `ChipBuilder.Notch<T>` does), and `Type.GetType` only on a constant name. Check with
-  `dotnet build src/Notcho/Notcho.csproj -c Release -p:_IsPublishing=true -p:TrimmerSingleWarn=false`: no warning may
-  name a `Notcho.` type. A file shipped beside the code (`MonoBundle`) is found through `AppContext.BaseDirectory`,
+  `dotnet build src/Notcho/Notcho.csproj -c Release -p:_IsPublishing=true -p:TrimmerSingleWarn=false` on a Mac, and
+  `dotnet publish src/Notcho.Windows/Notcho.Windows.csproj -c Release -r win-arm64 -p:TrimmerSingleWarn=false` on a PC
+  (it needs Visual Studio's C++ tools): no warning may name a `Notcho.` type. On Windows that takes in COM: through
+  source-generated interfaces (`ComInterop`, `CoreAudio`, `Wmi` in `Platform/`), never `[ComImport]`, a cast to one,
+  `Marshal.ReleaseComObject` or System.Management, none of which NativeAOT has (CsWinRT1033 and IL3052 say so). A file shipped beside the code (`MonoBundle`) is found through `AppContext.BaseDirectory`,
   which `Program.Main` points there (under AOT it would be `Contents/MacOS`), never `Assembly.Location` (empty).
 - Tests: `dotnet test tests/Notcho.Core.Tests` (and `tests/Notcho.Deck.Tests` for the Deck). Build the Mac head with
   `dotnet build src/Notcho/Notcho.csproj`; `-t:Run` launches the build already there, so build first.
