@@ -47,6 +47,7 @@ public static class DefaultChips
         builder.AddNotchoChip<TrayChip>();
         builder.AddNotchoChip<ShareChip>();
         builder.AddNotchoChip<ClipboardChip>();
+        builder.AddNotchoChip<KvmChip>();
         builder.AddNotchoChip<NotesChip>();
         builder.AddNotchoChip<TasksChip>();
         builder.AddNotchoChip<StatsChip>();

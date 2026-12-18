@@ -298,7 +298,10 @@ sealed class MacInputCapture : IInputCapture
         var taken = Read(type, evt);
         if (taken is { } input)
             this.Captured?.Invoke(input);
-        return IntPtr.Zero;
+        // A key let go of goes through here too: one held as the pointer crossed (a Shift) would otherwise stay down on
+        // this Mac. An up alone does nothing in an app.
+        var up = type == KeyUp || (type == FlagsChanged && taken is { Down: false });
+        return up ? evt : IntPtr.Zero;
     }
 
     /// <summary>An event as input to hand on, or null for one that isn't (a gesture, fn, a key no other system has).</summary>

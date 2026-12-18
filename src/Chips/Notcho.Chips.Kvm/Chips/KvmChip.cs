@@ -1,0 +1,192 @@
+using Notcho.Views;
+using Notcho.Pages;
+using Notcho.Services;
+using Notcho.Services.Deck;
+using static Notcho.Services.Deck.DeckKit;
+
+namespace Notcho.Chips;
+
+/// <summary>
+/// Keyboard and Mouse: this computer's keyboard and mouse driving the person's other computers, each put against an edge
+/// of this one's screens in Settings, the pointer crossing onto one at its edge and back. A feature of Notcho pairing (a
+/// switch per computer in Settings ▸ Computers, off until turned on), its stream and channel, its Settings page, a peek
+/// while the pointer's away or this computer's being driven, deck keys, and Get started steps. No tab.
+/// </summary>
+public sealed class KvmChip : NotchoChip
+{
+    public override string Id => "kvm";
+
+    public override void Configure(ChipBuilder chip)
+    {
+        chip.Requires(ComputersLibrary.ChipId);
+        chip.Services.AddKvmChipServices();
+        chip.Services.AddStronglyTypedLocalizations();
+        chip.Settings<KvmSettings>();
+        chip.NotchoFeature<KvmFeature>();
+        chip.NotchoChannel<KvmChannel>();
+        chip.NotchoStream<KvmStream>();
+        chip.Permission<KvmPermission>();
+        chip.SettingsPage<KvmPage>();
+        chip.Item<KvmItem>();
+        chip.DeckActions<KvmDeckActions>();
+        chip.Lifecycle<KvmService>();
+        chip.GuideStep(KvmGuide.TurnedOn, GuideGoals.Computers, s => s
+            .Setup()
+            .New("7.2")
+            .Order(10)
+            .Title<KvmChipLocalized>(l => l.GuideTurnOn)
+            .Detail<KvmChipLocalized>(l => l.GuideTurnOnDetail)
+            .AvailableWhen(sp => sp.GetRequiredService<KvmService>().IsSupported)
+            .DoneWhen(sp => sp.GetRequiredService<KvmService>().Computers.Count > 0)
+            .DoItSettings<KvmChipLocalized>(l => l.GuideOpenComputers, ComputersLibrary.PageId));
+        chip.GuideStep(KvmGuide.Placed, GuideGoals.Computers, s => s
+            .Setup()
+            .New("7.2")
+            .Order(11)
+            .Title<KvmChipLocalized>(l => l.GuidePlace)
+            .Detail<KvmChipLocalized>(l => l.GuidePlaceDetail)
+            .AvailableWhen(sp => sp.GetRequiredService<KvmService>().CanDrive)
+            .DoneWhen(sp => sp.GetRequiredService<KvmService>().Placements.Count > 0 && sp.GetRequiredService<KvmService>().IsTrusted)
+            .DoItSettings<KvmChipLocalized>(l => l.GuideOpenKvm, KvmService.TabId));
+        chip.GuideStep(KvmGuide.Crossed, GuideGoals.Computers, s => s
+            .New("7.2")
+            .Order(12)
+            .Title<KvmChipLocalized>(l => l.GuideCross)
+            .Detail<KvmChipLocalized>(l => l.GuideCrossDetail)
+            .AvailableWhen(sp => sp.GetRequiredService<KvmService>().CanDrive));
+    }
+}
+
+/// <summary>The switch per computer in Settings ▸ Computers: off until turned on, as it lets that computer drive this one.</summary>
+sealed class KvmFeature(KvmService kvm, KvmChipLocalized l) : INotchoFeature
+{
+    public string Id => KvmService.FeatureId;
+    public string Name => l.KeyboardAndMouse;
+    public string Description => l.FeatureDescription;
+    public string Symbol => "keyboard";
+    public bool OnAtFirst => false;
+    public bool IsAvailable => kvm.IsSupported;
+}
+
+/// <summary>The channel for what isn't time-critical: displays, and placing.</summary>
+sealed class KvmChannel(KvmService kvm) : INotchoChannel
+{
+    public string Id => KvmService.ChannelId;
+    public string FeatureId => KvmService.FeatureId;
+    public int MaxBytes => 16 * 1024;
+
+    public Task<byte[]?> ReceiveAsync(NotchoComputer from, byte[] body, CancellationToken cancellationToken)
+        => Task.FromResult(kvm.Received(from, body));
+}
+
+/// <summary>The stream a computer driving this one sends its keys, clicks and moves down.</summary>
+sealed class KvmStream(KvmService kvm) : INotchoStream
+{
+    public string Id => KvmService.StreamId;
+    public string FeatureId => KvmService.FeatureId;
+
+    public Task AcceptAsync(NotchoComputer from, INotchoPipe pipe, CancellationToken cancellationToken)
+        => kvm.RunGuestAsync(from, pipe, cancellationToken);
+}
+
+/// <summary>Taking and giving input (Accessibility, on a Mac), at the top of Settings ▸ Keyboard and Mouse.</summary>
+sealed class KvmPermission(KvmService kvm, KvmChipLocalized l) : IChipPermission
+{
+    public bool OnChipPage => true;
+    public int Order => 0;
+    public string Name => l.ControlPermission;
+    public string Symbol => "keyboard";
+    public Color Tint => Ui.Blue;
+    public bool IsSupported => kvm.IsSupported && OperatingSystem.IsMacOS();
+    public bool IsAuthorized => kvm.IsTrusted;
+    public bool IsDenied => false;
+    public string AskTitle => l.AllowControl;
+
+    public Task RequestAsync()
+    {
+        kvm.RequestTrust();
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// On the closed notch while the pointer is on another computer ("On Studio"), or while this one is being driven from
+/// another ("From MacBook"), so nobody wonders why their mouse moved. A click brings the pointer home.
+/// </summary>
+sealed class KvmItem : NotchItem
+{
+    readonly KvmService kvm;
+    readonly KvmChipLocalized l;
+
+    public KvmItem(KvmService kvm, KvmChipLocalized l)
+    {
+        this.kvm = kvm;
+        this.l = l;
+        kvm.Changed += (_, _) => this.RaiseChanged();
+    }
+
+    public override string Id => "Kvm";
+    public override string Name => this.l.KeyboardAndMouse;
+    public override string Symbol => "keyboard";
+    public override Color Color => Ui.Blue;
+    public override bool AlwaysInPeek => true;
+    public override int PeekOrder => 128;
+
+    string? Text => this.kvm.Away is { } away ? this.l.OnFormat(away.Name)
+        : this.kvm.DrivenFrom is { } from ? this.l.FromFormat(from.Name)
+        : null;
+
+    public override string Key => this.Text ?? "";
+
+    public override PeekPart? Peek(PeekKit kit)
+        => this.Text is { } text ? PeekKit.BadgePart(this.kvm.Away != null ? "cursorarrow" : "keyboard", Ui.Blue, text, Ui.Text) : null;
+}
+
+/// <summary>
+/// The deck's keys: the pointer home, on to the next computer, and kept on this one. Ids are saved in deck layouts: never
+/// renamed.
+/// </summary>
+sealed class KvmDeckActions : IDeckActionSource
+{
+    readonly KvmService kvm;
+    readonly KvmChipLocalized l;
+    readonly IReadOnlyList<DeckAction> actions;
+
+    public KvmDeckActions(KvmService kvm, KvmChipLocalized l)
+    {
+        this.kvm = kvm;
+        this.l = l;
+        kvm.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+        this.actions =
+        [
+            new DeckAction
+            {
+                Id = "kvm.home", Name = l.Home, Group = l.KeyboardAndMouse, Look = Look("home"),
+                Available = () => kvm.CanDrive,
+                Run = (_, _) => Done(kvm.GoHome),
+                Describe = _ => l.Home
+            },
+            new DeckAction
+            {
+                Id = "kvm.next", Name = l.Next, Group = l.KeyboardAndMouse, Look = Look("arrow-right"),
+                Available = () => kvm.CanDrive,
+                Run = (_, _) => Done(kvm.GoNext),
+                Describe = _ => l.Next
+            },
+            new DeckAction
+            {
+                Id = "kvm.lock", Name = l.KeepHere, Group = l.KeyboardAndMouse, Look = Look("lock", stateful: true),
+                Available = () => kvm.CanDrive,
+                Run = (_, _) => Done(kvm.ToggleLock),
+                State = _ => kvm.Locked ? new DeckActionState(true, l.Kept) : DeckActionState.Off,
+                Describe = _ => l.KeepHere
+            }
+        ];
+    }
+
+    public int Order => 96;
+
+    public IEnumerable<DeckAction> Actions => this.actions;
+
+    public event EventHandler? Changed;
+}

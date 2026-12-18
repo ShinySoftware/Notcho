@@ -221,16 +221,24 @@ The one thing a KVM must never do is leave a computer with a key held down or a 
 - Linux under Wayland only where the desktop has the InputCapture portal (home) and RemoteDesktop portal (guest).
 - Gestures don't travel; a trackpad's scroll does.
 
-## Decisions to make
+## Decisions (made)
 
-1. **Name.** The chip, the Settings page and the peek need a word ("Keyboard and Mouse"? something of Notcho's own?).
-   It has to be unique as a tab name in every language if it ever gets a tab; the first version doesn't need one.
-2. **Arrangement**: a dragged picture (recommended, as the Displays settings people know) or only an edge and an offset
-   per computer (quicker to build; the picture can come later on the same stored values).
-3. **Swap ⌘ and Ctrl by default** between unlike systems (recommended) or off until asked.
-4. **Get started goal**: under basics, or a new `computers` goal in `GuideGoals` alongside Notcho Drop's and clipboard
-   sharing's steps.
-5. **Linux in the first release**, or Mac and Windows first with Linux as X11 then Wayland.
+1. **Name**: Keyboard and Mouse. Chip, feature, stream and channel `kvm`; Settings page `Kvm`; no tab.
+2. **Arrangement**: a dragged picture, with the side also a choice per computer in the list under it.
+3. **Swap ⌘ and Ctrl**: on by default between a Mac and anything else, off between two of a kind; a switch per computer.
+4. **Get started**: a new `computers` goal in `GuideGoals`.
+5. **Linux**: later. Mac first: a Mac drives; a Mac or a Windows PC can be driven. Windows' capture after.
+
+## As built (differences from the plan above)
+
+- The tap or hook is not yet shared with `IGlobalKey` and `IInputBlocker`: `MacInputCapture` has its own taps (an active
+  HID tap only while capturing, a listen-only session tap for the watches). Sharing them is still worth doing.
+- `ReleaseAll` isn't on `IRemoteInput`: the guest (`KvmGuest`) keeps track of what it pressed and lets go of it itself,
+  the same on every system, and tested. Key down and up are one `Press(key, down)`.
+- The guest leaves only by the edge that faces home; chains (A beside B beside C) wait for a later version.
+- Enter doesn't carry the modifiers held: instead a key or modifier let go of while captured goes through at home as
+  well as on, so nothing stays held at home.
+- No spike: the stream went in tested on loopback instead.
 
 ## Phases
 

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Clavier et souris</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>clavier, souris, trackpad, pointeur, partager, autre ordinateur, bord, kvm, contrôler</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Un clavier et une souris pour tous vos ordinateurs : poussez le pointeur au bord vers le suivant.</value>
+  </data>
+  <data name="PermissionFooter" xml:space="preserve">
+    <value>Notcho a besoin de l'accessibilité pour prendre le clavier et la souris quand le pointeur est sur un autre ordinateur, et pour déplacer le pointeur de celui-ci quand il est piloté.</value>
+  </data>
+  <data name="ComputersTitle" xml:space="preserve">
+    <value>Ordinateurs</value>
+  </data>
+  <data name="NoneTitle" xml:space="preserve">
+    <value>Aucun ordinateur pour l'instant</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Associez un autre ordinateur, puis activez Clavier et souris pour lui dans Réglages ▸ Ordinateurs, sur les deux.</value>
+  </data>
+  <data name="NoneFooter" xml:space="preserve">
+    <value>Les deux ordinateurs ont besoin de Notcho et de l'accessibilité.</value>
+  </data>
+  <data name="OpenComputers" xml:space="preserve">
+    <value>Ouvrir Ordinateurs</value>
+  </data>
+  <data name="ArrangementTitle" xml:space="preserve">
+    <value>Où ils sont</value>
+  </data>
+  <data name="ArrangementCaption" xml:space="preserve">
+    <value>Faites glisser chaque ordinateur du côté des écrans de celui-ci où il se trouve</value>
+  </data>
+  <data name="ArrangementFooter" xml:space="preserve">
+    <value>Poussez le pointeur hors de ce côté pour y passer, et revenez par le même côté. Placer un ordinateur ici place aussi celui-ci sur l'autre. Le pointeur ne passe pas dans un coin.</value>
+  </data>
+  <data name="CantDriveFooter" xml:space="preserve">
+    <value>Cet ordinateur peut être piloté depuis les autres, mais son clavier et sa souris ne peuvent pas encore passer sur eux.</value>
+  </data>
+  <data name="ComputersFooter" xml:space="preserve">
+    <value>Échanger ⌘ et Ctrl permet à ⌘C de copier sur un PC comme sur un Mac. C'est activé au départ entre un Mac et un ordinateur qui n'en est pas un.</value>
+  </data>
+  <data name="Nowhere" xml:space="preserve">
+    <value>Nulle part</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>À gauche</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>À droite</value>
+  </data>
+  <data name="Above" xml:space="preserve">
+    <value>Au-dessus</value>
+  </data>
+  <data name="Below" xml:space="preserve">
+    <value>En dessous</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>{0} (pas sur le réseau)</value>
+  </data>
+  <data name="Swap" xml:space="preserve">
+    <value>Échanger ⌘ et Ctrl sur {0}</value>
+  </data>
+  <data name="ShareClipboard" xml:space="preserve">
+    <value>Partager aussi le presse-papiers avec {0}</value>
+  </data>
+  <data name="CrossingTitle" xml:space="preserve">
+    <value>Passage</value>
+  </data>
+  <data name="CrossingFooter" xml:space="preserve">
+    <value>Une petite poussée évite qu'une fenêtre glissée au bord parte sur l'autre ordinateur.</value>
+  </data>
+  <data name="Crossing" xml:space="preserve">
+    <value>Passer</value>
+  </data>
+  <data name="Straight" xml:space="preserve">
+    <value>Au bord</value>
+  </data>
+  <data name="Push" xml:space="preserve">
+    <value>Pousser un peu</value>
+  </data>
+  <data name="Twice" xml:space="preserve">
+    <value>Pousser deux fois</value>
+  </data>
+  <data name="KeepHere" xml:space="preserve">
+    <value>Garder le pointeur ici</value>
+  </data>
+  <data name="KeysTitle" xml:space="preserve">
+    <value>Touches</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Elles fonctionnent où que soit le pointeur, même si l'autre ordinateur est occupé. S'il ne répond plus, le pointeur revient tout seul en quelques secondes.</value>
+  </data>
+  <data name="HomeKey" xml:space="preserve">
+    <value>Ramener le pointeur</value>
+  </data>
+  <data name="NextKey" xml:space="preserve">
+    <value>Ordinateur suivant</value>
+  </data>
+  <data name="LockKey" xml:space="preserve">
+    <value>Le garder ici</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+</root>

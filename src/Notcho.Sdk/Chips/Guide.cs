@@ -17,9 +17,11 @@ public static class GuideGoals
     public const string Assistant = "assistant";
     public const string Present = "present";
     public const string Tidy = "tidy";
+    /// <summary>The person's computers working together: one keyboard and mouse across them.</summary>
+    public const string Computers = "computers";
 
     /// <summary>The goals that can be picked, in the order the picker shows them.</summary>
-    public static readonly IReadOnlyList<string> Pickable = [Files, Assistant, Dictation, Present, Phone, Tidy];
+    public static readonly IReadOnlyList<string> Pickable = [Files, Assistant, Dictation, Present, Phone, Computers, Tidy];
 }
 
 /// <summary>What a step is: something to set up first (a permission, a key, a model), or something to try.</summary>

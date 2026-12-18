@@ -100,4 +100,10 @@
   <data name="New" xml:space="preserve">
     <value>NUEVO</value>
   </data>
+  <data name="GoalComputers" xml:space="preserve">
+    <value>Todos tus ordenadores, un solo teclado</value>
+  </data>
+  <data name="GoalComputersDetail" xml:space="preserve">
+    <value>Pasa el puntero de un ordenador al siguiente</value>
+  </data>
 </root>

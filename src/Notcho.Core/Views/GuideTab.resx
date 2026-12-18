@@ -100,4 +100,10 @@
   <data name="New" xml:space="preserve">
     <value>NEW</value>
   </data>
+  <data name="GoalComputers" xml:space="preserve">
+    <value>All your computers, one keyboard</value>
+  </data>
+  <data name="GoalComputersDetail" xml:space="preserve">
+    <value>Move the pointer from one computer onto the next</value>
+  </data>
 </root>

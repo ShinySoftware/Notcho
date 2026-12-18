@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Keyboard and Mouse</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>keyboard, mouse, trackpad, pointer, share, other computer, edge, kvm, control, drive</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>One keyboard and mouse for all your computers: push the pointer off the edge onto the next.</value>
+  </data>
+  <data name="PermissionFooter" xml:space="preserve">
+    <value>Notcho needs Accessibility to take the keyboard and mouse while the pointer is on another computer, and to move this one's pointer when it's driven.</value>
+  </data>
+  <data name="ComputersTitle" xml:space="preserve">
+    <value>Computers</value>
+  </data>
+  <data name="NoneTitle" xml:space="preserve">
+    <value>No computers yet</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Pair another computer, then turn on Keyboard and Mouse for it in Settings ▸ Computers, on both.</value>
+  </data>
+  <data name="NoneFooter" xml:space="preserve">
+    <value>Both computers need Notcho and Accessibility allowed.</value>
+  </data>
+  <data name="OpenComputers" xml:space="preserve">
+    <value>Open Computers</value>
+  </data>
+  <data name="ArrangementTitle" xml:space="preserve">
+    <value>Where they are</value>
+  </data>
+  <data name="ArrangementCaption" xml:space="preserve">
+    <value>Drag each computer to the side of this one's screens it sits on</value>
+  </data>
+  <data name="ArrangementFooter" xml:space="preserve">
+    <value>Push the pointer off that side to cross onto it, and back over the same side to come home. Placing one here places this computer on the other too. The pointer doesn't cross in a corner.</value>
+  </data>
+  <data name="CantDriveFooter" xml:space="preserve">
+    <value>This computer can be driven from the others, but its own keyboard and mouse can't cross onto them yet.</value>
+  </data>
+  <data name="ComputersFooter" xml:space="preserve">
+    <value>Swapping ⌘ and Ctrl lets ⌘C copy on a PC as it does on a Mac. It's on to start with between a Mac and a computer that isn't one.</value>
+  </data>
+  <data name="Nowhere" xml:space="preserve">
+    <value>Nowhere</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="Above" xml:space="preserve">
+    <value>Above</value>
+  </data>
+  <data name="Below" xml:space="preserve">
+    <value>Below</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>{0} (not on the network)</value>
+  </data>
+  <data name="Swap" xml:space="preserve">
+    <value>Swap ⌘ and Ctrl on {0}</value>
+  </data>
+  <data name="ShareClipboard" xml:space="preserve">
+    <value>Share the clipboard with {0} too</value>
+  </data>
+  <data name="CrossingTitle" xml:space="preserve">
+    <value>Crossing</value>
+  </data>
+  <data name="CrossingFooter" xml:space="preserve">
+    <value>A short push keeps a window dragged to the edge from flying off onto the other computer.</value>
+  </data>
+  <data name="Crossing" xml:space="preserve">
+    <value>Cross</value>
+  </data>
+  <data name="Straight" xml:space="preserve">
+    <value>At the edge</value>
+  </data>
+  <data name="Push" xml:space="preserve">
+    <value>Push a little</value>
+  </data>
+  <data name="Twice" xml:space="preserve">
+    <value>Push twice</value>
+  </data>
+  <data name="KeepHere" xml:space="preserve">
+    <value>Keep the pointer here</value>
+  </data>
+  <data name="KeysTitle" xml:space="preserve">
+    <value>Keys</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>These work wherever the pointer is, even while the other computer is busy. If it stops answering, the pointer comes home by itself within a couple of seconds.</value>
+  </data>
+  <data name="HomeKey" xml:space="preserve">
+    <value>Bring the pointer home</value>
+  </data>
+  <data name="NextKey" xml:space="preserve">
+    <value>Next computer</value>
+  </data>
+  <data name="LockKey" xml:space="preserve">
+    <value>Keep it here</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+</root>

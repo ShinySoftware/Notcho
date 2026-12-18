@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="KeyboardAndMouse" xml:space="preserve">
+    <value>Clavier et souris</value>
+  </data>
+  <data name="FeatureDescription" xml:space="preserve">
+    <value>Le pointeur de cet ordinateur peut passer sur celui-ci, et son clavier et sa souris le piloter</value>
+  </data>
+  <data name="ControlPermission" xml:space="preserve">
+    <value>Contrôler cet ordinateur</value>
+  </data>
+  <data name="AllowControl" xml:space="preserve">
+    <value>Autoriser l'accessibilité</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Sur {0}</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>Depuis {0}</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Pointeur ici</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Ordinateur suivant</value>
+  </data>
+  <data name="KeepHere" xml:space="preserve">
+    <value>Garder le pointeur ici</value>
+  </data>
+  <data name="Kept" xml:space="preserve">
+    <value>Gardé</value>
+  </data>
+  <data name="GuideTurnOn" xml:space="preserve">
+    <value>Choisir les ordinateurs à partager</value>
+  </data>
+  <data name="GuideTurnOnDetail" xml:space="preserve">
+    <value>Associez votre autre ordinateur dans Réglages ▸ Ordinateurs et activez Clavier et souris pour lui, sur les deux.</value>
+  </data>
+  <data name="GuideOpenComputers" xml:space="preserve">
+    <value>Ouvrir Ordinateurs</value>
+  </data>
+  <data name="GuidePlace" xml:space="preserve">
+    <value>Le placer comme sur votre bureau</value>
+  </data>
+  <data name="GuidePlaceDetail" xml:space="preserve">
+    <value>Faites-le glisser du côté de cet écran où il se trouve, et autorisez l'accessibilité pour que le pointeur passe.</value>
+  </data>
+  <data name="GuideOpenKvm" xml:space="preserve">
+    <value>Ouvrir Clavier et souris</value>
+  </data>
+  <data name="GuideCross" xml:space="preserve">
+    <value>Poussez le pointeur au bord</value>
+  </data>
+  <data name="GuideCrossDetail" xml:space="preserve">
+    <value>Sortez le pointeur du côté où est l'autre ordinateur et continuez : il y est, avec le clavier. Repoussez-le pour revenir.</value>
+  </data>
+</root>

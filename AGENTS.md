@@ -263,6 +263,34 @@ The design, so it isn't redone:
   that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself
   (a global mouse monitor on macOS, a low-level mouse hook on Windows). Both show in shares and recordings.
 
+## Keyboard and Mouse (the KVM)
+
+- Chip `kvm`, no tab; Settings page `Kvm` (group Computers), feature, stream and channel all `kvm`, deck keys
+  `kvm.home`, `kvm.next`, `kvm.lock`, `IGlobalKey` owners `Kvm.Next` and `Kvm.Lock`, Get started goal `computers`. The plan
+  is `docs/plans/virtual-kvm.md`.
+- **Home** (the computer with the hands on it) watches its pointer (`IInputCapture.WatchPointer`) only while a computer
+  is placed, online and on; a push over an outer edge (`KvmLayout.PushedEdge`, never a corner, `KvmPush` for how hard)
+  where one is placed (`KvmLayout.Cross`) starts a capture (`IInputCapture.Start`) and sends frames (`KvmWire`, binary)
+  down the stream. Moves are gathered up between other frames, never queued one by one. The capture has a hard limit on
+  the head's own thread, pushed on by each `Pong`: if the other computer stops answering, input comes back by itself.
+- **The guest** (`KvmGuest`) keeps its own pointer from home's moves, on its displays, put absolutely
+  (`IRemoteInput.MoveTo`); it decides leaving (it knows its displays), home decides where the pointer lands
+  (`KvmLayout.Back`). It keeps track of every key and button it pressed and lets go of them all when the pointer leaves,
+  home says `Release`, a second passes without a frame, the stream closes, or the person at it uses its own keyboard or
+  mouse (`IInputCapture.WatchOwnInput`, which passes over what Notcho posted: `MacRemoteInput.PostedMark` in the event's
+  source user data, `WindowsRemoteInput.PostedMark` in `dwExtraInfo`). One home at a time; another gets `Busy`.
+- **Units**: each side's own (`SnapDisplay` frames: points on a Mac, pixels on Windows), with `UnitsPerPoint` on the
+  channel's `screens` message; moves travel in points. Placing is kept in points, so it's the same at either end; the
+  other side keeps the mirror (`KvmPlacement.Mirror`, sent as `place`). `KvmPlaces`, `KvmSwaps` and `KvmLocked` are
+  `MachineKeys`: another computer reading them would take itself for one of them.
+- **Keys** travel by DOM code (`InputKeys`, which has every key of a full keyboard with each system's code, `NoKey` where
+  a system hasn't it). The shortcuts are caught in the capture's handler (`KvmKeys`), before anything is sent, so they
+  work whatever the other computer is doing. ⌘ and Ctrl are swapped at home, never on the guest.
+- A frame kind (`KvmFrameKind`) is never renumbered; a new one, or a new field at the end of one, is passed over by an
+  older Notcho.
+- Heads: `MacInputCapture` (an active HID tap while capturing, the pointer unhooked from the mouse; a listen-only session
+  tap for the watches). Windows is driven (`WindowsRemoteInput`) but has no capture yet; Linux has neither.
+
 ## Pixel Pals (8-bit scenes)
 
 - Chip `pixels`, tab `Pixels` (`CanBeWidget = false`: it goes on the desktop its own way). The scenes are plain C# in

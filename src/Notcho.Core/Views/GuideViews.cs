@@ -27,6 +27,7 @@ static class GuideViews
         GuideGoals.Present => ("play.rectangle.fill", Ui.Orange),
         GuideGoals.Phone => ("iphone", Ui.Blue),
         GuideGoals.Tidy => ("externaldrive.fill", Ui.Green),
+        GuideGoals.Computers => ("laptopcomputer", Ui.Indigo),
         _ => ("cursorarrow", Ui.Indigo)
     };
 
@@ -38,6 +39,7 @@ static class GuideViews
         GuideGoals.Present => l.GoalPresent,
         GuideGoals.Phone => l.GoalPhone,
         GuideGoals.Tidy => l.GoalTidy,
+        GuideGoals.Computers => l.GoalComputers,
         _ => l.GoalBasics
     };
 
@@ -49,6 +51,7 @@ static class GuideViews
         GuideGoals.Present => l.GoalPresentDetail,
         GuideGoals.Phone => l.GoalPhoneDetail,
         GuideGoals.Tidy => l.GoalTidyDetail,
+        GuideGoals.Computers => l.GoalComputersDetail,
         _ => ""
     };
 

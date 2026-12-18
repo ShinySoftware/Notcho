@@ -354,6 +354,7 @@ Your computers with Notcho, paired once, for everything they do together. Settin
 - **Clipboard** (on for a new computer): what you copy is ready to paste on the other. See [Clipboard](#clipboard).
 - **Notcho Drop** (on for a new computer): files it sends from its tray are taken without asking, as from a trusted machine. See [Notcho Drop](#notcho-drop).
 - **Settings sync** (off for a new computer, as it changes this one's settings). See [Settings sync](#settings-sync).
+- **Keyboard and Mouse** (off for a new computer, as it lets that one drive this one). See [Keyboard and Mouse](#keyboard-and-mouse).
 
 One list, whatever the feature: a feature never pairs computers of its own. Phones and browsers pair separately, in Settings ▸ Paired Devices ([Web pairing](#notchodeck)). The two computers talk over HTTPS on the local network, each showing its own certificate (Notcho Drop's, so a computer is one machine to the others), found with mDNS (`_notcholink._tcp`, port 47952 or the next free one). A message for a feature is taken only from a paired computer with that feature on at both ends. **Pair with my other computers** at the top turns it all off: nothing is advertised or listened for. macOS, Windows and Linux.
 
@@ -368,6 +369,16 @@ Your settings the same on each of your computers: change the weather's places, t
 - If one computer has a newer Notcho whose settings for a chip this one can't read yet, that chip waits, and Settings ▸ Computers says so until this one is updated.
 - **Not a backup:** Backup and Restore (Settings ▸ General) is a file, at one moment, that you put back yourself; sync is live, between computers you've paired. Restoring a backup counts as the latest change, so it reaches your other computers too.
 
+
+### Keyboard and Mouse
+One keyboard and mouse for all your computers. Put each of your other computers against a side of this one's screens, as they sit on your desk, and push the pointer off that side: it carries on onto the other computer, and the keyboard, clicks and scrolling go with it, until you push it back over the same side.
+
+- **Setting it up:** pair the computers in Settings ▸ Computers and turn **Keyboard and Mouse** on for each other, on both. Then in Settings ▸ Keyboard and Mouse drag each computer to the side of this one's screens it's on (or pick the side from the list). Placing a computer on one side here places this one on the other side there, so you only do it once.
+- **Crossing:** at the edge, after a short push (so a window dragged to the edge doesn't fly off), or with two pushes. Never in a corner, so a menu bar or a hot corner works as it always has. **Keep the pointer here** stops it crossing until you turn it off.
+- **Keys:** keys go by their place on the keyboard, so the other computer's own layout decides what they type. Between a Mac and a PC or Linux box, ⌘ and Ctrl are swapped, so ⌘C copies there too; a switch per computer turns that off. Three shortcuts work wherever the pointer is: bring it home (⌃⌥⌘H), the next computer (⌃⌥⌘→) and keep it here (⌃⌥⌘L), each one you can change or turn off, and the same three are NotchoDeck keys.
+- **Copy here, paste there** is the Clipboard switch for the same computer; the page offers to turn it on.
+- **Safe by design:** if the other computer stops answering for a moment, the pointer comes home by itself, and anything the other computer was holding down (a key, a button) is let go of. Touch the other computer's own keyboard or mouse and the pointer comes home too. The notch says **On** a computer while you're driving it, and **From** one on a computer being driven.
+- **Where it works:** a Mac's keyboard and mouse drive the others; a Mac or a Windows PC can be driven. A Windows PC's own keyboard and mouse can't drive the others yet, and Linux can't take part yet. Notcho needs Accessibility on a Mac. The other computer's lock screen and login window, Windows' administrator prompts and apps running as administrator can't be driven, as they shut out every app. Gestures don't travel; a trackpad's scrolling does.
 ### System
 CPU, GPU and memory as rings, a chart of the last 24 seconds of CPU, and network and disk rates, updated once a second while the tab is open.
 
