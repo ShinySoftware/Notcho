@@ -65,8 +65,27 @@ public sealed class SettingsForm
                 this.Typed(field, cell.ValueText ?? "");
         };
         cell.Completed += (_, _) => this.Returned(field);
+        FitPlaceholder(cell, placeholder);
         return cell;
     }
+
+    /// <summary>
+    /// Widens an empty box to show its whole placeholder. The cell's box is as wide as its text, at least 120 points, and
+    /// the placeholder isn't measured, so an example address ("https://example.com or host:443") was cut off a third of
+    /// the way in. Capped at half the cell, so the title beside it keeps its room.
+    /// </summary>
+    static void FitPlaceholder(EntryCell cell, string placeholder)
+    {
+        var box = Boxes(cell).FirstOrDefault();
+        if (box == null || placeholder.Length == 0)
+            return;
+        var wanted = Math.Ceiling(Ui.Platform.TextWidth(placeholder, 16, false)) + 8;
+        box.MinimumWidthRequest = Math.Min(Math.Max(box.MinimumWidthRequest, wanted), SettingsKit.CellContentWidth / 2);
+    }
+
+    /// <summary>The text boxes inside a view, however deep its layout puts them.</summary>
+    static IEnumerable<Entry> Boxes(IVisualTreeElement view)
+        => view.GetVisualChildren().SelectMany(child => child is Entry box ? [box] : Boxes(child));
 
     /// <summary>
     /// A field typed into elsewhere (an editor of its own, a box in a custom cell): call <see cref="Typed"/> as it changes,
