@@ -298,29 +298,72 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
 
-  linux:
+  # The Linux head is compiled ahead of time (NativeAOT, see Notcho.Linux.csproj), which links the program against
+  # the glibc of the machine it's built on and can't cross-compile without a sysroot. So each architecture builds on
+  # its own runner, inside Ubuntu 22.04: glibc 2.35, older than Debian 12's (2.36), the oldest system the packages
+  # install on. GitHub's ubuntu-24.04 image would make 2.39 the oldest the program starts on, leaving Debian 12 out. No workload: the Linux head and Core are plain net11.0
+  # projects on NuGet packages, as maui-labs' template is (which is why Core doesn't set UseMaui).
+  linux-build:
     needs: version
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:22.04
     env:
       VERSION: ${{ needs.version.outputs.version }}
       APP_VERSION: ${{ needs.version.outputs.app_version }}
     steps:
+      # clang links the program (binutils strips its symbols out to a .dbg), zlib's headers for the runtime; ICU and
+      # OpenSSL for the SDK itself, and curl for setup-dotnet.
+      - name: Build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends clang binutils zlib1g-dev libicu70 libssl3 ca-certificates curl git
+
       - uses: actions/checkout@v7
 
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      # No workload: the Linux head and Core are plain net11.0 projects on NuGet packages, as maui-labs' template
-      # is (which is why Core doesn't set UseMaui). Both architectures from one runner - the app is managed code
-      # over GTK, which it loads from the system at run time, so an arm64 publish only needs the arm64 runtime pack.
+      # Tarred, as an artifact doesn't keep the program's executable bit.
       - name: Build
         run: |
+          dotnet publish "$LINUX_PROJECT" -c Release -r "linux-${{ matrix.arch }}" \
+            -p:Version="$APP_VERSION" \
+            -p:InformationalVersion="$VERSION" \
+            -o publish
+          tar czf "linux-${{ matrix.arch }}.tar.gz" -C publish .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-publish-${{ matrix.arch }}
+          path: linux-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+  linux:
+    needs: [ version, linux-build ]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: linux-publish-*
+          merge-multiple: true
+
+      - name: Unpack
+        run: |
           for arch in x64 arm64; do
-            dotnet publish "$LINUX_PROJECT" -c Release -r "linux-$arch" --self-contained \
-              -p:Version="$APP_VERSION" \
-              -p:InformationalVersion="$VERSION" \
-              -o "publish/linux-$arch"
+            mkdir -p "publish/linux-$arch"
+            tar xzf "linux-$arch.tar.gz" -C "publish/linux-$arch"
           done
 
       - name: nfpm

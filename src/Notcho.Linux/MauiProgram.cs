@@ -12,6 +12,13 @@ namespace Notcho;
 
 public static class MauiProgram
 {
+    /// <summary>
+    /// Builds the app. The dependency keeps GObject.Object's public properties readable by reflection under NativeAOT:
+    /// Shiny's desktop controls find a GTK window's Handle that way (file drop, in-app keyboard shortcuts, the quick
+    /// entry popup), and without it the property is compiled in but can't be found, so dropping files on the notch and
+    /// the Teleprompter's keys quietly do nothing.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties, typeof(GObject.Object))]
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();

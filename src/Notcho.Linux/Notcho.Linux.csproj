@@ -16,6 +16,27 @@
         <GenerateLocalizersInternal>True</GenerateLocalizersInternal>
     </PropertyGroup>
 
+    <!-- NativeAOT when published (dotnet publish, as release.yml builds it), as the Mac and Windows heads are: one native
+         program beside the native libraries it loads (SkiaSharp, Whisper, SQLite, ONNX), with no JIT and no managed
+         assemblies. It needs only libc and libm itself, but the glibc of the machine that linked it, so release.yml
+         builds each architecture on its own runner in an Ubuntu 22.04 container (glibc 2.35), older than Debian 12's,
+         the oldest system the packages install on. A plain Release build (no publish) stays on the JIT. The program's
+         symbols (about 460 MB) stay in obj rather than going into the publish folder and so the packages.
+         Check what AOT would warn of with
+         dotnet publish src/Notcho.Linux/Notcho.Linux.csproj -c Release -r linux-arm64 -p:TrimmerSingleWarn=false:
+         no warning may name a Notcho. type. Publishing needs clang (or gcc) and zlib's headers. -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <PublishAot>true</PublishAot>
+        <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    </PropertyGroup>
+
+    <!-- The referenced projects' .pdb files describe assemblies the AOT program doesn't have, so they stay out too. -->
+    <Target Name="NoManagedSymbolsWithAot" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PublishAot)' == 'true'">
+        <ItemGroup>
+            <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+        </ItemGroup>
+    </Target>
+
     <ItemGroup>
         <!-- What UseMaui would have made global. -->
         <Using Include="Microsoft.Maui" />

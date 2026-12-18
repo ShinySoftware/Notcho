@@ -1,8 +1,9 @@
 # The .deb and .rpm for the GTK4 head. Run from the repository root after publishing, with
 # envsubst filling in VERSION, ARCH (amd64 or arm64) and PUBLISH_DIR - see the release workflow.
 #
-# The app is self-contained, so .NET itself is in PUBLISH_DIR. What the package depends on is what
-# it cannot carry, by the sonames the published assemblies load: GTK 4 (libgtk-4.so.1, which brings
+# The app is compiled ahead of time (NativeAOT): one native program in PUBLISH_DIR with the native libraries
+# it carries, needing glibc 2.35 or later (it's built on Ubuntu 22.04). What the package depends on is what
+# it cannot carry, by the sonames the program loads: GTK 4 (libgtk-4.so.1, which brings
 # cairo, pango and glib), X11 for placing the notch window, PulseAudio's client libraries with ALSA
 # as the fallback (Shiny.Audio.Linux, for voice notes), and ICU/OpenSSL for .NET. No WebKitGTK, tray
 # or libnotify: nothing here opens a WebView, a tray icon or a notification, so those never load.
@@ -48,6 +49,7 @@ overrides:
   deb:
     # Alternatives cover the t64 renames (Ubuntu 24.04+) and each ICU a supported release ships.
     depends:
+      - libc6 (>= 2.35)
       - libgtk-4-1
       - libx11-6
       - libpulse0
@@ -63,6 +65,7 @@ overrides:
       - geoclue-2.0
   rpm:
     depends:
+      - glibc >= 2.35
       - gtk4
       - libX11
       - pulseaudio-libs
