@@ -359,7 +359,7 @@
     <value>Pulsar teclas requiere permitir Notcho en Ajustes del Sistema ▸ Privacidad y seguridad ▸ Accesibilidad.</value>
   </data>
   <data name="GamepadGetDriver" xml:space="preserve">
-    <value>Obtener ViGEmBus</value>
+    <value>Obtener el controlador</value>
   </data>
   <data name="GamepadCheckAgain" xml:space="preserve">
     <value>Comprobar de nuevo</value>

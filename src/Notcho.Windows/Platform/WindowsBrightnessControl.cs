@@ -1,4 +1,4 @@
-using System.Management;
+using System.Runtime.InteropServices;
 using Shiny;
 using Notcho.Platform;
 
@@ -6,7 +6,8 @@ namespace Notcho.Windows;
 
 /// <summary>
 /// The laptop panel's brightness through WMI (root\WMI), the same provider the brightness keys and the
-/// quick settings slider drive. Desktop monitors don't expose it, so there it is null and unobserved.
+/// quick settings slider drive. Desktop monitors don't expose it, so there it is null and unobserved. WMI is reached
+/// through <see cref="Wmi"/>, which runs under NativeAOT, as System.Management doesn't.
 /// </summary>
 [Singleton]
 sealed class WindowsBrightnessControl : IBrightnessControl, IDisposable
@@ -18,7 +19,7 @@ sealed class WindowsBrightnessControl : IBrightnessControl, IDisposable
     /// panel inactive) is found again within this long of opening it.
     /// </summary>
     static readonly TimeSpan NoPanelFor = TimeSpan.FromMinutes(1);
-    ManagementEventWatcher? watcher;
+    IDisposable? watcher;
     DateTime noPanelUntil = DateTime.MinValue;
 
     public float? Brightness
@@ -31,16 +32,11 @@ sealed class WindowsBrightnessControl : IBrightnessControl, IDisposable
             float? brightness = null;
             try
             {
-                using var searcher = new ManagementObjectSearcher(Scope, "SELECT CurrentBrightness FROM WmiMonitorBrightness WHERE Active=True");
-                // The collection and every object in it are COM objects: all let go of, not only the one read.
-                using var results = searcher.Get();
-                foreach (var monitor in results)
-                {
-                    using (monitor)
-                        brightness ??= Convert.ToByte(monitor["CurrentBrightness"]) / 100f;
-                }
+                var monitors = Wmi.Query(Scope, "SELECT CurrentBrightness FROM WmiMonitorBrightness WHERE Active=True", "CurrentBrightness");
+                if (monitors.Select(m => m.GetValueOrDefault("CurrentBrightness")).FirstOrDefault(v => v != null) is { } current)
+                    brightness = Convert.ToByte(current) / 100f;
             }
-            catch (ManagementException) { }
+            catch (COMException) { }
             catch (UnauthorizedAccessException) { }
 
             if (brightness == null)
@@ -54,15 +50,15 @@ sealed class WindowsBrightnessControl : IBrightnessControl, IDisposable
         var percent = (byte)Math.Round(Math.Clamp(value, 0f, 1f) * 100);
         try
         {
-            using var searcher = new ManagementObjectSearcher(Scope, "SELECT * FROM WmiMonitorBrightnessMethods WHERE Active=True");
-            using var results = searcher.Get();
-            foreach (ManagementObject monitor in results)
-            {
-                using (monitor)
-                    monitor.InvokeMethod("WmiSetBrightness", [(uint)1, percent]);
-            }
+            Wmi.Invoke(
+                Scope,
+                "WmiMonitorBrightnessMethods",
+                "SELECT __PATH FROM WmiMonitorBrightnessMethods WHERE Active=True",
+                "WmiSetBrightness",
+                ("Timeout", ComInterop.Variant.FromInt32(1)),
+                ("Brightness", ComInterop.Variant.FromByte(percent)));
         }
-        catch (ManagementException) { }
+        catch (COMException) { }
         catch (UnauthorizedAccessException) { }
     }
 
@@ -74,22 +70,21 @@ sealed class WindowsBrightnessControl : IBrightnessControl, IDisposable
 
         try
         {
-            this.watcher = new ManagementEventWatcher(new ManagementScope(Scope), new EventQuery("SELECT * FROM WmiMonitorBrightnessEvent"));
-            this.watcher.EventArrived += (_, _) => onChange();
-            this.watcher.Start();
+            this.watcher = Wmi.Watch(Scope, "SELECT * FROM WmiMonitorBrightnessEvent", onChange);
             return true;
         }
-        catch (ManagementException)
+        catch (COMException)
         {
-            this.watcher?.Dispose();
-            this.watcher = null;
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
             return false;
         }
     }
 
     public void Dispose()
     {
-        this.watcher?.Stop();
         this.watcher?.Dispose();
     }
 }

@@ -380,7 +380,7 @@
     <value>Pressing keys needs Notcho allowed in System Settings ▸ Privacy &amp; Security ▸ Accessibility.</value>
   </data>
   <data name="GamepadGetDriver" xml:space="preserve">
-    <value>Get ViGEmBus</value>
+    <value>Get the driver</value>
     <comment>Button that opens the driver's download page.</comment>
   </data>
   <data name="GamepadCheckAgain" xml:space="preserve">

@@ -1,4 +1,3 @@
-using System.Management;
 using System.Runtime.InteropServices;
 using Shiny;
 using Notcho.Platform;
@@ -303,16 +302,10 @@ sealed unsafe partial class WindowsDisplayControls : IDisplayControls, IDisposab
         var panels = new List<string>();
         try
         {
-            using var searcher = new ManagementObjectSearcher(@"root\WMI", "SELECT InstanceName FROM WmiMonitorBrightness WHERE Active=True");
-            // The collection is a COM enumerator of its own, let go of with its objects.
-            using var results = searcher.Get();
-            foreach (var monitor in results)
-            {
-                using (monitor)
-                    panels.Add(monitor["InstanceName"]?.ToString() ?? "");
-            }
+            foreach (var monitor in Wmi.Query(@"root\WMI", "SELECT InstanceName FROM WmiMonitorBrightness WHERE Active=True", "InstanceName"))
+                panels.Add(monitor.GetValueOrDefault("InstanceName")?.ToString() ?? "");
         }
-        catch (ManagementException) { }
+        catch (COMException) { }
         catch (UnauthorizedAccessException) { }
         return panels;
     }

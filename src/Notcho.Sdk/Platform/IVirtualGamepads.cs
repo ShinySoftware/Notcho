@@ -5,7 +5,7 @@ namespace Notcho.Platform;
 /// <summary>What a head turns a phone's controller into.</summary>
 public enum VirtualGamepadKind
 {
-    /// <summary>A real controller every game sees: an Xbox 360 pad (ViGEmBus on Windows, uinput on Linux).</summary>
+    /// <summary>A real controller every game sees: an Xbox 360 pad (uinput on Linux).</summary>
     Controller,
 
     /// <summary>Key presses from a key map: where no app may make a real controller (macOS).</summary>

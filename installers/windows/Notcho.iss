@@ -64,8 +64,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 ; The publish output, the Virtual Display Driver's package in VirtualDisplayDriver\ among it (the release workflow puts a
 ; checksummed copy there). It's only copied here: Notcho installs the driver, asking for administrator rights, when
-; someone first adds a virtual display.
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; someone first adds a virtual display. Debug symbols (.pdb) stay out: nothing reads them on someone's computer, and the
+; native libraries' alone are hundreds of megabytes.
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\Notcho"; Filename: "{app}\{#AppExe}"
@@ -78,6 +79,57 @@ Type: files; Name: "{app}\ShinyNotch.Windows.exe"
 Type: files; Name: "{app}\ShinyNotch.Windows.dll"
 Type: files; Name: "{autoprograms}\Shiny Notch.lnk"
 Type: files; Name: "{autodesktop}\Shiny Notch.lnk"
+
+; Upgrading from a release before 7.1 (the JIT build, a managed Notcho.Windows.dll and the .NET runtime's assemblies
+; beside the exe) to the NativeAOT one, which has none of them: an install only adds and replaces files, so what the new
+; build doesn't have would stay behind, about 500 MB of it. Everything at the top level that a build may or may not have
+; goes before the files are copied, and whatever this build has is put back; the same for the translations in the culture
+; folders both builds have; then the culture folders only the JIT build had (its libraries' translations, which the native
+; exe doesn't load). The uninstaller and VirtualDisplayDriver\ stay.
+Type: files; Name: "{app}\*.dll"
+Type: files; Name: "{app}\*.pdb"
+Type: files; Name: "{app}\Notcho.Windows.deps.json"
+Type: files; Name: "{app}\Notcho.Windows.runtimeconfig.json"
+Type: files; Name: "{app}\Notcho.Windows.runtimeconfig.json.orig"
+Type: files; Name: "{app}\createdump.exe"
+Type: files; Name: "{app}\es\*.resources.dll"
+Type: files; Name: "{app}\fr\*.resources.dll"
+Type: files; Name: "{app}\fr-CA\*.resources.dll"
+Type: files; Name: "{app}\nb-NO\*.resources.dll"
+Type: files; Name: "{app}\pt-BR\*.resources.dll"
+Type: files; Name: "{app}\ru-RU\*.resources.dll"
+Type: files; Name: "{app}\zh-CN\*.resources.dll"
+Type: filesandordirs; Name: "{app}\ar"
+Type: filesandordirs; Name: "{app}\ca"
+Type: filesandordirs; Name: "{app}\cs"
+Type: filesandordirs; Name: "{app}\da"
+Type: filesandordirs; Name: "{app}\de"
+Type: filesandordirs; Name: "{app}\el"
+Type: filesandordirs; Name: "{app}\fi"
+Type: filesandordirs; Name: "{app}\he"
+Type: filesandordirs; Name: "{app}\hi"
+Type: filesandordirs; Name: "{app}\hr"
+Type: filesandordirs; Name: "{app}\hu"
+Type: filesandordirs; Name: "{app}\id"
+Type: filesandordirs; Name: "{app}\it"
+Type: filesandordirs; Name: "{app}\ja"
+Type: filesandordirs; Name: "{app}\ko"
+Type: filesandordirs; Name: "{app}\ms"
+Type: filesandordirs; Name: "{app}\nb"
+Type: filesandordirs; Name: "{app}\nl"
+Type: filesandordirs; Name: "{app}\pl"
+Type: filesandordirs; Name: "{app}\pt"
+Type: filesandordirs; Name: "{app}\ro"
+Type: filesandordirs; Name: "{app}\ru"
+Type: filesandordirs; Name: "{app}\sk"
+Type: filesandordirs; Name: "{app}\sv"
+Type: filesandordirs; Name: "{app}\th"
+Type: filesandordirs; Name: "{app}\tr"
+Type: filesandordirs; Name: "{app}\uk"
+Type: filesandordirs; Name: "{app}\vi"
+Type: filesandordirs; Name: "{app}\zh-Hans"
+Type: filesandordirs; Name: "{app}\zh-Hant"
+Type: filesandordirs; Name: "{app}\zh-HK"
 
 [Registry]
 ; Shiny Notch's open at login entry pointed at the exe removed above.
