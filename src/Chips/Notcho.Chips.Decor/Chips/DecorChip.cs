@@ -36,7 +36,7 @@ public sealed class DecorChip : NotchoChip
                 context.Services.GetRequiredService<DecorService>().Play(DecorCelebrationKind.Confetti);
                 return Task.CompletedTask;
             })
-            .New("7.2"));
+            .New("7.1"));
         chip.Tab<DecorTab>(t =>
         {
             t.Id = TabId;
