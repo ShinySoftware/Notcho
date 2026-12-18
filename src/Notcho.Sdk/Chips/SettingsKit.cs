@@ -281,6 +281,11 @@ public static class SettingsKit
     /// </summary>
     public static CustomCell ChoiceCell<T>(string title, string symbol, Color tint, IReadOnlyList<(T Value, string Text)> choices, T value, Action<T> picked)
     {
+        var widths = choices.Select(c => Math.Ceiling(Ui.Platform.TextWidth(c.Text, 12, true)) + 22).ToList();
+        var needed = ChoiceTitleRoom + Math.Ceiling(Ui.Platform.TextWidth(title, 15, false)) + widths.Sum() + 6 * (widths.Count - 1);
+        if (needed > CellContentWidth)
+            return WrappedChoiceCell(title, ChoicePills(choices, value, picked), widths);
+
         var cell = new CustomCell
         {
             Title = title,
@@ -288,6 +293,41 @@ public static class SettingsKit
             IsSelectable = false,
             CustomContent = ChoicePills(choices, value, picked)
         };
+        // As for switches (see NewSwitchCell): the row's own tap recognizer would take the pills' clicks.
+        cell.GestureRecognizers.Clear();
+        return cell;
+    }
+
+    /// <summary>What a choice row's icon, the gaps and the cell's own padding take beside its title and pills.</summary>
+    const double ChoiceTitleRoom = 64;
+
+    /// <summary>
+    /// A <see cref="ChoiceCell{T}"/> whose pills don't fit beside its title (microphones, displays and other names that
+    /// come from the computer): the title over them and the pills in rows across the cell. In one row they were wider than
+    /// the cell, which pushed the title out and cut off the first pill.
+    /// </summary>
+    static CustomCell WrappedChoiceCell(string title, HorizontalStackLayout pills, IReadOnlyList<double> widths)
+    {
+        // Each pill keeps its own width (its text on one line); the rows are packed from the measured widths, with room
+        // to spare, since a pill drawn narrower than its text wrapped it onto two lines.
+        var views = pills.Children.OfType<View>().ToList();
+        pills.Children.Clear();
+        var rows = new VerticalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Start };
+        HorizontalStackLayout? row = null;
+        var used = 0d;
+        for (var i = 0; i < views.Count; i++)
+        {
+            var width = widths[i] * 1.15;
+            if (row == null || used + 6 + width > ChipAreaWidth)
+            {
+                row = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Start };
+                rows.Children.Add(row);
+                used = -6;
+            }
+            row.Children.Add(views[i]);
+            used += 6 + width;
+        }
+        var cell = Captioned(title, rows);
         // As for switches (see NewSwitchCell): the row's own tap recognizer would take the pills' clicks.
         cell.GestureRecognizers.Clear();
         return cell;
@@ -307,7 +347,7 @@ public static class SettingsKit
         var row = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
         foreach (var (choice, text) in choices)
         {
-            var label = new Label { Text = text, FontSize = 12, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center };
+            var label = new Label { Text = text, FontSize = 12, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap };
             var pill = new Border
             {
                 Padding = new Thickness(10, 4),
