@@ -2,8 +2,8 @@
 
 The person's paired computers sit beside each other like displays. Push the pointer off the edge of this computer's
 screen and it carries on onto the computer next to it: the mouse, the trackpad and the keyboard now drive that one,
-until the pointer comes back over the edge (or a key brings it home). The same thing Universal Control, Synergy,
-Input Leap and Mouse Without Borders do, between any two Notchos: Mac to PC, PC to Linux, Mac to Mac.
+until the pointer comes back over the edge (or a key brings it home). Between any two Notchos: Mac to PC, PC to
+Linux, Mac to Mac.
 
 This plan covers:
 
@@ -177,8 +177,7 @@ The one thing a KVM must never do is leave a computer with a key held down or a 
   `Leave`, on `Release`, when the stream closes and when Notcho quits.
 - **A way home that always works**: a key (an `IGlobalKey` owner, `"Kvm.Home"`, default a shortcut such as
   ⌃⌥⌘H / Ctrl+Alt+Win+H) is checked inside the capture's tap itself, before anything is sent, so it works whatever the
-  guest is doing. Also `"Kvm.Next"` (the next guest in order) and `"Kvm.Lock"` (keep the pointer on this computer, the
-  Scroll Lock of other KVMs).
+  guest is doing. Also `"Kvm.Next"` (the next guest in order) and `"Kvm.Lock"` (keep the pointer on this computer).
 - **Modifiers on crossing**: `Enter` carries what's held; home's own modifiers are released locally the moment
   capture starts (so home doesn't think ⌘ is still down when the pointer comes back), and the guest's on `Leave`.
 - **Secure input**: a Mac with Secure Event Input on (a password field in front) can't be read by a tap: home won't

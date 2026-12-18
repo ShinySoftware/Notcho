@@ -70,6 +70,53 @@ public interface INotchoChannel
 }
 
 /// <summary>
+/// Where a feature's streams from the other computers arrive: for what goes back and forth many times a second (the
+/// pointer and keys of a computer being driven from another), which a message per request can't carry. A chip registers
+/// one with <c>chip.NotchoStream&lt;T&gt;()</c>; others open it with <see cref="INotchoPairing.OpenStreamAsync"/>. Opened
+/// only by a paired computer with the stream's feature on for it, here and on the opener.
+/// </summary>
+public interface INotchoStream
+{
+    /// <summary>On the wire: lower case letters, digits and dashes, unique among streams, never renamed.</summary>
+    string Id { get; }
+
+    /// <summary>The <see cref="INotchoFeature.Id"/> whose switch lets a computer open it.</summary>
+    string FeatureId { get; }
+
+    /// <summary>
+    /// A computer opened the stream: use the pipe until done with it. The pipe closes when this returns, so it returns
+    /// only when the feature is finished with it or the pipe has closed (<paramref name="cancellationToken"/>, cancelled
+    /// then too). Called on a network thread.
+    /// </summary>
+    Task AcceptAsync(NotchoComputer from, INotchoPipe pipe, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// One open stream with another computer: binary frames both ways, in order, each at most
+/// <see cref="MaxFrameBytes"/>. Closed when either end disposes it, the computer is removed, its feature is turned off at
+/// either end, or Notcho pairing stops.
+/// </summary>
+public interface INotchoPipe : IAsyncDisposable
+{
+    /// <summary>The largest frame a stream carries.</summary>
+    const int MaxFrameBytes = 64 * 1024;
+
+    /// <summary>The other computer.</summary>
+    NotchoComputer Computer { get; }
+
+    bool IsOpen { get; }
+
+    /// <summary>Cancelled once the pipe has closed, from either end.</summary>
+    CancellationToken Closed { get; }
+
+    /// <summary>Sends a frame: false once the pipe has closed. Never throws for the network. From any thread, one at a time in order.</summary>
+    ValueTask<bool> SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken = default);
+
+    /// <summary>Every frame from the other end until the pipe closes. One reader only.</summary>
+    IAsyncEnumerable<ReadOnlyMemory<byte>> ReceiveAllAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>
 /// Notcho pairing: this computer with the person's other computers, for every feature that works between them. One list
 /// of computers, paired once with a code shown on one and typed on the other, each with a switch per feature
 /// (<see cref="INotchoFeature"/>), behind Settings ▸ Computers. A feature asks it rather than pairing computers of its own,
@@ -130,6 +177,12 @@ public interface INotchoPairing
     Task<byte[]?> SendAsync(string computerId, string channelId, byte[] body, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Opens a stream to a paired computer: the pipe, or null when it's offline or turned it away (the feature off at either
+    /// end, an older Notcho without the stream). Never throws for the network.
+    /// </summary>
+    Task<INotchoPipe?> OpenStreamAsync(string computerId, string streamId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Takes in a computer paired before Notcho pairing (clipboard sharing's own list), with <paramref name="featureIds"/>
     /// on for it. One already paired keeps its switches, and has these turned on.
     /// </summary>
@@ -175,6 +228,13 @@ public static class NotchoPairingExtensions
     public static ChipBuilder NotchoChannel<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>(this ChipBuilder chip) where T : class, INotchoChannel
     {
         chip.Services.AddSingleton<INotchoChannel, T>();
+        return chip;
+    }
+
+    /// <summary>Where this chip's streams from paired computers arrive (see <see cref="INotchoStream"/>).</summary>
+    public static ChipBuilder NotchoStream<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>(this ChipBuilder chip) where T : class, INotchoStream
+    {
+        chip.Services.AddSingleton<INotchoStream, T>();
         return chip;
     }
 }

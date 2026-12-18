@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Notcho.Drop;
 using Shiny.Net.HttpServer;
+using Shiny.Net.HttpServer.WebSockets;
 
 namespace Notcho.Link;
 
@@ -53,6 +54,18 @@ public sealed class LinkServerOptions
     /// failed request, never a stopped server.
     /// </summary>
     public Func<LinkMessage, CancellationToken, Task<byte[]?>> Received { get; set; } = (_, _) => Task.FromResult<byte[]?>(null);
+
+    /// <summary>
+    /// Whether a paired Notcho (its fingerprint) may open a stream: some feature here listens on it, and that feature is on
+    /// for it. Called on network threads, before the socket is accepted.
+    /// </summary>
+    public Func<string, string, bool> AllowsStream { get; set; } = (_, _) => false;
+
+    /// <summary>
+    /// A paired, allowed Notcho opened a stream: run it until it ends. The pipe closes when this returns, so it doesn't
+    /// return until the feature is done with it. Called on a network thread; a throw closes the pipe, never the server.
+    /// </summary>
+    public Func<LinkPipe, string, CancellationToken, Task> Opened { get; set; } = (_, _, _) => Task.CompletedTask;
 
     public TimeProvider Time { get; set; } = TimeProvider.System;
 
@@ -193,6 +206,8 @@ public sealed class LinkServer : IAsyncDisposable
 
         if (path.StartsWith(LinkProtocol.ChannelPath, StringComparison.Ordinal) && HttpMethods.IsPost(method))
             await this.MessageAsync(ctx, fingerprint, path[LinkProtocol.ChannelPath.Length..]);
+        else if (path.StartsWith(LinkProtocol.StreamPath, StringComparison.Ordinal) && HttpMethods.IsGet(method))
+            await this.StreamAsync(ctx, fingerprint, path[LinkProtocol.StreamPath.Length..]);
         else if (path == LinkProtocol.PairStartPath && HttpMethods.IsPost(method))
             await this.PairStartAsync(ctx, fingerprint);
         else if (path == LinkProtocol.PairFinishPath && HttpMethods.IsPost(method))
@@ -384,6 +399,64 @@ public sealed class LinkServer : IAsyncDisposable
         }
         ctx.Response.StatusCode = 200;
         await ctx.Response.WriteBytesAsync(reply, LinkProtocol.BodyType, ctx.RequestAborted);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Features' streams
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// A stream opened by a paired Notcho: checked as a message is, all before the upgrade, so a refusal is a status the
+    /// opener can read. Then the feature has the pipe until either end closes it.
+    /// </summary>
+    async Task StreamAsync(HttpContext ctx, string fingerprint, string stream)
+    {
+        if (!this.options.IsPaired(fingerprint))
+        {
+            await Refuse(ctx, 403, LinkReasons.NotPaired);
+            return;
+        }
+        if (!LinkProtocol.IsChannelName(stream) || !ctx.Request.IsWebSocketRequest())
+        {
+            await Refuse(ctx, 404, LinkReasons.UnknownChannel);
+            return;
+        }
+        if (!this.options.AllowsStream(fingerprint, stream))
+        {
+            await Refuse(ctx, 403, LinkReasons.NotAllowed);
+            return;
+        }
+        // Opening counts as a message: a peer gone wrong reopening in a loop meets the same ceiling.
+        if (!Allow(this.messages, fingerprint, MessagesPerMinute))
+        {
+            await Refuse(ctx, 429, LinkReasons.Busy);
+            return;
+        }
+
+        await using var socket = await ctx.AcceptWebSocketAsync(new WebSocketAcceptOptions
+        {
+            // Frames are a few bytes each: deflate would only add to them.
+            EnablePerMessageDeflate = false,
+            // A computer that's gone to sleep or off the network doesn't close; it goes quiet.
+            KeepAliveInterval = TimeSpan.FromSeconds(5),
+            MissedPingsBeforeClosing = 2,
+            MaxMessageLength = LinkProtocol.MaxStreamFrameBytes
+        }, ctx.RequestAborted);
+        await using var pipe = new ServerLinkPipe(socket) { Stream = stream, Fingerprint = fingerprint };
+        var name = CleanName(Uri.UnescapeDataString(ctx.Request.Headers.GetFirst(LinkProtocol.NameHeader) ?? ""));
+        using var life = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted, pipe.Closed);
+        try
+        {
+            await this.options.Opened(pipe, name, life.Token);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            this.logger.LogWarning(ex, "Notcho pairing: the {Stream} stream failed", stream);
+        }
+        catch (OperationCanceledException)
+        {
+            // The other end went, or the server is stopping.
+        }
     }
 
     /// <summary>

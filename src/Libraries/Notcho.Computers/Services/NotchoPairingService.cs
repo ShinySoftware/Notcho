@@ -41,6 +41,9 @@ public sealed class NotchoPairingService : INotchoPairing
     readonly SemaphoreSlim restarting = new(1, 1);
     IReadOnlyList<INotchoFeature>? features;
     IReadOnlyList<INotchoChannel>? channels;
+    IReadOnlyList<INotchoStream>? streams;
+    /// <summary>Every stream open now, either way, so one whose computer or feature goes is closed at once.</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<NotchoPipe, byte> pipes = new();
     DropIdentity? identity;
     LinkServer? server;
     IMdnsPublication? publication;
@@ -139,6 +142,8 @@ public sealed class NotchoPairingService : INotchoPairing
 
     IReadOnlyList<INotchoChannel> Channels => this.channels ??= this.services.GetServices<INotchoChannel>().DistinctBy(c => c.Id).ToList();
 
+    IReadOnlyList<INotchoStream> Streams => this.streams ??= this.services.GetServices<INotchoStream>().DistinctBy(s => s.Id).ToList();
+
     public bool IsFeatureOn(string computerId, string featureId)
         => this.known.Switches.TryGetValue((computerId, featureId), out var on)
             ? on
@@ -212,6 +217,8 @@ public sealed class NotchoPairingService : INotchoPairing
                 MaxBytes = channel => this.Channels.FirstOrDefault(c => c.Id == channel)?.MaxBytes,
                 Allows = this.Allows,
                 Received = this.ReceivedAsync,
+                AllowsStream = this.AllowsStream,
+                Opened = this.OpenedAsync,
                 Time = this.time,
                 Logger = this.logger
             });
@@ -273,6 +280,7 @@ public sealed class NotchoPairingService : INotchoPairing
         this.AdvertisedName = null;
         this.code.Stop();
         this.StopBrowsing();
+        await this.ClosePipesAsync(_ => true);
         if (publication != null)
             await publication.DisposeAsync();
         if (server != null)
@@ -389,10 +397,16 @@ public sealed class NotchoPairingService : INotchoPairing
         this.Raise();
     }
 
-    void Refresh() => this.known = new Snapshot(
-        this.settings.ComputersPaired.Select(ParsePaired).OfType<Paired>().DistinctBy(p => p.Fingerprint, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(p => p.Fingerprint, StringComparer.OrdinalIgnoreCase),
-        ParseSwitches(this.settings.ComputersFeatures));
+    void Refresh()
+    {
+        this.known = new Snapshot(
+            this.settings.ComputersPaired.Select(ParsePaired).OfType<Paired>().DistinctBy(p => p.Fingerprint, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(p => p.Fingerprint, StringComparer.OrdinalIgnoreCase),
+            ParseSwitches(this.settings.ComputersFeatures));
+        // A computer removed, or a stream's feature turned off for it: its streams close now, not at their next frame.
+        if (!this.pipes.IsEmpty)
+            _ = this.ClosePipesAsync(p => !this.known.Paired.ContainsKey(p.Computer.Fingerprint) || !this.IsFeatureOn(p.Computer.Id, p.FeatureId));
+    }
 
     sealed record Paired(string Fingerprint, string Id, string Name, DateTimeOffset PairedAt);
 
@@ -464,6 +478,88 @@ public sealed class NotchoPairingService : INotchoPairing
         if (result.Reason != null)
             this.logger.LogInformation("Notcho pairing: {Computer} turned away a message on {Channel}: {Reason}", paired.Name, channelId, result.Reason);
         return result.Reply;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Features' streams
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>A paired computer may open a stream: its feature is one this computer has, and on for that computer.</summary>
+    bool AllowsStream(string fingerprint, string streamId)
+    {
+        if (!this.known.Paired.TryGetValue(fingerprint, out var paired))
+            return false;
+        var stream = this.Streams.FirstOrDefault(s => s.Id == streamId);
+        var feature = this.AllFeatures.FirstOrDefault(f => f.Id == stream?.FeatureId);
+        return feature is { IsAvailable: true } && this.IsFeatureOn(paired.Id, feature.Id);
+    }
+
+    async Task OpenedAsync(LinkPipe link, string senderName, CancellationToken cancellationToken)
+    {
+        if (!this.AllowsStream(link.Fingerprint, link.Stream) || !this.known.Paired.TryGetValue(link.Fingerprint, out var paired))
+            return;
+        var stream = this.Streams.First(s => s.Id == link.Stream);
+        this.dispatcher.Dispatch(() => this.Touch(link.Fingerprint, senderName));
+        var from = new NotchoComputer(paired.Id, paired.Name, paired.Fingerprint, paired.PairedAt, true);
+        await using var pipe = this.Track(new NotchoPipe(link, from, stream.FeatureId, this.pipes));
+        await stream.AcceptAsync(from, pipe, cancellationToken);
+    }
+
+    public async Task<INotchoPipe?> OpenStreamAsync(string computerId, string streamId, CancellationToken cancellationToken = default)
+    {
+        var paired = this.known.Paired.Values.FirstOrDefault(p => p.Id == computerId);
+        var stream = this.Streams.FirstOrDefault(s => s.Id == streamId);
+        // Only what this computer has on for it opens: the other end checks its own switch too.
+        if (!this.IsOn || paired == null || stream == null || !this.IsFeatureOn(computerId, stream.FeatureId))
+            return null;
+        var peer = this.PeerFor(paired.Fingerprint);
+        if (peer == null)
+            return null;
+        var client = new LinkClient(this.Identity(), this.Name, this.logger);
+        var result = await Task.Run(() => client.OpenStreamAsync(peer, streamId, cancellationToken), cancellationToken);
+        if (result.Pipe is not { } link)
+        {
+            this.logger.LogInformation("Notcho pairing: {Computer} turned away the {Stream} stream: {Reason}", paired.Name, streamId, result.Reason);
+            return null;
+        }
+        var computer = new NotchoComputer(paired.Id, paired.Name, paired.Fingerprint, paired.PairedAt, true);
+        return this.Track(new NotchoPipe(link, computer, stream.FeatureId, this.pipes));
+    }
+
+    /// <summary>A pipe kept with the open ones; closed at once if its computer or feature went while it was opening.</summary>
+    NotchoPipe Track(NotchoPipe pipe)
+    {
+        this.pipes[pipe] = 0;
+        if (!this.known.Paired.ContainsKey(pipe.Computer.Fingerprint) || !this.IsFeatureOn(pipe.Computer.Id, pipe.FeatureId))
+            _ = pipe.DisposeAsync().AsTask();
+        return pipe;
+    }
+
+    async Task ClosePipesAsync(Func<NotchoPipe, bool> which)
+    {
+        var closing = this.pipes.Keys.Where(which).ToList();
+        foreach (var pipe in closing)
+            await pipe.DisposeAsync();
+    }
+
+    /// <summary>A link's pipe as a feature sees it: the computer on the other end, and out of the open list once closed.</summary>
+    sealed class NotchoPipe(LinkPipe link, NotchoComputer computer, string featureId, System.Collections.Concurrent.ConcurrentDictionary<NotchoPipe, byte> open) : INotchoPipe
+    {
+        public NotchoComputer Computer => computer;
+        public string FeatureId => featureId;
+        public bool IsOpen => link.IsOpen;
+        public CancellationToken Closed => link.Closed;
+
+        public ValueTask<bool> SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken = default)
+            => frame.Length > INotchoPipe.MaxFrameBytes ? ValueTask.FromResult(false) : link.SendAsync(frame, cancellationToken);
+
+        public IAsyncEnumerable<ReadOnlyMemory<byte>> ReceiveAllAsync(CancellationToken cancellationToken = default) => link.ReceiveAllAsync(cancellationToken);
+
+        public async ValueTask DisposeAsync()
+        {
+            open.TryRemove(this, out _);
+            await link.DisposeAsync();
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

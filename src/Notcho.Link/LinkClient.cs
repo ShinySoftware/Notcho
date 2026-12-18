@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -135,6 +136,61 @@ public sealed class LinkClient
             this.logger.LogInformation(ex, "Notcho pairing: sending on {Channel} to {Peer} failed", channel, peer.Name);
             return LinkSendResult.Refused(LinkReasons.Unreachable);
         }
+    }
+
+    /// <summary>
+    /// Opens a feature's stream to a paired Notcho: the pipe when it took it, else why not. Its certificate is pinned as a
+    /// message's is, and this Notcho's shown, so the other end knows who's on it.
+    /// </summary>
+    public async Task<LinkOpenResult> OpenStreamAsync(LinkPeer peer, string stream, CancellationToken cancellationToken = default)
+    {
+        if (!LinkProtocol.IsChannelName(stream))
+            return LinkOpenResult.Refused(LinkReasons.UnknownChannel);
+        var addresses = peer.Addresses.OrderBy(a => a.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).ToList();
+        var reason = LinkReasons.Unreachable;
+        foreach (var address in addresses.TakeWhile(_ => reason == LinkReasons.Unreachable))
+        {
+            var host = address.AddressFamily == AddressFamily.InterNetworkV6 ? $"[{address}]" : address.ToString();
+            var socket = this.CreateSocket(peer.Fingerprint);
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(5));
+                await socket.ConnectAsync(new Uri($"wss://{host}:{peer.Port}{LinkProtocol.StreamPath}{stream}"), timeout.Token);
+                return new LinkOpenResult(new ClientLinkPipe(socket) { Stream = stream, Fingerprint = peer.Fingerprint }, null);
+            }
+            catch (Exception ex) when (ex is WebSocketException or HttpRequestException or IOException or OperationCanceledException or ObjectDisposedException)
+            {
+                // Answered with a status: the other side turned it away, and another address would say the same.
+                reason = socket.HttpStatusCode switch
+                {
+                    0 => LinkReasons.Unreachable,
+                    HttpStatusCode.TooManyRequests => LinkReasons.Busy,
+                    HttpStatusCode.Forbidden => LinkReasons.NotAllowed,
+                    HttpStatusCode.NotFound => LinkReasons.UnknownChannel,
+                    _ => LinkReasons.Failed
+                };
+                socket.Dispose();
+                if (cancellationToken.IsCancellationRequested)
+                    return LinkOpenResult.Refused(LinkReasons.Unreachable);
+                this.logger.LogInformation(ex, "Notcho pairing: opening {Stream} to {Peer} at {Address} failed", stream, peer.Name, address);
+            }
+        }
+        return LinkOpenResult.Refused(reason);
+    }
+
+    /// <summary>A socket that shows this identity and takes only the peer's certificate, as a message's client does.</summary>
+    ClientWebSocket CreateSocket(string fingerprint)
+    {
+        var socket = new ClientWebSocket();
+        socket.Options.ClientCertificates = new X509CertificateCollection { this.identity.Certificate };
+        socket.Options.RemoteCertificateValidationCallback = (_, certificate, _, _) =>
+            certificate != null && String.Equals(DropIdentity.FingerprintOf(certificate), fingerprint, StringComparison.OrdinalIgnoreCase);
+        socket.Options.CollectHttpResponseDetails = true;
+        socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(5);
+        socket.Options.KeepAliveTimeout = TimeSpan.FromSeconds(10);
+        socket.Options.SetRequestHeader(LinkProtocol.NameHeader, Uri.EscapeDataString(this.name));
+        return socket;
     }
 
     /// <summary>Tells a paired Notcho that this one has removed it, so it forgets this one too. Best effort.</summary>

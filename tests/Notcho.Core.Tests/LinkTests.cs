@@ -66,6 +66,15 @@ sealed class LinkHost : IAsyncDisposable
                 lock (this.Received)
                     this.Received.Add(message);
                 return Task.FromResult(message.Channel == Echo ? message.Body.Reverse().ToArray() : null);
+            },
+            // The "echo" stream sends each frame back backwards until the other end closes it.
+            AllowsStream = (fp, stream) => stream == Echo && this.Allowed.Contains((fp, stream)),
+            Opened = async (pipe, sender, ct) =>
+            {
+                lock (this.Streams)
+                    this.Streams.Add((pipe.Fingerprint, sender));
+                await foreach (var frame in pipe.ReceiveAllAsync(ct))
+                    await pipe.SendAsync(frame.ToArray().Reverse().ToArray(), ct);
             }
         });
     }
@@ -76,6 +85,9 @@ sealed class LinkHost : IAsyncDisposable
     public LinkServer Server { get; }
     public List<LinkMessage> Received { get; } = [];
     public List<string> Unpaired { get; } = [];
+
+    /// <summary>Who opened a stream here: their fingerprint and the name they gave.</summary>
+    public List<(string Fingerprint, string Name)> Streams { get; } = [];
 
     /// <summary>The channels each fingerprint may send on: its feature switched on for it.</summary>
     public HashSet<(string Fingerprint, string Channel)> Allowed { get; } = [];
@@ -258,6 +270,67 @@ public sealed class LinkLoopbackTests : IAsyncLifetime
         await this.host.Client().UnpairAsync(this.guest.Peer(), TestContext.Current.CancellationToken);
         Assert.False(this.guest.IsPaired(this.host.Identity.Fingerprint));
         Assert.Equal([this.host.Identity.Fingerprint], this.guest.Unpaired);
+    }
+
+    [Fact]
+    public async Task AStreamCarriesFramesBothWaysInOrder()
+    {
+        this.host.Pair(this.guest.Identity.Fingerprint, LinkHost.Echo);
+        var opened = await this.guest.Client().OpenStreamAsync(this.host.Peer(), LinkHost.Echo, TestContext.Current.CancellationToken);
+        Assert.Null(opened.Reason);
+        await using var pipe = opened.Pipe!;
+
+        var frames = Enumerable.Range(0, 200).Select(i => new[] { (byte)i, (byte)(i + 1) }).ToList();
+        foreach (var frame in frames)
+            Assert.True(await pipe.SendAsync(frame, TestContext.Current.CancellationToken));
+
+        var back = new List<byte[]>();
+        await foreach (var frame in pipe.ReceiveAllAsync(TestContext.Current.CancellationToken))
+        {
+            back.Add(frame.ToArray());
+            if (back.Count == frames.Count)
+                break;
+        }
+        Assert.Equal(frames.Select(f => f.Reverse().ToArray()), back);
+        Assert.Equal((this.guest.Identity.Fingerprint, "Guest"), Assert.Single(this.host.Streams));
+    }
+
+    [Fact]
+    public async Task AStreamIsRefusedWithoutItsFeatureOnOrUnpaired()
+    {
+        var unpaired = await this.guest.Client().OpenStreamAsync(this.host.Peer(), LinkHost.Echo, TestContext.Current.CancellationToken);
+        Assert.Equal(LinkReasons.NotAllowed, unpaired.Reason);
+
+        this.host.Pair(this.guest.Identity.Fingerprint, LinkHost.Quiet);
+        var off = await this.guest.Client().OpenStreamAsync(this.host.Peer(), LinkHost.Echo, TestContext.Current.CancellationToken);
+        Assert.Equal(LinkReasons.NotAllowed, off.Reason);
+        Assert.Null(off.Pipe);
+
+        var unknown = await this.guest.Client().OpenStreamAsync(this.host.Peer(), "Not A Name", TestContext.Current.CancellationToken);
+        Assert.Equal(LinkReasons.UnknownChannel, unknown.Reason);
+        Assert.Empty(this.host.Streams);
+    }
+
+    [Fact]
+    public async Task AStreamToAServerWithAnotherFingerprintIsNotOpened()
+    {
+        this.host.Pair(this.guest.Identity.Fingerprint, LinkHost.Echo);
+        var opened = await this.guest.Client().OpenStreamAsync(this.host.Peer(DropIdentity.Create().Fingerprint), LinkHost.Echo, TestContext.Current.CancellationToken);
+        Assert.Null(opened.Pipe);
+        Assert.Empty(this.host.Streams);
+    }
+
+    [Fact]
+    public async Task ClosingAStreamEndsItAtTheOtherEnd()
+    {
+        this.host.Pair(this.guest.Identity.Fingerprint, LinkHost.Echo);
+        var pipe = (await this.guest.Client().OpenStreamAsync(this.host.Peer(), LinkHost.Echo, TestContext.Current.CancellationToken)).Pipe!;
+        Assert.True(await pipe.SendAsync(new byte[] { 1 }, TestContext.Current.CancellationToken));
+        await pipe.DisposeAsync();
+
+        Assert.False(pipe.IsOpen);
+        Assert.True(pipe.Closed.IsCancellationRequested);
+        Assert.False(await pipe.SendAsync(new byte[] { 2 }, TestContext.Current.CancellationToken));
     }
 
     [Fact]

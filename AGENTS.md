@@ -43,7 +43,10 @@ agents alike. The README's **How it works** has the detail of each feature; this
   over `src/Notcho.Link` (HTTPS with a certificate on both ends, SRP pairing with a code, `_notcholink._tcp`, port 47952)
   and keeps one list of computers. A feature registers an `INotchoFeature` (`chip.NotchoFeature<T>()`, a switch per
   computer) and an `INotchoChannel` (`chip.NotchoChannel<T>()`) for its messages, sends with `SendAsync`, and says
-  `chip.Requires(ComputersLibrary.ChipId)`; a message is taken only with the channel's feature on at both ends. Clipboard
+  `chip.Requires(ComputersLibrary.ChipId)`; a message is taken only with the channel's feature on at both ends. What
+  goes back and forth many times a second is an `INotchoStream` (`chip.NotchoStream<T>()`, opened with
+  `OpenStreamAsync`): a WebSocket at `/link/v1/s/<id>` with the same certificates and checks, binary frames both ways in
+  an `INotchoPipe` that closes when the computer is removed or the feature turned off at either end. Clipboard
   sharing (`clipboard`), Notcho Drop's trust (`drop`) and Settings sync (`sync`, in Core) use it. A feature never pairs
   computers of its own.
 - **Settings sync** (`SettingsSync` in Core, over Notcho pairing) carries every chip's settings and the secrets between
@@ -93,6 +96,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | DevFlow action name | `[DevFlowAction("...")]` in `src/Notcho/DevFlowActions.cs` | Unique; prefix with the feature. |
 | Notcho feature id (`INotchoFeature.Id`) | Each paired computer's switches (`ComputersFeatures`), a channel's `FeatureId` | Lower case, unique, never renamed (`clipboard`, `drop`, `sync`). |
 | Notcho channel id (`INotchoChannel.Id`) | On the wire between computers (`/link/v1/c/<id>`), so an older Notcho has to know it | Lower case letters, digits and dashes, unique, never renamed. |
+| Notcho stream id (`INotchoStream.Id`) | On the wire between computers (`/link/v1/s/<id>`) | Lower case letters, digits and dashes, unique among streams, never renamed. |
 | AI tool source id (`IAiToolSource.Id`) | The Assistant's tool switches (`AssistantToolsOff`, `AssistantToolsWrite`) | Lower case, unique, never renamed: the chip's id (`contacts`, `calendar`). |
 | AI tool name (an `AITool`'s `Name`) | What the model calls, across every chip's tools in one turn | Unique across chips: a clash is dropped and logged, the first source (by id) keeping it. |
 | Voice input id (`IVoiceInput.Id`) | Which feature has the microphone (`VoiceInputs.TakeOver`) | Lower case, unique, never renamed (`dictation`, `assistant`). |

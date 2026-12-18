@@ -26,6 +26,15 @@ public static class LinkProtocol
     /// <summary>POST <c>{ChannelPath}{channel}</c>: a feature's message, its bytes as the body; the reply's bytes back.</summary>
     public const string ChannelPath = "/link/v1/c/";
 
+    /// <summary>
+    /// GET <c>{StreamPath}{stream}</c>, upgraded to a WebSocket: a feature's stream, binary frames both ways until either
+    /// end closes it (<see cref="LinkPipe"/>). Named and checked as a channel is.
+    /// </summary>
+    public const string StreamPath = "/link/v1/s/";
+
+    /// <summary>The largest frame a stream carries either way. A stream is for small things often, not for files.</summary>
+    public const int MaxStreamFrameBytes = 64 * 1024;
+
     /// <summary>The sender's name on a message, URL-encoded: only shown, as who it's from is its certificate.</summary>
     public const string NameHeader = "X-Notcho-Name";
 
@@ -72,6 +81,12 @@ public sealed record LinkPairedPeer(string Fingerprint, string Id, string Name);
 
 /// <summary>A feature's message from a paired Notcho, as the receiver sees it.</summary>
 public sealed record LinkMessage(string Fingerprint, string SenderName, string Channel, byte[] Body);
+
+/// <summary>How opening a stream went: the pipe when the other side took it, else why not (one of <see cref="LinkReasons"/>).</summary>
+public sealed record LinkOpenResult(LinkPipe? Pipe, string? Reason)
+{
+    public static LinkOpenResult Refused(string reason) => new(null, reason);
+}
 
 public sealed record LinkPairStart(string SenderId, string SenderName);
 

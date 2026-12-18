@@ -422,6 +422,7 @@ sealed class SyncTestPairing(string id, string name) : INotchoPairing
     public void Adopt(string fingerprint, string id, string name, IEnumerable<string> featureIds) { }
     public bool IsFeatureOn(string computerId, string featureId) => featureId == SettingsSync.FeatureId && this.SyncOn;
     public void Set(string computerId, string featureId, bool on) => this.SyncOn = on;
+    public Task<INotchoPipe?> OpenStreamAsync(string computerId, string streamId, CancellationToken cancellationToken = default) => Task.FromResult<INotchoPipe?>(null);
 
     public async Task<byte[]?> SendAsync(string computerId, string channelId, byte[] body, CancellationToken cancellationToken = default)
     {
