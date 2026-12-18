@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Minutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="MinutesKeywords" xml:space="preserve">
+    <value>meeting minutes notes record call summary action items transcript</value>
+  </data>
+  <data name="ItemRecording" xml:space="preserve">
+    <value>Recording a meeting</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="ComputerPermission" xml:space="preserve">
+    <value>Computer sound (Screen Recording)</value>
+  </data>
+  <data name="AllowComputer" xml:space="preserve">
+    <value>Allow Hearing the Computer</value>
+  </data>
+  <data name="MicrophonePermission" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="AllowMicrophone" xml:space="preserve">
+    <value>Allow Microphone Access</value>
+  </data>
+  <data name="RecordMeeting" xml:space="preserve">
+    <value>Record meeting</value>
+  </data>
+  <data name="GuideRecord" xml:space="preserve">
+    <value>Take a meeting’s minutes</value>
+  </data>
+  <data name="GuideRecordDetail" xml:space="preserve">
+    <value>Record a call, both sides of it, and get a summary and the action items written for you, the action items on your task list.</value>
+  </data>
+  <data name="GuideOpen" xml:space="preserve">
+    <value>Open Minutes</value>
+  </data>
+</root>

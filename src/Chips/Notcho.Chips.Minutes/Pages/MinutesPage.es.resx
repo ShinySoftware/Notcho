@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Actas de reunión</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>reunión acta grabar llamada micrófono sonido ordenador tareas atajo</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Graba una reunión, las dos partes, y obtén su transcripción, su resumen y sus tareas.</value>
+  </data>
+  <data name="PermissionFooter" xml:space="preserve">
+    <value>El sonido del ordenador llega por la Grabación de pantalla, aunque no se graba nada de la pantalla. Un permiso nuevo se aplica al volver a abrir Notcho.</value>
+  </data>
+  <data name="RecordingTitle" xml:space="preserve">
+    <value>Grabación</value>
+  </data>
+  <data name="RecordingFooter" xml:space="preserve">
+    <value>Con el sonido del ordenador, la otra parte de una llamada también se graba. La grabación solo empieza cuando pulsas Grabar.</value>
+  </data>
+  <data name="ComputerSound" xml:space="preserve">
+    <value>Grabar el sonido del ordenador</value>
+  </data>
+  <data name="SystemDefault" xml:space="preserve">
+    <value>Predeterminado del sistema</value>
+  </data>
+  <data name="NotConnected" xml:space="preserve">
+    <value>{0} (no conectado)</value>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Micrófono</value>
+  </data>
+  <data name="AfterTitle" xml:space="preserve">
+    <value>Después</value>
+  </data>
+  <data name="AfterFooter" xml:space="preserve">
+    <value>Sin conservar la grabación, solo se guarda el texto una vez transcrito.</value>
+  </data>
+  <data name="AddToTasks" xml:space="preserve">
+    <value>Añadir las tareas a {0}</value>
+  </data>
+  <data name="KeepRecording" xml:space="preserve">
+    <value>Conservar la grabación</value>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Atajo</value>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Inicia y detiene una grabación desde cualquier app.</value>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Grabar y detener</value>
+  </data>
+</root>

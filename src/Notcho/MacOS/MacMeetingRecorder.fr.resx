@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NeedsMacOS15" xml:space="preserve">
+    <value>L’enregistrement des réunions nécessite macOS 15 ou ultérieur, qui sait enregistrer le micro et le son du Mac ensemble.</value>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>Notcho n’a pas accès au micro : autorisez-le dans Réglages Système ▸ Confidentialité et sécurité ▸ Micro.</value>
+  </data>
+  <data name="NoComputer" xml:space="preserve">
+    <value>Pour entendre l’autre côté d’un appel, autorisez Notcho dans Réglages Système ▸ Confidentialité et sécurité ▸ Enregistrement de l’écran et de l’audio système, puis rouvrez Notcho. Ou désactivez Enregistrer le son de l’ordinateur dans Paramètres.</value>
+  </data>
+  <data name="NoDisplay" xml:space="preserve">
+    <value>Aucun écran trouvé pour l’enregistrement.</value>
+  </data>
+  <data name="NotCreated" xml:space="preserve">
+    <value>Impossible de créer l’enregistrement : {0}</value>
+  </data>
+  <data name="NotStarted" xml:space="preserve">
+    <value>Impossible de démarrer l’enregistrement : {0}</value>
+  </data>
+  <data name="SettingsRejected" xml:space="preserve">
+    <value>AVFoundation a refusé les réglages de l’enregistrement</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>ScreenCaptureKit refuse de l’enregistrer : {0}</value>
+  </data>
+  <data name="NothingRecorded" xml:space="preserve">
+    <value>Rien n’a été enregistré : aucun son n’est venu du micro.</value>
+  </data>
+  <data name="NotFinished" xml:space="preserve">
+    <value>Impossible de terminer l’enregistrement : {0}</value>
+  </data>
+</root>

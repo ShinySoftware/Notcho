@@ -36,6 +36,7 @@ public sealed class EpisodeService
     readonly EpisodeMedia media;
     readonly EpisodeYouTube youtube;
     readonly IEnumerable<IAiChat> chats;
+    readonly EpisodeWhisperTurn turn;
     readonly IFileDialogs dialogs;
     readonly IDispatcher dispatcher;
     readonly EpisodeServiceLocalized l;
@@ -50,12 +51,13 @@ public sealed class EpisodeService
     DateTimeOffset lastProgress;
     int copiedToken;
 
-    public EpisodeService(SpeechToText speech, EpisodeMedia media, EpisodeYouTube youtube, IEnumerable<IAiChat> chats, IFileDialogs dialogs, IDispatcher dispatcher, Notcho.Services.EpisodeServiceLocalized l, ILogger<EpisodeService> logger)
+    public EpisodeService(SpeechToText speech, EpisodeMedia media, EpisodeYouTube youtube, IEnumerable<IAiChat> chats, EpisodeWhisperTurn turn, IFileDialogs dialogs, IDispatcher dispatcher, Notcho.Services.EpisodeServiceLocalized l, ILogger<EpisodeService> logger)
     {
         this.speech = speech;
         this.media = media;
         this.youtube = youtube;
         this.chats = chats;
+        this.turn = turn;
         this.dialogs = dialogs;
         this.dispatcher = dispatcher;
         this.l = l;
@@ -478,6 +480,8 @@ public sealed class EpisodeService
             this.Step(item, EpisodeState.Preparing);
             await this.media.ExtractAudioAsync(input, wav, this.ProgressOf(item), ct).ConfigureAwait(false);
 
+            // Another chip's recording (a meeting) may have Whisper: this one waits its turn.
+            using var whisper = await this.turn.TakeAsync(ct).ConfigureAwait(false);
             this.Step(item, EpisodeState.Transcribing);
             using var timing = Usage.Time("episode.transcribe");
             var result = await this.speech.Whisper.TranscribeFileAsync(wav, new WhisperTranscriptionOptions { Progress = this.ProgressOf(item) }, ct).ConfigureAwait(false);

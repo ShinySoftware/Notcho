@@ -311,6 +311,8 @@ static class SymbolGlyphs
         ["captions.bubble"] = "\uE7F0",
         // Uptime: its tab (Segoe's Health, a pulse) and a watch's status dot.
         ["waveform.path.ecg"] = "\uE95E",
-        ["circle.fill"] = "\uEA3B"
+        ["circle.fill"] = "\uEA3B",
+        // Meeting minutes (People).
+        ["person.2.wave.2.fill"] = "\uE716"
     };
 }

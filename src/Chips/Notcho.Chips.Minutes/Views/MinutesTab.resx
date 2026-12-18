@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnTheirWay" xml:space="preserve">
+    <value>On their way · {0}</value>
+  </data>
+  <data name="Meetings" xml:space="preserve">
+    <value>Meetings · {0}</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop recording</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Record a meeting</value>
+  </data>
+  <data name="Recording" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="Lead" xml:space="preserve">
+    <value>Records your microphone and the computer’s sound, so both sides of a call are heard. Stop it to get a transcript, a summary and the action items.</value>
+  </data>
+  <data name="TellOthers" xml:space="preserve">
+    <value>Tell everyone in the meeting before you record, and record only where it’s allowed.</value>
+  </data>
+  <data name="NotHere" xml:space="preserve">
+    <value>This computer can’t record meetings.</value>
+  </data>
+  <data name="NeedsPermission" xml:space="preserve">
+    <value>The system hasn’t allowed the microphone or the computer’s sound yet.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="NoTranscriber" xml:space="preserve">
+    <value>Transcribing needs Episode, which isn’t running: recordings wait until it is.</value>
+  </data>
+  <data name="NoWriter" xml:space="preserve">
+    <value>No AI service is set up in Settings ▸ Assistant: you’ll get transcripts, and the minutes once one is.</value>
+  </data>
+  <data name="NoAssistant" xml:space="preserve">
+    <value>The Assistant isn’t running: you’ll get transcripts, without summaries or action items.</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="CopyMarkdown" xml:space="preserve">
+    <value>Copy as Markdown</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="OneAction" xml:space="preserve">
+    <value>1 action item</value>
+  </data>
+  <data name="ActionsCount" xml:space="preserve">
+    <value>{0} action items</value>
+  </data>
+  <data name="WaitingToWrite" xml:space="preserve">
+    <value>Transcribed, waiting to be written</value>
+  </data>
+  <data name="WaitingForTranscriber" xml:space="preserve">
+    <value>Waiting for Whisper</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Transcribing" xml:space="preserve">
+    <value>Transcribing</value>
+  </data>
+  <data name="Writing" xml:space="preserve">
+    <value>{0} is writing the minutes</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Interrupted" xml:space="preserve">
+    <value>Notcho quit while this was recording: it’s what was recorded up to then.</value>
+  </data>
+  <data name="NotWritten" xml:space="preserve">
+    <value>No minutes written: {0}</value>
+  </data>
+  <data name="Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="Transcript" xml:space="preserve">
+    <value>Transcript</value>
+  </data>
+  <data name="ActionItems" xml:space="preserve">
+    <value>Action items</value>
+  </data>
+  <data name="AddedToTasks" xml:space="preserve">
+    <value>In {0}</value>
+  </data>
+  <data name="AddTo" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="AddAllTo" xml:space="preserve">
+    <value>All to {0}</value>
+  </data>
+  <data name="CopySection" xml:space="preserve">
+    <value>Copy {0}</value>
+  </data>
+  <data name="WrittenBy" xml:space="preserve">
+    <value>written by {0}</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="SaveMarkdown" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SaveRecording" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="DeleteQuestion" xml:space="preserve">
+    <value>Delete “{0}”?</value>
+  </data>
+  <data name="DeleteDetail" xml:space="preserve">
+    <value>Its transcript, minutes and recording go for good.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+</root>

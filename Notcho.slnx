@@ -38,6 +38,7 @@
     <Project Path="src/Libraries/Notcho.Capture/Notcho.Capture.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Converter/Notcho.Chips.Converter.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Episode/Notcho.Chips.Episode.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Minutes/Notcho.Chips.Minutes.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Notes/Notcho.Chips.Notes.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Share/Notcho.Chips.Share.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Clipboard/Notcho.Chips.Clipboard.csproj" />

@@ -823,11 +823,15 @@ public sealed class NotchController : INotch, IDisposable
     };
 
     /// <summary>The items the closed notch shows: those turned on in Settings, and those shown whatever's turned on.</summary>
-    IReadOnlyList<NotchItem> PeekItems()
-    {
-        var turnedOn = this.settings.PeekItems;
-        return this.items.Where(i => i.AlwaysInPeek || (i.PeekSettingsOrder != null && turnedOn.Contains(i.Id))).OrderBy(i => i.PeekOrder).ToList();
-    }
+    IReadOnlyList<NotchItem> PeekItems() => PeekItemsOf(this.items, this.settings.PeekItems);
+
+    /// <summary>
+    /// The items the closed notch shows, of <paramref name="items"/>: those <paramref name="turnedOn"/> in Settings, and
+    /// every one that's <see cref="NotchItem.AlwaysInPeek"/> whatever is, in their order. Nothing else filters an always
+    /// item out (a recording under way says so here, whatever's turned on, open or hidden): keep it that way.
+    /// </summary>
+    public static IReadOnlyList<NotchItem> PeekItemsOf(IEnumerable<NotchItem> items, IReadOnlyList<string> turnedOn)
+        => items.Where(i => i.AlwaysInPeek || (i.PeekSettingsOrder != null && turnedOn.Contains(i.Id))).OrderBy(i => i.PeekOrder).ToList();
 
     /// <summary>Everything the closed notch is built from.</summary>
     string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{this.settings.ClickToOpen}|{String.Join('|', this.PeekItems().Select(i => i.Key))}|{String.Join('|', this.dressings.Select(d => d.Key))}|{String.Join('|', this.attentions.Select(a => a.Key))}";

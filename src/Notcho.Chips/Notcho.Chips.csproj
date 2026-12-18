@@ -40,6 +40,7 @@
         <ProjectReference Include="../Chips/Notcho.Chips.Units/Notcho.Chips.Units.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Converter/Notcho.Chips.Converter.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Episode/Notcho.Chips.Episode.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.Minutes/Notcho.Chips.Minutes.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Passwords/Notcho.Chips.Passwords.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Prompter/Notcho.Chips.Prompter.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Translation/Notcho.Chips.Translation.csproj" />

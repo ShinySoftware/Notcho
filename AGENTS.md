@@ -149,7 +149,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   a canned-HTTP test in `ClaudeChatClientTests`. Keys are `Secrets` (`AssistantKey|<id>`), so they sync;
   Copilot's GitHub token too (`CopilotSignIn`, the device flow, exchanged for Copilot's short-lived token per call).
   `IChatClientProvider` has no session, so the answering service is global, from the next message on.
-- **Other chips that want a model to write** (Episode's titles and chapters) take `IEnumerable<IAiChat>` (SDK; the
+- **Other chips that want a model to write** (Episode's titles and chapters, Meeting minutes' summary) take `IEnumerable<IAiChat>` (SDK; the
   Assistant registers `AssistantAiChat`, its answering service's client) and go without when there's none or it isn't
   `IsReady`. Never a reference to the Assistant chip, and never a client of their own.
 - **Tools** come from chips: an `IAiToolSource` (`chip.AiTools<T>()`) gives its read tools always and its writing ones
@@ -249,6 +249,34 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   everything picked is done. A tab's root is never a `ScrollView` (the panel loops): its list is a `GrowingList`.
 - A `[Singleton]` that implements an interface is registered as the interface only: one also asked for by its class
   needs `[Singleton(AsSelf = true)]` (`ChipTabIdsTests` checks what lifecycles need).
+
+## Meeting minutes
+
+- Chip `minutes`, tab `Minutes` (the Settings page's id too; never a widget), Settings ▸ Meeting minutes in group Voice, the
+  item `MeetingRecording`, deck key `minutes.record`, `IGlobalKey` owner `"Minutes"` (a shortcut, none to start with), Get
+  started step `minutes.recorded` (goal assistant). Tab names: Minutes, Comptes rendus, Actas. It holds no Focus.
+- **Recording** is the head's `IMeetingRecorder` (SDK): the microphone and the computer's sound into one file. macOS is
+  `MacMeetingRecorder`, one ScreenCaptureKit stream's audio and microphone (macOS 15; on 14 it's unsupported rather than
+  one-sided) as two AAC tracks of a fragmented QuickTime file; with the computer's sound on and Screen Recording not
+  allowed it refuses to start, never recording one side quietly. Windows and Linux have none, so there's no tab there.
+- **It starts only from the person's own press** (the tab's button, the deck key, the shortcut). Nothing may start it on
+  its own: not a calendar event, not a guide step, not a deck page.
+- **Never hidden.** While it records, `MinutesItem` is on the closed notch: `AlwaysInPeek`, no `PeekSettingsOrder` (so no
+  switch in Settings ▸ Notch), no `RightEndPriority` (so it never takes turns at the right end), and a `PlateBadge`. The
+  closed notch's items are `NotchController.PeekItemsOf`, which never filters an always item out, and nothing that hides
+  things for presentation mode, full screen or hidden tabs touches the closed notch. Keep it so: anything new that hides
+  peeks has to leave a recording's dot alone (`MinutesTests` pins it). A click opens the tab; stopping is a deliberate press.
+- **No other chip is referenced**, each an SDK interface taken as `IEnumerable<>` and gone without: Episode transcribes
+  (`IRecordingTranscriber`, `EpisodeTranscriber`: Episode's decoders and Whisper, never its queue, so a meeting never shows
+  in Episode's list; `EpisodeWhisperTurn` keeps it to one transcription at a time with Episode's own), the Assistant writes
+  (`IAiChat`), Tasks takes the action items (`ITaskSink`, `TasksSink`) and the calendar names the meeting (`IMeetingNow`,
+  `CalendarMeetingNow`). Without a transcriber ready a meeting waits; without an AI service it's done with its transcript
+  and `WriteWhenReady`, written by the minute's `MinutesRefresh` once one is.
+- **Storage**: a JSON file per meeting (`MinutesJson`) in `LocalApplicationData/Notcho/Minutes`, written before a sound is
+  recorded, so a quit mid-meeting is found at the next start: its recording transcribed (`Interrupted`), or `Failed` if
+  nothing was written. Never synced or backed up. The recording is deleted once transcribed unless `MinutesKeepRecording`.
+- **The model's answer** is asked for under three English headings (`TITLE`, `SUMMARY`, `ACTION ITEMS`) and read however
+  it's dressed, with a JSON fallback (`MinutesText.ReadAnswer`, tested). A calendar's name is never replaced by the AI's.
 
 ## Draw (presenter tools)
 

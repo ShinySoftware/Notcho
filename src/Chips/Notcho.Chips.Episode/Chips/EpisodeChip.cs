@@ -8,7 +8,8 @@ namespace Notcho.Chips;
 /// channels through YoutubeExplode, or straight to a recording), their sound read by the system's own decoders (nothing
 /// to install), transcribed by Dictation's Whisper and written up by the Assistant's AI service
 /// (titles, descriptions, YouTube chapters, tags), with subtitles from the transcript. A queue taken one at a time, for
-/// backfilling a channel, and a list of those done to copy from, save as Markdown or SRT, or delete.
+/// backfilling a channel, and a list of those done to copy from, save as Markdown or SRT, or delete. Its transcription step
+/// alone is another chip's too (<see cref="IRecordingTranscriber"/>, Meeting minutes'), one recording at a time with the queue.
 /// </summary>
 public sealed class EpisodeChip : NotchoChip
 {

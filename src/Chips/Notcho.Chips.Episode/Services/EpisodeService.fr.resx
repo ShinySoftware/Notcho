@@ -66,4 +66,10 @@
     <value>YouTube n'a pas donné le son de cette vidéo ({0}). Utilisez l'enregistrement d'origine, ou téléchargez-la depuis YouTube Studio.</value>
     <comment>{0} is YouTube's reason, in English</comment>
   </data>
+  <data name="NeedsWhisperModel" xml:space="preserve">
+    <value>La transcription utilise Whisper, le moteur de la Dictée : téléchargez un modèle Whisper dans Paramètres. Les enregistrements attendent jusque-là.</value>
+  </data>
+  <data name="NoDecoders" xml:space="preserve">
+    <value>Impossible de lire les enregistrements ici : Notcho a besoin de GStreamer, présent sur la plupart des bureaux Linux, ou de ffmpeg.</value>
+  </data>
 </root>

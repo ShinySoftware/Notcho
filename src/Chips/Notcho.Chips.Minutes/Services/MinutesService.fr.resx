@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="RecordingLost" xml:space="preserve">
+    <value>L’enregistrement est perdu : Notcho a quitté avant d’en écrire quoi que ce soit.</value>
+  </data>
+  <data name="MeetingAt" xml:space="preserve">
+    <value>Réunion, {0}</value>
+  </data>
+  <data name="CouldNotStart" xml:space="preserve">
+    <value>Impossible de démarrer l’enregistrement : {0}</value>
+  </data>
+  <data name="StoppedOnItsOwn" xml:space="preserve">
+    <value>L’enregistrement s’est arrêté de lui-même ; ce qui a été enregistré est conservé.</value>
+  </data>
+  <data name="NoTranscriber" xml:space="preserve">
+    <value>La transcription a besoin d’Épisode, qui ne tourne pas.</value>
+  </data>
+  <data name="NoService" xml:space="preserve">
+    <value>Aucun service d’IA n’est configuré dans Paramètres ▸ Assistant : le compte rendu sera rédigé dès qu’il y en aura un.</value>
+  </data>
+  <data name="NoAssistant" xml:space="preserve">
+    <value>L’Assistant ne tourne pas : aucun service d’IA pour rédiger le compte rendu.</value>
+  </data>
+  <data name="UnreadableAnswer" xml:space="preserve">
+    <value>La réponse du service d’IA est illisible. Réessayez de la rédiger.</value>
+  </data>
+  <data name="Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Length" xml:space="preserve">
+    <value>Durée</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Résumé</value>
+  </data>
+  <data name="ActionItems" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Transcript" xml:space="preserve">
+    <value>Transcription</value>
+  </data>
+  <data name="SaveMarkdown" xml:space="preserve">
+    <value>Enregistrer le compte rendu en Markdown</value>
+  </data>
+  <data name="SaveRecording" xml:space="preserve">
+    <value>Enregistrer l’enregistrement</value>
+  </data>
+</root>

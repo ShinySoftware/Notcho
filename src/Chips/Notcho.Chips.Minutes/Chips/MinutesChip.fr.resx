@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Minutes" xml:space="preserve">
+    <value>Comptes rendus</value>
+  </data>
+  <data name="MinutesKeywords" xml:space="preserve">
+    <value>réunion compte rendu notes enregistrer appel résumé actions transcription</value>
+  </data>
+  <data name="ItemRecording" xml:space="preserve">
+    <value>Réunion en cours d’enregistrement</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="ComputerPermission" xml:space="preserve">
+    <value>Son de l’ordinateur (Enregistrement de l’écran)</value>
+  </data>
+  <data name="AllowComputer" xml:space="preserve">
+    <value>Autoriser l’écoute de l’ordinateur</value>
+  </data>
+  <data name="MicrophonePermission" xml:space="preserve">
+    <value>Micro</value>
+  </data>
+  <data name="AllowMicrophone" xml:space="preserve">
+    <value>Autoriser l’accès au micro</value>
+  </data>
+  <data name="RecordMeeting" xml:space="preserve">
+    <value>Enregistrer la réunion</value>
+  </data>
+  <data name="GuideRecord" xml:space="preserve">
+    <value>Prendre le compte rendu d’une réunion</value>
+  </data>
+  <data name="GuideRecordDetail" xml:space="preserve">
+    <value>Enregistrez un appel, des deux côtés, et obtenez un résumé et les actions à mener, ajoutées à vos tâches.</value>
+  </data>
+  <data name="GuideOpen" xml:space="preserve">
+    <value>Ouvrir Comptes rendus</value>
+  </data>
+</root>

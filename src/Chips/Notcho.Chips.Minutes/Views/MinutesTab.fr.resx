@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnTheirWay" xml:space="preserve">
+    <value>En cours · {0}</value>
+  </data>
+  <data name="Meetings" xml:space="preserve">
+    <value>Réunions · {0}</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arrêter l’enregistrement</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Enregistrer une réunion</value>
+  </data>
+  <data name="Recording" xml:space="preserve">
+    <value>Enregistrement</value>
+  </data>
+  <data name="Lead" xml:space="preserve">
+    <value>Enregistre votre micro et le son de l’ordinateur, pour entendre les deux côtés d’un appel. Arrêtez pour obtenir une transcription, un résumé et les actions.</value>
+  </data>
+  <data name="TellOthers" xml:space="preserve">
+    <value>Prévenez tous les participants avant d’enregistrer, et n’enregistrez que là où c’est permis.</value>
+  </data>
+  <data name="NotHere" xml:space="preserve">
+    <value>Cet ordinateur ne peut pas enregistrer de réunions.</value>
+  </data>
+  <data name="NeedsPermission" xml:space="preserve">
+    <value>Le système n’a pas encore autorisé le micro ou le son de l’ordinateur.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
+  <data name="NoTranscriber" xml:space="preserve">
+    <value>La transcription a besoin d’Épisode, qui ne tourne pas : les enregistrements attendent.</value>
+  </data>
+  <data name="NoWriter" xml:space="preserve">
+    <value>Aucun service d’IA n’est configuré dans Paramètres ▸ Assistant : vous aurez les transcriptions, et le compte rendu dès qu’il y en aura un.</value>
+  </data>
+  <data name="NoAssistant" xml:space="preserve">
+    <value>L’Assistant ne tourne pas : vous aurez les transcriptions, sans résumé ni actions.</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="CopyMarkdown" xml:space="preserve">
+    <value>Copier en Markdown</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="OneAction" xml:space="preserve">
+    <value>1 action</value>
+  </data>
+  <data name="ActionsCount" xml:space="preserve">
+    <value>{0} actions</value>
+  </data>
+  <data name="WaitingToWrite" xml:space="preserve">
+    <value>Transcrit, en attente de rédaction</value>
+  </data>
+  <data name="WaitingForTranscriber" xml:space="preserve">
+    <value>En attente de Whisper</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>En attente</value>
+  </data>
+  <data name="Transcribing" xml:space="preserve">
+    <value>Transcription</value>
+  </data>
+  <data name="Writing" xml:space="preserve">
+    <value>{0} rédige le compte rendu</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="Interrupted" xml:space="preserve">
+    <value>Notcho a quitté pendant l’enregistrement : voici ce qui avait été enregistré jusque-là.</value>
+  </data>
+  <data name="NotWritten" xml:space="preserve">
+    <value>Aucun compte rendu rédigé : {0}</value>
+  </data>
+  <data name="Write" xml:space="preserve">
+    <value>Rédiger</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Résumé</value>
+  </data>
+  <data name="Transcript" xml:space="preserve">
+    <value>Transcription</value>
+  </data>
+  <data name="ActionItems" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="AddedToTasks" xml:space="preserve">
+    <value>Dans {0}</value>
+  </data>
+  <data name="AddTo" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="AddAllTo" xml:space="preserve">
+    <value>Tout dans {0}</value>
+  </data>
+  <data name="CopySection" xml:space="preserve">
+    <value>Copier : {0}</value>
+  </data>
+  <data name="WrittenBy" xml:space="preserve">
+    <value>rédigé par {0}</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copié</value>
+  </data>
+  <data name="SaveMarkdown" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="SaveRecording" xml:space="preserve">
+    <value>Enregistrement</value>
+  </data>
+  <data name="DeleteQuestion" xml:space="preserve">
+    <value>Supprimer « {0} » ?</value>
+  </data>
+  <data name="DeleteDetail" xml:space="preserve">
+    <value>Sa transcription, son compte rendu et son enregistrement disparaissent pour de bon.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+</root>

@@ -66,4 +66,10 @@
     <value>YouTube wouldn't give this video's sound ({0}). Use the original recording, or download it from YouTube Studio.</value>
     <comment>{0} is YouTube's reason, in English</comment>
   </data>
+  <data name="NeedsWhisperModel" xml:space="preserve">
+    <value>Transcribing needs Whisper, Dictation's engine: download a Whisper model in Settings. Recordings wait until then.</value>
+  </data>
+  <data name="NoDecoders" xml:space="preserve">
+    <value>Can't read recordings here: Notcho needs GStreamer, which most Linux desktops have, or ffmpeg.</value>
+  </data>
 </root>

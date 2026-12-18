@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Meeting minutes</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>meeting minutes record call microphone computer sound tasks recording shortcut</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Record a meeting, both sides of it, and get its transcript, summary and action items.</value>
+  </data>
+  <data name="PermissionFooter" xml:space="preserve">
+    <value>The computer’s sound comes through Screen Recording, though nothing on screen is recorded. A new permission applies once Notcho is opened again.</value>
+  </data>
+  <data name="RecordingTitle" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="RecordingFooter" xml:space="preserve">
+    <value>With the computer’s sound, the other side of a call is in the recording too. Recording only ever starts when you press Record.</value>
+  </data>
+  <data name="ComputerSound" xml:space="preserve">
+    <value>Record the computer’s sound</value>
+  </data>
+  <data name="SystemDefault" xml:space="preserve">
+    <value>System default</value>
+  </data>
+  <data name="NotConnected" xml:space="preserve">
+    <value>{0} (not connected)</value>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="AfterTitle" xml:space="preserve">
+    <value>Afterwards</value>
+  </data>
+  <data name="AfterFooter" xml:space="preserve">
+    <value>Without keeping the recording, only the text is kept once it’s transcribed.</value>
+  </data>
+  <data name="AddToTasks" xml:space="preserve">
+    <value>Add action items to {0}</value>
+  </data>
+  <data name="KeepRecording" xml:space="preserve">
+    <value>Keep the recording</value>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Shortcut</value>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Starts and stops a recording from any app.</value>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Record and stop</value>
+  </data>
+</root>

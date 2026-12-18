@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NeedsMacOS15" xml:space="preserve">
+    <value>Grabar reuniones necesita macOS 15 o posterior, que puede grabar el micrófono y el sonido del Mac a la vez.</value>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>Notcho no tiene acceso al micrófono: permítelo en Ajustes del Sistema ▸ Privacidad y seguridad ▸ Micrófono.</value>
+  </data>
+  <data name="NoComputer" xml:space="preserve">
+    <value>Para oír la otra parte de una llamada, permite Notcho en Ajustes del Sistema ▸ Privacidad y seguridad ▸ Grabación de pantalla y audio del sistema, y vuelve a abrir Notcho. O desactiva Grabar el sonido del ordenador en Ajustes.</value>
+  </data>
+  <data name="NoDisplay" xml:space="preserve">
+    <value>No se encontró ninguna pantalla desde la que grabar.</value>
+  </data>
+  <data name="NotCreated" xml:space="preserve">
+    <value>No se pudo crear la grabación: {0}</value>
+  </data>
+  <data name="NotStarted" xml:space="preserve">
+    <value>No se pudo iniciar la grabación: {0}</value>
+  </data>
+  <data name="SettingsRejected" xml:space="preserve">
+    <value>AVFoundation rechazó los ajustes de la grabación</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>ScreenCaptureKit no quiso grabarlo: {0}</value>
+  </data>
+  <data name="NothingRecorded" xml:space="preserve">
+    <value>No se grabó nada: no llegó sonido del micrófono.</value>
+  </data>
+  <data name="NotFinished" xml:space="preserve">
+    <value>No se pudo terminar la grabación: {0}</value>
+  </data>
+</root>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NeedsMacOS15" xml:space="preserve">
+    <value>Recording meetings needs macOS 15 or later, which can record the microphone and the Mac’s sound together.</value>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>Notcho isn’t allowed to use the microphone: allow it in System Settings ▸ Privacy &amp; Security ▸ Microphone.</value>
+  </data>
+  <data name="NoComputer" xml:space="preserve">
+    <value>To hear the other side of a call, allow Notcho in System Settings ▸ Privacy &amp; Security ▸ Screen &amp; System Audio Recording, then open Notcho again. Or turn off Record the computer’s sound in Settings.</value>
+  </data>
+  <data name="NoDisplay" xml:space="preserve">
+    <value>No display was found to record from.</value>
+  </data>
+  <data name="NotCreated" xml:space="preserve">
+    <value>Couldn’t create the recording: {0}</value>
+  </data>
+  <data name="NotStarted" xml:space="preserve">
+    <value>Couldn’t start the recording: {0}</value>
+  </data>
+  <data name="SettingsRejected" xml:space="preserve">
+    <value>AVFoundation rejected the recording’s settings</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>ScreenCaptureKit wouldn’t record that: {0}</value>
+  </data>
+  <data name="NothingRecorded" xml:space="preserve">
+    <value>Nothing was recorded: no sound came from the microphone.</value>
+  </data>
+  <data name="NotFinished" xml:space="preserve">
+    <value>Couldn’t finish the recording: {0}</value>
+  </data>
+</root>

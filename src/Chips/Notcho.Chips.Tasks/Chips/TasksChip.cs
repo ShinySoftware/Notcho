@@ -3,7 +3,10 @@ using Notcho.Views;
 
 namespace Notcho.Chips;
 
-/// <summary>Tasks: the list, typed in the quick entry popup; how many are left on the closed notch and the plate.</summary>
+/// <summary>
+/// Tasks: the list, typed in the quick entry popup; how many are left on the closed notch and the plate. Other chips put
+/// things on it through <see cref="ITaskSink"/> (Meeting minutes' action items).
+/// </summary>
 public sealed class TasksChip : NotchoChip
 {
     public override string Id => "tasks";
