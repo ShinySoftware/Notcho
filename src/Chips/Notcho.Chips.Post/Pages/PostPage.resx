@@ -66,4 +66,10 @@
   <data name="Description" xml:space="preserve">
     <value>The people you mention, and their handle on each network.</value>
   </data>
+  <data name="PostOpenProfile" xml:space="preserve">
+    <value>Open their page, to check it's them</value>
+  </data>
+  <data name="PostSearchName" xml:space="preserve">
+    <value>Open their page, or search for the name, to check it's them</value>
+  </data>
 </root>

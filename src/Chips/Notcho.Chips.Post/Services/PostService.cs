@@ -195,6 +195,47 @@ public static partial class PostText
         return text.TrimStart('@').Trim().ToLowerInvariant();
     }
 
+    /// <summary>
+    /// Where to see who a box names, so a handle can be checked before it's saved: the profile on X and Bluesky (and on
+    /// Discord for a user ID; a username has no page of its own), and a people search on LinkedIn and Facebook, whose
+    /// boxes hold a name, which is <paramref name="name"/> when left blank. Null when there's nothing to look at.
+    /// </summary>
+    public static string? ProfileUrl(PostPlatform platform, string? typed, string? name = null)
+    {
+        switch (platform)
+        {
+            case PostPlatform.X:
+                var x = CleanHandle(typed);
+                return x.Length == 0 ? null : "https://x.com/" + Uri.EscapeDataString(x);
+
+            case PostPlatform.Bluesky:
+                var bluesky = CleanHandle(typed);
+                return bluesky.Length == 0 ? null : "https://bsky.app/profile/" + Uri.EscapeDataString(BlueskyHandle(bluesky));
+
+            case PostPlatform.Discord:
+                var discord = CleanDiscord(typed);
+                return DiscordIdPattern().IsMatch(discord) ? "https://discord.com/users/" + discord : null;
+
+            default:
+                var given = (typed ?? "").Trim().TrimStart('@');
+                var linkedIn = platform == PostPlatform.LinkedIn;
+                // A profile link pasted is opened as it is; a profile's own name in its link (jon-smith-1a2b3c,
+                // jon.smith2) is its page; anything else is a name, searched for.
+                if (given.StartsWith("http", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(given, UriKind.Absolute, out var pasted))
+                    return pasted.ToString();
+                if (ProfileSlugPattern().IsMatch(given))
+                    return linkedIn
+                        ? "https://www.linkedin.com/in/" + Uri.EscapeDataString(given)
+                        : "https://www.facebook.com/" + Uri.EscapeDataString(given);
+                var who = given.Length > 0 ? given : (name ?? "").Trim();
+                if (who.Length == 0)
+                    return null;
+                return linkedIn
+                    ? "https://www.linkedin.com/search/results/people/?keywords=" + Uri.EscapeDataString(who)
+                    : "https://www.facebook.com/search/people/?q=" + Uri.EscapeDataString(who);
+        }
+    }
+
     /// <summary>An alias made from a name: its first word, keeping only what an alias can hold ("Jon Smith" is "Jon").</summary>
     public static string AliasFrom(string name)
     {
@@ -216,6 +257,13 @@ public static partial class PostText
 
     [GeneratedRegex(@"^(?:https?://)?(?:www\.|m\.|mobile\.)?(?:x\.com|twitter\.com|bsky\.app/profile)/@?([^/?#\s]+)", RegexOptions.IgnoreCase)]
     private static partial Regex ProfileLinkPattern();
+
+    /// <summary>
+    /// A LinkedIn or Facebook profile's name as its link has it: one word with a dash, a dot or a digit in it
+    /// (jon-smith-1a2b3c, jon.smith2), which a person's name hasn't.
+    /// </summary>
+    [GeneratedRegex(@"^(?=[\w.\-]*[\d.\-])[\w][\w.\-]*$")]
+    private static partial Regex ProfileSlugPattern();
 
     [GeneratedRegex(@"^(?:https?://)?(?:www\.)?discord(?:app)?\.com/users/(\d{17,20})", RegexOptions.IgnoreCase)]
     private static partial Regex DiscordLinkPattern();

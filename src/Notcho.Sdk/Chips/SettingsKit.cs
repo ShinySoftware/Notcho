@@ -281,6 +281,21 @@ public static class SettingsKit
     /// </summary>
     public static CustomCell ChoiceCell<T>(string title, string symbol, Color tint, IReadOnlyList<(T Value, string Text)> choices, T value, Action<T> picked)
     {
+        var cell = new CustomCell
+        {
+            Title = title,
+            IconSource = Ui.SymbolSource(symbol, 16, tint),
+            IsSelectable = false,
+            CustomContent = ChoicePills(choices, value, picked)
+        };
+        // As for switches (see NewSwitchCell): the row's own tap recognizer would take the pills' clicks.
+        cell.GestureRecognizers.Clear();
+        return cell;
+    }
+
+    /// <summary>The pills of a <see cref="ChoiceCell{T}"/> on their own, for a form that lays out its own rows.</summary>
+    public static HorizontalStackLayout ChoicePills<T>(IReadOnlyList<(T Value, string Text)> choices, T value, Action<T> picked)
+    {
         var pills = new List<(T Value, Border View, Label Text)>();
         void Mark(T chosen) => pills.ForEach(p =>
         {
@@ -313,17 +328,7 @@ public static class SettingsKit
             row.Children.Add(pill);
         }
         Mark(value);
-
-        var cell = new CustomCell
-        {
-            Title = title,
-            IconSource = Ui.SymbolSource(symbol, 16, tint),
-            IsSelectable = false,
-            CustomContent = row
-        };
-        // As for switches (see NewSwitchCell): the row's own tap recognizer would take the pills' clicks.
-        cell.GestureRecognizers.Clear();
-        return cell;
+        return row;
     }
 
     /// <summary>
@@ -451,6 +456,59 @@ public static class SettingsKit
         }
         stack.Children.Add(content);
         return new CustomCell { CustomContent = stack, IsSelectable = false };
+    }
+
+    /// <summary>
+    /// A small coloured caption over a rounded text box, for a compact form of several boxes in one custom cell with a
+    /// button that adds or saves (never Return: on the AppKit head a box sends Completed when it loses focus too). Given <paramref name="link"/>, the box has a button at its end
+    /// that opens where what's typed leads (shown only while it leads somewhere: a profile, to check a handle), and the returned action shows or hides
+    /// it again when something else it reads changes.
+    /// </summary>
+    public static (View View, Entry Entry, Action Relink) FormField(string caption, Color tint, string value, string placeholder, string id, Func<string, string?>? link = null, string? linkHint = null)
+    {
+        var entry = new Entry
+        {
+            AutomationId = id,
+            Text = value,
+            Placeholder = placeholder,
+            FontSize = 13,
+            TextColor = Ui.Text,
+            PlaceholderColor = Ui.Tertiary,
+            BackgroundColor = Colors.Transparent,
+            VerticalOptions = LayoutOptions.Center
+        };
+        var inside = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            ColumnSpacing = 4,
+            Children = { entry }
+        };
+        var relink = () => { };
+        if (link != null)
+        {
+            var open = Ui.SymbolButton("arrow.up.right", () =>
+            {
+                if (link(entry.Text ?? "") is { } url)
+                    TabParts.Open(url);
+            }, 11, tint, linkHint, padding: new Thickness(4), id: id + "-open");
+            if (linkHint != null)
+                ToolTipProperties.SetText(open, linkHint);
+            relink = () => open.IsVisible = link(entry.Text ?? "") != null;
+            entry.TextChanged += (_, _) => relink();
+            relink();
+            inside.Children.Add(open.At(column: 1));
+        }
+        var box = new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
+            BackgroundColor = Ui.Surface,
+            Padding = new Thickness(8, 0, 4, 0),
+            HeightRequest = 30,
+            Content = inside
+        };
+        var label = Ui.Label(caption, 11, bold: true, color: tint);
+        return (new VerticalStackLayout { Spacing = 4, Children = { label, box } }, entry, relink);
     }
 
     public static bool Same(Color a, Color b) => a.ToArgbHex() == b.ToArgbHex();

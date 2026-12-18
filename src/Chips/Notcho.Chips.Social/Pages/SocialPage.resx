@@ -42,7 +42,7 @@
     <value>Social accounts</value>
   </data>
   <data name="FeedSocialEmpty" xml:space="preserve">
-    <value>No accounts yet. Pick the network, type a handle and a category of your own (Tech, Friends, News…), then press Return. Each category is a chip on the Social tab.</value>
+    <value>No accounts yet. Pick the network, type a handle and a category of your own (Tech, Friends, News…), then Add. Each category is a chip on the Social tab.</value>
   </data>
   <data name="FeedSocialFooter" xml:space="preserve">
     <value>Each category is a chip on the Social tab, after All. To file an account under another category, remove it and add it again. LinkedIn isn't here: it has no way for apps to read feeds.</value>
@@ -77,5 +77,14 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>The accounts you follow, filed by category.</value>
+  </data>
+  <data name="FeedAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="FeedLookingUp" xml:space="preserve">
+    <value>Looking up…</value>
+  </data>
+  <data name="FeedOpenProfile" xml:space="preserve">
+    <value>Open the account's page, to check it's the right one</value>
   </data>
 </root>

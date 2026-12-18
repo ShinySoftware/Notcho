@@ -456,6 +456,20 @@ public sealed class SocialService
     }
 
     /// <summary>"@name", "name", or a profile's address, as a bare handle. A Bluesky name without a domain is on bsky.social.</summary>
+    /// <summary>
+    /// The account's page on its network, for a handle as typed (a link, an @ or a bare Bluesky name are taken as
+    /// <see cref="AddAsync"/> takes them), so it can be checked before it's added. Null when nothing's typed.
+    /// </summary>
+    public static string? ProfileUrl(SocialNetwork network, string typed)
+    {
+        var handle = Normalize(network, typed ?? "");
+        if (handle.Length == 0)
+            return null;
+        return network == SocialNetwork.X
+            ? "https://x.com/" + Uri.EscapeDataString(handle)
+            : "https://bsky.app/profile/" + Uri.EscapeDataString(handle);
+    }
+
     static string Normalize(SocialNetwork network, string typed)
     {
         var handle = typed.Trim();

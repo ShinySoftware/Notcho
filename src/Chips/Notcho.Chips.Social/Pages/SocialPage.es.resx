@@ -41,7 +41,7 @@
     <value>Cuentas sociales</value>
   </data>
   <data name="FeedSocialEmpty" xml:space="preserve">
-    <value>Aún no hay cuentas. Elige la red, escribe un usuario y una categoría propia (Tecnología, Amigos, Noticias…) y presiona Retorno. Cada categoría es un chip en la pestaña Social.</value>
+    <value>Aún no hay cuentas. Elige la red, escribe un usuario y una categoría propia (Tecnología, Amigos, Noticias…) y pulsa Añadir. Cada categoría es un chip en la pestaña Social.</value>
   </data>
   <data name="FeedSocialFooter" xml:space="preserve">
     <value>Cada categoría es un chip en la pestaña Social, después de Todo. Para mover una cuenta a otra categoría, quítala y agrégala de nuevo. LinkedIn no está: no permite que las apps lean los feeds.</value>
@@ -72,5 +72,14 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Las cuentas que sigues, ordenadas por categoría.</value>
+  </data>
+  <data name="FeedAdd" xml:space="preserve">
+    <value>Añadir</value>
+  </data>
+  <data name="FeedLookingUp" xml:space="preserve">
+    <value>Buscando…</value>
+  </data>
+  <data name="FeedOpenProfile" xml:space="preserve">
+    <value>Abrir la página de la cuenta, para comprobar que es la correcta</value>
   </data>
 </root>

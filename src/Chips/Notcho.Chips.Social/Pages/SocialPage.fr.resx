@@ -41,7 +41,7 @@
     <value>Comptes sociaux</value>
   </data>
   <data name="FeedSocialEmpty" xml:space="preserve">
-    <value>Aucun compte pour l'instant. Choisissez le réseau, tapez un identifiant et une catégorie à vous (Tech, Amis, Actus…), puis appuyez sur Retour. Chaque catégorie est une puce dans l'onglet Social.</value>
+    <value>Aucun compte pour l'instant. Choisissez le réseau, tapez un identifiant et une catégorie à vous (Tech, Amis, Actus…), puis Ajouter. Chaque catégorie est une puce dans l'onglet Social.</value>
   </data>
   <data name="FeedSocialFooter" xml:space="preserve">
     <value>Chaque catégorie est une puce dans l'onglet Social, après Tout. Pour classer un compte ailleurs, supprimez-le et ajoutez-le de nouveau. LinkedIn n'y est pas : il ne permet pas aux apps de lire les fils.</value>
@@ -72,5 +72,14 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Les comptes que vous suivez, classés par catégorie.</value>
+  </data>
+  <data name="FeedAdd" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="FeedLookingUp" xml:space="preserve">
+    <value>Recherche…</value>
+  </data>
+  <data name="FeedOpenProfile" xml:space="preserve">
+    <value>Ouvrir la page du compte, pour vérifier que c'est le bon</value>
   </data>
 </root>

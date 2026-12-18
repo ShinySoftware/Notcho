@@ -64,4 +64,10 @@
   <data name="Description" xml:space="preserve">
     <value>Les personnes que vous mentionnez, et leur identifiant sur chaque réseau.</value>
   </data>
+  <data name="PostOpenProfile" xml:space="preserve">
+    <value>Ouvrir sa page, pour vérifier que c'est bien la personne</value>
+  </data>
+  <data name="PostSearchName" xml:space="preserve">
+    <value>Ouvrir sa page, ou chercher ce nom, pour vérifier que c'est bien la personne</value>
+  </data>
 </root>

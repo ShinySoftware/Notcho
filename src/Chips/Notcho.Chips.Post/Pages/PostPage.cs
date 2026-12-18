@@ -100,13 +100,21 @@ sealed class PostPage : ChipSettingsPage
         var section = Section(editing ? this.l.PostChangeFormat(postEditing!) : this.l.PostAddSomeone, this.l.PostPersonFooter);
 
         var startName = $"{postBoxes.FirstName} {postBoxes.LastName}".Trim();
-        var (nameView, name) = Field(this.l.PostName, Ui.Text, startName, this.l.PostNamePlaceholder, "post-person-name");
-        var (aliasView, alias) = Field(this.l.PostAlias, Ui.Text, postBoxes.Alias, "", "post-person-alias");
-        var (xView, x) = Field("X", PostTab.Tint(PostPlatform.X), postBoxes.X, "@jonsmith  ·  x.com/jonsmith", "post-person-x");
-        var (blueskyView, bluesky) = Field("Bluesky", PostTab.Tint(PostPlatform.Bluesky), postBoxes.Bluesky, "jon.bsky.social", "post-person-bluesky");
-        var (linkedInView, linkedIn) = Field(this.l.PostNameOnFormat("LinkedIn"), PostTab.Tint(PostPlatform.LinkedIn), postBoxes.LinkedIn, this.l.PostSameAsName, "post-person-linkedin");
-        var (facebookView, facebook) = Field(this.l.PostNameOnFormat("Facebook"), PostTab.Tint(PostPlatform.Facebook), postBoxes.Facebook, this.l.PostSameAsName, "post-person-facebook");
-        var (discordView, discord) = Field("Discord", PostTab.Tint(PostPlatform.Discord), postBoxes.Discord, this.l.PostDiscordPlaceholder, "post-person-discord");
+        var (nameView, name, _) = FormField(this.l.PostName, Ui.Text, startName, this.l.PostNamePlaceholder, "post-person-name");
+        var (aliasView, alias, _) = FormField(this.l.PostAlias, Ui.Text, postBoxes.Alias, "", "post-person-alias");
+        // Each network's box can be opened in the browser, to check the handle is the right person's before saving.
+        string? Link(PostPlatform platform, string typed) => PostText.ProfileUrl(platform, typed, name.Text);
+        var (xView, x, _) = FormField("X", PostTab.Tint(PostPlatform.X), postBoxes.X, "@jonsmith  ·  x.com/jonsmith", "post-person-x", t => Link(PostPlatform.X, t), this.l.PostOpenProfile);
+        var (blueskyView, bluesky, _) = FormField("Bluesky", PostTab.Tint(PostPlatform.Bluesky), postBoxes.Bluesky, "jon.bsky.social", "post-person-bluesky", t => Link(PostPlatform.Bluesky, t), this.l.PostOpenProfile);
+        var (linkedInView, linkedIn, linkedInLink) = FormField(this.l.PostNameOnFormat("LinkedIn"), PostTab.Tint(PostPlatform.LinkedIn), postBoxes.LinkedIn, this.l.PostSameAsName, "post-person-linkedin", t => Link(PostPlatform.LinkedIn, t), this.l.PostSearchName);
+        var (facebookView, facebook, facebookLink) = FormField(this.l.PostNameOnFormat("Facebook"), PostTab.Tint(PostPlatform.Facebook), postBoxes.Facebook, this.l.PostSameAsName, "post-person-facebook", t => Link(PostPlatform.Facebook, t), this.l.PostSearchName);
+        var (discordView, discord, _) = FormField("Discord", PostTab.Tint(PostPlatform.Discord), postBoxes.Discord, this.l.PostDiscordPlaceholder, "post-person-discord", t => Link(PostPlatform.Discord, t), this.l.PostOpenProfile);
+        // LinkedIn and Facebook search for the name when their boxes are blank, so they follow it.
+        name.TextChanged += (_, _) =>
+        {
+            linkedInLink();
+            facebookLink();
+        };
 
         // What a blank alias will be, shown in it as the name is typed. LinkedIn and Facebook just say they'll
         // get the name: the same name in three boxes read as three names to fill in.
@@ -186,35 +194,11 @@ sealed class PostPage : ChipSettingsPage
                 buttons.At(row: 4, column: 1)
             }
         };
-        section.Cells.Add(new CustomCell { UseFullSize = true, IsSelectable = false, CustomContent = form });
+        var cell = new CustomCell { UseFullSize = true, IsSelectable = false, CustomContent = form };
+        // As ChoiceCell's: the row's own tap recognizer would take the links' clicks.
+        cell.GestureRecognizers.Clear();
+        section.Cells.Add(cell);
         return section;
-    }
-
-    /// <summary>A small coloured caption over a rounded text box.</summary>
-    static (View View, Entry Entry) Field(string caption, Color tint, string value, string placeholder, string id)
-    {
-        var entry = new Entry
-        {
-            AutomationId = id,
-            Text = value,
-            Placeholder = placeholder,
-            FontSize = 13,
-            TextColor = Ui.Text,
-            PlaceholderColor = Ui.Tertiary,
-            BackgroundColor = Colors.Transparent,
-            VerticalOptions = LayoutOptions.Center
-        };
-        var box = new Border
-        {
-            StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 8 },
-            BackgroundColor = Ui.Surface,
-            Padding = new Thickness(8, 0),
-            HeightRequest = 30,
-            Content = entry
-        };
-        var label = Ui.Label(caption, 11, bold: true, color: tint);
-        return (new VerticalStackLayout { Spacing = 4, Children = { label, box } }, entry);
     }
 
     static void CancelPostEdit()

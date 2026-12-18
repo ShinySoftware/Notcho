@@ -43,15 +43,19 @@ sealed class SocialPage : ChipSettingsPage
         sections.Add(this.SocialAccountsSection(this.social));
         sections.Add(this.XTokenSection(this.social, this.secrets));
     }
-    // Kept across rebuilds, like the RSS box: what each box last typed, and why it couldn't be added.
+    // Kept across rebuilds, like the other boxes: the network picked, what each box last held, and why the account
+    // couldn't be added.
     static SocialNetwork socialNetwork = SocialNetwork.Bluesky;
     static string socialHandle = "";
     static string socialCategory = "";
     static string? socialError;
-    // An account being looked up: Return pressed again meanwhile doesn't look it up (and add it) twice.
+    // An account being looked up: Add clicked again meanwhile doesn't look it up (and add it) twice.
     static bool adding;
 
-    /// <summary>The Social tab's accounts, each removable, then the network, handle and category boxes to add another.</summary>
+    /// <summary>
+    /// The Social tab's accounts, each with its page and Remove, then the network and a compact form to add another:
+    /// the handle (with its page, to check it's the right one before adding), the category and Add.
+    /// </summary>
     TableSection SocialAccountsSection(SocialService social)
     {
         var accounts = social.Accounts;
@@ -62,38 +66,74 @@ sealed class SocialPage : ChipSettingsPage
         foreach (var account in accounts)
         {
             var network = account.Network == SocialNetwork.X ? "X" : "Bluesky";
+            var buttons = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
+            if (SocialService.ProfileUrl(account.Network, account.Handle) is { } url)
+            {
+                var open = Ui.SymbolButton("arrow.up.right", () => TabParts.Open(url), 12, Ui.Blue, this.l.FeedOpenProfile);
+                ToolTipProperties.SetText(open, this.l.FeedOpenProfile);
+                buttons.Children.Add(open);
+            }
+            buttons.Children.Add(this.RemoveButton(() => social.Remove(account)));
             section.Cells.Add(new CustomCell
             {
                 Title = "@" + account.Handle,
                 Description = $"{network} · {account.Category}",
                 IconSource = Ui.SymbolSource("bubble.left.and.bubble.right.fill", 16, account.Network == SocialNetwork.X ? Ui.Secondary : Ui.Blue),
                 IsSelectable = false,
-                CustomContent = this.RemoveButton(() => social.Remove(account))
+                CustomContent = buttons
             });
         }
 
-        section.Cells.Add(ChoiceCell(this.l.FeedNetwork, "network", Ui.Blue, [(SocialNetwork.Bluesky, "Bluesky"), (SocialNetwork.X, "X")], socialNetwork, n => socialNetwork = n));
+        section.Cells.Add(this.AddAccountForm(social));
+        section.Cells.Add(Link(this.l.FeedFindBluesky, this.l.FeedFindBlueskyNote, "https://bsky.app/search"));
+        return section;
+    }
 
+    /// <summary>
+    /// The network's pills, the handle and category side by side, and Add, which looks the account up and adds it. Only
+    /// the button adds, not Return: on the AppKit head a box sends Completed when it loses focus too, so moving from the
+    /// handle to the category added an account half typed.
+    /// </summary>
+    CustomCell AddAccountForm(SocialService social)
+    {
         var categories = social.Categories;
-        var handle = new EntryCell { Title = this.l.FeedHandle, Placeholder = this.l.FeedHandlePlaceholder, ValueText = socialHandle, IconSource = Ui.SymbolSource("at", 16, Ui.Secondary) };
-        var category = new EntryCell
+        var categoryHint = categories.Count > 0 ? this.l.FeedCategoryExampleFormat(String.Join(", ", categories.Take(3))) : this.l.FeedCategoryPlaceholder;
+        // The handle's page follows the network picked as well as what's typed.
+        var (handleView, handle, relink) = FormField(this.l.FeedHandle, Ui.Text, socialHandle, this.l.FeedHandlePlaceholder, "social-add-handle",
+            typed => SocialService.ProfileUrl(socialNetwork, typed), this.l.FeedOpenProfile);
+        var (categoryView, category, _) = FormField(this.l.FeedCategory, Ui.Text, socialCategory, categoryHint, "social-add-category");
+
+        var pills = ChoicePills([(SocialNetwork.Bluesky, "Bluesky"), (SocialNetwork.X, "X")], socialNetwork, n =>
         {
-            Title = this.l.FeedCategory,
-            Placeholder = categories.Count > 0 ? this.l.FeedCategoryExampleFormat(String.Join(", ", categories.Take(3))) : this.l.FeedCategoryPlaceholder,
-            ValueText = socialCategory,
-            IconSource = Ui.SymbolSource("tag", 16, Ui.Secondary)
+            socialNetwork = n;
+            relink();
+        });
+        pills.HorizontalOptions = LayoutOptions.Start;
+        var networkRow = new HorizontalStackLayout
+        {
+            Spacing = 10,
+            Children = { Ui.Label(this.l.FeedNetwork, 11, bold: true, color: Ui.Secondary).CenteredVertically(), pills }
         };
+
+        var add = new Button { Text = adding ? this.l.FeedLookingUp : this.l.FeedAdd, IsEnabled = !adding, FontSize = 13, Padding = new Thickness(16, 4), BackgroundColor = Ui.Blue, TextColor = Colors.White, HorizontalOptions = LayoutOptions.End };
+        var error = Ui.Label(socialError ?? "", 12, color: Ui.Orange);
+        error.IsVisible = socialError != null;
+        error.MaxLines = 3;
+        error.LineBreakMode = LineBreakMode.WordWrap;
+        error.VerticalOptions = LayoutOptions.Center;
 
         async void Add()
         {
             if (adding)
                 return;
-            socialHandle = handle.ValueText ?? "";
-            socialCategory = category.ValueText ?? "";
+            socialHandle = handle.Text ?? "";
+            socialCategory = category.Text ?? "";
             if (socialHandle.Trim().Length == 0)
                 return;
             adding = true;
-            handle.Description = this.l.FeedLookingUpAccount;
+            add.Text = this.l.FeedLookingUp;
+            add.IsEnabled = false;
+            error.IsVisible = false;
             try
             {
                 socialError = await social.AddAsync(socialNetwork, socialHandle, socialCategory);
@@ -107,16 +147,28 @@ sealed class SocialPage : ChipSettingsPage
                 socialHandle = "";
             this.page.RebuildPage();
         }
-        handle.Completed += (_, _) => Add();
-        category.Completed += (_, _) => Add();
-        section.Cells.Add(handle);
-        section.Cells.Add(category);
+        add.Clicked += (_, _) => Add();
 
-        if (socialError != null)
-            section.Cells.Add(new LabelCell { Title = socialError, IsSelectable = false, TitleColor = Ui.Orange });
-
-        section.Cells.Add(Link(this.l.FeedFindBluesky, this.l.FeedFindBlueskyNote, "https://bsky.app/search"));
-        return section;
+        var form = new Grid
+        {
+            Padding = new Thickness(14, 12),
+            ColumnSpacing = 12,
+            RowSpacing = 10,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
+            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
+            Children =
+            {
+                networkRow.At(row: 0, column: 0, columnSpan: 2),
+                handleView.At(row: 1, column: 0),
+                categoryView.At(row: 1, column: 1),
+                error.At(row: 2, column: 0),
+                add.At(row: 2, column: 1)
+            }
+        };
+        var cell = new CustomCell { UseFullSize = true, IsSelectable = false, CustomContent = form };
+        // As ChoiceCell's: the row's own tap recognizer would take the pills' and the link's clicks.
+        cell.GestureRecognizers.Clear();
+        return cell;
     }
 
     TableSection XTokenSection(SocialService social, Secrets secrets)
