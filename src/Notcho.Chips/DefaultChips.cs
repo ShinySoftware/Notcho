@@ -67,6 +67,8 @@ public static class DefaultChips
         builder.AddNotchoChip<DecorChip>();
         builder.AddNotchoChip<AssistantChip>();
         builder.AddNotchoChip<DictationChip>();
+        // No tab, and last: the phone's Microphone page lists voice inputs in this order, Captions after Dictation and the Assistant.
+        builder.AddNotchoChip<CaptionsChip>();
         return builder;
     }
 }

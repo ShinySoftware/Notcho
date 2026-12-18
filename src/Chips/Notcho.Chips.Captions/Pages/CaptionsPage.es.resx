@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Subtítulos en directo</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>subtítulos, subtitulado, subtítulos en directo, personas sordas, accesibilidad, presentación, voz, transcripción</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Lo que dices, escrito en la pantalla mientras lo dices, para quien no pueda oírte.</value>
+  </data>
+  <data name="CaptionsTitle" xml:space="preserve">
+    <value>Subtítulos</value>
+  </data>
+  <data name="ShowCaptions" xml:space="preserve">
+    <value>Mostrar subtítulos en directo</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Vista previa</value>
+  </data>
+  <data name="PreviewText" xml:space="preserve">
+    <value>Bienvenidos a todos. Hoy os enseñaré las novedades.</value>
+  </data>
+  <data name="OffFooter" xml:space="preserve">
+    <value>Los subtítulos van por encima de todo, también de una presentación, y se ven al compartir pantalla y en las grabaciones. Siguen visibles en el modo presentación.</value>
+  </data>
+  <data name="HearingComputer" xml:space="preserve">
+    <value>Escuchando el micrófono de este ordenador.</value>
+  </data>
+  <data name="HearingPhone" xml:space="preserve">
+    <value>Escuchando un teléfono.</value>
+  </data>
+  <data name="WaitingForPhone" xml:space="preserve">
+    <value>Esperando a un teléfono: elige Subtítulos en la página Micrófono de NotchoDeck.</value>
+  </data>
+  <data name="WaitingForMicrophone" xml:space="preserve">
+    <value>Esperando el micrófono: otra cosa lo está usando.</value>
+  </data>
+  <data name="SourceTitle" xml:space="preserve">
+    <value>Escucha</value>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Escuchar</value>
+  </data>
+  <data name="ThisComputer" xml:space="preserve">
+    <value>Este ordenador</value>
+  </data>
+  <data name="APhone" xml:space="preserve">
+    <value>Un teléfono</value>
+  </data>
+  <data name="ComputerFooter" xml:space="preserve">
+    <value>Los subtítulos oyen el micrófono y el motor de voz elegidos en los ajustes de voz; el reconocimiento del ordenador escribe las palabras mientras hablas, Parakeet y Whisper una frase cada vez. Un teléfono en la página Micrófono de NotchoDeck puede seguir subtitulando mientras habla.</value>
+  </data>
+  <data name="PhoneFooter" xml:space="preserve">
+    <value>Abre la página Micrófono de NotchoDeck en un teléfono vinculado, elige Subtítulos y habla. Un teléfono lo oye Parakeet o Whisper en este ordenador, así que hay que descargar uno de sus modelos.</value>
+  </data>
+  <data name="SpeechSettings" xml:space="preserve">
+    <value>Ajustes de voz</value>
+  </data>
+  <data name="TextTitle" xml:space="preserve">
+    <value>Texto</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Tamaño</value>
+  </data>
+  <data name="Font" xml:space="preserve">
+    <value>Fuente</value>
+  </data>
+  <data name="SystemFont" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="Bold" xml:space="preserve">
+    <value>Negrita</value>
+  </data>
+  <data name="TextColour" xml:space="preserve">
+    <value>Color del texto</value>
+  </data>
+  <data name="ColourHint" xml:space="preserve">
+    <value>O escribe un color como #RRGGBB</value>
+  </data>
+  <data name="Lines" xml:space="preserve">
+    <value>Líneas visibles</value>
+  </data>
+  <data name="BackgroundTitle" xml:space="preserve">
+    <value>Fondo</value>
+  </data>
+  <data name="BackgroundFooter" xml:space="preserve">
+    <value>Sin fondo, las palabras llevan una sombra para destacar sobre cualquier diapositiva.</value>
+  </data>
+  <data name="Background" xml:space="preserve">
+    <value>Fondo detrás de las palabras</value>
+  </data>
+  <data name="BackgroundColour" xml:space="preserve">
+    <value>Color del fondo</value>
+  </data>
+  <data name="Opacity" xml:space="preserve">
+    <value>Opacidad</value>
+  </data>
+  <data name="PlaceTitle" xml:space="preserve">
+    <value>Posición</value>
+  </data>
+  <data name="PlaceFooter" xml:space="preserve">
+    <value>Mientras se proyecta una presentación, los subtítulos van a su pantalla. La posición, el margen y la pantalla solo se guardan para este ordenador.</value>
+  </data>
+  <data name="Vertical" xml:space="preserve">
+    <value>En vertical</value>
+  </data>
+  <data name="Horizontal" xml:space="preserve">
+    <value>En horizontal</value>
+  </data>
+  <data name="Top" xml:space="preserve">
+    <value>Arriba</value>
+  </data>
+  <data name="Middle" xml:space="preserve">
+    <value>Centro</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>Abajo</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Izquierda</value>
+  </data>
+  <data name="Centre" xml:space="preserve">
+    <value>Centro</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Derecha</value>
+  </data>
+  <data name="Margin" xml:space="preserve">
+    <value>Margen</value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Pantalla</value>
+  </data>
+  <data name="MainDisplay" xml:space="preserve">
+    <value>Pantalla principal</value>
+  </data>
+  <data name="NotConnected" xml:space="preserve">
+    <value>No conectada</value>
+  </data>
+  <data name="WithShow" xml:space="preserve">
+    <value>Activar los subtítulos con una presentación</value>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Atajo</value>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Activa y desactiva los subtítulos desde cualquier app.</value>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Activar o desactivar</value>
+  </data>
+</root>

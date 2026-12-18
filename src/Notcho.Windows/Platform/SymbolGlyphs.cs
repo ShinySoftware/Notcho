@@ -313,6 +313,9 @@ static class SymbolGlyphs
         ["waveform.path.ecg"] = "\uE95E",
         ["circle.fill"] = "\uEA3B",
         // Meeting minutes (People).
-        ["person.2.wave.2.fill"] = "\uE716"
+        ["person.2.wave.2.fill"] = "\uE716",
+        // Live captions' Settings: the font and bold (Segoe's Font and Bold).
+        ["textformat"] = "\uE8D2",
+        ["bold"] = "\uE8DD"
     };
 }

@@ -170,7 +170,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   push-to-talk tap on the conversation the tab has open, and the view is given the conversation again after a spoken turn.
   From a phone (the Microphone page) the button is the key, and `SpeechToText` hears the phone while it's attached: the
   voice needs nothing of its own for it.
-- **One listener at a time.** Anything that listens on a key of its own (Dictation, the Assistant's voice) can be on
+- **One listener at a time.** Anything that listens on a key of its own (Dictation, the Assistant's voice, live captions) can be on
   with the others, each on its own key, and is an `IVoiceInput` (its own `[Singleton]` service implements it). Before it
   starts listening it calls `VoiceInputs.TakeAsync(this)` (the SDK's singleton), which asks the one that had the
   microphone to let go if it's still using it (`LetGoAsync`: Dictation types what it has, the Assistant's voice pauses,
@@ -184,8 +184,8 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   a feature capturing audio itself takes `SpeechToText.Microphone` and `Hearing`, never the `IAudioSource` directly.
   Settings' choices are never changed for it. An input offers itself to the phone with `IVoiceInput`'s default members
   (`CanStartRemotely`, `Name`, `RemoteProblem`, `StartRemotelyAsync`, `StopRemotelyAsync`): Dictation (hands free until
-  the phone stops, then types) and the Assistant's voice (a push-to-talk tap; the end of the phone's audio ends the
-  phrase). Starting still goes through `VoiceInputs.TakeAsync`. The module attaches the phone before starting the input
+  the phone stops, then types), the Assistant's voice (a push-to-talk tap; the end of the phone's audio ends the
+  phrase) and live captions (on, hearing the phone while it talks). Starting still goes through `VoiceInputs.TakeAsync`. The module attaches the phone before starting the input
   (what's said meanwhile waits for the first capture), ends the audio before stopping it, and lets the phone go once
   the input stops listening, or the socket ends, or two seconds pass without audio: Dictation types what it has.
 
@@ -328,6 +328,35 @@ The design, so it isn't redone:
   watched keys (`IGlobalKey.WatchAll`/`Typed`, owner `Draw.ShowInput`), never a second one; only shortcuts and keys
   that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself
   (a global mouse monitor on macOS, a low-level mouse hook on Windows). Both show in shares and recordings.
+
+## Live captions
+
+- Chip `captions`, no tab; Settings page `Captions` (group Presenting), deck key `captions.toggle`, `IGlobalKey` owner
+  `Captions` (a shortcut, none to start with), voice input `captions`, notch item `Captions`, Get started step
+  `captions.first` (goal present). Settings are `Captions*`; `CaptionsDisplay`, `CaptionsPosition`, `CaptionsMargin` and
+  `CaptionsSource` are `MachineKeys`. Whether captions are on is never a setting: on means the microphone is open, which
+  neither a restart nor sync should do.
+- **The overlay** is `ICaptionOverlay` (SDK): `MacCaptionOverlay` (a non-activating `NSPanel` that ignores the mouse, at
+  `ScreenSaver + 1`) and `WindowsCaptionOverlay` (a layered, transparent, no-activate topmost window drawn with SkiaSharp,
+  every call a `LibraryImport`); none on Linux. Both are in shares and recordings, never excluded from capture. The window
+  is the region (`CaptionLayout.Region`: 80% of the display wide, as high as the most lines), so it never moves as words
+  come; only the box inside it does. Every sum (wrapping with the head's measuring, the lines kept, the nine places, the
+  box and each line's x) is `CaptionLayout` in the SDK, tested; a head only measures and draws.
+- **Which display**: the slide show's while one fills a display (`ISlideShows.Screen`), else `CaptionsDisplay`, the main
+  one when that's empty or unplugged. Display ids are the notch's (`MacPlateWindows.DisplayIds`, a monitor's device name
+  on Windows).
+- **Presentation mode doesn't hide captions**: they're for presenting. Unlike decorations, widgets and Pixel Pals, they
+  never watch `IPresentationMode`. `CaptionsWithShow` turns them on as a slide show starts and off as it ends, only when
+  the show turned them on.
+- **Listening** is `SpeechToText` behind `ICaptionsHearing` (`CaptionsHearing`), so the rules are tested with fakes. A
+  partial replaces the phrase being said, a final commits it (`CaptionsTranscript`). Captions are a listener like the
+  others: `VoiceInputs.TakeAsync` before starting, `LetGoAsync` stops the recognizer and leaves the overlay up. Unlike the
+  others they come back by themselves (`TickAsync`, each second while on) once the holder isn't listening, the recognizer
+  is idle and no phone is attached; they never check another chip's state. With `CaptionsSource` Phone they wait for a
+  phone. A phone's `StartRemotelyAsync` turns them on, restarting the recognizer onto the phone; `StopRemotelyAsync`
+  lets the recognizer finish the phrase, then stops it, so the module lets the phone go before captions return to the
+  computer's microphone.
+- `Usage`: `captions.on` (with `from`: person, phone, show) and `captions.off`; never the words.
 
 ## Keyboard and Mouse (the KVM)
 

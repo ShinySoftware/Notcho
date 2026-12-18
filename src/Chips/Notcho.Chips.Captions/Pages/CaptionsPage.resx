@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Live captions</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>captions, subtitles, live captions, hearing, deaf, accessibility, presenting, speech, transcript, overlay</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>What you say, written on the screen as you say it, for anyone in the room who can’t hear you.</value>
+  </data>
+  <data name="CaptionsTitle" xml:space="preserve">
+    <value>Captions</value>
+  </data>
+  <data name="ShowCaptions" xml:space="preserve">
+    <value>Show live captions</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="PreviewText" xml:space="preserve">
+    <value>Welcome, everyone. Today I’ll show you what’s new.</value>
+  </data>
+  <data name="OffFooter" xml:space="preserve">
+    <value>Captions go over everything, a slide show too, and show in screen shares and recordings. They stay up in presentation mode.</value>
+  </data>
+  <data name="HearingComputer" xml:space="preserve">
+    <value>Listening to this computer’s microphone.</value>
+  </data>
+  <data name="HearingPhone" xml:space="preserve">
+    <value>Listening to a phone.</value>
+  </data>
+  <data name="WaitingForPhone" xml:space="preserve">
+    <value>Waiting for a phone to talk: pick Captions on NotchoDeck’s Microphone page.</value>
+  </data>
+  <data name="WaitingForMicrophone" xml:space="preserve">
+    <value>Waiting for the microphone: something else is using it.</value>
+  </data>
+  <data name="SourceTitle" xml:space="preserve">
+    <value>Listening</value>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Listen to</value>
+  </data>
+  <data name="ThisComputer" xml:space="preserve">
+    <value>This computer</value>
+  </data>
+  <data name="APhone" xml:space="preserve">
+    <value>A phone</value>
+  </data>
+  <data name="ComputerFooter" xml:space="preserve">
+    <value>Captions hear the microphone and speech engine picked in Speech settings; the computer’s own recognizer writes words as you say them, Parakeet and Whisper a phrase at a time. A phone on NotchoDeck’s Microphone page can still caption while it talks.</value>
+  </data>
+  <data name="PhoneFooter" xml:space="preserve">
+    <value>Open NotchoDeck’s Microphone page on a paired phone, pick Captions and talk. A phone is heard by Parakeet or Whisper on this computer, so one of their models needs to be downloaded.</value>
+  </data>
+  <data name="SpeechSettings" xml:space="preserve">
+    <value>Speech settings</value>
+  </data>
+  <data name="TextTitle" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Font" xml:space="preserve">
+    <value>Font</value>
+  </data>
+  <data name="SystemFont" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Bold" xml:space="preserve">
+    <value>Bold</value>
+  </data>
+  <data name="TextColour" xml:space="preserve">
+    <value>Text colour</value>
+  </data>
+  <data name="ColourHint" xml:space="preserve">
+    <value>Or type a colour as #RRGGBB</value>
+  </data>
+  <data name="Lines" xml:space="preserve">
+    <value>Lines shown</value>
+  </data>
+  <data name="BackgroundTitle" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="BackgroundFooter" xml:space="preserve">
+    <value>Without a background, the words get a shadow so they stand out on any slide.</value>
+  </data>
+  <data name="Background" xml:space="preserve">
+    <value>Background behind the words</value>
+  </data>
+  <data name="BackgroundColour" xml:space="preserve">
+    <value>Background colour</value>
+  </data>
+  <data name="Opacity" xml:space="preserve">
+    <value>Opacity</value>
+  </data>
+  <data name="PlaceTitle" xml:space="preserve">
+    <value>Place</value>
+  </data>
+  <data name="PlaceFooter" xml:space="preserve">
+    <value>While a slide show runs, captions go on its display. Where they sit, how far in and which display are kept for this computer only.</value>
+  </data>
+  <data name="Vertical" xml:space="preserve">
+    <value>Up and down</value>
+  </data>
+  <data name="Horizontal" xml:space="preserve">
+    <value>Across</value>
+  </data>
+  <data name="Top" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="Middle" xml:space="preserve">
+    <value>Middle</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>Bottom</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="Centre" xml:space="preserve">
+    <value>Centre</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="Margin" xml:space="preserve">
+    <value>Margin</value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="MainDisplay" xml:space="preserve">
+    <value>Main display</value>
+  </data>
+  <data name="NotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="WithShow" xml:space="preserve">
+    <value>Start captions with a slide show</value>
+  </data>
+  <data name="KeyTitle" xml:space="preserve">
+    <value>Shortcut</value>
+  </data>
+  <data name="KeyFooter" xml:space="preserve">
+    <value>Turns captions on and off from any app.</value>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Captions on and off</value>
+  </data>
+</root>

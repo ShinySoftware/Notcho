@@ -2,7 +2,7 @@
 @inject IJSRuntime JS
 @inject MicrophonePadLocalized L
 
-@* The Microphone page: the phone's microphone heard by Dictation or the Assistant on the computer. Which one at the top,
+@* The Microphone page: the phone's microphone heard by Dictation, the Assistant or live captions on the computer. Which one at the top,
    then the big button (held to talk, or tapped on and off), its meter, and how it's used. microphone.js owns the socket,
    the button's touches and the audio; this draws the page and says where things stand. The button and the meter are
    never replaced while the page shows, so the handlers and the level microphone.js puts on them stay. Its look is
@@ -97,7 +97,12 @@
             "nomic" => L.NoMicrophone,
             _ => this.Picked is { Ready: false } picked ? picked.Message ?? this.status?.Message ?? L.NotReady
                 : this.Picked == null ? L.PickOne
-                : this.Why ?? (this.Picked.Id == "assistant" ? L.AssistantHint : L.DictationHint)
+                : this.Why ?? this.Picked.Id switch
+                {
+                    "assistant" => L.AssistantHint,
+                    "captions" => L.CaptionsHint,
+                    _ => L.DictationHint
+                }
         }
     };
 

@@ -76,6 +76,9 @@
   <data name="AssistantHint" xml:space="preserve">
     <value>What you say goes to the Assistant, and its answer shows on the computer.</value>
   </data>
+  <data name="CaptionsHint" xml:space="preserve">
+    <value>What you say is written as live captions on the computer’s screen, for the room to read.</value>
+  </data>
   <data name="Busy" xml:space="preserve">
     <value>Another phone is talking to the computer.</value>
   </data>
