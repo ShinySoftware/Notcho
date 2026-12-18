@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Disponibilidad</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>estado, monitor, sitio web, sitio, servidor, api, caída, certificado, ssl, tls, caducidad</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Sitios, API y certificados vigilados desde este ordenador: si uno se cae, la muesca se pone roja.</value>
+  </data>
+  <data name="WatchesTitle" xml:space="preserve">
+    <value>Vigilancias</value>
+  </data>
+  <data name="WatchesFooter" xml:space="preserve">
+    <value>Escribe una dirección web (https://example.com/health) para comprobar que responde, o un host y un puerto (mail.example.com:993) para comprobar solo su certificado. Dos fallos seguidos, o un certificado a punto de caducar, ponen la muesca en rojo y encienden la tecla Disponibilidad del deck. Tus vigilancias se sincronizan con tus otros ordenadores.</value>
+  </data>
+  <data name="AddWatch" xml:space="preserve">
+    <value>Añadir</value>
+  </data>
+  <data name="AddressPlaceholder" xml:space="preserve">
+    <value>https://example.com o host:443</value>
+  </data>
+  <data name="NotAnAddress" xml:space="preserve">
+    <value>«{0}» no es una dirección web ni un host:puerto</value>
+  </data>
+  <data name="CertificateOnly" xml:space="preserve">
+    <value>Solo se comprueba su certificado.</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>Dirección</value>
+  </data>
+  <data name="MustContain" xml:space="preserve">
+    <value>Debe contener</value>
+  </data>
+  <data name="MustContainPlaceholder" xml:space="preserve">
+    <value>Cualquier respuesta</value>
+  </data>
+  <data name="WarnDays" xml:space="preserve">
+    <value>Avisar días antes de caducar</value>
+  </data>
+  <data name="HowOften" xml:space="preserve">
+    <value>Comprobar cada</value>
+  </data>
+  <data name="EveryMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="CheckNow" xml:space="preserve">
+    <value>Comprobar ahora</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Subir</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Bajar</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+</root>

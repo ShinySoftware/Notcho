@@ -31,6 +31,7 @@
         <ProjectReference Include="../Chips/Notcho.Chips.WorldClock/Notcho.Chips.WorldClock.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Awake/Notcho.Chips.Awake.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Stocks/Notcho.Chips.Stocks.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.Uptime/Notcho.Chips.Uptime.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.News/Notcho.Chips.News.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Social/Notcho.Chips.Social.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Code/Notcho.Chips.Code.csproj" />

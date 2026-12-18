@@ -306,6 +306,22 @@ The design, so it isn't redone:
 - Stop is two clicks, then `AskToStop` (SIGTERM; a window asked to close on Windows) and `Process.Kill` after three
   seconds; never Notcho's own process, and a refusal is said on the tab.
 
+## Uptime (sites and certificates)
+
+- Chip `uptime`, tab and Settings page `Uptime` (group Glance), notch item `Uptime`, deck key `uptime.status` (a `watch`
+  parameter: a watch's id, or empty for all). The watches are one setting, `UptimeWatches` (a JSON line each, its `id`
+  never changing so deck keys keep finding it), synced: nothing in it is this computer's.
+- **The rules are `UptimeRules`** (tested, no network or clock): up is a 2xx or 3xx (with the watch's text, if any); two
+  failures in a row before down; a certificate inside its watch's days is expiring, an untrusted or expired one a
+  problem; the next check is the interval, 30 s to confirm a first failure, then doubling to 30 min while down, all
+  jittered. `UptimeProbe` (behind `IUptimeProbe`, its handler swappable for tests) does one check; `UptimeService` keeps
+  the schedule and the last 30 results in memory, skips checks with no network and puts them off after a sleep.
+- **The red notch** is the SDK's `INotchAttention` (a colour, a `Key`, `Changed`): Core washes and outlines the closed
+  notch in the first that asks, under any `INotchDressing` and the parts, and knows no chip. It's for what's wrong and
+  stays wrong, never news; a feature keeps it off while `IPresentationMode.IsOn`. The words go in a `NotchItem` of its own.
+- `Usage` names are `uptime.check` (timed), `uptime.check-now`, `uptime.add`, `uptime.wrong`, `uptime.right`: never an
+  address or a watch's name.
+
 ## Pixel Pals (8-bit scenes)
 
 - Chip `pixels`, tab `Pixels` (`CanBeWidget = false`: it goes on the desktop its own way). The scenes are plain C# in

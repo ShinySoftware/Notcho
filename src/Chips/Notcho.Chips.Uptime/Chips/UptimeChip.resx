@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Uptime" xml:space="preserve">
+    <value>Uptime</value>
+    <comment>Tab name</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>status, monitor, website, site, server, api, down, outage, certificate, ssl, tls, ping</value>
+  </data>
+  <data name="Down" xml:space="preserve">
+    <value>{0} down</value>
+    <comment>{0} the watch's name</comment>
+  </data>
+  <data name="Certificate" xml:space="preserve">
+    <value>{0}: certificate problem</value>
+    <comment>{0} the watch's name</comment>
+  </data>
+  <data name="ExpiresToday" xml:space="preserve">
+    <value>{0}: cert expires today</value>
+    <comment>{0} the watch's name</comment>
+  </data>
+  <data name="ExpiresTomorrow" xml:space="preserve">
+    <value>{0}: cert expires tomorrow</value>
+    <comment>{0} the watch's name</comment>
+  </data>
+  <data name="Expires" xml:space="preserve">
+    <value>{0}: cert expires in {1} days</value>
+    <comment>{0} the watch's name, {1} days left</comment>
+  </data>
+  <data name="Failing" xml:space="preserve">
+    <value>{0} not answering</value>
+    <comment>{0} the watch's name; one failed check, not yet called down</comment>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>Up</value>
+  </data>
+  <data name="NotChecked" xml:space="preserve">
+    <value>Not checked yet</value>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{0} +{1}</value>
+    <comment>{0} the worst watch's words, {1} how many more are wrong</comment>
+  </data>
+  <data name="Watch" xml:space="preserve">
+    <value>Watch</value>
+    <comment>Deck key parameter: which watch</comment>
+  </data>
+  <data name="AllWatches" xml:space="preserve">
+    <value>All watches</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Uptime status</value>
+    <comment>Deck action name</comment>
+  </data>
+  <data name="AllUp" xml:space="preserve">
+    <value>All up</value>
+  </data>
+  <data name="NoWatches" xml:space="preserve">
+    <value>No watches</value>
+  </data>
+</root>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Uptime" xml:space="preserve">
+    <value>Disponibilité</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>état, surveillance, site web, site, serveur, api, panne, hors service, certificat, ssl, tls, ping</value>
+  </data>
+  <data name="Down" xml:space="preserve">
+    <value>{0} en panne</value>
+  </data>
+  <data name="Certificate" xml:space="preserve">
+    <value>{0} : problème de certificat</value>
+  </data>
+  <data name="ExpiresToday" xml:space="preserve">
+    <value>{0} : certificat expire aujourd’hui</value>
+  </data>
+  <data name="ExpiresTomorrow" xml:space="preserve">
+    <value>{0} : certificat expire demain</value>
+  </data>
+  <data name="Expires" xml:space="preserve">
+    <value>{0} : certificat expire dans {1} jours</value>
+  </data>
+  <data name="Failing" xml:space="preserve">
+    <value>{0} ne répond pas</value>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>En ligne</value>
+  </data>
+  <data name="NotChecked" xml:space="preserve">
+    <value>Pas encore vérifié</value>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{0} +{1}</value>
+  </data>
+  <data name="Watch" xml:space="preserve">
+    <value>Surveillance</value>
+  </data>
+  <data name="AllWatches" xml:space="preserve">
+    <value>Toutes les surveillances</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>État de disponibilité</value>
+  </data>
+  <data name="AllUp" xml:space="preserve">
+    <value>Tout est en ligne</value>
+  </data>
+  <data name="NoWatches" xml:space="preserve">
+    <value>Aucune surveillance</value>
+  </data>
+</root>

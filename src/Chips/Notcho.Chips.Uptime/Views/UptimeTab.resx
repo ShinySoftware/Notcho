@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Uptime" xml:space="preserve">
+    <value>Uptime</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Watch the sites, APIs and certificates you look after. One that goes down, or a certificate about to run out, turns the notch red.</value>
+  </data>
+  <data name="AddInSettings" xml:space="preserve">
+    <value>Add a watch in Settings</value>
+  </data>
+  <data name="AllUp" xml:space="preserve">
+    <value>All up</value>
+  </data>
+  <data name="Wrong" xml:space="preserve">
+    <value>{0} need attention</value>
+    <comment>{0} how many watches are down or have a certificate problem</comment>
+  </data>
+  <data name="CheckNow" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="NotChecked" xml:space="preserve">
+    <value>Not checked yet</value>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>Up</value>
+  </data>
+  <data name="TimedOut" xml:space="preserve">
+    <value>No answer in 10 seconds</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Answered {0}</value>
+    <comment>{0} an HTTP status code, e.g. 503</comment>
+  </data>
+  <data name="TextMissing" xml:space="preserve">
+    <value>Answered without the text it should have</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can’t be reached</value>
+  </data>
+  <data name="Untrusted" xml:space="preserve">
+    <value>certificate not trusted</value>
+  </data>
+  <data name="Expired" xml:space="preserve">
+    <value>certificate expired</value>
+  </data>
+  <data name="CertificateDays" xml:space="preserve">
+    <value>cert {0} d</value>
+    <comment>{0} whole days until the certificate expires, short</comment>
+  </data>
+  <data name="Milliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+    <comment>{0} a response time in milliseconds</comment>
+  </data>
+  <data name="RowDescription" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Screen reader description: {0} the watch's name, {1} how it's doing</comment>
+  </data>
+</root>

@@ -1,0 +1,154 @@
+using System.Globalization;
+using Notcho.Services;
+
+namespace Notcho.Views;
+
+/// <summary>
+/// The Uptime tab: a row per watch, its dot green, orange or red, its name and what's up with it, a line of its recent
+/// response times, the last of them, when it was checked and its certificate's days left. A click on a page's row opens
+/// it; a certificate's checks it again. Check now and the way to Settings at the top.
+/// </summary>
+sealed class UptimeTab : VerticalStackLayout
+{
+    const double ListHeight = 330;
+    const double RowHeight = 40;
+
+    readonly UptimeService uptime;
+    readonly UptimeTabLocalized l;
+
+    public UptimeTab(UptimeService uptime, Action openSettings, UptimeTabLocalized l)
+    {
+        this.uptime = uptime;
+        this.l = l;
+        this.Spacing = 10;
+
+        var watches = uptime.Watches;
+        if (watches.Count == 0)
+        {
+            this.Children.Add(TabParts.Empty("waveform.path.ecg", Ui.Green, l.Uptime, l.EmptyText, l.AddInSettings, openSettings));
+            return;
+        }
+
+        var wrong = uptime.Wrong().Count;
+        var summary = wrong == 0 ? l.AllUp : l.WrongFormat(wrong);
+        var header = new Grid
+        {
+            ColumnSpacing = 6,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                new HorizontalStackLayout
+                {
+                    Spacing = 6,
+                    VerticalOptions = LayoutOptions.Center,
+                    Children =
+                    {
+                        Ui.Symbol("waveform.path.ecg", 13, wrong == 0 ? Ui.Green : Ui.Red),
+                        Ui.Label(summary, 12, bold: true, color: wrong == 0 ? Ui.Green : Ui.Red)
+                    }
+                }.At(column: 0),
+                Ui.SymbolButton("arrow.clockwise", () => uptime.CheckNow(), 13, Ui.Secondary, l.CheckNow, Ui.Raised, new Thickness(7, 5)).At(column: 1),
+                Ui.SymbolButton("square.and.pencil", openSettings, 13, Ui.Secondary, TabParts.Text.ChooseInSettings, Ui.Raised, new Thickness(7, 5)).At(column: 2)
+            }
+        };
+        this.Children.Add(header);
+
+        var rows = new VerticalStackLayout { Spacing = 2 };
+        foreach (var watch in watches)
+            rows.Children.Add(this.Row(watch));
+        var height = Math.Min(ListHeight, watches.Count * (RowHeight + 14) + 12);
+        this.Children.Add(Ui.Card(GrowingList.Attach(this, rows, height), new Thickness(6, 6)));
+    }
+
+    /// <summary>The colour a watch's health shows in.</summary>
+    public static Color Tint(UptimeHealth health) => health switch
+    {
+        UptimeHealth.Up => Ui.Green,
+        UptimeHealth.Failing or UptimeHealth.Expiring => Ui.Orange,
+        UptimeHealth.Certificate or UptimeHealth.Down => Ui.Red,
+        _ => Ui.Tertiary
+    };
+
+    View Row(UptimeWatch watch)
+    {
+        var assessment = this.uptime.Assess(watch);
+        var history = this.uptime.History(watch.Id);
+        var tint = Tint(assessment.Health);
+        var checking = this.uptime.IsChecking(watch.Id);
+
+        var names = new VerticalStackLayout
+        {
+            Spacing = 1,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                Ui.Label(watch.Title, 13, bold: true),
+                Ui.Label(checking && assessment.Last == null ? this.l.Checking : this.Says(watch, assessment), 11, color: assessment.IsWrong || assessment.Health == UptimeHealth.Failing ? tint : Ui.Secondary)
+            }
+        };
+
+        var times = history.Where(r => r.Took != null).Select(r => r.Took!.Value.TotalMilliseconds).ToList();
+        var spark = new SparklineDrawable { Line = tint, Values = times };
+
+        var details = new VerticalStackLayout
+        {
+            Spacing = 1,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                End(Ui.Label(assessment.Last?.Took is { } took ? this.l.MillisecondsFormat(took.TotalMilliseconds.ToString("0", CultureInfo.CurrentCulture)) : "–", 12, bold: true)),
+                End(Ui.Label(this.Checked(assessment.Last), 10, color: Ui.Tertiary))
+            }
+        };
+
+        var grid = new Grid
+        {
+            ColumnSpacing = 10,
+            HeightRequest = RowHeight,
+            ColumnDefinitions = [new ColumnDefinition(new GridLength(14)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(90)), new ColumnDefinition(new GridLength(80))],
+            Children =
+            {
+                Ui.Symbol("circle.fill", 9, tint).At(column: 0),
+                names.At(column: 1),
+                Drawing.View(spark, 90, 24).At(column: 2),
+                details.At(column: 3)
+            }
+        };
+
+        var description = this.l.RowDescriptionFormat(watch.Title, this.Says(watch, assessment));
+        return TabParts.Row(grid, () =>
+        {
+            if (watch.Kind == UptimeKind.Page)
+                TabParts.Open(watch.Target);
+            else
+                this.uptime.CheckNow(watch.Id);
+        }, description);
+    }
+
+    /// <summary>The line under a watch's name: what's wrong, or where it is and its certificate's days.</summary>
+    string Says(UptimeWatch watch, UptimeAssessment assessment)
+    {
+        var last = assessment.Last;
+        var why = last == null ? this.l.NotChecked
+            : last.Up ? this.l.Up
+            : last.Problem switch
+            {
+                UptimeProblem.Timeout => this.l.TimedOut,
+                UptimeProblem.Status => this.l.StatusFormat(last.Status ?? 0),
+                UptimeProblem.MissingText => this.l.TextMissing,
+                _ => this.l.Unreachable
+            };
+        var certificate = assessment.Health == UptimeHealth.Certificate && assessment.CertificateDays is >= 0 ? this.l.Untrusted
+            : assessment.CertificateDays is { } days ? (days < 0 ? this.l.Expired : this.l.CertificateDaysFormat(days))
+            : null;
+        return certificate == null ? why : $"{why} · {certificate}";
+    }
+
+    static Label End(Label label)
+    {
+        label.HorizontalTextAlignment = TextAlignment.End;
+        return label;
+    }
+
+    string Checked(UptimeResult? last) => last == null ? "" : TabParts.Age(DateTimeOffset.UtcNow - last.At);
+}

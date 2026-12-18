@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Uptime" xml:space="preserve">
+    <value>Disponibilidad</value>
+  </data>
+  <data name="EmptyText" xml:space="preserve">
+    <value>Vigila los sitios, API y certificados que cuidas. Si uno se cae o un certificado está a punto de caducar, la muesca se pone roja.</value>
+  </data>
+  <data name="AddInSettings" xml:space="preserve">
+    <value>Añadir una vigilancia en Ajustes</value>
+  </data>
+  <data name="AllUp" xml:space="preserve">
+    <value>Todo en línea</value>
+  </data>
+  <data name="Wrong" xml:space="preserve">
+    <value>{0} requieren atención</value>
+  </data>
+  <data name="CheckNow" xml:space="preserve">
+    <value>Comprobar ahora</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Comprobando…</value>
+  </data>
+  <data name="NotChecked" xml:space="preserve">
+    <value>Aún sin comprobar</value>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>En línea</value>
+  </data>
+  <data name="TimedOut" xml:space="preserve">
+    <value>Sin respuesta en 10 segundos</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Respondió {0}</value>
+  </data>
+  <data name="TextMissing" xml:space="preserve">
+    <value>Respondió sin el texto esperado</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>No se puede alcanzar</value>
+  </data>
+  <data name="Untrusted" xml:space="preserve">
+    <value>certificado no fiable</value>
+  </data>
+  <data name="Expired" xml:space="preserve">
+    <value>certificado caducado</value>
+  </data>
+  <data name="CertificateDays" xml:space="preserve">
+    <value>cert. {0} d</value>
+  </data>
+  <data name="Milliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="RowDescription" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+</root>

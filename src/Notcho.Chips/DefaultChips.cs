@@ -32,6 +32,7 @@ public static class DefaultChips
         builder.AddNotchoChip<WorldClockChip>();
         builder.AddNotchoChip<AwakeChip>();
         builder.AddNotchoChip<StocksChip>();
+        builder.AddNotchoChip<UptimeChip>();
         builder.AddNotchoChip<NewsChip>();
         builder.AddNotchoChip<SocialChip>();
         builder.AddNotchoChip<CodeChip>();

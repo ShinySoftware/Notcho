@@ -139,6 +139,8 @@ public sealed class NotchController : INotch, IDisposable
     DateTimeOffset buttonPressedAt = DateTimeOffset.MinValue;
     /// <summary>What the closed notch may wear (see <see cref="INotchDressing"/>): the first that's dressed.</summary>
     readonly IReadOnlyList<INotchDressing> dressings;
+    /// <summary>What may wash the closed notch in a colour (see <see cref="INotchAttention"/>): the first that asks.</summary>
+    readonly IReadOnlyList<INotchAttention> attentions;
 
     /// <summary>When a part of the closed notch with a tab of its own (the share's badge) was last clicked.</summary>
     DateTimeOffset partPressedAt = DateTimeOffset.MinValue;
@@ -156,9 +158,11 @@ public sealed class NotchController : INotch, IDisposable
         TimeProvider time,
         ILogger<NotchController> logger,
         IServiceProvider services,
-        IEnumerable<INotchDressing> dressings)
+        IEnumerable<INotchDressing> dressings,
+        IEnumerable<INotchAttention> attentions)
     {
         this.dressings = dressings.ToList();
+        this.attentions = attentions.ToList();
         this.notch = notch;
         this.fileDrop = fileDrop;
         this.settings = settings;
@@ -316,6 +320,8 @@ public sealed class NotchController : INotch, IDisposable
             this.On<EventHandler>(h => item.Changed += h, h => item.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPeekChanged));
         foreach (var dressing in this.dressings)
             this.On<EventHandler>(h => dressing.Changed += h, h => dressing.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPeekChanged));
+        foreach (var attention in this.attentions)
+            this.On<EventHandler>(h => attention.Changed += h, h => attention.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPeekChanged));
         this.behaviours = this.chips.NotchBehaviours();
         foreach (var behaviour in this.behaviours)
             behaviour.Attach(this);
@@ -824,10 +830,13 @@ public sealed class NotchController : INotch, IDisposable
     }
 
     /// <summary>Everything the closed notch is built from.</summary>
-    string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{this.settings.ClickToOpen}|{String.Join('|', this.PeekItems().Select(i => i.Key))}|{String.Join('|', this.dressings.Select(d => d.Key))}";
+    string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{this.settings.ClickToOpen}|{String.Join('|', this.PeekItems().Select(i => i.Key))}|{String.Join('|', this.dressings.Select(d => d.Key))}|{String.Join('|', this.attentions.Select(a => a.Key))}";
 
     /// <summary>What the closed notch wears now, from the first feature dressing it; null for nothing.</summary>
     IDrawable? Dress => this.dressings.Select(d => d.Dress).FirstOrDefault(d => d != null);
+
+    /// <summary>The colour the closed notch is washed in now, from the first feature asking; null for none.</summary>
+    Color? Attention => this.attentions.Select(a => a.Attention).FirstOrDefault(c => c != null);
 
     /// <summary>
     /// Renders the current state. One render at a time: asking during one queues another, which renders
@@ -935,14 +944,19 @@ public sealed class NotchController : INotch, IDisposable
         }
     }
 
-    /// <param name="dressed">With what the notch wears (see <see cref="INotchDressing"/>): the closed notch, not the open panel's neck.</param>
+    /// <param name="dressed">
+    /// With what the notch wears (see <see cref="INotchDressing"/>) and any colour it's asked to show
+    /// (<see cref="INotchAttention"/>): the closed notch, not the open panel's neck.
+    /// </param>
     PeekView? BuildPeek(bool dressed = true)
     {
         var cutout = this.Cutout;
         var dress = dressed ? this.Dress : null;
-        // An empty peek vanishes into a real camera notch; the stand-in has to stay drawn, and so does one that's dressed.
-        var keepEmpty = this.previewingSize || !this.HasHardwareCutout || dress != null;
-        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, dress);
+        var attention = dressed ? this.Attention : null;
+        // An empty peek vanishes into a real camera notch; the stand-in has to stay drawn, and so does one that's dressed
+        // or asked to show something's wrong.
+        var keepEmpty = this.previewingSize || !this.HasHardwareCutout || dress != null || attention != null;
+        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, dress, attention);
     }
 
     /// <summary>

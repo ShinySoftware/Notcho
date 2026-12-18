@@ -49,7 +49,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <summary>The black's bottom corners.</summary>
     public const double CornerRadius = 12;
 
-    PeekView(double cutoutWidth, double leftWidth, double rightWidth, double minWidth, double height, View? left, View? right, PeekKit kit, IDrawable? dress)
+    PeekView(double cutoutWidth, double leftWidth, double rightWidth, double minWidth, double height, View? left, View? right, PeekKit kit, IDrawable? dress, Color? attention)
     {
         this.ticks = kit.Ticks;
         this.follows = kit.Follows;
@@ -59,6 +59,19 @@ sealed class PeekView : Grid, ILiveView, IWinged
         this.HeightRequest = height;
         this.Wings = Lay(this, cutoutWidth, leftWidth, rightWidth, minWidth, out this.black);
         var (leftInset, rightInset, _) = this.Wings;
+
+        // Something wrong (a site down): the black washed and outlined in its colour, under any dress and the parts.
+        if (attention != null)
+        {
+            var washed = new GraphicsView
+            {
+                Drawable = new Clipped(new AttentionWash(attention)),
+                BackgroundColor = Colors.Transparent,
+                InputTransparent = true,
+                Margin = this.black.Margin
+            };
+            this.Children.Add(washed.At(columnSpan: 3));
+        }
 
         // What the notch wears (a hat's trim, melted cheese), over the black and under the parts, drawn once.
         if (dress != null)
@@ -145,7 +158,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <param name="pressed">A button on a part was clicked, before it acts - so the notch can tell it from a click on itself.</param>
     /// <param name="partPressed">A part was clicked (the share's badge opens Share).</param>
     /// <param name="dress">What the notch wears over its black (see <see cref="INotchDressing"/>), or null.</param>
-    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, IDrawable? dress = null)
+    /// <param name="attention">The colour something wrong washes the notch in (see <see cref="INotchAttention"/>), or null.</param>
+    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, IDrawable? dress = null, Color? attention = null)
     {
         var kit = new PeekKit(pressed, clickToOpen);
         // Every part with its width, in order from the left wing's outer edge round to the right wing's.
@@ -174,7 +188,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
         var rightNeeds = rightWing != null ? Math.Ceiling(innerGap + rightContent + EdgeGap) : 0;
 
         var (leftWidth, rightWidth) = Widths(leftWish, rightWish, locked, leftNeeds, rightNeeds);
-        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, rightWing, kit, dress);
+        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, rightWing, kit, dress, attention);
     }
 
     /// <summary>
@@ -252,6 +266,24 @@ sealed class PeekView : Grid, ILiveView, IWinged
             canvas.ClipPath(path);
             dress.Draw(canvas, dirtyRect);
             canvas.RestoreState();
+        }
+    }
+
+    /// <summary>
+    /// Something wrong, at a glance: the colour deepening from the top edge (where the notch meets the menu bar, kept
+    /// darker so the parts' white text still reads) to the bottom, and a line of it round the sides and bottom.
+    /// </summary>
+    sealed class AttentionWash(Color colour) : IDrawable
+    {
+        public void Draw(ICanvas canvas, RectF dirtyRect)
+        {
+            canvas.SetFillPaint(new LinearGradientPaint([new PaintGradientStop(0, colour.WithAlpha(0.3f)), new PaintGradientStop(1, colour.WithAlpha(0.6f))], new Point(0, 0), new Point(0, 1)), dirtyRect);
+            canvas.FillRectangle(dirtyRect);
+            canvas.StrokeColor = colour;
+            canvas.StrokeSize = 3;
+            using var edge = new PathF();
+            edge.AppendRoundedRectangle(dirtyRect, 0, 0, (float)CornerRadius, (float)CornerRadius);
+            canvas.DrawPath(edge);
         }
     }
 
