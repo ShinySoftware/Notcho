@@ -241,6 +241,9 @@ public static class DeckDefaults
         "present.mode", "slides.start", "slides.previous", "slides.next",
         "present.icons", "present.dock", "slides.black", "slides.end", "awake.toggle",
         "presentation.audience", "presentation.invite", "presentation.pollnext", "presentation.pollresults",
+        // Live captions, for anyone in the room who reads rather than hears: ahead of the celebrations, so a small grid
+        // that can't hold every key drops a celebration, never the captions.
+        "presentation.captions",
         // Decorations' celebrations, over the slides at a press: played while presenting, for the room.
         "decor.confetti", "decor.nachos", "decor.fireworks"
     ];
