@@ -74,6 +74,7 @@ static class SymbolGlyphs
         ["at"] = "\uE910",
         ["tag"] = "\uE8EC",
         ["network"] = "\uE968",
+        ["server.rack"] = "\uE839",
         ["key.fill"] = "\uE8D7",
         ["chevron.left.forwardslash.chevron.right"] = "\uE943",
         ["arrow.triangle.pull"] = "\uE8AB",

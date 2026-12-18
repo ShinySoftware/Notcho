@@ -55,6 +55,7 @@
     <Project Path="src/Chips/Notcho.Chips.Kvm/Notcho.Chips.Kvm.csproj" />
     <Project Path="src/Chips/Notcho.Chips.InUse/Notcho.Chips.InUse.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Hosts/Notcho.Chips.Hosts.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Ports/Notcho.Chips.Ports.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Pixels/Notcho.Chips.Pixels.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Decor/Notcho.Chips.Decor.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Assistant/Notcho.Chips.Assistant.csproj" />

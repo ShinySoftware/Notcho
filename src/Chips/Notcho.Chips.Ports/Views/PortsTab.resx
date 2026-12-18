@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ListeningHere" xml:space="preserve">
+    <value>Listening on this computer</value>
+  </data>
+  <data name="CountFormat" xml:space="preserve">
+    <value>{0} yours · {1} in all</value>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Looking for what's listening…</value>
+  </data>
+  <data name="NothingListening" xml:space="preserve">
+    <value>Nothing Notcho can see is listening on this computer.</value>
+  </data>
+  <data name="NoServers" xml:space="preserve">
+    <value>None of your servers is running.</value>
+  </data>
+  <data name="OthersFormat" xml:space="preserve">
+    <value>Others ({0})</value>
+  </data>
+  <data name="UnknownProcess" xml:space="preserve">
+    <value>Another user's process</value>
+  </data>
+  <data name="ProcessFormat" xml:space="preserve">
+    <value>{0} · pid {1}</value>
+  </data>
+  <data name="StopConfirmFormat" xml:space="preserve">
+    <value>Stop {0} on port {1}? Click again</value>
+  </data>
+  <data name="StoppingFormat" xml:space="preserve">
+    <value>Stopping {0}…</value>
+  </data>
+  <data name="NoProject" xml:space="preserve">
+    <value>No project folder</value>
+  </data>
+  <data name="OnNetwork" xml:space="preserve">
+    <value>open to the network</value>
+  </data>
+  <data name="ThisComputerOnly" xml:space="preserve">
+    <value>this computer only</value>
+  </data>
+  <data name="OpenInBrowser" xml:space="preserve">
+    <value>Open in the browser</value>
+  </data>
+  <data name="ShowFolder" xml:space="preserve">
+    <value>Show the project folder</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="StoppedFormat" xml:space="preserve">
+    <value>Stopped {0}.</value>
+  </data>
+  <data name="RefusedFormat" xml:space="preserve">
+    <value>The system wouldn't let Notcho stop {0}: it belongs to another user or to the system.</value>
+  </data>
+</root>

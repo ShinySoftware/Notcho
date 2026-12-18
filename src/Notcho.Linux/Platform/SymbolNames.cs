@@ -45,6 +45,8 @@ static class SymbolNames
         ["at"] = ["avatar-default-symbolic", "system-users-symbolic"],
         ["tag"] = ["tag-symbolic", "bookmark-new-symbolic"],
         ["network"] = ["network-workgroup-symbolic", "network-wired-symbolic"],
+        ["server.rack"] = ["network-server-symbolic", "network-wired-symbolic"],
+        ["globe"] = ["web-browser-symbolic", "network-workgroup-symbolic"],
         ["key.fill"] = ["dialog-password-symbolic", "channel-secure-symbolic"],
         ["chevron.left.forwardslash.chevron.right"] = ["text-x-script-symbolic", "applications-engineering-symbolic"],
         ["arrow.triangle.pull"] = ["vcs-merge-request-symbolic", "emblem-shared-symbolic"],

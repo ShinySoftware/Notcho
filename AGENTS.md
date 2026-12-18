@@ -291,6 +291,21 @@ The design, so it isn't redone:
 - Heads: `MacInputCapture` (an active HID tap while capturing, the pointer unhooked from the mouse; a listen-only session
   tap for the watches). Windows is driven (`WindowsRemoteInput`) but has no capture yet; Linux has neither.
 
+## Ports (what's listening)
+
+- Chip `ports`, tab `Ports` (no Settings page, no settings), usage actions `ports.open`, `ports.reveal`, `ports.stop` (with
+  the result, never a port, process or path). `PortsService` reads the head's `IListeningPorts` (SDK) off the UI thread
+  only while the tab shows (`PortsNotch` asks for seconds, the tab reads every third), never in the background, and the
+  tab is rebuilt only when the rows change. A head without one has no tab (`IsAvailable`).
+- Heads read listeners natively, never by running another program: libproc on a Mac (`MacListeningPorts`, fixed
+  offsets from `sys/proc_info.h`), `GetExtendedTcpTable` on Windows (the working directory read from the process's
+  parameters, the executable's folder where it can't be), `/proc/net/tcp{,6}` on Linux (`ProcNetTcp` in the SDK, tested).
+- `PortList.Arrange` and `ProjectFolder.Find` (the chip's, tested) are the rules: only what `localhost` reaches (loopback
+  or any), a row per process and port, the user's own servers first (theirs, above 1024, in a project or below the
+  dynamic range), the rest under the fold; the project walk never counts home or the root.
+- Stop is two clicks, then `AskToStop` (SIGTERM; a window asked to close on Windows) and `Process.Kill` after three
+  seconds; never Notcho's own process, and a refusal is said on the tab.
+
 ## Pixel Pals (8-bit scenes)
 
 - Chip `pixels`, tab `Pixels` (`CanBeWidget = false`: it goes on the desktop its own way). The scenes are plain C# in
