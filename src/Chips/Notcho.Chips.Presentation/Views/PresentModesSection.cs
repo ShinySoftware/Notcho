@@ -35,7 +35,7 @@ static class PresentModesSection
             return section;
 
         form.Begin();
-        section.Cells.Add(form.Entry(shown + ".name", l.PresentModeName, presentation.NameOf(shown), l.PresentModeNamePlaceholder, name => presentation.Rename(shown, name, announce: false)));
+        section.Cells.Add(form.Entry(shown + ".name", l.PresentModeName, presentation.NameOf(shown), l.PresentModeNamePlaceholder, name => presentation.Rename(shown, name, announce: false), icon: Ui.SymbolSource("pencil", 16, Ui.Orange)));
         form.AddSaveRow(section, rebuild);
 
         var actions = new List<View>

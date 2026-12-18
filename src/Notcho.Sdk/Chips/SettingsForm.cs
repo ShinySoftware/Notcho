@@ -54,11 +54,13 @@ public sealed class SettingsForm
     /// <summary>
     /// A text box for a field, showing what's typed or else <paramref name="saved"/>. <paramref name="apply"/> gets the
     /// text (trimmed) only when the form is saved, and only if it differs. Return saves the boxes its row is for.
+    /// <paramref name="icon"/> puts its title where the titles of rows with an icon are, and where
+    /// <see cref="SettingsKit.Captioned"/> rows start, so a box among those lines up with them.
     /// </summary>
-    public EntryCell Entry(string field, string title, string saved, string placeholder, Action<string> apply, bool password = false)
+    public EntryCell Entry(string field, string title, string saved, string placeholder, Action<string> apply, bool password = false, ImageSource? icon = null)
     {
         this.Field(field, saved, apply);
-        var cell = new EntryCell { Title = title, ValueText = this.Value(field, saved), Placeholder = placeholder, IsPassword = password };
+        var cell = new EntryCell { Title = title, ValueText = this.Value(field, saved), Placeholder = placeholder, IsPassword = password, IconSource = icon };
         cell.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == EntryCell.ValueTextProperty.PropertyName)
