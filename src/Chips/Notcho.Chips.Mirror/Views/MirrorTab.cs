@@ -14,7 +14,7 @@ namespace Notcho.Views;
 /// than one camera - a menu to pick which, and brightness. The camera only runs while this tab is on screen.
 /// </summary>
 /// <remarks>
-/// Brightness is the camera's own setting where it has one an app can change (a USB webcam), so Teams and
+/// Brightness is the camera's own setting where it has one an app can change (a USB webcam), so video calls and
 /// browsers see it too; otherwise it only brightens this picture, and the caption beside it says which.
 /// <para>
 /// A QR code held up to the camera that carries a web link puts the link on a pill over the picture, to

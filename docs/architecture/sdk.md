@@ -170,7 +170,7 @@ flowchart TB
         i4["IHidDevices, IVirtualGamepads"]
     end
     subgraph screen["Screens and capture"]
-        s1["IScreenCapture, IFrozenScreen,<br/>IMeetingRecorder"]
+        s1["IScreenCapture, IFrozenScreen,<br/>IMeetingRecorder, ICameraControls"]
         s2["IDisplayControls, IMonitorBrightness,<br/>IVirtualDisplays"]
         s3["IWindowSnapper, IShowWindows,<br/>IPresentationDesktop"]
     end

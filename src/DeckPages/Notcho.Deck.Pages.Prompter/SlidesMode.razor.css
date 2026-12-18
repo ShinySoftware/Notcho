@@ -502,7 +502,7 @@
     bottom: 0;
     max-width: 640px;
     margin: 0 auto;
-    max-height: 82dvh;
+    max-height: 82cqh;
     overflow-y: auto;
     overscroll-behavior: contain;
     display: flex;

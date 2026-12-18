@@ -20,6 +20,8 @@
         <PackageReference Include="Microsoft.Extensions.Localization" />
         <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
         <PackageReference Include="Shiny.Maui.Controls" />
+        <!-- For ICameraControls, a head's webcam controls, whose cameras are this package's CameraInfo. -->
+        <PackageReference Include="Shiny.Maui.Controls.Camera" />
         <PackageReference Include="Shiny.Maui.Controls.Desktop" />
         <PackageReference Include="Shiny.Extensions.Stores" />
         <!-- AITool, for the tools a chip offers the Assistant (IAiToolSource). Only the abstractions: no client, no model. -->

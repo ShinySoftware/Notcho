@@ -11,7 +11,8 @@ What a chip offers another goes through an interface in the SDK, never a project
 The heads register their platform services and the chips. Each chip's csproj is one line: `src/Chips/Directory.Build.props`
 adds the reference to `Notcho.Sdk`, and `src/Libraries/Directory.Build.props` imports it. Mirror and AirPlay are added by
 the heads themselves (`UseNotchMirror`, `UseNotchAirPlay`) where they can be shown: both on a Mac, Mirror on Windows,
-neither on Linux.
+neither on Linux. A head's webcam controls (`ICameraControls`) are an SDK interface, so Linux keeps its own without
+referencing the Mirror chip.
 
 ```mermaid
 flowchart TB
@@ -48,7 +49,6 @@ flowchart TB
     lin --> core
     mac --> mirror
     win -- "Mirror only" --> mirror
-    lin -- "Mirror, referenced but not added" --> mirror
     list --> chips
     list --> libs
     kvm --> computers

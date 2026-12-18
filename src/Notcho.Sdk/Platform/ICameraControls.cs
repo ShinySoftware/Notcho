@@ -7,7 +7,7 @@ public sealed record CameraBrightness(double Minimum, double Maximum, double Def
 
 /// <summary>
 /// Settings kept by the camera itself - on a USB (UVC) webcam, on the device - so every app using the
-/// camera (Teams, a browser) sees a change, not just the notch. Optional: a head registers one where it
+/// camera (a video call, a browser) sees a change, not just the notch. Optional: a head registers one where it
 /// can reach a camera's controls. A camera built into the computer, or a virtual one, has none an app can
 /// set, and the mirror then only brightens its own picture.
 /// </summary>

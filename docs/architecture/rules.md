@@ -70,7 +70,7 @@ wins, or both act at once.
 | NativeAOT: JSON only through a source-generated `JsonSerializerContext` (DocumentDb with `UseReflectionFallback = false`) | Every head's release is NativeAOT; reflection-based JSON throws there | The release build's trimmer warnings |
 | Keep `[DynamicallyAccessedMembers]` on a `Type`, or keep the generic (as `ChipBuilder.Notch<T>` keeps a factory) | The trimmer removes constructors it can't see used | The release build's trimmer warnings |
 | Native calls through `LibraryImport`; COM on Windows through source-generated interfaces, never `[ComImport]` | NativeAOT has no runtime marshalling or built-in COM | The release build (CsWinRT1033, IL3052) |
-| Files shipped beside the code found through `AppContext.BaseDirectory`, never `Assembly.Location` | `Assembly.Location` is empty under AOT | |
+| Files shipped beside the code found through `AppContext.BaseDirectory`, never `Assembly.Location` | `Assembly.Location` is empty under AOT | `SourceRulesTests` |
 | A platform feature is an SDK interface plus a `[Singleton]` per head; a chip uses the first of `IEnumerable<T>` | A head without it hides the feature instead of failing | |
 | `[Singleton(AsSelf = true)]` for a service asked for by its class as well as its interface | Shiny's generator registers an implemented interface only | `ChipTabIdsTests` (what lifecycles need) |
 | Every string in English, French and Spanish `.resx` beside its class | No language shows a missing string | `LocalizationTests` |
@@ -78,7 +78,7 @@ wins, or both act at once.
 | Settings sized by `SettingsKit.CellContentWidth` and `PageWidth`, never a number | Settings is resizable and rebuilds for a new width | |
 | `MachineKeys` for what fits this computer only; `LocalKeys`, `LocalSecret` and `PairingIdentity` never travel | Settings sync would otherwise copy one computer's displays and ports to another | Per-chip tests (Captions, Invite) |
 | A phone page reaches its module through a hub (`IDeckHubModule`, `UseDeckHttp`) or `deck-socket.js` (`IDeckSocketModule`) | iOS won't open a WebSocket to the Deck's certificate until it's trusted; both fall back to plain HTTP | `DeckFallbackTests`, `DeckHubModuleTests` |
-| A phone page lays out by `@container page`, `cqw` and `cqh` | The same page is right on a phone, a tablet, split view or a fold | |
+| A phone page lays out by `@container page`, `cqw` and `cqh` | The same page is right on a phone, a tablet, split view or a fold | `SourceRulesTests` (no size `@media`, no `vw`/`vh` units in `src/DeckPages`) |
 | No chip references another chip, and Core references no chip | A chip can be missing, fail or be turned off without taking others down | The project references |
 | Presentation mode clears anything Notcho puts on the desktop, by watching `IPresentationMode`, never by changing a setting | Back as it was when presenting stops | |
 | A new SF Symbol has a Segoe glyph in `SymbolGlyphs.cs` | Windows draws nothing otherwise | |
